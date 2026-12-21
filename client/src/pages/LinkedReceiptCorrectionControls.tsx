@@ -19,7 +19,6 @@ type Submit = (intent: Action, auditReason: string, postingDate?: string) => voi
 
 const dateCorrectionSchema = z.object({
   date: requiredText(),
-  reason: z.string().trim().min(3, "Enter at least 3 characters."),
 });
 
 function invalidateLinkedOffloadQueries() {
@@ -199,7 +198,7 @@ function editDateDescription(offload: OffloadDetailData) {
 
 export function LinkedReceiptCorrectionControls({ offload }: { offload: OffloadDetailData }) {
   const [dateOpen, setDateOpen] = useState(false);
-  const form = useFormDialogForm(dateCorrectionSchema, { date: "", reason: "" });
+  const form = useFormDialogForm(dateCorrectionSchema, { date: "" });
   const originalDay = String(offload.offloadedAt).slice(0, 10);
   const { pending, submit } = useLinkedReceiptSubmit(offload, originalDay, () => setDateOpen(false));
   const openDate = () => setDateOpen(true);
@@ -216,15 +215,14 @@ export function LinkedReceiptCorrectionControls({ offload }: { offload: OffloadD
         form={form}
         title="Edit Offload Date"
         description={editDateDescription(offload)}
-        resetValues={{ date: originalDay, reason: "" }}
-        onSubmit={(values) => submit("correct-date", values.reason.trim(), values.date)}
+        resetValues={{ date: originalDay }}
+        onSubmit={(values) => submit("correct-date", `Correct linked offload date from ${originalDay} to ${values.date}`, values.date)}
         pending={pending}
         submitDisabled={!date || date === originalDay}
         submitLabel="Confirm"
         otherErrors="caller"
       >
         <FormTextField control={form.control} name="date" label="New offload date" inputProps={{ type: "date" }} />
-        <FormTextField control={form.control} name="reason" label="Reason" inputProps={{ maxLength: 1000 }} />
       </FormDialog>
     </>
   );

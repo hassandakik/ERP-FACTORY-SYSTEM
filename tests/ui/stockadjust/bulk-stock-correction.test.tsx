@@ -53,12 +53,7 @@ async function preview(page: RenderedPage): Promise<void> {
   await screen.findByText("PROD-70");
 }
 
-async function confirmWithReason(page: RenderedPage, reason = "Double entry"): Promise<void> {
-  await page.user.type(screen.getByLabelText("Correction reason (required)"), reason);
-  await page.user.click(screen.getByRole("checkbox"));
-}
-
-const applyButton = () => screen.getByRole("button", { name: "Apply stock corrections" });
+const applyButton = () => screen.getByRole("button", { name: "Confirm stock corrections" });
 
 describe("Bulk stock correction", () => {
   it("only works inside an ERP company", () => {
@@ -93,19 +88,27 @@ describe("Bulk stock correction", () => {
     expect(screen.getAllByRole("cell", { name: "5" })).toHaveLength(2);
   });
 
+  it("can discard a preview without posting or entering a reason", async () => {
+    const page = openCorrection();
+    await loadPaste(page);
+    await preview(page);
+    expect(screen.queryByLabelText(/Correction reason/i)).toBeNull();
+    await page.user.click(screen.getByRole("button", { name: "Cancel preview" }));
+    expect(applyButton()).toBeDisabled();
+    expect(page.sent("POST", "/api/stock-adjustments/bulk-correction/apply")).toEqual([]);
+  });
+
   it("applies a confirmed correction with the exact selections and shows the receipt", async () => {
     const page = openCorrection();
     await loadPaste(page);
     await preview(page);
-    expect(applyButton()).toBeDisabled();
-    await confirmWithReason(page);
     expect(applyButton()).toBeEnabled();
     await page.user.click(applyButton());
 
     await waitFor(() => expect(page.sent("POST", "/api/stock-adjustments/bulk-correction/apply")).toHaveLength(1));
     expect(page.sent("POST", "/api/stock-adjustments/bulk-correction/apply")[0]).toEqual({
       companyId: 1,
-      reason: "Double entry",
+      reason: "Reduce production quantities from bulk stock correction preview",
       confirm: true,
       selections: [{ voucherId: 70, lineId: 701, token: TOKEN, remove: 4 }],
     });
@@ -137,13 +140,6 @@ describe("Bulk stock correction", () => {
     await page.user.type(first, "3");
     await page.user.type(screen.getByLabelText("Quantity to remove row 2"), "1");
     expect(screen.getByText(message)).toBeInTheDocument();
-    await confirmWithReason(page);
-    expect(applyButton()).toBeDisabled();
-    // A reason under three characters keeps Apply off as well.
-    await page.user.clear(screen.getByLabelText("Quantity to remove row 2"));
-    await page.user.clear(screen.getByLabelText("Correction reason (required)"));
-    await page.user.type(screen.getByLabelText("Correction reason (required)"), "ok");
-    await page.user.click(screen.getByRole("checkbox"));
     expect(applyButton()).toBeDisabled();
     expect(page.sent("POST", "/api/stock-adjustments/bulk-correction/apply")).toEqual([]);
   });
@@ -166,7 +162,6 @@ describe("Bulk stock correction", () => {
     await loadPaste(page, duplicate.join("\n"));
     await page.user.click(screen.getByRole("button", { name: "Find original vouchers" }));
     expect(await screen.findByText(/Duplicate original line selected/)).toBeInTheDocument();
-    await confirmWithReason(page);
     expect(applyButton()).toBeDisabled();
   });
 
@@ -193,7 +188,6 @@ describe("Bulk stock correction", () => {
     });
     await loadPaste(page);
     await preview(page);
-    await confirmWithReason(page);
     await page.user.click(applyButton());
     expect(
       await screen.findByText(/Voucher changed since preview.*Run a fresh preview before retrying\./)

@@ -112,7 +112,7 @@ export function usePurchaseOrderEditData() {
         quantity: item.quantity,
         rate: po.currency === "ZMW" ? (item.nativeRate ?? "") : item.rate,
         lineTotal: po.currency === "ZMW" ? (item.nativeLineTotal ?? "") : item.lineTotal,
-      }))
+      })),
     );
     setFreight((po.currency === "ZMW" ? po.nativeFreight : po.freight) || "0");
     setSurcharge((po.currency === "ZMW" ? po.nativeSurcharge : po.surcharge) || "0");
@@ -132,7 +132,7 @@ export function usePurchaseOrderEditData() {
     mutationFn: async (data: PurchaseOrderUpdate) => {
       const linked = po?.linkedEdit;
       if (!linked) return apiRequest("PATCH", `/api/purchase-orders/${poId}`, data);
-      if (!linked.editable || !po || !adjustmentReason.trim())
+      if (!linked.editable || !po || (linked.originKind === "historical-po" && !adjustmentReason.trim()))
         throw new Error("Verified open linked PO and adjustment evidence required");
       const payload = buildLinkedEditPayload(data, po, linked, {
         adjustmentReason,
@@ -149,7 +149,7 @@ export function usePurchaseOrderEditData() {
         `/api/intercompany-container-trading/linked-trades/${linked.tradeId}`,
         { ...payload, requestKey: linkedSaveKey.current.key },
         false,
-        180000
+        180000,
       );
     },
     onSuccess: () => {
@@ -163,13 +163,13 @@ export function usePurchaseOrderEditData() {
           predicate: (q) =>
             typeof q.queryKey[0] === "string" &&
             /^\/api\/(purchase-orders|containers|ledger-accounts|daybook|suppliers|intercompany-container-trading)(\/|\?|$)/.test(
-              q.queryKey[0]
+              q.queryKey[0],
             ),
         });
         void queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
         void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-container-trading/linked-trades"] });
         navigate(
-          (selectedCompany?.companyType === "properties" ? "/properties" : "") + "/containers/" + po.containerId
+          (selectedCompany?.companyType === "properties" ? "/properties" : "") + "/containers/" + po.containerId,
         );
       } else navigate("/daybook");
     },

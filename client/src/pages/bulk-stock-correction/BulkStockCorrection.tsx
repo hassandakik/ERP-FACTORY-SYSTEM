@@ -41,15 +41,12 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
   const [paste, setPaste] = useState("");
   const [rows, setRows] = useState<CorrectionInput[]>([]);
   const [preview, setPreview] = useState<Preview[]>([]);
-  const [reason, setReason] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   function reset(next: CorrectionInput[]) {
     setRows(next);
     setPreview([]);
-    setConfirmed(false);
     setReceipt(null);
     setError("");
   }
@@ -79,7 +76,6 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
   async function runPreview() {
     setBusy(true);
     setError("");
-    setConfirmed(false);
     setPreview([]);
     try {
       const response = await apiRequest("POST", endpoint + "/preview", {
@@ -115,8 +111,6 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
     selected.length > 0 &&
     valid &&
     !duplicate &&
-    reason.trim().length >= 3 &&
-    confirmed &&
     !receipt;
   async function apply() {
     if (!ready) return;
@@ -125,18 +119,16 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
     try {
       const response = await apiRequest("POST", endpoint + "/apply", {
         companyId,
-        reason: reason.trim(),
+        reason: "Reduce production quantities from bulk stock correction preview",
         confirm: true,
         selections: selected,
       });
       setReceipt((await response.json()) as Receipt);
       setPreview([]);
-      setConfirmed(false);
       await queryClient.invalidateQueries();
     } catch (e) {
       setError(errorText(e) + " Run a fresh preview before retrying.");
       setPreview([]);
-      setConfirmed(false);
     } finally {
       setBusy(false);
     }
@@ -203,7 +195,6 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
                 setRows((old) =>
                   old.map((r, i) => ({ ...r, remove: preview[i]?.match ? String(r.produced) : r.remove }))
                 );
-                setConfirmed(false);
               }}
             >
               Set matched rows to full removal
@@ -232,7 +223,6 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
                         onChange={(e) => {
                           const remove = e.target.value;
                           setRows((old) => old.map((row, j) => (j === i ? { ...row, remove } : row)));
-                          setConfirmed(false);
                         }}
                       />
                     </TableCell>
@@ -257,31 +247,15 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
               Every nonzero removal must be within the produced quantity and matched to an original voucher.
             </p>
           )}
-          <label htmlFor="correction-reason" className="text-sm font-medium">
-            Correction reason (required)
-          </label>
-          <Input
-            id="correction-reason"
-            value={reason}
-            maxLength={500}
-            disabled={busy || !!receipt}
-            onChange={(e) => {
-              setReason(e.target.value);
-              setConfirmed(false);
-            }}
-          />
-          <label className="flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={confirmed}
-              disabled={busy || !!receipt}
-              onChange={(e) => setConfirmed(e.target.checked)}
-            />
-            I confirm these changes reduce the original production and update stock and accounting. An empty voucher
-            will be cancelled. This reduces current inventory and can create negative stock under existing ERP rules.
-          </label>
-          <Button disabled={!ready || busy} onClick={() => void apply()}>
-            {busy ? "Processing…" : "Apply stock corrections"}
+          <p className="text-sm">
+            Confirming reduces production and current inventory, updates accounting and cancels empty vouchers.
+            Stock may become negative.
+          </p>
+          <Button variant="outline" disabled={busy || !preview.length} onClick={() => setPreview([])}>
+            Cancel preview
+          </Button>
+          <Button variant="destructive" disabled={!ready || busy} onClick={() => void apply()}>
+            {busy ? "Processing…" : "Confirm stock corrections"}
           </Button>
         </Card>
       )}

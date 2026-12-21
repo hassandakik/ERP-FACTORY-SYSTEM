@@ -165,3 +165,23 @@ Implemented on the isolated feature branch. CI and runtime verification deferred
 | Already simplified unshipped bales and reconciliation | No change | Existing fixed notes and exact selection/fingerprint |
 
 Additional conservative review: PO export exchange-rate/charge review, verified-sold recost and genuine record-reconstruction attestation remain intact. No changes to authorization or API request schema. The four legitimate classes (actual data, evidence, security authorization, accounting invariants) are not blanket-simplified. Test source expectations updated for the changed dispatch dialogs, including cancel-without-write. Tests, full compilation and CI are not executed in this phase; build and semantic validation remain pending as planned. The Phase 1 broad machine-assisted candidates outside the manually matched Phase 2 workflows must still be reconciled in Phase 8.
+
+## Phase 3 implementation — ERP and inventory
+
+Reviewed all eleven checklist workflows on the Phase 2 branch. Rechecked the nine stock-transfer implementation paths above on main. The tenth path is release history. Charged transfer reversal already uses a confirmation and the charge request and eligibility rules remain unchanged.
+
+| Workflow | Decision and retained checks |
+| --- | --- |
+| Golden Coast offload reversal | One destructive confirmation identifies the container and journal consequences. Only acceptance sends the existing SP phrase, audit reason, original date and request key. |
+| SP container cancellation | The selected container dialog supplies the audit reason on cancellation. Keep container closes without submitting. Existing cancellation request builder, permission and transaction checks remain. |
+| Linked receipt date | Confirm sends the new date and an old-to-new audit note with the original date and version. |
+| Linked reverse or replace | Generate the action reason in the request builder. Require the explicit local charge decision and evidence, plus replacement details when applicable. |
+| Closed offload cost | Retain cost and allocation evidence. |
+| Linked PO edit | Open edits use a standard reason. Historical edits still require document reference, evidence, approval and any applicable creditor attestation. Preserve version and request fingerprint. |
+| Intercompany arrival and cancellation | Generate separate reasons at submission. Preserve arrival or cancellation evidence, location, dates, physical and accounting declarations and shared invoice decision. |
+| Linked trade editor | Pricing and reallocation reasons already have editable defaults. Keep invoice evidence, selection and version checks. |
+| Bulk stock correction | Confirm the displayed quantities and consequences inline or cancel the preview without posting. Keep company, exact selections, preview tokens, duplicate checks and server accounting validation. |
+| Legacy PO freight | Retain document evidence and balancing checks. |
+| WhatsApp delivery review | Retain observed delivery evidence and retry decision. |
+
+No server validation changes. Updated four UI test files and parsed the edited TypeScript sources. Runtime tests, full type checking and CI remain pending. Phase 8 retains the broader marker review.

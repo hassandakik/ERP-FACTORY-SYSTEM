@@ -57,7 +57,6 @@ export function useContainerSpViewControls({
   const { formatAmount } = useCurrencyContext();
   const queryClient = useQueryClient();
   const [selectedContainer, setSelectedContainer] = useState<SpContainerRowView | null>(null);
-  const [reason, setReason] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "OTW" | "OFFLOADED">("ALL");
   const [supplierFilter, setSupplierFilter] = useState("");
 
@@ -74,7 +73,7 @@ export function useContainerSpViewControls({
       const response = await apiRequest(
         "POST",
         `/api/sp/containers/${selectedContainer.id}/cancel`,
-        buildSpContainerCancelBody(reason)
+        buildSpContainerCancelBody("Cancel open Supplier Partner container from Container Tracking")
       );
       return response.json();
     },
@@ -90,7 +89,6 @@ export function useContainerSpViewControls({
           : "The open container was cancelled without deleting its history.",
       });
       setSelectedContainer(null);
-      setReason("");
     },
     onError: (error: ClientErrorLike) => {
       toast({ title: "Cancellation failed", description: error.message, variant: "destructive" });
@@ -170,8 +168,6 @@ export function useContainerSpViewControls({
     formatAmount,
     selectedContainer,
     setSelectedContainer,
-    reason,
-    setReason,
     statusFilter,
     setStatusFilter,
     setSupplierFilter,

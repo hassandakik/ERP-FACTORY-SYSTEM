@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { gcOffloadIdFromView } from "@shared/goldenCoastDaybookIds";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
-import { confirmAction, promptText } from "@/components/ConfirmHost";
+import { confirmAction } from "@/components/ConfirmHost";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -40,16 +40,13 @@ export function GoldenCoastReverseOffload({ offload }: { offload: OffloadDetailD
     if (submitting.current) return;
     submitting.current = true;
     try {
-      const reason = await promptText({ title: "Reason for reversal", label: "Reason", minLength: 5,
-        description: "Explain which offload details need correcting.", confirmText: "Continue" });
-      if (!reason) return;
       const confirmed = await confirmAction({
         title: "Reverse Offload?",
         description: "This reverses the original stock receipt and charge journal on the offload date. The purchase remains in Goods OTW. You can then offload the container again.",
         tone: "destructive", confirmText: "Reverse Offload",
-        requirePhrase: "REVERSE SP OFFLOAD", details: [{ label: "Container", value: offload.containerNumber }],
+        details: [{ label: "Container", value: offload.containerNumber }],
       });
-      if (confirmed) await mutation.mutateAsync(reason.trim()).catch(() => undefined);
+      if (confirmed) await mutation.mutateAsync("Reverse Golden Coast offload from offload detail").catch(() => undefined);
     } finally {
       submitting.current = false;
     }
