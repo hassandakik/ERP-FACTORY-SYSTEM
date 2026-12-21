@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.24.14",
+    "date": "2026-12-21",
+    "changes": [
+      "Add the first transportation or other charge when editing a Stock Transfer Order without moving posted bales twice."
+    ]
+  },
+  {
     "version": "3.24.13",
     "date": "2026-12-21",
     "changes": [

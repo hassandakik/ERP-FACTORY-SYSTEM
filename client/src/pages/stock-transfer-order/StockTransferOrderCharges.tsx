@@ -36,7 +36,14 @@ function useChargeAccounts(companyId: number | undefined, expanded: boolean) {
 function chargeEditorState(model: Model) {
   const transfer = model.existingTransfer;
   const lifecycle = transfer?.chargeLifecycleStatus;
-  const lockedEdit = !!model.editVoucherId && (!transfer?.chargeRevision || lifecycle === "reversed");
+  const hasHistory = !!(lifecycle || transfer?.chargeVoucherId);
+  const lockedEdit =
+    !!model.editVoucherId &&
+    (!model.editDataLoaded ||
+      !transfer ||
+      (hasHistory
+        ? !transfer.chargeRevision || lifecycle === "reversed"
+        : transfer.workflowOrigin !== "stock_transfer_order"));
   return {
     lifecycle,
     mayReverse: lifecycle === "posted" && !!transfer?.chargeRevision,
@@ -60,6 +67,9 @@ function ChargeNotices({
   const { lifecycle, mayReverse, disabled } = chargeEditorState(model);
   return (
     <>
+      {model.editVoucherId && model.editDataLoaded && !lifecycle && disabled && !model.hasDraft && !model.isProcessing && (
+        <p role="status" className="text-sm text-muted-foreground">{t("readOnly")}</p>
+      )}
       {mayReverse && (
         <Button
           type="button"
@@ -123,8 +133,9 @@ function ChargeSummary({
       {model.charges.length > 0 && <StockTransferChargeCostPreview model={model} totalUsd={totalUsd} />}
       {model.charges.length > 0 && (
         <p role="status" className="text-sm text-muted-foreground">
-          Save as Optional to keep a charged draft without posting. Finalizing posts inventory and the amount owed
-          together.
+          {model.existingTransfer?.inventoryApplied
+            ? "Keep the date, destination and items unchanged. Saving updates costs without moving stock again."
+            : "Save as Optional to keep a charged draft without posting. Finalizing posts inventory and the amount owed together."}
           {autosaveNote(model.autosaveStatus)}
         </p>
       )}
