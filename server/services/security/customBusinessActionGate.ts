@@ -1,3 +1,4 @@
+import { customFinancialFields } from "@shared/customFinancialFields";
 import { selectedMutationRulesAllowed, selectedDeleteActionAllowed } from "@shared/customPageActions";
 import type { Request, Response } from "express";
 import type { AccessControlResource } from "@shared/accessControlV2";
@@ -39,7 +40,8 @@ export async function enforceCustomBusinessAction(
   if (!shouldCheckCustomAccess(context, req, isRead)) return true;
   const assignment = await dependencies.assignedType(db, context.companyId, context.userId);
   if (!assignment) return true;
-  if (isRead) return authorizeCustomRead(res, assignment.entry, req.routeAccess);
+  req.customFinancialFields = customFinancialFields(assignment.entry);
+  if (isRead) return authorizeCustomRead(req, res, assignment.entry);
   return authorizeCustomWrite(req, res, assignment.entry);
 }
 
@@ -102,8 +104,17 @@ function markVerifiedRequest(req: Request, action: string) {
   if (action === "delete") req.customVerifiedDelete = true;
 }
 
-function authorizeCustomRead(res: Response, entry: CustomUserType, access: Request["routeAccess"]): boolean {
-  if (customDataReadAllowed(entry, access?.ruleIds ?? [], access?.methodFallback ?? true)) return true;
+function authorizeCustomRead(req: Request, res: Response, entry: CustomUserType): boolean {
+  const access = req.routeAccess;
+  if (entry.strictDataReads) {
+    req.customStrictRead = true;
+    res.set("Cache-Control", "private, no-store");
+  }
+  if (
+    !usesUnsafeStockProfile(req, entry) &&
+    customDataReadAllowed(entry, access?.ruleIds ?? [], access?.methodFallback ?? true)
+  )
+    return true;
   res.status(403).json({
     code: "CUSTOM_DATA_READ_DENIED",
     message: "This user type does not allow this data read.",
@@ -131,4 +142,12 @@ function selectedDeleteGrant(
 ) {
   if (!selectedDeleteActionAllowed(entry?.pageActionSignatures, resource)) return undefined;
   return customBusinessGrantFor(grants ?? [], { resource, action: "delete" });
+}
+
+function usesUnsafeStockProfile(req: Request, entry: CustomUserType) {
+  return (
+    entry.strictDataReads &&
+    req.query?.profile === "offline-pages" &&
+    req.routeAccess?.ruleIds.some((id) => id.replace(/#\d+$/, "") === "GET /api/stock-items")
+  );
 }

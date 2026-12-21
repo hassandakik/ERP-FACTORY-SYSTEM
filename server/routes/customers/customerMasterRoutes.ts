@@ -1,3 +1,4 @@
+import { projectCustomer } from "../../services/security/customFinancialProjection";
 import type { Express } from "express";
 
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -53,7 +54,7 @@ export function registerCustomerMasterRoutes(app: Express) {
     try {
       const companyId = getActiveCustomerCompanyId(req);
       const search = typeof req.query.search === "string" ? req.query.search.trim() || undefined : undefined;
-      return res.json(await customerService.list(companyId, search));
+      return res.json((await customerService.list(companyId, search)).map((row) => projectCustomer(req, row)));
     } catch (error: unknown) {
       return sendCustomerRouteError(res, error, 500);
     }
@@ -95,7 +96,7 @@ export function registerCustomerMasterRoutes(app: Express) {
     try {
       const companyId = getActiveCustomerCompanyId(req);
       const customerId = parseCustomerId(req.params.id);
-      return res.json(await customerService.get(customerId, companyId));
+      return res.json(projectCustomer(req, await customerService.get(customerId, companyId)));
     } catch (error: unknown) {
       return sendCustomerRouteError(res, error, 500);
     }
@@ -116,7 +117,7 @@ export function registerCustomerMasterRoutes(app: Express) {
           });
         }
         const customer = await customerService.create(companyId, req.body, getCustomerAuditActor(req));
-        return res.status(201).json(customer);
+        return res.status(201).json(projectCustomer(req, customer));
       } catch (error: unknown) {
         return sendCustomerRouteError(res, error, 400);
       }
@@ -128,7 +129,7 @@ export function registerCustomerMasterRoutes(app: Express) {
       const companyId = getActiveCustomerCompanyId(req);
       const customerId = parseCustomerId(req.params.id);
       const customer = await customerService.update(customerId, companyId, req.body, getCustomerAuditActor(req));
-      return res.json(customer);
+      return res.json(projectCustomer(req, customer));
     } catch (error: unknown) {
       return sendCustomerRouteError(res, error, 400);
     }

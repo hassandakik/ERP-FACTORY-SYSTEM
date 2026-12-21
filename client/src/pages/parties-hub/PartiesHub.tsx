@@ -1,3 +1,4 @@
+import { RestrictedPartyDirectory } from "./RestrictedPartyDirectory";
 import { customHubTabAllowed } from "@shared/customRoutePages";
 import { Suspense } from "react";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
@@ -28,7 +29,8 @@ export default function PartiesHub({ access }: { access?: ErpFeatureAccess }) {
     (tab) =>
       canAccessErpFeature(access, tab.featureKey) &&
       customHubTabAllowed(access?.customRoutePaths, "/parties", tab.key) &&
-      (tab.key !== "profit-check" || selectedCompany?.companyType !== "retail")
+      (tab.key !== "profit-check" ||
+        (selectedCompany?.companyType !== "retail" && access?.financialFields === undefined))
   );
   const visibleKeys = visibleTabs.map((tab) => tab.key);
 
@@ -67,13 +69,27 @@ export default function PartiesHub({ access }: { access?: ErpFeatureAccess }) {
         {visibleTabs.map((t) => (
           <TabsContent key={t.key} value={t.key} className="flex-1 min-w-0 overflow-auto m-0 p-0">
             <Suspense fallback={<LoadingState className="m-4" />}>
-              {t.key === "suppliers" && <Suppliers embedded />}
-              {t.key === "customers" && <Customers embedded />}
-              {t.key === "profit-check" && <SupplierProfitCheck embedded />}
+              <PartyTabContent tab={t.key} access={access} companyId={selectedCompany?.id} />
             </Suspense>
           </TabsContent>
         ))}
       </Tabs>
     </div>
   );
+}
+
+function PartyTabContent({
+  tab,
+  access,
+  companyId,
+}: {
+  tab: (typeof TAB_KEYS)[number];
+  access?: ErpFeatureAccess;
+  companyId?: number;
+}) {
+  if (tab === "profit-check") return <SupplierProfitCheck embedded />;
+  const field = tab === "suppliers" ? "fld_supplier_balance" : "fld_customer_balance";
+  if (access?.financialFields && !access.financialFields.includes(field))
+    return <RestrictedPartyDirectory kind={tab} companyId={companyId} />;
+  return tab === "suppliers" ? <Suppliers embedded /> : <Customers embedded />;
 }

@@ -103,7 +103,7 @@ export const STOCK_TEMPLATE_EXPORT_GRANTS = [
 /** A narrow document rule. Legacy types do not acquire this new grant or denial.
  * Return null for unrelated reads; the existing read policy handles them. */
 export function pageDocumentReadDecision(
-  entry: Pick<CustomUserType, "pageActionSignatures" | "grants" | "customRoutePaths">,
+  entry: Pick<CustomUserType, "pageActionSignatures" | "grants" | "customRoutePaths" | "maskFinancialFields">,
   ruleIds: readonly string[],
   methodFallback: boolean
 ): boolean | null {
@@ -113,7 +113,9 @@ export function pageDocumentReadDecision(
     !methodFallback &&
     ruleIds.every((id) => signatureOf(id) === STOCK_TEMPLATE_EXPORT) &&
     selected.includes(STOCK_TEMPLATE_EXPORT) &&
-    STOCK_TEMPLATE_EXPORT_GRANTS.every((grant) => entry.grants.includes(grant)) &&
+    STOCK_TEMPLATE_EXPORT_GRANTS.every(
+      (grant) => (grant === "fld_sell_price" && entry.maskFinancialFields) || entry.grants.includes(grant)
+    ) &&
     stockTemplatePageAllowed(entry.customRoutePaths)
   );
 }

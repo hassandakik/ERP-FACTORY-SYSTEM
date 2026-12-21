@@ -8,7 +8,8 @@
       "Add reviewed stock master actions and an explicitly opt-in data-read permission pilot.",
       "Add opt-in individual page route restrictions to custom user types without changing existing assignments.",
       "Add opt-in independent reviewed page action selection, preserving existing employee permissions.",
-      "Configure deletion windows directly in the reviewed page matrix, with transactional permission rechecks."
+      "Configure deletion windows directly in the reviewed page matrix, with transactional permission rechecks.",
+      "Add opt-in financial field masking for reviewed stock and party records and stock template exports, with cache isolation."
     ]
   },
   {

@@ -1,3 +1,4 @@
+import { stockTemplatePrice } from "../../../services/security/customFinancialProjection";
 /**
  * stockGroupsItemsRoutes: StockItemLookup endpoints.
  *
@@ -224,7 +225,7 @@ function registerStockItemGradeCategoryTemplateRoute(app: Express) {
         "Stock Group": r.stockGroupName,
         UOM: r.uom,
         Active: r.active ? "Yes" : "No",
-        "Selling Price": r.sellingPrice ?? "0",
+        ...stockTemplatePrice(req, r.sellingPrice),
         "Current Grade": r.gradeName ?? "",
         "Current Category": r.categoryName ?? "",
       }));

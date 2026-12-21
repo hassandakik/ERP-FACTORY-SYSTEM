@@ -86,9 +86,10 @@ export function CustomPageActionMatrix({ entry, update, search }: MatrixProps) {
             </table>
           </div>
           <p className="text-xs text-muted-foreground">
-            Excel template export additionally requires stock report export, Excel, selling price and stock page grants.
-            For deletion, 1 day means today only in the company timezone. Unlimited removes the age limit, not
-            accounting or record safeguards.
+            Excel template export requires stock report export, Excel and stock page grants. Selling price requires its
+            field permission; with masking disabled the full template also requires selling price. For deletion, 1 day
+            means today only in the company timezone. Unlimited removes the age limit, not accounting or record
+            safeguards.
           </p>
         </>
       )}

@@ -115,6 +115,7 @@ export function setCustomActionRestrictions(entry: CustomUserType, enabled: bool
     ...entry,
     businessActions: enabled ? [] : undefined,
     strictDataReads: enabled ? entry.strictDataReads : undefined,
+    maskFinancialFields: enabled ? entry.maskFinancialFields : undefined,
     customRoutePaths: enabled ? entry.customRoutePaths : undefined,
     pageActionSignatures: enabled ? entry.pageActionSignatures : undefined,
   };

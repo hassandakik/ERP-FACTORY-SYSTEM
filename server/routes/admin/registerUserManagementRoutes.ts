@@ -1,4 +1,5 @@
 // Extracted from ./userManagementRoutes.ts to keep that module under the source-size cap.
+import { customFinancialFields, canSeeStockCost } from "@shared/customFinancialFields";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import type { Express, Response } from "express";
@@ -32,10 +33,15 @@ export async function loadMyErpPages(companyId: number, role: string, userId: st
   const assignment = role === "Normal User" ? await assignedType(db, companyId, userId) : null;
   const customRoutePaths = assignment?.entry.customRoutePaths;
   const pageActionSignatures = assignment?.entry.pageActionSignatures;
+  const financialFields = assignment && customFinancialFields(assignment.entry);
   return {
     pageKeys: visiblePageKeys,
     fullAccess: false,
-    hiddenErpCostFields,
+    hiddenErpCostFields:
+      financialFields && (!canSeeStockCost(financialFields) || !financialFields.includes("fld_sell_price"))
+        ? [...new Set([...hiddenErpCostFields, "stock_rates"])]
+        : hiddenErpCostFields,
+    ...(financialFields ? { financialFields } : {}),
     ...(customRoutePaths === undefined ? {} : { customRoutePaths }),
     ...(pageActionSignatures === undefined ? {} : { pageActionSignatures }),
   };
@@ -251,6 +257,7 @@ export function registerUserManagementRoutes(app: Express) {
 
 async function sendMyErpPages(res: Response, companyId: number, role: string, userId: string) {
   const access = await loadMyErpPages(companyId, role, userId);
-  if ("customRoutePaths" in access || "pageActionSignatures" in access) res.set("Cache-Control", "no-store");
+  if ("customRoutePaths" in access || "pageActionSignatures" in access || "financialFields" in access)
+    res.set("Cache-Control", "no-store");
   res.json(access);
 }

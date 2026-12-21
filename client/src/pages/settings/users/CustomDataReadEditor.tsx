@@ -25,12 +25,26 @@ export function CustomDataReadEditor({
               ...entry,
               strictDataReads: event.target.checked ? true : undefined,
               customRoutePaths: event.target.checked ? entry.customRoutePaths : undefined,
+              ...(entry.maskFinancialFields && !event.target.checked ? { maskFinancialFields: undefined } : {}),
             })
           }
         />
         {tr("strictDataReads")}
       </label>
       <p className="text-sm text-muted-foreground">{tr("strictDataReadsHint")}</p>
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={entry.maskFinancialFields === true}
+          disabled={!entry.strictDataReads}
+          onChange={(event) => update({ ...entry, maskFinancialFields: event.target.checked ? true : undefined })}
+        />
+        Mask financial fields on reviewed master data
+      </label>
+      <p className="text-sm text-muted-foreground">
+        Stock, supplier and customer records omit ungranted monetary fields. Opening cost and value require both
+        permissions to avoid revealing one through the other. Unreviewed reports stay blocked.
+      </p>
       <details>
         <summary className="cursor-pointer text-sm">{tr("verifiedDataRoutes")}</summary>
         <ul className="max-h-56 overflow-auto text-sm">

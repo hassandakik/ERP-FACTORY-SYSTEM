@@ -54,3 +54,25 @@ test("every allowed read signature is registered and company-bound", () => {
     );
   }
 });
+
+test("masking opts into exact projected masters without granting financial reports or unknown endpoints", () => {
+  const masked = { ...entry, maskFinancialFields: true };
+  assert.equal(customTypeGrantError(masked), null);
+  assert.notEqual(customTypeGrantError({ ...masked, strictDataReads: undefined }), null);
+  assert.equal(customDataReadAllowed(masked, ["GET /api/stock-items#1", "GET /api/stock-items#2"], false), true);
+  assert.equal(customDataReadAllowed(masked, route("GET /api/stock-items/:id"), false), true);
+  assert.equal(customDataReadAllowed(masked, route("GET /api/stock-items/cost-dubai"), false), false);
+  assert.equal(customDataReadAllowed(masked, route("GET /api/stock-items/:id/voucher-history"), false), false);
+  assert.equal(customDataReadAllowed(masked, route("GET /api/stock-items/:id"), true), false);
+  assert.equal(
+    customDataReadAllowed({ ...masked, customRoutePaths: ["/stock"] }, route("GET /api/stock-items/:id"), false),
+    false
+  );
+  const party = { ...masked, grants: ["page_suppliers", "page_customers"] };
+  for (const sig of ["GET /api/suppliers", "GET /api/suppliers/:id", "GET /api/customers", "GET /api/customers/:id"]) {
+    assert.equal(customDataReadAllowed(party, route(sig), false), true);
+  }
+  for (const sig of ["GET /api/suppliers/stats", "GET /api/customers/stats", "GET /api/customers/:id/transactions"]) {
+    assert.equal(customDataReadAllowed(party, route(sig), false), false);
+  }
+});

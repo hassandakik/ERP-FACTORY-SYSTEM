@@ -1,3 +1,4 @@
+import { projectedMasterPage } from "./customFinancialFields";
 import { pageDocumentReadDecision } from "./customPageActions";
 import { customMasterRouteAllowed } from "./customRoutePages";
 import type { CustomUserType } from "./customUserTypes";
@@ -60,7 +61,10 @@ const bySignature = new Map(verifiedCustomReadRules.map((rule) => [rule.signatur
 
 /** Multiple matching declarations must all be satisfied; no fallback or unknown signature is trusted. */
 export function customDataReadAllowed(
-  entry: Pick<CustomUserType, "strictDataReads" | "grants" | "customRoutePaths" | "pageActionSignatures">,
+  entry: Pick<
+    CustomUserType,
+    "strictDataReads" | "grants" | "customRoutePaths" | "pageActionSignatures" | "maskFinancialFields"
+  >,
   ruleIds: readonly string[],
   methodFallback: boolean
 ): boolean {
@@ -69,7 +73,10 @@ export function customDataReadAllowed(
   if (!entry.strictDataReads) return true;
   if (methodFallback || !ruleIds.length) return false;
   return ruleIds.every((id) => {
-    const grants = bySignature.get(id.replace(/#\d+$/, ""));
+    const signature = id.replace(/#\d+$/, "");
+    const page = entry.maskFinancialFields ? projectedMasterPage(signature) : undefined;
+    if (page) return entry.grants.includes(page) && customMasterRouteAllowed(entry.customRoutePaths, page);
+    const grants = bySignature.get(signature);
     return (
       grants !== undefined &&
       grants.every((grant) => entry.grants.includes(grant)) &&

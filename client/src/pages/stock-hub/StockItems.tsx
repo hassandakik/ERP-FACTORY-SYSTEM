@@ -95,7 +95,7 @@ export default function StockItems() {
         hideStockRates={rates.hideStockRates}
       />
 
-      <StockItemRecordDialogs {...records.dialogProps} />
+      <StockItemRecordDialogs {...records.dialogProps} financialFields={rates.financialFields} companyId={companyId} />
       <DeleteStockItemsDialog {...deleteDialog.dialogProps} />
       <AssignCategoryDialog {...assignDialog.dialogProps} />
       <AdjustStockDialog {...adjustDialog.dialogProps} />

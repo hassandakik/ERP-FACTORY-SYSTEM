@@ -16,6 +16,7 @@ const typeSchema = z
     grants: z.array(z.string().max(100)),
     factoryPages: z.array(z.string().max(100)).refine(validCustomFactoryPages).optional(),
     strictDataReads: z.literal(true).optional(),
+    maskFinancialFields: z.literal(true).optional(),
     customRoutePaths: z.array(z.string().max(150)).refine(validCustomRoutePaths).optional(),
     pageActionSignatures: z.array(z.string().max(180)).refine(validPageActionSignatures).optional(),
     businessActions: z
@@ -30,6 +31,7 @@ const typeSchema = z
       .optional(),
     members: z.array(z.number().int().positive()),
   })
+  .refine((entry) => !entry.maskFinancialFields || entry.strictDataReads === true)
   .refine((entry) => !entry.strictDataReads || entry.businessActions !== undefined)
   .refine((entry) => entry.customRoutePaths === undefined || entry.strictDataReads === true)
   .refine((entry) => entry.pageActionSignatures === undefined || entry.businessActions !== undefined);

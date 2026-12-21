@@ -1,3 +1,4 @@
+import { projectStockItem } from "../../../services/security/customFinancialProjection";
 /**
  * stockTransferAdjRoutes: StockItemWrite endpoints.
  *
@@ -159,7 +160,7 @@ export function registerStockItemWriteRoutes(app: Express) {
           );
           return written;
         });
-        res.json(updated);
+        res.json(projectStockItem(req, updated));
       } catch (error: unknown) {
         if (sendStockItemEditRefusal(res, error)) return;
         res.status(500).json({ message: getErrorMessage(error) });

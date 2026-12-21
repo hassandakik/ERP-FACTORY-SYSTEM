@@ -1,5 +1,4 @@
-import { pageActionGrantError } from "./customPageActions";
-import { customRouteGrantError } from "./customRoutePages";
+import { customAdvancedGrantError } from "./customFinancialFields";
 import { validCustomFactoryPages } from "./customFactoryPages";
 import { validCustomBusinessGrants, type CustomBusinessGrant } from "./customBusinessActions";
 import { COMPANY_ROLE_NAMES } from "./accessControlV2RolePermissions";
@@ -16,6 +15,7 @@ export interface CustomUserType {
   grants: string[];
   factoryPages?: string[];
   customRoutePaths?: string[]; // Explicit pilot; absent preserves saved access.
+  maskFinancialFields?: true; // Explicit reviewed field projection; requires strict reads.
   strictDataReads?: true; // Explicit pilot opt-in; absent preserves existing access.
   pageActionSignatures?: string[]; // Exact reviewed operation selections; absent is legacy.
   businessActions?: CustomBusinessGrant[]; // undefined preserves existing behavior; [] denies business mutations
@@ -43,9 +43,7 @@ export function customTypeGrantError(entry: CustomUserType): string | null {
   if (entry.businessActions !== undefined && !validCustomBusinessGrants(entry.businessActions)) {
     return "Choose valid verified business actions and deletion limits.";
   }
-  if (entry.strictDataReads && entry.businessActions === undefined)
-    return "Enable verified business action restrictions first.";
-  return customRouteGrantError(entry) ?? pageActionGrantError(entry);
+  return customAdvancedGrantError(entry);
 }
 
 export function customTypeError(directory: TypeDirectory, entry: CustomUserType, eligible: Set<number>) {

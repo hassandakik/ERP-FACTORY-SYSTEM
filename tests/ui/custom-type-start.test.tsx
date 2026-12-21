@@ -39,7 +39,7 @@ describe("custom type editor shortcuts", () => {
     fireEvent.click(toggle);
     expect(update).toHaveBeenCalledWith({ ...entry, strictDataReads: true });
     rerender(<CustomDataReadEditor entry={{ ...entry, businessActions: undefined }} update={update} />);
-    expect(screen.getByRole("checkbox")).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "Restrict data reads (pilot)" })).toBeDisabled();
   });
 
   it("reads saved effective access for a selected member without changing it", async () => {

@@ -5,6 +5,7 @@ export interface ErpFeatureAccess {
   pageKeys: string[];
   customRoutePaths?: string[];
   pageActionSignatures?: string[];
+  financialFields?: string[];
 }
 
 export { ERP_COMPOSITE_ROUTE_FEATURES, canonicalErpAccessPath, getErpRouteFeatureKeys } from "@shared/erpRouteAccess";

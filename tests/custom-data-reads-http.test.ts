@@ -228,3 +228,128 @@ describe("opt-in reviewed company data access", () => {
       ).not.toBeNull();
     }));
 });
+
+it("projects only granted financial columns in master reads, rejects offline profiles and produces a masked workbook", () =>
+  withFactoryWorld(async (world) => {
+    const first = await member(world);
+    const second = await member(world);
+    const entry: CustomUserType = {
+      id: randomUUID(),
+      name: "Masked masters",
+      members: [first.id, second.id],
+      grants: [
+        "mod_erp",
+        "mod_inventory",
+        "mod_accounting",
+        "page_stock_items",
+        "page_customers",
+        "page_suppliers",
+        "exp_stock_report",
+        "exp_excel",
+      ],
+      strictDataReads: true,
+      maskFinancialFields: true,
+      businessActions: [],
+      pageActionSignatures: [STOCK_TEMPLATE_EXPORT],
+    };
+    expect((await save(world, 0, { ...entry, strictDataReads: undefined })).status).toBe(400);
+    expect((await save(world, 0, entry)).status).toBe(200);
+    const stock = await world.one(
+      "INSERT INTO stock_items(company_id,code,name,uom,opening_qty,opening_rate,opening_value,selling_price) VALUES ($1,$2,'Masked Stock','PCS',2,123.45,246.90,345.67) RETURNING id",
+      [world.companyId, world.tag + "S"]
+    );
+    const customer = await world.one(
+      "INSERT INTO customers(company_id,code,legal_name,opening_balance,statement_note) VALUES($1,$2,'Masked Customer',567.89,'confidential ledger note') RETURNING id",
+      [world.companyId, world.tag + "C"]
+    );
+    const supplier = await world.one(
+      "INSERT INTO suppliers(company_id,code,legal_name,email,opening_balance) VALUES($1,$2,'Masked Supplier','test@example.invalid',678.90) RETURNING id",
+      [world.companyId, world.tag + "P"]
+    );
+    const foreignCompany = await world.one(
+      "INSERT INTO companies(code,name,company_type,base_currency) VALUES($1::varchar,$1::text,'erp','USD') RETURNING id",
+      [world.tag + "MASKFOREIGN"]
+    );
+    const foreignSupplier = await world.one(
+      "INSERT INTO suppliers(company_id,code,legal_name,email,opening_balance) VALUES($1,$2,'FOREIGN MASKED SUPPLIER','test@example.invalid',999.99) RETURNING id",
+      [foreignCompany, world.tag + "F"]
+    );
+    await world.q("UPDATE companies SET parent_company_id=$1 WHERE id=$2", [foreignCompany, world.companyId]);
+    const stockPath = "/api/stock-items/" + stock;
+    for (const person of [first, second]) {
+      await signIn(person, world.companyId);
+      for (const url of [
+        stockPath,
+        "/api/stock-items",
+        "/api/stock-items?page=1&pageSize=50",
+        "/api/stock-items?limit=50",
+      ]) {
+        const result = await person.agent.get(url);
+        expect(result.status, result.text).toBe(200);
+        expect(result.text).toContain("Masked Stock");
+        expect(result.text).not.toMatch(/openingRate|openingValue|sellingPrice|123\.45|246\.90|345\.67/);
+        expect(result.headers["cache-control"]).toContain("no-store");
+      }
+      for (const url of [
+        "/api/customers",
+        "/api/customers/" + customer,
+        "/api/suppliers",
+        "/api/suppliers/" + supplier,
+      ]) {
+        const result = await person.agent.get(url);
+        expect(result.status, result.text).toBe(200);
+        expect(result.text).not.toMatch(/openingBalance|567\.89|678\.90|confidential ledger note/);
+      }
+      for (const url of [
+        "/api/stock-items?profile=offline-pages",
+        "/api/stock-items/cost-dubai",
+        "/api/customers/stats",
+        "/api/suppliers/stats",
+        "/api/stock-items/last-sales-export",
+      ]) {
+        expect((await person.agent.get(url)).status, url).toBe(403);
+      }
+      const inherited = await person.agent.get("/api/suppliers?allowParentFallback=true");
+      expect(inherited.status, inherited.text).toBe(200);
+      expect(inherited.text).not.toContain("FOREIGN MASKED SUPPLIER");
+      expect((await person.agent.get("/api/suppliers/" + foreignSupplier)).status).toBeGreaterThanOrEqual(400);
+      expect((await person.agent.get("/api/my-erp-pages")).body.financialFields).toEqual([]);
+    }
+    const exported = await first.agent
+      .get(STOCK_TEMPLATE_EXPORT.slice(4))
+      .buffer(true)
+      .parse((stream, done) => {
+        const chunks: Buffer[] = [];
+        stream.on("data", (chunk: Buffer) => chunks.push(chunk));
+        stream.on("end", () => done(null, Buffer.concat(chunks)));
+      });
+    expect(exported.status, exported.text).toBe(200);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(toArrayBuffer(exported.body as Buffer));
+    const rows = JSON.stringify(workbook.getWorksheet("Stock Items")?.getSheetValues());
+    expect(rows).toContain("Masked Stock");
+    expect(rows).not.toMatch(/Selling Price|345\.67|123\.45/);
+    // Selling price independent; opening arithmetic requires both cost AND value.
+    const next = { ...entry, grants: [...entry.grants, "fld_sell_price", "fld_cost_price"] };
+    expect((await save(world, 1, next)).status).toBe(200);
+    await signIn(first, world.companyId);
+    const partial = await first.agent.get(stockPath);
+    expect(partial.body.sellingPrice).toBe("345.67");
+    expect(partial.body.openingRate).toBeUndefined();
+    expect(partial.body.openingValue).toBeUndefined();
+    expect(
+      (await save(world, 2, { ...next, grants: [...next.grants, "fld_total_value", "fld_customer_balance"] })).status
+    ).toBe(200);
+    await signIn(second, world.companyId);
+    expect((await second.agent.get(stockPath)).body).toMatchObject({
+      openingRate: "123.45",
+      openingValue: "246.90",
+      sellingPrice: "345.67",
+    });
+    expect((await second.agent.get("/api/customers/" + customer)).body.openingBalance).toBe("567.89");
+    expect((await second.agent.get("/api/suppliers/" + supplier)).body.openingBalance).toBeUndefined();
+    expect((await save(world, 3, entry)).status).toBe(200);
+    await signIn(second, world.companyId);
+    expect((await second.agent.get(stockPath)).body.openingRate).toBeUndefined();
+    expect((await second.agent.get("/api/customers/" + customer)).body.openingBalance).toBeUndefined();
+  }));
