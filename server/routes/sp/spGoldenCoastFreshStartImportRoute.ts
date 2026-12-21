@@ -8,7 +8,7 @@
  * are passed in, so the import runs exactly the same checks as before.
  */
 import { freshStartRevision } from "./golden-coast-container-offload/spGoldenCoastContainerOffloadRequestSchemas";
-import { reviseFreshStartPo } from "../../services/sp/reviseFreshStartPo";
+import { reviseFreshStartPo } from "./reviseFreshStartPo";
 import { sendVoucherCorrectionRefusal } from "../../services/factory/factoryVoucherCorrection";
 import type { Request, Response } from "express";
 import { and, eq, isNull, sql } from "drizzle-orm";
@@ -60,13 +60,7 @@ export async function handleFreshStartExcelImport(
     const selectedCompany = companyId;
     const raw = (req.body ?? {}) as Record<string, unknown>;
     if (raw.action === "revise-po") {
-      res.json(
-        await reviseFreshStartPo(
-          { userId: req.session.userId, username: req.session.username },
-          selectedCompany,
-          freshStartRevision.parse(raw)
-        )
-      );
+      res.json(await reviseFreshStartPo(req, selectedCompany, freshStartRevision.parse(raw)));
       return;
     }
     if (raw.importSource !== "excel") {

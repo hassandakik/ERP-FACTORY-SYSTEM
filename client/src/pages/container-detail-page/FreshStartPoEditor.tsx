@@ -45,40 +45,22 @@ export function FreshStartPoEditor({ invoice }: { invoice: SpContainerDetail }) 
   );
 }
 
+type Totals = ReturnType<typeof poTotals>;
+type Option = { id: number; name: string };
+
 function OrderDialog({ invoice, close }: { invoice: SpContainerDetail; close: () => void }) {
-  const { toast } = useToast();
   const form = useFormDialogForm<PoForm>(poForm, { lines: initialRows(invoice) });
   const rows = form.watch("lines");
   const setRows = (lines: PoRow[]) => form.setValue("lines", lines, { shouldDirty: true, shouldValidate: true });
   const expected = poSnapshot(invoice, initialRows(invoice));
   const totals = poTotals(invoice, rows);
-  const changed = expected !== poSnapshot(invoice, rows);
   const products = useQuery<Product[]>({ queryKey: [API.stockItems.light.path] });
   const options = (products.data ?? [])
     .filter((p) => p.active !== false)
     .map((p) => ({ id: p.id, name: p.code + " · " + p.name }));
-  const save = useMutation({
-    mutationFn: (lines: PoRow[]) =>
-      spPost(
-        API.sp.goldenCoastFreshStartImport.path,
-        { action: "revise-po", containerId: invoice.id, expected, lines },
-        requestId()
-      ),
-    onSuccess: async () => {
-      const path = `${API.sp.containers.path}/${invoice.id}`;
-      await Promise.all(
-        [path, path + "/line-preview", API.sp.containers.path, API.sp.payableReport.path, API.vouchers.root.path].map(
-          (key) => queryClient.invalidateQueries({ queryKey: [key] })
-        )
-      );
-      toast({ title: "Purchase order updated", description: invoice.invoiceNumber });
-      close();
-    },
-  });
-
-  function change(index: number, patch: Partial<PoRow>) {
+  const save = useSavePo(invoice, expected, close);
+  const change = (index: number, patch: Partial<PoRow>) =>
     setRows(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
-  }
 
   return (
     <FormDialog
@@ -98,74 +80,24 @@ function OrderDialog({ invoice, close }: { invoice: SpContainerDetail; close: ()
       submitLabel="Save PO"
       pendingLabel="Saving…"
       pending={save.isPending}
-      submitDisabled={!changed || !totals || !products.data}
+      submitDisabled={expected === poSnapshot(invoice, rows) || !totals || !products.data}
       contentClassName="sm:max-w-5xl"
-      extraActions={
-        <div className="me-auto text-sm">
-          {totals ? (
-            <>
-              <div>
-                Qty {totals.quantity} · Items {fmt2(totals.items)} · Charges {fmt2(totals.charges)}
-              </div>
-              <strong>
-                Grand total {fmt2(invoice.invoiceTotalUsd)} → {fmt2(totals.total)}
-              </strong>
-            </>
-          ) : (
-            "Select at least one product and enter positive quantities and prices with up to four decimals."
-          )}
-        </div>
-      }
+      extraActions={<PoTotalsSummary invoice={invoice} totals={totals} />}
     >
       {products.isError && <p role="alert">Products could not load. Reopen the editor to retry.</p>}
       <fieldset disabled={save.isPending} className="min-w-0 space-y-3">
-        {rows.map((row, i) => {
-          const selected = options.find((product) => product.id === row.stockItemId);
-          const source = invoice.lines.find((line) => line.id === row.id);
-          return (
-            <div
-              key={row.id ?? "new-" + i}
-              className="grid grid-cols-2 gap-2 border-b pb-3 md:grid-cols-[minmax(0,1fr)_7rem_9rem_8rem_auto] md:items-end"
-            >
-              <div className="col-span-2 min-w-0 overflow-hidden md:col-span-1">
-                <div className="truncate text-xs text-muted-foreground">
-                  {i + 1}. {selected?.name || source?.description || "Product"}
-                </div>
-                <StockItemCombobox
-                  value={selected ?? null}
-                  stockItems={options}
-                  rowIndex={i}
-                  ariaLabel={"Product " + (i + 1)}
-                  onChange={(stockItemId) => change(i, { stockItemId })}
-                />
-              </div>
-              <label className="text-xs">
-                Quantity
-                <Input inputMode="decimal" value={row.qty} onChange={(e) => change(i, { qty: e.target.value })} />
-              </label>
-              <label className="text-xs">
-                Unit price (USD)
-                <Input
-                  inputMode="decimal"
-                  value={row.unitRateUsd}
-                  onChange={(e) => change(i, { unitRateUsd: e.target.value })}
-                />
-              </label>
-              <div className="text-end tabular-nums">
-                <div className="text-xs text-muted-foreground">Net {totals?.lines[i]?.rate ?? "—"}</div>
-                {totals ? fmt2(totals.lines[i].amount) : "—"}
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                aria-label={"Remove line " + (i + 1)}
-                onClick={() => setRows(rows.filter((_, index) => index !== i))}
-              >
-                Remove
-              </Button>
-            </div>
-          );
-        })}
+        {rows.map((row, i) => (
+          <PoLineRow
+            key={row.id ?? "new-" + i}
+            invoice={invoice}
+            row={row}
+            index={i}
+            options={options}
+            totals={totals}
+            onChange={(patch) => change(i, patch)}
+            onRemove={() => setRows(rows.filter((_, index) => index !== i))}
+          />
+        ))}
         <Button
           type="button"
           variant="outline"
@@ -176,5 +108,96 @@ function OrderDialog({ invoice, close }: { invoice: SpContainerDetail; close: ()
         </Button>
       </fieldset>
     </FormDialog>
+  );
+}
+
+function useSavePo(invoice: SpContainerDetail, expected: string, close: () => void) {
+  const { toast } = useToast();
+  return useMutation({
+    mutationFn: (lines: PoRow[]) =>
+      spPost(
+        API.sp.goldenCoastFreshStartImport.path,
+        { action: "revise-po", containerId: invoice.id, expected, lines },
+        requestId()
+      ),
+    onSuccess: async () => {
+      const path = `${API.sp.containers.path}/${invoice.id}`;
+      await Promise.all(
+        [path, path + "/line-preview", API.sp.containers.path, API.sp.payableReport.path, API.vouchers.root.path].map(
+          (key) => queryClient.invalidateQueries({ queryKey: [key] })
+        )
+      );
+      toast({ title: "Purchase order updated", description: invoice.invoiceNumber });
+      close();
+    },
+  });
+}
+
+function PoTotalsSummary({ invoice, totals }: { invoice: SpContainerDetail; totals: Totals }) {
+  return (
+    <div className="me-auto text-sm">
+      {totals ? (
+        <>
+          <div>
+            Qty {totals.quantity} · Items {fmt2(totals.items)} · Charges {fmt2(totals.charges)}
+          </div>
+          <strong>
+            Grand total {fmt2(invoice.invoiceTotalUsd)} → {fmt2(totals.total)}
+          </strong>
+        </>
+      ) : (
+        "Select at least one product and enter positive quantities and prices with up to four decimals."
+      )}
+    </div>
+  );
+}
+
+interface PoLineRowProps {
+  invoice: SpContainerDetail;
+  row: PoRow;
+  index: number;
+  options: Option[];
+  totals: Totals;
+  onChange: (patch: Partial<PoRow>) => void;
+  onRemove: () => void;
+}
+
+function PoLineRow({ invoice, row, index: i, options, totals, onChange, onRemove }: PoLineRowProps) {
+  const selected = options.find((product) => product.id === row.stockItemId);
+  const source = invoice.lines.find((line) => line.id === row.id);
+  return (
+    <div className="grid grid-cols-2 gap-2 border-b pb-3 md:grid-cols-[minmax(0,1fr)_7rem_9rem_8rem_auto] md:items-end">
+      <div className="col-span-2 min-w-0 overflow-hidden md:col-span-1">
+        <div className="truncate text-xs text-muted-foreground">
+          {i + 1}. {selected?.name || source?.description || "Product"}
+        </div>
+        <StockItemCombobox
+          value={selected ?? null}
+          stockItems={options}
+          rowIndex={i}
+          ariaLabel={"Product " + (i + 1)}
+          onChange={(stockItemId) => onChange({ stockItemId })}
+        />
+      </div>
+      <label className="text-xs">
+        Quantity
+        <Input inputMode="decimal" value={row.qty} onChange={(e) => onChange({ qty: e.target.value })} />
+      </label>
+      <label className="text-xs">
+        Unit price (USD)
+        <Input
+          inputMode="decimal"
+          value={row.unitRateUsd}
+          onChange={(e) => onChange({ unitRateUsd: e.target.value })}
+        />
+      </label>
+      <div className="text-end tabular-nums">
+        <div className="text-xs text-muted-foreground">Net {totals?.lines[i]?.rate ?? "—"}</div>
+        {totals ? fmt2(totals.lines[i].amount) : "—"}
+      </div>
+      <Button type="button" variant="ghost" aria-label={"Remove line " + (i + 1)} onClick={onRemove}>
+        Remove
+      </Button>
+    </div>
   );
 }
