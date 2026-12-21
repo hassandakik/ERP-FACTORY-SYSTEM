@@ -241,3 +241,14 @@ Reviewed nine checklist groups at the Phase 5 revision. For Supplier Partner act
 | Company deletion | Keep typed company code verification for destructive deletion with history. |
 
 Updated setup tests and added monthly close test cases for cancellation, changed amounts and a single confirmed request. Edited TypeScript files passed syntax parsing. Runtime tests, type checking and CI are deferred. Phase 8 retains the broader marker review.
+
+## Phase 7 implementation — shared confirmation dialogs
+
+Reviewed the Phase 1 prompt and phrase callers at the Phase 6 revision. Routine Golden Coast reversal, Retail sack and dispatch reversal prompts were already migrated. The remaining text prompts collect an accounting date and a Supplier Partner setup reason. Both remain required.
+
+- ConfirmHost tracks pending requests synchronously. Company transitions and host removal settle outstanding confirmations as false and prompts as null, including requests queued before the first render. Only the current request can advance the queue.
+- ConfirmDialog handles cancellation once and ignores late completions after a dialog closes and reopens. Existing prompt, phrase, second-stage, loading and retry behavior remains available.
+- Historical cost replay shares the phrase field but keeps its exact matcher, prepared supplier scope and confirmation token. The dialog explains the separate undo operation. Submission rechecks authorization text and pending state.
+- Dispatch reconciliation retains the existing Confirm/Cancel paths. Missing-bale removal submits the selected order bale IDs with the financial fingerprint. Order-wide approval keeps supervisor eligibility, readiness, fingerprint and audit note. Neither requires free text.
+
+Local verification used the branch sources in an isolated Vitest harness. Twelve tests in confirm-host and company-transition-confirm-host passed. Focused TypeScript checking covered the shared components and those tests. The replay panel was syntax parsed and reviewed separately. Full application validation and CI remain deferred.
