@@ -11,8 +11,6 @@ import { ErrorState } from "@/components/ui/page-state";
 import { CalendarDays, CheckCircle, XCircle, User } from "lucide-react";
 
 import { AttendanceAdminApprovalDialog } from "./AttendanceAdminApprovalDialog";
-import { attendancePastDates } from "../attendanceEditPolicy";
-import { generateDateRange } from "../utils";
 import { SummaryCard } from "./SummaryCard";
 import { usePerWorkerViewState } from "./usePerWorkerViewState";
 import { PerWorkerViewCard } from "./PerWorkerViewCard";
@@ -22,7 +20,7 @@ import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function PerWorkerView() {
   const {
-    canEditPastWithoutPassword,
+    approvalRequired,
     recordChanges,
     setSelectedWorkerId,
     selectedWorkerId,
@@ -58,10 +56,7 @@ export function PerWorkerView() {
   return (
     <div className="space-y-4">
       {/* Controls */}
-      {attendancePastDates(generateDateRange(startDate, endDate)).length > 0 &&
-        !canEditPastWithoutPassword(attendancePastDates(generateDateRange(startDate, endDate))) && (
-          <Badge variant="secondary">Earlier dates require Admin approval to save</Badge>
-        )}
+      {approvalRequired && <Badge variant="secondary">Earlier dates require Admin approval to save</Badge>}
       <PerWorkerViewCard
         dates={dates}
         deselectAll={deselectAll}
