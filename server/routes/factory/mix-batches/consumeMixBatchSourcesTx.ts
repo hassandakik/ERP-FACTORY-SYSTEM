@@ -14,7 +14,7 @@ import type { DbTransaction } from "../../../db";
 import type { parseMixBatchCreateRequest } from "./parseMixBatchCreateRequest";
 import type { insertMixBatchTx } from "./insertMixBatchTx";
 import { storedRate } from "./insertMixBatchTx";
-import { plannerMixNameMatchesWeight } from "./proveUnconsumedPlannerMix";
+import { plannerMixNameMatchesWeight } from "../../../services/factory/mix-batches/proveUnconsumedPlannerMix";
 import { getSessionUserId } from "../../../lib/requestContext";
 
 export async function consumeMixBatchSourcesTx(

@@ -2,7 +2,7 @@
   {
     "version": "3.23.2",
     "date": "2026-12-21",
-    "changes": ["Restore main's responsive and UI quality gates: the Original supplier archive tables use the shared data table, the Factory access recovery buttons keep translated names, and the POS transfer order layout contract matches the current phone grid."]
+    "changes": ["Restore main's responsive and UI quality gates: the Original supplier archive tables use the shared data table, the Factory access recovery buttons keep translated names, the POS transfer order layout contract matches the current phone grid, and three Factory data helpers move out of route files into services."]
   },
   {
     "version": "3.23.1",

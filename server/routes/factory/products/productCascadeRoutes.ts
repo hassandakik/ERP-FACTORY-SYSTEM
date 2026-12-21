@@ -19,7 +19,7 @@ import { cascadeUpdateInput } from "./factoryProductRouteSchemas";
 import { isPrivilegedRole } from "../../../lib/privilegedRoles";
 
 import { baleGrades, inferBaleGrade } from "@shared/baleArticleCodes";
-import { companyBalePrefix } from "./companyBalePrefix";
+import { companyBalePrefix } from "../../../services/factory/products/companyBalePrefix";
 
 export function registerFactoryProductCascadeRoutes(app: Express) {
   app.post(
@@ -82,7 +82,9 @@ export function registerFactoryProductCascadeRoutes(app: Express) {
         let generatedArticleCode = false;
 
         if (grade !== undefined) {
-          const targetPrefix = baleGrades(await companyBalePrefix(companyId)).find((item) => item.value === grade)?.prefix;
+          const targetPrefix = baleGrades(await companyBalePrefix(companyId)).find(
+            (item) => item.value === grade
+          )?.prefix;
           if (typeof grade !== "string" || !targetPrefix) {
             return res.status(400).json({ message: "Valid grade is required (CREAM, #1, #2, #3, #4, Garbage)" });
           }

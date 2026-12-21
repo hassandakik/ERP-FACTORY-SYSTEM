@@ -10,6 +10,8 @@ export async function companyBalePrefix(companyId: number) {
     .leftJoin(factorySettings, eq(factorySettings.companyId, companies.id))
     .where(eq(companies.id, companyId));
   const extra = row?.extra;
-  return balePrefix(row?.name, extra && typeof extra === "object" && "baleArticlePrefix" in extra
-    ? extra.baleArticlePrefix : undefined);
+  return balePrefix(
+    row?.name,
+    extra && typeof extra === "object" && "baleArticlePrefix" in extra ? extra.baleArticlePrefix : undefined
+  );
 }
