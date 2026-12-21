@@ -1,4 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  attendanceSaveDates,
+  canSkipAttendanceApproval,
+} from "../client/src/pages/factory/factoryattendance/attendanceEditPolicy";
 import type { Request, Response } from "express";
 
 const { selectMock, passwordCheckMock } = vi.hoisted(() => ({
@@ -43,6 +47,35 @@ function mockCompanyRequester(user: { id: string; username: string; active: bool
 describe("Factory attendance historical edit lock", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("saves an Owner's Sunday correction without resubmitting an unchanged Saturday", async () => {
+    const dates = ["2025-01-04", "2025-01-05"];
+    const initial = { "2025-01-04": true, "2025-01-05": false };
+    const changed = { ...initial, "2025-01-05": true };
+    const saved = attendanceSaveDates("Owner", dates, initial, changed);
+    expect(saved).toEqual(["2025-01-05"]);
+    expect(canSkipAttendanceApproval("Owner", saved)).toBe(true);
+    expect(canSkipAttendanceApproval("Manager", saved)).toBe(false);
+    expect(attendanceSaveDates("Manager", dates, initial, changed)).toEqual(dates);
+
+    mockCompanyRequester({ id: "owner-user", username: "factory-owner", active: true, role: "Owner" });
+    const result = await requireAttendanceEditApproval(requester("Owner"), response(), 42, saved, undefined);
+    expect(result?.authorizationMethod).toBe("authenticated_role");
+    expect(passwordCheckMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps mixed Saturday and Sunday edits together for approval", async () => {
+    const dates = ["2025-01-04", "2025-01-05"];
+    const initial = { "2025-01-04": true, "2025-01-05": true };
+    const changed = { "2025-01-04": false, "2025-01-05": false };
+    const saved = attendanceSaveDates("Owner", dates, initial, changed);
+    expect(saved).toEqual(dates);
+    expect(canSkipAttendanceApproval("Owner", saved)).toBe(false);
+    mockCompanyRequester({ id: "owner-user", username: "factory-owner", active: true, role: "Owner" });
+    const res = response();
+    await requireAttendanceEditApproval(requester("Owner"), res, 42, saved, undefined);
+    expect(res.status).toHaveBeenCalledWith(403);
   });
 
   it("requires an Admin password for historical edits by Owners (no direct override)", async () => {
