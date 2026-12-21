@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.24.0",
+    "date": "2026-12-21",
+    "changes": ["Edit products, quantities and prices on open Golden Coast Fresh Start Excel purchase orders and preview the revised invoice total."]
+  },
+  {
     "version": "3.23.1",
     "date": "2026-12-20",
     "changes": ["Repair main's quality checks: move automatic release recovery into the Repository Maintenance workflow with pinned actions, document the IS_PULL_REQUEST setting, fix test type-check errors, record the reviewed Factory raw-material picker company check, and pin the refreshed HMD connector audit evidence."]
