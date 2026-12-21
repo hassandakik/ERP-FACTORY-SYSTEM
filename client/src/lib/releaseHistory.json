@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.24.3",
+    "date": "2026-12-21",
+    "changes": [
+      "Use the standard ERP offload layout for Golden Coast Fresh Start containers, preserve invoice freight, and fix the parent-agent loading error."
+    ]
+  },
+  {
     "version": "3.24.2",
     "date": "2026-12-21",
     "changes": [
