@@ -30,6 +30,7 @@ import { CustomTypeStart } from "./CustomTypeStart";
 import { CustomTypeMemberPreview } from "./CustomTypeMemberPreview";
 import { CustomTypePreview } from "./CustomTypePreview";
 import { CustomFactoryPageEditor } from "./CustomFactoryPageEditor";
+import { CustomPageActionMatrix } from "./CustomPageActionMatrix";
 import { CustomBusinessActionsEditor } from "./CustomBusinessActionsEditor";
 
 const endpoint = "/api/settings/role-permissions";
@@ -240,6 +241,7 @@ function TypeFields({ entry, data, update }: FieldsProps) {
         update={update}
       />
       <CustomBusinessActionsEditor entry={entry} update={update} search={search} />
+      <CustomPageActionMatrix entry={entry} update={update} search={search} />
       <CustomDataReadEditor entry={entry} update={update} />
       <CustomTypePreview entry={entry} />
       <TypeMembers entry={entry} data={data} update={update} />

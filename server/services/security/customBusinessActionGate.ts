@@ -1,3 +1,4 @@
+import { selectedMutationRulesAllowed, selectedDeleteActionAllowed } from "@shared/customPageActions";
 import type { Request, Response } from "express";
 import type { AccessControlResource } from "@shared/accessControlV2";
 import { customBusinessGrantFor, verifiedCustomAction, type CustomBusinessGrant } from "@shared/customBusinessActions";
@@ -56,7 +57,7 @@ function authorizeCustomWrite(req: Request, res: Response, entry: CustomUserType
   const grants = entry.businessActions;
   const access = req.routeAccess;
   if (grants === undefined) return true;
-  const action = access && verifiedCustomAction(access.ruleIds, access.methodFallback);
+  const action = selectedVerifiedAction(entry, access);
   if (!action || !customBusinessGrantFor(grants, action) || !customActionAllowed(entry, action, req.body)) {
     res
       .status(403)
@@ -80,7 +81,7 @@ export async function assertCustomRecordDeletion(
   const assignment = await dependencies.assignedType(tx, input.companyId, input.userId);
   const grants = assignment?.entry.businessActions;
   // A delegated request must still have its grant when the record is locked.
-  const grant = customBusinessGrantFor(grants ?? [], { resource: input.resource, action: "delete" });
+  const grant = selectedDeleteGrant(assignment?.entry, grants, input.resource);
   if (
     !assignment ||
     !grant ||
@@ -116,4 +117,18 @@ function customActionAllowed(
   body: unknown
 ): boolean {
   return customMasterDataActionAllowed(entry, action, body) && customDataWriteAllowed(entry, action.resource);
+}
+
+function selectedVerifiedAction(entry: CustomUserType, access: Request["routeAccess"]) {
+  if (!access || !selectedMutationRulesAllowed(entry.pageActionSignatures, access.ruleIds, access.methodFallback))
+    return null;
+  return verifiedCustomAction(access.ruleIds, access.methodFallback);
+}
+function selectedDeleteGrant(
+  entry: CustomUserType | undefined,
+  grants: CustomBusinessGrant[] | undefined,
+  resource: AccessControlResource
+) {
+  if (!selectedDeleteActionAllowed(entry?.pageActionSignatures, resource)) return undefined;
+  return customBusinessGrantFor(grants ?? [], { resource, action: "delete" });
 }

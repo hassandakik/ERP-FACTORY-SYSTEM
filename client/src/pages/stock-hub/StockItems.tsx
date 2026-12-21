@@ -1,3 +1,4 @@
+import { useStockItemActionPolicy, restrictStockRecordChanges } from "../stockitems/useStockItemActionPolicy";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
@@ -35,6 +36,7 @@ export default function StockItems() {
   const [viewMode, setViewMode] = useView<StockItemsViewMode>("viewMode", "list");
   // View Only and Create Only roles cannot change existing stock items.
   const recordChanges = useExistingRecordChangeAccess();
+  const actionPolicy = useStockItemActionPolicy(companyId, selectedCompany?.role);
 
   const rates = useStockRateVisibility(companyId);
   const filters = useStockItemsFilters(companyId);
@@ -43,7 +45,7 @@ export default function StockItems() {
   const selection = useStockItemSelection(page.displayItems);
 
   const records = useStockItemRecordDialogs();
-  const deleteDialog = useDeleteStockItemsDialog(selection);
+  const deleteDialog = useDeleteStockItemsDialog(selection, actionPolicy !== undefined);
   const assignDialog = useAssignCategoryDialog(selection, lookups.stockCategories);
   const adjustDialog = useAdjustStockDialog(lookups.locations);
   const gradesDialog = useManageGradesDialog(lookups.stockGrades);
@@ -56,6 +58,7 @@ export default function StockItems() {
   });
 
   const actions: StockItemsToolbarActions = {
+    pilot: actionPolicy,
     openAssignCategory: assignDialog.open,
     openDelete: deleteDialog.open,
     openCreate: records.openCreate,
@@ -70,7 +73,7 @@ export default function StockItems() {
     lookups,
     selection,
     rowActions: { openDetails: records.openDetails, openEdit: records.openEdit },
-    recordChanges,
+    recordChanges: restrictStockRecordChanges(recordChanges, actionPolicy?.edit),
   };
 
   return (

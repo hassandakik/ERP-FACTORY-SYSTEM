@@ -1,3 +1,4 @@
+import { pageDocumentReadDecision } from "./customPageActions";
 import { customMasterRouteAllowed } from "./customRoutePages";
 import type { CustomUserType } from "./customUserTypes";
 
@@ -59,10 +60,12 @@ const bySignature = new Map(verifiedCustomReadRules.map((rule) => [rule.signatur
 
 /** Multiple matching declarations must all be satisfied; no fallback or unknown signature is trusted. */
 export function customDataReadAllowed(
-  entry: Pick<CustomUserType, "strictDataReads" | "grants" | "customRoutePaths">,
+  entry: Pick<CustomUserType, "strictDataReads" | "grants" | "customRoutePaths" | "pageActionSignatures">,
   ruleIds: readonly string[],
   methodFallback: boolean
 ): boolean {
+  const documentDecision = pageDocumentReadDecision(entry, ruleIds, methodFallback);
+  if (documentDecision !== null) return documentDecision;
   if (!entry.strictDataReads) return true;
   if (methodFallback || !ruleIds.length) return false;
   return ruleIds.every((id) => {

@@ -1,3 +1,4 @@
+import { validPageActionSignatures } from "@shared/customPageActions";
 import { validCustomRoutePaths } from "@shared/customRoutePages";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -16,6 +17,7 @@ const typeSchema = z
     factoryPages: z.array(z.string().max(100)).refine(validCustomFactoryPages).optional(),
     strictDataReads: z.literal(true).optional(),
     customRoutePaths: z.array(z.string().max(150)).refine(validCustomRoutePaths).optional(),
+    pageActionSignatures: z.array(z.string().max(180)).refine(validPageActionSignatures).optional(),
     businessActions: z
       .array(
         z.strictObject({
@@ -29,7 +31,8 @@ const typeSchema = z
     members: z.array(z.number().int().positive()),
   })
   .refine((entry) => !entry.strictDataReads || entry.businessActions !== undefined)
-  .refine((entry) => entry.customRoutePaths === undefined || entry.strictDataReads === true);
+  .refine((entry) => entry.customRoutePaths === undefined || entry.strictDataReads === true)
+  .refine((entry) => entry.pageActionSignatures === undefined || entry.businessActions !== undefined);
 const directorySchema = z.strictObject({
   revision: z.number().int().nonnegative(),
   types: z.array(typeSchema),

@@ -1,3 +1,6 @@
+import ExcelJS from "exceljs";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
+import { STOCK_TEMPLATE_EXPORT, STOCK_TEMPLATE_EXPORT_GRANTS } from "@shared/customPageActions";
 // Every company, user and stock item is isolated in a rolled-back test fixture.
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
@@ -112,6 +115,77 @@ describe("opt-in reviewed company data access", () => {
         expect((await person.agent.get("/api/stock-items/light")).body.code).toBe("CUSTOM_DATA_READ_DENIED");
         expect((await person.agent.get("/api/my-erp-pages")).body.customRoutePaths).toEqual(["/stock"]);
       }
+    }));
+
+  it("enforces exact selected actions and a scoped document export for shared members", () =>
+    withFactoryWorld(async (world) => {
+      const first = await member(world);
+      const second = await member(world);
+      const patch = "PATCH /api/stock-items/:id";
+      const deletion = "DELETE /api/stock-items/:id";
+      const entry: CustomUserType = {
+        id: randomUUID(),
+        name: "Action matrix",
+        members: [first.id, second.id],
+        grants: ["mod_erp", ...STOCK_TEMPLATE_EXPORT_GRANTS, "fld_cost_price", "fld_total_value"],
+        strictDataReads: true,
+        customRoutePaths: ["/stock", "/stock?tab=items"],
+        businessActions: [
+          { resource: "erp.stock_items", action: "edit" },
+          { resource: "erp.stock_items", action: "delete", days: null },
+        ],
+        pageActionSignatures: [patch],
+      };
+      expect((await save(world, 0, { ...entry, pageActionSignatures: ["POST /api/vouchers"] })).status).toBe(400);
+      expect((await save(world, 0, entry)).status).toBe(200);
+      const foreignCompany = await world.one(
+        "INSERT INTO companies(code,name,company_type,base_currency) VALUES($1::varchar,$1::text,'erp','USD') RETURNING id",
+        [world.tag + "FOREIGN"]
+      );
+      const foreignGroup = await world.one(
+        "INSERT INTO stock_groups(company_id,code,name) VALUES($1,$2,'FOREIGN-GROUP') RETURNING id",
+        [foreignCompany, world.tag + "G"]
+      );
+      await world.one(
+        "INSERT INTO stock_items(company_id,code,name,uom) VALUES($1,$2,'FOREIGN-ITEM','PCS') RETURNING id",
+        [foreignCompany, world.tag + "X"]
+      );
+      const id = await world.one(
+        "INSERT INTO stock_items(company_id,code,name,uom,stock_group_id) VALUES($1,$2,'Own item','PCS',$3) RETURNING id",
+        [world.companyId, world.tag + "A", foreignGroup]
+      );
+      const path = "/api/stock-items/" + id;
+      const exportPath = STOCK_TEMPLATE_EXPORT.slice(4);
+      for (const person of [first, second]) {
+        await signIn(person, world.companyId);
+        expect((await person.agent.get("/api/my-erp-pages")).body.pageActionSignatures).toEqual([patch]);
+        expect((await person.agent.patch(path).send({ name: "Own updated" })).status).toBe(200);
+        expect((await person.agent.delete(path)).body.code).toBe("CUSTOM_BUSINESS_ACTION_DENIED");
+        expect((await person.agent.get(exportPath)).status).toBe(403);
+      }
+      expect((await save(world, 1, { ...entry, pageActionSignatures: [deletion, STOCK_TEMPLATE_EXPORT] })).status).toBe(
+        200
+      );
+      for (const person of [first, second]) {
+        await signIn(person, world.companyId);
+        expect((await person.agent.patch(path).send({ name: "Forbidden update" })).status).toBe(403);
+        const exported = await person.agent
+          .get(exportPath)
+          .buffer(true)
+          .parse((stream, done) => {
+            const chunks: Buffer[] = [];
+            stream.on("data", (chunk: Buffer) => chunks.push(chunk));
+            stream.on("end", () => done(null, Buffer.concat(chunks)));
+          });
+        expect(exported.status, exported.text).toBe(200);
+        const wb = new ExcelJS.Workbook();
+        await wb.xlsx.load(toArrayBuffer(exported.body as Buffer));
+        const rows = wb.getWorksheet("Stock Items")?.getSheetValues();
+        expect(JSON.stringify(rows)).toContain("Own updated");
+        expect(JSON.stringify(rows)).not.toContain("FOREIGN-GROUP");
+        expect(JSON.stringify(rows)).not.toContain("FOREIGN-ITEM");
+      }
+      expect((await first.agent.delete(path)).status).toBe(200);
     }));
 
   it("enforces stock metadata-only edits and deletion windows using locked record creation dates", () =>

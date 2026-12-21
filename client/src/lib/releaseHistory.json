@@ -6,7 +6,15 @@
       "Simplify custom user types with presets, duplicate types, bulk selection, permission previews and company-scoped audit history.",
       "Add verified customer and supplier metadata edits and deletion windows, plus Factory loading-note edits.",
       "Add reviewed stock master actions and an explicitly opt-in data-read permission pilot.",
-      "Add opt-in individual page route restrictions to custom user types without changing existing assignments."
+      "Add opt-in individual page route restrictions to custom user types without changing existing assignments.",
+      "Add opt-in independent reviewed page action selection, preserving existing employee permissions."
+    ]
+  },
+  {
+    "version": "3.27.1",
+    "date": "2026-12-21",
+    "changes": [
+      "Move former tenant history into each Properties warehouse and shop, using the normal read-only statement layout and contract-specific exports without changing balances."
     ]
   },
   {

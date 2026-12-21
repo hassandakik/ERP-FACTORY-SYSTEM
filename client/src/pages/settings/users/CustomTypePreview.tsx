@@ -29,6 +29,12 @@ export function CustomTypePreview({ entry }: { entry: CustomUserType }) {
         </dd>
         <dt className="font-medium">{tr("strictDataReads")}</dt>
         <dd>{entry.strictDataReads ? tr("strictDataReadsHint") : tr("legacyMode")}</dd>
+        <dt className="font-medium">Individual page actions</dt>
+        <dd>
+          {entry.pageActionSignatures === undefined
+            ? tr("legacyMode")
+            : entry.pageActionSignatures.length + " selected reviewed operations"}
+        </dd>
         <dt className="font-medium">{tr("verifiedActions")}</dt>
         <dd>
           {entry.businessActions === undefined && tr("legacyMode")}

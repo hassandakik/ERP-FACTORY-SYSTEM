@@ -3,6 +3,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CalendarDays, Wrench } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { format } from "date-fns";
+import type { FormerRentalStatement } from "@shared/formerRentalStatement";
 import type { Contract, LedgerRow, Payment } from "../types";
 import { MONTH_NAMES, billingDayLabel } from "../utils";
 import { useRentalDisplayMoney } from "../rentalDisplayCurrency";
@@ -24,6 +25,7 @@ function LedgerView(props: {
   unitId: number;
   onNoteUpdated?: () => void;
   readOnly?: boolean;
+  formerStatement?: FormerRentalStatement;
 }) {
   const {
     apiBase,
@@ -117,6 +119,7 @@ function LedgerView(props: {
         reverseAccrual={reverseAccrual}
         totalExpected={totalExpected}
         totalPaid={totalPaid}
+        historical={!!props.formerStatement}
       />
       {/* FIX #7: separate posted payment history from scheduled payments */}
       {postedPayments.length > 0 && (
@@ -163,8 +166,7 @@ function LedgerView(props: {
             Scheduled Payments ({scheduledPayments.length})
           </summary>
           <p className="text-xs text-muted-foreground mt-1 mb-2">
-            These payments are recorded but <strong>not yet posted</strong> — the cash entry will be created on the
-            payment date.
+            {props.formerStatement ? "Historical scheduled payments are not included in posted rent totals." : <>These payments are recorded but <strong>not yet posted</strong> — the cash entry will be created on the payment date.</>}
           </p>
           <MobileCardsTable
             data-mobile-card-density="compact"

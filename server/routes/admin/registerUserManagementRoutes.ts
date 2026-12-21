@@ -31,11 +31,13 @@ export async function loadMyErpPages(companyId: number, role: string, userId: st
   const visiblePageKeys = await loadVisibleErpPageKeys(companyId, role, userId);
   const assignment = role === "Normal User" ? await assignedType(db, companyId, userId) : null;
   const customRoutePaths = assignment?.entry.customRoutePaths;
+  const pageActionSignatures = assignment?.entry.pageActionSignatures;
   return {
     pageKeys: visiblePageKeys,
     fullAccess: false,
     hiddenErpCostFields,
     ...(customRoutePaths === undefined ? {} : { customRoutePaths }),
+    ...(pageActionSignatures === undefined ? {} : { pageActionSignatures }),
   };
 }
 
@@ -249,6 +251,6 @@ export function registerUserManagementRoutes(app: Express) {
 
 async function sendMyErpPages(res: Response, companyId: number, role: string, userId: string) {
   const access = await loadMyErpPages(companyId, role, userId);
-  if ("customRoutePaths" in access) res.set("Cache-Control", "no-store");
+  if ("customRoutePaths" in access || "pageActionSignatures" in access) res.set("Cache-Control", "no-store");
   res.json(access);
 }

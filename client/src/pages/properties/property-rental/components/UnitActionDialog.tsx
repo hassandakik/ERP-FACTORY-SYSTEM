@@ -15,6 +15,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { VacantUnitInfoForm } from "./VacantUnitInfoForm";
 import { StartContractForm } from "./StartContractForm";
 import { PaymentForm } from "./PaymentForm";
+import { FormerTenantHistory } from "./FormerTenantHistory";
 import { LedgerView } from "./LedgerView";
 import { RentalUnitDocuments } from "./RentalUnitDocuments";
 import { UnitContractActionTabs, type UnitActionDetail } from "./UnitContractActionTabs";
@@ -61,8 +62,9 @@ function UnitActionDialog({
     },
   });
 
-  const contract = detail?.contract ?? unit.contract;
+  const contract = detail ? detail.contract : unit.contract;
   const isShared = unit.isShared || detail?.isShared;
+  const showFormerTenants = apiBase === "/api/properties/rental" && !!selectedCompany?.id && !isShared && !unit.isInternalLeaseProjection;
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -106,7 +108,13 @@ function UnitActionDialog({
                 <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>
                   Documents
                 </TabsTrigger>
+                {showFormerTenants && <TabsTrigger value="former-tenants">Former Tenants</TabsTrigger>}
               </TabsList>
+              {showFormerTenants && selectedCompany?.id && (
+                <TabsContent value="former-tenants">
+                  <FormerTenantHistory key={`${selectedCompany.id}-${unit.id}`} unitId={unit.id} companyId={selectedCompany.id} contracts={detail?.pastContracts} />
+                </TabsContent>
+              )}
               <TabsContent value="documents">
                 <RentalUnitDocuments
                   key={`${selectedCompany?.id}-${apiBase}-${unit.id}`}
@@ -187,6 +195,7 @@ function UnitActionDialog({
             apiBase={apiBase}
             companyId={selectedCompany?.id}
             showPaymentTab={showPaymentTab}
+            showFormerTenants={showFormerTenants}
             contractTabDefault={contractTabDefault}
             recordChangesAllowed={recordChanges.allowed}
             recordChangeReason={recordChangeReason}

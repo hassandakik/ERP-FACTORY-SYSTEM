@@ -74,6 +74,7 @@ export function duplicateCustomType(source: CustomUserType, id: string, name: st
     grants: [...source.grants],
     factoryPages: source.factoryPages?.slice(),
     customRoutePaths: source.customRoutePaths?.slice(),
+    pageActionSignatures: source.pageActionSignatures?.slice(),
     businessActions: source.businessActions?.map((grant) => ({ ...grant })),
   };
 }
@@ -115,5 +116,6 @@ export function setCustomActionRestrictions(entry: CustomUserType, enabled: bool
     businessActions: enabled ? [] : undefined,
     strictDataReads: enabled ? entry.strictDataReads : undefined,
     customRoutePaths: enabled ? entry.customRoutePaths : undefined,
+    pageActionSignatures: enabled ? entry.pageActionSignatures : undefined,
   };
 }
