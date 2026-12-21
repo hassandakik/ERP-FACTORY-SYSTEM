@@ -97,3 +97,21 @@ it("saves an existing charged draft through the revisioned lifecycle route only"
   );
   expect(page.sent("PATCH", `/api/vouchers/${EDIT_VOUCHER_ID}`)).toHaveLength(0);
 });
+
+it("enables both ways to add the first charge on a loaded transfer order", async () => {
+  const page = openOrder({
+    edit: true,
+    sources: [YARD.id],
+    api(api) {
+      api.get("/api/stock-transfers", [
+        { ...EXISTING_TRANSFER, workflowOrigin: "stock_transfer_order", inventoryApplied: true },
+      ]);
+    },
+  });
+  await waitForOrderRows(2);
+  await showCharges(page);
+  expect(screen.getByRole("button", { name: "Add Charge" })).toBeEnabled();
+  await page.user.click(screen.getByRole("button", { name: "Transportation" }));
+  expect(screen.getByRole("button", { name: /Additional Charges \(1\)/i })).toBeInTheDocument();
+  expect(page.sent("POST", path)).toHaveLength(0);
+});
