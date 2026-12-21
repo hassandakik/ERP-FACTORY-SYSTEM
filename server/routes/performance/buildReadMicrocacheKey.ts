@@ -14,6 +14,15 @@ import {
   type ReadMicrocacheScope,
 } from "./readMicrocacheReadLocationIds";
 
+// Factory lists that carry live ledger balances (the customer list, and the
+// account lists served for the Factory-pinned company). Factory workflow
+// writes can post the vouchers behind them, so those evict them too.
+const FACTORY_BALANCE_LIST_PATHS = new Set([
+  "/api/factory/customers",
+  "/api/factory/accounts/list",
+  "/api/factory/agents/accounts",
+]);
+
 function readTopicsForPath(path: string): RealtimeInvalidationTopic[] | undefined {
   if (/^\/api\/locations\/\d+\/inventory(?:\/light)?\/?$/.test(path)) return ["inventory"];
   if (/^\/api\/accounts\/ledger\/\d+\/transactions\/?$/.test(path)) return ["accounting"];
@@ -61,12 +70,6 @@ function readTopicsForPath(path: string): RealtimeInvalidationTopic[] | undefine
 
   if (path === "/api/accounts/all") {
     return ["accounting", "reference"];
-  }
-
-  // Factory writes can post the vouchers behind these balances, so a Factory
-  // write evicts them as well as any accounting or reference write.
-  if (path === "/api/factory/accounts/list" || path === "/api/factory/agents/accounts") {
-    return ["factory", "accounting", "reference"];
   }
 
   if (path === "/api/daybook" || path === "/api/accounts/voucher-sidebar" || path === "/api/stats/monthly-data") {
@@ -119,7 +122,7 @@ function readTopicsForPath(path: string): RealtimeInvalidationTopic[] | undefine
 
   // The customer list includes live ledger and unposted balances, not just identity data.
   // A proforma transfer, order update, or voucher must evict this cached projection.
-  if (path === "/api/factory/customers") return ["factory", "accounting", "reference"];
+  if (FACTORY_BALANCE_LIST_PATHS.has(path)) return ["factory", "accounting", "reference"];
 
   if (path === "/api/factory/cash-accounts") return ["reference", "accounting"];
 

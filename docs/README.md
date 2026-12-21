@@ -123,6 +123,7 @@ Deploying, configuring, monitoring and recovering production. The factory-LAN an
 | [database-backup-rollback-recovery.md](operations/database-backup-rollback-recovery.md) | Backup and recovery runbook |
 | [deployment.md](operations/deployment.md) | Local and production deployment |
 | [external-alerting-checklist.md](operations/external-alerting-checklist.md) | Wiring health signals to a monitor |
+| [performance-infrastructure-review-2026-12.md](operations/performance-infrastructure-review-2026-12.md) | Performance infrastructure review: recommendations only, and the migrations the performance release runs |
 | [erp-column-filter-follow-up.md](operations/erp-column-filter-follow-up.md) | ERP Excel-style column filters: follow-up plan |
 | [linked-periodic-stock-suspension-qualification.md](operations/linked-periodic-stock-suspension-qualification.md) | Linked historical-periodic offload suspension |
 | [erp-column-filter-first-release-evidence.md](operations/erp-column-filter-first-release-evidence.md) | First-release filter coverage, verification evidence and rollback basis |
