@@ -1,3 +1,4 @@
+import { loadRentalDetailPayments } from "../../services/rental/loadRentalDetailPayments";
 // Extracted from ./rentalPaymentsAccrualRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -68,7 +69,8 @@ export function registerRentalUnitDetailRoutes(
             eq(propertyContracts.unitId, unitId),
             eq(propertyContracts.status, "ACTIVE")
           )
-        );
+        )
+        .limit(1);
 
       type PropertyPaymentRow = typeof propertyPayments.$inferSelect;
       type RentalLedgerRow = typeof propertyMonthlyLedger.$inferSelect & {
@@ -94,29 +96,10 @@ export function registerRentalUnitDetailRoutes(
 
         const rawLedger = await monthlyLedgerRowsForRead(contract.id, asOfDate);
 
-        const allPayments = await db
-          .select()
-          .from(propertyPayments)
-          .where(eq(propertyPayments.contractId, contract.id))
-          .orderBy(desc(propertyPayments.paymentDate));
-
-        guaranteePayments = allPayments.filter(
-          (p) =>
-            p.ledgerRowId === null ||
-            (p.notes ?? "").includes("[Guarantee release]") ||
-            (p.notes ?? "").includes("[Guarantee Received]")
-        );
-        const rentPaymentsAll = allPayments.filter(
-          (p) =>
-            p.ledgerRowId !== null &&
-            !((p.notes ?? "").includes("[Guarantee release]") || (p.notes ?? "").includes("[Guarantee Received]"))
-        );
-
-        // Separate posted (effective) and scheduled
-        postedPayments = rentPaymentsAll.filter(
-          (p) => (p.postingStatus === "POSTED" || p.postingStatus === "HISTORICAL") && String(p.paymentDate) <= asOfDate
-        );
-        scheduledPayments = rentPaymentsAll.filter((p) => p.postingStatus === "SCHEDULED");
+        ({ guaranteePayments, postedPayments, scheduledPayments } = await loadRentalDetailPayments(
+          contract.id,
+          asOfDate
+        ));
 
         // Per-row effective paid totals (POSTED + payment_date <= asOfDate) — used for balance widget
         const { rows: paymentSums } = await pool.query<{ ledger_row_id: string; total_paid: string }>(

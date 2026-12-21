@@ -4,7 +4,7 @@
  * invoice, and post each invoice's return with the exact request.
  */
 import { defined } from "@shared/defined";
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import type ExcelJS from "exceljs";
@@ -85,8 +85,16 @@ describe("Finalized sale return import", () => {
     );
 
     const apply = box.getByRole("button", { name: "Return all matched references (3 bales)" });
+    const toggle = within(invoice40).getByRole("checkbox");
+    await page.user.click(toggle);
+    expect(apply).toHaveTextContent("1 bales");
+    await page.user.click(toggle);
+    expect(apply).toHaveTextContent("3 bales");
     await page.user.click(apply);
+    // A second activation while review is pending must not queue another confirmation.
+    fireEvent.click(apply);
     await page.user.click(await screen.findByTestId("button-confirm-cancel"));
+    expect(screen.queryByTestId("button-confirm-confirm")).not.toBeInTheDocument();
     expect(page.sent("POST", RETURNS + "/apply")).toEqual([]);
     await page.user.click(apply);
     await page.user.click(await screen.findByTestId("button-confirm-confirm"));

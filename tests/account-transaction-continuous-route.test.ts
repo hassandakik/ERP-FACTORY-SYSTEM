@@ -38,6 +38,10 @@ vi.mock("../server/services/accounting/balances/partyLineRules", () => ({
   customerOwnedLinePredicate: () => "TRUE",
   liveVoucherPredicate: () => "TRUE",
 }));
+// This fixture exercises cursor pagination without rental name enrichment.
+vi.mock("../server/services/rental/rentalVoucherTenantRead", () => ({
+  withPropertiesRentalStatementNames: async (_companyId: number, rows: unknown[]) => rows,
+}));
 vi.mock("@shared/schema", () => ({
   bankAccounts: { id: "bank.id", companyId: "bank.companyId" },
   companies: { id: "companies.id", companyType: "companies.companyType" },

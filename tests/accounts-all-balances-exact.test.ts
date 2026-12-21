@@ -28,7 +28,7 @@ vi.mock("../server/storage", () => ({
 // The supplier directory query (loadAccountListSuppliers) finds no suppliers.
 vi.mock("../server/db", () => {
   const noRows = { from: () => noRows, where: () => noRows, orderBy: async () => [] };
-  return { db: { select: () => noRows } };
+  return { db: { select: () => noRows, execute: async () => ({ rows: [] }) } };
 });
 
 // Wave 18 C: the balances are the balance engine's rows (its SQL sums the

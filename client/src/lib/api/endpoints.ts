@@ -47,6 +47,8 @@ export const API = {
     sessionCompany: resource("/api/auth/session-company"),
   },
   user: {
+    featureOverrides: resource("/api/user-feature-overrides"),
+    rolePermissions: resource("/api/settings/role-permissions"),
     companies: resource("/api/user/companies"),
     myErpPages: resource("/api/my-erp-pages"),
   },
@@ -275,6 +277,7 @@ export const API = {
     summary: resource("/api/sales-report/summary"),
   },
   factory: {
+    dailyBaleScans: resource("/api/factory/daily-bale-scans"),
     advanceRepayments: resource("/api/factory/advance-repayments"),
     baleProducts: list("/api/factory/bale-products"),
     bales: resource("/api/factory/bales"),

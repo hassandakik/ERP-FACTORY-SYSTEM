@@ -1,3 +1,4 @@
+import { API } from "@/lib/api/endpoints";
 // Extracted from ./DailyScan.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
@@ -35,7 +36,7 @@ export function useDailyScanState() {
   }, [selectedDate]);
 
   const isToday = selectedDate === today;
-  const dailyQueryKey = ["/api/factory/daily-bale-scans", "day", selectedDate] as const;
+  const dailyQueryKey = [API.factory.dailyBaleScans.path, "day", selectedDate] as const;
 
   // One compact request replaces the old pair of 1,000-row produced + scan-log
   // requests. Local scan/remove mutations patch this cache directly, while a
@@ -49,7 +50,7 @@ export function useDailyScanState() {
     queryKey: dailyQueryKey,
     queryFn: async () => {
       const params = new URLSearchParams({ date: selectedDate, profile: "day" });
-      const response = await fetch(`/api/factory/daily-bale-scans?${params.toString()}`, {
+      const response = await fetch(`${API.factory.dailyBaleScans.path}?${params.toString()}`, {
         credentials: "include",
         cache: "no-cache",
       });
@@ -105,7 +106,7 @@ export function useDailyScanState() {
           referenceNumber: ref,
         });
       }
-      const saveRes = await apiRequest("POST", "/api/factory/daily-bale-scans", {
+      const saveRes = await apiRequest("POST", API.factory.dailyBaleScans.path, {
         referenceNumber: ref,
       });
       const savedScan = (await saveRes.json()) as SavedScan;
@@ -113,7 +114,7 @@ export function useDailyScanState() {
       if (!bale || savedScan.scan_date !== selectedDate) {
         // Refresh the actual production day without creating an empty cached day.
         void queryClient.invalidateQueries({
-          queryKey: ["/api/factory/daily-bale-scans", "day", savedScan.scan_date],
+          queryKey: [API.factory.dailyBaleScans.path, "day", savedScan.scan_date],
           exact: true,
         });
       } else {
@@ -157,7 +158,7 @@ export function useDailyScanState() {
 
   const removeMutation = useMutation({
     mutationFn: async (id: number) => {
-      await apiRequest("DELETE", `/api/factory/daily-bale-scans/${id}`);
+      await apiRequest("DELETE", `${API.factory.dailyBaleScans.path}/${id}`);
       return id;
     },
     onSuccess: (id) =>

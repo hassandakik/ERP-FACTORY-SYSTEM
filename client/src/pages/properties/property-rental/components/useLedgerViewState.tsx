@@ -7,6 +7,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { format } from "date-fns";
+import { formerStatementTables, type FormerRentalStatement } from "@shared/formerRentalStatement";
 import type { Contract, LedgerRow, Payment } from "../types";
 import { fmtMoneyCurrency, MONTH_NAMES } from "../utils";
 import { useApiBase } from "../shared";
@@ -24,7 +25,8 @@ export function useLedgerViewState({
   contract,
   unitId,
   onNoteUpdated,
-  readOnly,
+  readOnly: requestedReadOnly,
+  formerStatement,
 }: {
   ledger: LedgerRow[];
   postedPayments: Payment[];
@@ -34,8 +36,10 @@ export function useLedgerViewState({
   unitId: number;
   onNoteUpdated?: () => void;
   readOnly?: boolean;
+  formerStatement?: FormerRentalStatement;
 }) {
   const apiBase = useApiBase();
+  const readOnly = requestedReadOnly || !!formerStatement;
   // ERP phones: the month ledger and payment lists render as cards inside the unit dialog.
   const ledgerCards = useMobileCardTable();
   const paymentCards = useMobileCardTable();
@@ -49,8 +53,10 @@ export function useLedgerViewState({
   const isAdmin = hasRolePermission(me?.role, "system.admin");
 
   const saveNote = useMutation({
-    mutationFn: () =>
-      apiRequest("PATCH", `${apiBase}/contracts/${contract.id}/statement-note`, { statementNote: draftNote }),
+    mutationFn: async () => {
+      if (formerStatement) throw new Error("Historical statements are read-only");
+      return apiRequest("PATCH", `${apiBase}/contracts/${contract.id}/statement-note`, { statementNote: draftNote });
+    },
     onSuccess: () => {
       toast({ title: "Note saved" });
       onNoteUpdated?.();
@@ -59,7 +65,10 @@ export function useLedgerViewState({
   });
 
   const fixAllocation = useMutation({
-    mutationFn: () => apiRequest("POST", `/api/properties/repair/reallocate-payments/${contract.id}`, {}),
+    mutationFn: async () => {
+      if (formerStatement) throw new Error("Historical statements are read-only");
+      return apiRequest("POST", `/api/properties/repair/reallocate-payments/${contract.id}`, {});
+    },
     onSuccess: async (res) => {
       const data = (await res.json()) as { message?: string; fixed?: number };
       toast({
@@ -79,6 +88,7 @@ export function useLedgerViewState({
 
   const reverseAccrual = useMutation({
     mutationFn: async (rowId: number) => {
+      if (formerStatement) throw new Error("Historical statements are read-only");
       const res = await apiRequest("DELETE", `${apiBase}/ledger/${rowId}/accrual`);
       return res.json();
     },
@@ -96,15 +106,17 @@ export function useLedgerViewState({
   // appear correctly in the statement.  effectivePaidAmount (with date filter) is still used
   // for the balance widget on the main listing page.
   const useBackendFields = ledger.length === 0 || ledger[0].expectedAsOf !== undefined;
-  const totalExpected = useBackendFields
+  const totalExpected = formerStatement ? Number(formerStatement.totalExpected) : useBackendFields
     ? ledger.reduce((s, r) => s + (r.expectedAsOf ?? 0), 0)
     : ledger.reduce((s, r) => s + Number(r.expectedAmount), 0);
-  const totalPaid = useBackendFields
+  const totalPaid = formerStatement ? Number(formerStatement.totalPaid) : useBackendFields
     ? ledger.reduce((s, r) => s + (r.allPostedPaid ?? r.effectivePaidAmount ?? Number(r.paidAmount)), 0)
     : ledger.reduce((s, r) => s + Number(r.paidAmount), 0);
-  const balance = totalExpected - totalPaid;
+  const balance = formerStatement ? Number(formerStatement.balance) : totalExpected - totalPaid;
 
   const handlePrint = () => {
+    const escapeHtml = (value: string | number) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/\x27/g, "&#39;");
+    const historicEvidence = formerStatement ? formerStatementTables(formerStatement).filter((_, i) => i !== 1).map(t => `<h2>${escapeHtml(t.title)}</h2><table><thead><tr>${t.headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r => `<tr>${r.map(c => `<td>${escapeHtml(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`).join("") : "";
     const fmtPdf = (v: number) => fmtMoneyCurrency(v, contract.currency);
 
     const rows = ledger
@@ -125,7 +137,7 @@ export function useLedgerViewState({
         <td class="num">${isDue ? fmtPdf(expected) : "—"}</td>
         <td class="num">${fmtPdf(paid)}</td>
         <td class="num" style="color:${outColor};font-weight:600">${credit > 0.005 ? `${fmtPdf(credit)} CR` : fmtPdf(out)}</td>
-        <td class="note">${r.notes || ""}</td>
+        <td class="note">${escapeHtml(r.notes || "")}</td>
       </tr>`;
       })
       .join("");
@@ -137,7 +149,7 @@ export function useLedgerViewState({
       <td>${format(new Date(p.paymentDate), "dd MMM yyyy")}</td>
       <td>${MONTH_NAMES[p.forMonth]} ${p.forYear}</td>
       <td class="num">${p.currency?.trim() ? fmtMoneyCurrency(p.amount, p.currency) : "Unverified currency"}</td>
-      <td class="note">${p.notes || ""}</td>
+      <td class="note">${escapeHtml(p.notes || "")}</td>
     </tr>`
         )
         .join("");
@@ -148,7 +160,7 @@ export function useLedgerViewState({
     const balColor = balance > 0 ? "#cc0000" : balance < 0 ? "#006600" : "#000";
     const startStr = contract.startDate ? format(new Date(contract.startDate), "dd MMM yyyy") : "—";
 
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rental Statement — ${contract.tenantName}</title>
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rental Statement — ${escapeHtml(contract.tenantName)}</title>
     <style>
       body { font-family: Arial, sans-serif; font-size: 11px; color: #111; margin: 0; padding: 20px; }
       h1 { font-size: 18px; margin: 0 0 2px 0; color: #1a3a6b; }
@@ -166,13 +178,14 @@ export function useLedgerViewState({
       h2 { font-size: 13px; margin: 20px 0 6px 0; color: #1a3a6b; }
       @media print { body { padding: 0; } }
     </style></head><body>
-    <h1>Rental Statement</h1>
+    <h1>${formerStatement ? "Former Tenant — Rental Statement" : "Rental Statement"}</h1>
     <div class="subtitle">Generated ${format(new Date(), "dd MMM yyyy")}</div>
     <div class="info-grid">
-      <div><div class="lbl">Tenant</div><div class="val">${contract.tenantName}</div></div>
+      <div><div class="lbl">Tenant</div><div class="val">${escapeHtml(contract.tenantName)}</div></div>
       <div><div class="lbl">Start Date</div><div class="val">${startStr}</div></div>
       <div><div class="lbl">Monthly Rent</div><div class="val">${fmtMoneyCurrency(contract.rentalAmount, contract.currency)}</div></div>
       ${contract.guaranteeAmount && Number(contract.guaranteeAmount) > 0 ? `<div><div class="lbl">Guarantee</div><div class="val">${fmtMoneyCurrency(contract.guaranteeAmount, contract.currency)}</div></div>` : ""}
+      ${formerStatement ? `<div><div class="lbl">End date</div><div class="val">${escapeHtml(formerStatement.tenant.endDate ?? "Not recorded")}</div></div>` : ""}
     </div>
     <table>
       <thead><tr>
@@ -216,6 +229,7 @@ export function useLedgerViewState({
     <tbody>${guarRows}</tbody></table>`
         : ""
     }
+    ${historicEvidence}
     </body></html>`;
 
     printDocument(html, { features: "width=900,height=700", onBlocked: () => toast(POPUP_BLOCKED_TOAST) });
@@ -224,7 +238,7 @@ export function useLedgerViewState({
   const handleExcel = async () => {
     setExportingExcel(true);
     try {
-      await downloadFromUrl(`${apiBase}/units/${unitId}/statement/export`, {
+      await downloadFromUrl(`${apiBase}/units/${unitId}/statement/export${formerStatement ? `?formerContractId=${formerStatement.tenant.contractId}` : ""}`, {
         fileName: exportFileName(`rental statement ${contract.tenantName}`, "xlsx"),
       });
     } catch (error) {

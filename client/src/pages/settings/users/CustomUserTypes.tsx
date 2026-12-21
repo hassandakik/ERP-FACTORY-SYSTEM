@@ -1,3 +1,4 @@
+import { API } from "@/lib/api/endpoints";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
@@ -23,7 +24,7 @@ import { customPermissions, customTypeError, type CustomUserType, type TypeEdito
 import { CustomFactoryPageEditor } from "./CustomFactoryPageEditor";
 import { CustomBusinessActionsEditor } from "./CustomBusinessActionsEditor";
 
-const endpoint = "/api/settings/role-permissions";
+const endpoint = API.user.rolePermissions.path;
 
 function toggle<T>(items: T[], item: T) {
   return items.includes(item) ? items.filter((value) => value !== item) : [...items, item];
@@ -57,10 +58,10 @@ function useTypeEditor(companyId: number) {
       setDraft(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: [endpoint] }),
-        queryClient.invalidateQueries({ queryKey: ["/api/factory/my-access"] }),
+        queryClient.invalidateQueries({ queryKey: [API.factory.myAccess.path] }),
         queryClient.invalidateQueries({
           predicate: (q) =>
-            q.queryKey.some((key) => typeof key === "string" && key.startsWith("/api/user-feature-overrides")),
+            q.queryKey.some((key) => typeof key === "string" && key.startsWith(API.user.featureOverrides.path)),
         }),
       ]);
     },
