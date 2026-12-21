@@ -1,5 +1,5 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
-import { customers, companySettings, stockItems } from "@shared/schema";
+import { and, eq, isNull } from "drizzle-orm";
+import { canonicalStockMovements, customers, companySettings, inventory, stockItems } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import type { DbTransaction } from "../../db";
 import { assertCustomRecordDeletion, CustomDeleteWindowRefusal } from "./customBusinessActionGate";
@@ -46,11 +46,13 @@ export async function enforceCustomPartyDeletion(
   const recordDate = await lockPartyCreation(tx, input.kind, input.companyId, input.id);
   if (input.kind === "stockItem") {
     // Delegated deletion is limited to unused masters, including historical movements.
-    const result = await tx.execute<{ used: boolean }>(sql`
-      SELECT EXISTS (SELECT 1 FROM inventory WHERE stock_item_id = ${input.id})
-          OR EXISTS (SELECT 1 FROM canonical_stock_movements WHERE stock_item_id = ${input.id}) AS used
-    `);
-    if (result.rows[0]?.used !== false) throw new CustomDeleteWindowRefusal("Stock item has stock history.");
+    const hasInventory = await tx.select({ id: inventory.id }).from(inventory)
+      .where(and(eq(inventory.companyId, input.companyId), eq(inventory.stockItemId, input.id)))
+      .limit(1);
+    const hasMovement = await tx.select({ id: canonicalStockMovements.id }).from(canonicalStockMovements)
+      .where(and(eq(canonicalStockMovements.companyId, input.companyId), eq(canonicalStockMovements.stockItemId, input.id)))
+      .limit(1);
+    if (hasInventory.length || hasMovement.length) throw new CustomDeleteWindowRefusal("Stock item has stock history.");
   }
   await assertCustomRecordDeletion(tx, {
     companyId: input.companyId,
