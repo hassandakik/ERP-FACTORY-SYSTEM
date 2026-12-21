@@ -171,6 +171,27 @@ describe("Golden Coast Phase 8 container/offload accounting", () => {
     expect(Number(voucher.entries[1].creditAmount)).toBe(47000);
   });
 
+  it("capitalizes new Fresh Start duties and credits the selected loan ledger without reposting invoice freight", () => {
+    const state: GoldenCoastPhase8FundedContainerState = {
+      ...cutoverFunded(), origin: "fresh_start_excel", goodsCostUsd: "47000.00",
+    };
+    const offload = parseGoldenCoastPhase8OffloadInput({
+      companyId: 7,
+      body: {
+        clientRequestId: "freshstart-loan-offload",
+        containerId: 21, locationId: 5, offloadDate: "2026-10-16",
+        charges: [{ chargeType: "duty", amountUsd: "8150.00" }],
+        chargeFundingAccount: { kind: "ledger", id: 99 },
+      },
+    });
+    const plan = planGoldenCoastPhase8Offload({ offload, funded: state });
+    expect(plan.totalFinalCostUsd).toBe("55150.00");
+    const voucher = buildGoldenCoastPhase8OffloadPosting({ offload, funded: state, plan, accounts });
+    expect(voucher.entries.map((entry) => [entry.ledgerAccountId, Number(entry.debitAmount), Number(entry.creditAmount)])).toEqual([
+      [11, 55150, 0], [10, 0, 47000], [99, 0, 8150],
+    ]);
+  });
+
   it("rejects actual charges above the funded reserve", () => {
     const offload = parseGoldenCoastPhase8OffloadInput({
       companyId: 7,

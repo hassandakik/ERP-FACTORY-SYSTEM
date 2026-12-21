@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest, getAppDate } from "@/lib/queryClient";
+import { isGoldenCoastOffloadChargeAccount } from "@shared/goldenCoastOffloadChargeAccounts";
 import { FRESH_START_OTW_SOURCE_NAME } from "@shared/goldenCoastOtwSource";
 import type {
   ChargeLine,
@@ -69,8 +70,10 @@ export function useSpOffloadDialogModel({
   const fundingOptions = [
     ...(statusData?.bankAccounts ?? []).filter((account) => account.active === true && !account.deletedAt)
       .map((account) => ({ id: "bank-" + account.id, name: account.bankName })),
-    ...ledgerAccounts.filter((account) => account.active === true && !account.deletedAt &&
-      (account.accountType === "Cash" || account.accountType === "Bank"))
+    ...ledgerAccounts.filter((account) => isGoldenCoastOffloadChargeAccount({
+      ...account,
+      subType: account.subType ?? statusData?.spAccounts?.find((role) => String(role.id) === String(account.id))?.subType,
+    }))
       .map((account) => ({ id: "ledger-" + account.id, name: account.name })),
   ];
   const funding = fundingOptions.find((account) => account.id === fundingAccount);

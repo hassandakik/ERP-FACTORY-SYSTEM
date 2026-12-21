@@ -58,6 +58,7 @@ export interface SpLedgerAccount {
   code?: string | null;
   name: string;
   accountType?: string | null;
+  subType?: string | null;
   active?: boolean | null;
   deletedAt?: string | null;
 }

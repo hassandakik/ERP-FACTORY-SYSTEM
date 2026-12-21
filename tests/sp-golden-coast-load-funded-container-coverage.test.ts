@@ -10,6 +10,7 @@ import type { PoolClient } from "pg";
 import { describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
+import { validateFundingAccount } from "../server/routes/sp/spGoldenCoastContainerOffloadRoutesValidateFundingAccount";
 import { handleReadiness, loadFundedContainer } from "../server/routes/sp/loadFundedContainer";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import type { RequestDouble } from "./helpers/routeCapture";
@@ -146,6 +147,32 @@ describe("loadFundedContainer refusals before the funding shape", () => {
       await refused(w.load(await w.container({ marker: ["a:fund", "b:fund"] })), "GC_PHASE8_CONTAINER_NOT_FUNDED");
       await refused(w.load(await w.container({ marker: "a:other" })), "GC_PHASE8_CONTAINER_NOT_FUNDED");
       await refused(w.load(await w.container({})), "GC_PHASE8_CONTAINER_NOT_FUNDED");
+    }));
+});
+
+describe("Golden Coast offload credit accounts", () => {
+  it("accepts local Loans and payables only for charges and refuses foreign or inactive ledgers", () =>
+    run(async (w) => {
+      const createLedger = async (type: string) => Number((await w.client.query(
+        `INSERT INTO ledger_accounts (company_id, code, name, account_type, active) VALUES ($1, $2, $2, $3, true) RETURNING id`,
+        [w.companyId, `CREDIT-${++seq}`, type]
+      )).rows[0].id);
+      const loans = await createLedger("Loans");
+      const payable = await createLedger("Liability");
+      const expense = await createLedger("Direct Expense");
+      await db.transaction(async (tx) => {
+        for (const id of [loans, payable]) {
+          await expect(validateFundingAccount(tx, w.companyId, { kind: "ledger", id }, "offload-charge")).resolves.toBeUndefined();
+          await expect(validateFundingAccount(tx, w.companyId, { kind: "ledger", id })).rejects.toMatchObject({ code: "GC_PHASE8_FUNDING_ACCOUNT_INVALID" });
+        }
+        await expect(validateFundingAccount(tx, w.otherCompanyId, { kind: "ledger", id: loans }, "offload-charge")).rejects.toMatchObject({ code: "GC_PHASE8_FUNDING_ACCOUNT_INVALID" });
+        await expect(validateFundingAccount(tx, w.companyId, { kind: "ledger", id: expense }, "offload-charge")).rejects.toMatchObject({ code: "GC_PHASE8_FUNDING_ACCOUNT_INVALID" });
+        await expect(validateFundingAccount(tx, w.companyId, { kind: "ledger", id: w.clearing }, "offload-charge")).rejects.toMatchObject({ code: "GC_PHASE8_FUNDING_ACCOUNT_INVALID" });
+      });
+      await w.client.query(`UPDATE ledger_accounts SET active = false WHERE id = $1`, [loans]);
+      await db.transaction(async (tx) => {
+        await expect(validateFundingAccount(tx, w.companyId, { kind: "ledger", id: loans }, "offload-charge")).rejects.toMatchObject({ code: "GC_PHASE8_FUNDING_ACCOUNT_INVALID" });
+      });
     }));
 });
 
