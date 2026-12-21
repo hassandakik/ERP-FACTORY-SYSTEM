@@ -56,9 +56,10 @@ export async function loadFactoryNetPositionPipeline({
   });
 
   const refSacStock = await loadRefSacNetPosition(companyId, asOfContext, valuationMode);
-  const inventorySellingValue = refSacStock?.basis === "current"
-    ? toMoney(ordinaryInventorySellingValue).plus(refSacStock.includedSellingUsd).toNumber()
-    : ordinaryInventorySellingValue;
+  const inventorySellingValue =
+    refSacStock?.basis === "current"
+      ? toMoney(ordinaryInventorySellingValue).plus(refSacStock.includedSellingUsd).toNumber()
+      : ordinaryInventorySellingValue;
 
   // Only the historical report reconstructs OTW and scan/verification
   // lifecycle from dated events. The live/current Net Position keeps its

@@ -1,15 +1,15 @@
 // Extracted from ./employeeNetPositionRoutes.ts: ledger classification and customer balances for the Factory Net Position.
 import { db } from "../../../db";
-import { readLedgerClassificationNames } from "../../../services/accounting/ledgerRoleIdentity";
+import { readLedgerClassificationNames } from "../../accounting/ledgerRoleIdentity";
 import { isExcludedFromCompany12ManagementReports } from "../../../lib/payrollOverpaymentReporting";
 import {
   classifyNetPositionAccounts,
   PERPETUAL_STOCK_ACCOUNT_CODES,
   type AccountLike,
 } from "../../../netPositionHelper";
-import { getCustomerLedgerAndMemo } from "../customers-core/customerLedgerSplit";
+import { getCustomerLedgerAndMemo } from "../../../routes/factory/customers-core/customerLedgerSplit";
 import { MoneyDecimal } from "../../../lib/money";
-import type { loadNetPositionLedgerBalances } from "./netPositionLedgerBalances";
+import type { loadNetPositionLedgerBalances } from "../../../routes/factory/employee-pos/netPositionLedgerBalances";
 import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
 
 type LoadNetPositionLedgerBalancesResult = Awaited<ReturnType<typeof loadNetPositionLedgerBalances>>;
@@ -30,7 +30,9 @@ export async function classifyFactoryNetPositionLedger(
   } = ledger;
   const roleNames = await readLedgerClassificationNames(db, companyId);
   const classified = classifyNetPositionAccounts(
-    factoryAccounts.filter((account) => !isExcludedFromCompany12ManagementReports(companyId, account)).map((account) => ({ ...account, classificationName: roleNames.get(account.id) })) as AccountLike[],
+    factoryAccounts
+      .filter((account) => !isExcludedFromCompany12ManagementReports(companyId, account))
+      .map((account) => ({ ...account, classificationName: roleNames.get(account.id) })) as AccountLike[],
     projectedAccountBalances,
     {
       ledgerStockAccounts: ledgerStock,

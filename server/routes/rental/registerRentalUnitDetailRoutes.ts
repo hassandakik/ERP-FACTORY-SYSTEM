@@ -5,7 +5,7 @@ import { logger } from "../../lib/logger";
 import { getCompanyId, monthlyLedgerRowsForRead, type RentalModule } from "./shared";
 import { db, pool } from "../../db";
 import { requireAuth } from "../../auth";
-import { loadFormerRentalStatement } from "./units-contracts/formerTenantReads";
+import { loadFormerRentalStatement } from "../../services/rental/units-contracts/formerTenantReads";
 import { and, desc, eq, or } from "drizzle-orm";
 import { propertyContracts, propertyMonthlyLedger, propertyPayments, propertyUnits } from "@shared/schema";
 import { parseId } from "../../lib/parseId";
@@ -15,6 +15,16 @@ import { registerRentalPaymentRoutes } from "./registerRentalPaymentRoutes";
 import { contractBillingSchedule } from "./units-contracts/contractBillingSchedule";
 import { loadBrowserRentalReceiptFingerprint } from "../../offline/browserSync/browserRentalReceiptSnapshot";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+
+/** One ended contract's read-only statement for a Properties unit. */
+async function sendFormerRentalStatement(res: Response, companyId: number, unitId: number, rawContractId: unknown) {
+  const contractId = parseId(rawContractId);
+  if (contractId === null) return res.status(400).json({ message: "Invalid former contract id" });
+  const statement = await loadFormerRentalStatement(companyId, unitId, contractId);
+  if (!statement) return res.status(404).json({ message: "Former contract not found" });
+  res.setHeader("Cache-Control", "private, no-store");
+  return res.json(statement);
+}
 
 export function registerRentalUnitDetailRoutes(
   { tag }: Pick<Awaited<ReturnType<typeof registerRentalPaymentRoutes>>, "tag">,
@@ -35,12 +45,7 @@ export function registerRentalUnitDetailRoutes(
       if (unitId === null) return res.status(400).json({ message: "Invalid id" });
 
       if (module === "PROPERTIES" && req.query.formerContractId !== undefined) {
-        const contractId = parseId(req.query.formerContractId);
-        if (contractId === null) return res.status(400).json({ message: "Invalid former contract id" });
-        const former = await loadFormerRentalStatement(companyId, unitId, contractId);
-        if (!former) return res.status(404).json({ message: "Former contract not found" });
-        res.setHeader("Cache-Control", "private, no-store");
-        return res.json(former);
+        return await sendFormerRentalStatement(res, companyId, unitId, req.query.formerContractId);
       }
       const asOfDate = getClientDate(req);
 
@@ -101,10 +106,15 @@ export function registerRentalUnitDetailRoutes(
           .orderBy(desc(propertyPayments.paymentDate));
 
         guaranteePayments = allPayments.filter(
-          (p) => p.ledgerRowId === null || ((p.notes ?? "").includes("[Guarantee release]") || (p.notes ?? "").includes("[Guarantee Received]"))
+          (p) =>
+            p.ledgerRowId === null ||
+            (p.notes ?? "").includes("[Guarantee release]") ||
+            (p.notes ?? "").includes("[Guarantee Received]")
         );
         const rentPaymentsAll = allPayments.filter(
-          (p) => p.ledgerRowId !== null && !((p.notes ?? "").includes("[Guarantee release]") || (p.notes ?? "").includes("[Guarantee Received]"))
+          (p) =>
+            p.ledgerRowId !== null &&
+            !((p.notes ?? "").includes("[Guarantee release]") || (p.notes ?? "").includes("[Guarantee Received]"))
         );
 
         // Separate posted (effective) and scheduled

@@ -3,7 +3,7 @@
     "version": "3.28.1",
     "date": "2026-12-21",
     "changes": [
-      "Restore main's quality gates after Fresh Start PO editing and the Golden Coast Daybook view: the Edit PO dialog uses the shared form dialog (with a discard prompt for unsaved changes and the server's reason shown in the dialog), its addresses come from the shared API list, saving a revised PO runs in a service instead of the route file, the Golden Coast Daybook queries are security-reviewed, and the PO correction guide is indexed."
+      "Restore main's quality checks after recent merges: Fresh Start PO editing uses the shared form dialog and a service; Golden Coast Daybook and offload queries are security-reviewed and served from services; Former Tenants statements use the shared table and API request helper; Properties, Payroll and Golden Coast offload text is translated into Arabic and French; and new guides are indexed."
     ]
   },
   {

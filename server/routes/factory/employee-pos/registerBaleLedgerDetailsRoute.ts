@@ -1,11 +1,11 @@
 // Extracted from ./employeeLedgerWasteRoutes.ts to keep that module under the source-size cap.
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import type { Express,Request,Response } from "express";
-import { db,type RawQueryRow } from "../../../db";
+import type { Express, Request, Response } from "express";
+import { db, type RawQueryRow } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { factoryBaleProducts,factoryCategories } from "@shared/schema";
-import { eq,sql } from "drizzle-orm";
+import { factoryBaleProducts, factoryCategories } from "@shared/schema";
+import { eq, sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
 import { toMoney } from "../../../lib/money";
 import type { WasteLedgerBaleRow } from "./registerBaleLedgerRoute";

@@ -2,11 +2,11 @@
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express } from "express";
-import { db,type RawQueryRow } from "../../../db";
+import { db, type RawQueryRow } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { createDatabaseStockMovementAdapter } from "../../../services/inventory/databaseStockMovementAdapter";
-import { factoryBaleProducts,factoryCategories } from "@shared/schema";
-import { eq,sql } from "drizzle-orm";
+import { factoryBaleProducts, factoryCategories } from "@shared/schema";
+import { eq, sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
 import { toMoney } from "../../../lib/money";
 

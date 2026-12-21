@@ -11,7 +11,7 @@ import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { getCompanyId } from "../shared";
-import { listFormerTenants } from "./formerTenantReads";
+import { listFormerTenants } from "../../../services/rental/units-contracts/formerTenantReads";
 import { eq, and, inArray, isNull, or } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyMonthlyLedger, companies } from "@shared/schema";
 import { contractBillingSchedule, expectedDueAsOf } from "./contractBillingSchedule";

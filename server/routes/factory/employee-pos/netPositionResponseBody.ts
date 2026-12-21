@@ -88,7 +88,9 @@ export function buildFactoryNetPositionBody({
   // The additive account values and separate FX gain/loss rows remain unchanged.
   const walletCurrentById = new Map(
     fxAgentWallets
-      .filter((wallet) => wallet.synchronized && wallet.currentUsd !== null && Number.isFinite(Number(wallet.currentUsd)))
+      .filter(
+        (wallet) => wallet.synchronized && wallet.currentUsd !== null && Number.isFinite(Number(wallet.currentUsd))
+      )
       .map((wallet) => [wallet.accountId, Number(wallet.currentUsd)])
   );
   const forUsAccounts = [
@@ -109,11 +111,13 @@ export function buildFactoryNetPositionBody({
           },
         ]
       : []),
-    ...cleanLedgerForUs.sort((a, b) => b.value - a.value).map((a) => ({
-      ...a,
-      value: round2(a.value),
-      ...(a.id != null && walletCurrentById.has(a.id) ? { fxWalletCurrentUsd: walletCurrentById.get(a.id) } : {}),
-    })),
+    ...cleanLedgerForUs
+      .sort((a, b) => b.value - a.value)
+      .map((a) => ({
+        ...a,
+        value: round2(a.value),
+        ...(a.id != null && walletCurrentById.has(a.id) ? { fxWalletCurrentUsd: walletCurrentById.get(a.id) } : {}),
+      })),
     ...customerDrItems
       .sort((a, b) => b.balanceUsd - a.balanceUsd)
       .map((c) => ({

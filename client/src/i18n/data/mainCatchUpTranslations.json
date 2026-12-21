@@ -10923,5 +10923,170 @@
     "en": "Golden Coast goods receipt. Reverse Offload restores Goods OTW and the original charge accounts, then you can offload again with corrected charges.",
     "ar": "استلام بضائع Golden Coast. يعيد عكس التفريغ البضائع في الطريق وحسابات الرسوم الأصلية، ثم يمكنك التفريغ مرة أخرى برسوم مصححة.",
     "fr": "Réception de marchandises Golden Coast. L’annulation du déchargement rétablit les marchandises en transit et les comptes de frais d’origine ; vous pouvez ensuite décharger à nouveau avec les frais corrigés."
+  },
+  {
+    "en": "Unable to load tenant history. Close and reopen the unit to retry.",
+    "ar": "تعذّر تحميل سجل المستأجرين. أغلق الوحدة وأعد فتحها لإعادة المحاولة.",
+    "fr": "Impossible de charger l’historique des locataires. Fermez puis rouvrez le lot pour réessayer."
+  },
+  {
+    "en": "Former Tenants",
+    "ar": "المستأجرون السابقون",
+    "fr": "Anciens locataires"
+  },
+  {
+    "en": "No ended contracts for this unit.",
+    "ar": "لا توجد عقود منتهية لهذه الوحدة.",
+    "fr": "Aucun contrat terminé pour ce lot."
+  },
+  {
+    "en": "View statement",
+    "ar": "عرض الكشف",
+    "fr": "Voir le relevé"
+  },
+  {
+    "en": "Back to Former Tenants",
+    "ar": "العودة إلى المستأجرين السابقين",
+    "fr": "Retour aux anciens locataires"
+  },
+  {
+    "en": "Unable to load this historical statement.",
+    "ar": "تعذّر تحميل هذا الكشف التاريخي.",
+    "fr": "Impossible de charger ce relevé historique."
+  },
+  {
+    "en": "Stored paid amounts differ from payment evidence. Review the historical ledger and payment activity separately.",
+    "ar": "المبالغ المدفوعة المسجلة تختلف عن أدلة الدفع. راجع الدفتر التاريخي ونشاط الدفعات بشكل منفصل.",
+    "fr": "Les montants payés enregistrés diffèrent des justificatifs de paiement. Vérifiez séparément le grand livre historique et les paiements."
+  },
+  {
+    "en": "Historical accounting evidence and guarantee vouchers",
+    "ar": "الأدلة المحاسبية التاريخية وقسائم الضمان",
+    "fr": "Justificatifs comptables historiques et pièces de garantie"
+  },
+  {
+    "en": "Statement scope changed",
+    "ar": "تغيّر نطاق الكشف",
+    "fr": "Le périmètre du relevé a changé"
+  },
+  {
+    "en": "Rental ledger balances are unavailable",
+    "ar": "أرصدة دفتر الإيجار غير متاحة",
+    "fr": "Les soldes du grand livre locatif sont indisponibles"
+  },
+  {
+    "en": "Paste into Excel to see all recorded rows and the posted rental income and guarantee balances.",
+    "ar": "الصقه في Excel لعرض جميع الصفوف المسجلة وإيرادات الإيجار المرحّلة وأرصدة الضمان.",
+    "fr": "Collez dans Excel pour voir toutes les lignes enregistrées ainsi que les revenus locatifs comptabilisés et les soldes de garantie."
+  },
+  {
+    "en": "Invalid former contract id",
+    "ar": "معرّف العقد السابق غير صالح",
+    "fr": "Identifiant d’ancien contrat invalide"
+  },
+  {
+    "en": "Former contract not found",
+    "ar": "العقد السابق غير موجود",
+    "fr": "Ancien contrat introuvable"
+  },
+  {
+    "en": "Contract details",
+    "ar": "تفاصيل العقد",
+    "fr": "Détails du contrat"
+  },
+  {
+    "en": "Monthly rent ledger (",
+    "ar": "دفتر الإيجار الشهري (",
+    "fr": "Grand livre des loyers mensuels ("
+  },
+  {
+    "en": "Payment and guarantee activity",
+    "ar": "نشاط الدفعات والضمانات",
+    "fr": "Paiements et garanties"
+  },
+  {
+    "en": "Live guarantee vouchers (separate accounting evidence; do not add to payments)",
+    "ar": "قسائم الضمان الحالية (دليل محاسبي منفصل؛ لا تُضاف إلى الدفعات)",
+    "fr": "Pièces de garantie actives (justificatif comptable distinct ; ne pas ajouter aux paiements)"
+  },
+  {
+    "en": "Invalid stored rental amount",
+    "ar": "مبلغ إيجار مخزّن غير صالح",
+    "fr": "Montant locatif enregistré invalide"
+  },
+  {
+    "en": "API method",
+    "ar": "طريقة API",
+    "fr": "Méthode d’API"
+  },
+  {
+    "en": "API path",
+    "ar": "مسار API",
+    "fr": "Chemin d’API"
+  },
+  {
+    "en": "Check saved employee API access",
+    "ar": "التحقق من وصول الموظف المحفوظ إلى API",
+    "fr": "Vérifier l’accès API enregistré de l’employé"
+  },
+  {
+    "en": "Unable to check access. Confirm the employee, company and API path.",
+    "ar": "تعذّر التحقق من الوصول. تأكد من الموظف والشركة ومسار API.",
+    "fr": "Impossible de vérifier l’accès. Confirmez l’employé, la société et le chemin d’API."
+  },
+  {
+    "en": "Assigned location ID",
+    "ar": "معرّف الموقع المخصص",
+    "fr": "ID de l’emplacement attribué"
+  },
+  {
+    "en": "Membership delete flag",
+    "ar": "علامة الحذف في العضوية",
+    "fr": "Indicateur de suppression de l’adhésion"
+  },
+  {
+    "en": "Daybook edit days",
+    "ar": "أيام تعديل دفتر اليومية",
+    "fr": "Jours de modification du journal"
+  },
+  {
+    "en": "Custom deletion window",
+    "ar": "فترة الحذف المخصصة",
+    "fr": "Fenêtre de suppression personnalisée"
+  },
+  {
+    "en": "Selected financial field grants",
+    "ar": "صلاحيات الحقول المالية المحددة",
+    "fr": "Droits sur les champs financiers sélectionnés"
+  },
+  {
+    "en": "Saved page and app access",
+    "ar": "الوصول المحفوظ إلى الصفحات والتطبيقات",
+    "fr": "Accès enregistré aux pages et applications"
+  },
+  {
+    "en": "ERP app / page keys",
+    "ar": "مفاتيح تطبيقات / صفحات ERP",
+    "fr": "Clés d’application / de page ERP"
+  },
+  {
+    "en": "Factory app / page keys",
+    "ar": "مفاتيح تطبيقات / صفحات المصنع",
+    "fr": "Clés d’application / de page Usine"
+  },
+  {
+    "en": "Custom route restrictions",
+    "ar": "قيود المسارات المخصصة",
+    "fr": "Restrictions de route personnalisées"
+  },
+  {
+    "en": "Check access",
+    "ar": "التحقق من الوصول",
+    "fr": "Vérifier l’accès"
+  },
+  {
+    "en": "Company, employee or request changed.",
+    "ar": "تغيّرت الشركة أو الموظف أو الطلب.",
+    "fr": "La société, l’employé ou la requête a changé."
   }
 ]

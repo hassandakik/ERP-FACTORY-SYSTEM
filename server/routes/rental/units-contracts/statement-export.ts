@@ -18,7 +18,7 @@ import { requireAuth } from "../../../auth";
 import { eq, and, desc } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyPayments } from "@shared/schema";
 import { parseId } from "../../../lib/parseId";
-import { loadFormerRentalStatement } from "./formerTenantReads";
+import { loadFormerRentalStatement } from "../../../services/rental/units-contracts/formerTenantReads";
 import { sendFormerRentalWorkbook } from "./formerTenantExport";
 
 // This statement's existing monetary columns report USD.
@@ -71,10 +71,15 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         .where(eq(propertyPayments.contractId, contract.id))
         .orderBy(desc(propertyPayments.paymentDate));
       const payments = allPaymentsExport.filter(
-        (p) => p.ledgerRowId !== null && !((p.notes ?? "").includes("[Guarantee release]") || (p.notes ?? "").includes("[Guarantee Received]"))
+        (p) =>
+          p.ledgerRowId !== null &&
+          !((p.notes ?? "").includes("[Guarantee release]") || (p.notes ?? "").includes("[Guarantee Received]"))
       );
       const guaranteePaymentsExport = allPaymentsExport.filter(
-        (p) => p.ledgerRowId === null || ((p.notes ?? "").includes("[Guarantee release]") || (p.notes ?? "").includes("[Guarantee Received]"))
+        (p) =>
+          p.ledgerRowId === null ||
+          (p.notes ?? "").includes("[Guarantee release]") ||
+          (p.notes ?? "").includes("[Guarantee Received]")
       );
 
       const monthNames = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

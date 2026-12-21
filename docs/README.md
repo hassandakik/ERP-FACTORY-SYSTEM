@@ -88,6 +88,7 @@ Posting, vouchers, valuation, financial close and accounting runbooks.
 | [accounting-flow.md](accounting/accounting-flow.md) | Voucher types, posting, the ledger |
 | [closed-pos-period-rollout.md](accounting/closed-pos-period-rollout.md) | Permanent management lock, dated closed-period corrections (POS, payroll and advance deductions, container costs, FX journals) and rollout steps |
 | [company12-october-payroll-overpayment-reporting-exclusion-20261103.md](accounting/company12-october-payroll-overpayment-reporting-exclusion-20261103.md) | Company 12: the October 2026 payroll overpayment receivable is excluded from Accounts, Analytics and management Net Position views without changing ledger totals |
+| [former-properties-tenants.md](accounting/former-properties-tenants.md) | Read-only Former Tenants statements inside a Properties unit |
 | [factory-fx-agent-wallets.md](accounting/factory-fx-agent-wallets.md) | In-progress USD/EUR FX agent wallet design and review requirements |
 | [kitwe-calendar-rental-correction-2026-12-02.md](accounting/kitwe-calendar-rental-correction-2026-12-02.md) | Zambia Kitwe contracts 52–53: reviewed calendar-month billing candidate, disabled until the ledger repair is confirmed |
 | [factory-net-position-historical.md](accounting/factory-net-position-historical.md) | Factory Net Position as-of dates: known-at-cutoff rules, verification and history limits |
@@ -197,6 +198,7 @@ Working in the codebase: standards, testing, migrations and the quality programm
 
 | Doc | What it covers |
 |---|---|
+| [account-rename-resilience.md](engineering/account-rename-resilience.md) | Identifying accounts by ID, protected code or role so renames do not break posting or reports |
 | [api-quickstart.md](engineering/api-quickstart.md) | Calling the API |
 | [audit-framework.md](engineering/audit-framework.md) | Server-side audit foundation |
 | [backend-verification.md](engineering/backend-verification.md) | CI-sized backend shards, timing, and merged coverage |
