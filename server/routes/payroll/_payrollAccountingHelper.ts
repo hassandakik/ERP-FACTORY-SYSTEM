@@ -4,10 +4,11 @@
  * to keep PAYROLL-GEN-* vouchers in sync when payroll records are removed.
  */
 
+import { findLedgerAccountByRoleName } from "../../services/accounting/ledgerRoleIdentity";
 import { db as globalDb, type DatabaseOrTransaction, type DbTransaction } from "../../db";
 import { postErpVoucherTx, type ErpVoucherLine } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { eq, and, sql, ne, isNull } from "drizzle-orm";
+import { eq, and, sql, ne } from "drizzle-orm";
 import { ledgerAccounts, vouchers, factoryPayrolls, factoryWorkers } from "@shared/schema";
 import { allocatePayrollAccountingAmounts, moneyFromCents } from "../../services/accounting/payrollAccountingAmounts";
 import { retireVouchersTx } from "../../services/accounting/voucher-retirement/voucherRetirement";
@@ -26,12 +27,7 @@ export async function findOrCreateLedger(
   opts?: { parentId?: number; subType?: string },
   executor: DatabaseOrTransaction = globalDb
 ): Promise<{ id: number }> {
-  const [existing] = await executor
-    .select({ id: ledgerAccounts.id })
-    .from(ledgerAccounts)
-    .where(
-      and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.name, name), isNull(ledgerAccounts.deletedAt))
-    );
+  const existing = await findLedgerAccountByRoleName(executor, companyId, name);
   if (existing) return existing;
 
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -56,16 +52,7 @@ export async function findOrCreateLedger(
       return created;
     } catch (err: unknown) {
       if ((err as { code?: string }).code === "23505" || getErrorMessage(err)?.includes("unique")) {
-        const [nowFound] = await executor
-          .select({ id: ledgerAccounts.id })
-          .from(ledgerAccounts)
-          .where(
-            and(
-              eq(ledgerAccounts.companyId, companyId),
-              eq(ledgerAccounts.name, name),
-              isNull(ledgerAccounts.deletedAt)
-            )
-          );
+        const nowFound = await findLedgerAccountByRoleName(executor, companyId, name);
         if (nowFound) return nowFound;
         continue;
       }

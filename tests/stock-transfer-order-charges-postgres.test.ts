@@ -132,6 +132,55 @@ async function repopulate(tx: Parameters<Parameters<typeof db.transaction>[0]>[0
 }
 
 describe("Stock Transfer Order charge posting", () => {
+  it("adds first charges to an existing order once without reissuing the stock", async () => {
+    await expect(
+      db.transaction(async (tx) => {
+        const { input, data, stockItemId } = await repopulate(tx);
+        const created = await createStockTransferTx(tx, input);
+        const requestData = {
+          companyId: ctx.companyId,
+          userId: ctx.userId,
+          transferId: created.transfer.id,
+          date,
+          action: "attach" as const,
+          expectedRevision: 0,
+          keepDraft: false,
+          expectedOrder: {
+            voucherDate: date,
+            destinationLocationId: ctx.location2Id,
+            optional: false,
+            lines: `${ctx.locationId}:${stockItemId}:3`,
+          },
+          requestId: "attach-test",
+          digest: "attach-test",
+          charges: data.charges,
+        };
+        await expect(changeStockTransferChargeLifecycleTx(tx, {
+          ...requestData,
+          expectedOrder: { ...requestData.expectedOrder, lines: "changed" },
+        })).rejects.toThrow(/order changed/i);
+        const posted = await changeStockTransferChargeLifecycleTx(tx, requestData);
+        expect(posted).toMatchObject({ status: "posted", revision: 1, journalId: expect.any(Number) });
+        expect(await changeStockTransferChargeLifecycleTx(tx, requestData)).toMatchObject({ replayed: true });
+        await expect(changeStockTransferChargeLifecycleTx(tx, {
+          ...requestData,
+          requestId: "second-writer",
+        })).rejects.toThrow(/order changed/i);
+        const stock = await tx
+          .select({ quantity: s.inventory.quantity, value: s.inventory.totalValue })
+          .from(s.inventory)
+          .where(and(eq(s.inventory.companyId, ctx.companyId), eq(s.inventory.stockItemId, stockItemId)))
+          .orderBy(s.inventory.locationId);
+        expect(stock).toEqual([
+          { quantity: "7.000", value: "210.00" },
+          { quantity: "5.000", value: "117.00" },
+        ]);
+        expect(await tx.select().from(s.vouchers).where(eq(s.vouchers.companyId, ctx.companyId))).toHaveLength(2);
+        throw rolledBack;
+      })
+    ).rejects.toBe(rolledBack);
+  });
+
   it("posts exact landed costs, then reverses after partial payment without another cash movement", async () => {
     await expect(
       db.transaction(async (tx) => {

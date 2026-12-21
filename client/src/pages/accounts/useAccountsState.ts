@@ -18,7 +18,7 @@ import {
 } from "../accountslegacy/goldenCoastFreshStartPresentation";
 
 function isInsuranceMemberLedger(account: Account) {
-  return account.name.trim().toLocaleLowerCase().startsWith("insurance - ");
+  return account.type === "ledger" && (account.classificationName ?? account.name).trim().toLocaleLowerCase().startsWith("insurance - ");
 }
 
 function countOverviewAccounts(accounts: Account[], appMode: string) {

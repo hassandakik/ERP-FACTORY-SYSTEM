@@ -98,6 +98,29 @@ export function transferChargeLifecycleRequest(
 ) {
   const { chargeRevision, chargeLifecycleStatus } = transfer;
   if (!navigator.onLine) throw new Error(stockTransferChargeText("onlineChange"));
+  if (!chargeLifecycleStatus && !transfer.chargeVoucherId && !chargeRevision && draftKey && charges.length) {
+    if (transfer.workflowOrigin !== "stock_transfer_order" || data.reverseCharges) {
+      throw new Error(stockTransferChargeText("readOnly"));
+    }
+    assertChargesOnlyChange(transfer, originalVoucher, data);
+    if (data.optional && !originalVoucher?.optional) throw new Error(stockTransferChargeText("chargesOnly"));
+    return {
+      chargeLifecycle: {
+        transferId: transfer.id,
+        action: "attach",
+        expectedRevision: 0,
+        expectedOrder: {
+          voucherDate: data.voucherDate,
+          destinationLocationId: data.destinationLocationId,
+          optional: originalVoucher?.optional === true,
+          lines: orderShape(data.orderItems),
+        },
+        keepDraft: data.optional,
+        requestId: storedChargeRequestId(`${draftKey}:charge-request:0:attach`),
+        charges: transferChargeRows(charges),
+      },
+    };
+  }
   if (!chargeRevision || !chargeLifecycleStatus || chargeLifecycleStatus === "reversed" || !draftKey) {
     throw new Error(stockTransferChargeText("readOnly"));
   }

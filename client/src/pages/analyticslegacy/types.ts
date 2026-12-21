@@ -14,6 +14,7 @@ interface Account {
   type: string;
   code: string;
   name: string;
+  classificationName?: string;
   accountType?: string;
   subType?: string;
   balance: number;

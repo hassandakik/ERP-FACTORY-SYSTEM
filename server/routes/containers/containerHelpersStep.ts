@@ -1,8 +1,9 @@
 // Extracted from ./containerHelpers.ts: a stage of containerHelpers.
+import { findLegacyPoAccount } from "../../services/intercompany/legacyPoAccountIdentity";
 import { storage } from "../../storage";
 import { assertLegacyPurchasingRepairAllowed } from "../../services/intercompany/propertiesPurchasingPolicy";
 import { vouchers, voucherEntries, ledgerAccounts, companies, purchaseOrders } from "@shared/schema";
-import { eq, and, or, sql, like, ilike, isNull, ne } from "drizzle-orm";
+import { eq, and, or, sql, like, isNull, ne } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
 import type { DatabaseOrTransaction } from "../../db";
 import type { LegacyPoJournalMatch } from "./containerHelpers";
@@ -117,8 +118,8 @@ export async function containerHelpersStep({
       .where(eq(companies.id, verifiedSubsidiaryCompanyId))
       .limit(1);
     if (subsidiary) {
-      const parentCreditName = `${subsidiary.name} Credit`;
-      const matchingLegacy = await loadMatchingLegacy(dbOrTx, parentCompanyId, containerNumber, parentCreditName);
+      const account = await findLegacyPoAccount(dbOrTx, parentCompanyId, verifiedSubsidiaryCompanyId, "receivable");
+      const matchingLegacy = account ? await loadMatchingLegacy(dbOrTx, parentCompanyId, containerNumber, account.id) : [];
       if (matchingLegacy.length > 1) {
         throw new Error(
           `Multiple legacy parent journals match container ${containerNumber}; reconcile them before editing.`
@@ -174,7 +175,8 @@ export async function containerHelpersStep({
           );
         }
 
-        const candidates = await tx
+        const account = await findLegacyPoAccount(tx, verifiedParentCompanyId, verifiedSubsidiaryCompanyId, "receivable");
+        const candidates = account ? await tx
           .select({
             id: vouchers.id,
             totalAmount: vouchers.totalAmount,
@@ -192,12 +194,12 @@ export async function containerHelpersStep({
               eq(vouchers.voucherDate, legacyPoMatch.originalVoucherDate),
               eq(vouchers.totalAmount, originalAmount),
               eq(ledgerAccounts.companyId, verifiedParentCompanyId),
-              ilike(ledgerAccounts.name, `${subsidiary.name} Credit`),
+              eq(ledgerAccounts.id, account.id),
               eq(voucherEntries.debitAmount, originalAmount),
               eq(voucherEntries.creditAmount, "0")
             )
           )
-          .limit(20);
+          .limit(20) : [];
         const verified = [] as typeof candidates;
         for (const candidate of candidates) {
           const lines = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, candidate.id));
@@ -240,7 +242,7 @@ async function loadMatchingLegacy(
   dbOrTx: DatabaseOrTransaction,
   parentCompanyId: number,
   containerNumber: string,
-  parentCreditName: string
+  parentCreditAccountId: number
 ) {
   return await dbOrTx
     .select({ id: vouchers.id, totalAmount: vouchers.totalAmount })
@@ -254,7 +256,7 @@ async function loadMatchingLegacy(
         like(vouchers.voucherNumber, "JOURNAL-%"),
         like(vouchers.description, `%${containerNumber}%`),
         eq(ledgerAccounts.companyId, parentCompanyId),
-        ilike(ledgerAccounts.name, parentCreditName),
+        eq(ledgerAccounts.id, parentCreditAccountId),
         sql`${voucherEntries.debitAmount} > 0`
       )
     )

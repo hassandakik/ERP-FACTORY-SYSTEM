@@ -148,6 +148,7 @@ async function confirmChargedReversal(transfer: ExistingStockTransfer | undefine
 }
 
 export function useStockTransferOrderSubmission({
+  charges,
   destinationLocationId,
   editVoucherId,
   existingTransfer,
@@ -175,6 +176,7 @@ export function useStockTransferOrderSubmission({
   | "isOptional"
   | "locations"
   | "orderItems"
+  | "charges"
   | "processOrderMutation"
   | "revisions"
   | "setIsProcessing"
@@ -204,7 +206,8 @@ export function useStockTransferOrderSubmission({
   });
 
   const handleProcessOrder = async () => {
-    const errors = existingTransfer?.chargeLifecycleStatus ? [] : validateOrder();
+    const chargeEdit = existingTransfer && (existingTransfer.chargeLifecycleStatus || charges.length > 0);
+    const errors = chargeEdit ? [] : validateOrder();
     if (errors.length > 0) {
       setValidationErrors(errors);
       toast({ title: "Cannot Process", description: "Please fix validation errors first", variant: "destructive" });

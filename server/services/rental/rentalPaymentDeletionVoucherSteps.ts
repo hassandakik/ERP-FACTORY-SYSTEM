@@ -203,7 +203,7 @@ export async function resetGuaranteeContractsTx(tx: DbTransaction, groupRows: Re
   const guaranteeContractIds = [
     ...new Set(
       groupRows
-        .filter((row) => row.notes?.includes("[Guarantee release]"))
+        .filter((row) => row.notes?.includes("[Guarantee release]") || row.notes?.includes("[Guarantee Received]"))
         .map((row) => row.contractId)
         .filter((id): id is number => !!id)
     ),

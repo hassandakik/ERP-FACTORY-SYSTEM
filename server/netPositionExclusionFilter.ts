@@ -31,7 +31,7 @@ function excludedByAccountingPolicy(acc: AccountLike, type: string, includeSuppl
   // Management Net Position only: exclude the specific company-12 October
   // payroll-overpayment receivable. The underlying posted GL remains intact.
   if (acc.companyId != null && isExcludedFromCompany12ManagementReports(acc.companyId, acc)) return true;
-  if (isAccountMigrationClearingAccount(acc)) return true;
+  if (isAccountMigrationClearingAccount({ ...acc, name: acc.classificationName ?? acc.name })) return true;
   if (classifyAccountType(acc.accountType, acc.subType) === "equity") return true;
 
   if (excludedBalanceSheetTypes.has(type) && !allowClearing(acc, type, includeSupplierMigrationClearing)) return true;
@@ -42,19 +42,19 @@ function excludedByAccountingPolicy(acc: AccountLike, type: string, includeSuppl
 function allowClearing(acc: AccountLike, type: string, includeSupplierMigrationClearing: boolean) {
   const counterparty = /^SUP-CUTOVER-([1-9][0-9]*)$/.exec(acc.code ?? "")?.[1];
   const isSupplierMigrationClearing =
-    type === "intercompany" && counterparty && acc.name === `Supplier migration clearing — company #${counterparty}`;
+    type === "intercompany" && counterparty && (acc.classificationName ?? acc.name) === `Supplier migration clearing — company #${counterparty}`;
   return includeSupplierMigrationClearing && isSupplierMigrationClearing;
 }
 function excludedAssetOrRent(acc: AccountLike, type: string, ledgerStockAccounts: boolean) {
   // Deferred Rent Revenue is an internal accrual account; it offsets Rent Income
   // when rent is prepaid and should not appear as a net-position liability.
-  if ((acc.code || "").toUpperCase() === "DEF-RENT-REV") return true;
-  if ((acc.name || "").toLowerCase() === "deferred rent revenue") return true;
+  if (/^DEF-RENT-REV(?:-|$)/.test((acc.code || "").toUpperCase())) return true;
+  if ((acc.classificationName ?? acc.name ?? "").toLowerCase() === "deferred rent revenue") return true;
 
   return excludedAsset(acc, type, ledgerStockAccounts);
 }
 function excludedAsset(acc: AccountLike, type: string, ledgerStockAccounts: boolean) {
-  const nameLower = (acc.name || "").toLowerCase();
+  const nameLower = (acc.classificationName ?? acc.name ?? "").toLowerCase();
   const codeLower = assetCode(acc);
 
   if (classifyAccountType(acc.accountType, acc.subType) === "asset") {

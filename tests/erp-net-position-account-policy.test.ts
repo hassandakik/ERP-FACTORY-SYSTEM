@@ -24,7 +24,7 @@ const accounts = [
   { id: 7, name: "SP Stock", accountType: "Asset", subType: "sp_stock" },
   { id: 8, name: "SP Clearing", accountType: "Asset", subType: "sp_cost_clearing" },
   { id: 9, name: "Insurance Payable", accountType: "Liability" },
-  { id: 10, name: OCTOBER_2026_PAYROLL_OVERPAYMENT_ACCOUNT, accountType: "Asset" },
+  { id: 4175, name: OCTOBER_2026_PAYROLL_OVERPAYMENT_ACCOUNT, accountType: "Asset" },
   { id: 11, name: "Ordinary Asset", accountType: "Asset" },
 ];
 
@@ -34,7 +34,7 @@ describe("shared ERP net-position pre-classification policy", () => {
       selectErpNetPositionAccounts(accounts, context(report)).map((account) => account.id);
     expect(ids("live")).toEqual([1, 2, 3, 4, 5, 9, 11]);
     expect(ids("historical")).toEqual([1, 2, 3, 4, 5, 9, 11]);
-    expect(ids("excel")).toEqual([1, 2, 3, 4, 5, 10, 11]);
+    expect(ids("excel")).toEqual([1, 2, 3, 4, 5, 4175, 11]);
   });
 
   it("preserves supplier-partner loan and payable eligibility, including the historical exception", () => {

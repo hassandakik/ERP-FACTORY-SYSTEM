@@ -1,4 +1,5 @@
 import { eq, and, sql, asc } from "drizzle-orm";
+import { buildAuditChanges, writeAuditEvent } from "../services/audit";
 import { db, type DatabaseOrTransaction } from "../db";
 import * as schema from "@shared/schema";
 import type { User, InsertUser, Company, InsertCompany, UserCompanyRole, InsertUserCompanyRole } from "@shared/schema";
@@ -73,8 +74,17 @@ export async function createCompany(company: InsertCompany): Promise<Company> {
 }
 
 export async function updateCompany(id: number, updates: Partial<InsertCompany>): Promise<Company> {
-  const [updated] = await db.update(schema.companies).set(updates).where(eq(schema.companies.id, id)).returning();
-  return updated;
+  return db.transaction(async (tx) => {
+    const [before] = await tx.select().from(schema.companies).where(eq(schema.companies.id, id)).for("update");
+    if (!before) throw new Error("Company not found");
+    const [updated] = await tx.update(schema.companies).set(updates).where(eq(schema.companies.id, id)).returning();
+    const changes = buildAuditChanges(before, updated, ["name", "code"]);
+    if (Object.keys(changes).length > 0) await writeAuditEvent({
+      companyId: id, action: "update", tableName: "companies", recordId: id,
+      recordIdentifier: updated.name, changes,
+    }, tx);
+    return updated;
+  });
 }
 
 /**

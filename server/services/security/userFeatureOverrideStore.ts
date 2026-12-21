@@ -77,7 +77,9 @@ export async function loadUserPermissionMap(
     // Same rule as getApplicableUserFeatureOverrides; the role is checked on
     // every call so a cached entry never outlives a role change.
     userId && isUserOverrideEligibleRole(role)
-      ? permissionMapCache.userFeatureOverrides(companyId, userId, () => getUserFeatureOverrides(companyId, userId))
+      ? permissionMapCache.userFeatureOverrides(
+          companyId, userId, () => getUserFeatureOverrides(companyId, userId, db, role), role
+        )
       : Promise.resolve([]),
   ]);
   return applyUserFeatureOverrides(buildPermissionMap([...rows], role), role, overrides);

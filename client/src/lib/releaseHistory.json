@@ -1,5 +1,58 @@
 [
   {
+    "version": "3.25.5",
+    "date": "2026-12-21",
+    "changes": [
+      "Confirm or cancel routine actions across ERP, Factory, Retail and Properties without retyping phrases or adding unnecessary notes.",
+      "Review the rental unit, end date and any guarantee refund before ending a contract."
+    ]
+  },
+  {
+    "version": "3.25.4",
+    "date": "2026-12-21",
+    "changes": [
+      "Keep legacy purchase-order intercompany accounts connected through company and ledger renames using counterparty IDs, original postings and audited name history.",
+      "Keep account classifications, sales returns, rent controls and Golden Coast cash routing consistent after display-name edits."
+    ]
+  },
+  {
+    "version": "3.25.3",
+    "date": "2026-12-21",
+    "changes": [
+      "Properties payments now include recorded guarantee receipts and display them as Guarantee Received, even when deposit accounts are renamed.",
+      "Rental guarantee and control postings reuse protected account codes to prevent duplicate accounts after renames.",
+      "Legacy ledger-role lookup now follows audited account renames across rental, payroll, insurance, system-account provisioning and accounting reports; reports continue to display the current name."
+    ]
+  },
+  {
+    "version": "3.25.2",
+    "date": "2026-12-21",
+    "changes": [
+      "Daily Scan now records each bale on its production date and confirms the date without changing the day you are viewing."
+    ]
+  },
+  {
+    "version": "3.25.1",
+    "date": "2026-12-21",
+    "changes": [
+      "Removed the Master Bales & REF SACs tab from Bale Explorer. Old links open the first available tab."
+    ]
+  },
+  {
+    "version": "3.25.0",
+    "date": "2026-12-21",
+    "changes": [
+      "Create shared permission sets in Users & Permissions and assign them to multiple Normal Users in the selected company."
+    ]
+  },
+  {
+    "version": "3.24.14",
+    "date": "2026-12-21",
+    "changes": [
+      "Add the first transportation or other charge when editing a Stock Transfer Order without moving posted bales twice."
+    ]
+  },
+  {
     "version": "3.24.13",
     "date": "2026-12-21",
     "changes": [

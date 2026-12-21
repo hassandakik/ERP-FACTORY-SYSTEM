@@ -20,6 +20,7 @@ export interface IndividualAccessResponse {
   role: string;
   eligible: boolean;
   ineligibleReason: "system_role" | "pos_role" | "unknown_role" | null;
+  customType?: string;
   self: boolean;
   overrides: Array<{ featureKey: string; enabled: boolean; applied: boolean; reason: string | null }>;
   roleAllowed: Record<string, boolean>;
@@ -153,7 +154,7 @@ export function useIndividualAccessState(userId: string | undefined) {
   useEffect(() => setDraft(new Map(saved)), [saved]);
 
   const role = data?.role ?? "";
-  const editable = !!data && data.eligible && !data.self;
+  const editable = !!data && data.eligible && !data.self && !data.customType;
   const rows = useMemo(() => buildRows(data, draft, saved), [data, draft, saved]);
   const needle = search.trim().toLowerCase();
   const visibleRows = rows.filter(
