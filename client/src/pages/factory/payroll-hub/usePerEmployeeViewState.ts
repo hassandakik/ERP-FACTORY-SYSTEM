@@ -1,5 +1,4 @@
 // Extracted from ./FactoryEmployeeAttendanceTab.tsx to keep that module under the source-size cap.
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useEffect, useState } from "react";
@@ -11,7 +10,9 @@ import { useToast } from "@/hooks/use-toast";
 import {
   type AttendanceAdminCredentials,
   attendancePastDates,
+  attendanceSaveDates,
   attendanceToday,
+  canSkipAttendanceApproval,
 } from "../factoryattendance/attendanceEditPolicy";
 import {
   generateDateRange,
@@ -25,11 +26,11 @@ export function usePerEmployeeViewState() {
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
-  const canEditPastWithoutPassword = hasRolePermission(selectedCompany?.role, "system.admin");
   const [selectedEmpId, setSelectedEmpId] = useState<string>("");
   const [empComboOpen, setEmpComboOpen] = useState(false);
   const [startDate, setStartDate] = useState(attendanceToday);
   const [endDate, setEndDate] = useState(attendanceToday);
+  const [initialDates, setInitialDates] = useState<Record<string, boolean>>({});
   const [checkedDates, setCheckedDates] = useState<Record<string, boolean>>({});
   const [approvalOpen, setApprovalOpen] = useState(false);
   const [approvalDates, setApprovalDates] = useState<string[]>([]);
@@ -74,10 +75,14 @@ export function usePerEmployeeViewState() {
     if (attendanceRecords) {
       for (const r of attendanceRecords) next[r.attendanceDate] = r.status !== "Absent";
     }
+    setInitialDates(next);
     setCheckedDates(next);
   }, [attendanceRecords, startDate, endDate]);
 
   const dates = generateDateRange(startDate, endDate);
+  const saveDates = attendanceSaveDates(selectedCompany?.role, dates, initialDates, checkedDates);
+  const priorDates = attendancePastDates(saveDates);
+  const approvalRequired = priorDates.length > 0 && !canSkipAttendanceApproval(selectedCompany?.role, priorDates);
   const presentCount = Object.values(checkedDates).filter(Boolean).length;
   const absentCount = dates.length - presentCount;
 
@@ -89,7 +94,7 @@ export function usePerEmployeeViewState() {
         ...payload.credentials,
       });
     },
-    onSuccess: () => {
+    onSuccess: (_, { records }) => {
       setApprovalOpen(false);
       setPendingApprovalRecords(null);
       void queryClient.invalidateQueries({
@@ -101,7 +106,7 @@ export function usePerEmployeeViewState() {
           endDate
         ),
       });
-      toast({ title: "Attendance saved", description: `${dates.length} days saved.` });
+      toast({ title: "Attendance saved", description: `${records.length} days saved.` });
     },
     onError: (err: ClientErrorLike) => {
       if (err?._handledGlobally) return;
@@ -113,7 +118,7 @@ export function usePerEmployeeViewState() {
     if (!selectedCompany?.id || !empIdNum) return;
     const existingStatusMap: Record<string, string> = {};
     if (attendanceRecords) for (const r of attendanceRecords) existingStatusMap[r.attendanceDate] = r.status;
-    const records = dates.map((d) => {
+    const records = saveDates.map((d) => {
       if (checkedDates[d]) {
         const existing = existingStatusMap[d];
         const status = existing && existing !== "Absent" ? existing : "Present";
@@ -121,8 +126,7 @@ export function usePerEmployeeViewState() {
       }
       return { employeeId: empIdNum, attendanceDate: d, status: "Absent" };
     });
-    const priorDates = attendancePastDates(records.map((record) => record.attendanceDate));
-    if (priorDates.length && !canEditPastWithoutPassword) {
+    if (approvalRequired) {
       setApprovalDates(priorDates);
       setPendingApprovalRecords(records);
       setApprovalOpen(true);
@@ -144,7 +148,7 @@ export function usePerEmployeeViewState() {
     return acc;
   }, []);
   return {
-    canEditPastWithoutPassword,
+    approvalRequired,
     absentCount,
     approvalDates,
     approvalOpen,
