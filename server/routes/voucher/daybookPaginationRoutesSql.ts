@@ -1,4 +1,4 @@
-import { gcDaybookCtes } from "./goldenCoastDaybookSql";
+import { gcCancelledOffloadVoucherIdsSql, gcDaybookCtes } from "./goldenCoastDaybookSql";
 // Extracted from ./daybookPaginationRoutes.ts
 import { groupedLinkedOffloadDaybookRows, linkedOffloadDaybookCte } from "./linkedOffloadDaybookSql";
 
@@ -17,6 +17,7 @@ export function daybookBaseCtes(
 ): string {
   return `
         ${gcDaybookCtes(voucherConditions, hideStockTransferAmountsParam)},
+        gc_cancelled_offload_vouchers AS (${gcCancelledOffloadVoucherIdsSql}),
         voucher_rows AS (
           SELECT
             'voucher'::text AS row_type,
@@ -95,6 +96,8 @@ export function daybookBaseCtes(
           FROM vouchers v
           WHERE ${voucherConditions.join(" AND ")}
             AND NOT EXISTS (SELECT 1 FROM gc_sources s WHERE s.voucher_id = v.id AND s.company_id = v.company_id)
+            AND NOT EXISTS (SELECT 1 FROM gc_cancelled_offload_vouchers cv
+              WHERE cv.company_id = v.company_id AND v.id IN (cv.original_voucher_id, cv.reversal_voucher_id))
         ),
         offload_rows AS (
           SELECT

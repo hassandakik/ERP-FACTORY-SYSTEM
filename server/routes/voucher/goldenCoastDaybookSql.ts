@@ -4,6 +4,32 @@ import { GC_CHARGE_VIEW_BASE, GC_OFFLOAD_VIEW_BASE } from "@shared/goldenCoastDa
 // charge and the original inventory debit can be traced to the same company.
 export const gcOffloadPredicate = "v.voucher_type = 'Journal' AND v.voucher_number LIKE 'GC-C8-%-O'";
 
+
+// A completed reversal is a cancellation in the operational Daybook, not a
+// second transaction to display. Keep both posted vouchers in the accounting
+// ledger and audit history. Only suppress a verified, same-company pair from
+// the recorded reversal; a missing, deleted, optional or mismatched side must
+// remain visible for investigation. The replacement offload has a new ID.
+export const gcCancelledOffloadVoucherIdsSql = `
+  SELECT r.company_id, original.id AS original_voucher_id, reversal.id AS reversal_voucher_id
+  FROM sp_offload_reversals r
+  JOIN sp_offloads so ON so.id = r.offload_id AND so.company_id = r.company_id
+    AND so.container_id = r.container_id
+  JOIN vouchers original ON original.id = so.voucher_id_stock AND original.company_id = r.company_id
+  JOIN vouchers reversal ON reversal.company_id = r.company_id
+    AND reversal.voucher_number = 'GC-C8-REV-' || r.company_id || '-' || r.offload_id
+  WHERE r.company_id = $1
+    AND r.voucher_ids_original = jsonb_build_array(original.id)
+    AND r.voucher_ids_reversal = jsonb_build_array(reversal.id)
+    AND original.voucher_number LIKE 'GC-C8-%-O'
+    AND original.voucher_type = 'Journal' AND reversal.voucher_type = 'Journal'
+    AND reversal.source_module = 'SP'
+    AND original.currency = 'USD' AND reversal.currency = 'USD'
+    AND CAST(original.total_amount AS numeric) = CAST(reversal.total_amount AS numeric)
+    AND original.deleted_at IS NULL AND reversal.deleted_at IS NULL
+    AND NOT original.optional AND NOT reversal.optional
+`;
+
 export const gcOffloadSourcesSql = `
   SELECT so.id AS offload_id, so.company_id, so.container_id, so.total_qty,
     so.total_base_cost_usd, so.total_final_cost_usd, so.total_landed_cost_usd,
