@@ -77,6 +77,9 @@ function inFlight(queryKey: unknown[]) {
     .catch(() => undefined);
   return () => signal?.aborted === true;
 }
+/** Longer than the prefetch scheduling window, so "no prefetch" is not checked too early. */
+const afterPrefetchWindow = () => act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+
 const prefetched = () =>
   queryClient
     .getQueryCache()
@@ -115,7 +118,8 @@ describe("initial company selection", () => {
     await waitFor(() => expect(result.current.selectedCompany?.id).toBe(2));
     expect(switchCalls()).toHaveLength(0);
     expect(result.current.isLoading).toBe(false);
-    expect(prefetched()).toHaveLength(1);
+    // The prefetch waits for the foreground page to settle (referencePrefetchPlan.ts).
+    await waitFor(() => expect(prefetched()).toHaveLength(1));
   });
 
   it("adopts the session's company without aborting the requests the page already started", async () => {
@@ -200,6 +204,7 @@ describe("initial company selection", () => {
     await waitFor(() => expect(result.current.selectedCompany?.id).toBe(2));
     expect(switchCalls()).toHaveLength(0);
     expect(harness.fetchSessionCompany).not.toHaveBeenCalled();
+    await afterPrefetchWindow();
     expect(prefetched()).toHaveLength(0);
   });
 
@@ -256,6 +261,7 @@ describe("initial company selection", () => {
     const { result } = renderHook(() => useCompany(), { wrapper });
 
     await waitFor(() => expect(result.current.selectedCompany?.id).toBe(1));
+    await afterPrefetchWindow();
     expect(prefetched()).toHaveLength(0);
   });
 
@@ -274,6 +280,7 @@ describe("initial company selection", () => {
       await result.current.selectCompany(result.current.companies[0]);
     });
     await waitFor(() => expect(result.current.selectedCompany?.id).toBe(1));
+    await afterPrefetchWindow();
     expect(prefetched()).toHaveLength(0);
   });
 

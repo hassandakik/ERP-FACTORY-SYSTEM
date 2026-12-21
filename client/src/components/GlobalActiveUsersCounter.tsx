@@ -40,7 +40,9 @@ export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; rol
     staleTime: 0,
     gcTime: 0,
     retry: false,
-    refetchInterval: visibleTabInterval(15_000),
+    // Presence itself refreshes every 90 s (3-minute expiry), so polling the
+    // count faster adds requests, not accuracy. Opening the popover refetches.
+    refetchInterval: visibleTabInterval(60_000),
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,

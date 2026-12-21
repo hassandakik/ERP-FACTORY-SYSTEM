@@ -117,6 +117,13 @@ export function isRealtimeTelemetryWrite(method: string, url: string): boolean {
   );
 }
 
+/**
+ * Data-free realtime nudge: "check /api/build-info now". Sent to every socket
+ * when an administrator issues a global force refresh, so tabs react without
+ * waiting for their slow fallback poll. Older clients ignore unknown types.
+ */
+export const BUILD_INFO_CHECK_MESSAGE_TYPE = "build-info:check";
+
 const WRITE_METHODS = new Set(["POST", "PATCH", "PUT", "DELETE"]);
 
 function usesDedicatedRealtimeEvents(url: string): boolean {
@@ -127,6 +134,17 @@ function usesDedicatedRealtimeEvents(url: string): boolean {
     path === "/api/user-presence" ||
     path.startsWith("/api/user-presence/")
   );
+}
+
+/**
+ * Writes that change only the caller's own browser session. Their invalidation
+ * goes to that user's sockets only: a company switch used to send a
+ * refetch-everything message to every colleague in the old (or new) company.
+ */
+const SESSION_SCOPED_WRITE_PATHS = new Set(["/api/auth/set-company"]);
+
+export function isSessionScopedWrite(url: string): boolean {
+  return SESSION_SCOPED_WRITE_PATHS.has(requestPath(url));
 }
 
 function isSilentWrite(url: string): boolean {

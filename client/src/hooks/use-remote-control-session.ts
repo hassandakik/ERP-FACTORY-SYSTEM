@@ -97,12 +97,18 @@ export function useRemoteControlSession() {
     markRemoteSupportAuthLost();
   }, []);
 
+  // The route travels in a ref so navigation does not restart the heartbeat
+  // interval or reopen the status event stream; a navigation only sends one
+  // heartbeat so a supporter still sees the new page promptly.
+  const routeRef = useRef(currentLocation || window.location.pathname);
+  routeRef.current = currentLocation || window.location.pathname;
+
   const heartbeat = useCallback(async () => {
     if (!authAvailable) return;
     try {
       const response = await apiRequest("POST", "/api/screen-feed/control/tab-heartbeat", {
         tabId,
-        route: currentLocation || window.location.pathname,
+        route: routeRef.current,
       });
       if (response.status === 204) {
         setSession(null);
@@ -114,7 +120,7 @@ export function useRemoteControlSession() {
       if (isUnauthorized(error)) handleUnauthorized();
       // The event stream or next heartbeat will restore non-auth failures.
     }
-  }, [authAvailable, currentLocation, handleUnauthorized, tabId]);
+  }, [authAvailable, handleUnauthorized, tabId]);
 
   useEffect(() => {
     if (!authAvailable) return;
@@ -139,10 +145,7 @@ export function useRemoteControlSession() {
     if (!authAvailable) return;
     let eventSource: EventSource | null = null;
     try {
-      const params = new URLSearchParams({
-        tabId,
-        route: currentLocation || window.location.pathname,
-      });
+      const params = new URLSearchParams({ tabId, route: routeRef.current });
       eventSource = new EventSource(`/api/screen-feed/control/status?${params.toString()}`, {
         withCredentials: true,
       });
@@ -158,7 +161,14 @@ export function useRemoteControlSession() {
       eventSource = null;
     }
     return () => eventSource?.close();
-  }, [authAvailable, currentLocation, tabId]);
+  }, [authAvailable, tabId]);
+
+  const announcedRoute = useRef(routeRef.current);
+  useEffect(() => {
+    if (!authAvailable || announcedRoute.current === currentLocation) return;
+    announcedRoute.current = currentLocation;
+    void heartbeat();
+  }, [authAvailable, currentLocation, heartbeat]);
 
   const stop = useCallback(async () => {
     if (!session || stopping || !authAvailable) return;

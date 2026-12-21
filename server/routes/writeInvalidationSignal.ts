@@ -1,7 +1,11 @@
 import type { Express } from "express";
 
 import { broadcast } from "../wsServer";
-import { classifyRealtimeWrite, shouldEmitWriteInvalidation } from "../../shared/realtimeInvalidation";
+import {
+  classifyRealtimeWrite,
+  isSessionScopedWrite,
+  shouldEmitWriteInvalidation,
+} from "../../shared/realtimeInvalidation";
 import { runWithRealtimeWriteScope } from "../lib/realtimeWriteScope";
 import { resolveActiveCompanyId } from "./helpers/resolveActiveCompanyId";
 
@@ -14,6 +18,9 @@ import { resolveActiveCompanyId } from "./helpers/resolveActiveCompanyId";
  * unscoped broadcast: that wakes every connected browser of every tenant, and
  * a topic-less message makes each of them refetch everything. It goes to the
  * acting user's own sockets, or nowhere when there is no user.
+ *
+ * A company switch changes only the caller's own session, so it goes to that
+ * user's sockets whatever company the session had before or after.
  *
  * An intercompany write also changes the other company's books in the same
  * transaction; the posting code records those companies
@@ -28,6 +35,7 @@ export function registerWriteInvalidationSignal(app: Pick<Express, "use">): void
     }
     const requestCompanyId = resolveActiveCompanyId(req);
     const invalidation = classifyRealtimeWrite(url, req.body);
+    const sessionScoped = isSessionScopedWrite(url);
     const writtenCompanyIds = new Set<number>();
     res.on("finish", () => {
       if (res.statusCode < 200 || res.statusCode >= 300) return;
@@ -35,6 +43,11 @@ export function registerWriteInvalidationSignal(app: Pick<Express, "use">): void
       const companyId = requestCompanyId ?? (req.session ? resolveActiveCompanyId(req) : null);
       const userId = req.session?.userId != null ? String(req.session.userId) : null;
       if (companyId === null && userId === null) return;
+      if (sessionScoped) {
+        if (userId !== null)
+          broadcast({ type: "invalidate", ...invalidation }, { userIds: [userId], excludeRealtimeClientId: null });
+        return;
+      }
       const requestPath = url.split("?", 1)[0];
       // A single loading-bale scan returns a compact patch that the calling
       // tab applies to its order/capacity cache immediately. Do not make

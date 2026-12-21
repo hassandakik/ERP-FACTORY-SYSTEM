@@ -100,6 +100,7 @@ const BY_TYPE = {
 /** Response fields that describe when the response was produced, not its data. */
 const VOLATILE_KEYS = new Set([
   "generatedAt",
+  "capturedAt",
   "generated_at",
   "computedAt",
   "serverTime",
@@ -164,14 +165,14 @@ async function main() {
     const set = await fetch(site + "/api/auth/set-company", {
       method: "POST",
       headers: { "content-type": "application/json", cookie },
-      body: JSON.stringify({ companyId: company.id }),
+      body: JSON.stringify({ companyId: company.companyId }),
     });
-    assert.equal(set.status, 200, `set-company ${company.id}: ${set.status}`);
+    assert.equal(set.status, 200, `set-company ${company.companyId}: ${set.status}`);
     const endpoints = [...COMMON, ...(BY_TYPE[company.companyType] || [])];
     const results = {};
     for (const url of endpoints) {
       const response = await fetch(site + url, {
-        headers: { cookie, accept: "application/json", "x-company-id": String(company.id) },
+        headers: { cookie, accept: "application/json", "x-company-id": String(company.companyId) },
       });
       const text = await response.text();
       let body;
@@ -187,9 +188,9 @@ async function main() {
         unordered: sha(canonical(body, true)),
       };
     }
-    snapshot.companies[company.id] = { code: company.code, companyType: company.companyType, results };
+    snapshot.companies[company.companyId] = { code: company.companyCode, companyType: company.companyType, results };
     const ok = Object.values(results).filter((r) => r.status === 200).length;
-    console.log(`${company.code} (${company.companyType}): ${ok}/${endpoints.length} endpoints returned 200`);
+    console.log(`${company.companyCode} (${company.companyType}): ${ok}/${endpoints.length} endpoints returned 200`);
   }
   fs.writeFileSync(outFile, JSON.stringify(snapshot, null, 2));
   console.log("wrote", outFile);

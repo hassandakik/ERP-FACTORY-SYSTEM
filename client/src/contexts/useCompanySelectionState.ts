@@ -1,6 +1,5 @@
 // Extracted from ./CompanyContext.tsx
 import { defined } from "@shared/defined";
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -17,37 +16,11 @@ import {
   rememberVerifiedServerCompanyRevision,
   resumeCompanyCacheScope,
 } from "@/lib/companyCacheScope";
-import { companyDataKey } from "@/lib/frontendDataArchitecture";
-import { stableReferenceQueryPolicy } from "@/lib/queryPolicies";
 import { refreshRealtimeSessionScope } from "@/hooks/use-ws-invalidation";
 import { userCompaniesQueryOptions } from "@/contracts/sessionQueryContracts";
 import type { CompanyType, UserCompanyAssignment } from "@/contracts/sessionContracts";
-import { API } from "@/lib/api/endpoints";
 import { perfMark } from "@/lib/perfMarks";
-
-const PREFETCH_KEYS = [
-  API.suppliers.list.path,
-  API.customers.list.path,
-  API.locations.list.path,
-  API.employees.list.path,
-  "/api/fixed-assets",
-  API.stockGroups.list.path,
-  "/api/stock-categories",
-  "/api/stock-grades",
-] as const;
-
-// Ledger and bank accounts are intentionally not global reference prefetches.
-// In Factory mode those shared endpoints are owned by accounting pages only;
-// the pages that need them already query them explicitly when mounted.
-function prefetchReferenceData(companyId: number, role?: string) {
-  if (hasRolePermission(role, "pos.terminal")) return;
-  for (const url of PREFETCH_KEYS) {
-    void queryClient.prefetchQuery({
-      queryKey: companyDataKey(url, companyId),
-      ...stableReferenceQueryPolicy,
-    });
-  }
-}
+import { scheduleReferencePrefetch } from "./referencePrefetchPlan";
 
 export interface Company {
   id: number;
@@ -177,7 +150,7 @@ export function useCompanySelectionState() {
       if (previousCompany && previousCompany.id !== company.id && company.companyType === "retail") {
         navigate(retailWorkspaceLandingPath(company.role), { replace: true });
       }
-      if (options.prefetch) prefetchReferenceData(company.id, company.role);
+      if (options.prefetch) void scheduleReferencePrefetch(queryClient, company.id, company.companyType, company.role);
     },
     [navigate]
   );
