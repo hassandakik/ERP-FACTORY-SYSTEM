@@ -7,6 +7,13 @@
     ]
   },
   {
+    "version": "3.25.5",
+    "date": "2026-12-21",
+    "changes": [
+      "Properties Rent + Cash Balances now matches the Rental Income ledger, including rent transferred to other accounts and excluding refundable guarantees. Existing vouchers are unchanged."
+    ]
+  },
+  {
     "version": "3.25.4",
     "date": "2026-12-21",
     "changes": [
