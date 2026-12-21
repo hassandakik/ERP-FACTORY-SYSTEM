@@ -1,8 +1,9 @@
 // Extracted from ./companyAccessRoutes.ts to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../auth";
-import { pool } from "../../db";
+import { db, pool } from "../../db";
+import { assignedType } from "../../services/security/customUserTypes";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { LEGACY_COMPANY_REVISION } from "../../security/companyMutationScope";
 import {
@@ -43,13 +44,24 @@ export function registerCompanyCrudRoutes(app: Express) {
 
   registerCompanyRecordRoutes(app);
 
-  app.get("/api/auth/session-company", requireAuth, (req, res) => {
-    disableSessionResponseCaching(res);
+  app.get("/api/auth/session-company", requireAuth, (req, res) => sendSessionCompany(req, res));
+}
+
+/** Check the canonical assignment, not a stale client or role cache. */
+async function sendSessionCompany(req: Request, res: Response) {
+  disableSessionResponseCaching(res);
+  try {
+    const companyId = req.session.currentCompanyId ?? null;
+    const assigned = companyId && req.user ? await assignedType(db, companyId, req.user.id) : null;
     res.json({
-      companyId: req.session.currentCompanyId ?? null,
+      companyId,
       companyRevision: req.session.companyRevision ?? LEGACY_COMPANY_REVISION,
+      ...(assigned?.entry.strictDataReads ? { offlineReadRestricted: true } : {}),
     });
-  });
+  } catch {
+    // An unverifiable assignment must never renew an offline identity.
+    res.status(503).json({ message: "Unable to verify session company access." });
+  }
 }
 
 /**

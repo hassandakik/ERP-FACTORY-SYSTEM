@@ -1,4 +1,5 @@
 // The item details, edit, create and import dialogs, with the state that opens them.
+import { RestrictedStockItemDetails } from "./RestrictedStockItemDetails";
 import { useState, type MouseEvent } from "react";
 import { CombinedImportDialog } from "@/components/CombinedImportDialog";
 import { StockItemCreateDialog } from "@/components/StockItemCreateDialog";
@@ -47,15 +48,28 @@ export function StockItemRecordDialogs({
   setCreateOpen,
   importOpen,
   setImportOpen,
-}: StockItemRecordDialogsProps) {
+  financialFields,
+  companyId,
+}: StockItemRecordDialogsProps & { financialFields?: string[]; companyId?: number }) {
   return (
     <>
-      <StockItemDetailsDialog
-        open={details.open && !!details.id}
-        onOpenChange={setDetailsOpen}
-        stockItemId={details.id ?? 0}
-        stockItemName={details.name}
-      />
+      {financialFields ? (
+        <RestrictedStockItemDetails
+          open={details.open && !!details.id}
+          onOpenChange={setDetailsOpen}
+          stockItemId={details.id ?? 0}
+          stockItemName={details.name}
+          fields={financialFields}
+          companyId={companyId}
+        />
+      ) : (
+        <StockItemDetailsDialog
+          open={details.open && !!details.id}
+          onOpenChange={setDetailsOpen}
+          stockItemId={details.id ?? 0}
+          stockItemName={details.name}
+        />
+      )}
       <StockItemEditDialog open={edit.open} onOpenChange={setEditOpen} stockItemId={edit.id} />
       <StockItemCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
       <CombinedImportDialog open={importOpen} onOpenChange={setImportOpen} />

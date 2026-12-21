@@ -1,3 +1,4 @@
+import { customHubTabAllowed } from "@shared/customRoutePages";
 import { MapPin, Ship, Package, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -19,7 +20,11 @@ const TAB_VALUES = TABS.map((tab) => tab.value);
 
 export default function InventoryHub({ access }: { access?: ErpFeatureAccess }) {
   const { selectedCompany } = useCompany();
-  const visibleTabs = TABS.filter((tab) => canAccessErpFeature(access, tab.featureKey));
+  const visibleTabs = TABS.filter(
+    (tab) =>
+      canAccessErpFeature(access, tab.featureKey) &&
+      customHubTabAllowed(access?.customRoutePaths, "/inventory", tab.value)
+  );
   const showStockShortcut =
     selectedCompany?.companyType !== "retail" &&
     (canAccessErpFeature(access, "stock_items") ||

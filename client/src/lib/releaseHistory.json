@@ -1,9 +1,108 @@
 [
   {
-    "version": "3.25.3",
+    "version": "3.28.1",
     "date": "2026-12-21",
     "changes": [
       "Restore main's quality gates after Fresh Start PO editing and the Golden Coast Daybook view: the Edit PO dialog uses the shared form dialog (with a discard prompt for unsaved changes and the server's reason shown in the dialog), its addresses come from the shared API list, saving a revised PO runs in a service instead of the route file, the Golden Coast Daybook queries are security-reviewed, and the PO correction guide is indexed."
+    ]
+  },
+  {
+    "version": "3.28.0",
+    "date": "2026-12-21",
+    "changes": [
+      "Simplify custom user types with presets, duplicate types, bulk selection, permission previews and company-scoped audit history.",
+      "Add verified customer and supplier metadata edits and deletion windows, plus Factory loading-note edits.",
+      "Add reviewed stock master actions and an explicitly opt-in data-read permission pilot.",
+      "Add opt-in individual page route restrictions to custom user types without changing existing assignments.",
+      "Add opt-in independent reviewed page action selection, preserving existing employee permissions.",
+      "Configure deletion windows directly in the reviewed page matrix, with transactional permission rechecks.",
+      "Add opt-in financial field masking for reviewed stock and party records and stock template exports, with cache isolation.",
+      "Add a read-only saved employee access check with company-scoped page and API policy explanations, without impersonating users.",
+      "Prevent strict custom user types from preparing or reauthorizing offline business snapshots.",
+      "Allow reviewed stock query directory access for restricted types without exposing financial item details.",
+      "Allow selected single stock item deletions without revealing costs, while retaining company, age and unused-record safeguards."
+    ]
+  },
+  {
+    "version": "3.27.2",
+    "date": "2026-12-21",
+    "changes": [
+      "Allow Factory owners to correct past Sunday attendance for employees and workers without an Admin password, including in a wider date range."
+    ]
+  },
+  {
+    "version": "3.27.1",
+    "date": "2026-12-21",
+    "changes": [
+      "Move former tenant history into each Properties warehouse and shop, using the normal read-only statement layout and contract-specific exports without changing balances."
+    ]
+  },
+  {
+    "version": "3.27.0",
+    "date": "2026-12-21",
+    "changes": [
+      "Add a read-only Former Tenants tab to Properties Rentals with contract-specific historical statements, rent and guarantee activity, Excel and print/PDF exports, without changing active rental balances."
+    ]
+  },
+  {
+    "version": "3.26.4",
+    "date": "2026-12-21",
+    "changes": [
+      "Keep rental voucher preview name resolution scoped to an authorized company."
+    ]
+  },
+  {
+    "version": "3.26.3",
+    "date": "2026-12-21",
+    "changes": [
+      "Show current warehouse and location names in Properties rent and guarantee vouchers and account statements, including verified historical intercompany journals, while preserving original posted accounting."
+    ]
+  },
+  {
+    "version": "3.26.2",
+    "date": "2026-12-21",
+    "changes": [
+      "Properties Rentals and the all-time Payments total now use the same rental income and guarantee ledger balances. Guarantee receipts are counted once, including in the full-history copy."
+    ]
+  },
+  {
+    "version": "3.26.1",
+    "date": "2026-12-21",
+    "changes": [
+      "Keep verified historical rent, payroll, insurance and guarantee ledger roles linked to their original account IDs when names are edited.",
+      "Keep reviewed Factory worker salary and bonus accounts linked by worker ID; new expense accounts use worker-ID codes.",
+      "Separate Properties guarantee collections from unrelated outgoing historical deposits without modifying any existing vouchers."
+    ]
+  },
+  {
+    "version": "3.26.0",
+    "date": "2026-12-21",
+    "changes": [
+      "Improve custom user type administration, add shared Factory page restrictions, and add opt-in verified business action restrictions with deletion age limits."
+    ]
+  },
+  {
+    "version": "3.25.5",
+    "date": "2026-12-21",
+    "changes": [
+      "Properties Rent + Cash Balances now matches the Rental Income ledger, including rent transferred to other accounts and excluding refundable guarantees. Existing vouchers are unchanged."
+    ]
+  },
+  {
+    "version": "3.25.4",
+    "date": "2026-12-21",
+    "changes": [
+      "Keep legacy purchase-order intercompany accounts connected through company and ledger renames using counterparty IDs, original postings and audited name history.",
+      "Keep account classifications, sales returns, rent controls and Golden Coast cash routing consistent after display-name edits."
+    ]
+  },
+  {
+    "version": "3.25.3",
+    "date": "2026-12-21",
+    "changes": [
+      "Properties payments now include recorded guarantee receipts and display them as Guarantee Received, even when deposit accounts are renamed.",
+      "Rental guarantee and control postings reuse protected account codes to prevent duplicate accounts after renames.",
+      "Legacy ledger-role lookup now follows audited account renames across rental, payroll, insurance, system-account provisioning and accounting reports; reports continue to display the current name."
     ]
   },
   {

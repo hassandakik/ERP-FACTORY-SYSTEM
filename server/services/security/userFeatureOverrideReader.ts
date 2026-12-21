@@ -35,9 +35,7 @@ export async function getUserFeatureOverrides(
   executor: DatabaseOrTransaction = db,
   role?: string
 ): Promise<StoredUserFeatureOverride[]> {
-  const assignment = role === undefined || role === CUSTOM_BASE
-    ? await assignedType(executor, companyId, userId)
-    : null;
+  const assignment = role === undefined || role === CUSTOM_BASE ? await assignedType(executor, companyId, userId) : null;
   if (assignment) {
     return typeOverrides(assignment.entry).map((item) => ({
       ...item,

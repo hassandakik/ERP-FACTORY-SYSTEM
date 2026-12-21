@@ -4,7 +4,7 @@ import { runInCompanyPostingScope } from "../server/services/accounting/schedule
 import { readPropertiesRentCashBalance } from "../server/services/accounting/balances/propertiesRentCashBalance";
 
 describe("live Properties rent + cash KPI", () => {
-  it("includes subsequent rental receipts once, preserves transfers, and excludes unrelated or unposted activity", async () => {
+  it("matches posted rent income once, independent of transfers, guarantees and unposted activity", async () => {
     await withFactoryWorld(async (w) => {
       const account = (code: string, type: string) =>
         w.one(
@@ -76,7 +76,7 @@ describe("live Properties rent + cash KPI", () => {
       await payment(otherCash, 200, sharedVoucher);
       await payment(otherCash, 250, sharedVoucher, "POSTED", 12);
       await payment(otherLiability, 300, await voucher(otherLiability, income, 300));
-      await voucher(otherLiability, income, 1000); // not linked to rent
+      await voucher(otherLiability, income, 1000); // posted income without a payment link still belongs to the ledger
       await voucher(withdrawalId, otherCash, 400);
       await voucher(otherCash, withdrawalId, 50);
       await payment(otherCash, 999, null, "SCHEDULED");
@@ -85,17 +85,37 @@ describe("live Properties rent + cash KPI", () => {
       await voucher(otherCash, depositId, 100, undefined, { number: `GUAR-1-${contractId}` });
       await voucher(depositId, otherCash, 40, undefined, { number: `GUAR-REFUND-2-${contractId}` });
 
-      const policy = { withdrawalId, aliCashId, depositId, cutoff: "2026-10-26" };
+      const policy = { incomeId: income, withdrawalId, aliCashId, depositId, cutoff: "2026-10-26" };
       const read = () =>
         runInCompanyPostingScope(w.companyId, () => readPropertiesRentCashBalance(w.companyId, policy));
       expect(await read()).toEqual({
         tracked: 1055000,
         otherReceipts: 81000,
         transferOffset: -35000,
-        rentAndCashBalance: 1101000,
+        rentAndCashBalance: 1195000,
+        depositBalance: 6000,
       });
       await voucher(withdrawalId, otherCash, 100);
-      expect((await read()).rentAndCashBalance).toBe(1101000);
+      expect((await read()).rentAndCashBalance).toBe(1195000);
+      const land = await account("LAND", "Asset");
+      await voucher(land, withdrawalId, 16500);
+      await voucher(aliCashId, depositId, 1400);
+      expect(await read()).toMatchObject({ rentAndCashBalance: 1195000, depositBalance: 146000 });
+      await voucher(depositId, aliCashId, 100);
+      expect(await read()).toMatchObject({ rentAndCashBalance: 1195000, depositBalance: 136000 });
+
+      // Renaming accounts or allocating a receipt across multiple months
+      // must not change the income total. Only posted income movements do.
+      await w.q("UPDATE ledger_accounts SET name = 'Renamed rent income' WHERE id = $1", [income]);
+      expect((await read()).rentAndCashBalance).toBe(1195000);
+      await voucher(income, otherCash, 50);
+      expect((await read()).rentAndCashBalance).toBe(1190000);
+      await w.q("UPDATE ledger_accounts SET opening_balance = 25, opening_balance_side = 'Cr' WHERE id = $1", [income]);
+      expect((await read()).rentAndCashBalance).toBe(1192500);
+      const missing = await runInCompanyPostingScope(w.companyId, () =>
+        readPropertiesRentCashBalance(w.companyId, { ...policy, incomeId: depositId })
+      );
+      expect(missing.rentAndCashBalance).toBeNull();
     });
   });
 });

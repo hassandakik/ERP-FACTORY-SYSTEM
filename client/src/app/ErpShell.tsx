@@ -27,7 +27,7 @@ import "@/styles/mobile/erp-mobile-operations.css";
 import "@/styles/palette/shell.css";
 import "@/styles/erp-unified-theme.css";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
-import { ReadOnlyRoleRouteGate } from "@/components/ReadOnlyRoleRouteGate";
+import { WorkspacePermissionRouteGate } from "@/components/CustomRouteGate";
 
 interface ErpShellProps {
   user: ShellUser;
@@ -132,9 +132,9 @@ export function ErpShell({ user, hasErpAccess, handleLogout, leaveConfirmDialog 
                           : "w-full min-w-0 max-w-full p-3 sm:p-6"
                       }
                     >
-                      <ReadOnlyRoleRouteGate role={user.role}>
+                      <WorkspacePermissionRouteGate role={user.role}>
                         <Router user={user} />
-                      </ReadOnlyRoleRouteGate>
+                      </WorkspacePermissionRouteGate>
                     </div>
                   </WorkspaceRouteBoundary>
                 </main>

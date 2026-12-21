@@ -46,7 +46,7 @@ async function checkSource(tx: DbTransaction, s: BookedSource) {
       AND COALESCE(k.base_credit_amount,k.credit_amount)=k.credit_amount
       AND c.module='ERP' AND c.currency='CFA' AND c.start_date=${s.start} AND c.rental_amount=${s.cfa}
       AND c.linked_company_id IS NULL AND NOT c.is_internal AND c.billing_policy='ANNIVERSARY'
-      AND u.unit_type='SHOP' AND u.module='ERP' AND u.unit_number=${s.name} AND u.id=${s.unit}
+      AND u.unit_type='SHOP' AND u.module='ERP' AND u.id=${s.unit}
     FOR SHARE OF v,e,k,c,u`);
   requireMatch(result.rows.length === 1, group(s));
 }
@@ -202,10 +202,16 @@ export async function runMaliBookedRent(mode: "preview" | "install" | "due") {
       }
       const raw = await tx.execute<RentSource>(sql`
 SELECT c.id AS contract,v.id AS voucher,e.id AS entry,k.id AS cash,v.voucher_date::text AS paid,
- (e.debit_amount*100)::int AS cents,c.unit_id AS unit,u.unit_number AS name,c.start_date::text AS start,
- c.rental_amount::int AS cfa,e.ledger_account_id AS account,case when v.voucher_date='2026-01-28' and a.name='Rent Shop' then 6 when a.name LIKE 'Rent % House' then 1 else 3 end AS count
+ (e.debit_amount*100)::int AS cents,c.unit_id AS unit,b.reviewed_name AS name,c.start_date::text AS start,
+ c.rental_amount::int AS cfa,e.ledger_account_id AS account,
+ case when v.voucher_date='2026-01-28' and b.account_id=466 then 6 when b.account_id=4907 then 1 else 3 end AS count
  FROM property_contracts c JOIN property_units u ON u.id=c.unit_id AND u.company_id=c.company_id
- JOIN ledger_accounts a ON a.company_id=c.company_id AND a.name=CASE WHEN u.unit_number LIKE 'MALI %' THEN 'Rent '||initcap(substr(u.unit_number,6)) ELSE 'Rent '||initcap(split_part(u.unit_number,chr(39),1))||' House' END
+ -- Exact original source mappings independently verified against the existing SHA256 guard.
+ -- Reviewed names are snapshot labels only; display names remain editable.
+ JOIN (VALUES (57,45,466,'MALI SHOP'), (59,46,473,'MALI DEPOT'),
+              (58,84,4814,'MALI DEPOT 2'), (56,85,4907,'ZAKARIA''S HOUSE'))
+   AS b(contract_id,unit_id,account_id,reviewed_name) ON b.contract_id=c.id AND b.unit_id=u.id
+ JOIN ledger_accounts a ON a.company_id=c.company_id AND a.id=b.account_id
  JOIN voucher_entries e ON e.company_id=c.company_id AND e.ledger_account_id=a.id AND e.debit_amount>0
  JOIN vouchers v ON v.id=e.voucher_id AND v.company_id=c.company_id
  JOIN voucher_entries k ON k.company_id=c.company_id AND k.voucher_id=v.id AND k.ledger_account_id=380 AND k.credit_amount=e.debit_amount
@@ -223,11 +229,11 @@ SELECT c.id AS contract,v.id AS voucher,e.id AS entry,k.id AS cash,v.voucher_dat
       const voucherIds = ids(sources.map((s) => s.voucher));
       const accountIds = ids(sources.map((s) => s.account));
       const accounts = await tx.execute(sql`SELECT id FROM ledger_accounts WHERE company_id=9
-      AND active AND deleted_at IS NULL AND ((id=4920 AND account_type='Asset' AND name='Prepaid Rent – Mali')
-      OR (id=4921 AND account_type='Indirect Expense' AND name='Rental Expenses – Mali')
-      OR (id=4931 AND account_type='Liability' AND name='Accrued Rent Payable')
+      AND active AND deleted_at IS NULL AND ((id=4920 AND account_type='Asset')
+      OR (id=4921 AND account_type='Indirect Expense')
+      OR (id=4931 AND account_type='Liability')
       OR (id IN (${accountIds}) AND account_type IN ('Expense','Indirect Expense'))
-      OR (id=380 AND account_type='Cash' AND name='Mali Cash')) FOR SHARE`);
+      OR (id=380 AND account_type='Cash')) FOR SHARE`);
       requireMatch(accounts.rows.length === 8, "accounts");
       if (mode !== "due") {
         const conflict = await tx.execute(sql`SELECT id FROM property_payments WHERE company_id=9

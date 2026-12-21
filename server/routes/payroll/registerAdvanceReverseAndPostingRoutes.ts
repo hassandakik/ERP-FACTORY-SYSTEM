@@ -1,4 +1,5 @@
 // Extracted from ./advanceManagementRoutes.ts to keep that module under the source-size cap.
+import { findLedgerAccountByRoleName } from "../../services/accounting/ledgerRoleIdentity";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { parseOptionalId } from "../../lib/parseId";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -194,10 +195,7 @@ export function registerAdvanceReverseAndPostingRoutes(app: Express) {
             return { posted: 0, skipped: 0 };
           }
 
-          let [advancesAccount] = await tx
-            .select({ id: ledgerAccounts.id })
-            .from(ledgerAccounts)
-            .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.name, "Factory Worker Advances")));
+          let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(tx, companyId, "Factory Worker Advances");
 
           if (!advancesAccount) {
             const maxCodeResult = await tx

@@ -1,3 +1,4 @@
+import { projectStockItem, projectStockItems } from "../../../services/security/customFinancialProjection";
 import { isStockItemHeaderField, parseStockItemHeaders } from "@shared/stockItemHeaderFilters";
 import {
   stockItemHeaderConditions,
@@ -58,7 +59,7 @@ async function sendUnpagedStockItems(req: Request, res: Response, companyId: num
       .orderBy(...byName)
       .limit(list.limit)
       .offset(list.offset);
-    return sendStructuredListPage(res, items, { total, ...list });
+    return sendStructuredListPage(res, projectStockItems(req, items), { total, ...list });
   }
   const items = await db
     .select()
@@ -66,7 +67,7 @@ async function sendUnpagedStockItems(req: Request, res: Response, companyId: num
     .where(where)
     .orderBy(...byName)
     .limit(LIST_PAGE_DEFAULT_LIMIT);
-  return sendLegacyListPage(res, items, { limit: LIST_PAGE_DEFAULT_LIMIT, total });
+  return sendLegacyListPage(res, projectStockItems(req, items), { limit: LIST_PAGE_DEFAULT_LIMIT, total });
 }
 
 /** The list filters of the paginated stock item read (company, search, group, grade, category, active). */
@@ -161,7 +162,7 @@ async function listStockItems(req: Request, res: Response) {
       .offset(offset);
 
     return res.json({
-      data,
+      data: projectStockItems(req, data),
       page: pageNum,
       pageSize: pageSizeNum,
       total,
@@ -239,7 +240,7 @@ async function createStockItem(req: Request, res: Response) {
       );
       return written;
     });
-    res.status(201).json(item);
+    res.status(201).json(projectStockItem(req, item));
   } catch (error: unknown) {
     const dbError = masterDataDbErrorResponse(error, "stock-item", req.session.currentCompanyId);
     if (dbError) return res.status(dbError.status).json(dbError.body);

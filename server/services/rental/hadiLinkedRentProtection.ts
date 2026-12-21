@@ -224,7 +224,6 @@ export async function getHadiLinkedRentControl(companyId: number, asOf: string):
     const [control] = await db
       .select({
         id: ledgerAccounts.id,
-        name: ledgerAccounts.name,
         accountType: ledgerAccounts.accountType,
         openingBalance: ledgerAccounts.openingBalance,
         openingBalanceSide: ledgerAccounts.openingBalanceSide,
@@ -235,7 +234,6 @@ export async function getHadiLinkedRentControl(companyId: number, asOf: string):
       .where(and(eq(ledgerAccounts.id, HADI_LINKED_RENT.payableLedgerId), eq(ledgerAccounts.companyId, companyId)));
     if (
       !control ||
-      control.name !== "Accrued Rent Payable" ||
       control.accountType !== "Liability" ||
       !control.active ||
       control.deletedAt

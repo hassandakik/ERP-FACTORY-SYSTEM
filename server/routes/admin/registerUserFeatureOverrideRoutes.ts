@@ -41,6 +41,7 @@ import {
   type UserFeatureOverrideChange,
 } from "../../services/security/userFeatureOverrideStore";
 import * as schema from "./userManagementWriteSchemas";
+import { sendCustomAccessSimulation } from "./customAccessSimulationResponse";
 import { apiError } from "@shared/i18n/serverMessages";
 
 const INELIGIBLE_MESSAGES = {
@@ -220,6 +221,7 @@ async function getUserAccess(req: Request, res: Response) {
   try {
     const companyId = sessionCompanyId(req, res);
     if (companyId === null) return;
+    if (req.query.view === "customSimulation") return await sendCustomAccessSimulation(req, res, companyId);
     const role = await companyMemberRole(companyId, req.params.userId);
     if (!role) return res.status(404).json({ message: "User is not assigned to this company" });
     const self = req.params.userId === (req.user?.id ?? req.session.userId);

@@ -48,7 +48,7 @@ async function postGuaranteeRefundVoucherTx(
   const { companyId, id } = contract;
   const depositAccountId = tenantPays
     ? await findOrCreateLedgerAccount(tx, companyId, "Security Deposits Paid", "Asset", "SEC-DEP-PAID")
-    : await findOrCreateLedgerAccount(tx, companyId, "Tenant Deposits", "Liability", "TENANT-DEP");
+    : await findOrCreateLedgerAccount(tx, companyId, "Tenant Deposits", "Liability", "TENANT-DEP", undefined, id);
   const [debitAccountId, creditAccountId] = tenantPays
     ? [cashAccountId, depositAccountId]
     : [depositAccountId, cashAccountId];

@@ -22,7 +22,7 @@ const CommandPalette = lazy(() =>
 );
 import { SkipLink } from "@/components/ui/responsive-accessibility";
 import { WorkspaceRouteBoundary } from "@/components/ui/workspace-route-boundary";
-import { ReadOnlyRoleRouteGate } from "@/components/ReadOnlyRoleRouteGate";
+import { WorkspacePermissionRouteGate } from "@/components/CustomRouteGate";
 import { canUseAdminSearch, type ShellUser } from "./shellUser";
 import { MODULE_ACCENT } from "@/components/sidebar/sidebarPrimitives";
 import "@/styles/properties-unified-theme.css";
@@ -100,9 +100,9 @@ export function PropertiesShell({ user, currentLocation, handleLogout, leaveConf
                     data-erp-route={routePath}
                     className="w-full min-w-0 max-w-full p-3 sm:p-6"
                   >
-                    <ReadOnlyRoleRouteGate role={user.role}>
+                    <WorkspacePermissionRouteGate role={user.role}>
                       <PropertiesRoutes user={user} />
-                    </ReadOnlyRoleRouteGate>
+                    </WorkspacePermissionRouteGate>
                   </div>
                 </WorkspaceRouteBoundary>
               </main>

@@ -1,16 +1,19 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
+import { getPartyBalances } from "./ledgerBalanceEngine";
 
 type RentCashPolicy = {
+  incomeId: number;
   withdrawalId: number;
   aliCashId: number;
   depositId: number;
   cutoff: string;
 };
 
-// The historical snapshot remains 26 October; the live KPI uses the full
-// withdrawal balance, not a frozen statement. These are verified HP ledgers.
+// Verified HP ledger IDs are stable when users rename accounts.
+// The cutoff applies only to the legacy cash diagnostics.
 export const HASSAN_PROPERTIES_RENT_CASH_POLICY: RentCashPolicy = {
+  incomeId: 860,
   withdrawalId: 969,
   aliCashId: 4134,
   depositId: 861,
@@ -18,18 +21,23 @@ export const HASSAN_PROPERTIES_RENT_CASH_POLICY: RentCashPolicy = {
 };
 
 /**
- * Read-only USD booked movements for the Properties live Rent + Cash KPI.
- * Dedicated accounts use their posted balances. Mixed receiving accounts
- * (including liabilities) contribute only linked warehouse rental/guarantee
- * voucher movements, not their unrelated opening balance or other activity.
- * A direct two-ledger transfer to/from a dedicated account is netted once.
- * The historic payments log and its fixed cutoff are deliberately unchanged.
+ * The live KPI reconciles to the all-time Rental Income ledger, using the same
+ * balance engine as account statements. Subsequent transfers cannot change
+ * recognized rent and guarantee receipts remain in their liability ledger.
+ * Legacy cash diagnostics are retained for existing consumers.
  */
 export async function readPropertiesRentCashBalance(
   companyId: number,
   policy: RentCashPolicy = HASSAN_PROPERTIES_RENT_CASH_POLICY
 ) {
-  const { withdrawalId, aliCashId, depositId, cutoff } = policy;
+  const { incomeId, withdrawalId, aliCashId, depositId, cutoff } = policy;
+  const { parties } = await getPartyBalances(db, { companyId, kind: "ledger", ids: [incomeId, depositId] });
+  const income = parties.find((party) => party.id === incomeId);
+  const deposit = parties.find((party) => party.id === depositId);
+  const incomeCents = income ? Math.round(-Number(income.closing) * 100) : NaN;
+  const depositCents = deposit ? Math.round(-Number(deposit.closing) * 100) : NaN;
+  const incomeReady = income?.accountType === "Income" && !income.deleted && Number.isSafeInteger(incomeCents);
+  const depositReady = deposit?.accountType === "Liability" && !deposit.deleted && Number.isSafeInteger(depositCents);
   const result = await db.execute(sql`
     WITH tracked AS MATERIALIZED (
       SELECT id, code FROM ledger_accounts
@@ -113,7 +121,8 @@ export async function readPropertiesRentCashBalance(
     [tracked, otherReceipts, transferOffset, tracked + otherReceipts + transferOffset].every(Number.isSafeInteger);
 
   return {
-    rentAndCashBalance: ready ? tracked + otherReceipts + transferOffset : null,
+    rentAndCashBalance: incomeReady ? incomeCents : null,
+    depositBalance: depositReady ? depositCents : null,
     tracked: ready ? tracked : null,
     otherReceipts: ready ? otherReceipts : null,
     transferOffset: ready ? transferOffset : null,
