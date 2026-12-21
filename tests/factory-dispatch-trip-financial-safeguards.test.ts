@@ -17,6 +17,7 @@ import { dispatchBase, loadingWithBales, postedTrip } from "./helpers/dispatchFl
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { businessWrites, recordWorldQueries } from "./helpers/recordWorldQueries";
 import { defined } from "@shared/defined";
+import { COMPANY_SCOPE_POLICY } from "../server/schema/companyScopePolicy.mjs";
 
 const customerBalanceRows = async (w: FactoryWorld) =>
   (await w.q(`SELECT count(*)::int AS n FROM customer_balances WHERE company_id = $1`, [w.companyId]))[0].n;
@@ -177,7 +178,7 @@ describe("trip financial tables", () => {
     expect(rows.map((row) => row.name)).toEqual(tables);
     for (const row of rows) {
       expect(row, row.name).toMatchObject({ enabled: true, forced: true });
-      expect(row.policies, row.name).toContain("erp_company_scope_matches(company_id)");
+      expect(row.policies, row.name).toContain(COMPANY_SCOPE_POLICY);
     }
   });
 });

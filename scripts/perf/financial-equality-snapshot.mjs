@@ -24,6 +24,9 @@
  *   ERP_SMOKE_USERNAME / ERP_SMOKE_PASSWORD
  *   ERP_EQUALITY_AS_OF          report end date, default today (fix it when comparing runs)
  *   ERP_EQUALITY_FROM           report start date, default 2000-01-01
+ *   ERP_EQUALITY_REPEATS        reads per endpoint (default 1); the snapshot keeps the
+ *                               median time in `ms` (never compared) and flags `unstable`
+ *                               when a repeat read returned different content
  *
  * Each endpoint stores an ordered hash (exact response) and an order-free
  * hash (arrays sorted canonically). Comparison fails on an order-free change
@@ -53,6 +56,7 @@ const outFile = outIndex >= 0 ? args[outIndex + 1] : "equality-snapshot.json";
 const asOf = process.env.ERP_EQUALITY_AS_OF || new Date().toISOString().slice(0, 10);
 const from = process.env.ERP_EQUALITY_FROM || "2000-01-01";
 const year = asOf.slice(0, 4);
+const repeats = Math.max(1, Number(process.env.ERP_EQUALITY_REPEATS || 1));
 
 // Each report names its period parameters differently; send every spelling.
 const range = new URLSearchParams({
@@ -166,6 +170,40 @@ async function login() {
   return { cookie, companies };
 }
 
+/**
+ * One endpoint, read `repeats` times: the result of the first read, plus the
+ * median wall time (`ms`, never compared) and whether a repeat read differed.
+ */
+async function capture(url, cookie, companyId) {
+  const times = [];
+  let first = null;
+  let unstable = false;
+  for (let attempt = 0; attempt < repeats; attempt += 1) {
+    const started = performance.now();
+    const response = await fetch(site + url, {
+      headers: { cookie, accept: "application/json", "x-company-id": String(companyId) },
+    });
+    const text = await response.text();
+    times.push(performance.now() - started);
+    let body;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = { nonJson: sha(text) };
+    }
+    const result = {
+      status: response.status,
+      rows: response.ok ? rowCount(body) : null,
+      ordered: sha(canonical(body, false)),
+      unordered: sha(canonical(body, true)),
+    };
+    if (!first) first = result;
+    else if (result.status !== first.status || result.unordered !== first.unordered) unstable = true;
+  }
+  times.sort((a, b) => a - b);
+  return { ...first, ms: Math.round(times[Math.floor(times.length / 2)]), ...(unstable ? { unstable } : {}) };
+}
+
 async function main() {
   const { cookie, companies } = await login();
   const snapshot = { site, asOf, from, capturedAt: new Date().toISOString(), companies: {} };
@@ -178,24 +216,7 @@ async function main() {
     assert.equal(set.status, 200, `set-company ${company.companyId}: ${set.status}`);
     const endpoints = [...COMMON, ...(BY_TYPE[company.companyType] || [])];
     const results = {};
-    for (const url of endpoints) {
-      const response = await fetch(site + url, {
-        headers: { cookie, accept: "application/json", "x-company-id": String(company.companyId) },
-      });
-      const text = await response.text();
-      let body;
-      try {
-        body = JSON.parse(text);
-      } catch {
-        body = { nonJson: sha(text) };
-      }
-      results[url] = {
-        status: response.status,
-        rows: response.ok ? rowCount(body) : null,
-        ordered: sha(canonical(body, false)),
-        unordered: sha(canonical(body, true)),
-      };
-    }
+    for (const url of endpoints) results[url] = await capture(url, cookie, company.companyId);
     snapshot.companies[company.companyId] = { code: company.companyCode, companyType: company.companyType, results };
     const ok = Object.values(results).filter((r) => r.status === 200).length;
     console.log(`${company.companyCode} (${company.companyType}): ${ok}/${endpoints.length} endpoints returned 200`);
@@ -228,6 +249,12 @@ function compare(beforeFile, afterFile) {
       else if (result.unordered !== next.unordered) differences.push(`${company.code} ${url}: content changed`);
       else if (result.ordered !== next.ordered) orderOnly.push(`${company.code} ${url}`);
     }
+  }
+  for (const [companyId, company] of Object.entries(before.companies)) {
+    const other = after.companies[companyId];
+    if (!other) continue;
+    const total = (c) => Object.values(c.results).reduce((sum, r) => sum + (r.ms ?? 0), 0);
+    if (total(company) || total(other)) console.log(`time ${company.code}: ${total(company)} ms -> ${total(other)} ms`);
   }
   for (const line of orderOnly) console.log("order only:", line);
   for (const line of differences) console.error("DIFFERENT:", line);

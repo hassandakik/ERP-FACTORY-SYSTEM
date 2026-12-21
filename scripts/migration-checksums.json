@@ -384,6 +384,10 @@
     {
       "id": "0096_factory_bale_numeric_reference_index",
       "checksum": "89c14f2ce700fe48c88aedf107b466de1308de23afc57c353d5ef61f794e6790"
+    },
+    {
+      "id": "0097_company_scope_policies_evaluate_once",
+      "checksum": "68e31d06b9b1dd7db452ba8841df8da16e8bd2c314a0a4dec37508ad8a3681ad"
     }
   ]
 }
