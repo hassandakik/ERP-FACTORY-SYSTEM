@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.24.5",
+    "date": "2026-12-21",
+    "changes": [
+      "Restore offloading for existing Golden Coast Fresh Start invoices whose original funding journal is intact but its posting-request record is missing, without reposting freight or invoice cost."
+    ]
+  },
+  {
     "version": "3.24.4",
     "date": "2026-12-21",
     "changes": [

@@ -150,6 +150,29 @@ describe("loadFundedContainer refusals before the funding shape", () => {
     }));
 });
 
+describe("Fresh Start funding journal with missing request marker", () => {
+  it("recognizes only the original matched journal without recreating it", () =>
+    run(async (w) => {
+      const id = await w.container({
+        supplierName: "Fresh Start FZE", invoiceTotal: "110",
+        lines: [[{ ledger: w.accounts.stockOtwAccountId }, 110, 0], [{ ledger: w.clearing }, 0, 110]],
+      });
+      await w.client.query(`UPDATE sp_containers SET freight_estimate_usd = 10 WHERE id = $1`, [id]);
+      await w.client.query(
+        `UPDATE vouchers v SET voucher_number = $2, description = 'Golden Coast Fresh Start container funding — ' || c.invoice_number,
+           posted_by_engine = true, currency = 'USD', total_amount = 110
+         FROM sp_containers c WHERE c.id = $1 AND v.id = c.goods_otw_voucher_id`,
+        [id, `GC-C8-${w.companyId}-missing-marker-F`]
+      );
+      expect(await w.load(id)).toMatchObject({ origin: "fresh_start_excel", goodsCostUsd: "110.00", reserveUsd: "0.00" });
+      await w.client.query(`UPDATE sp_containers SET freight_estimate_usd = 11 WHERE id = $1`, [id]);
+      await refused(w.load(id), "GC_PHASE8_FUNDING_CORRUPT");
+      await w.client.query(`UPDATE sp_containers SET freight_estimate_usd = 10 WHERE id = $1`, [id]);
+      await w.client.query(`UPDATE vouchers SET description = 'Unrelated journal' WHERE id = (SELECT goods_otw_voucher_id FROM sp_containers WHERE id = $1)`, [id]);
+      await refused(w.load(id), "GC_PHASE8_CONTAINER_NOT_FUNDED");
+    }));
+});
+
 describe("Golden Coast offload credit accounts", () => {
   it("accepts local Loans and payables only for charges and refuses foreign or inactive ledgers", () =>
     run(async (w) => {
