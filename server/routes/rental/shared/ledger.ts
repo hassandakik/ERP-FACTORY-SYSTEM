@@ -1,3 +1,4 @@
+import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
 import type { DbTransaction } from "../../../db";
 import type { Request } from "express";
 import { ledgerAccounts } from "@shared/schema";
@@ -44,7 +45,7 @@ export async function findOrCreateLedgerAccount(
   name = canonicalHadiRentExpenseName(companyId, name, codePrefix);
   const prefixes = RENAMABLE_RENT_CONTROL_PREFIXES.find((group) => group.includes(codePrefix));
   // Stable control-account identity wins even if the old name is reused.
-  // Legacy distinct rent income/expense accounts retain exact-name lookup.
+  // Legacy distinct rent income/expense accounts retain distinct role names, including audited renames.
   let account: typeof ledgerAccounts.$inferSelect | undefined;
   if (prefixes) {
     const conditions = sql.join(
@@ -62,12 +63,7 @@ export async function findOrCreateLedgerAccount(
     account = byCode[0];
   }
   if (!account) {
-    [account] = await tx
-      .select()
-      .from(ledgerAccounts)
-      .where(
-        and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.name, name), isNull(ledgerAccounts.deletedAt))
-      );
+    account = await findLedgerAccountByRoleName(tx, companyId, name);
   }
 
   if (!account) {
@@ -78,12 +74,7 @@ export async function findOrCreateLedgerAccount(
       VALUES (${companyId}, ${code}, ${name}, ${accountType}, ${subType ?? null}, true)
       ON CONFLICT (company_id, name) WHERE deleted_at IS NULL DO NOTHING
     `);
-    [account] = await tx
-      .select()
-      .from(ledgerAccounts)
-      .where(
-        and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.name, name), isNull(ledgerAccounts.deletedAt))
-      );
+    account = await findLedgerAccountByRoleName(tx, companyId, name);
   }
   if (!account) throw new Error(`Ledger account "${name}" could not be found or created`);
   // Rent controls are balance-sheet accounts. Reusing a retired or retyped

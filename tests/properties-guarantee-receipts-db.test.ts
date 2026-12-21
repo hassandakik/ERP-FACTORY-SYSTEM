@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 describe("Properties guarantee receipt history", () => {
-  it("reuses a renamed control account and lists its voucher exactly once in both views", () =>
+  it.each([true, false])("reuses a renamed control account (protected code: %s) and lists its voucher once", (protectedCode) =>
     withFactoryWorld(async (w) => {
       const unitId = await w.one(
         `INSERT INTO property_units (company_id, unit_number, unit_type, location_group, module)
@@ -16,14 +16,18 @@ describe("Properties guarantee receipt history", () => {
       );
       const depositId = await w.one(
         `INSERT INTO ledger_accounts (company_id, code, name, account_type)
-         VALUES ($1, 'TENANT-DEP-123456', 'Guarantees for Renters', 'Liability') RETURNING id`,
-        [w.companyId]
+         VALUES ($1, $2, $3, 'Liability') RETURNING id`,
+        [w.companyId, protectedCode ? 'TENANT-DEP-123456' : 'LEGACY-DEP-123456', protectedCode ? 'Guarantees for Renters' : 'Tenant Deposits']
       );
-      await w.one(
+      if (protectedCode) await w.one(
         `INSERT INTO ledger_accounts (company_id, code, name, account_type)
          VALUES ($1, 'UNRELATED', 'Tenant Deposits', 'Liability') RETURNING id`,
         [w.companyId]
       );
+      if (!protectedCode) {
+        const rename = await w.agent.put(`/api/ledger-accounts/${depositId}`).send({ name: 'Guarantees for Renters' });
+        expect(rename.status, JSON.stringify(rename.body)).toBe(200);
+      }
       const cashId = await w.one(
         `INSERT INTO ledger_accounts (company_id, code, name, account_type)
          VALUES ($1, 'TEST-CASH', 'Renamed cash', 'Cash') RETURNING id`,

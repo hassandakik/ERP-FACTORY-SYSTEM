@@ -4,7 +4,8 @@
     "date": "2026-12-21",
     "changes": [
       "Properties payments now include recorded guarantee receipts and display them as Guarantee Received, even when deposit accounts are renamed.",
-      "Rental guarantee and control postings reuse protected account codes to prevent duplicate accounts after renames."
+      "Rental guarantee and control postings reuse protected account codes to prevent duplicate accounts after renames.",
+      "Legacy ledger-role lookup now follows audited account renames across rental, payroll, insurance, system-account provisioning and accounting reports; reports continue to display the current name."
     ]
   },
   {

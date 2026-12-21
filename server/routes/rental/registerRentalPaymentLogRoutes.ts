@@ -252,7 +252,22 @@ async function loadReceiptResult(companyId: number, warehouseReconciliation: boo
            AND deposit_account.company_id = v.company_id
            AND deposit_account.account_type = 'Liability'
            AND (upper(btrim(deposit_account.code)) = 'TENANT-DEP'
-             OR upper(btrim(deposit_account.code)) LIKE 'TENANT-DEP-%')
+             OR upper(btrim(deposit_account.code)) LIKE 'TENANT-DEP-%'
+             OR (
+               (deposit_account.name = 'Tenant Deposits' OR EXISTS (
+                 SELECT 1 FROM audit_log rename
+                 WHERE rename.company_id = v.company_id
+                   AND rename.table_name = 'ledger_accounts' AND rename.action = 'update'
+                   AND rename.record_id = deposit_account.id
+                   AND rename.changes->'name'->>'old' = 'Tenant Deposits'
+               ))
+               AND NOT EXISTS (
+                 SELECT 1 FROM ledger_accounts protected_account
+                 WHERE protected_account.company_id = v.company_id AND protected_account.deleted_at IS NULL
+                   AND (upper(btrim(protected_account.code)) = 'TENANT-DEP'
+                     OR upper(btrim(protected_account.code)) LIKE 'TENANT-DEP-%')
+               )
+             ))
           WHERE NOT EXISTS (
             SELECT 1 FROM property_payments previous
             WHERE previous.company_id = v.company_id

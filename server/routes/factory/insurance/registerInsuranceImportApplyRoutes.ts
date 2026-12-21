@@ -1,5 +1,6 @@
 // Extracted from ./factoryInsuranceRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
+import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
 import { logger } from "../../../lib/logger";
 import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "../../../db";
@@ -191,13 +192,14 @@ export function registerInsuranceImportApplyRoutes(app: Express) {
             .select({ id: insuranceMembers.id, ledgerAccountId: insuranceMembers.ledgerAccountId })
             .from(insuranceMembers)
             .where(eq(insuranceMembers.companyId, companyId));
+          const expenseAccount = await findLedgerAccountByRoleName(tx, companyId, "Insurance Expense");
           const insuranceAccounts = await tx
             .select({ id: ledgerAccounts.id })
             .from(ledgerAccounts)
             .where(
               and(
                 eq(ledgerAccounts.companyId, companyId),
-                or(eq(ledgerAccounts.name, "Insurance Expense"), ilike(ledgerAccounts.name, "Insurance - %"))
+                or(ledgerRoleNameMatch("Insurance Expense"), ilike(ledgerAccounts.name, "Insurance - %"))
               )
             );
           const insuranceVouchers = await tx
@@ -214,6 +216,7 @@ export function registerInsuranceImportApplyRoutes(app: Express) {
           const accountIds = Array.from(
             new Set([
               ...insuranceAccounts.map((account) => account.id),
+              ...(expenseAccount ? [expenseAccount.id] : []),
               ...members.map((member) => member.ledgerAccountId).filter((id): id is number => typeof id === "number"),
             ])
           );

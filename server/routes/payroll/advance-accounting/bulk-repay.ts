@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -106,10 +107,7 @@ export function registerAdvanceBulkRepayRoutes(app: Express) {
 
           let advancesAccountId: number | null = null;
           if (cashAccountId) {
-            let [found] = await tx
-              .select({ id: ledgerAccounts.id })
-              .from(ledgerAccounts)
-              .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.name, "Factory Worker Advances")));
+            let found: { id: number } | undefined = await findLedgerAccountByRoleName(tx, companyId, "Factory Worker Advances");
             if (!found) {
               const maxCodeResult = await tx
                 .select({ maxCode: sql<number | null>`MAX(CAST(code AS INTEGER))` })

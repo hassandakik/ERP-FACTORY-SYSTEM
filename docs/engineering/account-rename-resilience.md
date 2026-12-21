@@ -11,7 +11,14 @@ Display names are editable. Financial posting and reporting must identify an acc
 
 Read-only production verification on 2026-12-21: company 13, account 861 (code TENANT-DEP-1776558450976) had four live credits totaling USD 25,100. The proposed receipt projection returns voucher 16841 (contract 43, USD 1,400) once. Together with the existing three payment rows, the projected guarantee history totals USD 25,100. No database change was made.
 
-## Additional work identified by source search
+## Extended repair
+
+- Company-scoped legacy role resolution uses the ledger ID from the audited name change; duplicate role matches fail safely. System account registry uses protected codes first.
+- Rental, payroll advance and repayment, payroll posting, insurance purchase-order import, and legacy prepaid repair resolve known accounting role names through this shared helper.
+- Generic and factory Net Position and Accounts list preserve original audited classification names while displaying current names. Company 12's specific payroll receivable exclusion uses verified ledger ID 4175.
+- Historical data is unchanged. No database migration is required. An unaudited rename cannot be inferred safely; ambiguous historical aliases require an explicit account binding. The oldest audited name is used only for legacy classification.
+
+## Further hardening identified by source search
 
 | Area | Name dependency | Safe next change |
 | --- | --- | --- |
@@ -20,7 +27,9 @@ Read-only production verification on 2026-12-21: company 13, account 861 (code T
 | Insurance | `server/routes/factory/insurance/factoryInsuranceRoutesHelpers.ts`, `registerInsuranceImportApplyRoutes.ts` | Persist stable policy/expense account bindings; verify historic import and deletion selections. |
 | Legacy prepaid repair | `server/services/rental/deriveLegacyPrepaidPlanBody.ts` and scripts | Resolve explicit account IDs from validated repair provenance or durable role bindings before running repairs. |
 
-The source search is preliminary and does not certify whole-system rename resilience. Do not replace all name predicates with prefix matching: duplicate or multi-purpose prefixes can redirect real accounting entries. Audit each posting/reversal/report and verify cross-company isolation, renamed controls, decoy same-name accounts, duplicate role refusal and unchanged historical balances. Names used only for display, user-driven search or uniqueness checks remain valid.
+The source search is targeted and does not certify whole-system rename resilience. Do not replace all name predicates with prefix matching: duplicate or multi-purpose prefixes can redirect real accounting entries. Audit each posting/reversal/report and verify cross-company isolation, renamed controls, decoy same-name accounts, duplicate role refusal and unchanged historical balances. Names used only for display, user-driven search or uniqueness checks remain valid.
+
+Company-name-generated intercompany receivable labels and unaudited historical aliases remain a separate binding migration; this patch does not infer a counterparty from similar text.
 
 ## Connector compatibility
 

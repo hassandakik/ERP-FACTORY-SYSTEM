@@ -1,3 +1,4 @@
+import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -211,10 +212,7 @@ export function registerWorkerAdvancesRoutes(app: Express) {
           let voucherId: number | null = null;
 
           if (cashAccountId) {
-            let [advancesAccount] = await tx
-              .select({ id: ledgerAccounts.id })
-              .from(ledgerAccounts)
-              .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.name, "Factory Worker Advances")));
+            let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(tx, companyId, "Factory Worker Advances");
 
             if (!advancesAccount) {
               const maxCodeResult = await tx
