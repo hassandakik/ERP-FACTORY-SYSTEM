@@ -78,7 +78,9 @@ describe("Delete Dispatch confirmation", () => {
     expect(screen.queryByTestId("input-delete-dispatch-reason")).not.toBeInTheDocument();
     fireEvent.click(confirm);
     await waitFor(() =>
-      expect(mocks.apiRequest).toHaveBeenCalledWith("POST", `${LIST}/11/cancel`, { reason: "Dispatch deletion confirmed by the operator" })
+      expect(mocks.apiRequest).toHaveBeenCalledWith("POST", `${LIST}/11/cancel`, {
+        reason: "Dispatch deletion confirmed by the operator",
+      })
     );
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith(tripPath(7)));
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Dispatch deleted" }));

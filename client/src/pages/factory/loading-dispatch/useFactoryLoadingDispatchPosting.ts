@@ -119,7 +119,10 @@ export function useFactoryLoadingDispatchPosting(
         return response.json();
       }
       if (!canReverse) throw new Error("This trip is not eligible for reversal");
-      const response = await apiRequest("POST", base + "/financial-reverse", { confirm: true, reason: "Trip financial reversal confirmed by the operator" });
+      const response = await apiRequest("POST", base + "/financial-reverse", {
+        confirm: true,
+        reason: "Trip financial reversal confirmed by the operator",
+      });
       return response.json();
     },
     onSuccess: () => {
@@ -139,9 +142,7 @@ export function useFactoryLoadingDispatchPosting(
       toast({ title: "Financial action refused", description: errorText(e), variant: "destructive" });
     },
   });
-  const submitDisabled =
-    mutation.isPending ||
-    !mode || (mode === "post" ? !canPost : !canReverse);
+  const submitDisabled = mutation.isPending || !mode || (mode === "post" ? !canPost : !canReverse);
 
   const [exportingInvoice, setExportingInvoice] = useState(false);
   const exportTripInvoice = async (includeCosts: boolean) => {
@@ -152,7 +153,8 @@ export function useFactoryLoadingDispatchPosting(
         orderId +
         "/loading-dispatches/order-overview/trips/" +
         dispatchId +
-        "/invoice.xlsx?includeCosts=" + String(includeCosts);
+        "/invoice.xlsx?includeCosts=" +
+        String(includeCosts);
       await downloadFromUrl(url, {
         fileName: exportFileName("factory trip invoice " + dispatchId, "xlsx"),
         preferLocalFileName: true,

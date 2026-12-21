@@ -1098,4 +1098,3 @@ Pinned baseline 870c9d635d5772224390b84d315239a2c28071ac. Full file contents rea
 - L15 P7 B/U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";`
 - L32 P7 B/U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `requirePermission("mod_analytics"),`
 - L281 P7 B/U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `requirePermission("mod_analytics"),`
-

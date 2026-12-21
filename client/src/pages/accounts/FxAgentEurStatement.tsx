@@ -30,7 +30,7 @@ const eurStatementColumns = defineLoadedTableColumns(
     type: (row: EurOperation) =>
       row.kind === "EUR_SETTLEMENT" ? "Payment" : row.kind === "USD_TO_EUR" ? "Conversion" : "Reversal",
     notes: (row: EurOperation) => row.detail || null,
-  },
+  }
 );
 const noEurOperations: EurOperation[] = [];
 
@@ -69,7 +69,7 @@ export function FxAgentEurStatement(props: {
     eurStatementColumns,
     `fx-eur:${walletId}:${periodFilter.fromDate ?? ""}:${periodFilter.toDate ?? ""}:${showDeleted}`,
     "fx-agent-eur",
-    () => setSelectedIds(new Set()),
+    () => setSelectedIds(new Set())
   );
 
   if (isPending) return <Skeleton className="h-44 w-full" />;
@@ -84,7 +84,7 @@ export function FxAgentEurStatement(props: {
   const format = (amount: string) => (hideBalances ? "••••" : "EUR " + eur(amount));
   const operations = headers.filteredRows;
   const visibleSelectable = operations.filter(
-    (op) => recordChanges.allowed && op.kind === "EUR_SETTLEMENT" && !op.deleted && op.voucherId != null,
+    (op) => recordChanges.allowed && op.kind === "EUR_SETTLEMENT" && !op.deleted && op.voucherId != null
   );
   const visibleAllSelected = visibleSelectable.length > 0 && visibleSelectable.every((op) => selectedIds.has(op.id));
   const exportUrl = (extension: string) => fxEurStatementUrl(walletId, periodFilter, extension, showDeleted);

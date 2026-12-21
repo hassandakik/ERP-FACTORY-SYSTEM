@@ -80,7 +80,7 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
         s.costCenterId &&
         amountPattern.test(s.percent) &&
         new Decimal(s.percent).gt(0) &&
-        centers.some((c) => c.active && String(c.id) === s.costCenterId),
+        centers.some((c) => c.active && String(c.id) === s.costCenterId)
     ) &&
     new Set(splits.map((s) => s.costCenterId)).size === splits.length &&
     pctTotal.gt(0) &&
@@ -133,7 +133,7 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
       return writeCostCenterApi<{ sourceCount: number; allocatedUsdTotal: string }>(
         "POST",
         baseUrl + "/historical/" + preview.batchId + "/apply",
-        { confirmation: "APPLY" },
+        { confirmation: "APPLY" }
       );
     },
     onSuccess: async (result) => {

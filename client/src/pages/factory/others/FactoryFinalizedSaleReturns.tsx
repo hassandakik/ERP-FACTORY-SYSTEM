@@ -114,20 +114,29 @@ export default function FactoryFinalizedSaleReturns() {
               if (confirmingReturn.current || model.mutation.isPending) return;
               confirmingReturn.current = true;
               try {
-                if (await confirmAction({
-                title: model.copy.apply,
-                description: model.copy.physicalConfirm,
-                details: [{ label: model.copy.selectedBales, value: model.chosen.length }, { label: model.copy.historicalPrice, value: fmt(model.priced) }],
-                tone: "warning",
-                })) await model.mutation.mutateAsync({ orderId: model.orderId, baleIds: model.chosen.map((bale) => bale.baleId), expectedTotal: detail.order.grandTotal });
-              } catch { /* The mutation reports errors through its existing toast. */ }
-              finally { confirmingReturn.current = false; }
+                if (
+                  await confirmAction({
+                    title: model.copy.apply,
+                    description: model.copy.physicalConfirm,
+                    details: [
+                      { label: model.copy.selectedBales, value: model.chosen.length },
+                      { label: model.copy.historicalPrice, value: fmt(model.priced) },
+                    ],
+                    tone: "warning",
+                  })
+                )
+                  await model.mutation.mutateAsync({
+                    orderId: model.orderId,
+                    baleIds: model.chosen.map((bale) => bale.baleId),
+                    expectedTotal: detail.order.grandTotal,
+                  });
+              } catch {
+                /* The mutation reports errors through its existing toast. */
+              } finally {
+                confirmingReturn.current = false;
+              }
             }}
-            disabled={
-              !!detail.blockedReason ||
-              model.chosen.length === 0 ||
-              model.mutation.isPending
-            }
+            disabled={!!detail.blockedReason || model.chosen.length === 0 || model.mutation.isPending}
           >
             {model.mutation.isPending ? model.copy.posting : model.copy.apply}
           </Button>

@@ -21,19 +21,29 @@ export function GoldenCoastReverseOffload({ offload }: { offload: OffloadDetailD
       if (sourceId === null) throw new Error("Invalid Golden Coast offload");
       const requestId = crypto.randomUUID();
       const response = await apiRequest("POST", `/api/sp/offloads/${sourceId}/reverse`, {
-        reason, confirmation: "REVERSE SP OFFLOAD", idempotencyKey: requestId, clientRequestId: requestId,
+        reason,
+        confirmation: "REVERSE SP OFFLOAD",
+        idempotencyKey: requestId,
+        clientRequestId: requestId,
         reversalDate: offload.offloadedAt.slice(0, 10),
       });
       return response.json();
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({
-        predicate: ({ queryKey }) => /^\/api\/(?:sp\/|offloads|containers|daybook|tracking|inventory|stock|vouchers|ledger-accounts|accounts|account-statement|stats|net-position)/.test(String(queryKey[0])),
+        predicate: ({ queryKey }) =>
+          /^\/api\/(?:sp\/|offloads|containers|daybook|tracking|inventory|stock|vouchers|ledger-accounts|accounts|account-statement|stats|net-position)/.test(
+            String(queryKey[0])
+          ),
       });
       navigate("/tracking");
-      toast({ title: "Offload reversed", description: "Offload the container again and select the corrected charge account." });
+      toast({
+        title: "Offload reversed",
+        description: "Offload the container again and select the corrected charge account.",
+      });
     },
-    onError: (error: Error) => toast({ title: "Offload not reversed", description: error.message, variant: "destructive" }),
+    onError: (error: Error) =>
+      toast({ title: "Offload not reversed", description: error.message, variant: "destructive" }),
   });
   if (sourceId === null || !["Admin", "Developer"].includes(role ?? "")) return null;
   const reverse = async () => {
@@ -42,15 +52,26 @@ export function GoldenCoastReverseOffload({ offload }: { offload: OffloadDetailD
     try {
       const confirmed = await confirmAction({
         title: "Reverse Offload?",
-        description: "This reverses the original stock receipt and charge journal on the offload date. The purchase remains in Goods OTW. You can then offload the container again.",
-        tone: "destructive", confirmText: "Reverse Offload",
+        description:
+          "This reverses the original stock receipt and charge journal on the offload date. The purchase remains in Goods OTW. You can then offload the container again.",
+        tone: "destructive",
+        confirmText: "Reverse Offload",
         details: [{ label: "Container", value: offload.containerNumber }],
       });
-      if (confirmed) await mutation.mutateAsync("Reverse Golden Coast offload from offload detail").catch(() => undefined);
+      if (confirmed)
+        await mutation.mutateAsync("Reverse Golden Coast offload from offload detail").catch(() => undefined);
     } finally {
       submitting.current = false;
     }
   };
-  return <Button variant="destructive" disabled={mutation.isPending} onClick={voidAsync(reverse)}
-    data-testid="button-reverse-golden-coast-offload">Reverse Offload</Button>;
+  return (
+    <Button
+      variant="destructive"
+      disabled={mutation.isPending}
+      onClick={voidAsync(reverse)}
+      data-testid="button-reverse-golden-coast-offload"
+    >
+      Reverse Offload
+    </Button>
+  );
 }

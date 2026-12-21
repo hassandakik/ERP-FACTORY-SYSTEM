@@ -59,7 +59,7 @@ function open(api: RenderPageOptions["api"], sameDateByDefault = false) {
     {
       role: "Accountant",
       api,
-    },
+    }
   );
   return { page, onOpenChange, dialog: screen.getByRole("dialog", { name: "Correct FX Revaluation" }) };
 }
@@ -92,10 +92,10 @@ describe("FX revaluation correction dialog", () => {
           reason: "FX revaluation posted on the wrong business date",
           amountOverrides: [],
         },
-      ]),
+      ])
     );
     expect(await within(dialog).findByRole("status")).toHaveTextContent(
-      "Posted FXR-0014 dated 2026-11-29. Reversal: FXR-0013.",
+      "Posted FXR-0014 dated 2026-11-29. Reversal: FXR-0013."
     );
     expect(screen.queryByRole("button", { name: "Confirm correction" })).toBeNull();
     expect(within(dialog).getByLabelText("Audit reason")).toBeDisabled();
@@ -109,7 +109,7 @@ describe("FX revaluation correction dialog", () => {
         preview({
           targetDate: "2026-11-30",
           lines: [calls++ === 0 ? cash : { ...cash, adjustmentUsd: "10.25", manuallyOverridden: true }],
-        }),
+        })
       );
       api.post(CORRECT_URL, { reversalVoucherNumber: "FXR-0013", correctedVoucherNumber: "FXR-0014" });
     }, true);
@@ -135,7 +135,7 @@ describe("FX revaluation correction dialog", () => {
           reason: "Correct USD amount using closing bank statement",
           amountOverrides: [{ accountKind: "bank", accountId: 5, adjustmentUsd: "10.25" }],
         },
-      ]),
+      ])
     );
   });
 
@@ -143,8 +143,8 @@ describe("FX revaluation correction dialog", () => {
     const { page, dialog } = open((api) =>
       api.get(
         PREVIEW_URL,
-        preview({ status: "blocked", previewKey: null, blockers: ["A later revaluation exists for Ecobank CFA."] }),
-      ),
+        preview({ status: "blocked", previewKey: null, blockers: ["A later revaluation exists for Ecobank CFA."] })
+      )
     );
     await page.user.click(within(dialog).getByRole("button", { name: "Preview correction" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("A later revaluation exists for Ecobank CFA.");
@@ -155,7 +155,7 @@ describe("FX revaluation correction dialog", () => {
 
   it("surfaces a preview error from the server and sends nothing", async () => {
     const { page, dialog } = open((api) =>
-      api.get(PREVIEW_URL, respond(409, { message: "The period containing 2026-11-29 is locked." })),
+      api.get(PREVIEW_URL, respond(409, { message: "The period containing 2026-11-29 is locked." }))
     );
     await page.user.click(within(dialog).getByRole("button", { name: "Preview correction" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("The period containing 2026-11-29 is locked.");
@@ -191,7 +191,7 @@ describe("FX revaluation correction dialog", () => {
     await page.user.type(amount, "-10.00");
 
     expect(within(dialog).getByRole("status")).toHaveTextContent(
-      "Amounts changed. Click Recalculate edited amounts before confirming.",
+      "Amounts changed. Click Recalculate edited amounts before confirming."
     );
     expect(confirmButton()).toBeDisabled();
     await page.user.click(within(dialog).getByRole("button", { name: "Recalculate edited amounts" }));
@@ -203,8 +203,8 @@ describe("FX revaluation correction dialog", () => {
     ]);
     expect(
       await within(dialog).findByText(
-        "Update Audit reason to explain why your manually entered USD amounts are correct.",
-      ),
+        "Update Audit reason to explain why your manually entered USD amounts are correct."
+      )
     ).toBeInTheDocument();
     expect(confirmButton()).toBeDisabled();
 
@@ -225,7 +225,7 @@ describe("FX revaluation correction dialog", () => {
           reason: "Bank confirmed the 29 Nov closing rate in writing",
           amountOverrides: [{ accountKind: "bank", accountId: 5, adjustmentUsd: "-10.00" }],
         },
-      ]),
+      ])
     );
   });
 

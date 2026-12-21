@@ -1047,4 +1047,3 @@ Pinned baseline 870c9d635d5772224390b84d315239a2c28071ac. Full file contents rea
 ### `shared/schema/factory/suppliers-containers-helpers.ts`
 
 - L92 P2 O? — Potential optional field; retain optional actual data; no mandatory reason change without call-site evidence. `notes: z.string().optional().nullable(),`
-

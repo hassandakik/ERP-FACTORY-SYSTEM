@@ -1183,4 +1183,3 @@ Pinned baseline 870c9d635d5772224390b84d315239a2c28071ac. Full file contents rea
 - L148 P2 U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");`
 - L173 P2 U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");`
 - L275 P2 U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `<Textarea`
-

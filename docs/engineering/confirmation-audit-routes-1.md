@@ -1092,4 +1092,3 @@ Pinned baseline 870c9d635d5772224390b84d315239a2c28071ac. Full file contents rea
 
 - L78 P2 B/U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `row.reasons.some((reason) => typeof reason !== "string")`
 - L206 P2 S? — Potential security or signed evidence; preserve pending ownership/contract review. `"Historical Replay verification record does not match the current algorithm and stored fingerprint.",`
-

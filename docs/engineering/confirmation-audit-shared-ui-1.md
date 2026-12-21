@@ -1090,4 +1090,3 @@ Pinned baseline 870c9d635d5772224390b84d315239a2c28071ac. Full file contents rea
 
 - L27 P4 C/E? — Check whether redundant acknowledgement or independent evidence; collapse only redundant gate. `if (operation.state !== "acknowledged" || !proof || typeof proof !== "object") return "local-only";`
 - L34 P4 U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `VALID_PROOF[candidate.state as Phase9Evidence["state"]] !== candidate.evidence`
-

@@ -101,7 +101,10 @@ export function useFactoryLoadingDispatchScannerState({
 
   const removeBulk = async () => {
     if (!bulkMode || !canCorrect || bulkBusy || pendingCount > 0) return;
-    const reason = bulkMode === "all" ? "Removal of all dispatch scans confirmed by the operator" : "Removal of selected dispatch scans confirmed by the operator";
+    const reason =
+      bulkMode === "all"
+        ? "Removal of all dispatch scans confirmed by the operator"
+        : "Removal of selected dispatch scans confirmed by the operator";
     if (bulkMode === "selected" && !activeSelection.length) return;
     setBulkBusy(true);
     try {

@@ -572,4 +572,3 @@ Pinned baseline 870c9d635d5772224390b84d315239a2c28071ac. Full file contents rea
 
 - L67 P7 U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `{!shell.isPOS && shell.canShowVoucherTab("creditnote") && shell.activeTab === "creditnote" && (`
 - L71 P7 U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `editVoucherId={shell.activeTab === "creditnote" ? editor.editVoucherId : null}`
-

@@ -200,7 +200,11 @@ function DispatchFinancialConfirmation({
           </DialogDescription>
         </DialogHeader>
         <PostingPreviewTotals mode={mode} preview={preview} />
-        <p className="text-xs text-muted-foreground">Confirm that you reviewed the amounts and understand this affects real Factory accounting records. {mode === "reverse" && "Corrections after ERP export or consolidated invoicing require a linked cross-company correction instead."}</p>
+        <p className="text-xs text-muted-foreground">
+          Confirm that you reviewed the amounts and understand this affects real Factory accounting records.{" "}
+          {mode === "reverse" &&
+            "Corrections after ERP export or consolidated invoicing require a linked cross-company correction instead."}
+        </p>
         <DialogFooter>
           <Button type="button" variant="outline" disabled={mutation.isPending} onClick={() => setMode(null)}>
             Cancel

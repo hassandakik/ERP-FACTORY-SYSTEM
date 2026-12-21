@@ -1,10 +1,17 @@
 [
   {
-    "version": "3.25.5",
+    "version": "3.25.6",
     "date": "2026-12-21",
     "changes": [
       "Confirm or cancel routine actions across ERP, Factory, Retail and Properties without retyping phrases or adding unnecessary notes.",
       "Review the rental unit, end date and any guarantee refund before ending a contract."
+    ]
+  },
+  {
+    "version": "3.25.5",
+    "date": "2026-12-21",
+    "changes": [
+      "Properties Rent + Cash Balances now matches the Rental Income ledger, including rent transferred to other accounts and excluding refundable guarantees. Existing vouchers are unchanged."
     ]
   },
   {

@@ -114,7 +114,7 @@ export function usePropertyRentalOverview(
     companyId: selectedCompany?.id,
   });
   // The live warehouse KPI is separate from the fixed historical reconciliation.
-  // Dedicated ledger movements plus other posted rental receipts, net of transfers.
+  // The live card uses the all-time Rental Income ledger balance.
   const summaryPaid = showHistoricalPaid
     ? currentRentAndCashBalance !== null
       ? currentRentAndCashBalance / 100
@@ -139,7 +139,7 @@ export function usePropertyRentalOverview(
           ? summaryPaid
           : null,
     showHistoricalPaid
-      ? "reconciled-account-balances"
+      ? "posted-ledger-income"
       : usesRentExpensePaidBasis
         ? "posted-ledger-expense"
         : "contract-paid",

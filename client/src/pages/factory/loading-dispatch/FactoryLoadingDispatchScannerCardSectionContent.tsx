@@ -128,7 +128,9 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
                   </p>
                 )}
                 {embedded && !scan.stillInLoading && (
-                  <span className="text-[11px] font-semibold text-warning-soft-foreground">Removed from loading since scan</span>
+                  <span className="text-[11px] font-semibold text-warning-soft-foreground">
+                    Removed from loading since scan
+                  </span>
                 )}
               </td>
               {!embedded && (

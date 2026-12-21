@@ -46,7 +46,7 @@ vi.mock("@tanstack/react-query", () => ({
         .then(() => options.mutationFn(variables))
         .then(
           (data) => options.onSuccess?.(data),
-          (error) => options.onError?.(error),
+          (error) => options.onError?.(error)
         ),
   }),
   useQueryClient: () => ({ invalidateQueries: harness.invalidateQueries }),
@@ -126,7 +126,7 @@ describe("importing a statement", () => {
       expect.objectContaining({
         title: "Statement preview failed",
         description: "Select an account and a CSV/XLSX statement first",
-      }),
+      })
     );
   });
 
@@ -202,7 +202,7 @@ describe("importing a statement", () => {
     });
 
     expect(harness.toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Import refused", description: "Statement overlaps an imported period" }),
+      expect.objectContaining({ title: "Import refused", description: "Statement overlaps an imported period" })
     );
   });
 });
@@ -249,7 +249,7 @@ describe("matching a statement line to a voucher entry", () => {
       expect.objectContaining({
         title: "Match refused",
         description: "Select one statement line and one voucher entry",
-      }),
+      })
     );
   });
 
@@ -326,7 +326,7 @@ describe("matching a statement line to a voucher entry", () => {
       await result.current.unmatchMutation.mutate(301);
     });
     expect(harness.toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Unmatch refused", description: "Reason required" }),
+      expect.objectContaining({ title: "Unmatch refused", description: "Reason required" })
     );
   });
 });

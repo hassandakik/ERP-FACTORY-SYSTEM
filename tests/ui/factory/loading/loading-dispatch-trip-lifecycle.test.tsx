@@ -173,7 +173,9 @@ describe("Closed trip history and reopening", () => {
     expect(confirm).toBeEnabled();
     expect(within(dialog).queryByTestId("input-reopen-dispatch-reason")).not.toBeInTheDocument();
     await page.user.click(confirm);
-    expect(await waitForSent(page, "POST", `${TRIP_URL}/reopen`)).toEqual({ reason: "Dispatch reopening confirmed by the supervisor" });
+    expect(await waitForSent(page, "POST", `${TRIP_URL}/reopen`)).toEqual({
+      reason: "Dispatch reopening confirmed by the supervisor",
+    });
     expect(await screen.findByText("Dispatch reopened")).toBeInTheDocument();
   });
 

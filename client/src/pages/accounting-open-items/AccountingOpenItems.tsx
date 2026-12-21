@@ -25,7 +25,7 @@ function RentalScheduleCard({ rent, rentalModule, scope }: { rent: RentalView; r
     rentalScheduleColumns,
     scope,
     "open-items-rental",
-    "Rental schedule column filters",
+    "Rental schedule column filters"
   );
   return (
     <Card>

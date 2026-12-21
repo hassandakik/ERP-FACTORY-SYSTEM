@@ -1169,4 +1169,3 @@ Pinned baseline 870c9d635d5772224390b84d315239a2c28071ac. Full file contents rea
 
 - Phase 5 P: Confirm exact location and preserve empty-location guard.
 - L57 P5 U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `submitDisabled: confirmation !== "DELETE",`
-

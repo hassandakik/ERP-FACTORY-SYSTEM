@@ -41,7 +41,7 @@ export function useCashBankReconciliationState() {
   const [account, setAccount] = useState("");
   const current = useMemo(
     () => accounts.data?.find((a) => `${a.accountKind}:${a.accountId}` === account),
-    [account, accounts.data],
+    [account, accounts.data]
   );
   const [statementId, setStatementId] = useState<number | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -169,7 +169,7 @@ export function useCashBankReconciliationState() {
   }
   const selected = detail.data?.lines.find((l) => l.id === selectedLine);
   const suggestions = (detail.data?.bookEntries ?? []).filter(
-    (e) => e.eligible && selected && exact(e.amount, selected.amount) && e.currency === detail.data?.statement.currency,
+    (e) => e.eligible && selected && exact(e.amount, selected.amount) && e.currency === detail.data?.statement.currency
   );
   const chosen = detail.data?.bookEntries.find((e) => e.entryId === selectedEntry);
   const matchesValid =

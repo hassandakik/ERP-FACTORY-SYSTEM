@@ -7,7 +7,6 @@ import type { useProductionBonusCheckoutPanelState } from "./useProductionBonusC
 
 type PanelState = ReturnType<typeof useProductionBonusCheckoutPanelState>;
 
-
 export function ProductionBonusReverseDialog({
   reverse,
   setReverse,
@@ -22,10 +21,14 @@ export function ProductionBonusReverseDialog({
   return (
     <ConfirmDialog
       open={Boolean(reverse)}
-      onOpenChange={(open) => { if (!open && !reverseMutation.isPending) setReverse(null); }}
+      onOpenChange={(open) => {
+        if (!open && !reverseMutation.isPending) setReverse(null);
+      }}
       title={t("reverseTitle")}
       description={t("reverseHint")}
-      onConfirm={async () => { if (reverse) await reverseMutation.mutateAsync("Production bonus payment reversal confirmed by the operator"); }}
+      onConfirm={async () => {
+        if (reverse) await reverseMutation.mutateAsync("Production bonus payment reversal confirmed by the operator");
+      }}
       loading={reverseMutation.isPending}
       confirmDisabled={!reverse}
       tone="destructive"

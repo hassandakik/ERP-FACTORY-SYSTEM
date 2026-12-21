@@ -216,7 +216,9 @@ export function LinkedReceiptCorrectionControls({ offload }: { offload: OffloadD
         title="Edit Offload Date"
         description={editDateDescription(offload)}
         resetValues={{ date: originalDay }}
-        onSubmit={(values) => submit("correct-date", `Correct linked offload date from ${originalDay} to ${values.date}`, values.date)}
+        onSubmit={(values) =>
+          submit("correct-date", `Correct linked offload date from ${originalDay} to ${values.date}`, values.date)
+        }
         pending={pending}
         submitDisabled={!date || date === originalDay}
         submitLabel="Confirm"

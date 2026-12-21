@@ -163,13 +163,27 @@ export default function FinalizedSaleReturnImport() {
             </div>
           )}
           <p className="text-sm text-muted-foreground">{copy.importCaution}</p>
-          <Button type="button" onClick={voidAsync(async () => {
-            if (confirmingImport.current || !canPost) return;
-            confirmingImport.current = true;
-            try {
-              if (await confirmAction({ title: copy.importApply, description: copy.importConfirm, details: [{ label: copy.bales, value: totalSelected }], tone: "warning" })) await applyAll();
-            } finally { confirmingImport.current = false; }
-          })} disabled={!canPost}>
+          <Button
+            type="button"
+            onClick={voidAsync(async () => {
+              if (confirmingImport.current || !canPost) return;
+              confirmingImport.current = true;
+              try {
+                if (
+                  await confirmAction({
+                    title: copy.importApply,
+                    description: copy.importConfirm,
+                    details: [{ label: copy.bales, value: totalSelected }],
+                    tone: "warning",
+                  })
+                )
+                  await applyAll();
+              } finally {
+                confirmingImport.current = false;
+              }
+            })}
+            disabled={!canPost}
+          >
             {posting ? copy.importPosting : copy.importApply + " (" + totalSelected + " " + copy.bales + ")"}
           </Button>
         </div>

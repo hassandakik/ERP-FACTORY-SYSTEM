@@ -68,7 +68,10 @@ export function FactoryLoadingDispatchLifecycleDialog({
           </div>
         )}
         {preview.isError && (
-          <div role="alert" className="rounded-lg border border-destructive-soft-border p-3 text-sm text-destructive-soft-foreground">
+          <div
+            role="alert"
+            className="rounded-lg border border-destructive-soft-border p-3 text-sm text-destructive-soft-foreground"
+          >
             {errorMessage(preview.error)}
             <Button size="sm" variant="outline" className="ms-2" onClick={() => void preview.refetch()}>
               Retry
@@ -152,7 +155,10 @@ export function FactoryLoadingDispatchLifecycleDialog({
                 You must physically verify at least one bale before ending this dispatch.
               </p>
             )}
-            <p className="rounded-lg border p-3 text-xs">By confirming, you attest that the truck’s physical verification has been reviewed and understand this dispatch will become read-only.</p>
+            <p className="rounded-lg border p-3 text-xs">
+              By confirming, you attest that the truck’s physical verification has been reviewed and understand this
+              dispatch will become read-only.
+            </p>
           </div>
         )}
         <DialogFooter className="gap-2 sm:gap-0">

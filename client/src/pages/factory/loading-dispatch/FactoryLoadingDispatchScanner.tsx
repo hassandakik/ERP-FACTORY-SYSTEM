@@ -81,10 +81,7 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
                 </p>
               )}
             </div>
-            <Badge
-              variant="outline"
-              className={writable ? "border-success text-success-soft-foreground" : ""}
-            >
+            <Badge variant="outline" className={writable ? "border-success text-success-soft-foreground" : ""}>
               {status === "OPEN" ? "Trip open" : "Trip read-only"}
             </Badge>
           </div>
@@ -222,7 +219,9 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
             </Button>
             <Button
               variant="destructive"
-              disabled={bulkBusy || !canCorrect || pendingCount > 0 || (bulkMode === "selected" && activeSelection.length === 0)}
+              disabled={
+                bulkBusy || !canCorrect || pendingCount > 0 || (bulkMode === "selected" && activeSelection.length === 0)
+              }
               onClick={() => void removeBulk()}
               data-testid="button-confirm-bulk-dispatch-removal"
             >

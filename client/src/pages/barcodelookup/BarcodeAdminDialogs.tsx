@@ -150,19 +150,21 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
               </label>
             </div>
           )}
-          {recoverRecordOnly && <div className="space-y-2">
-            <label htmlFor="bale-restore-reason" className="text-sm font-medium">
-              Reason for restoration
-            </label>
-            <Textarea
-              id="bale-restore-reason"
-              value={model.restoreReason}
-              onChange={(event) => model.setRestoreReason(event.target.value)}
-              placeholder="Why is this bale being returned to inventory?"
-              maxLength={500}
-              data-testid="input-restore-bale-reason"
-            />
-          </div>}
+          {recoverRecordOnly && (
+            <div className="space-y-2">
+              <label htmlFor="bale-restore-reason" className="text-sm font-medium">
+                Reason for restoration
+              </label>
+              <Textarea
+                id="bale-restore-reason"
+                value={model.restoreReason}
+                onChange={(event) => model.setRestoreReason(event.target.value)}
+                placeholder="Why is this bale being returned to inventory?"
+                maxLength={500}
+                data-testid="input-restore-bale-reason"
+              />
+            </div>
+          )}
           <DialogFooter className="gap-2 flex-wrap">
             <Button
               variant="outline"
@@ -183,7 +185,9 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
                 if (baleId && (!recoverRecordOnly || model.restoreReason.trim()) && reconstructionReady) {
                   model.restoreDeletedMutation.mutate({
                     baleId,
-                    reason: recoverRecordOnly ? model.restoreReason.trim() : "Deleted bale restoration to stock confirmed by the operator",
+                    reason: recoverRecordOnly
+                      ? model.restoreReason.trim()
+                      : "Deleted bale restoration to stock confirmed by the operator",
                     ...(recoverRecordOnly ? { recoverRecordOnly: true } : {}),
                     ...(legacyMissingRecord
                       ? {

@@ -103,9 +103,7 @@ export interface Props {
 }
 
 export function fmt(n: number | null | undefined, precision = 0) {
-  return n === null || n === undefined
-    ? "—"
-    : formatNumber(Number(n), { maximumFractionDigits: precision });
+  return n === null || n === undefined ? "—" : formatNumber(Number(n), { maximumFractionDigits: precision });
 }
 
 export function errorMessage(error: unknown) {
@@ -194,7 +192,8 @@ export function useFactoryLoadingDispatchLifecycleState({
 
   const endMutation = useMutation({
     mutationFn: async () => {
-      if (!closeOpen || !canConfirmEnd || !preview.data || preview.isFetching) throw new Error("Review current verification before ending this trip");
+      if (!closeOpen || !canConfirmEnd || !preview.data || preview.isFetching)
+        throw new Error("Review current verification before ending this trip");
       const scope = { companyId, orderId, dispatchId };
       const response = await apiRequest("POST", base + "/close", {
         confirm: true,
@@ -223,7 +222,9 @@ export function useFactoryLoadingDispatchLifecycleState({
   const reopenMutation = useMutation({
     mutationFn: async () => {
       if (!reopenOpen || !supervisory) throw new Error("Supervisor confirmation required");
-      const response = await apiRequest("POST", base + "/reopen", { reason: "Dispatch reopening confirmed by the supervisor" });
+      const response = await apiRequest("POST", base + "/reopen", {
+        reason: "Dispatch reopening confirmed by the supervisor",
+      });
       return response.json() as Promise<{ status: string }>;
     },
     onSuccess: () => {

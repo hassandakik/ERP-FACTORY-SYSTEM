@@ -86,7 +86,7 @@ export function useFxAgentEurStatementState({
       recordChanges.allowed
         ? (data?.rows || []).filter((op) => op.kind === "EUR_SETTLEMENT" && !op.deleted && op.voucherId != null)
         : [],
-    [data?.rows, recordChanges.allowed],
+    [data?.rows, recordChanges.allowed]
   );
   const selectedPayments = selectable.filter((op) => selectedIds.has(op.id));
   const allSelected = selectable.length > 0 && selectedPayments.length === selectable.length;

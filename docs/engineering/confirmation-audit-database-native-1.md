@@ -424,4 +424,3 @@ Pinned baseline 870c9d635d5772224390b84d315239a2c28071ac. Full file contents rea
 - L160 P7 B — Preserve historical migration and database constraint; assess current schema and service. `RAISE EXCEPTION 'All received destination item values must equal confirmed linked GIT cost';`
 - L291 P7 B — Preserve historical migration and database constraint; assess current schema and service. `RAISE EXCEPTION 'Cancellation credit evidence must match original pair release rows';`
 - L304 P7 B — Preserve historical migration and database constraint; assess current schema and service. `-- Financial evidence must remain locked even AFTER a trade is canceled.`
-

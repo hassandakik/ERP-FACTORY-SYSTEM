@@ -27,7 +27,9 @@ export function EditEntryDialog({ model }: { model: FactoryDaybookModel }) {
       <DialogContent data-testid="dialog-edit-daybook">
         <DialogHeader>
           <DialogTitle>Edit Daybook Entry</DialogTitle>
-          <DialogDescription>Modify the entry details. The confirmed edit is recorded in the audit trail.</DialogDescription>
+          <DialogDescription>
+            Modify the entry details. The confirmed edit is recorded in the audit trail.
+          </DialogDescription>
         </DialogHeader>
         {editEntry &&
           (() => {

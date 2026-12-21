@@ -298,4 +298,3 @@ Pinned baseline 870c9d635d5772224390b84d315239a2c28071ac. Full file contents rea
 ### `server/routes/writeInvalidationSignal.ts`
 
 - L20 P7 B/U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `* (\`noteRealtimeCompanyWrite\`) and each of them gets the same invalidation.`
-

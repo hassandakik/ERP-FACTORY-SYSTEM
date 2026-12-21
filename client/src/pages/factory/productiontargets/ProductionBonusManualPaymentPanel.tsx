@@ -202,11 +202,7 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
             </Button>
             <Button
               variant="destructive"
-              disabled={
-                !reverseRow ||
-                reverse.isPending ||
-                Boolean(reverseRow && paymentDate < reverseRow.paymentDate)
-              }
+              disabled={!reverseRow || reverse.isPending || Boolean(reverseRow && paymentDate < reverseRow.paymentDate)}
               onClick={() => reverse.mutate()}
             >
               Confirm reversal

@@ -1004,4 +1004,3 @@ Pinned baseline 870c9d635d5772224390b84d315239a2c28071ac. Full file contents rea
 ### `server/services/vouchers/buildPaymentReceiptEditRequest.ts`
 
 - L38 P4 B/U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `reason: \`${body.voucherType} voucher update\`,`
-

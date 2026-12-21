@@ -106,12 +106,7 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
   );
   const duplicate = new Set(selected.map((s) => s.lineId)).size !== selected.length;
   const total = selected.reduce((n, s) => n + s.remove, 0);
-  const ready =
-    preview.length === rows.length &&
-    selected.length > 0 &&
-    valid &&
-    !duplicate &&
-    !receipt;
+  const ready = preview.length === rows.length && selected.length > 0 && valid && !duplicate && !receipt;
   async function apply() {
     if (!ready) return;
     setBusy(true);
@@ -248,8 +243,8 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
             </p>
           )}
           <p className="text-sm">
-            Confirming reduces production and current inventory, updates accounting and cancels empty vouchers.
-            Stock may become negative.
+            Confirming reduces production and current inventory, updates accounting and cancels empty vouchers. Stock
+            may become negative.
           </p>
           <Button variant="outline" disabled={busy || !preview.length} onClick={() => setPreview([])}>
             Cancel preview

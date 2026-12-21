@@ -4,7 +4,6 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 import { useFactoryDispatchBatchDetailState } from "./FactoryDispatchBatchDetailStateAndAddRideDialog";
 
-
 export function FactoryDispatchReopenRideDialog({
   reopenRideId,
   setReopenRideId,
@@ -17,11 +16,17 @@ export function FactoryDispatchReopenRideDialog({
   return (
     <ConfirmDialog
       open={!!reopenRideId}
-      onOpenChange={(open) => { if (!open && !reopenRideMutation.isPending) setReopenRideId(null); }}
+      onOpenChange={(open) => {
+        if (!open && !reopenRideMutation.isPending) setReopenRideId(null);
+      }}
       title="Reopen Truck Ride"
       description="Admin action. The dispatched ride will reopen for editing."
       onConfirm={async () => {
-        if (reopenRideId) await reopenRideMutation.mutateAsync({ rideId: reopenRideId, reason: "Truck ride reopening confirmed by the administrator" });
+        if (reopenRideId)
+          await reopenRideMutation.mutateAsync({
+            rideId: reopenRideId,
+            reason: "Truck ride reopening confirmed by the administrator",
+          });
       }}
       loading={reopenRideMutation.isPending}
       confirmDisabled={!reopenRideId}

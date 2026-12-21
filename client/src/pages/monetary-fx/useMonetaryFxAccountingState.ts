@@ -31,7 +31,7 @@ export function useMonetaryFxAccountingState() {
   const [partyId, setPartyId] = useState("");
   const target = useMemo(
     () => accounts.data?.find((a) => account === `${a.accountKind}:${a.accountId}`),
-    [account, accounts.data],
+    [account, accounts.data]
   );
   const rates = useQuery<RateMatrix>({
     queryKey: ["/api/accounting/monetary-fx/rates", asOfDate],

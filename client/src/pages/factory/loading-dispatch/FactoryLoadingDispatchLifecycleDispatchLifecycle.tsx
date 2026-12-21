@@ -153,7 +153,9 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
                 <Loader2 className="h-4 w-4 animate-spin" /> Loading history…
               </p>
             )}
-            {history.isError && <p className="text-xs text-destructive-soft-foreground">{errorMessage(history.error)}</p>}
+            {history.isError && (
+              <p className="text-xs text-destructive-soft-foreground">{errorMessage(history.error)}</p>
+            )}
             {!history.isLoading && closures.length === 0 && (
               <p className="text-xs text-muted-foreground">No closures yet. This trip is still open.</p>
             )}

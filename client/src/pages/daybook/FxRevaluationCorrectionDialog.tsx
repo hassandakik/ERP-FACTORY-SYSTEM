@@ -114,7 +114,7 @@ export function FxRevaluationCorrectionDialog({
               accountId: line.accountId,
               adjustmentUsd: line.adjustmentUsd,
             })),
-        }),
+        })
       )) as { reversalVoucherNumber: string; correctedVoucherNumber: string };
       setFinished(
         "Posted " +
@@ -123,7 +123,7 @@ export function FxRevaluationCorrectionDialog({
           date +
           ". Reversal: " +
           result.reversalVoucherNumber +
-          ".",
+          "."
       );
       setPreview(null);
       await invalidateAfterFxCorrection();

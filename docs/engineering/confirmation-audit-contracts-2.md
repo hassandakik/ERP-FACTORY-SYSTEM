@@ -107,4 +107,3 @@ Pinned baseline 870c9d635d5772224390b84d315239a2c28071ac. Full file contents rea
 ### `shared/voucherPathIdentityPolicy.ts`
 
 - L25 P4 B/U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `if (verb === "POST" && path === "/api/credit-notes") return true;`
-

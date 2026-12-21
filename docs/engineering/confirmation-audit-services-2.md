@@ -916,4 +916,3 @@ Pinned baseline 870c9d635d5772224390b84d315239a2c28071ac. Full file contents rea
 
 - L82 P3 B/U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `if (reversed.reason === "MOVEMENT_INVERSE_INVALID") {`
 - L183 P3 B/U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `code: \`${movement.evidence === "canonical" ? "CHECKPOINT" : "LEGACY"}_REWIND_${reversed.reason}\`,`
-

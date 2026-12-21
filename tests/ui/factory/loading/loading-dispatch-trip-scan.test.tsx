@@ -142,7 +142,9 @@ describe("Truck trip scanning", () => {
     expect(confirm).toBeEnabled();
     expect(within(dialog).queryByTestId("input-dispatch-correction-reason")).not.toBeInTheDocument();
     await page.user.click(confirm);
-    expect(await waitForSent(page, "POST", `${SCANS}/501/remove`)).toEqual({ reason: "Dispatch scan removal confirmed by the operator" });
+    expect(await waitForSent(page, "POST", `${SCANS}/501/remove`)).toEqual({
+      reason: "Dispatch scan removal confirmed by the operator",
+    });
     expect(await screen.findByText("Dispatch scan corrected")).toBeInTheDocument();
   });
 

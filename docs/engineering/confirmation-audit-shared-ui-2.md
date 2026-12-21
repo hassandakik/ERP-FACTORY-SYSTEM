@@ -29,4 +29,3 @@ Pinned baseline 870c9d635d5772224390b84d315239a2c28071ac. Full file contents rea
 - L200 P7 U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `} else if (reason && typeof reason === "object") {`
 - L217 P7 U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `reason?.name === "ChunkLoadError";`
 - L221 P7 U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `const isCancellation = reason?.name === "AbortError" || reason?.name === "CancelledError";`
-
