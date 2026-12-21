@@ -611,7 +611,6 @@
     "docs/audits/erp-phase3-navigation-permissions-ux-2026-11-11.md": "reference",
     "docs/audits/erp-phase4-confirmed-defect-remediation-2026-11-11.md": "reference",
     "docs/audits/historical-sold-bale-cost-reconciliation-review.md": "reference",
-    "docs/audits/layering-i18n-list-limit-status-2026-12-14.md": "reference",
     "docs/audits/mali-hmd-cost-repair-procedure.md": "reference",
     "docs/ci/branch-protection.md": "reference",
     "docs/engineering/api-quickstart.md": "reference",
@@ -805,6 +804,9 @@
     "docs/zambia-zmw/phase-6-vouchers-and-parties.md": "reference",
     "docs/zambia-zmw/phase-7-cash-bank-transfers.md": "reference",
     "docs/zambia-zmw/phase-8-inventory-purchasing-intercompany.md": "reference",
-    "docs/zambia-zmw/verification-2026-10-23.md": "reference"
+    "docs/zambia-zmw/verification-2026-10-23.md": "reference",
+    "docs/engineering/confirmation-simplification-program.md": "reference",
+    "docs/engineering/confirmation-simplification-frontend-register.md": "reference",
+    "docs/engineering/confirmation-simplification-backend-register.md": "reference"
   }
 }
