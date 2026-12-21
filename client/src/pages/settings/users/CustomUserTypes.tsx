@@ -26,6 +26,7 @@ import { CustomDataReadEditor } from "./CustomDataReadEditor";
 import { CustomPageCoverage } from "./CustomPageCoverage";
 import { CustomTypeHistory } from "./CustomTypeHistory";
 import { CustomTypeStart } from "./CustomTypeStart";
+import { CustomTypeMemberPreview } from "./CustomTypeMemberPreview";
 import { CustomTypePreview } from "./CustomTypePreview";
 import { CustomFactoryPageEditor } from "./CustomFactoryPageEditor";
 import { CustomBusinessActionsEditor } from "./CustomBusinessActionsEditor";
@@ -240,6 +241,7 @@ function TypeFields({ entry, data, update }: FieldsProps) {
       <CustomDataReadEditor entry={entry} update={update} />
       <CustomTypePreview entry={entry} />
       <TypeMembers entry={entry} data={data} update={update} />
+      <CustomTypeMemberPreview entry={entry} data={data} />
     </>
   );
 }

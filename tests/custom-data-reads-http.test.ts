@@ -10,8 +10,8 @@ const endpoint = "/api/settings/role-permissions";
 
 async function member(world: FactoryWorld) {
   const agent = await world.agentFor("Normal User");
-  const [person] = await world.q<{ id: number; username: string }>(
-    "SELECT r.id, u.username FROM user_company_roles r JOIN users u ON r.user_id = u.id WHERE r.company_id=$1 AND r.role='Normal User' ORDER BY r.id DESC LIMIT 1",
+  const [person] = await world.q<{ id: number; user_id: string; username: string }>(
+    "SELECT r.id, r.user_id, u.username FROM user_company_roles r JOIN users u ON r.user_id = u.id WHERE r.company_id=$1 AND r.role='Normal User' ORDER BY r.id DESC LIMIT 1",
     [world.companyId]
   );
   return { ...person, agent };
@@ -45,6 +45,15 @@ describe("opt-in reviewed company data access", () => {
         businessActions: [],
       };
       expect((await save(world, 0, entry)).status).toBe(200);
+      const directory = await world.agent.get(endpoint).query({ view: "customTypes", companyId: world.companyId });
+      expect(directory.status, directory.text).toBe(200);
+      expect(directory.body.people).toContainEqual({ id: first.id, username: first.username, userId: first.user_id });
+      const effective = await world.agent.get("/api/user-feature-overrides/" + first.user_id);
+      expect(effective.status, effective.text).toBe(200);
+      expect(effective.body.companyId).toBe(world.companyId);
+      expect(effective.body.effectiveAllowed.page_stock_items).toBe(true);
+      expect(effective.body.effectiveAllowed.fld_cost_price).toBe(false);
+
       const id = await world.one(
         "INSERT INTO stock_items(company_id,code,name,uom,opening_rate,opening_value,selling_price) VALUES ($1,$2,'Test stock','PCS',123.45,234.56,345.67) RETURNING id",
         [world.companyId, world.tag + "ST"]

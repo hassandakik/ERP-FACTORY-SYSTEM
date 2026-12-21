@@ -25,7 +25,7 @@ export interface TypeDirectory {
 
 export interface TypeEditorData extends TypeDirectory {
   companyId: number;
-  people: { id: number; username: string }[];
+  people: { id: number; username: string; userId?: string }[];
   history?: { id: number; username: string; action: string; createdAt: string; changes: unknown }[];
 }
 

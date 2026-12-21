@@ -116,6 +116,19 @@ const translations = {
     "Rechercher modules, pages et actions",
   ],
   noPermissions: ["No matching permissions.", "لا توجد صلاحيات مطابقة.", "Aucune permission correspondante."],
+  memberPreview: [
+    "Compare employee's saved access",
+    "قارن صلاحيات الموظف المحفوظة",
+    "Comparer les accès enregistrés de l’employé",
+  ],
+  memberPreviewHint: [
+    "Read-only comparison of the selected employee's current effective catalog permissions and this draft. Location restrictions, endpoint behavior and unsaved assignments are not simulated.",
+    "مقارنة للقراءة فقط بين الصلاحيات الفعلية الحالية للموظف والمسودة. لا تتم محاكاة قيود الموقع أو نقاط البيانات أو التعيينات غير المحفوظة.",
+    "Comparaison en lecture seule des permissions actuelles de l’employé et du brouillon. Les restrictions de site, les routes et affectations non enregistrées ne sont pas simulées.",
+  ],
+  pickEmployee: ["Choose employee", "اختر الموظف", "Choisir un employé"],
+  currentAccess: ["Saved access", "الصلاحيات المحفوظة", "Accès enregistré"],
+  draftAccess: ["Draft access", "صلاحيات المسودة", "Accès du brouillon"],
   assigned: ["Assigned users", "المستخدمون المعينون", "Utilisateurs affectés"],
   noUsers: [
     "Add Normal Users in this company to assign them here.",
