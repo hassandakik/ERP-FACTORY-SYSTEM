@@ -142,7 +142,11 @@ function IndividualAccessBody({ state }: { state: IndividualAccessState }) {
       <p className="text-sm">
         {tr("role")}: <strong>{data.role}</strong>
       </p>
-      {data.customType && <p>Managed by Custom user types · <strong>{data.customType}</strong></p>}
+      {data.customType && (
+        <p>
+          {tr("managedByType")} · <strong>{data.customType}</strong>
+        </p>
+      )}
       {data.self && (
         <p className="text-sm text-warning-soft-foreground" data-testid="individual-access-self">
           {tr("selfNote")}

@@ -1,5 +1,18 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
+import { customUserTypeText } from "@/i18n/customUserTypeTranslations";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -18,7 +31,12 @@ export function CustomUserTypes() {
   return selectedCompany ? <TypePanel key={selectedCompany.id} companyId={selectedCompany.id} /> : null;
 }
 
-function TypePanel({ companyId }: { companyId: number }) {
+function useTypeText() {
+  const language = useApplicationLanguageCode();
+  return (key: Parameters<typeof customUserTypeText>[0]) => customUserTypeText(key, language);
+}
+
+function useTypeEditor(companyId: number) {
   const [draft, setDraft] = useState<{ entry: CustomUserType; revision: number } | null>(null);
   const queryClient = useQueryClient();
   const query = useQuery<TypeEditorData>({
@@ -36,8 +54,10 @@ function TypePanel({ companyId }: { companyId: number }) {
       setDraft(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: [endpoint] }),
-        queryClient.invalidateQueries({ predicate: (q) =>
-          q.queryKey.some((key) => typeof key === "string" && key.startsWith("/api/user-feature-overrides")) }),
+        queryClient.invalidateQueries({
+          predicate: (q) =>
+            q.queryKey.some((key) => typeof key === "string" && key.startsWith("/api/user-feature-overrides")),
+        }),
       ]);
     },
   });
@@ -46,56 +66,102 @@ function TypePanel({ companyId }: { companyId: number }) {
     save.reset();
     if (data) setDraft({ entry, revision: data.revision });
   };
+  return { query, save, data, draft, setDraft, edit };
+}
+
+function TypePanel({ companyId }: { companyId: number }) {
+  const tr = useTypeText();
+  const { query, save, data, draft, setDraft, edit } = useTypeEditor(companyId);
   const exists = data?.types.find((type) => type.id === draft?.entry.id);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Custom user types</CardTitle>
-        <p className="text-sm text-muted-foreground">
-          Share permissions across Normal Users in this company. Each person can have one type.
-          App, location and factory page restrictions still apply.
-        </p>
+        <CardTitle>{tr("title")}</CardTitle>
+        <p className="text-sm text-muted-foreground">{tr("introduction")}</p>
       </CardHeader>
       <CardContent className="space-y-3">
-        {query.isLoading && <p>Loading user types…</p>}
-        {query.isError && <Button variant="outline" onClick={() => void query.refetch()}>Retry loading types</Button>}
-        {data && !draft && <>
-          {data.types.map((type) => (
-            <div key={type.id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
-              <div className="min-w-0 break-words">
-                <strong>{type.name}</strong> · {type.members.length} users · {type.grants.length} permissions
-                <p className="text-sm text-muted-foreground">
-                  {data.people.filter((p) => type.members.includes(p.id)).map((p) => p.username).join(", ")}
-                </p>
-              </div>
-              <Button variant="outline" onClick={() => edit(type)}>Edit</Button>
-            </div>
-          ))}
-          <Button disabled={save.isPending} onClick={() =>
-            edit({ id: crypto.randomUUID(), name: "", members: [], grants: [] })}>
-            Create user type
+        {query.isLoading && <p>{tr("loading")}</p>}
+        {query.isError && (
+          <Button variant="outline" onClick={() => void query.refetch()}>
+            {tr("retry")}
           </Button>
-        </>}
-        {draft && data && <fieldset disabled={save.isPending} className="min-w-0 space-y-4">
-          <TypeFields data={data} entry={draft.entry} update={(entry) => setDraft({ ...draft, entry })} />
-          <p className="text-sm">
-            Saving signs affected users out of this company. Unchecked permissions are denied.
-            Removing a user restores their previous role and individual permissions.
-          </p>
-          {save.error && <p role="alert" className="text-destructive">{save.error.message}</p>}
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={!draft.entry.name.trim()} onClick={() => save.mutate(false)}>
-              {save.isPending ? "Saving…" : "Save type and assignments"}
-            </Button>
-            <Button variant="outline" onClick={() => { setDraft(null); void query.refetch(); }}>Cancel</Button>
-            {exists && !exists.members.length && !draft.entry.members.length &&
-              <Button variant="destructive" onClick={() => {
-                if (window.confirm("Delete unused type " + exists.name + "?")) save.mutate(true);
-              }}>Delete unused type</Button>}
-          </div>
-        </fieldset>}
+        )}
+        {data && !draft && <TypeList data={data} edit={edit} pending={save.isPending} />}
+        {draft && data && (
+          <fieldset disabled={save.isPending} className="min-w-0 space-y-4">
+            <TypeFields data={data} entry={draft.entry} update={(entry) => setDraft({ ...draft, entry })} />
+            <p className="text-sm">{tr("warning")}</p>
+            {save.error && <p role="alert" className="text-destructive">{save.error.message}</p>}
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={!draft.entry.name.trim()} onClick={() => save.mutate(false)}>
+                {save.isPending ? tr("saving") : tr("save")}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setDraft(null);
+                  void query.refetch();
+                }}
+              >
+                {tr("cancel")}
+              </Button>
+              {exists && !exists.members.length && !draft.entry.members.length && (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive">{tr("delete")}</Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>{tr("deletion")}</AlertDialogTitle>
+                      <AlertDialogDescription>{exists.name}</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>{tr("cancel")}</AlertDialogCancel>
+                      <AlertDialogAction onClick={() => save.mutate(true)}>{tr("delete")}</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
+            </div>
+          </fieldset>
+        )}
       </CardContent>
     </Card>
+  );
+}
+
+function TypeList({
+  data,
+  edit,
+  pending,
+}: {
+  data: TypeEditorData;
+  edit: (entry: CustomUserType) => void;
+  pending: boolean;
+}) {
+  const tr = useTypeText();
+  return (
+    <>
+      {data.types.map((type) => (
+        <div key={type.id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+          <div className="min-w-0 break-words">
+            <strong>{type.name}</strong> · {type.members.length} {tr("users")} · {type.grants.length} {tr("permissions")}
+            <p className="text-sm text-muted-foreground">
+              {data.people
+                .filter((p) => type.members.includes(p.id))
+                .map((p) => p.username)
+                .join(", ")}
+            </p>
+          </div>
+          <Button variant="outline" onClick={() => edit(type)}>
+            {tr("edit")}
+          </Button>
+        </div>
+      ))}
+      <Button disabled={pending} onClick={() => edit({ id: crypto.randomUUID(), name: "", members: [], grants: [] })}>
+        {tr("create")}
+      </Button>
+    </>
   );
 }
 
@@ -106,47 +172,76 @@ interface FieldsProps {
 }
 
 function TypeFields({ entry, data, update }: FieldsProps) {
+  const tr = useTypeText();
   const [search, setSearch] = useState("");
   const visible = customPermissions.filter((p) =>
-    [p.group, p.label, p.type].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
-  return <>
-    <label className="block">Type name
-      <Input value={entry.name} maxLength={80} placeholder="Warehouse team"
-        onChange={(e) => update({ ...entry, name: e.target.value })} />
-    </label>
-    <div>
-      <strong>Permissions ({entry.grants.length})</strong>
-      <Input aria-label="Find permissions" placeholder="Search modules, pages and actions"
-        value={search} onChange={(e) => setSearch(e.target.value)} />
-      <div className="max-h-72 overflow-auto rounded border p-3">
-        {!visible.length && <p>No matching permissions.</p>}
-        {[...new Set(visible.map((p) => p.group))].map((group) => (
-          <fieldset key={group} className="mb-3 grid gap-2 sm:grid-cols-2">
-            <legend className="mb-2 font-medium">{group}</legend>
-            {visible.filter((p) => p.group === group).map((p) => (
-              <label key={p.key} className="flex items-center gap-2 text-sm" title={p.description}>
-                <input type="checkbox" checked={entry.grants.includes(p.key)}
-                  onChange={() => update({ ...entry, grants: toggle(entry.grants, p.key) })} />
-                {p.label}
+    [p.group, p.label, p.type].join(" ").toLowerCase().includes(search.trim().toLowerCase())
+  );
+  return (
+    <>
+      <label className="block">
+        {tr("name")}
+        <Input
+          value={entry.name}
+          maxLength={80}
+          placeholder={tr("example")}
+          onChange={(e) => update({ ...entry, name: e.target.value })}
+        />
+      </label>
+      <div>
+        <strong>
+          {tr("permissions")} ({entry.grants.length})
+        </strong>
+        <Input
+          aria-label={tr("find")}
+          placeholder={tr("search")}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <div className="max-h-72 overflow-auto rounded border p-3">
+          {!visible.length && <p>{tr("noPermissions")}</p>}
+          {[...new Set(visible.map((p) => p.group))].map((group) => (
+            <fieldset key={group} className="mb-3 grid gap-2 sm:grid-cols-2">
+              <legend className="mb-2 font-medium">{group}</legend>
+              {visible
+                .filter((p) => p.group === group)
+                .map((p) => (
+                  <label key={p.key} className="flex items-center gap-2 text-sm" title={p.description}>
+                    <input
+                      type="checkbox"
+                      checked={entry.grants.includes(p.key)}
+                      onChange={() => update({ ...entry, grants: toggle(entry.grants, p.key) })}
+                    />
+                    {p.label}
+                  </label>
+                ))}
+            </fieldset>
+          ))}
+        </div>
+      </div>
+      <fieldset>
+        <legend className="font-medium">
+          {tr("assigned")} ({entry.members.length})
+        </legend>
+        {!data.people.length && <p>{tr("noUsers")}</p>}
+        <div className="grid max-h-48 gap-2 overflow-auto py-2 sm:grid-cols-2">
+          {data.people.map((person) => {
+            const other = data.types.find((t) => t.id !== entry.id && t.members.includes(person.id));
+            return (
+              <label key={person.id} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  disabled={!!other}
+                  checked={entry.members.includes(person.id)}
+                  onChange={() => update({ ...entry, members: toggle(entry.members, person.id) })}
+                />
+                {person.username}
+                {other && " · " + other.name}
               </label>
-            ))}
-          </fieldset>
-        ))}
-      </div>
-    </div>
-    <fieldset>
-      <legend className="font-medium">Assigned users ({entry.members.length})</legend>
-      {!data.people.length && <p>Add Normal Users in this company to assign them here.</p>}
-      <div className="grid max-h-48 gap-2 overflow-auto py-2 sm:grid-cols-2">
-        {data.people.map((person) => {
-          const other = data.types.find((t) => t.id !== entry.id && t.members.includes(person.id));
-          return <label key={person.id} className="flex items-center gap-2 text-sm">
-            <input type="checkbox" disabled={!!other} checked={entry.members.includes(person.id)}
-              onChange={() => update({ ...entry, members: toggle(entry.members, person.id) })} />
-            {person.username}{other && " · " + other.name}
-          </label>;
-        })}
-      </div>
-    </fieldset>
-  </>;
+            );
+          })}
+        </div>
+      </fieldset>
+    </>
+  );
 }

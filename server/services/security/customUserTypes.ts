@@ -36,8 +36,13 @@ export async function assignedType(executor: DatabaseOrTransaction, companyId: n
     .select({ id: userCompanyRoles.id, value: systemSettings.value, updatedAt: systemSettings.updatedAt })
     .from(userCompanyRoles)
     .innerJoin(systemSettings, eq(systemSettings.key, directoryKey(companyId)))
-    .where(and(eq(userCompanyRoles.companyId, companyId), eq(userCompanyRoles.userId, userId),
-      eq(userCompanyRoles.role, CUSTOM_BASE)))
+    .where(
+      and(
+        eq(userCompanyRoles.companyId, companyId),
+        eq(userCompanyRoles.userId, userId),
+        eq(userCompanyRoles.role, CUSTOM_BASE)
+      )
+    )
     .limit(1);
   if (!row) return null;
   const entry = parseDirectory(row.value).types.find((item) => item.members.includes(row.id));

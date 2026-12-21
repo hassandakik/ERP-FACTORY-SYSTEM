@@ -34,8 +34,10 @@ export function customTypeError(directory: TypeDirectory, entry: CustomUserType,
     return "Choose valid permissions.";
   }
   const taken = new Set(others.flatMap((item) => item.members));
-  if (entry.members.some((id) => !eligible.has(id) || taken.has(id)) ||
-      new Set(entry.members).size !== entry.members.length) {
+  if (
+    entry.members.some((id) => !eligible.has(id) || taken.has(id)) ||
+    new Set(entry.members).size !== entry.members.length
+  ) {
     return "Choose unassigned Normal Users in this company.";
   }
   return null;
