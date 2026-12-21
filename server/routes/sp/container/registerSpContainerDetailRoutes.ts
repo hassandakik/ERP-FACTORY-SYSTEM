@@ -12,6 +12,7 @@ import {
   spOffloads,
   spPrepaidCharges,
   spStockMovements,
+  stockItems,
 } from "@shared/schema";
 import { resultRows } from "../../../lib/queryResult";
 import { requireSpCompany } from "../spHelpers";
@@ -38,11 +39,16 @@ export function registerSpContainerDetailRoutes(app: Express) {
 
       if (!container) return res.status(404).json({ message: "Container not found" });
 
-      const lines = await db
-        .select()
+      const linkedLines = await db
+        .select({ line: spContainerLines, currentName: stockItems.name })
         .from(spContainerLines)
-        .where(eq(spContainerLines.containerId, id))
+        .leftJoin(stockItems, and(eq(stockItems.id, spContainerLines.stockItemId), eq(stockItems.companyId, companyId)))
+        .where(and(eq(spContainerLines.containerId, id), eq(spContainerLines.companyId, companyId)))
         .orderBy(asc(spContainerLines.id));
+      const lines = linkedLines.map(({ line, currentName }) => ({
+        ...line,
+        description: currentName ?? line.description,
+      }));
 
       const prepaid = await db
         .select()
@@ -90,11 +96,16 @@ export function registerSpContainerDetailRoutes(app: Express) {
 
       if (!container) return res.status(404).json({ message: "Container not found" });
 
-      const lines = await db
-        .select()
+      const linkedLines = await db
+        .select({ line: spContainerLines, currentName: stockItems.name })
         .from(spContainerLines)
-        .where(eq(spContainerLines.containerId, id))
+        .leftJoin(stockItems, and(eq(stockItems.id, spContainerLines.stockItemId), eq(stockItems.companyId, companyId)))
+        .where(and(eq(spContainerLines.containerId, id), eq(spContainerLines.companyId, companyId)))
         .orderBy(asc(spContainerLines.id));
+      const lines = linkedLines.map(({ line, currentName }) => ({
+        ...line,
+        description: currentName ?? line.description,
+      }));
 
       type SpContainerAliasRow = {
         alias_code: string;

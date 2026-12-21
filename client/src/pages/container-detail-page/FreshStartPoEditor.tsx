@@ -74,7 +74,7 @@ function OrderDialog({ invoice, close }: { invoice: SpContainerDetail; close: ()
               return (
                 <div key={row.id ?? "new-" + i} className="grid grid-cols-2 gap-2 border-b pb-3 md:grid-cols-[minmax(0,1fr)_7rem_9rem_8rem_auto] md:items-end">
                   <div className="col-span-2 min-w-0 overflow-hidden md:col-span-1">
-                    <div className="truncate text-xs text-muted-foreground">{i + 1}. {source?.description || "Product"}</div>
+                    <div className="truncate text-xs text-muted-foreground">{i + 1}. {selected?.name || source?.description || "Product"}</div>
                     <StockItemCombobox value={selected ?? null} stockItems={options} rowIndex={i}
                       ariaLabel={"Product " + (i + 1)} onChange={(stockItemId) => change(i, { stockItemId })} />
                   </div>
