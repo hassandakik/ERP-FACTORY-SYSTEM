@@ -1,3 +1,4 @@
+import { GoldenCoastReverseOffload } from "./GoldenCoastReverseOffload";
 import { ClosedOffloadCostCorrection } from "./ClosedOffloadCostCorrection";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { LinkedReceiptCorrectionControls } from "../LinkedReceiptCorrectionControls";
@@ -59,6 +60,7 @@ export default function OffloadDetail() {
         {offload && !offload.goldenCoastOffload && !offload.linkedReceipt && !offload.managementCostCorrection && recordChanges.allowed && (
           <OffloadDetailSuspendToggle offload={offload} toggleOptionalMutation={toggleOptionalMutation} />
         )}
+        {offload?.goldenCoastOffload && recordChanges.allowed && <GoldenCoastReverseOffload offload={offload} />}
         {offload?.linkedReceipt && recordChanges.allowed && <LinkedReceiptCorrectionControls offload={offload} />}
         <OffloadStockExport {...{ offload, sortedItems, itemsTotal, copy }} />
       </PageHeader>
