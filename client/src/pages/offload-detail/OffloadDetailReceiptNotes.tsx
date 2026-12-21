@@ -4,6 +4,9 @@ import type { OffloadDetailData } from "./OffloadDetailChargeRow";
 export function OffloadDetailReceiptNotes({ offload }: { offload: OffloadDetailData }) {
   return (
     <>
+      {offload.goldenCoastOffload && (
+        <p className="text-sm text-muted-foreground">Golden Coast goods receipt. This view uses the original posted stock and charge allocations. Corrections require the Golden Coast posting lifecycle.</p>
+      )}
       {offload.linkedReceipt && (
         <p className="text-sm text-muted-foreground">
           {offload.optional
