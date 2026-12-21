@@ -143,7 +143,8 @@ export async function postPoImportOtwVoucher({
 
     if (parentCreditAccountId) {
       // Find or create a Purchases account for the subsidiary
-      let purchasesAccount = await storage.getLedgerAccountByName("Purchases", currentCompanyId);
+      let purchasesAccount = await storage.getLedgerAccountByCode("PURCHASES", currentCompanyId);
+    if (!purchasesAccount) purchasesAccount = await storage.getLedgerAccountByName("Purchases", currentCompanyId);
       if (!purchasesAccount) {
         purchasesAccount = await storage.createLedgerAccount({
           companyId: currentCompanyId,
@@ -179,10 +180,8 @@ export async function postPoImportOtwVoucher({
     // Without one, preserve the standard DR Purchases / CR Supplier behavior.
 
     // Find or create a Purchases account for the parent company
-    let purchasesAccount = await storage.getLedgerAccountByName("Purchases", currentCompanyId);
-    if (!purchasesAccount) {
-      purchasesAccount = await storage.getLedgerAccountByCode("PURCHASES", currentCompanyId);
-    }
+    let purchasesAccount = await storage.getLedgerAccountByCode("PURCHASES", currentCompanyId);
+      if (!purchasesAccount) purchasesAccount = await storage.getLedgerAccountByName("Purchases", currentCompanyId);
     if (!purchasesAccount) {
       purchasesAccount = await storage.createLedgerAccount({
         companyId: currentCompanyId,

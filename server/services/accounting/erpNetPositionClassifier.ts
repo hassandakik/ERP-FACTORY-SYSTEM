@@ -1,3 +1,5 @@
+import { db } from "../../db";
+import { readLedgerClassificationNames } from "./ledgerRoleIdentity";
 import { showsErpPositionComparison } from "@shared/erpPositionComparisonScope";
 import {
   classifyEquityAccounts,
@@ -31,7 +33,7 @@ export interface ErpNetPositionClassifyInput {
 }
 
 /** Ledger reads the classifier depends on; tests replace them with vi.spyOn. */
-export const erpNetPositionReads = { readGcLshiLedgerAccounts };
+export const erpNetPositionReads = { readGcLshiLedgerAccounts, readRoleNames: (companyId: number) => readLedgerClassificationNames(db, companyId) };
 
 /**
  * The one ERP net-position account pass, for every company type the generic
@@ -48,7 +50,9 @@ export const erpNetPositionReads = { readGcLshiLedgerAccounts };
  * "legacy" paths, one per report) that differed only in the profile name.
  */
 export async function classifyErpNetPosition(input: ErpNetPositionClassifyInput) {
-  const { companyId, companyType, toDate, companyAccounts, accountBalances, customerLedgerIds, report } = input;
+  const { companyId, companyType, toDate, companyAccounts: rawCompanyAccounts, accountBalances, customerLedgerIds, report } = input;
+  const roleNames = await erpNetPositionReads.readRoleNames(companyId);
+  const companyAccounts = rawCompanyAccounts.map((account) => (roleNames.has(account.id) ? { ...account, classificationName: roleNames.get(account.id) } : account));
   const isSupplierPartner = isSupplierPartnerCompany(companyType);
   const accountsForClassify = selectErpNetPositionAccounts(companyAccounts, {
     report,

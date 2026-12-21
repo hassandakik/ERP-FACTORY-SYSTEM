@@ -1,4 +1,6 @@
 // Extracted from ./employeeNetPositionRoutes.ts: ledger classification and customer balances for the Factory Net Position.
+import { db } from "../../../db";
+import { readLedgerClassificationNames } from "../../../services/accounting/ledgerRoleIdentity";
 import { isExcludedFromCompany12ManagementReports } from "../../../lib/payrollOverpaymentReporting";
 import {
   classifyNetPositionAccounts,
@@ -26,8 +28,9 @@ export async function classifyFactoryNetPositionLedger(
     allCustomersForNP,
     heldByCustomer,
   } = ledger;
+  const roleNames = await readLedgerClassificationNames(db, companyId);
   const classified = classifyNetPositionAccounts(
-    factoryAccounts.filter((account) => !isExcludedFromCompany12ManagementReports(companyId, account)) as AccountLike[],
+    factoryAccounts.filter((account) => !isExcludedFromCompany12ManagementReports(companyId, account)).map((account) => ({ ...account, classificationName: roleNames.get(account.id) })) as AccountLike[],
     projectedAccountBalances,
     {
       ledgerStockAccounts: ledgerStock,
@@ -55,7 +58,7 @@ export async function classifyFactoryNetPositionLedger(
   const ledgerOnUs = ledgerOnUsRaw.filter((a) => {
     // Stock credit balances are inventory contra-assets, not separate supplier debts.
     if (PERPETUAL_STOCK_ACCOUNT_CODES.has((a.code || "").trim().toUpperCase())) return false;
-    const nameLower = (a.name || "").toLowerCase();
+    const nameLower = (a.classificationName ?? a.name ?? "").toLowerCase();
     const code = (a.code || "").toUpperCase();
     const isPayrollPayable =
       nameLower.includes("payroll payable") || code === "PAYROLL_PAYABLE" || code === "PAY_PAYABLE";
@@ -71,7 +74,7 @@ export async function classifyFactoryNetPositionLedger(
     const isFactoryWorkerAdvances = nameLower.replace(/\s+/g, " ").trim() === "factory worker advances";
     // Exclude per-worker insurance liability accounts (e.g. "Insurance - أحمد علي رمضان").
     // These are tracked and displayed separately via the Insurance section, not here.
-    const isInsuranceMember = /^insurance\s*[-–]/i.test(a.name || "");
+    const isInsuranceMember = /^insurance\s*[-–]/i.test(a.classificationName ?? a.name ?? "");
     return !isPayrollPayable && !isAccruedRentPayable && !isFactoryWorkerAdvances && !isInsuranceMember;
   });
   const ledgerOnUsTotal = round2(ledgerOnUs.reduce((s: number, a) => s + a.value, 0));
