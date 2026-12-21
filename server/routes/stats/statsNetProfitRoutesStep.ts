@@ -133,9 +133,9 @@ export async function statsNetProfitRoutesStep({
   // scheduler-dependent ledger account. Strip it here before any totals are used.
   for (let i = onUsAccounts.length - 1; i >= 0; i--) {
     const a = onUsAccounts[i];
-    const nameLower = (a.name || "").toLowerCase();
+    const nameLower = (a.classificationName ?? a.name ?? "").toLowerCase();
     const code = (a.code || "").toUpperCase();
-    if (nameLower.includes("accrued rent") || code === "ACCR-RENT-PAY" || code === "ACCRUED_RENT_PAYABLE") {
+    if (nameLower.includes("accrued rent") || /^(?:ACCR-RENT-PAY|ACC-RENT-PAY|ACCRUED_RENT_PAYABLE)(?:-|$)/.test(code)) {
       onUsTotal = round2(minusMoney(onUsTotal, a.value));
       const catKey = `liability_${a.category || a.name}`;
       if (categoryTotals[catKey] !== undefined) {
@@ -151,8 +151,8 @@ export async function statsNetProfitRoutesStep({
   // for prepaid rent. Keeping both would double-count it.
   for (let i = forUsAccounts.length - 1; i >= 0; i--) {
     const a = forUsAccounts[i];
-    const nameLower = (a.name || "").toLowerCase();
-    if (nameLower.includes("prepaid rent")) {
+    const nameLower = (a.classificationName ?? a.name ?? "").toLowerCase();
+    if (nameLower.includes("prepaid rent") || /^(?:PREPAID-RENT|PREP-RENT)(?:-|$)/i.test(a.code || "")) {
       forUsTotal = round2(minusMoney(forUsTotal, a.value));
       // Subtract from whichever category bucket it landed in (typically "asset_Asset")
       const catKey = `asset_${a.category}`;
