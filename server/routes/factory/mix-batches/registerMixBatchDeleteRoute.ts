@@ -1,3 +1,4 @@
+import { hasMixDeletionDependencies } from "../../../services/factory/hasMixDeletionDependencies";
 // Extracted from ./finalize-delete.ts
 import type { Express, Request, Response } from "express";
 import { logAudit } from "../../helpers/auditHelpers";
@@ -8,15 +9,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { deleteMixBatchInput } from "./mixBatchWriteSchemas";
-import {
-  factoryRawStock,
-  factoryMixBatches,
-  factoryMixBatchSources,
-  factoryBales,
-  factoryPressingBatches,
-  factoryDailyUsages,
-  factoryWasteEntries,
-} from "@shared/schema";
+import { factoryRawStock, factoryMixBatches, factoryMixBatchSources } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { withFactoryValuationEventTx } from "../../../services/factory/factoryStockValueEvents";
 import { toMoney } from "../../../lib/money";
@@ -72,62 +65,7 @@ export function registerMixBatchDeleteRoute(app: Express) {
               recordDate: batch.batchDate,
             });
           const plannerCandidate = batch.status === "COMPLETED";
-          const [children, downstreamSources, bales, pressing, usages, waste] = await Promise.all([
-            tx
-              .select({ id: factoryMixBatches.id })
-              .from(factoryMixBatches)
-              .where(
-                and(
-                  eq(factoryMixBatches.companyId, companyId),
-                  eq(factoryMixBatches.carryForwardFromId, id),
-                  plannerCandidate ? undefined : isNull(factoryMixBatches.deletedAt)
-                )
-              )
-              .limit(1),
-            // Source rows of a soft-deleted downstream mix are retained as history
-            // after its consumption was reversed; only live owners are dependencies.
-            tx
-              .select({ id: factoryMixBatchSources.id })
-              .from(factoryMixBatchSources)
-              .innerJoin(factoryMixBatches, eq(factoryMixBatches.id, factoryMixBatchSources.mixBatchId))
-              .where(
-                and(
-                  eq(factoryMixBatchSources.sourceBatchId, id),
-                  eq(factoryMixBatches.companyId, companyId),
-                  plannerCandidate ? undefined : isNull(factoryMixBatches.deletedAt)
-                )
-              )
-              .limit(1),
-            tx
-              .select({ id: factoryBales.id })
-              .from(factoryBales)
-              .where(
-                and(
-                  eq(factoryBales.companyId, companyId),
-                  eq(factoryBales.mixBatchId, id),
-                  plannerCandidate ? undefined : isNull(factoryBales.deletedAt)
-                )
-              )
-              .limit(1),
-            tx
-              .select({ id: factoryPressingBatches.id })
-              .from(factoryPressingBatches)
-              .where(and(eq(factoryPressingBatches.companyId, companyId), eq(factoryPressingBatches.mixBatchId, id)))
-              .limit(1),
-            tx
-              .select({ id: factoryDailyUsages.id })
-              .from(factoryDailyUsages)
-              .where(and(eq(factoryDailyUsages.companyId, companyId), eq(factoryDailyUsages.mixBatchId, id)))
-              .limit(1),
-            tx
-              .select({ id: factoryWasteEntries.id })
-              .from(factoryWasteEntries)
-              .where(and(eq(factoryWasteEntries.companyId, companyId), eq(factoryWasteEntries.mixBatchId, id)))
-              .limit(1),
-          ]);
-          const linkedDownstream = [children, downstreamSources, bales, pressing, usages, waste].some(
-            (rows) => rows.length > 0
-          );
+          const linkedDownstream = await hasMixDeletionDependencies(tx, companyId, id, plannerCandidate);
           const batchSourceRows = await tx
             .select()
             .from(factoryMixBatchSources)

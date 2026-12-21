@@ -1,3 +1,4 @@
+import { isFactoryMutationExempt } from "./factoryMutationExceptions";
 import type { Database } from "../../db";
 import type { Express, RequestHandler } from "express";
 import { registerFactoryStockRoutes } from "./stock";
@@ -129,19 +130,7 @@ export function registerFactoryRoutes(app: Express, requireAuth: RequestHandler,
     }
     if (!["PUT", "PATCH", "DELETE"].includes(req.method)) return next();
     if (!req.session?.userId) return next();
-    // An administrator may explicitly delegate an exact, handler-reviewed
-    // operational deletion through a shared type. The manifest boundary set
-    // this flag only after checking that company's current assignment; the
-    // handler rechecks the grant and record age inside its transaction.
-    if (req.method === "DELETE" && req.customVerifiedDelete === true) return next();
-    if (req.method === "DELETE" && /^\/bales\/\d+$/.test(req.path)) return next();
-    if (req.method === "DELETE" && /^\/invoice-loading-sessions\/\d+\/bales\/\d+$/.test(req.path)) return next();
-    if (req.method === "DELETE" && /^\/customer-orders\/\d+\/bales\/\d+$/.test(req.path)) return next();
-    if (req.method === "DELETE" && /^\/daily-bale-scans\/\d+$/.test(req.path)) return next();
-    if (req.method === "DELETE" && /^\/ground-scan-items(\/\d+)?$/.test(req.path)) return next();
-    if (req.method === "PATCH" && /^\/bales\/\d+\/assign-worker$/.test(req.path)) return next();
-    if (req.method === "PATCH" && req.path === "/bales/bulk-assign-worker") return next();
-    if (req.method === "PATCH" && /^\/customer-orders\/\d+\/loading-note$/.test(req.path)) return next();
+    if (isFactoryMutationExempt(req)) return next();
 
     try {
       const context = await getActiveCompanyPermissionContext(req);

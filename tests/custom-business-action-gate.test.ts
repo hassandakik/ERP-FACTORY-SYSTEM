@@ -101,6 +101,10 @@ it("uses the locked record date and server company date; denies revoked and out-
   await expect(assertDelete(tx, { ...record, recordDate: null })).rejects.toBeInstanceOf(CustomDeleteWindowRefusal);
   assignment([]);
   await expect(assertDelete(tx, record)).rejects.toBeInstanceOf(CustomDeleteWindowRefusal);
+  mocks.assignedType.mockResolvedValue(null);
+  await expect(assertDelete(tx, record)).rejects.toBeInstanceOf(CustomDeleteWindowRefusal);
+  assignment();
+  await expect(assertDelete(tx, record)).rejects.toBeInstanceOf(CustomDeleteWindowRefusal);
   assignment([{ resource: "factory.mix_batches", action: "delete", days: null }]);
   await expect(assertDelete(tx, { ...record, recordDate: "2000-01-01" })).resolves.toBeUndefined();
 });

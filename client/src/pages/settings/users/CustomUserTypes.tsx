@@ -18,11 +18,10 @@ import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { customPermissions, type CustomUserType, type TypeEditorData } from "@shared/customUserTypes";
+import { customPermissions, customTypeError, type CustomUserType, type TypeEditorData } from "@shared/customUserTypes";
 
 import { CustomFactoryPageEditor } from "./CustomFactoryPageEditor";
 import { CustomBusinessActionsEditor } from "./CustomBusinessActionsEditor";
-import { validCustomBusinessGrants } from "@shared/customBusinessActions";
 
 const endpoint = "/api/settings/role-permissions";
 
@@ -103,10 +102,7 @@ function TypePanel({ companyId }: { companyId: number }) {
             )}
             <div className="flex flex-wrap gap-2">
               <Button
-                disabled={
-                  !draft.entry.name.trim() ||
-                  (draft.entry.businessActions !== undefined && !validCustomBusinessGrants(draft.entry.businessActions))
-                }
+                disabled={Boolean(customTypeError(data, draft.entry, new Set(data.people.map((person) => person.id))))}
                 onClick={() => save.mutate(false)}
               >
                 {save.isPending ? tr("saving") : tr("save")}
