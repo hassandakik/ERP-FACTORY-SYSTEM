@@ -1,3 +1,5 @@
+import { validCustomFactoryPages } from "./customFactoryPages";
+import { validCustomBusinessGrants, type CustomBusinessGrant } from "./customBusinessActions";
 import { COMPANY_ROLE_NAMES } from "./accessControlV2RolePermissions";
 import { userOverrideCatalog, userOverrideRefusal } from "./userAccessOverrides";
 
@@ -10,6 +12,8 @@ export interface CustomUserType {
   id: string;
   name: string;
   grants: string[];
+  factoryPages?: string[];
+  businessActions?: CustomBusinessGrant[]; // undefined preserves existing behavior; [] denies business mutations
   members: number[]; // Membership IDs, never reusable global user IDs
 }
 
@@ -23,19 +27,32 @@ export interface TypeEditorData extends TypeDirectory {
   people: { id: number; username: string }[];
 }
 
+export function customTypeGrantError(entry: CustomUserType): string | null {
+  const keys = new Set(customPermissions.map((item) => item.key));
+  if (entry.grants.some((key) => !keys.has(key)) || new Set(entry.grants).size !== entry.grants.length) {
+    return "Choose valid permissions.";
+  }
+  if (entry.factoryPages !== undefined && !validCustomFactoryPages(entry.factoryPages))
+    return "Choose valid Factory pages.";
+  if (entry.businessActions !== undefined && !validCustomBusinessGrants(entry.businessActions)) {
+    return "Choose valid verified business actions and deletion limits.";
+  }
+  return null;
+}
+
 export function customTypeError(directory: TypeDirectory, entry: CustomUserType, eligible: Set<number>) {
   const others = directory.types.filter((item) => item.id !== entry.id);
   const names = [...COMPANY_ROLE_NAMES, ...others.map((item) => item.name)];
   if (!entry.name.trim() || names.some((name) => name.toLowerCase() === entry.name.trim().toLowerCase())) {
     return "Choose a unique user type name.";
   }
-  const keys = new Set(customPermissions.map((item) => item.key));
-  if (entry.grants.some((key) => !keys.has(key)) || new Set(entry.grants).size !== entry.grants.length) {
-    return "Choose valid permissions.";
-  }
+  const grantError = customTypeGrantError(entry);
+  if (grantError) return grantError;
   const taken = new Set(others.flatMap((item) => item.members));
-  if (entry.members.some((id) => !eligible.has(id) || taken.has(id)) ||
-      new Set(entry.members).size !== entry.members.length) {
+  if (
+    entry.members.some((id) => !eligible.has(id) || taken.has(id)) ||
+    new Set(entry.members).size !== entry.members.length
+  ) {
     return "Choose unassigned Normal Users in this company.";
   }
   return null;
