@@ -159,65 +159,14 @@ const scenarios = [
     },
   },
   {
-    id: "factory-master-bales",
+    id: "factory-retired-master-bales-link",
     shell: "factory",
     route: "/factory/bales-hub?tab=master-bales",
     heading: "Bales",
     async verify(page) {
-      await expectActiveTab(page, "tab-master-bales");
-      const list = testId("factory-master-bales");
-      const next = `${list} button[aria-label="Next page"]:enabled`;
-      await page.waitForSelector(next, { visible: true });
-      await page.click(next);
-      await page.waitForSelector(`${list} button[aria-label="Previous page"]:enabled`, { visible: true });
-      const matched = page.waitForResponse((response) => {
-        const url = new URL(response.url());
-        return (
-          response.ok() &&
-          url.pathname === "/api/factory/master-bales" &&
-          url.searchParams.get("expectedCompanyId") === "1" &&
-          url.searchParams.get("page") === "1" &&
-          url.searchParams.get("search") === "fixture"
-        );
-      });
-      const search = `${list} input[aria-label="Search"]`;
-      const clear = `${list} button[aria-label="Clear search"]`;
-      await Promise.all([matched, page.type(search, "fixture")]);
-      await page.waitForFunction(
-        (list) => document.querySelector(list)?.innerText.includes("No master bales found."),
-        {},
-        list
-      );
-      await page.waitForSelector(clear, { visible: true });
-      const geometry = await page.$eval(
-        search,
-        (input, clearSelector) => {
-          const field = input.getBoundingClientRect();
-          const wrapper = input.parentElement.getBoundingClientRect();
-          const magnifier = input.parentElement.querySelector(":scope > svg").getBoundingClientRect();
-          const button = document.querySelector(clearSelector).getBoundingClientRect();
-          return {
-            extraHeight: wrapper.height - field.height,
-            verticalOffset: Math.abs((button.top + button.bottom - field.top - field.bottom) / 2),
-            iconGap: button.left - magnifier.right,
-            trailingInset: field.right - button.right,
-          };
-        },
-        clear
-      );
-      assert.ok(geometry.extraHeight <= 1, `Clear search adds ${geometry.extraHeight}px to its input row`);
-      assert.ok(geometry.verticalOffset <= 1, `Clear search is vertically offset by ${geometry.verticalOffset}px`);
-      assert.ok(
-        geometry.iconGap > 0 && geometry.trailingInset >= -1 && geometry.trailingInset <= 12,
-        `Clear search overlaps the search icon or leaves the input's trailing edge: ${JSON.stringify(geometry)}`
-      );
-      await page.focus(clear);
-      await page.keyboard.press("Enter");
-      await page.waitForSelector(clear, { hidden: true });
-      assert.deepEqual(await page.$eval(search, (input) => [input.value, document.activeElement === input]), [
-        "",
-        true,
-      ]);
+      await expectActiveTab(page, "tab-bales-history");
+      await expectTabs(page, "Bale explorer sections", ["Bales", "Barcode Lookup", "Bale Products", "Customer Loading"]);
+      await page.waitForFunction(() => new URL(location.href).searchParams.get("tab") === "history");
     },
   },
 ];
@@ -255,24 +204,6 @@ function apiFixture(url, request, scenario, fixture) {
     case "/api/factory/customers":
       fixture.customerReads += 1;
       return fixture.allowCustomerRead ? { data: [] } : { status: 503, data: { message: "Fixture read failed" } };
-    case "/api/factory/master-bales/options":
-      return { data: { canManage: false, products: [], locations: [] } };
-    case "/api/factory/master-bales": {
-      const page = Number(url.searchParams.get("page"));
-      const filtered = url.searchParams.has("search");
-      const bale = {
-        id: page,
-        referenceNumber: `MB-${page}`,
-        productName: "Cotton",
-        locationName: "Fixture location",
-        businessDate: "2026-07-01",
-        originalWeightKg: "50.500",
-        allocatedWeightKg: "0.000",
-        remainingWeightKg: "50.500",
-        sackCount: 0,
-      };
-      return { data: { page, rows: filtered ? [] : [bale], hasMore: page === 1 && !filtered } };
-    }
     case "/api/factory/settings":
     case "/api/company-settings":
       return { data: { timezone: "UTC" } };
@@ -372,3 +303,4 @@ try {
 } finally {
   await server.close();
 }
+
