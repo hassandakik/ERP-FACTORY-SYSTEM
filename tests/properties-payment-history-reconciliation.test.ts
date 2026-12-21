@@ -60,14 +60,14 @@ describe("Properties read-only payment history reconciliation", () => {
 
   const rows = [
     receipt(1, 320395, { notes: "Historical rent" }),
-    receipt(2, 23700, { notes: "Guarantee releases" }),
+    receipt(2, 23700, { notes: "Guarantee Received" }),
     receipt(3, 6400, { paymentDate: "2026-10-30", cashAccountId: 4134 }),
     receipt(-16841, 1400, {
       paymentDate: "2026-10-30",
       voucherId: 16841,
       cashAccountId: 4134,
       receiptKind: "GUARANTEE_DEPOSIT",
-      notes: "Guarantee deposit (voucher-backed, read-only)",
+      notes: "[Guarantee Received] KOLWEZI/KOLWEZI A3",
       readOnly: true,
     }),
     receipt(342, 800, {

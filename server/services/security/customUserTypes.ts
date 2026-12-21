@@ -1,6 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { systemSettings, userCompanyRoles } from "@shared/schema";
+import { validCustomFactoryPages } from "@shared/customFactoryPages";
+import { ACCESS_CONTROL_RESOURCES } from "@shared/accessControlV2";
+import { validCustomBusinessGrants } from "@shared/customBusinessActions";
 import { CUSTOM_BASE, type TypeDirectory } from "@shared/customUserTypes";
 import type { DatabaseOrTransaction } from "../../db";
 
@@ -8,6 +11,17 @@ const typeSchema = z.strictObject({
   id: z.string().uuid(),
   name: z.string().trim().min(1).max(80),
   grants: z.array(z.string().max(100)),
+  factoryPages: z.array(z.string().max(100)).refine(validCustomFactoryPages).optional(),
+  businessActions: z
+    .array(
+      z.strictObject({
+        resource: z.enum(ACCESS_CONTROL_RESOURCES),
+        action: z.enum(["create", "delete"]),
+        days: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullable().optional(),
+      })
+    )
+    .refine(validCustomBusinessGrants)
+    .optional(),
   members: z.array(z.number().int().positive()),
 });
 const directorySchema = z.strictObject({

@@ -42,12 +42,16 @@ export function requireVerifiedBusinessAction(spec: VerifiedBusinessAction) {
       // canonical role the tenant boundary resolved for this request is
       // Create Only, nothing here applies, so skip the extra membership lookup.
       const canonicalRole = getCompanyRequestRuntimeContext()?.role;
-      if (req.session?.currentRole !== CREATE_ONLY_ROLE && canonicalRole !== CREATE_ONLY_ROLE) {
+      if (
+        !req.customVerifiedCreate &&
+        req.session?.currentRole !== CREATE_ONLY_ROLE &&
+        canonicalRole !== CREATE_ONLY_ROLE
+      ) {
         next();
         return;
       }
       const context = await getActiveCompanyPermissionContext(req);
-      if (context.role !== CREATE_ONLY_ROLE) {
+      if (context.role !== CREATE_ONLY_ROLE && !req.customVerifiedCreate) {
         next();
         return;
       }
@@ -56,7 +60,7 @@ export function requireVerifiedBusinessAction(spec: VerifiedBusinessAction) {
         spec.hardDenied?.(req) ?? false,
       ]);
       const decision = evaluateAccessControl({
-        role: context.role,
+        role: req.customVerifiedCreate ? CREATE_ONLY_ROLE : context.role,
         companyId: context.companyId,
         isAssignedToCompany: !context.developerBypass,
         resource: spec.resource,

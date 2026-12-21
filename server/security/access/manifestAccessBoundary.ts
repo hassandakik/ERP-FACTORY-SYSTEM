@@ -32,6 +32,7 @@ import { enforcePermissionKey } from "../../lib/permissionMiddleware";
 import type { ActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { ACCESS_POLICIES, type AccessPolicy } from "./accessPolicies";
 import { authorizePathCompanyIds, establishCompanyScope } from "./companyScopeStage";
+import { enforceCustomBusinessAction } from "../../services/security/customBusinessActionGate";
 import { markOfflinePageRead } from "./offlinePageReadPolicy";
 import {
   ACCESS_POLICY_NAMES,
@@ -282,6 +283,7 @@ export function createManifestAccessBoundary(options: ManifestAccessBoundaryOpti
           if (!(await enforcePermissions(req, res, access, context, false))) return;
           if (!(await runPolicies(req, res, access, (name) => POLICIES_AFTER_PERMISSIONS.has(name)))) return;
           if (!(await authorizePathCompanyIds(req, res, access, context))) return;
+          if (!(await enforceCustomBusinessAction(req, res, context))) return;
           markOfflinePageRead(req, res, access, context);
           if (finished) return;
           finished = true;

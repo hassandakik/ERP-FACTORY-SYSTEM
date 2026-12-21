@@ -1,6 +1,7 @@
 // Extracted from ./all.ts
 import { isExcludedFromCompany12ManagementReports } from "../../lib/payrollOverpaymentReporting";
 import type { Request } from "express";
+import { readLedgerClassificationNames } from "../../services/accounting/ledgerRoleIdentity";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { loadAccountListSuppliers } from "../../services/accounting/balances/accountListSuppliers";
@@ -58,10 +59,11 @@ export async function loadAccountListBalances(req: Request, companyId: number) {
         ),
     loadBalanceRows(db, scope),
   ]);
+  const roleNames = await readLedgerClassificationNames(db, companyId);
   const ledgers = ledgersAll.filter(
     (a) =>
       !["sp_stock", "sp_opnbal"].includes(a.subType ?? "") &&
-      !isSystemOnlyLedgerAccount(a) &&
+      !isSystemOnlyLedgerAccount({ ...a, name: roleNames.get(a.id) ?? a.name }) &&
       !isExcludedFromCompany12ManagementReports(companyId, a) &&
       !isArchivedHadiRentExpenseLedger(a)
   );
@@ -78,7 +80,7 @@ export async function loadAccountListBalances(req: Request, companyId: number) {
 
   if (isFactoryCompany) {
     const workerAdvLedger = ledgers.find(
-      (a) => (a.name || "").toLowerCase().replace(/\s+/g, " ").trim() === "factory worker advances"
+      (a) => (roleNames.get(a.id) ?? a.name ?? "").toLowerCase().replace(/\s+/g, " ").trim() === "factory worker advances"
     );
     if (workerAdvLedger) {
       const workerAdvRes = await db.execute(sql`

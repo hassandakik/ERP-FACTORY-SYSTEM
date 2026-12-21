@@ -13,6 +13,32 @@ const translations = {
   permissions: ["Permissions", "الصلاحيات", "Permissions"],
   pageAccess: ["Pages, modules and tabs", "الصفحات والوحدات والتبويبات", "Pages, modules et onglets"],
   actionAccess: ["Actions, costs and exports", "الإجراءات والتكاليف والتصدير", "Actions, coûts et exports"],
+  factoryPages: ["Factory pages", "صفحات المصنع", "Pages de l’usine"],
+  restrictFactoryPages: [
+    "Restrict Factory pages for this type",
+    "تقييد صفحات المصنع لهذا النوع",
+    "Restreindre les pages de l’usine pour ce type",
+  ],
+  factoryPageHint: [
+    "Selected pages narrow existing user access. No selected pages means no Factory page access.",
+    "تضيّق الصفحات المحددة صلاحيات المستخدم الحالية. عدم تحديد صفحات يعني منع الوصول إلى صفحات المصنع.",
+    "Les pages sélectionnées restreignent les accès existants. Aucune page sélectionnée signifie aucun accès aux pages de l’usine.",
+  ],
+  verifiedActions: ["Verified business actions", "إجراءات الأعمال المتحققة", "Actions métier vérifiées"],
+  enforceActions: [
+    "Restrict business actions for this type",
+    "تقييد إجراءات الأعمال لهذا النوع",
+    "Restreindre les actions métier pour ce type",
+  ],
+  limitedActionCoverage: [
+    "Only listed actions can be allowed; other business writes are blocked. This limited coverage is not yet suitable for general employee use. Existing role and page restrictions still apply.",
+    "يمكن السماح بالإجراءات المدرجة فقط؛ تُحظر عمليات الكتابة الأخرى. هذه التغطية المحدودة ليست مناسبة بعد للاستخدام العام للموظفين. تبقى قيود الدور والصفحة سارية.",
+    "Seules les actions listées peuvent être autorisées ; les autres écritures sont bloquées. Cette couverture limitée ne convient pas encore à un usage général. Les restrictions de rôle et de page restent applicables.",
+  ],
+  createRecords: ["Create records", "إنشاء السجلات", "Créer des enregistrements"],
+  deleteRecords: ["Delete records", "حذف السجلات", "Supprimer les enregistrements"],
+  unlimitedDays: ["Unlimited days", "أيام غير محدودة", "Jours illimités"],
+  deletionDays: ["Deletion limit (days)", "حد الحذف (أيام)", "Limite de suppression (jours)"],
   edit: ["Edit", "تعديل", "Modifier"],
   create: ["Create user type", "إنشاء نوع مستخدم", "Créer un type"],
   warning: [

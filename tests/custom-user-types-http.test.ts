@@ -1,4 +1,5 @@
 // All accounts, companies, settings and audit rows exist only in the rolled-back fixture.
+import type { CustomUserType } from "@shared/customUserTypes";
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
@@ -32,11 +33,7 @@ async function signIn(person: Member, companyId: number) {
   expect(selected.status, selected.text).toBe(200);
 }
 
-function save(
-  world: FactoryWorld,
-  revision: number,
-  entry: { id: string; name: string; members: number[]; grants: string[] }
-) {
+function save(world: FactoryWorld, revision: number, entry: CustomUserType) {
   return world.agent.put(endpoint).send({ customType: { companyId: world.companyId, revision, entry, remove: false } });
 }
 
@@ -77,6 +74,54 @@ describe("shared custom user types", () => {
       expect(saved.body.types).toEqual([{ ...entry, grants: [] }]);
     }));
 
+  it("shares Factory page restrictions and enforces stored deletion dates for both disposable members", () =>
+    withFactoryWorld(async (world) => {
+      const first = await member(world);
+      const second = await member(world);
+      const entry: CustomUserType = {
+        id: randomUUID(),
+        name: "Mix operators",
+        members: [first.id, second.id],
+        grants: ["mod_factory", "mod_erp"],
+        factoryPages: ["factory/raw-materials"],
+        businessActions: [{ resource: "factory.mix_batches", action: "delete", days: 1 }],
+      };
+      const result = await save(world, 0, entry);
+      expect(result.status, result.text).toBe(200);
+      const today = new Date().toISOString().slice(0, 10);
+      const seed = (date: string, suffix: string) =>
+        world.one(
+          "INSERT INTO factory_mix_batches (company_id, batch_code, batch_number, batch_date, total_weight_kg, used_kg, status) VALUES ($1, $2::varchar, $2::text, $3, 20, 0, 'OPEN') RETURNING id",
+          [world.companyId, world.tag + suffix, date]
+        );
+      const oldId = await seed("2000-01-01", "OLD");
+      for (const [index, person] of [first, second].entries()) {
+        await signIn(person, world.companyId);
+        const access = await person.agent.get("/api/factory/my-access");
+        expect(access.status, access.text).toBe(200);
+        expect(access.body.fullAccess).toBe(false);
+        expect(access.body.pageKeys).toEqual(["factory/raw-materials"]);
+        expect((await person.agent.get("/api/factory/mix-batches")).status).toBe(200);
+        const old = await person.agent.delete("/api/factory/mix-batches/" + oldId);
+        expect(old.status, old.text).toBe(403);
+        expect(old.body.code, old.text).toBe("CUSTOM_DELETE_WINDOW_DENIED");
+        const currentId = await seed(today, "NEW" + index);
+        const current = await person.agent.delete("/api/factory/mix-batches/" + currentId);
+        expect(current.status, current.text).toBe(200);
+        const alternate = await person.agent.post("/api/factory/mix-batches/" + oldId + "/finalize").send({});
+        expect(alternate.status, alternate.text).toBe(403);
+        expect(alternate.body.code, alternate.text).toBe("CUSTOM_BUSINESS_ACTION_DENIED");
+      }
+      expect((await save(world, 1, { ...entry, factoryPages: [], businessActions: [] })).status).toBe(200);
+      for (const person of [first, second]) {
+        await signIn(person, world.companyId);
+        const access = await person.agent.get("/api/factory/my-access");
+        expect(access.body.fullAccess).toBe(false);
+        expect(access.body.pageKeys).toEqual([]);
+        expect((await person.agent.get("/api/factory/mix-batches")).status).toBe(403);
+      }
+    }));
+
   it("rejects protected settings, stale revisions and memberships from another company", () =>
     withFactoryWorld(async (world) => {
       const person = await member(world);
@@ -94,7 +139,7 @@ describe("shared custom user types", () => {
       expect((await save(world, 0, entry)).status).toBe(200);
       expect((await save(world, 0, { ...entry, grants: [] })).status).toBe(409);
       expect((await world.agent.get(endpoint).query({ view: "customTypes", companyId: otherCompany })).status).toBe(
-        409
+        403
       );
       await signIn(person, otherCompany);
       expect((await person.agent.get(inventory)).status).toBe(403);

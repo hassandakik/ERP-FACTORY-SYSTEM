@@ -18,6 +18,10 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
+import {
+  assertCustomRecordDeletion,
+  CustomDeleteWindowRefusal,
+} from "../../../../services/security/customBusinessActionGate";
 import { getSessionUserId } from "../../../../lib/requestContext";
 
 // proformaId null/0/"0" unlinks; a string id is parseInt-ed by the handler.
@@ -148,6 +152,13 @@ export function registerOrderProformaNoteAndDeleteRoutes(app: Express) {
           // checks stay inside the transaction so the row stays locked between
           // the read and the soft-delete.
           if (!order) throw new HttpError(404, "Order not found");
+          if (req.customVerifiedDelete)
+            await assertCustomRecordDeletion(tx, {
+              companyId,
+              userId: getSessionUserId(req),
+              resource: "factory.customer_orders",
+              recordDate: order.orderDate,
+            });
 
           if (order.status === "FINALIZED") {
             throw new HttpError(409, "Cannot delete a finalized invoice. Cancel it first if needed.");
@@ -216,6 +227,9 @@ export function registerOrderProformaNoteAndDeleteRoutes(app: Express) {
 
         res.json({ success: true, message: "Order moved to Deleted Items; eligible bales returned to stock" });
       } catch (error: unknown) {
+        if (error instanceof CustomDeleteWindowRefusal) {
+          return res.status(403).json({ code: error.code, message: error.message });
+        }
         logger.error("Error deleting customer order:", { error: error });
         sendHttpError(res, error);
       }

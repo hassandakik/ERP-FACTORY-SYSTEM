@@ -20,6 +20,10 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { customPermissions, type CustomUserType, type TypeEditorData } from "@shared/customUserTypes";
 
+import { CustomFactoryPageEditor } from "./CustomFactoryPageEditor";
+import { CustomBusinessActionsEditor } from "./CustomBusinessActionsEditor";
+import { validCustomBusinessGrants } from "@shared/customBusinessActions";
+
 const endpoint = "/api/settings/role-permissions";
 
 function toggle<T>(items: T[], item: T) {
@@ -54,6 +58,7 @@ function useTypeEditor(companyId: number) {
       setDraft(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: [endpoint] }),
+        queryClient.invalidateQueries({ queryKey: ["/api/factory/my-access"] }),
         queryClient.invalidateQueries({
           predicate: (q) =>
             q.queryKey.some((key) => typeof key === "string" && key.startsWith("/api/user-feature-overrides")),
@@ -97,7 +102,13 @@ function TypePanel({ companyId }: { companyId: number }) {
               </p>
             )}
             <div className="flex flex-wrap gap-2">
-              <Button disabled={!draft.entry.name.trim()} onClick={() => save.mutate(false)}>
+              <Button
+                disabled={
+                  !draft.entry.name.trim() ||
+                  (draft.entry.businessActions !== undefined && !validCustomBusinessGrants(draft.entry.businessActions))
+                }
+                onClick={() => save.mutate(false)}
+              >
                 {save.isPending ? tr("saving") : tr("save")}
               </Button>
               <Button
@@ -205,12 +216,14 @@ function TypeFields({ entry, data, update }: FieldsProps) {
         entry={entry}
         update={update}
       />
+      <CustomFactoryPageEditor entry={entry} update={update} search={search} />
       <PermissionChecklist
         title={tr("actionAccess")}
         entries={visible.filter((permission) => ["action", "sensitive", "export"].includes(permission.type))}
         entry={entry}
         update={update}
       />
+      <CustomBusinessActionsEditor entry={entry} update={update} />
       <fieldset>
         <legend className="font-medium">
           {tr("assigned")} ({entry.members.length})

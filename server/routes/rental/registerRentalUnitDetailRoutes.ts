@@ -92,10 +92,10 @@ export function registerRentalUnitDetailRoutes(
           .orderBy(desc(propertyPayments.paymentDate));
 
         guaranteePayments = allPayments.filter(
-          (p) => p.ledgerRowId === null || (p.notes ?? "").includes("[Guarantee release]")
+          (p) => p.ledgerRowId === null || ((p.notes ?? "").includes("[Guarantee release]") || (p.notes ?? "").includes("[Guarantee Received]"))
         );
         const rentPaymentsAll = allPayments.filter(
-          (p) => p.ledgerRowId !== null && !(p.notes ?? "").includes("[Guarantee release]")
+          (p) => p.ledgerRowId !== null && !((p.notes ?? "").includes("[Guarantee release]") || (p.notes ?? "").includes("[Guarantee Received]"))
         );
 
         // Separate posted (effective) and scheduled

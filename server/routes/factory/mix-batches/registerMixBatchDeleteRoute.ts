@@ -22,6 +22,10 @@ import { withFactoryValuationEventTx } from "../../../services/factory/factorySt
 import { toMoney } from "../../../lib/money";
 import { MixLifecycleRefusal, requireMixDeletionSafe } from "../../../services/factory/mixLifecycle";
 import { proveUnconsumedPlannerMix } from "../../../services/factory/proveUnconsumedPlannerMix";
+import {
+  assertCustomRecordDeletion,
+  CustomDeleteWindowRefusal,
+} from "../../../services/security/customBusinessActionGate";
 import { getSessionUserId } from "../../../lib/requestContext";
 
 export function registerMixBatchDeleteRoute(app: Express) {
@@ -60,6 +64,13 @@ export function registerMixBatchDeleteRoute(app: Express) {
             )
             .for("update");
           if (!batch) return null;
+          if (req.customVerifiedDelete)
+            await assertCustomRecordDeletion(tx, {
+              companyId,
+              userId: getSessionUserId(req),
+              resource: "factory.mix_batches",
+              recordDate: batch.batchDate,
+            });
           const plannerCandidate = batch.status === "COMPLETED";
           const [children, downstreamSources, bales, pressing, usages, waste] = await Promise.all([
             tx
@@ -257,6 +268,9 @@ export function registerMixBatchDeleteRoute(app: Express) {
         if (!result) return res.status(404).json({ message: "Mix batch not found" });
         res.json({ id: result.id, message: "Mix batch moved to Deleted Items" });
       } catch (error: unknown) {
+        if (error instanceof CustomDeleteWindowRefusal) {
+          return res.status(403).json({ code: error.code, message: error.message });
+        }
         if (error instanceof MixLifecycleRefusal) {
           return res.status(error.statusCode).json({ code: error.code, message: error.message });
         }

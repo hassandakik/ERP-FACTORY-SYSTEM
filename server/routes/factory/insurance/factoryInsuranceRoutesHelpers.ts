@@ -1,7 +1,8 @@
 // Extracted from ./factoryInsuranceRoutes.ts to keep that module under the source-size cap.
 import { z } from "zod";
-import { and, eq, isNull, sql } from "drizzle-orm";
-import { type DbTransaction, pool } from "../../../db";
+import { eq, sql } from "drizzle-orm";
+import { db, type DbTransaction } from "../../../db";
+import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
 import { ledgerAccounts } from "@shared/schema";
 import { isCompanyIsolationError } from "../../../services/security/requestCompanyScope";
 import { toMoney } from "../../../lib/money";
@@ -72,28 +73,7 @@ export async function findOrCreateLedger(
   name: string,
   accountType: string
 ): Promise<{ id: number }> {
-  const existing = await pool.query(
-    `SELECT id FROM ledger_accounts WHERE company_id = $1 AND name = $2 AND deleted_at IS NULL LIMIT 1`,
-    [companyId, name]
-  );
-  if (existing.rows.length > 0) return { id: existing.rows[0].id };
-
-  const maxRow = await pool.query(
-    `SELECT MAX(CAST(code AS INTEGER)) AS max_code
-     FROM ledger_accounts
-     WHERE company_id = $1 AND code ~ '^[0-9]+$'`,
-    [companyId]
-  );
-  const nextCode = String((parseInt(maxRow.rows[0]?.max_code || "0") || 0) + 1);
-
-  const inserted = await pool.query(
-    `INSERT INTO ledger_accounts (company_id, code, name, account_type, active, is_hidden)
-     VALUES ($1, $2, $3, $4, true, false)
-     ON CONFLICT (company_id, code) DO UPDATE SET name = EXCLUDED.name
-     RETURNING id`,
-    [companyId, nextCode, name, accountType]
-  );
-  return { id: inserted.rows[0].id };
+  return db.transaction((tx) => findOrCreateLedgerTx(tx, companyId, name, accountType));
 }
 
 export async function findOrCreateLedgerTx(
@@ -102,13 +82,7 @@ export async function findOrCreateLedgerTx(
   name: string,
   accountType: string
 ): Promise<{ id: number }> {
-  const [existing] = await tx
-    .select({ id: ledgerAccounts.id })
-    .from(ledgerAccounts)
-    .where(
-      and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.name, name), isNull(ledgerAccounts.deletedAt))
-    )
-    .limit(1);
+  const existing = await findLedgerAccountByRoleName(tx, companyId, name);
   if (existing) return existing;
 
   const [maxRow] = await tx
@@ -133,6 +107,8 @@ export async function findOrCreateLedgerTx(
       .onConflictDoNothing()
       .returning({ id: ledgerAccounts.id });
     if (inserted) return inserted;
+    const concurrentlyCreated = await findLedgerAccountByRoleName(tx, companyId, name);
+    if (concurrentlyCreated) return concurrentlyCreated;
     nextCode += 1;
   }
   throw new Error(`Could not allocate a ledger code for ${name}`);
