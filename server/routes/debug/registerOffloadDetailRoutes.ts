@@ -1,6 +1,6 @@
 // Extracted from ./registerOffloadRepairAndListRoutes.ts
 import { gcChargeIdFromView, gcOffloadIdFromView } from "@shared/goldenCoastDaybookIds";
-import { readGcChargeEntries, readGcOffloadDetail } from "./goldenCoastOffloadDetail";
+import { readGcChargeEntries, readGcOffloadDetail } from "../../services/sp/goldenCoastOffloadDetail";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { sortOffloadItemsByName } from "@shared/offloadItemSort";

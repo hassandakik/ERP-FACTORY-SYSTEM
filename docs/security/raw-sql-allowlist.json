@@ -5146,8 +5146,8 @@
       "reason": "Reviewed 2026-12-21: Golden Coast offload Daybook view (#4122/#4123). Only server-owned SQL constants and numeric ID-offset constants reach the text; company, offload, charge and date values are bound parameters."
     },
     {
-      "id": "c6d44e4b87226f072122",
-      "path": "server/routes/debug/goldenCoastOffloadDetail.ts",
+      "id": "3e42adc6a41d47824f08",
+      "path": "server/services/sp/goldenCoastOffloadDetail.ts",
       "kind": "query-text",
       "context": "readGcOffloadDetail",
       "classification": "trusted-sql-fragment",
@@ -5167,8 +5167,8 @@
       "reason": "Reviewed 2026-12-21: Golden Coast offload Daybook view (#4122/#4123). Only server-owned SQL constants and numeric ID-offset constants reach the text; company, offload, charge and date values are bound parameters."
     },
     {
-      "id": "05af6d309a629970fa76",
-      "path": "server/routes/debug/goldenCoastOffloadDetail.ts",
+      "id": "965bd2a4b588bc669b05",
+      "path": "server/services/sp/goldenCoastOffloadDetail.ts",
       "kind": "query-text",
       "context": "readGcChargeEntries",
       "classification": "trusted-sql-fragment",
