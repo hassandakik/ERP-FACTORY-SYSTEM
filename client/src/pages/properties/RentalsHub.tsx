@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { RentalModule } from "@/pages/properties/config/rentalModulePolicy";
 import {
   RENTAL_SECTIONS,
+  PROPERTIES_RENTAL_SECTIONS,
   RENTAL_SECTION_DEFINITIONS,
   rentalSectionHref,
   type RentalSection,
@@ -28,13 +29,14 @@ type RentalsHubProps = {
 export function RentalsHub({
   module,
   value,
-  sections = RENTAL_SECTIONS,
+  sections,
   onValueChange,
   tools,
   children,
 }: RentalsHubProps) {
   const prefix = module.toLowerCase();
-  const visible = RENTAL_SECTIONS.filter((section) => section === value || sections.includes(section));
+  const available: readonly RentalSection[] = module === "PROPERTIES" ? PROPERTIES_RENTAL_SECTIONS : RENTAL_SECTIONS;
+  const visible = available.filter((section) => section === value || (sections ?? available).includes(section));
   const showTabs = visible.length > 1;
   return (
     <Tabs
