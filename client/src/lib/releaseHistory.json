@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.25.2",
+    "date": "2026-12-21",
+    "changes": [
+      "Daily Scan now records each bale on its production date and confirms the date without changing the day you are viewing."
+    ]
+  },
+  {
     "version": "3.25.1",
     "date": "2026-12-21",
     "changes": [
