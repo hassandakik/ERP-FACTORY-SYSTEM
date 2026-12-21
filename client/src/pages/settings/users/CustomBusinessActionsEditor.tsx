@@ -7,7 +7,7 @@ import {
   type CustomBusinessGrant,
 } from "@shared/customBusinessActions";
 import pageCatalog from "@shared/permissions-v2-page-catalog.json";
-import { Input } from "@/components/ui/input";
+import { CustomDeleteWindowInput } from "./CustomDeleteWindowInput";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
 import { customUserTypeText } from "@/i18n/customUserTypeTranslations";
 
@@ -63,55 +63,52 @@ export function CustomBusinessActionsEditor({ entry, update, search }: Props) {
         </div>
       )}
       {grants !== undefined &&
-        shown.map(({ resource, action }) => {
-          const grant = customBusinessGrantFor(grants, { resource, action });
-          const pages = pageCatalog.pages.filter((page) => page.resource === resource && page.actions.includes(action));
-          return (
-            <div key={resource + ":" + action} className="space-y-2 border-t pt-2">
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={!!grant}
-                  onChange={(event) =>
-                    change({ resource, action, ...(action === "delete" ? { days: 1 } : {}) }, event.target.checked)
-                  }
-                />
-                {tr(action === "create" ? "createRecords" : action === "edit" ? "editRecords" : "deleteRecords")} ·{" "}
-                {pages.map((page) => page.label).join(", ") || resource}
-              </label>
-              {grant?.action === "delete" && <DeleteWindow grant={grant} change={(next) => change(next, true)} />}
-            </div>
-          );
-        })}
+        shown.map(({ resource, action }) => (
+          <BusinessActionRow
+            key={resource + ":" + action}
+            resource={resource}
+            action={action}
+            grant={customBusinessGrantFor(grants, { resource, action })}
+            change={change}
+          />
+        ))}
     </fieldset>
   );
 }
 
-function DeleteWindow({ grant, change }: { grant: CustomBusinessGrant; change: (grant: CustomBusinessGrant) => void }) {
+function BusinessActionRow({
+  resource,
+  action,
+  grant,
+  change,
+}: Pick<CustomBusinessGrant, "resource" | "action"> & {
+  grant?: CustomBusinessGrant;
+  change: (grant: CustomBusinessGrant, enabled: boolean) => void;
+}) {
   const language = useApplicationLanguageCode();
   const tr = (key: Parameters<typeof customUserTypeText>[0]) => customUserTypeText(key, language);
+  const pages = pageCatalog.pages.filter((page) => page.resource === resource && page.actions.includes(action));
   return (
-    <div className="flex flex-wrap items-center gap-2 pl-6">
+    <div className="space-y-2 border-t pt-2">
       <label className="flex items-center gap-2">
         <input
           type="checkbox"
-          checked={grant.days === null}
-          onChange={(event) => change({ ...grant, days: event.target.checked ? null : 1 })}
+          checked={!!grant}
+          onChange={(event) =>
+            change({ resource, action, ...(action === "delete" ? { days: 1 } : {}) }, event.target.checked)
+          }
         />
-        {tr("unlimitedDays")}
+        {tr(action === "create" ? "createRecords" : action === "edit" ? "editRecords" : "deleteRecords")} ·{" "}
+        {pages.map((page) => page.label).join(", ") || resource}
       </label>
-      {grant.days !== null && (
-        <label className="flex items-center gap-2">
-          {tr("deletionDays")}
-          <Input
-            type="number"
-            min={1}
-            step={1}
-            value={grant.days ?? 1}
-            className="w-28"
-            onChange={(event) => change({ ...grant, days: Number(event.target.value) })}
-          />
-        </label>
+      {grant?.action === "delete" && (
+        <CustomDeleteWindowInput
+          grant={grant}
+          change={(next) => change(next, true)}
+          label={resource}
+          daysLabel={tr("deletionDays")}
+          unlimitedLabel={tr("unlimitedDays")}
+        />
       )}
     </div>
   );

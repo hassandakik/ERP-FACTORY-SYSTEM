@@ -93,7 +93,7 @@ it("uses the locked record date and server company date; denies revoked and out-
   };
   assignment([{ resource: "factory.mix_batches", action: "delete", days: 7 }]);
   await expect(assertDelete(tx, record)).resolves.toBeUndefined();
-  expect(mocks.assignedType).toHaveBeenCalledWith(tx, 42, "test-user");
+  expect(mocks.assignedType).toHaveBeenCalledWith(tx, 42, "test-user", true);
   expect(mocks.companyBusinessDate).toHaveBeenCalledWith(42, tx);
   await expect(assertDelete(tx, { ...record, recordDate: "2026-12-14" })).rejects.toBeInstanceOf(
     CustomDeleteWindowRefusal
@@ -107,4 +107,24 @@ it("uses the locked record date and server company date; denies revoked and out-
   await expect(assertDelete(tx, record)).rejects.toBeInstanceOf(CustomDeleteWindowRefusal);
   assignment([{ resource: "factory.mix_batches", action: "delete", days: null }]);
   await expect(assertDelete(tx, { ...record, recordDate: "2000-01-01" })).resolves.toBeUndefined();
+});
+
+it("rechecks exact selection and changed days inside a locked deletion transaction", async () => {
+  const tx = {} as DbTransaction;
+  const record = {
+    companyId: 42,
+    userId: "test-user",
+    resource: "factory.mix_batches" as const,
+    recordDate: "2026-12-15",
+  };
+  const rule = "DELETE /api/factory/mix-batches/:id";
+  const businessActions = [{ resource: record.resource, action: "delete", days: 7 }];
+  mocks.assignedType.mockResolvedValue({ entry: { businessActions, pageActionSignatures: [rule] } });
+  await expect(assertDelete(tx, record)).resolves.toBeUndefined();
+  mocks.assignedType.mockResolvedValue({ entry: { businessActions, pageActionSignatures: [] } });
+  await expect(assertDelete(tx, record)).rejects.toBeInstanceOf(CustomDeleteWindowRefusal);
+  mocks.assignedType.mockResolvedValue({
+    entry: { businessActions: [{ ...businessActions[0], days: 1 }], pageActionSignatures: [rule] },
+  });
+  await expect(assertDelete(tx, record)).rejects.toBeInstanceOf(CustomDeleteWindowRefusal);
 });

@@ -81,3 +81,25 @@ test("activation and duplication preserve employees and do not implicitly grant 
   assert.equal(source.pageActionSignatures.length, 1);
   assert.equal(setCustomActionRestrictions(source, false).pageActionSignatures, undefined);
 });
+
+test("each reviewed delete page has an independent resource window and unreviewed destructive signatures stay denied", () => {
+  const manifest = JSON.parse(fs.readFileSync("config/route-access-manifest.json", "utf8"));
+  const deletes = reviewedPageActions.filter((r) => r.action === "delete");
+  assert.equal(new Set(deletes.map((r) => r.resource)).size, deletes.length);
+  assert.equal(new Set(deletes.map((r) => r.page)).size, deletes.length);
+  const keys = deletes.map((r) => r.signature);
+  for (const route of manifest.routes.filter(
+    (r) =>
+      r.companyScope !== "none" &&
+      (/^DELETE /.test(r.id) ||
+        /^(POST|PATCH|PUT) .*\/(delete|bulk-delete|remove|purge|destroy|void|cancel|reverse|reversal|archive|clear|reset|discard|unpost|unfinalize|restore)([/#-]|$)/i.test(
+          r.id
+        ))
+  )) {
+    assert.equal(
+      selectedMutationRulesAllowed(keys, [route.id], false),
+      keys.includes(route.id.replace(/#\d+$/, "")),
+      route.id
+    );
+  }
+});

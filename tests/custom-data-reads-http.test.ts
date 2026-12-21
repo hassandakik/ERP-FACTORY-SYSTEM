@@ -146,7 +146,7 @@ describe("opt-in reviewed company data access", () => {
         "INSERT INTO stock_groups(company_id,code,name) VALUES($1,$2,'FOREIGN-GROUP') RETURNING id",
         [foreignCompany, world.tag + "G"]
       );
-      await world.one(
+      const foreignItem = await world.one(
         "INSERT INTO stock_items(company_id,code,name,uom) VALUES($1,$2,'FOREIGN-ITEM','PCS') RETURNING id",
         [foreignCompany, world.tag + "X"]
       );
@@ -185,6 +185,9 @@ describe("opt-in reviewed company data access", () => {
         expect(JSON.stringify(rows)).not.toContain("FOREIGN-GROUP");
         expect(JSON.stringify(rows)).not.toContain("FOREIGN-ITEM");
       }
+      const foreign = await first.agent.delete("/api/stock-items/" + foreignItem);
+      expect(foreign.status).toBeGreaterThanOrEqual(400);
+      expect((await first.agent.post("/api/stock-items/bulk-delete").send({ ids: [id] })).status).toBe(403);
       expect((await first.agent.delete(path)).status).toBe(200);
     }));
 

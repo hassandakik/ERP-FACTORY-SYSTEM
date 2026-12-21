@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { CustomDeleteWindowInput } from "./CustomDeleteWindowInput";
+import { customBusinessGrantFor, type CustomBusinessGrant } from "@shared/customBusinessActions";
 import { customRoutePages } from "@shared/customRoutePages";
 import { PAGE_ACTION_COLUMNS, reviewedPageActions } from "@shared/customPageActions";
 import { setBusinessGrants, setSelectedKeys } from "@shared/customTypeEditorTools";
@@ -11,8 +13,8 @@ function changeAction(entry: CustomUserType, rule: ReviewedAction, enabled: bool
   const resource = rule.resource;
   const action = rule.action;
   const businessActions =
-    resource && enabled && (action === "create" || action === "edit" || action === "delete")
-      ? setBusinessGrants(entry.businessActions ?? [], [{ resource, action }], true)
+    resource && (enabled || action === "delete") && (action === "create" || action === "edit" || action === "delete")
+      ? setBusinessGrants(entry.businessActions ?? [], [{ resource, action }], enabled)
       : entry.businessActions;
   return {
     ...entry,
@@ -85,7 +87,8 @@ export function CustomPageActionMatrix({ entry, update, search }: MatrixProps) {
           </div>
           <p className="text-xs text-muted-foreground">
             Excel template export additionally requires stock report export, Excel, selling price and stock page grants.
-            Deletion windows remain configured under verified business actions.
+            For deletion, 1 day means today only in the company timezone. Unlimited removes the age limit, not
+            accounting or record safeguards.
           </p>
         </>
       )}
@@ -109,16 +112,45 @@ function ActionCell({
   return (
     <div className="space-y-1">
       {rules.map((rule) => (
-        <label key={rule.signature} className="flex items-center justify-center gap-1" title={rule.signature}>
-          <input
-            type="checkbox"
-            aria-label={page + " " + rule.label}
-            checked={entry.pageActionSignatures?.includes(rule.signature) ?? false}
-            onChange={(event) => update(changeAction(entry, rule, event.target.checked))}
-          />
-          {rules.length > 1 && <span className="text-xs">{rule.label}</span>}
-        </label>
+        <PageActionToggle key={rule.signature} rule={rule} entry={entry} update={update} showLabel={rules.length > 1} />
       ))}
+    </div>
+  );
+}
+
+function PageActionToggle({
+  rule,
+  entry,
+  update,
+  showLabel,
+}: Pick<MatrixProps, "entry" | "update"> & { rule: ReviewedAction; showLabel: boolean }) {
+  const grant =
+    rule.resource && rule.action === "delete"
+      ? customBusinessGrantFor(entry.businessActions ?? [], { resource: rule.resource, action: "delete" })
+      : undefined;
+  const selected = entry.pageActionSignatures?.includes(rule.signature) ?? false;
+  const checked = selected && (rule.action !== "delete" || !!grant);
+  const label = rule.page + " " + rule.label;
+  function changeWindow(next: CustomBusinessGrant) {
+    update({
+      ...entry,
+      businessActions: (entry.businessActions ?? []).map((current) =>
+        current.resource === next.resource && current.action === "delete" ? next : current
+      ),
+    });
+  }
+  return (
+    <div className="space-y-1">
+      <label className="flex items-center justify-center gap-1" title={rule.signature}>
+        <input
+          type="checkbox"
+          aria-label={label}
+          checked={checked}
+          onChange={(event) => update(changeAction(entry, rule, event.target.checked))}
+        />
+        {showLabel && <span className="text-xs">{rule.label}</span>}
+      </label>
+      {selected && grant && <CustomDeleteWindowInput grant={grant} change={changeWindow} label={label} />}
     </div>
   );
 }

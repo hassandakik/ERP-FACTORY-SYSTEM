@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CustomPageActionMatrix } from "@/pages/settings/users/CustomPageActionMatrix";
+import type { CustomUserType } from "@shared/customUserTypes";
 import { newCustomType } from "@shared/customTypeEditorTools";
 import { stockItemActionPolicy } from "@/pages/stockitems/useStockItemActionPolicy";
 
@@ -30,4 +31,33 @@ describe("page action selections", () => {
     expect(stockItemActionPolicy(undefined)).toBeUndefined();
     expect(stockItemActionPolicy([])).toEqual({ create: false, edit: false, delete: false, template: false });
   });
+});
+
+it("configures different deletion windows, unlimited and disabled directly in the page matrix", () => {
+  let entry: CustomUserType = { ...newCustomType("test", "Accountant"), pageActionSignatures: [] };
+  const update = (next: typeof entry) => {
+    entry = next;
+  };
+  const view = render(<CustomPageActionMatrix entry={entry} update={update} search="" />);
+  function change(label: string, value?: string) {
+    const input = screen.getByLabelText(label);
+    if (value !== undefined) fireEvent.change(input, { target: { value } });
+    else fireEvent.click(input);
+    view.rerender(<CustomPageActionMatrix entry={entry} update={update} search="" />);
+  }
+  const customers = "/parties?tab=customers customers · delete";
+  const suppliers = "/parties?tab=suppliers suppliers · delete";
+  change(customers);
+  change(customers + " Days", "7");
+  change(suppliers);
+  change(suppliers + " Unlimited");
+  expect(entry.businessActions).toEqual([
+    { resource: "erp.customers", action: "delete", days: 7 },
+    { resource: "erp.suppliers", action: "delete", days: null },
+  ]);
+  change(customers);
+  expect(entry.businessActions).toEqual([{ resource: "erp.suppliers", action: "delete", days: null }]);
+  expect(entry.pageActionSignatures).not.toContain("DELETE /api/customers/:id");
+  change(customers);
+  expect(entry.businessActions?.find((g) => g.resource === "erp.customers")?.days).toBe(1);
 });

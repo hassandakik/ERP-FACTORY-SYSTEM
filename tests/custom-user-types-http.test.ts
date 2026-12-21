@@ -176,13 +176,27 @@ describe("shared custom user types", () => {
         name: "Party clerks",
         members: [first.id, second.id],
         grants: ["mod_erp", "mod_accounting", "page_customers", "page_suppliers"],
+        pageActionSignatures: [
+          "PUT /api/customers/:id",
+          "DELETE /api/customers/:id",
+          "PATCH /api/suppliers/:id",
+          "DELETE /api/suppliers/:id",
+        ],
         businessActions: [
           { resource: "erp.customers", action: "edit" },
           { resource: "erp.customers", action: "delete", days: 1 },
           { resource: "erp.suppliers", action: "edit" },
-          { resource: "erp.suppliers", action: "delete", days: 1 },
+          { resource: "erp.suppliers", action: "delete", days: null },
         ],
       };
+      expect(
+        (
+          await save(world, 0, {
+            ...entry,
+            businessActions: [{ resource: "erp.customers", action: "delete", days: 0 }],
+          })
+        ).status
+      ).toBe(400);
       expect((await save(world, 0, entry)).status).toBe(200);
       const seed = (table: "customers" | "suppliers", suffix: string, date: string) =>
         world.one(
@@ -193,7 +207,7 @@ describe("shared custom user types", () => {
         );
       const old = await seed("customers", "OLD", "2000-01-01");
       const fresh = await seed("customers", "NEW", new Date().toISOString());
-      const supplier = await seed("suppliers", "SUP", new Date().toISOString());
+      const supplier = await seed("suppliers", "SUP", "2000-01-01");
       await signIn(first, world.companyId);
       await signIn(second, world.companyId);
       const edit = await first.agent.put("/api/customers/" + fresh).send({ legalName: "Renamed" });
@@ -206,7 +220,12 @@ describe("shared custom user types", () => {
         .patch("/api/suppliers/" + supplier)
         .send({ legalName: "Supplier renamed" });
       expect(supplierEdit.status, supplierEdit.text).toBe(200);
-      expect((await first.agent.delete("/api/customers/" + old)).status).toBe(403);
+      const expired = await first.agent.delete("/api/customers/" + old);
+      expect(expired.status, expired.text).toBe(403);
+      expect(expired.body.code).toBe("CUSTOM_DELETE_WINDOW_DENIED");
+      expect(
+        (await first.agent.delete("/api/customers/" + old).send({ createdAt: new Date().toISOString() })).status
+      ).toBe(400);
       const removed = await second.agent.delete("/api/customers/" + fresh);
       expect(removed.status, removed.text).toBe(204);
       const removedSupplier = await first.agent.delete("/api/suppliers/" + supplier);

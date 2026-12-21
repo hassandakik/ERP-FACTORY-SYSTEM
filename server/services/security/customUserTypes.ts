@@ -54,8 +54,19 @@ export function parseDirectory(value: string | null): TypeDirectory {
   return directorySchema.parse(JSON.parse(value));
 }
 
-export async function assignedType(executor: DatabaseOrTransaction, companyId: number, userId: string) {
-  const [row] = await executor
+/** Lock in the same order as the admin save: directory, then membership.
+ * A delegated deletion holds both locks through its mutation transaction. */
+async function lockTypeDirectory(executor: DatabaseOrTransaction, companyId: number) {
+  await executor
+    .select({ id: systemSettings.id })
+    .from(systemSettings)
+    .where(eq(systemSettings.key, directoryKey(companyId)))
+    .for("share");
+}
+
+export async function assignedType(executor: DatabaseOrTransaction, companyId: number, userId: string, lock = false) {
+  if (lock) await lockTypeDirectory(executor, companyId);
+  const query = executor
     .select({ id: userCompanyRoles.id, value: systemSettings.value, updatedAt: systemSettings.updatedAt })
     .from(userCompanyRoles)
     .innerJoin(systemSettings, eq(systemSettings.key, directoryKey(companyId)))
@@ -67,6 +78,7 @@ export async function assignedType(executor: DatabaseOrTransaction, companyId: n
       )
     )
     .limit(1);
+  const [row] = await (lock ? query.for("share", { of: userCompanyRoles }) : query);
   if (!row) return null;
   const entry = parseDirectory(row.value).types.find((item) => item.members.includes(row.id));
   return entry ? { entry, updatedAt: row.updatedAt } : null;

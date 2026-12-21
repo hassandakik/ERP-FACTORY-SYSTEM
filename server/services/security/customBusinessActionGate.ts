@@ -78,7 +78,7 @@ export async function assertCustomRecordDeletion(
   input: { companyId: number; userId: string; resource: AccessControlResource; recordDate: string | null },
   dependencies: ActionDependencies = defaultDependencies
 ): Promise<void> {
-  const assignment = await dependencies.assignedType(tx, input.companyId, input.userId);
+  const assignment = await dependencies.assignedType(tx, input.companyId, input.userId, true);
   const grants = assignment?.entry.businessActions;
   // A delegated request must still have its grant when the record is locked.
   const grant = selectedDeleteGrant(assignment?.entry, grants, input.resource);
