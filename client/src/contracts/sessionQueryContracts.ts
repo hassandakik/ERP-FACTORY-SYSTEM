@@ -1,5 +1,6 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { fetchAppBootstrap, seedBootstrapQueries } from "@/lib/appBootstrap";
+import { perfMark } from "@/lib/perfMarks";
 import { sessionKeys } from "@/lib/queryKeys";
 import {
   parseAuthenticatedUser,
@@ -46,7 +47,9 @@ export async function loadAuthenticatedUser(
   signal?: AbortSignal
 ): Promise<AuthenticatedUser | null> {
   if (client.getQueryData(authenticatedUserQueryKey) === undefined) {
+    perfMark("bootstrap-start");
     const outcome = await fetchAppBootstrap(signal);
+    perfMark("bootstrap-end", outcome.kind);
     if (outcome.kind === "signed-out") return null;
     if (outcome.kind === "loaded") {
       const user = parseAuthenticatedUser(outcome.bootstrap.user);
@@ -97,7 +100,7 @@ export function authenticatedUserQueryOptions() {
     // A rolling deployment can outlast the initial retry budget while the
     // browser remains online. Keep probing only while session verification
     // is failing; a successful response (including confirmed 401) stops polling.
-    refetchInterval: (query) => query.state.status === "error" ? 5_000 : false,
+    refetchInterval: (query) => (query.state.status === "error" ? 5_000 : false),
     // The login page is public. Avoid starting an authenticated session probe
     // while it is already being displayed; a stale render can otherwise turn
     // the expected 401 into browser error noise.

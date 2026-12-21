@@ -23,6 +23,7 @@ import { refreshRealtimeSessionScope } from "@/hooks/use-ws-invalidation";
 import { userCompaniesQueryOptions } from "@/contracts/sessionQueryContracts";
 import type { CompanyType, UserCompanyAssignment } from "@/contracts/sessionContracts";
 import { API } from "@/lib/api/endpoints";
+import { perfMark } from "@/lib/perfMarks";
 
 const PREFETCH_KEYS = [
   API.suppliers.list.path,
@@ -163,6 +164,7 @@ export function useCompanySelectionState() {
   const commitCompanySelection = useCallback(
     (company: Company, options: CompanyCommitOptions) => {
       const previousCompany = selectedCompanyRef.current;
+      perfMark("company-committed", company.companyType);
       activateCompanyCacheScope(company.id);
       if (options.serverSynced) rememberVerifiedServerCompanyRevision(company.id, options.revision);
       setAppTimezone(null);
