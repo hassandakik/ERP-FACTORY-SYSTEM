@@ -18,6 +18,16 @@ import type { SpOffloadDialogProps } from "./SpOffloadDialog";
 import { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges";
 import { API } from "@/lib/api/endpoints";
 
+export function chargePaymentAccountKey(charge: ChargeLine): string {
+  return charge.creditBankAccountId ? `bank-${charge.creditBankAccountId}` :
+    charge.creditLedgerAccountId ? `ledger-${charge.creditLedgerAccountId}` : "";
+}
+
+export function withChargePaymentAccount(charge: ChargeLine, value: string): ChargeLine {
+  const [kind, id] = value.split("-");
+  return { ...charge, creditBankAccountId: kind === "bank" ? id : "", creditLedgerAccountId: kind === "ledger" ? id : "" };
+}
+
 export function useSpOffloadDialogModel({
   open,
   onOpenChange,
@@ -37,13 +47,11 @@ export function useSpOffloadDialogModel({
   const [selectedLocationId, setSelectedLocationId] = useState("");
   const [phase8RequestId, setPhase8RequestId] = useState(() => crypto.randomUUID());
   const freshStartOtw = container?.supplierName === FRESH_START_OTW_SOURCE_NAME;
-  const [fundingAccount, setFundingAccount] = useState("");
   useEffect(() => {
     if (!open) return;
     setOffloadDate(getAppDate());
     setSelectedLocationId("");
     setChargeLines([]);
-    setFundingAccount("");
     setPhase8RequestId(crypto.randomUUID());
   }, [open, container?.id]);
 
@@ -76,14 +84,14 @@ export function useSpOffloadDialogModel({
     }))
       .map((account) => ({ id: "ledger-" + account.id, name: account.name })),
   ];
-  const funding = fundingOptions.find((account) => account.id === fundingAccount);
   const validCharges = chargeLines.every((charge) => charge.amountUsd === "" ||
     (/^\d+(?:\.\d{1,2})?$/.test(charge.amountUsd) && Number.isFinite(Number(charge.amountUsd))));
-  const hasCharges = chargeLines.some((charge) => Number(charge.amountUsd) > 0);
+  const activeCharges = chargeLines.filter((charge) => Number(charge.amountUsd) > 0);
+  const hasValidFunding = activeCharges.every((charge) => fundingOptions.some((account) => account.id === chargePaymentAccountKey(charge)));
   const locationValid = locationsList.some((location) => String(location.id) === selectedLocationId &&
     location.active !== false && !location.deletedAt);
   const canSubmitFreshStart = !!offloadDate && locationValid && !locationsError && validCharges &&
-    (!hasCharges || !!funding);
+    hasValidFunding;
 
   // Declared above the `!container` guard below so the hook count stays constant.
   // `container` is a prop, so it can go from set to null (or back) while this
@@ -104,18 +112,20 @@ export function useSpOffloadDialogModel({
           return Promise.reject(new Error("Check the offload date, destination, charges and payment account."));
         }
         const active = chargeLines.filter((charge) => Number(charge.amountUsd) > 0);
-        const [kind, id] = fundingAccount.split("-");
         return apiRequest("POST", "/api/sp/golden-coast/phase8/offload", {
           clientRequestId: phase8RequestId,
           containerId: container.id,
           locationId: Number(selectedLocationId),
           offloadDate,
-          charges: active.map((charge) => ({
-            chargeType: charge.chargeType === "duty" || charge.chargeType === "transport" ? charge.chargeType : "other",
-            description: charge.description,
-            amountUsd: charge.amountUsd,
-          })),
-          chargeFundingAccount: active.length > 0 ? { kind, id: Number(id) } : null,
+          charges: active.map((charge) => {
+            const [kind, id] = chargePaymentAccountKey(charge).split("-");
+            return {
+              chargeType: charge.chargeType === "duty" || charge.chargeType === "transport" ? charge.chargeType : "other",
+              description: charge.description,
+              amountUsd: charge.amountUsd,
+              fundingAccount: { kind, id: Number(id) },
+            };
+          }),
         });
       }
       return apiRequest("POST", "/api/sp/offload", {
@@ -150,8 +160,6 @@ export function useSpOffloadDialogModel({
     selectedLocationId,
     setSelectedLocationId,
     freshStartOtw,
-    fundingAccount,
-    setFundingAccount,
     fundingOptions,
     canSubmitFreshStart,
     statusError,

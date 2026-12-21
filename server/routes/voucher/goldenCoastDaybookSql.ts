@@ -30,6 +30,30 @@ export const gcCancelledOffloadVoucherIdsSql = `
     AND NOT original.optional AND NOT reversal.optional
 `;
 
+// Each explicit charge must resolve to the original journal's exact aggregate
+// credit for its selected account. Account kind and ID both participate.
+export function gcExplicitChargeCreditSql(voucherId: "v.id" | "s.voucher_id", containerId: "so.container_id" | "s.container_id"): string {
+  return `
+    SELECT ve.id, ve.ledger_account_id, ve.bank_account_id, COALESCE(la.name, ba.name) AS name
+    FROM voucher_entries ve
+    LEFT JOIN ledger_accounts la ON la.id = ve.ledger_account_id AND la.company_id = oc.company_id
+    LEFT JOIN bank_accounts ba ON ba.id = ve.bank_account_id AND ba.company_id = oc.company_id
+    WHERE ve.voucher_id = ${voucherId} AND ve.company_id = oc.company_id
+      AND ((oc.credit_ledger_account_id IS NOT NULL AND oc.credit_bank_account_id IS NULL AND la.id = oc.credit_ledger_account_id)
+        OR (oc.credit_bank_account_id IS NOT NULL AND oc.credit_ledger_account_id IS NULL AND ba.id = oc.credit_bank_account_id))
+      AND ve.ledger_account_id IS NOT DISTINCT FROM oc.credit_ledger_account_id
+      AND ve.bank_account_id IS NOT DISTINCT FROM oc.credit_bank_account_id
+      AND ve.narration = 'Golden Coast container #' || ${containerId} || ' cutover charges paid at offload'
+      AND ve.credit_amount = (
+        SELECT SUM(grouped.amount_usd) FROM sp_offload_charges grouped
+        WHERE grouped.company_id = oc.company_id AND grouped.offload_id = oc.offload_id
+          AND grouped.credit_ledger_account_id IS NOT DISTINCT FROM oc.credit_ledger_account_id
+          AND grouped.credit_bank_account_id IS NOT DISTINCT FROM oc.credit_bank_account_id
+      )
+    ORDER BY ve.id LIMIT 1
+  `;
+}
+
 export const gcOffloadSourcesSql = `
   SELECT so.id AS offload_id, so.company_id, so.container_id, so.total_qty,
     so.total_base_cost_usd, so.total_final_cost_usd, so.total_landed_cost_usd,
@@ -67,6 +91,8 @@ export const gcOffloadSourcesSql = `
   ) credit ON so.total_landed_cost_usd > 0
   CROSS JOIN LATERAL (
     SELECT COALESCE(sum(oc.amount_usd), 0) AS total,
+      count(*) AS charge_count,
+      count(*) FILTER (WHERE oc.credit_ledger_account_id IS NOT NULL OR oc.credit_bank_account_id IS NOT NULL) AS assigned_count,
       COALESCE(sum(oc.amount_usd) FILTER (WHERE oc.charge_type = 'duty'), 0) AS duties,
       COALESCE(sum(oc.amount_usd) FILTER (WHERE oc.charge_type = 'transport'), 0) AS transport
     FROM sp_offload_charges oc WHERE oc.company_id = so.company_id AND oc.offload_id = so.id
@@ -76,7 +102,12 @@ export const gcOffloadSourcesSql = `
     AND charges.total = so.total_landed_cost_usd
     AND NOT EXISTS (SELECT 1 FROM sp_offloads duplicate WHERE duplicate.company_id = so.company_id
       AND duplicate.voucher_id_stock = v.id AND duplicate.id <> so.id)
-    AND (charges.total = 0 OR credit.id IS NOT NULL)
+    AND (charges.total = 0 OR (charges.assigned_count = 0 AND credit.id IS NOT NULL)
+      OR (charges.assigned_count = charges.charge_count AND NOT EXISTS (
+        SELECT 1 FROM sp_offload_charges oc
+        WHERE oc.company_id = so.company_id AND oc.offload_id = so.id
+          AND NOT EXISTS (${gcExplicitChargeCreditSql("v.id", "so.container_id")})
+      )))
     AND EXISTS (SELECT 1 FROM sp_stock_movements sm WHERE sm.company_id = so.company_id
       AND sm.offload_id = so.id AND sm.qty_in > 0 AND sm.source_type <> 'offload_reversed')
     AND NOT EXISTS (SELECT 1 FROM sp_offload_reversals rev

@@ -1,7 +1,7 @@
 import { getPartyBalance } from "../../services/accounting/balances/ledgerBalanceEngine";
 import { db, pool } from "../../db";
 import { GC_OFFLOAD_VIEW_BASE } from "@shared/goldenCoastDaybookIds";
-import { gcChargeDescriptionSql, gcOffloadSourcesSql } from "../voucher/goldenCoastDaybookSql";
+import { gcChargeDescriptionSql, gcExplicitChargeCreditSql, gcOffloadSourcesSql } from "../voucher/goldenCoastDaybookSql";
 
 /** Uses the exact same eligibility and account provenance as the Daybook. */
 export async function readGcOffloadDetail(companyId: number, offloadId: number) {
@@ -65,13 +65,17 @@ export async function readGcChargeEntries(companyId: number, chargeId: number) {
       jsonb_build_object('id', s.debit_id, 'ledgerAccountId', s.debit_account_id,
         'accountName', s.debit_name, 'debitAmount', oc.amount_usd::text, 'creditAmount', '0',
         'narration', ${gcChargeDescriptionSql}),
-      jsonb_build_object('id', s.credit_id, 'ledgerAccountId', s.credit_ledger_id, 'bankAccountId', s.credit_bank_id,
-        'accountName', s.credit_name, 'debitAmount', '0', 'creditAmount', oc.amount_usd::text,
+      jsonb_build_object('id', COALESCE(selected_credit.id, s.credit_id),
+        'ledgerAccountId', CASE WHEN selected_credit.id IS NOT NULL THEN selected_credit.ledger_account_id ELSE s.credit_ledger_id END,
+        'bankAccountId', CASE WHEN selected_credit.id IS NOT NULL THEN selected_credit.bank_account_id ELSE s.credit_bank_id END,
+        'accountName', COALESCE(selected_credit.name, s.credit_name), 'debitAmount', '0', 'creditAmount', oc.amount_usd::text,
         'narration', ${gcChargeDescriptionSql})
     ) AS payload
     FROM sources s
     JOIN sp_offload_charges oc ON oc.offload_id = s.offload_id AND oc.company_id = s.company_id
-    WHERE oc.id = $2 AND oc.amount_usd > 0 AND s.credit_id IS NOT NULL
+    LEFT JOIN LATERAL (${gcExplicitChargeCreditSql("s.voucher_id", "s.container_id")}) selected_credit ON true
+    WHERE oc.id = $2 AND oc.amount_usd > 0
+      AND (selected_credit.id IS NOT NULL OR (oc.credit_ledger_account_id IS NULL AND oc.credit_bank_account_id IS NULL AND s.credit_id IS NOT NULL))
   `, [companyId, chargeId]);
   const entries = result.rows[0]?.payload;
   if (!entries) return null;

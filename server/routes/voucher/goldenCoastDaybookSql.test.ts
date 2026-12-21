@@ -3,11 +3,20 @@ import {
   GC_CHARGE_VIEW_BASE, GC_OFFLOAD_VIEW_BASE,
   gcChargeIdFromView, gcOffloadIdFromView, daybookEntriesUrl,
 } from "@shared/goldenCoastDaybookIds";
-import { gcCancelledOffloadVoucherIdsSql, gcDaybookCtes, gcDocumentPredicates, gcOffloadSourcesSql } from "./goldenCoastDaybookSql";
+import { gcCancelledOffloadVoucherIdsSql, gcExplicitChargeCreditSql, gcDaybookCtes, gcDocumentPredicates, gcOffloadSourcesSql } from "./goldenCoastDaybookSql";
 
 import { daybookBaseCtes } from "./daybookPaginationRoutesSql";
 
 describe("Golden Coast Daybook projections", () => {
+  it("requires each selected charge account to match its own posted credit", () => {
+    const query = gcExplicitChargeCreditSql("s.voucher_id", "s.container_id");
+    expect(query).toContain("ve.ledger_account_id IS NOT DISTINCT FROM oc.credit_ledger_account_id");
+    expect(query).toContain("ve.bank_account_id IS NOT DISTINCT FROM oc.credit_bank_account_id");
+    expect(query).toContain("grouped.offload_id = oc.offload_id");
+    expect(query).toContain("ve.credit_amount = (");
+    expect(gcOffloadSourcesSql).toContain("charges.assigned_count = charges.charge_count");
+    expect(gcOffloadSourcesSql).toContain("charges.assigned_count = 0 AND credit.id IS NOT NULL");
+  });
   it("omits only the linked cancellation pair before Daybook paging and totals", () => {
     const cancellation = gcCancelledOffloadVoucherIdsSql;
     expect(cancellation).toContain("so.id = r.offload_id AND so.company_id = r.company_id");
