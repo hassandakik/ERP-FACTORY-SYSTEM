@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.24.12",
+    "date": "2026-12-21",
+    "changes": [
+      "Return selected unscanned bales to stock from Pending Loading with one confirmation, without typing a reason or checking an extra box."
+    ]
+  },
+  {
     "version": "3.24.11",
     "date": "2026-12-21",
     "changes": [
