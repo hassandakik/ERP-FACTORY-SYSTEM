@@ -16,6 +16,7 @@ import {
   DEFAULT_AUDIT_REASON,
   DEFAULT_AMOUNT_REASON,
   FxCorrectionPreviewPanel,
+  needsManualExplanation,
   accountKey,
   invalidateAfterFxCorrection,
   type Preview,
@@ -96,6 +97,7 @@ export function FxRevaluationCorrectionDialog({
   }
 
   async function correct() {
+    if (hasManualAmounts && needsManualExplanation(reason)) return;
     if (!preview?.previewKey || preview.targetDate !== date || amountsChanged) return;
     setBusy(true);
     setError("");
@@ -112,7 +114,7 @@ export function FxRevaluationCorrectionDialog({
               accountId: line.accountId,
               adjustmentUsd: line.adjustmentUsd,
             })),
-        })
+        }),
       )) as { reversalVoucherNumber: string; correctedVoucherNumber: string };
       setFinished(
         "Posted " +
@@ -121,7 +123,7 @@ export function FxRevaluationCorrectionDialog({
           date +
           ". Reversal: " +
           result.reversalVoucherNumber +
-          "."
+          ".",
       );
       setPreview(null);
       await invalidateAfterFxCorrection();
@@ -250,8 +252,7 @@ function renderDialogFooter({
   correct: () => Promise<void>;
 }) {
   const unchanged = () => date === originalDate && !hasManualAmounts;
-  const invalidManualReason = () =>
-    hasManualAmounts && (reason.trim() === DEFAULT_AUDIT_REASON || reason.trim().length < 20);
+  const invalidManualReason = () => hasManualAmounts && needsManualExplanation(reason);
   return (
     <DialogFooter>
       <Button variant="outline" onClick={() => onOpenChange(false)}>

@@ -45,11 +45,10 @@ export default function CashBankReconciliation() {
     setSelectedEntry,
     setSelectedLine,
     setStatementId,
-    setVoidReason,
     statementId,
     statements,
+    confirmUnmatch,
     unmatchMutation,
-    voidReason,
     voucherPath,
   } = useCashBankReconciliationState();
 
@@ -169,10 +168,8 @@ export default function CashBankReconciliation() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            disabled={!voidReason.trim() || unmatchMutation.isPending}
-                            onClick={() => {
-                              if (line.matchId !== null) unmatchMutation.mutate(line.matchId);
-                            }}
+                            disabled={unmatchMutation.isPending}
+                            onClick={() => confirmUnmatch(line)}
                           >
                             Unmatch
                           </Button>
@@ -200,12 +197,6 @@ export default function CashBankReconciliation() {
                   selectedLine={selectedLine}
                   setReviewCategory={setReviewCategory}
                   setReviewNote={setReviewNote}
-                />
-                <Label>Reason for cancelling a match (required)</Label>
-                <Input
-                  value={voidReason}
-                  onChange={(e) => setVoidReason(e.target.value)}
-                  placeholder="Why is the match being cancelled?"
                 />
               </CardContent>
             </Card>

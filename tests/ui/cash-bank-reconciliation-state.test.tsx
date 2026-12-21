@@ -14,10 +14,13 @@ const harness = vi.hoisted(() => ({
   location: "/cash-bank-reconciliation",
   apiRequest: vi.fn(),
   upload: vi.fn(),
+  confirmAction: vi.fn(),
   toast: vi.fn(),
   invalidateQueries: vi.fn(),
   detail: undefined as unknown,
 }));
+
+vi.mock("@/components/ConfirmHost", () => ({ confirmAction: harness.confirmAction }));
 
 const ACCOUNTS = [
   { accountKind: "bank", accountId: 3, name: "Zanaco USD" },
@@ -43,7 +46,7 @@ vi.mock("@tanstack/react-query", () => ({
         .then(() => options.mutationFn(variables))
         .then(
           (data) => options.onSuccess?.(data),
-          (error) => options.onError?.(error)
+          (error) => options.onError?.(error),
         ),
   }),
   useQueryClient: () => ({ invalidateQueries: harness.invalidateQueries }),
@@ -123,7 +126,7 @@ describe("importing a statement", () => {
       expect.objectContaining({
         title: "Statement preview failed",
         description: "Select an account and a CSV/XLSX statement first",
-      })
+      }),
     );
   });
 
@@ -199,7 +202,7 @@ describe("importing a statement", () => {
     });
 
     expect(harness.toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Import refused", description: "Statement overlaps an imported period" })
+      expect.objectContaining({ title: "Import refused", description: "Statement overlaps an imported period" }),
     );
   });
 });
@@ -246,7 +249,7 @@ describe("matching a statement line to a voucher entry", () => {
       expect.objectContaining({
         title: "Match refused",
         description: "Select one statement line and one voucher entry",
-      })
+      }),
     );
   });
 
@@ -284,17 +287,35 @@ describe("matching a statement line to a voucher entry", () => {
     expect(harness.apiRequest.mock.calls[0][2]).toMatchObject({ reason: null });
   });
 
-  it("cancels a match with its reason, keeping the statement and voucher", async () => {
+  it("only unmatches the reviewed transaction after confirmation", async () => {
     const { result } = withStatement();
-    act(() => result.current.setVoidReason("Matched to the wrong voucher"));
+    const line = {
+      id: 2,
+      rowNumber: 2,
+      date: "2026-11-30",
+      amount: "200.00",
+      reference: null,
+      description: null,
+      matchId: 301,
+      reviewCategory: null,
+      reviewNote: null,
+      matchedEntryId: 11,
+      matchedVoucherNumber: null,
+      matchedVoucherId: 23,
+      status: "matched" as const,
+    };
+    harness.confirmAction.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     await act(async () => {
-      await result.current.unmatchMutation.mutate(301);
+      result.current.confirmUnmatch(line);
+    });
+    expect(harness.apiRequest).not.toHaveBeenCalled();
+    await act(async () => {
+      result.current.confirmUnmatch(line);
     });
 
     expect(harness.apiRequest).toHaveBeenCalledWith("POST", "/api/accounting/cash-bank/matches/301/void", {
-      reason: "Matched to the wrong voucher",
+      reason: "Unmatch bank reconciliation #301",
     });
-    expect(result.current.voidReason).toBe("");
     expect(titles()).toEqual(["Match cancelled"]);
   });
 
@@ -305,7 +326,7 @@ describe("matching a statement line to a voucher entry", () => {
       await result.current.unmatchMutation.mutate(301);
     });
     expect(harness.toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Unmatch refused", description: "Reason required" })
+      expect.objectContaining({ title: "Unmatch refused", description: "Reason required" }),
     );
   });
 });

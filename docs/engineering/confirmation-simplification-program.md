@@ -185,3 +185,25 @@ Reviewed all eleven checklist workflows on the Phase 2 branch. Rechecked the nin
 | WhatsApp delivery review | Retain observed delivery evidence and retry decision. |
 
 No server validation changes. Updated four UI test files and parsed the edited TypeScript sources. Runtime tests, full type checking and CI remain pending. Phase 8 retains the broader marker review.
+
+## Phase 4 implementation — finance and accounting
+
+Reviewed the 14 finance checklist groups against the Phase 3 branch.
+
+| Workflow | Decision and retained checks |
+| --- | --- |
+| EUR conversion | The existing dialog shows the conversion ID and consequences. Confirmation supplies a reversal note. Keep wallet scope, request key and settlement restrictions. |
+| FX revaluation | Keep the standard date correction note. Manual USD overrides require an explanation of at least 20 characters beyond either stock reason, including same-day edits. Keep the recalculated preview key. |
+| Cash and bank | Confirm the match ID, date and amount. The existing void command records an audit note and preserves both source records. |
+| Open items | Confirm the allocation ID, entries and amount. Disable unmatching in as-of views. |
+| Intercompany cash reversal and transfer | Keep independent cash attestations, actual date, business purpose, accounts and transfer evidence. |
+| Monetary FX | Confirm match, voucher pair and realized amount before recognition. Keep the certification gate, postability and historical-view restrictions. |
+| Management lock | Lock uses the confirmed date and a generated note. Keep the snapshot hash, revision and privileged role. Reopening still needs a separate justification. |
+| Fiscal reopen | Keep the authenticated reopening and justification. |
+| Historical cost centers | The analytical allocation preview has one explicit batch confirmation. The request still sends APPLY. Server checks include company, author, expiry, source hash, active centers and transaction locks. |
+| Cost center splits, rules and budgets | Keep the existing editable default notes and amount, account, split and date checks. |
+| Rental expenses | Confirm the allocation, voucher and USD amount before removing the link. Preserve the payment and as-of restriction. |
+| Closed payroll | Retain payment evidence and posting amounts. |
+| Properties cutover | Retain migration authorization, backup, baseline and financial attestations. |
+
+No server contract changes. Updated test cases for EUR reversal, bank unmatch cancellation and confirmation, and manual FX corrections. Parsed edited TypeScript sources. Runtime tests, full type checking and CI are deferred. The wider marker review remains in Phase 8.

@@ -1,3 +1,4 @@
+import { confirmAction } from "@/components/ConfirmHost";
 // Extracted from ./AccountingOpenItems.tsx
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +16,6 @@ export function AccountingOpenItemsMatchingPanel({
   voucherHref,
   setChargeId,
   setSettlementId,
-  voidReason,
   unmatch,
   chargeId,
   settlementId,
@@ -25,13 +25,11 @@ export function AccountingOpenItemsMatchingPanel({
   setReason,
   apply,
   asOfDate,
-  setVoidReason,
 }: {
   party: PartyView;
   voucherHref: (id: number) => string;
   setChargeId: Dispatch<SetStateAction<string>>;
   setSettlementId: Dispatch<SetStateAction<string>>;
-  voidReason: string;
   unmatch: ReturnType<typeof useAccountingOpenItemsData>["unmatch"];
   chargeId: string;
   settlementId: string;
@@ -41,7 +39,6 @@ export function AccountingOpenItemsMatchingPanel({
   setReason: Dispatch<SetStateAction<string>>;
   apply: ReturnType<typeof useAccountingOpenItemsData>["apply"];
   asOfDate: string;
-  setVoidReason: Dispatch<SetStateAction<string>>;
 }) {
   return (
     <>
@@ -131,8 +128,22 @@ export function AccountingOpenItemsMatchingPanel({
                           <Button
                             size="sm"
                             variant="ghost"
-                            disabled={!voidReason.trim() || unmatch.isPending}
-                            onClick={() => unmatch.mutate(link.matchId)}
+                            disabled={!!asOfDate || unmatch.isPending}
+                            onClick={() =>
+                              void confirmAction({
+                                title: "Unmatch allocated entries?",
+                                description: "Remove this allocation and keep both original entries.",
+                                confirmText: "Unmatch",
+                                tone: "destructive",
+                                details: [
+                                  { label: "Match", value: link.matchId },
+                                  { label: "Entries", value: item.entryId + " / " + link.otherEntryId },
+                                  { label: "Amount", value: String(link.amount) },
+                                ],
+                              }).then((ok) => {
+                                if (ok) unmatch.mutate(link.matchId);
+                              })
+                            }
                           >
                             Unmatch
                           </Button>
@@ -175,14 +186,6 @@ export function AccountingOpenItemsMatchingPanel({
             >
               Match items
             </Button>
-          </div>
-          <div className="space-y-1 sm:col-span-3">
-            <Label>Reason when cancelling a match</Label>
-            <Input
-              value={voidReason}
-              onChange={(e) => setVoidReason(e.target.value)}
-              placeholder="Required before Unmatch"
-            />
           </div>
           {asOfDate && (
             <p className="text-xs text-muted-foreground sm:col-span-3">

@@ -18,7 +18,7 @@ const op = (
   eurOut: string,
   balance: string,
   voucherId: number | null,
-  over = {}
+  over = {},
 ) => ({
   id,
   date: `2026-11-0${id}`,
@@ -123,7 +123,7 @@ describe("FX agent EUR statement", () => {
     const page = open((a) => a.delete("/api/vouchers/:id", { ok: true }));
     await page.user.click(
       (await screen.findByTestId("fx-agent-eur-scroll-region"),
-      table().getByRole("checkbox", { name: "Select EUR payment 2" }))
+      table().getByRole("checkbox", { name: "Select EUR payment 2" })),
     );
     await page.user.click(table().getByRole("checkbox", { name: "Select EUR payment 3" }));
     expect(table().queryByRole("checkbox", { name: "Select EUR payment 1" })).toBeNull();
@@ -135,7 +135,7 @@ describe("FX agent EUR statement", () => {
       expect(page.api.callsTo("DELETE", "/api/vouchers/:id").map((c) => c.path)).toEqual([
         "/api/vouchers/62",
         "/api/vouchers/63",
-      ])
+      ]),
     );
     expect(await screen.findByText("2 EUR payment(s) deleted")).toBeInTheDocument();
   });
@@ -143,12 +143,12 @@ describe("FX agent EUR statement", () => {
   it("stops and reports how many payments were deleted when one fails", async () => {
     const page = open((a) =>
       a.delete("/api/vouchers/:id", ({ params }: { params: { id: string } }) =>
-        params.id === "63" ? respond(409, { message: "Period locked" }) : { ok: true }
-      )
+        params.id === "63" ? respond(409, { message: "Period locked" }) : { ok: true },
+      ),
     );
     await page.user.click(
       (await screen.findByTestId("fx-agent-eur-scroll-region"),
-      table().getByRole("checkbox", { name: "Select EUR payment 2" }))
+      table().getByRole("checkbox", { name: "Select EUR payment 2" })),
     );
     await page.user.click(table().getByRole("checkbox", { name: "Select EUR payment 3" }));
     await page.user.click(screen.getByTestId("fx-agent-eur-delete-selected"));
@@ -157,19 +157,19 @@ describe("FX agent EUR statement", () => {
     expect(screen.getByText(/1 of 2 payment\(s\) deleted\./)).toBeInTheDocument();
   });
 
-  it("reverses a conversion only with a reason", async () => {
+  it("reverses a conversion after confirmation without typing", async () => {
     const page = open((a) => a.post("/api/factory/fx-agent-wallets/4/reverse-conversion", { ok: true }));
     await page.user.click(await screen.findByTestId("fx-agent-eur-reverse-1"));
     const dialog = await screen.findByRole("dialog", { name: "Reverse EUR conversion" });
     const confirm = within(dialog).getByTestId("fx-agent-eur-confirm-reverse");
-    expect(confirm).toBeDisabled();
-    await page.user.type(within(dialog).getByTestId("fx-agent-eur-reverse-reason"), "  Rate keyed wrongly  ");
+    expect(confirm).toBeEnabled();
+    expect(within(dialog).queryByTestId("fx-agent-eur-reverse-reason")).toBeNull();
     await page.user.click(confirm);
     await waitFor(() =>
-      expect(page.sent("POST", "/api/factory/fx-agent-wallets/4/reverse-conversion")).toHaveLength(1)
+      expect(page.sent("POST", "/api/factory/fx-agent-wallets/4/reverse-conversion")).toHaveLength(1),
     );
     const sent = page.sent("POST", "/api/factory/fx-agent-wallets/4/reverse-conversion")[0] as Record<string, unknown>;
-    expect(sent).toMatchObject({ conversionId: 1, reason: "Rate keyed wrongly" });
+    expect(sent).toMatchObject({ conversionId: 1, reason: "Reverse EUR conversion #1" });
     expect(String(sent.requestKey)).toMatch(/^eur-ledger-reverse-1-\d+$/);
     expect(await screen.findByText("EUR conversion reversed")).toBeInTheDocument();
   });
@@ -180,8 +180,8 @@ describe("FX agent EUR statement", () => {
     await page.user.click(screen.getByTestId("fx-agent-eur-show-deleted"));
     await waitFor(() =>
       expect(
-        defined(page.api.callsTo("GET", URL).at(-1), "page.api.callsTo('GET', URL).at(-1)").query.get("showDeleted")
-      ).toBe("true")
+        defined(page.api.callsTo("GET", URL).at(-1), "page.api.callsTo('GET', URL).at(-1)").query.get("showDeleted"),
+      ).toBe("true"),
     );
   });
 

@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, History } from "lucide-react";
 import { type CostCenter } from "@/api/costCentersApi";
@@ -20,7 +19,6 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
     canWrite,
     centers,
     changeSplit,
-    confirmation,
     from,
     history,
     invalidatePreview,
@@ -39,7 +37,6 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
     refreshRecon,
     samePreview,
     selectedAccounts,
-    setConfirmation,
     setFrom,
     setKind,
     setLimit,
@@ -162,24 +159,19 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
               </p>
               <p className="text-xs text-muted-foreground">
                 This writes analytical allocation records for all {preview.candidateCount} sources. It cannot alter
-                posted vouchers. To proceed, enter <strong>APPLY</strong>. Existing assignments are never overwritten.
+                posted vouchers. Existing assignments are never overwritten.
               </p>
               <div className="flex flex-wrap gap-2">
-                <Input
-                  aria-label="Type APPLY to confirm"
-                  placeholder="Type APPLY"
-                  value={confirmation}
-                  onChange={(e) => setConfirmation(e.target.value)}
-                  className="max-w-44"
-                />
-                <Button disabled={!samePreview || confirmation !== "APPLY"} onClick={() => applyWrite.mutate()}>
-                  {applyWrite.isPending ? "Applying…" : "Apply Approved Batch"}
+                <Button
+                  disabled={!samePreview || !canWrite || !preview.candidateCount}
+                  onClick={() => applyWrite.mutate()}
+                >
+                  {applyWrite.isPending ? "Applying…" : "Confirm and apply batch"}
                 </Button>
                 <Button
                   variant="outline"
                   onClick={() => {
                     setPreview(null);
-                    setConfirmation("");
                   }}
                 >
                   Discard Preview

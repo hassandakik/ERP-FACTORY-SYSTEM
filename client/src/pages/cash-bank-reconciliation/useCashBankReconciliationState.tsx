@@ -1,3 +1,4 @@
+import { confirmAction } from "@/components/ConfirmHost";
 // Extracted from ./CashBankReconciliation.tsx to keep that module under the source-size cap.
 import { defined } from "@shared/defined";
 import { useMemo, useState } from "react";
@@ -40,7 +41,7 @@ export function useCashBankReconciliationState() {
   const [account, setAccount] = useState("");
   const current = useMemo(
     () => accounts.data?.find((a) => `${a.accountKind}:${a.accountId}` === account),
-    [account, accounts.data]
+    [account, accounts.data],
   );
   const [statementId, setStatementId] = useState<number | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -55,7 +56,6 @@ export function useCashBankReconciliationState() {
   const [selectedLine, setSelectedLine] = useState<number | null>(null);
   const [selectedEntry, setSelectedEntry] = useState<number | null>(null);
   const [reason, setReason] = useState("");
-  const [voidReason, setVoidReason] = useState("");
   const [reviewCategory, setReviewCategory] = useState("");
   const [reviewNote, setReviewNote] = useState("");
   const listUrl = current
@@ -140,20 +140,36 @@ export function useCashBankReconciliationState() {
   const unmatchMutation = useMutation({
     mutationFn: async (matchId: number) => {
       const response = await apiRequest("POST", `/api/accounting/cash-bank/matches/${matchId}/void`, {
-        reason: voidReason,
+        reason: `Unmatch bank reconciliation #${matchId}`,
       });
       return response.json();
     },
     onSuccess: async () => {
       toast({ title: "Match cancelled", description: "The statement and voucher were preserved" });
-      setVoidReason("");
       await queryClient.invalidateQueries({ queryKey: ["cash-bank-detail"] });
     },
     onError: (error: Error) => toast({ title: "Unmatch refused", description: error.message, variant: "destructive" }),
   });
+  function confirmUnmatch(line: Detail["lines"][number]) {
+    const id = line.matchId;
+    if (id === null) return;
+    void confirmAction({
+      title: "Unmatch bank transaction?",
+      description: "This removes the match and keeps the statement and voucher.",
+      confirmText: "Unmatch",
+      tone: "destructive",
+      details: [
+        { label: "Match", value: id },
+        { label: "Date", value: String(line.date) },
+        { label: "Amount", value: String(line.amount) },
+      ],
+    }).then((ok) => {
+      if (ok) unmatchMutation.mutate(id);
+    });
+  }
   const selected = detail.data?.lines.find((l) => l.id === selectedLine);
   const suggestions = (detail.data?.bookEntries ?? []).filter(
-    (e) => e.eligible && selected && exact(e.amount, selected.amount) && e.currency === detail.data?.statement.currency
+    (e) => e.eligible && selected && exact(e.amount, selected.amount) && e.currency === detail.data?.statement.currency,
   );
   const chosen = detail.data?.bookEntries.find((e) => e.entryId === selectedEntry);
   const matchesValid =
@@ -202,12 +218,11 @@ export function useCashBankReconciliationState() {
     setSelectedEntry,
     setSelectedLine,
     setStatementId,
-    setVoidReason,
     statementId,
     statements,
     suggestions,
+    confirmUnmatch,
     unmatchMutation,
-    voidReason,
     voucherPath,
   };
 }
