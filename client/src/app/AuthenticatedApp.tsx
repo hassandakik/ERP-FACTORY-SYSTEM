@@ -12,7 +12,6 @@ import { resolveAuthenticatedAppRoute } from "./authenticatedAppRouteGuard";
 import { AppLeaveConfirmDialog } from "./AppLeaveConfirmDialog";
 import { AppLoadingState } from "./AppLoadingState";
 import { AppWorkspaceRedirect } from "./AppWorkspaceRedirect";
-import { perfMark } from "@/lib/perfMarks";
 import { FactoryAccessRecovery } from "./FactoryAccessRecovery";
 import { isReportPilot, reportPilot } from "./ReportBuilderPilotRoute";
 import { useWorkspaceNavigationHistory } from "./useWorkspaceNavigationHistory";
@@ -21,30 +20,10 @@ import { parseOnlineOrderLink } from "@shared/retailOnlineOrderLink";
 import { RetailOrderCompanySwitch } from "./RetailOrderCompanySwitch";
 import { WorkspaceFrame } from "./WorkspaceFrame";
 
-const PosShell = lazy(() =>
-  import("./PosShell").then((module) => {
-    perfMark("shell-loaded", "PosShell");
-    return { default: module.PosShell };
-  })
-);
-const PropertiesShell = lazy(() =>
-  import("./PropertiesShell").then((module) => {
-    perfMark("shell-loaded", "PropertiesShell");
-    return { default: module.PropertiesShell };
-  })
-);
-const FactoryShell = lazy(() =>
-  import("./FactoryShell").then((module) => {
-    perfMark("shell-loaded", "FactoryShell");
-    return { default: module.FactoryShell };
-  })
-);
-const ErpShell = lazy(() =>
-  import("./ErpShell").then((module) => {
-    perfMark("shell-loaded", "ErpShell");
-    return { default: module.ErpShell };
-  })
-);
+const PosShell = lazy(() => import("./PosShell").then((module) => ({ default: module.PosShell })));
+const PropertiesShell = lazy(() => import("./PropertiesShell").then((module) => ({ default: module.PropertiesShell })));
+const FactoryShell = lazy(() => import("./FactoryShell").then((module) => ({ default: module.FactoryShell })));
+const ErpShell = lazy(() => import("./ErpShell").then((module) => ({ default: module.ErpShell })));
 
 interface AuthenticatedAppProps {
   user: AuthenticatedUser;

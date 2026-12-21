@@ -11,7 +11,6 @@ import {
 import { useCompanySessionFollower } from "@/hooks/useCompanySessionFollower";
 import { refreshRealtimeSessionScope } from "@/hooks/use-ws-invalidation";
 import { fetchSessionCompany } from "@/contracts/sessionQueryContracts";
-import { perfMark } from "@/lib/perfMarks";
 import { useCompanySelectionState, type Company, type CompanySelectionOptions } from "./useCompanySelectionState";
 import { clientLog } from "@/lib/clientLog";
 export type { Company, CompanySelectionOptions } from "./useCompanySelectionState";
@@ -96,11 +95,9 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    perfMark("session-company-start");
     void fetchSessionCompany()
       .catch(() => ({ companyId: null, companyRevision: undefined }))
       .then(async ({ companyId: sessionCompanyId, companyRevision }) => {
-        perfMark("session-company-end");
         if (selectedCompanyRef.current) return;
         // A confirmed external switch during bootstrap takes precedence over a
         // saved startup preference. Do not write the session back to an old tab.

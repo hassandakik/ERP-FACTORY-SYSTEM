@@ -62,8 +62,8 @@ function isReleaseHistory(value: unknown): value is ReleaseHistoryEntry[] {
 
 export async function fetchReleaseHistory(signal?: AbortSignal): Promise<ReleaseHistoryEntry[]> {
   const response = await fetch(releaseHistoryUrl(), { credentials: "omit", signal });
-  if (!response.ok) throw new Error(`Release history unavailable (${response.status})`);
+  if (!response.ok) throw Object.assign(new Error("release-history-http"), { status: response.status });
   const body: unknown = await response.json();
-  if (!isReleaseHistory(body)) throw new Error("Release history has an unexpected shape");
+  if (!isReleaseHistory(body)) throw new Error("release-history-invalid-shape");
   return body;
 }

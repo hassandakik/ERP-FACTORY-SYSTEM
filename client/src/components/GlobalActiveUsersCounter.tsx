@@ -27,6 +27,10 @@ const activeUserColumns: DataTableColumn<ActiveUser>[] = [
   },
 ];
 
+// Presence itself refreshes every 90 s (3-minute expiry), so polling the count
+// faster adds requests, not accuracy. Opening the popover refetches.
+const ACTIVE_USERS_POLL_MS = 60_000;
+
 export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; role: string }) {
   const { data, isError, isPaused, refetch } = useQuery<ActiveUser[]>({
     // Do not reuse the company-specific Watch query or a different viewer's data.
@@ -40,9 +44,7 @@ export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; rol
     staleTime: 0,
     gcTime: 0,
     retry: false,
-    // Presence itself refreshes every 90 s (3-minute expiry), so polling the
-    // count faster adds requests, not accuracy. Opening the popover refetches.
-    refetchInterval: visibleTabInterval(60_000),
+    refetchInterval: visibleTabInterval(ACTIVE_USERS_POLL_MS),
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,

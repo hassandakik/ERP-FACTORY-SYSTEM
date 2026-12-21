@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 
 import { broadcast } from "../wsServer";
 import {
@@ -26,6 +26,29 @@ import { resolveActiveCompanyId } from "./helpers/resolveActiveCompanyId";
  * transaction; the posting code records those companies
  * (`noteRealtimeCompanyWrite`) and each of them gets the same invalidation.
  */
+
+/**
+ * A company switch (`isSessionScopedWrite`) gets its own finish handler: it
+ * notifies only the acting user's sockets, whatever company the session had
+ * before or after, and never the company's other users.
+ */
+function sessionScopedFinishHandler(
+  url: string,
+  req: Request,
+  res: Response,
+  invalidation: ReturnType<typeof classifyRealtimeWrite>
+): (() => void) | null {
+  if (!isSessionScopedWrite(url)) return null;
+  return () => {
+    if (res.statusCode < 200 || res.statusCode >= 300) return;
+    if (req.session?.userId == null) return;
+    broadcast(
+      { type: "invalidate", ...invalidation },
+      { userIds: [String(req.session.userId)], excludeRealtimeClientId: null }
+    );
+  };
+}
+
 export function registerWriteInvalidationSignal(app: Pick<Express, "use">): void {
   app.use((req, res, next) => {
     const url = req.originalUrl || req.url;
@@ -35,19 +58,13 @@ export function registerWriteInvalidationSignal(app: Pick<Express, "use">): void
     }
     const requestCompanyId = resolveActiveCompanyId(req);
     const invalidation = classifyRealtimeWrite(url, req.body);
-    const sessionScoped = isSessionScopedWrite(url);
     const writtenCompanyIds = new Set<number>();
-    res.on("finish", () => {
+    const onFinish = () => {
       if (res.statusCode < 200 || res.statusCode >= 300) return;
       // Login sets the company only while the request runs.
       const companyId = requestCompanyId ?? (req.session ? resolveActiveCompanyId(req) : null);
       const userId = req.session?.userId != null ? String(req.session.userId) : null;
       if (companyId === null && userId === null) return;
-      if (sessionScoped) {
-        if (userId !== null)
-          broadcast({ type: "invalidate", ...invalidation }, { userIds: [userId], excludeRealtimeClientId: null });
-        return;
-      }
       const requestPath = url.split("?", 1)[0];
       // A single loading-bale scan returns a compact patch that the calling
       // tab applies to its order/capacity cache immediately. Do not make
@@ -68,7 +85,8 @@ export function registerWriteInvalidationSignal(app: Pick<Express, "use">): void
         if (otherCompanyId !== companyId)
           broadcast({ type: "invalidate", ...invalidation }, { companyId: otherCompanyId });
       }
-    });
+    };
+    res.on("finish", sessionScopedFinishHandler(url, req, res, invalidation) ?? onFinish);
     runWithRealtimeWriteScope(writtenCompanyIds, () => next());
   });
 }

@@ -71,13 +71,16 @@ export async function fetchUserCompanies(signal?: AbortSignal): Promise<UserComp
 }
 
 export async function fetchSessionCompany(signal?: AbortSignal): Promise<SessionCompanyResponse> {
+  perfMark("session-company-start");
   const response = await fetch(sessionCompanyQueryKey[0], {
     credentials: "include",
     cache: "no-store",
     signal,
   });
   if (!response.ok) throw new Error(`Failed to load session company (${response.status})`);
-  return parseSessionCompany(await readUnknownJson(response));
+  const company = parseSessionCompany(await readUnknownJson(response));
+  perfMark("session-company-end");
+  return company;
 }
 
 export function authenticatedUserQueryOptions() {

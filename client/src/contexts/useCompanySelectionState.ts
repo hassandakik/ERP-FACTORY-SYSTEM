@@ -19,8 +19,14 @@ import {
 import { refreshRealtimeSessionScope } from "@/hooks/use-ws-invalidation";
 import { userCompaniesQueryOptions } from "@/contracts/sessionQueryContracts";
 import type { CompanyType, UserCompanyAssignment } from "@/contracts/sessionContracts";
-import { perfMark } from "@/lib/perfMarks";
-import { scheduleReferencePrefetch } from "./referencePrefetchPlan";
+
+// Loaded lazily: the prefetch plan only runs after first paint, so it stays out
+// of the static entry graph.
+function scheduleReferencePrefetchLazily(company: Company) {
+  void import("./referencePrefetchPlan").then((plan) =>
+    plan.scheduleReferencePrefetch(queryClient, company.id, company.companyType, company.role)
+  );
+}
 
 export interface Company {
   id: number;
@@ -137,7 +143,6 @@ export function useCompanySelectionState() {
   const commitCompanySelection = useCallback(
     (company: Company, options: CompanyCommitOptions) => {
       const previousCompany = selectedCompanyRef.current;
-      perfMark("company-committed", company.companyType);
       activateCompanyCacheScope(company.id);
       if (options.serverSynced) rememberVerifiedServerCompanyRevision(company.id, options.revision);
       setAppTimezone(null);
@@ -150,7 +155,7 @@ export function useCompanySelectionState() {
       if (previousCompany && previousCompany.id !== company.id && company.companyType === "retail") {
         navigate(retailWorkspaceLandingPath(company.role), { replace: true });
       }
-      if (options.prefetch) void scheduleReferencePrefetch(queryClient, company.id, company.companyType, company.role);
+      if (options.prefetch) scheduleReferencePrefetchLazily(company);
     },
     [navigate]
   );
