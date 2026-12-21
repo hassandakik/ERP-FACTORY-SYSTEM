@@ -124,6 +124,7 @@ Deploying, configuring, monitoring and recovering production. The factory-LAN an
 | [deployment.md](operations/deployment.md) | Local and production deployment |
 | [external-alerting-checklist.md](operations/external-alerting-checklist.md) | Wiring health signals to a monitor |
 | [erp-column-filter-follow-up.md](operations/erp-column-filter-follow-up.md) | ERP Excel-style column filters: follow-up plan |
+| [fresh-start-po-revisions.md](operations/fresh-start-po-revisions.md) | Correcting open Golden Coast Fresh Start purchase orders |
 | [linked-periodic-stock-suspension-qualification.md](operations/linked-periodic-stock-suspension-qualification.md) | Linked historical-periodic offload suspension |
 | [erp-column-filter-first-release-evidence.md](operations/erp-column-filter-first-release-evidence.md) | First-release filter coverage, verification evidence and rollback basis |
 | [erp-column-filter-page-discovery.md](operations/erp-column-filter-page-discovery.md) | Table-level filter discovery and source boundaries |

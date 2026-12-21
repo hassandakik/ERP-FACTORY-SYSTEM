@@ -716,6 +716,7 @@
     "docs/operations/browser-offline-page-rollout.md": "reference",
     "docs/operations/ci-workflow-guide.md": "reference",
     "docs/operations/database-backup-rollback-recovery.md": "reference",
+    "docs/operations/fresh-start-po-revisions.md": "reference",
     "docs/operations/deployment.md": "reference",
     "docs/operations/erp-column-filter-first-release-evidence.md": "reference",
     "docs/operations/erp-column-filter-follow-up.md": "reference",
