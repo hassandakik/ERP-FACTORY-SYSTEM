@@ -68,20 +68,16 @@ export function seedBootstrapQueries(client: QueryClient, bootstrap: AppBootstra
  * only while fresh; any later check of the session (another tab's switch,
  * resume, retry) still asks the server.
  */
-const BOOTSTRAP_SESSION_COMPANY_MAX_AGE_MS = 10_000;
 let bootstrapSessionCompany: { companyId: number; companyRevision: string; at: number } | null = null;
 
-function rememberBootstrapSessionCompany(bootstrap: AppBootstrap): void {
-  const { companyId, companyRevision } = bootstrap;
+function rememberBootstrapSessionCompany({ companyId, companyRevision }: AppBootstrap): void {
   bootstrapSessionCompany =
-    Number.isInteger(companyId) && (companyId ?? 0) > 0 && typeof companyRevision === "string" && companyRevision
-      ? { companyId: companyId as number, companyRevision, at: Date.now() }
-      : null;
+    companyId && companyRevision ? { companyId, companyRevision, at: Date.now() } : null;
 }
 
 export function takeBootstrapSessionCompany(): { companyId: number; companyRevision: string } | null {
   const remembered = bootstrapSessionCompany;
   bootstrapSessionCompany = null;
-  if (!remembered || Date.now() - remembered.at > BOOTSTRAP_SESSION_COMPANY_MAX_AGE_MS) return null;
-  return { companyId: remembered.companyId, companyRevision: remembered.companyRevision };
+  // Only while fresh: a later check of the session asks the server.
+  return remembered && Date.now() - remembered.at <= 10_000 ? remembered : null;
 }

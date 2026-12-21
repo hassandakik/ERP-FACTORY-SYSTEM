@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { retailWorkspaceLandingPath } from "@shared/retailWorkspaceLanding";
 import { queryClient, setAppTimezone } from "@/lib/queryClient";
-import { switchCompanyOnServer } from "./companySwitchRequest";
 import { cancelCompanySessionQueries, removeCompanySessionQueries } from "@/lib/companyQueryScope";
 import { refetchAuthenticatedUser, refetchCompanySessionQueries } from "./companySessionRefetch";
 import { createCompanySwitchQueue, type CompanySwitchQueue } from "@/lib/companySwitchQueue";
@@ -180,7 +179,8 @@ export function useCompanySelectionState() {
           return true;
         }
 
-        const switched = await switchCompanyOnServer(company.id);
+        // Loaded on the first switch: it is not needed to start the app.
+        const switched = await (await import("./companySwitchRequest")).switchCompanyOnServer(company.id);
         if (!switched.ok) {
           refusedSwitch = true;
           return false;
