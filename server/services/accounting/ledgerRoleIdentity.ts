@@ -1,6 +1,6 @@
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { ledgerAccounts } from "@shared/schema";
-import type { DatabaseOrTransaction } from "../../db";
+import { db, type DatabaseOrTransaction } from "../../db";
 
 /**
  * A legacy ledger may have a numeric/custom code. A name used by an internal
@@ -30,15 +30,15 @@ export async function findLedgerAccountByRoleName(
   const matches = await executor
     .select()
     .from(ledgerAccounts)
-    .where(and(
-      eq(ledgerAccounts.companyId, companyId),
-      isNull(ledgerAccounts.deletedAt),
-      ledgerRoleNameMatch(roleName)
-    ))
+    .where(
+      and(eq(ledgerAccounts.companyId, companyId), isNull(ledgerAccounts.deletedAt), ledgerRoleNameMatch(roleName))
+    )
     .limit(2);
 
   if (matches.length > 1) {
-    throw new Error(`Multiple ledger accounts match accounting role "${roleName}" in this company; resolve the account binding before posting.`);
+    throw new Error(
+      `Multiple ledger accounts match accounting role "${roleName}" in this company; resolve the account binding before posting.`
+    );
   }
   return matches[0];
 }
@@ -59,4 +59,8 @@ export async function readLedgerClassificationNames(executor: DatabaseOrTransact
     ORDER BY a.record_id, a.created_at, a.id
   `);
   return new Map(result.rows.map((row) => [Number(row.id), row.role_name]));
+}
+
+export function companyLedgerClassificationNames(companyId: number) {
+  return readLedgerClassificationNames(db, companyId);
 }

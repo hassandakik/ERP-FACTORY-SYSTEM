@@ -1,3 +1,4 @@
+import { API } from "@/lib/api/endpoints";
 import { useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -20,7 +21,7 @@ export function GoldenCoastReverseOffload({ offload }: { offload: OffloadDetailD
     mutationFn: async (reason: string) => {
       if (sourceId === null) throw new Error("Invalid Golden Coast offload");
       const requestId = crypto.randomUUID();
-      const response = await apiRequest("POST", `/api/sp/offloads/${sourceId}/reverse`, {
+      const response = await apiRequest("POST", `${API.sp.offloads.path}/${sourceId}/reverse`, {
         reason,
         confirmation: "REVERSE SP OFFLOAD",
         idempotencyKey: requestId,

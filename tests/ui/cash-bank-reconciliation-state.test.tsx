@@ -14,13 +14,12 @@ const harness = vi.hoisted(() => ({
   location: "/cash-bank-reconciliation",
   apiRequest: vi.fn(),
   upload: vi.fn(),
-  confirmAction: vi.fn(),
   toast: vi.fn(),
   invalidateQueries: vi.fn(),
   detail: undefined as unknown,
 }));
 
-vi.mock("@/components/ConfirmHost", () => ({ confirmAction: harness.confirmAction }));
+import * as host from "@/components/ConfirmHost";
 
 const ACCOUNTS = [
   { accountKind: "bank", accountId: 3, name: "Zanaco USD" },
@@ -304,7 +303,7 @@ describe("matching a statement line to a voucher entry", () => {
       matchedVoucherId: 23,
       status: "matched" as const,
     };
-    harness.confirmAction.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    vi.spyOn(host, "confirmAction").mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     await act(async () => {
       result.current.confirmUnmatch(line);
     });

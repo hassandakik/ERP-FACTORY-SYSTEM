@@ -13,3 +13,33 @@ Exclude this operation from HMD tools. It administers access to other users and 
 ## Integration checks before release
 
 Use disposable companies with an Admin and two Normal Users. Give one user separate membership in both companies. Verify that a shared grant and subsequent revocation change both users' menus and guarded requests only in the selected company after login. Check that concurrent stale edits, protected keys, other-company IDs and individual writes during assignment are refused. Verify session deletion, audit history, rollback on failed audit and restoration after unassignment.
+
+## Expanded page and action controls (follow-up requirement)
+
+The editor separates the existing catalog into Pages, modules and tabs and Actions, costs and exports. This is a presentation change only; it does not introduce delete or date-window enforcement. Do not represent the current catalog as an exhaustive list of independently guarded pages.
+
+The target is a company-scoped shared type editor with a searchable list of every business page (including ERP, Factory, POS/Retail, Properties and company-specific pages), followed by action rules. Reuse the audited page inventory in `shared/permissions-v2-page-catalog.json` as the starting point, verify it against registered routes and navigation, and display unavailable/protected pages as such. There must be no silent page omissions. Retain existing company membership, app, location, factory and hard-role boundaries.
+
+Required action controls: view costs, create, edit, delete, reverse/void, approve/finalize, export/print, and other supported actions. Allow global disable and explicit per-resource exceptions; show which pages share the resource. A deletion rule applies to the business record wherever it is accessible (for example from Accounts, Daybook or voucher details), not to a client-reported origin page. Destructive POST operations and bulk operations must be independently classified and guarded. Existing period locks, approval rules, individual restrictions and accounting invariants must be preserved.
+
+The owner confirmed a per-page deletion window of 1 day through unlimited days. The proposed calendar interpretation is inclusive: 1 means the current company business date, 7 means that date and the previous six calendar dates. Unlimited removes this additional record-age restriction, but does not bypass other guards. Resolve the relevant date from the persisted, tenant-scoped record; never use a client-supplied date to authorize a delete. A missing/invalid record date or a future record must fail closed for time-limited permission. Use the appropriate business timezone and evaluate the rule again within the transaction if relevant fields can change concurrently. The pure evaluator in `shared/customDeleteWindow.ts` accepts already-resolved calendar dates; endpoint integration and authoritative date resolution remain required.
+
+Implementation and acceptance gates before exposing new action switches:
+
+- [ ] Map every registered business page to the actual authorized read API and navigation guard. Document shared resources and protected pages.
+- [ ] Inventory every destructive and state-changing endpoint, including indirect deletion, bulk requests, reversals and voids. Expand the reviewed route/action mapping; classify newly added routes by default.
+- [ ] Store/version strict company-scoped action policies, validate the resource/action combination, and integrate into the existing shared type assignment, edit and audit paths.
+- [ ] Enforce custom action denials independently of the optional V2 rollout switch. Unknown mutation routes must not bypass the policy; preserve necessary authentication and nonbusiness infrastructure operations.
+- [ ] For time-limited deletion, implement per-resource authoritative record-date resolution, tenant isolation and transactional enforcement. Validate all items in bulk requests before applying any mutation.
+- [ ] Use the same effective policy for the frontend's buttons, keyboard paths, direct links, exports and API responses. Cost restriction must cover API payloads, reports and exports, not just hidden columns.
+- [ ] Verify with two disposable users assigned to the same type plus a separate disposable company. Test allowed/denied pages, direct API requests, shared resource paths, dates around the cutoff, bulk and alternate HTTP-method bypasses, revocation, session/cache invalidation, and existing employee behavior. Never test using a real employee's permission assignment.
+- [ ] Require successful release certification and verify the actual deployed commit before production sign-off.
+
+### Implemented restricted-action increment
+
+- `factoryPages` is an optional shared Factory page restriction using the canonical Factory registry. Both the Factory access boundary and the access bootstrap response intersect it with individual restrictions. An explicit empty list denies Factory pages; it never means full access.
+- `businessActions` is an optional strict allowlist. Absent means existing behavior; explicitly empty blocks business mutations. The central manifest boundary checks the bound company and registered route signature, independently of V2 activation. Unreviewed writes (including offline mutation replay and bulk/reversal entry points) are refused for opted-in types. Transport/session lifecycle exemptions remain those of the existing View Only policy.
+- Existing handler-verified creates reuse their existing request-shape and page guards for strict custom types. Mix batch and unfinalized Factory customer-order deletions have transactional, locked-record date checks using the configured company business date. An arbitrary client date cannot expand that window.
+- No custom rule overrides a protected role, existing hard business restriction, or company scope. The editor exposes only supported actions, with an explicit warning that coverage remains limited. Existing types without the optional fields are unchanged.
+
+Full independent page coverage (particularly all ERP subpages, Retail, Properties and supplier partner), comprehensive server-side cost redaction, all edit/delete/export/reversal/finalization routes and date resolution for remaining record types are **not yet certified**. Do not treat this increment as production-ready for general employee use or enable strict action mode on real users until these gaps and the integration tests are closed. The existing reviewed non-tool exclusion applies to this access administration UI; no connector grant, new route or AI operation is added.

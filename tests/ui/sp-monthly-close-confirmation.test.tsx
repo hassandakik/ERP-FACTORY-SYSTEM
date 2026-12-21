@@ -7,14 +7,11 @@ import { Router } from "wouter";
 import { QuickMonthlyClose } from "@/pages/sp/golden-coast/QuickMonthlyClose";
 import { PHASE11_CLOSE, PHASE11_READINESS } from "@/pages/sp/golden-coast/contracts";
 
-const api = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/queryClient", async (original) => ({
-  ...(await original<typeof import("@/lib/queryClient")>()),
-  apiRequest: api,
-}));
-vi.mock("@/hooks/useExistingRecordChangeAccess", () => ({ useExistingRecordChangeAccess: () => ({ allowed: true }) }));
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
-afterEach(cleanup);
+import * as requests from "@/lib/queryClient";
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 it("cancels without a write, blocks a changed plan and confirms the reviewed month once", async () => {
   const periodMonth = "2026-09";
@@ -22,9 +19,11 @@ it("cancels without a write, blocks a changed plan and confirms the reviewed mon
   const plan = { periodMonth, netProfitLossUsd: "380.00", freshStartShareUsd: "190.00", hassanShareUsd: "190.00" };
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
   client.setQueryData(key, { ready: true, alreadyClosed: false, plan });
-  api.mockImplementation(async (method: string) => ({
-    json: async () => (method === "POST" ? { voucher: { id: 1 } } : { ready: false, alreadyClosed: true }),
-  }));
+  const api = vi
+    .spyOn(requests, "apiRequest")
+    .mockImplementation(async (method) =>
+      Response.json(method === "POST" ? { voucher: { id: 1 } } : { ready: false, alreadyClosed: true })
+    );
   render(
     <QueryClientProvider client={client}>
       <Router>
@@ -59,5 +58,7 @@ it("cancels without a write, blocks a changed plan and confirms the reviewed mon
   );
   const writes = api.mock.calls.filter(([method]) => method === "POST");
   expect(writes).toHaveLength(1);
-  expect(writes[0][2].clientRequestId).toBe(writes[0][2].idempotencyKey);
+  const payload = writes[0][2] as { clientRequestId: string; idempotencyKey: string };
+  expect(payload.clientRequestId).toBeTruthy();
+  expect(payload.clientRequestId).toBe(payload.idempotencyKey);
 });

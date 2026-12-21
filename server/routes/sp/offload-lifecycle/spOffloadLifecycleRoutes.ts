@@ -11,7 +11,11 @@ import {
   respondToSpLifecycleError,
   SpLifecycleError,
 } from "../../../services/sp/spLifecyclePolicy";
-import { loadGoldenCoastReversalJournal, reverseGoldenCoastJournal, reverseGoldenCoastStock } from "./reverseGoldenCoastOffload";
+import {
+  loadGoldenCoastReversalJournal,
+  reverseGoldenCoastJournal,
+  reverseGoldenCoastStock,
+} from "../../../services/sp/golden-coast-offload/reverseGoldenCoastOffload";
 import { actorFromRequest, respondKnownError } from "../spGoldenCoastRouteSupport";
 import { requireSpCompany } from "../spHelpers";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
@@ -157,8 +161,10 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
           ].filter((id) => Number.isInteger(id) && id > 0);
 
           // Phase 8 charges are entirely in its own journal; do not match unrelated legacy agent vouchers.
-          const parentVouchers = gcJournal ? [] : (
-            await tx.execute<RawQueryRow<VoucherIdRow>>(sql`
+          const parentVouchers = gcJournal
+            ? []
+            : (
+                await tx.execute<RawQueryRow<VoucherIdRow>>(sql`
             SELECT id, company_id
             FROM vouchers
             WHERE source_module = 'SP'
@@ -168,12 +174,27 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
             ORDER BY id
             FOR UPDATE
           `)
-          ).rows;
+              ).rows;
 
           const reversalVoucherIds: number[] = [];
           if (gcJournal) {
-            reversalVoucherIds.push(await reverseGoldenCoastJournal(tx, { companyId, offloadId, voucher: gcJournal, reversalDate, reason, actor: actorFromRequest(req) }));
-            await reverseGoldenCoastStock(tx, { companyId, offloadId, voucherId: gcJournal.id, reason, lots: movements });
+            reversalVoucherIds.push(
+              await reverseGoldenCoastJournal(tx, {
+                companyId,
+                offloadId,
+                voucher: gcJournal,
+                reversalDate,
+                reason,
+                actor: actorFromRequest(req),
+              })
+            );
+            await reverseGoldenCoastStock(tx, {
+              companyId,
+              offloadId,
+              voucherId: gcJournal.id,
+              reason,
+              lots: movements,
+            });
           }
           for (const originalVoucherId of gcJournal ? [] : originalVoucherIds) {
             reversalVoucherIds.push(
@@ -200,16 +221,17 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
           }
 
           for (const movement of movements) {
-            if (!gcJournal) await adjustSpInventoryAtomic(tx, {
-              companyId,
-              locationId: Number(movement.locationId),
-              stockItemId: movement.stockItemId,
-              deltaQty: -Number(movement.qtyIn),
-              incomingRate: Number(movement.finalUnitCostUsd),
-              context: `SP offload reversal #${offloadId} lot #${movement.id}`,
-              sourceVoucherType: "SP_OFFLOAD_REVERSAL",
-              sourceVoucherId: offloadId,
-            });
+            if (!gcJournal)
+              await adjustSpInventoryAtomic(tx, {
+                companyId,
+                locationId: Number(movement.locationId),
+                stockItemId: movement.stockItemId,
+                deltaQty: -Number(movement.qtyIn),
+                incomingRate: Number(movement.finalUnitCostUsd),
+                context: `SP offload reversal #${offloadId} lot #${movement.id}`,
+                sourceVoucherType: "SP_OFFLOAD_REVERSAL",
+                sourceVoucherId: offloadId,
+              });
             await tx
               .update(spStockMovements)
               .set({ qtyRemaining: "0", sourceType: "offload_reversed" })

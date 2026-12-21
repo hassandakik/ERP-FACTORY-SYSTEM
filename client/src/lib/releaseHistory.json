@@ -1,10 +1,17 @@
 [
   {
-    "version": "3.25.6",
+    "version": "3.26.1",
     "date": "2026-12-21",
     "changes": [
       "Confirm or cancel routine actions across ERP, Factory, Retail and Properties without retyping phrases or adding unnecessary notes.",
       "Review the rental unit, end date and any guarantee refund before ending a contract."
+    ]
+  },
+  {
+    "version": "3.26.0",
+    "date": "2026-12-21",
+    "changes": [
+      "Improve custom user type administration, add shared Factory page restrictions, and add opt-in verified business action restrictions with deletion age limits."
     ]
   },
   {

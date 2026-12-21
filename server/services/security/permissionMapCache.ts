@@ -93,7 +93,10 @@ export function createPermissionMapCache(options: {
       roles.delete(scope.companyId);
       const prefix = `${scope.companyId}:`;
       for (const key of overrides.keys()) {
-        if (key.startsWith(prefix) && (scope.userId === undefined || key.startsWith(`${prefix}${JSON.stringify(scope.userId)}:`))) {
+        if (
+          key.startsWith(prefix) &&
+          (scope.userId === undefined || key.startsWith(`${prefix}${JSON.stringify(scope.userId)}:`))
+        ) {
           overrides.delete(key);
         }
       }

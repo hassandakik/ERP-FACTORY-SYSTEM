@@ -1,11 +1,16 @@
-import { getPartyBalance } from "../../services/accounting/balances/ledgerBalanceEngine";
+import { getPartyBalance } from "../accounting/balances/ledgerBalanceEngine";
 import { db, pool } from "../../db";
 import { GC_OFFLOAD_VIEW_BASE } from "@shared/goldenCoastDaybookIds";
-import { gcChargeDescriptionSql, gcExplicitChargeCreditSql, gcOffloadSourcesSql } from "../voucher/goldenCoastDaybookSql";
+import {
+  gcChargeDescriptionSql,
+  gcExplicitChargeCreditSql,
+  gcOffloadSourcesSql,
+} from "../../routes/voucher/goldenCoastDaybookSql";
 
 /** Uses the exact same eligibility and account provenance as the Daybook. */
 export async function readGcOffloadDetail(companyId: number, offloadId: number) {
-  const result = await pool.query(`
+  const result = await pool.query(
+    `
     WITH sources AS (${gcOffloadSourcesSql})
     SELECT jsonb_build_object(
       'id', -(${GC_OFFLOAD_VIEW_BASE}::bigint + s.offload_id), 'goldenCoastOffload', true,
@@ -48,7 +53,9 @@ export async function readGcOffloadDetail(companyId: number, offloadId: number) 
       FROM sp_stock_movements sm WHERE sm.company_id = s.company_id AND sm.offload_id = s.offload_id
     ) invoice
     WHERE s.offload_id = $2
-  `, [companyId, offloadId]);
+  `,
+    [companyId, offloadId]
+  );
   return result.rows[0]?.payload ?? null;
 }
 
@@ -56,10 +63,18 @@ export async function readGcOffloadDetail(companyId: number, offloadId: number) 
  * No voucher is posted here; the underlying journal remains the audit record.
  */
 export async function readGcChargeEntries(companyId: number, chargeId: number) {
-  const result = await pool.query<{ payload: Array<{
-    id: number; ledgerAccountId: number | null; bankAccountId?: number | null;
-    accountName: string; debitAmount: string; creditAmount: string; narration: string;
-  }> }>(`
+  const result = await pool.query<{
+    payload: Array<{
+      id: number;
+      ledgerAccountId: number | null;
+      bankAccountId?: number | null;
+      accountName: string;
+      debitAmount: string;
+      creditAmount: string;
+      narration: string;
+    }>;
+  }>(
+    `
     WITH sources AS (${gcOffloadSourcesSql})
     SELECT jsonb_build_array(
       jsonb_build_object('id', s.debit_id, 'ledgerAccountId', s.debit_account_id,
@@ -76,13 +91,21 @@ export async function readGcChargeEntries(companyId: number, chargeId: number) {
     LEFT JOIN LATERAL (${gcExplicitChargeCreditSql("s.voucher_id", "s.container_id")}) selected_credit ON true
     WHERE oc.id = $2 AND oc.amount_usd > 0
       AND (selected_credit.id IS NOT NULL OR (oc.credit_ledger_account_id IS NULL AND oc.credit_bank_account_id IS NULL AND s.credit_id IS NOT NULL))
-  `, [companyId, chargeId]);
+  `,
+    [companyId, chargeId]
+  );
   const entries = result.rows[0]?.payload;
   if (!entries) return null;
-  return Promise.all(entries.map(async (entry) => {
-    const id = entry.ledgerAccountId ?? entry.bankAccountId;
-    if (!id) return entry;
-    const balance = await getPartyBalance(db, { companyId, kind: entry.ledgerAccountId != null ? "ledger" : "bank", id });
-    return { ...entry, bookBalance: balance?.closing == null ? undefined : String(balance.closing) };
-  }));
+  return Promise.all(
+    entries.map(async (entry) => {
+      const id = entry.ledgerAccountId ?? entry.bankAccountId;
+      if (!id) return entry;
+      const balance = await getPartyBalance(db, {
+        companyId,
+        kind: entry.ledgerAccountId != null ? "ledger" : "bank",
+        id,
+      });
+      return { ...entry, bookBalance: balance?.closing == null ? undefined : String(balance.closing) };
+    })
+  );
 }

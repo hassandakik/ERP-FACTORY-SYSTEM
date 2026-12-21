@@ -10873,5 +10873,55 @@
     "en": "Remaining to post",
     "ar": "المتبقي للترحيل",
     "fr": "Reste à comptabiliser"
+  },
+  {
+    "en": "Enter new local charges only. Choose a payment account for each charge.",
+    "ar": "أدخل الرسوم المحلية الجديدة فقط. اختر حساب الدفع لكل رسم.",
+    "fr": "Saisissez uniquement les nouveaux frais locaux. Choisissez un compte de paiement pour chaque frais."
+  },
+  {
+    "en": "Offload reversed",
+    "ar": "تم عكس التفريغ",
+    "fr": "Déchargement annulé"
+  },
+  {
+    "en": "Offload the container again and select the corrected charge account.",
+    "ar": "فرّغ الحاوية مرة أخرى واختر حساب الرسوم المصحح.",
+    "fr": "Déchargez à nouveau le conteneur et sélectionnez le compte de frais corrigé."
+  },
+  {
+    "en": "Offload not reversed",
+    "ar": "لم يتم عكس التفريغ",
+    "fr": "Déchargement non annulé"
+  },
+  {
+    "en": "Reason for reversal",
+    "ar": "سبب العكس",
+    "fr": "Motif de l’annulation"
+  },
+  {
+    "en": "Explain which offload details need correcting.",
+    "ar": "وضّح تفاصيل التفريغ التي تحتاج إلى تصحيح.",
+    "fr": "Expliquez quels détails du déchargement doivent être corrigés."
+  },
+  {
+    "en": "Reverse Offload?",
+    "ar": "عكس التفريغ؟",
+    "fr": "Annuler le déchargement ?"
+  },
+  {
+    "en": "This reverses the original stock receipt and charge journal on the offload date. The purchase remains in Goods OTW. You can then offload the container again.",
+    "ar": "يعكس هذا استلام المخزون الأصلي وقيد الرسوم في تاريخ التفريغ. تبقى المشتريات في البضائع في الطريق. يمكنك بعد ذلك تفريغ الحاوية مرة أخرى.",
+    "fr": "Cette opération annule la réception de stock et l’écriture de frais d’origine à la date du déchargement. L’achat reste dans les marchandises en transit. Vous pouvez ensuite décharger à nouveau le conteneur."
+  },
+  {
+    "en": "Invalid Golden Coast offload",
+    "ar": "تفريغ Golden Coast غير صالح",
+    "fr": "Déchargement Golden Coast invalide"
+  },
+  {
+    "en": "Golden Coast goods receipt. Reverse Offload restores Goods OTW and the original charge accounts, then you can offload again with corrected charges.",
+    "ar": "استلام بضائع Golden Coast. يعيد عكس التفريغ البضائع في الطريق وحسابات الرسوم الأصلية، ثم يمكنك التفريغ مرة أخرى برسوم مصححة.",
+    "fr": "Réception de marchandises Golden Coast. L’annulation du déchargement rétablit les marchandises en transit et les comptes de frais d’origine ; vous pouvez ensuite décharger à nouveau avec les frais corrigés."
   }
 ]

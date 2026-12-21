@@ -1,6 +1,6 @@
 // Extracted from ./factoryInsuranceRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
+import { findLedgerAccountByRoleName, ledgerRoleNameMatch } from "../../../services/accounting/ledgerRoleIdentity";
 import { logger } from "../../../lib/logger";
 import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "../../../db";
@@ -14,7 +14,10 @@ import {
   privilegedMutationRateLimit,
 } from "../../../middleware/privilegedEndpointSecurity";
 import type { InsuranceImportRow } from "../../../services/factory/insuranceWorkbookImport";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import {
   CLEAR_CONFIRMATION,
   findOrCreateLedgerTx,

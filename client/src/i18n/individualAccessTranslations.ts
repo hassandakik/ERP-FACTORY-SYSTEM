@@ -111,6 +111,11 @@ const individualAccessTranslations = {
     ar: "تعذر حفظ الصلاحيات الفردية",
     fr: "L’accès individuel n’a pas pu être enregistré",
   },
+  managedByType: {
+    en: "Managed by custom user type",
+    ar: "تتم الإدارة بواسطة نوع المستخدم المخصص",
+    fr: "Géré par le type d’utilisateur personnalisé",
+  },
   choiceLabel: { en: "Access for", ar: "الصلاحية لـ", fr: "Accès pour" },
 } as const satisfies Record<string, Record<ApplicationLanguage, string>>;
 

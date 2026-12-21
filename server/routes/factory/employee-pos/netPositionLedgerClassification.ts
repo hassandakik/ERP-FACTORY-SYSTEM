@@ -1,6 +1,5 @@
 // Extracted from ./employeeNetPositionRoutes.ts: ledger classification and customer balances for the Factory Net Position.
-import { db } from "../../../db";
-import { readLedgerClassificationNames } from "../../../services/accounting/ledgerRoleIdentity";
+import { companyLedgerClassificationNames } from "../../../services/accounting/ledgerRoleIdentity";
 import { isExcludedFromCompany12ManagementReports } from "../../../lib/payrollOverpaymentReporting";
 import {
   classifyNetPositionAccounts,
@@ -28,9 +27,11 @@ export async function classifyFactoryNetPositionLedger(
     allCustomersForNP,
     heldByCustomer,
   } = ledger;
-  const roleNames = await readLedgerClassificationNames(db, companyId);
+  const roleNames = await companyLedgerClassificationNames(companyId);
   const classified = classifyNetPositionAccounts(
-    factoryAccounts.filter((account) => !isExcludedFromCompany12ManagementReports(companyId, account)).map((account) => ({ ...account, classificationName: roleNames.get(account.id) })) as AccountLike[],
+    factoryAccounts
+      .filter((account) => !isExcludedFromCompany12ManagementReports(companyId, account))
+      .map((account) => ({ ...account, classificationName: roleNames.get(account.id) })) as AccountLike[],
     projectedAccountBalances,
     {
       ledgerStockAccounts: ledgerStock,
