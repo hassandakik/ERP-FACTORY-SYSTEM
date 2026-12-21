@@ -19,7 +19,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -49,8 +48,7 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
   const recordChanges = useExistingRecordChangeAccess();
   const queryClient = useQueryClient();
   const invalidateReadiness = useReadinessInvalidation();
-  const [confirmationOpen, setConfirmationOpen] = useState(false);
-  const [confirmation, setConfirmation] = useState("");
+  const [reviewedPlan, setReviewedPlan] = useState<Phase11Readiness["plan"]>();
   const [requestId, setRequestId] = useState(() => makeRequestId("gc-p11"));
   const [postedVoucher, setPostedVoucher] = useState<MutationResult["voucher"] | null>(null);
 
@@ -64,33 +62,31 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
   });
 
   useEffect(() => {
-    setConfirmationOpen(false);
-    setConfirmation("");
+    setReviewedPlan(undefined);
     setPostedVoucher(null);
     setRequestId(makeRequestId("gc-p11"));
-  }, [periodMonth]);
+  }, [periodMonth, companyKey]);
 
   const phase11 = readinessQuery.data;
-  const canOpen =
-    phase11?.ready === true && phase11.alreadyClosed !== true && !readinessQuery.isLoading && !readinessQuery.error;
+  const { canOpen, reviewCurrent } = monthlyReview(phase11, periodMonth, companyKey, readinessQuery, reviewedPlan);
 
   const closeMutation = useMutation({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      if (!reviewCurrent) throw new Error("Review the current monthly split before posting.");
       const response = await apiRequest("POST", PHASE11_CLOSE, {
         periodMonth,
         clientRequestId: requestId,
         idempotencyKey: requestId,
         reference: `Monthly profit split for ${periodMonth}`,
         reason: `Monthly profit split for ${periodMonth}`,
-        confirmation: confirmation.trim(),
+        confirmation: MONTHLY_CLOSE_CONFIRMATION,
       });
       return (await response.json()) as MutationResult;
     },
     onSuccess: (result) => {
       setPostedVoucher(result.voucher ?? null);
-      setConfirmationOpen(false);
-      setConfirmation("");
+      setReviewedPlan(undefined);
       setRequestId(makeRequestId("gc-p11"));
       invalidateReadiness();
       void queryClient.invalidateQueries({ queryKey: ["/api/sp/profit-splits"] });
@@ -137,7 +133,7 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setConfirmationOpen(true)}
+              onClick={() => setReviewedPlan(phase11?.plan)}
               disabled={!canOpen || closeMutation.isPending}
               data-testid="button-sp-split-selected-month"
             >
@@ -190,42 +186,33 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
         ) : null}
       </div>
 
-      <Dialog open={confirmationOpen} onOpenChange={setConfirmationOpen}>
+      <Dialog
+        open={!!reviewedPlan}
+        onOpenChange={(open) => {
+          if (!open && !closeMutation.isPending) setReviewedPlan(undefined);
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
               {releaseDebtEnglish("Split")} {monthLabel(periodMonth)}?
             </DialogTitle>
             <DialogDescription>
-              {releaseDebtEnglish(
-                "This posts the protected ledger-derived 50/50 monthly close. Type the exact confirmation phrase to continue."
-              )}
+              {releaseDebtEnglish("Confirm the 50/50 monthly close based on the posted ledger amounts below.")}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <label className="text-sm font-medium" htmlFor="sp-quick-close-confirmation">
-              {releaseDebtEnglish("Exact confirmation")}
-            </label>
-            <Input
-              id="sp-quick-close-confirmation"
-              value={confirmation}
-              onChange={(event) => setConfirmation(event.target.value)}
-              placeholder={MONTHLY_CLOSE_CONFIRMATION}
-              autoComplete="off"
-              data-testid="input-sp-quick-close-confirmation"
-            />
-            <p className="text-xs text-muted-foreground">
-              {releaseDebtEnglish("Type exactly")}: <span className="font-mono">{MONTHLY_CLOSE_CONFIRMATION}</span>
-            </p>
-          </div>
+          {reviewedPlan && <MonthlyClosePlan plan={reviewedPlan} />}
+          {!reviewCurrent && !closeMutation.isPending && (
+            <p role="alert">Close this dialog and review the latest amounts before posting.</p>
+          )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmationOpen(false)} disabled={closeMutation.isPending}>
+            <Button variant="outline" onClick={() => setReviewedPlan(undefined)} disabled={closeMutation.isPending}>
               {releaseDebtEnglish("Cancel")}
             </Button>
             {recordChanges.allowed && (
               <Button
                 onClick={() => closeMutation.mutate()}
-                disabled={confirmation.trim() !== MONTHLY_CLOSE_CONFIRMATION || closeMutation.isPending}
+                disabled={!reviewCurrent || closeMutation.isPending}
                 data-testid="button-sp-confirm-split"
               >
                 {closeMutation.isPending ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null}
@@ -272,4 +259,22 @@ function MonthlyClosePlan({ plan }: { plan: NonNullable<Phase11Readiness["plan"]
       </div>
     </div>
   );
+}
+
+function monthlyReview(
+  phase11: Phase11Readiness | undefined,
+  periodMonth: string,
+  companyKey: CompanyKey,
+  query: { isFetching: boolean; error: unknown },
+  reviewedPlan: Phase11Readiness["plan"] | undefined
+) {
+  const canOpen =
+    phase11?.ready === true &&
+    phase11.alreadyClosed !== true &&
+    phase11.plan?.periodMonth === periodMonth &&
+    !query.isFetching &&
+    !query.error &&
+    companyKey !== "no-company";
+  const reviewCurrent = canOpen && !!reviewedPlan && reviewedPlan === phase11?.plan;
+  return { canOpen, reviewCurrent };
 }

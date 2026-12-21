@@ -3,15 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
 vi.mock("@/components/ConfirmDialog", () => ({
-  ConfirmDialog: ({
-    children,
-    title,
-    onConfirm,
-  }: {
-    children?: ReactNode;
-    title: string;
-    onConfirm: () => void;
-  }) => (
+  ConfirmDialog: ({ children, title, onConfirm }: { children?: ReactNode; title: string; onConfirm: () => void }) => (
     <div role="dialog" aria-label={title}>
       <button onClick={onConfirm}>Confirm</button>
       {children}
@@ -27,6 +19,21 @@ afterEach(() => {
 });
 
 describe("company transition and app-wide confirmations", () => {
+  it("settles requests even when the company changes before the first render", async () => {
+    const app = render(<ConfirmHost />);
+    let approval!: Promise<boolean>;
+    let note!: Promise<string | null>;
+    act(() => {
+      approval = confirmAction({ title: "Old company" });
+      note = promptText({ title: "Old note", label: "Note" });
+      announceCompanyWorkspaceTransition();
+    });
+    await expect(approval).resolves.toBe(false);
+    await expect(note).resolves.toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    app.unmount();
+  });
+
   it("cancels queued confirmations and prompts rather than allowing wrong-company writes", async () => {
     const app = render(<ConfirmHost />);
     let oldConfirmation!: Promise<boolean>;

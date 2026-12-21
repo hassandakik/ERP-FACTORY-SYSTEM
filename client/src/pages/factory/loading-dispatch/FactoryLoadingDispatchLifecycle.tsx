@@ -9,7 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
 import {
   errorMessage,
   fmt,
@@ -27,7 +26,6 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
     canClose,
     canConfirmEnd,
     capabilities,
-    closeConfirmed,
     closeOpen,
     closures,
     companyId,
@@ -49,14 +47,11 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
     previewUrl,
     reopenMutation,
     reopenOpen,
-    reopenReason,
     s,
-    setCloseConfirmed,
     setCloseOpen,
     setDiscrepancyReason,
     setFrozenClosureId,
     setReopenOpen,
-    setReopenReason,
     setShowHistory,
     showHistory,
     status,
@@ -78,12 +73,10 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
         navigate={navigate}
         orderId={orderId}
         previewUrl={previewUrl}
-        setCloseConfirmed={setCloseConfirmed}
         setCloseOpen={setCloseOpen}
         setDiscrepancyReason={setDiscrepancyReason}
         setFrozenClosureId={setFrozenClosureId}
         setReopenOpen={setReopenOpen}
-        setReopenReason={setReopenReason}
         setShowHistory={setShowHistory}
         showHistory={showHistory}
         status={status}
@@ -91,7 +84,6 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
 
       <FactoryLoadingDispatchLifecycleDialog
         canConfirmEnd={canConfirmEnd}
-        closeConfirmed={closeConfirmed}
         closeOpen={closeOpen}
         discrepancyReason={discrepancyReason}
         dispatchId={dispatchId}
@@ -102,7 +94,6 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
         orderId={orderId}
         preview={preview}
         s={s}
-        setCloseConfirmed={setCloseConfirmed}
         setCloseOpen={setCloseOpen}
         setDiscrepancyReason={setDiscrepancyReason}
         supervisory={supervisory}
@@ -131,26 +122,12 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
               new closure revision will be created when you finish again.
             </DialogDescription>
           </DialogHeader>
-          <Textarea
-            value={reopenReason}
-            maxLength={1000}
-            rows={3}
-            onChange={(e) => setReopenReason(e.target.value)}
-            placeholder="Why is this completed trip being reopened?"
-            data-testid="input-reopen-dispatch-reason"
-          />
-          <p className="text-xs text-muted-foreground">Supervisor reason required (10–1,000 characters).</p>
           <DialogFooter>
             <Button variant="outline" disabled={reopenMutation.isPending} onClick={() => setReopenOpen(false)}>
               Cancel
             </Button>
             <Button
-              disabled={
-                !supervisory ||
-                reopenMutation.isPending ||
-                reopenReason.trim().length < 10 ||
-                reopenReason.trim().length > 1000
-              }
+              disabled={!supervisory || reopenMutation.isPending}
               onClick={() => void reopenMutation.mutate()}
               data-testid="button-confirm-reopen-dispatch"
             >

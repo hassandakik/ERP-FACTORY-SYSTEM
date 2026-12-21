@@ -52,6 +52,7 @@
     "audit:write-evidence": "node scripts/audit-write-evidence.mjs",
     "audit:write-validation": "node scripts/audit-write-validation.mjs",
     "audit:toolchain": "node scripts/audit-toolchain-coherence.mjs",
+    "verify:historical-ledger-bindings": "node --test scripts/verify-historical-ledger-bindings.mjs",
     "audit:scripts": "node scripts/audit-script-inventory.mjs",
     "audit:performance-routes": "node scripts/audit-ui-performance-routes.mjs --check",
     "audit:company-scope": "node scripts/audit-company-scope.mjs",

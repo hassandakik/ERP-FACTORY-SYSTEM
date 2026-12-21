@@ -1,3 +1,4 @@
+import { API } from "@/lib/api/endpoints";
 import { apiRequest } from "@/lib/queryClient";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -23,9 +24,9 @@ export function RestrictedStockItemDetails({
   companyId,
 }: StockItemDetailsDialogProps & { fields: string[]; companyId?: number }) {
   const { data, isLoading, isError } = useQuery<Item>({
-    queryKey: ["/api/stock-items/" + stockItemId, companyId, "restricted-details", fields],
+    queryKey: [API.stockItems.list.path + "/" + stockItemId, companyId, "restricted-details", fields],
     queryFn: async () => {
-      const response = await apiRequest("GET", "/api/stock-items/" + stockItemId);
+      const response = await apiRequest("GET", API.stockItems.list.path + "/" + stockItemId);
       return response.json();
     },
     enabled: open && !!stockItemId && companyId !== undefined,

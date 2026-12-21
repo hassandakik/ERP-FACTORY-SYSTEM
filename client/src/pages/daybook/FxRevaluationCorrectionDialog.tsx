@@ -16,6 +16,7 @@ import {
   DEFAULT_AUDIT_REASON,
   DEFAULT_AMOUNT_REASON,
   FxCorrectionPreviewPanel,
+  needsManualExplanation,
   accountKey,
   invalidateAfterFxCorrection,
   type Preview,
@@ -66,21 +67,11 @@ export function FxRevaluationCorrectionDialog({
     setAmountsChanged(false);
   }, [open, voucher.id, initialDate, sameDateByDefault]);
 
-  function editedUsdLines(currentPreview: Preview) {
-    return currentPreview.lines
-      .filter((line) => draftAmounts[accountKey(line)] !== line.automaticAdjustmentUsd)
-      .map((line) => ({
-        accountKind: line.accountKind,
-        accountId: line.accountId,
-        adjustmentUsd: draftAmounts[accountKey(line)] ?? line.adjustmentUsd,
-      }));
-  }
-
   async function loadPreview() {
     setBusy(true);
     setError("");
     try {
-      const overrides = preview ? editedUsdLines(preview) : [];
+      const overrides = preview ? editedUsdLines(preview, draftAmounts) : [];
       const search = new URLSearchParams({ targetDate: date });
       if (overrides.length) search.set("overrides", JSON.stringify(overrides));
       const url = "/api/accounting/monetary-fx/revaluation/" + voucher.id + "/correction-preview?" + search.toString();
@@ -96,6 +87,7 @@ export function FxRevaluationCorrectionDialog({
   }
 
   async function correct() {
+    if (hasManualAmounts && needsManualExplanation(reason)) return;
     if (!preview?.previewKey || preview.targetDate !== date || amountsChanged) return;
     setBusy(true);
     setError("");
@@ -250,8 +242,7 @@ function renderDialogFooter({
   correct: () => Promise<void>;
 }) {
   const unchanged = () => date === originalDate && !hasManualAmounts;
-  const invalidManualReason = () =>
-    hasManualAmounts && (reason.trim() === DEFAULT_AUDIT_REASON || reason.trim().length < 20);
+  const invalidManualReason = () => hasManualAmounts && needsManualExplanation(reason);
   return (
     <DialogFooter>
       <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -276,4 +267,14 @@ function renderDialogFooter({
       )}
     </DialogFooter>
   );
+}
+
+function editedUsdLines(currentPreview: Preview, draftAmounts: Record<string, string>) {
+  return currentPreview.lines
+    .filter((line) => draftAmounts[accountKey(line)] !== line.automaticAdjustmentUsd)
+    .map((line) => ({
+      accountKind: line.accountKind,
+      accountId: line.accountId,
+      adjustmentUsd: draftAmounts[accountKey(line)] ?? line.adjustmentUsd,
+    }));
 }

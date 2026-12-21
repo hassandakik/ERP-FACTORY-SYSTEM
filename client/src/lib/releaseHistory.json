@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.28.1",
+    "date": "2026-12-21",
+    "changes": [
+      "Confirm or cancel routine actions across ERP, Factory, Retail and Properties without retyping phrases or adding unnecessary notes.",
+      "Review the rental unit, end date and any guarantee refund before ending a contract."
+    ]
+  },
+  {
     "version": "3.28.0",
     "date": "2026-12-21",
     "changes": [

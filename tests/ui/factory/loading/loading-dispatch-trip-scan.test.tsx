@@ -119,7 +119,7 @@ describe("Truck trip scanning", () => {
     expect(screen.getByText("No scans match your search.")).toBeInTheDocument();
   });
 
-  it("corrects a scan with a reason and keeps the earlier correction in history", async () => {
+  it("corrects a scan with a single confirmation and keeps the earlier correction in history", async () => {
     const removed = buildScan({
       id: 502,
       baleReference: "BL-OLD",
@@ -139,11 +139,12 @@ describe("Truck trip scanning", () => {
     await page.user.click(screen.getByRole("button", { name: "Correct scan BL-0001" }));
     const dialog = await screen.findByRole("dialog", { name: "Correct dispatch verification" });
     const confirm = within(dialog).getByTestId("button-confirm-dispatch-correction");
-    await page.user.type(within(dialog).getByTestId("input-dispatch-correction-reason"), "no");
-    expect(confirm).toBeDisabled();
-    await page.user.type(within(dialog).getByTestId("input-dispatch-correction-reason"), "t on truck");
+    expect(confirm).toBeEnabled();
+    expect(within(dialog).queryByTestId("input-dispatch-correction-reason")).not.toBeInTheDocument();
     await page.user.click(confirm);
-    expect(await waitForSent(page, "POST", `${SCANS}/501/remove`)).toEqual({ reason: "not on truck" });
+    expect(await waitForSent(page, "POST", `${SCANS}/501/remove`)).toEqual({
+      reason: "Dispatch scan removal confirmed by the operator",
+    });
     expect(await screen.findByText("Dispatch scan corrected")).toBeInTheDocument();
   });
 
@@ -154,7 +155,6 @@ describe("Truck trip scanning", () => {
     });
     await page.user.click(await screen.findByRole("button", { name: "Correct scan BL-0001" }));
     const dialog = await screen.findByRole("dialog", { name: "Correct dispatch verification" });
-    await page.user.type(within(dialog).getByTestId("input-dispatch-correction-reason"), "wrong bale");
     await page.user.click(within(dialog).getByTestId("button-confirm-dispatch-correction"));
     expect(await screen.findByText("Trip is locked")).toBeInTheDocument();
   });

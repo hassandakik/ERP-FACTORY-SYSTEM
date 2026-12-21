@@ -58,8 +58,6 @@ export function useLinkedOffloadCorrection(
   const {
     correctionAction,
     setCorrectionAction,
-    correctionReason,
-    setCorrectionReason,
     localChargeEvidence,
     setLocalChargeEvidence,
     confirmedLocalChargeCorrection,
@@ -76,8 +74,7 @@ export function useLinkedOffloadCorrection(
   const canSubmitLinkedReceipt =
     !linkedTrade ||
     (correcting
-      ? correctionReason.trim().length >= 3 &&
-        confirmedLocalChargeCorrection &&
+      ? confirmedLocalChargeCorrection &&
         localChargeEvidence.trim().length >= 8 &&
         (correctionAction === "reverse" || canSubmitReplacement)
       : canSubmitReplacement);
@@ -96,8 +93,6 @@ export function useLinkedOffloadCorrection(
     correcting,
     correctionAction,
     setCorrectionAction,
-    correctionReason,
-    setCorrectionReason,
     localChargeEvidence,
     setLocalChargeEvidence,
     confirmedLocalChargeCorrection,
@@ -122,7 +117,6 @@ function useReceiptDefaults(
     setAdditionalCharges,
   } = form;
   const [correctionAction, setCorrectionAction] = useState<"replace" | "reverse">("replace");
-  const [correctionReason, setCorrectionReason] = useState("");
   const [localChargeEvidence, setLocalChargeEvidence] = useState("");
   const [confirmedLocalChargeCorrection, setConfirmedLocalChargeCorrection] = useState(false);
   const receipt = linkedTrade?.received;
@@ -136,7 +130,6 @@ function useReceiptDefaults(
     if (!correcting || !receipt || initialized.current === receipt.id) return;
     initialized.current = receipt.id;
     setCorrectionAction("replace");
-    setCorrectionReason("");
     setLocalChargeEvidence("");
     setConfirmedLocalChargeCorrection(false);
     setLocationId(receipt.locationId);
@@ -172,8 +165,6 @@ function useReceiptDefaults(
   return {
     correctionAction,
     setCorrectionAction,
-    correctionReason,
-    setCorrectionReason,
     localChargeEvidence,
     setLocalChargeEvidence,
     confirmedLocalChargeCorrection,

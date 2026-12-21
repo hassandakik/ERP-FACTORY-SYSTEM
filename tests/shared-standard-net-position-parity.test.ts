@@ -12,7 +12,9 @@ import {
 vi.mock("../server/services/retail/retailNetPositionStock", () => ({ readRetailNetPositionStock: vi.fn() }));
 vi.mock("../server/services/accounting/perpetualInventory/reportBasis", () => ({ ledgerCarriesStock: vi.fn() }));
 
-beforeEach(() => { vi.spyOn(erpNetPositionReads, "readRoleNames").mockResolvedValue(new Map()); });
+beforeEach(() => {
+  vi.spyOn(erpNetPositionReads, "readRoleNames").mockResolvedValue(new Map());
+});
 
 const reports = ["live", "historical", "excel"] as const;
 const types = ["erp", "properties", "retail"] as const;
@@ -203,15 +205,38 @@ it.each(reports)("uses the full GC account balance once in %s snapshots", async 
 });
 
 it("keeps legacy classification after audited display renames", async () => {
-  vi.spyOn(erpNetPositionReads, "readRoleNames").mockResolvedValue(new Map([[3, "Prepaid Rent"], [4, "Insurance Liability"]]));
+  vi.spyOn(erpNetPositionReads, "readRoleNames").mockResolvedValue(
+    new Map([
+      [3, "Prepaid Rent"],
+      [4, "Insurance Liability"],
+    ])
+  );
   vi.mocked(ledgerCarriesStock).mockResolvedValue(false);
   vi.mocked(readRetailNetPositionStock).mockResolvedValue(null);
-  const renamed = companyAccounts.map((a) => a.id === 3 || a.id === 4 ? { ...a, name: "Renamed " + a.id } : a);
-  const input = { companyId: 12, companyType: "erp", toDate: null, companyAccounts: renamed, accountBalances, customerLedgerIds, report: "excel" as const };
+  const renamed = companyAccounts.map((a) => (a.id === 3 || a.id === 4 ? { ...a, name: "Renamed " + a.id } : a));
+  const input = {
+    companyId: 12,
+    companyType: "erp",
+    toDate: null,
+    companyAccounts: renamed,
+    accountBalances,
+    customerLedgerIds,
+    report: "excel" as const,
+  };
   const result = await classifyErpNetPosition(input);
-  const expected = classifyNetPositionAccounts(originalAccountSelection("excel", 12), accountBalances, { includeSupplierTypeAccounts: true, ledgerStockAccounts: false });
+  const expected = classifyNetPositionAccounts(originalAccountSelection("excel", 12), accountBalances, {
+    includeSupplierTypeAccounts: true,
+    ledgerStockAccounts: false,
+  });
   expect(result.classified.forUsTotal).toBe(expected.forUsTotal);
   expect(result.classified.onUsTotal).toBe(expected.onUsTotal);
-  expect(result.classified.forUsAccounts.some((a) => a.id === 3 && a.name === "Renamed 3")).toBe(false);
+  // Preserve the prepaid asset's original classification and amount while displaying its current name.
+  const original = expected.forUsAccounts.find((a) => a.id === 3);
+  expect(original).toBeDefined();
+  expect(result.classified.forUsAccounts.find((a) => a.id === 3)).toMatchObject({
+    ...original,
+    name: "Renamed 3",
+    classificationName: "Prepaid Rent",
+  });
   expect(result.classified.onUsAccounts.some((a) => a.id === 4)).toBe(false);
 });

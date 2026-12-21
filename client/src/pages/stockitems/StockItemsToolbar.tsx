@@ -1,3 +1,4 @@
+import { API } from "@/lib/api/endpoints";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl } from "@/lib/exportFile";
 // Extracted from ./StockItemsView.tsx
@@ -111,7 +112,7 @@ function StockTemplateDownload({ allowed }: { allowed: boolean }) {
   const { toast } = useToast();
   const download = async () => {
     try {
-      await downloadFromUrl("/api/stock-items/export-grade-category-template", {
+      await downloadFromUrl(API.stockItems.gradeCategoryTemplate.path, {
         fileName: "grade-category-template.xlsx",
       });
     } catch (error) {

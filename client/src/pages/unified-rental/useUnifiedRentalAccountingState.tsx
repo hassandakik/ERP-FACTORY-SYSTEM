@@ -45,7 +45,6 @@ export function useUnifiedRentalAccountingState() {
   const [voucher, setVoucher] = useState("");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
-  const [voidReason, setVoidReason] = useState("");
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [showPayments, setShowPayments] = useState(false);
   const list = useQuery<Contracts>({
@@ -90,13 +89,12 @@ export function useUnifiedRentalAccountingState() {
   const voidLink = useMutation({
     mutationFn: async (linkId: number) => {
       const r = await apiRequest("POST", `/api/accounting/rentals/expense-links/${linkId}/void`, {
-        reason: voidReason,
+        reason: `Remove rental expense allocation #${linkId}`,
       });
       return r.json();
     },
     onSuccess: async () => {
       toast({ title: "Expense link cancelled", description: "Original financial voucher preserved" });
-      setVoidReason("");
       await client.invalidateQueries({ queryKey: ["/api/accounting/rentals/contracts"] });
     },
     onError: (e: Error) => toast({ title: "Cannot cancel link", description: e.message, variant: "destructive" }),
@@ -124,12 +122,10 @@ export function useUnifiedRentalAccountingState() {
     setNote,
     setRequestId,
     setShowPayments,
-    setVoidReason,
     setVoucher,
     showPayments,
     totals,
     voidLink,
-    voidReason,
     voucher,
     voucherLink,
   };

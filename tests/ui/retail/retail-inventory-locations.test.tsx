@@ -42,9 +42,8 @@ describe("Retail inventory location management", () => {
     const dialog = within(screen.getByRole("dialog"));
     await page.user.click(dialog.getByRole("button", { name: "Delete location" }));
     const confirm = dialog.getByRole("button", { name: "Delete location" }) as HTMLButtonElement;
-    expect(confirm.disabled).toBe(true);
+    expect(dialog.queryByLabelText("Type DELETE to confirm")).toBeNull();
     expect(page.api.callsTo("DELETE", "/api/locations/2")).toHaveLength(0);
-    await page.user.type(dialog.getByLabelText("Type DELETE to confirm"), "DELETE");
     await page.user.click(confirm);
     await waitFor(() => expect(screen.queryByTestId("manage-retail-location-2")).toBeNull());
     expect(page.api.callsTo("DELETE", "/api/locations/2")).toHaveLength(1);
@@ -58,7 +57,6 @@ describe("Retail inventory location management", () => {
     await page.user.click(await screen.findByTestId("manage-retail-location-2"));
     const dialog = within(screen.getByRole("dialog"));
     await page.user.click(dialog.getByRole("button", { name: "Delete location" }));
-    await page.user.type(dialog.getByLabelText("Type DELETE to confirm"), "DELETE");
     await page.user.click(dialog.getByRole("button", { name: "Delete location" }));
     await waitFor(() => expect(screen.getByText("Could not update location")).toBeTruthy());
     expect(screen.getByRole("dialog")).toBeTruthy();

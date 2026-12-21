@@ -6,10 +6,11 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
-import { format } from "date-fns";
-import { formerStatementTables, type FormerRentalStatement } from "@shared/formerRentalStatement";
+import { formatDatePattern } from "@/lib/format/dates";
+import { buildPayRows, escapeHtml, printHistoricalEvidence, printLedgerRows } from "./rentalStatementPrintRows";
+import type { FormerRentalStatement } from "@shared/formerRentalStatement";
 import type { Contract, LedgerRow, Payment } from "../types";
-import { fmtMoneyCurrency, MONTH_NAMES } from "../utils";
+import { fmtMoneyCurrency } from "../utils";
 import { useApiBase } from "../shared";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import type { AuthMe } from "@shared/apiTypes";
@@ -106,61 +107,29 @@ export function useLedgerViewState({
   // appear correctly in the statement.  effectivePaidAmount (with date filter) is still used
   // for the balance widget on the main listing page.
   const useBackendFields = ledger.length === 0 || ledger[0].expectedAsOf !== undefined;
-  const totalExpected = formerStatement ? Number(formerStatement.totalExpected) : useBackendFields
-    ? ledger.reduce((s, r) => s + (r.expectedAsOf ?? 0), 0)
-    : ledger.reduce((s, r) => s + Number(r.expectedAmount), 0);
-  const totalPaid = formerStatement ? Number(formerStatement.totalPaid) : useBackendFields
-    ? ledger.reduce((s, r) => s + (r.allPostedPaid ?? r.effectivePaidAmount ?? Number(r.paidAmount)), 0)
-    : ledger.reduce((s, r) => s + Number(r.paidAmount), 0);
+  const totalExpected = formerStatement
+    ? Number(formerStatement.totalExpected)
+    : useBackendFields
+      ? ledger.reduce((s, r) => s + (r.expectedAsOf ?? 0), 0)
+      : ledger.reduce((s, r) => s + Number(r.expectedAmount), 0);
+  const totalPaid = formerStatement
+    ? Number(formerStatement.totalPaid)
+    : useBackendFields
+      ? ledger.reduce((s, r) => s + (r.allPostedPaid ?? r.effectivePaidAmount ?? Number(r.paidAmount)), 0)
+      : ledger.reduce((s, r) => s + Number(r.paidAmount), 0);
   const balance = formerStatement ? Number(formerStatement.balance) : totalExpected - totalPaid;
 
   const handlePrint = () => {
-    const escapeHtml = (value: string | number) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/\x27/g, "&#39;");
-    const historicEvidence = formerStatement ? formerStatementTables(formerStatement).filter((_, i) => i !== 1).map(t => `<h2>${escapeHtml(t.title)}</h2><table><thead><tr>${t.headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r => `<tr>${r.map(c => `<td>${escapeHtml(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`).join("") : "";
-    const fmtPdf = (v: number) => fmtMoneyCurrency(v, contract.currency);
-
-    const rows = ledger
-      .map((r) => {
-        // FIX #7: use backend status/outstanding when available.
-        // Use allPostedPaid (no date filter) for the PAID column so future-dated posted
-        // payments are shown correctly.
-        const isDue = r.isDue !== undefined ? r.isDue : true;
-        const paid =
-          r.allPostedPaid ?? (r.effectivePaidAmount !== undefined ? r.effectivePaidAmount : Number(r.paidAmount));
-        const expected = r.expectedAsOf !== undefined ? r.expectedAsOf : isDue ? Number(r.expectedAmount) : 0;
-        const out = Math.max(0, expected - paid);
-        const credit = Math.max(0, paid - expected);
-        const outColor = out > 0.005 ? "#cc0000" : credit > 0.005 ? "#006600" : "#888888";
-        const statusLabel = r.status ?? (isDue ? "" : "not-due");
-        return `<tr>
-        <td>${MONTH_NAMES[r.month]} ${r.year}${!isDue ? ` <em style='color:#888;font-size:9px'>${statusLabel}</em>` : ""}</td>
-        <td class="num">${isDue ? fmtPdf(expected) : "—"}</td>
-        <td class="num">${fmtPdf(paid)}</td>
-        <td class="num" style="color:${outColor};font-weight:600">${credit > 0.005 ? `${fmtPdf(credit)} CR` : fmtPdf(out)}</td>
-        <td class="note">${escapeHtml(r.notes || "")}</td>
-      </tr>`;
-      })
-      .join("");
-
-    const buildPayRows = (rows: Payment[]) =>
-      rows
-        .map(
-          (p) => `<tr>
-      <td>${format(new Date(p.paymentDate), "dd MMM yyyy")}</td>
-      <td>${MONTH_NAMES[p.forMonth]} ${p.forYear}</td>
-      <td class="num">${p.currency?.trim() ? fmtMoneyCurrency(p.amount, p.currency) : "Unverified currency"}</td>
-      <td class="note">${escapeHtml(p.notes || "")}</td>
-    </tr>`
-        )
-        .join("");
+    const historicEvidence = printHistoricalEvidence(formerStatement);
+    const rows = printLedgerRows(ledger, contract.currency);
     const payRows = buildPayRows(postedPayments);
     const schedRows = buildPayRows(scheduledPayments);
     const guarRows = buildPayRows(guaranteePayments);
 
     const balColor = balance > 0 ? "#cc0000" : balance < 0 ? "#006600" : "#000";
-    const startStr = contract.startDate ? format(new Date(contract.startDate), "dd MMM yyyy") : "—";
+    const startStr = contract.startDate ? escapeHtml(formatDatePattern(contract.startDate, "dd MMM yyyy")) : "—";
 
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rental Statement — ${escapeHtml(contract.tenantName)}</title>
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Rental Statement — ${escapeHtml(contract.tenantName)}</title>
     <style>
       body { font-family: Arial, sans-serif; font-size: 11px; color: #111; margin: 0; padding: 20px; }
       h1 { font-size: 18px; margin: 0 0 2px 0; color: #1a3a6b; }
@@ -176,10 +145,14 @@ export function useLedgerViewState({
       td.note { color: #666; }
       tr.total td { background: #e9ecf5; font-weight: 700; border-top: 2px solid #aaa; }
       h2 { font-size: 13px; margin: 20px 0 6px 0; color: #1a3a6b; }
+      @media screen {
+        [data-mobile-matrix] { max-width: 100%; overflow-x: auto; }
+        .info-grid .val, td.note { overflow-wrap: anywhere; }
+      }
       @media print { body { padding: 0; } }
     </style></head><body>
     <h1>${formerStatement ? "Former Tenant — Rental Statement" : "Rental Statement"}</h1>
-    <div class="subtitle">Generated ${format(new Date(), "dd MMM yyyy")}</div>
+    <div class="subtitle">Generated ${formatDatePattern(new Date(), "dd MMM yyyy")}</div>
     <div class="info-grid">
       <div><div class="lbl">Tenant</div><div class="val">${escapeHtml(contract.tenantName)}</div></div>
       <div><div class="lbl">Start Date</div><div class="val">${startStr}</div></div>
@@ -187,7 +160,7 @@ export function useLedgerViewState({
       ${contract.guaranteeAmount && Number(contract.guaranteeAmount) > 0 ? `<div><div class="lbl">Guarantee</div><div class="val">${fmtMoneyCurrency(contract.guaranteeAmount, contract.currency)}</div></div>` : ""}
       ${formerStatement ? `<div><div class="lbl">End date</div><div class="val">${escapeHtml(formerStatement.tenant.endDate ?? "Not recorded")}</div></div>` : ""}
     </div>
-    <table>
+    <div data-mobile-matrix><table>
       <thead><tr>
         <th>Month</th><th class="num">Expected</th><th class="num">Paid</th><th class="num">Outstanding</th><th>Notes</th>
       </tr></thead>
@@ -198,7 +171,7 @@ export function useLedgerViewState({
         <td class="num" style="color:${balColor}">${fmtMoneyCurrency(Math.abs(balance), contract.currency)}${balance < 0 ? " CR" : ""}</td>
         <td></td>
       </tr></tbody>
-    </table>
+    </table></div>
     ${
       draftNote.trim()
         ? `<div style="margin:16px 0;padding:10px 14px;background:#f4f6fb;border:1px solid #dde3f0;border-radius:6px;font-size:11px;">
@@ -210,23 +183,23 @@ export function useLedgerViewState({
     ${
       postedPayments.length > 0
         ? `<h2>Rent Payment History</h2>
-    <table><thead><tr><th>Date</th><th>For</th><th class="num">Amount</th><th>Notes</th></tr></thead>
-    <tbody>${payRows}</tbody></table>`
+    <div data-mobile-matrix><table><thead><tr><th>Date</th><th>For</th><th class="num">Amount</th><th>Notes</th></tr></thead>
+    <tbody>${payRows}</tbody></table></div>`
         : ""
     }
     ${
       scheduledPayments.length > 0
         ? `<h2 style="color:#b45309">Scheduled Payments (Pending)</h2>
-    <table><thead><tr><th>Date</th><th>For</th><th class="num">Amount</th><th>Notes</th></tr></thead>
-    <tbody>${schedRows}</tbody></table>`
+    <div data-mobile-matrix><table><thead><tr><th>Date</th><th>For</th><th class="num">Amount</th><th>Notes</th></tr></thead>
+    <tbody>${schedRows}</tbody></table></div>`
         : ""
     }
     ${
       guaranteePayments.length > 0
         ? `<h2 style="color:#2155a8">Guarantee / Deposit Activity</h2>
     <p style="font-size:10px;color:#888;margin:-2px 0 8px 0">These entries reflect guarantee or deposit movements and do not affect rent balance.</p>
-    <table><thead><tr><th>Date</th><th>For</th><th class="num">Amount</th><th>Notes</th></tr></thead>
-    <tbody>${guarRows}</tbody></table>`
+    <div data-mobile-matrix><table><thead><tr><th>Date</th><th>For</th><th class="num">Amount</th><th>Notes</th></tr></thead>
+    <tbody>${guarRows}</tbody></table></div>`
         : ""
     }
     ${historicEvidence}
@@ -238,7 +211,8 @@ export function useLedgerViewState({
   const handleExcel = async () => {
     setExportingExcel(true);
     try {
-      await downloadFromUrl(`${apiBase}/units/${unitId}/statement/export${formerStatement ? `?formerContractId=${formerStatement.tenant.contractId}` : ""}`, {
+      const scope = formerStatement ? `?formerContractId=${formerStatement.tenant.contractId}` : "";
+      await downloadFromUrl(`${apiBase}/units/${unitId}/statement/export${scope}`, {
         fileName: exportFileName(`rental statement ${contract.tenantName}`, "xlsx"),
       });
     } catch (error) {

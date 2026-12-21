@@ -258,8 +258,32 @@ function plannedRoutes(seeds) {
     : routes;
 }
 
-async function openRoute(page, route) {
-  const response = await page.goto(`${BASE_URL}${route}`, { waitUntil: "domcontentloaded", timeout: TIMEOUT_MS });
+// A focused seeded voucher can become dirty while its account fields hydrate.
+// After its checks finish, leave that disposable editor without saving. Only
+// handle the native unload prompt during navigation, never app confirmations.
+async function navigateFromFixture(page, route, previousRoute) {
+  const navigate = () => page.goto(`${BASE_URL}${route}`, { waitUntil: "domcontentloaded", timeout: TIMEOUT_MS });
+  if (!previousRoute?.startsWith("/factory/vouchers?edit=")) return navigate();
+
+  let action;
+  const onDialog = (dialog) => {
+    if (dialog.type() !== "beforeunload") return;
+    console.log("Leaving seeded voucher editor after browser unload confirmation");
+    action = dialog.accept().catch((error) => ({ error }));
+  };
+  page.on("dialog", onDialog);
+  try {
+    const response = await navigate();
+    const outcome = await action;
+    if (outcome?.error) throw outcome.error;
+    return response;
+  } finally {
+    page.off("dialog", onDialog);
+  }
+}
+
+async function openRoute(page, route, previousRoute) {
+  const response = await navigateFromFixture(page, route, previousRoute);
   await page.waitForFunction(() => Boolean(document.getElementById("main-content")), { timeout: TIMEOUT_MS });
   await settle(page);
   return response?.status() ?? null;
@@ -694,7 +718,7 @@ try {
         currentRoute = route.path;
         try {
           stage = `open ${route.path}`;
-          const status = await openRoute(page, route.path);
+          const status = await openRoute(page, route.path, routes[index - 1]?.path);
           stage = `exercise ${route.path}`;
           const interaction = await exerciseSafeControls(page);
           stage = `inspect ${route.path}`;

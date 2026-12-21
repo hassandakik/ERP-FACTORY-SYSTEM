@@ -5064,13 +5064,23 @@
       "reason": "Runs the production parent-import destination query over a literal fixture CTE; both pieces are constant text and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "f20fd4fa183c8a764a67",
+      "id": "39be895b4c23989b4836",
       "path": "server/routes/voucher/daybookPaginationRoutesSql.ts",
       "kind": "assembled-sql-text",
       "context": "daybookBaseCtes",
       "classification": "trusted-sql-fragment",
       "userControlled": "indirect-validated",
       "dynamicInputs": [
+        {
+          "expression": "gcDaybookCtes(voucherConditions, hideStockTransferAmountsParam)",
+          "source": "server/routes/voucher/goldenCoastDaybookSql.ts gcDaybookCtes, reviewed in its own entry",
+          "validation": "code-owned CTE text over the same reviewed voucherConditions and the bind(isPos) placeholder"
+        },
+        {
+          "expression": "gcCancelledOffloadVoucherIdsSql",
+          "source": "server-owned constant in server/routes/voucher/goldenCoastDaybookSql.ts",
+          "validation": "static SQL with no interpolation; company is the bound $1 placeholder"
+        },
         {
           "expression": "hideStockTransferAmountsParam",
           "source": "only caller passes bind(isPos) (daybookPaginationRoutes.ts:147)",
@@ -5107,7 +5117,106 @@
           "validation": "Fixed SELECT over combined and linked_offload_rows with constant JSON keys, no interpolated input and matching company and receipt journal IDs."
         }
       ],
-      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters. Re-reviewed 2026-12-11: the added ERP_POS_CORRECTION totalAmount branch is literal SQL with no new dynamic input. Linked receipts use a static same-company anti-join."
+      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters. Re-reviewed 2026-12-11: the added ERP_POS_CORRECTION totalAmount branch is literal SQL with no new dynamic input. Linked receipts use a static same-company anti-join. Re-reviewed 2026-12-21: the Golden Coast offload CTEs come from gcDaybookCtes, whose only inputs are the same reviewed conditions and placeholder. Re-reviewed 2026-12-21 (v3.24.10): the cancelled-offload CTE is a static server constant."
+    },
+    {
+      "id": "fdbcaeeb7926898e9c12",
+      "path": "server/routes/voucher/goldenCoastDaybookSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "gcDaybookCtes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "isPosParam",
+          "source": "only production caller daybookBaseCtes passes bind(isPos)",
+          "validation": "a `$n` placeholder"
+        },
+        {
+          "expression": "GC_OFFLOAD_VIEW_BASE",
+          "source": "numeric constant 2147483648 in shared/goldenCoastDaybookIds.ts",
+          "validation": "fixed integer literal"
+        },
+        {
+          "expression": "GC_CHARGE_VIEW_BASE",
+          "source": "numeric constant 4294967296 in shared/goldenCoastDaybookIds.ts",
+          "validation": "fixed integer literal"
+        },
+        {
+          "expression": "gcDocumentPredicates(conditions)",
+          "source": "rewrites the reviewed daybook voucherConditions with fixed column-name substitutions",
+          "validation": "only literal column renames over literals, code-owned helper output and bind() placeholders; no request text is added"
+        }
+      ],
+      "reason": "Reviewed 2026-12-21: Golden Coast offload Daybook view (#4122/#4123). Only server-owned SQL constants and numeric ID-offset constants reach the text; company, offload, charge and date values are bound parameters."
+    },
+    {
+      "id": "3e42adc6a41d47824f08",
+      "path": "server/services/sp/goldenCoastOffloadDetail.ts",
+      "kind": "query-text",
+      "context": "readGcOffloadDetail",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "gcOffloadSourcesSql",
+          "source": "server-owned constant in server/routes/voucher/goldenCoastDaybookSql.ts",
+          "validation": "static SQL; company is the bound $1 placeholder and gcOffloadPredicate is a fixed literal"
+        },
+        {
+          "expression": "GC_OFFLOAD_VIEW_BASE",
+          "source": "numeric constant 2147483648 in shared/goldenCoastDaybookIds.ts",
+          "validation": "fixed integer literal"
+        }
+      ],
+      "reason": "Reviewed 2026-12-21: Golden Coast offload Daybook view (#4122/#4123). Only server-owned SQL constants and numeric ID-offset constants reach the text; company, offload, charge and date values are bound parameters."
+    },
+    {
+      "id": "321606045b1ea73a1c52",
+      "path": "server/services/sp/goldenCoastOffloadDetail.ts",
+      "kind": "query-text",
+      "context": "readGcChargeEntries",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "gcOffloadSourcesSql",
+          "source": "server-owned constant in server/routes/voucher/goldenCoastDaybookSql.ts",
+          "validation": "static SQL; company is the bound $1 placeholder and gcOffloadPredicate is a fixed literal"
+        },
+        {
+          "expression": "gcChargeDescriptionSql",
+          "source": "server-owned constant in server/routes/voucher/goldenCoastDaybookSql.ts",
+          "validation": "static CASE expression over table columns; no input"
+        },
+        {
+          "expression": "gcExplicitChargeCreditSql(\"s.voucher_id\", \"s.container_id\")",
+          "source": "server/routes/voucher/goldenCoastDaybookSql.ts, called with two literal column names",
+          "validation": "its parameters are typed as fixed column-name literals; the returned SQL is reviewed in its own entry"
+        }
+      ],
+      "reason": "Reviewed 2026-12-21: Golden Coast offload Daybook view (#4122/#4123). Only server-owned SQL constants and numeric ID-offset constants reach the text; company, offload, charge and date values are bound parameters. Re-reviewed 2026-12-21 (v3.24.11): adds the explicit-charge credit subquery built from literal column names."
+    },
+    {
+      "id": "0d6db0732eee94a85ec5",
+      "path": "server/routes/voucher/goldenCoastDaybookSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "gcExplicitChargeCreditSql",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "voucherId",
+          "source": "TypeScript literal union \"v.id\" | \"s.voucher_id\"; callers pass those literals only",
+          "validation": "fixed column reference"
+        },
+        {
+          "expression": "containerId",
+          "source": "TypeScript literal union \"so.container_id\" | \"s.container_id\"; callers pass those literals only",
+          "validation": "fixed column reference"
+        }
+      ],
+      "reason": "Reviewed 2026-12-21 (v3.24.11): both interpolated parts are column names fixed by literal-union parameter types at all call sites; charge accounts and amounts come from table columns, not request input."
     },
     {
       "id": "6007ae4dfe2a1ceaeebc",

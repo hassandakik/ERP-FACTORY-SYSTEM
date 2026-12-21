@@ -1,26 +1,19 @@
 // Extracted from ./FactoryFxAgentWalletCardView.tsx
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { confirmAction } from "@/components/ConfirmHost";
 import { fmt } from "./useFactoryFxAgentWalletCardState";
 import type { useFactoryFxAgentWalletCardState } from "./useFactoryFxAgentWalletCardState";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
 import { voidAsync } from "@/lib/voidAsync";
 
 export function FactoryFxAgentConversionHistory({
   reversalHistory,
   canEdit,
   active,
-  reversalReason,
-  setReversalReason,
   write,
 }: {
   reversalHistory: ReturnType<typeof useFactoryFxAgentWalletCardState>["reversalHistory"];
   canEdit: boolean;
   active: ReturnType<typeof useFactoryFxAgentWalletCardState>["active"];
-  reversalReason: string;
-  setReversalReason: Dispatch<SetStateAction<string>>;
   write: ReturnType<typeof useFactoryFxAgentWalletCardState>["write"];
 }) {
   return (
@@ -61,18 +54,11 @@ export function FactoryFxAgentConversionHistory({
             </div>
             {reversible && (
               <div className="flex flex-col gap-2 sm:flex-row">
-                <Input
-                  placeholder="Reason for reversal (required)"
-                  aria-label={"Reason for reversal " + item.id}
-                  maxLength={500}
-                  value={reversalReason}
-                  onChange={(e) => setReversalReason(e.target.value)}
-                />
                 <Button
                   type="button"
                   variant="destructive"
                   size="sm"
-                  disabled={write.isPending || !reversalReason.trim()}
+                  disabled={write.isPending}
                   onClick={voidAsync(async () => {
                     if (
                       await confirmAction({
@@ -91,7 +77,7 @@ export function FactoryFxAgentConversionHistory({
                         path: "/api/factory/fx-agent-wallets/" + active.wallet.id + "/reverse-conversion",
                         body: {
                           conversionId: item.id,
-                          reason: reversalReason.trim(),
+                          reason: "Factory FX conversion reversal confirmed by the operator",
                           requestKey: crypto.randomUUID(),
                         },
                       });

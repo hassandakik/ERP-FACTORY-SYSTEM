@@ -203,6 +203,43 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [architecture-optimization-program.md](engineering/architecture-optimization-program.md) | 12-phase architecture program: measured before/after, verification evidence, exceptions and backlog |
 | [code-file-line-policy-phase1.md](engineering/code-file-line-policy-phase1.md) | ERP + Factory 300-line warning and 500-line source-code cap |
 | [contributing.md](engineering/contributing.md) | Project layout and how to work in it |
+| [account-rename-resilience.md](engineering/account-rename-resilience.md) | Account rename resilience |
+| [fresh-start-po-revisions.md](operations/fresh-start-po-revisions.md) | Fresh start po revisions |
+| [confirmation-audit-contracts-1.md](engineering/confirmation-audit-contracts-1.md) | Confirmation audit contracts 1 |
+| [confirmation-audit-contracts-2.md](engineering/confirmation-audit-contracts-2.md) | Confirmation audit contracts 2 |
+| [confirmation-audit-database-native-1.md](engineering/confirmation-audit-database-native-1.md) | Confirmation audit database native 1 |
+| [confirmation-audit-factory-ui-1.md](engineering/confirmation-audit-factory-ui-1.md) | Confirmation audit factory ui 1 |
+| [confirmation-audit-other-pages-1.md](engineering/confirmation-audit-other-pages-1.md) | Confirmation audit other pages 1 |
+| [confirmation-audit-other-pages-2.md](engineering/confirmation-audit-other-pages-2.md) | Confirmation audit other pages 2 |
+| [confirmation-audit-routes-1.md](engineering/confirmation-audit-routes-1.md) | Confirmation audit routes 1 |
+| [confirmation-audit-routes-2.md](engineering/confirmation-audit-routes-2.md) | Confirmation audit routes 2 |
+| [confirmation-audit-routes-3.md](engineering/confirmation-audit-routes-3.md) | Confirmation audit routes 3 |
+| [confirmation-audit-services-1.md](engineering/confirmation-audit-services-1.md) | Confirmation audit services 1 |
+| [confirmation-audit-services-2.md](engineering/confirmation-audit-services-2.md) | Confirmation audit services 2 |
+| [confirmation-audit-services-3.md](engineering/confirmation-audit-services-3.md) | Confirmation audit services 3 |
+| [confirmation-audit-shared-ui-1.md](engineering/confirmation-audit-shared-ui-1.md) | Confirmation audit shared ui 1 |
+| [confirmation-audit-shared-ui-2.md](engineering/confirmation-audit-shared-ui-2.md) | Confirmation audit shared ui 2 |
+| [confirmation-census-contracts-1.md](engineering/confirmation-census-contracts-1.md) | Confirmation census contracts 1 |
+| [confirmation-census-contracts-2.md](engineering/confirmation-census-contracts-2.md) | Confirmation census contracts 2 |
+| [confirmation-census-database-native-1.md](engineering/confirmation-census-database-native-1.md) | Confirmation census database native 1 |
+| [confirmation-census-factory-ui-1.md](engineering/confirmation-census-factory-ui-1.md) | Confirmation census factory ui 1 |
+| [confirmation-census-factory-ui-2.md](engineering/confirmation-census-factory-ui-2.md) | Confirmation census factory ui 2 |
+| [confirmation-census-other-pages-1.md](engineering/confirmation-census-other-pages-1.md) | Confirmation census other pages 1 |
+| [confirmation-census-other-pages-2.md](engineering/confirmation-census-other-pages-2.md) | Confirmation census other pages 2 |
+| [confirmation-census-other-pages-3.md](engineering/confirmation-census-other-pages-3.md) | Confirmation census other pages 3 |
+| [confirmation-census-routes-1.md](engineering/confirmation-census-routes-1.md) | Confirmation census routes 1 |
+| [confirmation-census-routes-2.md](engineering/confirmation-census-routes-2.md) | Confirmation census routes 2 |
+| [confirmation-census-routes-3.md](engineering/confirmation-census-routes-3.md) | Confirmation census routes 3 |
+| [confirmation-census-services-1.md](engineering/confirmation-census-services-1.md) | Confirmation census services 1 |
+| [confirmation-census-services-2.md](engineering/confirmation-census-services-2.md) | Confirmation census services 2 |
+| [confirmation-census-services-3.md](engineering/confirmation-census-services-3.md) | Confirmation census services 3 |
+| [confirmation-census-shared-ui-1.md](engineering/confirmation-census-shared-ui-1.md) | Confirmation census shared ui 1 |
+| [confirmation-census-shared-ui-2.md](engineering/confirmation-census-shared-ui-2.md) | Confirmation census shared ui 2 |
+| [confirmation-sweep-index.md](engineering/confirmation-sweep-index.md) | Confirmation sweep index |
+| [former-properties-tenants.md](accounting/former-properties-tenants.md) | Former tenant statements and exports |
+| [confirmation-simplification-program.md](engineering/confirmation-simplification-program.md) | Confirmation simplification implementation checklist and coverage status |
+| [confirmation-simplification-frontend-register.md](engineering/confirmation-simplification-frontend-register.md) | Pinned frontend confirmation audit evidence and classifications |
+| [confirmation-simplification-backend-register.md](engineering/confirmation-simplification-backend-register.md) | Pinned backend and shared confirmation contract evidence and classifications |
 | [coverage-program.md](engineering/coverage-program.md) | Coverage targets and phases, the UI test harness, measured coverage and removal candidates |
 | [database-migrations.md](engineering/database-migrations.md) | **Database migrations: the single schema authority — fresh install, adoption, authoring, deployment, recovery** |
 | [dead-code-prevention.md](engineering/dead-code-prevention.md) | Route, export, retirement and dependency rules that keep dead code out, and `npm run report:dead-code` |
