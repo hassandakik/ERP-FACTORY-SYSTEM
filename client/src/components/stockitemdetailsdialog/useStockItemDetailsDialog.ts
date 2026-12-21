@@ -1,3 +1,4 @@
+import { stockItemEditPayload } from "@/lib/stockItemEditPayload";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -142,16 +143,19 @@ export function useStockItemDetailsDialog({
       return;
     }
 
-    updateItemMutation.mutate({
-      code: editedCode.trim(),
-      name: editedName.trim(),
-      barcode: editedBarcode?.trim() || null,
-      uom: editedUom.trim(),
-      stockGroupId: editedStockGroupId,
-      gradeId: editedGradeId,
-      categoryId: editedCategoryId,
-      sellingPrice: editedSellingPrice || "0",
-    });
+    if (!stockItem) return;
+    updateItemMutation.mutate(
+      stockItemEditPayload(stockItem, {
+        code: editedCode.trim(),
+        name: editedName.trim(),
+        barcode: editedBarcode?.trim() || null,
+        uom: editedUom.trim(),
+        stockGroupId: editedStockGroupId,
+        gradeId: editedGradeId,
+        categoryId: editedCategoryId,
+        sellingPrice: editedSellingPrice || "0",
+      })
+    );
   };
 
   const handleEditTransaction = (transaction: Transaction) => {

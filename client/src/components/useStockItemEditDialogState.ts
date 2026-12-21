@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { stockItemEditPayload } from "@/lib/stockItemEditPayload";
 import { API } from "@/lib/api/endpoints";
 
 export interface StockItemEditDialogProps {
@@ -159,15 +160,18 @@ export function useStockItemEditDialogState({
       return;
     }
 
-    updateMutation.mutate({
-      code: code.trim(),
-      name: name.trim(),
-      barcode: barcode.trim() || null,
-      uom: uom.trim(),
-      stockGroupId,
-      sellingPrice,
-      active,
-    });
+    if (!stockItem) return;
+    updateMutation.mutate(
+      stockItemEditPayload(stockItem, {
+        code: code.trim(),
+        name: name.trim(),
+        barcode: barcode.trim() || null,
+        uom: uom.trim(),
+        stockGroupId,
+        sellingPrice,
+        active,
+      })
+    );
   };
 
   const handleDelete = () => {

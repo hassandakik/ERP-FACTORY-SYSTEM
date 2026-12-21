@@ -1,9 +1,9 @@
 import type { Request, Response } from "express";
 import type { AccessControlResource } from "@shared/accessControlV2";
-import { customBusinessGrantFor, verifiedCustomAction } from "@shared/customBusinessActions";
+import { customBusinessGrantFor, verifiedCustomAction, type CustomBusinessGrant } from "@shared/customBusinessActions";
 import { isWithinCustomDeleteWindow } from "@shared/customDeleteWindow";
 import { customDataReadAllowed, customDataWriteAllowed } from "@shared/customDataReadPolicy";
-import { CUSTOM_BASE } from "@shared/customUserTypes";
+import { CUSTOM_BASE, type CustomUserType } from "@shared/customUserTypes";
 import { db, type DbTransaction } from "../../db";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import type { ActiveCompanyPermissionContext } from "./activeCompanyPermissionContext";
@@ -34,17 +34,30 @@ export async function enforceCustomBusinessAction(
   context: ActiveCompanyPermissionContext,
   dependencies: ActionDependencies = defaultDependencies
 ): Promise<boolean> {
-  if (context.role !== CUSTOM_BASE) return true;
-  const isRead = req.method === "GET" || req.method === "HEAD";
-  if (!isRead && !isViewOnlyWriteBlocked("View Only", req.method, req.path.toLowerCase())) return true;
+  const isRead = readMethod(req.method);
+  if (!shouldCheckCustomAccess(context, req, isRead)) return true;
   const assignment = await dependencies.assignedType(db, context.companyId, context.userId);
   if (!assignment) return true;
+  if (isRead) return authorizeCustomRead(res, assignment.entry, req.routeAccess);
+  return authorizeCustomWrite(req, res, assignment.entry);
+}
+
+function readMethod(method: string) {
+  return method === "GET" || method === "HEAD";
+}
+
+function shouldCheckCustomAccess(context: ActiveCompanyPermissionContext, req: Request, isRead: boolean) {
+  return (
+    context.role === CUSTOM_BASE && (isRead || isViewOnlyWriteBlocked("View Only", req.method, req.path.toLowerCase()))
+  );
+}
+
+function authorizeCustomWrite(req: Request, res: Response, entry: CustomUserType) {
+  const grants = entry.businessActions;
   const access = req.routeAccess;
-  if (isRead) return authorizeCustomRead(res, assignment.entry, access);
-  const grants = assignment.entry.businessActions;
   if (grants === undefined) return true;
   const action = access && verifiedCustomAction(access.ruleIds, access.methodFallback);
-  if (!action || !customBusinessGrantFor(grants, action) || !customActionAllowed(assignment.entry, action, req.body)) {
+  if (!action || !customBusinessGrantFor(grants, action) || !customActionAllowed(entry, action, req.body)) {
     res
       .status(403)
       .json({ code: "CUSTOM_BUSINESS_ACTION_DENIED", message: "This user type does not allow this action." });
@@ -88,11 +101,7 @@ function markVerifiedRequest(req: Request, action: string) {
   if (action === "delete") req.customVerifiedDelete = true;
 }
 
-function authorizeCustomRead(
-  res: Response,
-  entry: import("@shared/customUserTypes").CustomUserType,
-  access: Request["routeAccess"]
-): boolean {
+function authorizeCustomRead(res: Response, entry: CustomUserType, access: Request["routeAccess"]): boolean {
   if (customDataReadAllowed(entry, access?.ruleIds ?? [], access?.methodFallback ?? true)) return true;
   res.status(403).json({
     code: "CUSTOM_DATA_READ_DENIED",
@@ -102,8 +111,8 @@ function authorizeCustomRead(
 }
 
 function customActionAllowed(
-  entry: import("@shared/customUserTypes").CustomUserType,
-  action: Pick<import("@shared/customBusinessActions").CustomBusinessGrant, "resource" | "action">,
+  entry: CustomUserType,
+  action: Pick<CustomBusinessGrant, "resource" | "action">,
   body: unknown
 ): boolean {
   return customMasterDataActionAllowed(entry, action, body) && customDataWriteAllowed(entry, action.resource);
