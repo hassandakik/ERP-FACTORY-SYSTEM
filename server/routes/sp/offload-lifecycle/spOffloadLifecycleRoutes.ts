@@ -11,6 +11,8 @@ import {
   respondToSpLifecycleError,
   SpLifecycleError,
 } from "../../../services/sp/spLifecyclePolicy";
+import { loadGoldenCoastReversalJournal, reverseGoldenCoastJournal, reverseGoldenCoastStock } from "./reverseGoldenCoastOffload";
+import { actorFromRequest, respondKnownError } from "../spGoldenCoastRouteSupport";
 import { requireSpCompany } from "../spHelpers";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { reverseSpOffloadInput } from "../request-schemas/spOffloadRequestSchemas";
@@ -69,6 +71,8 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
         const reversalDate = lifecycleDate(req.body?.reversalDate);
 
         const result = await db.transaction(async (tx) => {
+          // Serialize with Phase 8 offload/reoffload before acquiring document locks.
+          await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`golden-coast-phase8:${companyId}`}))`);
           const [offload] = (
             await tx.execute<RawQueryRow<SpOffloadRow>>(sql`
             SELECT * FROM sp_offloads
@@ -82,7 +86,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
 
           const [duplicate] = (
             await tx.execute<RawQueryRow<{ id: number }>>(sql`
-            SELECT id FROM sp_offload_reversals WHERE offload_id = ${offloadId} FOR UPDATE
+            SELECT id FROM sp_offload_reversals WHERE company_id = ${companyId} AND offload_id = ${offloadId} FOR UPDATE
           `)
           ).rows;
           if (duplicate) {
@@ -118,6 +122,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
             }
           }
 
+          const gcJournal = await loadGoldenCoastReversalJournal(tx, companyId, offload, movements);
           const charges = await tx
             .select()
             .from(spOffloadCharges)
@@ -151,7 +156,8 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
             Number(offload.voucher_id_stock),
           ].filter((id) => Number.isInteger(id) && id > 0);
 
-          const parentVouchers = (
+          // Phase 8 charges are entirely in its own journal; do not match unrelated legacy agent vouchers.
+          const parentVouchers = gcJournal ? [] : (
             await tx.execute<RawQueryRow<VoucherIdRow>>(sql`
             SELECT id, company_id
             FROM vouchers
@@ -165,7 +171,11 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
           ).rows;
 
           const reversalVoucherIds: number[] = [];
-          for (const originalVoucherId of originalVoucherIds) {
+          if (gcJournal) {
+            reversalVoucherIds.push(await reverseGoldenCoastJournal(tx, { companyId, offloadId, voucher: gcJournal, reversalDate, reason, actor: actorFromRequest(req) }));
+            await reverseGoldenCoastStock(tx, { companyId, offloadId, voucherId: gcJournal.id, reason, lots: movements });
+          }
+          for (const originalVoucherId of gcJournal ? [] : originalVoucherIds) {
             reversalVoucherIds.push(
               await createExactVoucherReversal(tx, {
                 companyId,
@@ -190,7 +200,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
           }
 
           for (const movement of movements) {
-            await adjustSpInventoryAtomic(tx, {
+            if (!gcJournal) await adjustSpInventoryAtomic(tx, {
               companyId,
               locationId: Number(movement.locationId),
               stockItemId: movement.stockItemId,
@@ -253,6 +263,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
         res.json(result);
       } catch (error: unknown) {
         if (respondToSpLifecycleError(res, error)) return;
+        if (respondKnownError(res, error)) return;
         if (respondToSpInventoryIntegrityError(res, error)) return;
         res.status(500).json({ message: getErrorMessage(error) });
       }

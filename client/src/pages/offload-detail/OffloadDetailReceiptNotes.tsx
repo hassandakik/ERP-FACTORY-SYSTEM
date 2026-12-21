@@ -5,7 +5,7 @@ export function OffloadDetailReceiptNotes({ offload }: { offload: OffloadDetailD
   return (
     <>
       {offload.goldenCoastOffload && (
-        <p className="text-sm text-muted-foreground">Golden Coast goods receipt. This view uses the original posted stock and charge allocations. Corrections require the Golden Coast posting lifecycle.</p>
+        <p className="text-sm text-muted-foreground">Golden Coast goods receipt. Reverse Offload restores Goods OTW and the original charge accounts, then you can offload again with corrected charges.</p>
       )}
       {offload.linkedReceipt && (
         <p className="text-sm text-muted-foreground">

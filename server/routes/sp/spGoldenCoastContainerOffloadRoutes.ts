@@ -83,11 +83,17 @@ async function handleOffload(req: Request, res: Response): Promise<void> {
         actor,
       });
 
-      const [existingOffload] = await tx
+      const activeOffloads = await tx
         .select()
         .from(spOffloads)
-        .where(and(eq(spOffloads.companyId, selectedCompany), eq(spOffloads.containerId, offloadInput.containerId)))
-        .limit(1);
+        .where(and(eq(spOffloads.companyId, selectedCompany), eq(spOffloads.containerId, offloadInput.containerId),
+          sql`NOT EXISTS (SELECT 1 FROM sp_offload_reversals r
+            WHERE r.company_id = ${spOffloads.companyId} AND r.offload_id = ${spOffloads.id})`))
+        .limit(2);
+      if (activeOffloads.length > 1) {
+        throw new GoldenCoastPhase8RouteError("Multiple active offloads exist for this container", "GC_PHASE8_IDEMPOTENCY_CORRUPT", 409);
+      }
+      const [existingOffload] = activeOffloads;
       if (existingOffload) {
         if (!existingOffload.voucherIdStock) {
           throw new GoldenCoastPhase8RouteError(
@@ -122,6 +128,11 @@ async function handleOffload(req: Request, res: Response): Promise<void> {
         return { offload: existingOffload, movements, plan, replayed: true };
       }
 
+      const [openContainer] = await tx.select({ status: spContainers.status }).from(spContainers)
+        .where(and(eq(spContainers.companyId, selectedCompany), eq(spContainers.id, offloadInput.containerId)));
+      if (openContainer?.status !== "open") {
+        throw new GoldenCoastPhase8RouteError("Container must be open before offloading", "GC_PHASE8_IDEMPOTENCY_CONFLICT", 409);
+      }
       const posted = (await postBalancedVoucherTx(tx, postingRequest, postingDependencies)) as PersistedPostingResult;
       if (posted.replayed) {
         throw new GoldenCoastPhase8RouteError(
