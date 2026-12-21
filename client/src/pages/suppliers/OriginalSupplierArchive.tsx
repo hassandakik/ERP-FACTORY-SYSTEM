@@ -1,5 +1,43 @@
 import type { History } from "./CentralizedSupplierHistoryPanel";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
+
+type ArchiveRow = History["history"]["rows"][number];
+type ArchivePurchaseOrder = History["history"]["purchaseOrders"][number];
+
+function rowStatus(row: ArchiveRow): string {
+  if (row.deleted) return "Deleted";
+  if (row.optional) return "Optional";
+  return row.countsInHistoricalBalance ? "Original posted line" : "Reference only";
+}
+
+const transactionColumns: DataTableColumnInput<ArchiveRow>[] = [
+  { id: "date", header: "Date", value: (row) => row.bookedDate },
+  { id: "company", header: "Company", value: (row) => row.companyName ?? row.companyId },
+  { id: "reference", header: "Reference", value: (row) => row.voucherNumber },
+  { id: "type", header: "Type", value: (row) => row.voucherType },
+  {
+    id: "description",
+    header: "Description",
+    value: (row) => row.narration ?? row.description,
+    phone: "wide",
+    className: "whitespace-normal [overflow-wrap:anywhere]",
+  },
+  { id: "debit", header: "Dr (USD)", value: (row) => row.debit },
+  { id: "credit", header: "Cr (USD)", value: (row) => row.credit },
+  {
+    id: "native",
+    header: "Native amount",
+    cell: (row) => `${row.transactionCurrency} ${row.transactionDebit ?? "—"} / ${row.transactionCredit ?? "—"}`,
+  },
+  { id: "status", header: "Status", value: rowStatus },
+];
+
+const purchaseOrderColumns: DataTableColumnInput<ArchivePurchaseOrder>[] = [
+  { id: "po", header: "PO", value: (po) => po.poNumber },
+  { id: "company", header: "Original company", value: (po) => po.companyId },
+  { id: "container", header: "Container", value: (po) => po.containerNumber ?? "—" },
+  { id: "status", header: "Original status", value: (po) => po.containerStatus ?? "—" },
+];
 
 /** Read-only original history, kept separate from the current ledger. */
 export function OriginalSupplierArchive({ historyDigest, history: h }: History) {
@@ -13,88 +51,24 @@ export function OriginalSupplierArchive({ historyDigest, history: h }: History) 
         {h.purchaseOrders.length} original POs
       </p>
       <p className="break-all text-xs text-muted-foreground">Evidence SHA-256: {historyDigest}</p>
-      <div
-        className="max-h-72 min-w-0 overflow-auto"
-        role="region"
-        aria-label="Original supplier transactions"
-        tabIndex={0}
-      >
-        <Table mobileLayout="cards">
-          <TableHeader>
-            <TableRow>
-              {[
-                "Date",
-                "Company",
-                "Reference",
-                "Type",
-                "Description",
-                "Dr (USD)",
-                "Cr (USD)",
-                "Native amount",
-                "Status",
-              ].map((x) => (
-                <TableHead key={x}>{x}</TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {h.rows.map((row) => (
-              <TableRow key={row.entryId}>
-                <TableCell>{row.bookedDate}</TableCell>
-                <TableCell>{row.companyName ?? row.companyId}</TableCell>
-                <TableCell>{row.voucherNumber}</TableCell>
-                <TableCell>{row.voucherType}</TableCell>
-                <TableCell data-mobile-cell="wide" className="whitespace-normal [overflow-wrap:anywhere]">
-                  {row.narration ?? row.description}
-                </TableCell>
-                <TableCell>{row.debit}</TableCell>
-                <TableCell>{row.credit}</TableCell>
-                <TableCell>
-                  {row.transactionCurrency} {row.transactionDebit ?? "—"} / {row.transactionCredit ?? "—"}
-                </TableCell>
-                <TableCell>
-                  {row.deleted
-                    ? "Deleted"
-                    : row.optional
-                      ? "Optional"
-                      : row.countsInHistoricalBalance
-                        ? "Original posted line"
-                        : "Reference only"}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable
+        columns={transactionColumns}
+        rows={h.rows}
+        rowKey={(row) => row.entryId}
+        mobileLayout="cards"
+        maxHeight="18rem"
+        scrollLabel="Original supplier transactions"
+      />
       <details className="mt-2">
         <summary className="min-h-11 cursor-pointer text-sm font-medium">Original purchase orders</summary>
-        <div
-          className="max-h-60 min-w-0 overflow-auto"
-          role="region"
-          aria-label="Original purchase orders"
-          tabIndex={0}
-        >
-          <Table mobileLayout="cards">
-            <TableHeader>
-              <TableRow>
-                <TableHead>PO</TableHead>
-                <TableHead>Original company</TableHead>
-                <TableHead>Container</TableHead>
-                <TableHead>Original status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {h.purchaseOrders.map((po) => (
-                <TableRow key={po.poId}>
-                  <TableCell>{po.poNumber}</TableCell>
-                  <TableCell>{po.companyId}</TableCell>
-                  <TableCell>{po.containerNumber ?? "—"}</TableCell>
-                  <TableCell>{po.containerStatus ?? "—"}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+          columns={purchaseOrderColumns}
+          rows={h.purchaseOrders}
+          rowKey={(po) => po.poId}
+          mobileLayout="cards"
+          maxHeight="15rem"
+          scrollLabel="Original purchase orders"
+        />
       </details>
     </details>
   );

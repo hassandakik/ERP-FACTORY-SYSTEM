@@ -1,4 +1,4 @@
-import { RecoveryLabel } from "@/i18n/catalog/factory-access-recovery";
+import { RecoveryMessage } from "@/i18n/catalog/factory-access-recovery";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -39,11 +39,11 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
         <div className="flex w-full max-w-sm flex-col gap-2">
           {selectedCompany && <p className="text-sm font-medium">{selectedCompany.name}</p>}
           <Button type="button" variant="outline" disabled={busy} onClick={() => void run(onRetry)}>
-            <RecoveryLabel k="checkAccessAgain" />
+            <RecoveryMessage k="checkAccessAgain" />
           </Button>
           {otherCompanies.length > 0 && (
             <p className="mt-2 text-sm text-muted-foreground">
-              <RecoveryLabel k="switchAssignedCompany" />
+              <RecoveryMessage k="switchAssignedCompany" />
             </p>
           )}
           {otherCompanies.map((company) => (
@@ -66,7 +66,7 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
             </Button>
           ))}
           <Button type="button" variant="ghost" disabled={busy} onClick={() => void run(onLogout)}>
-            <RecoveryLabel k="signOut" />
+            <RecoveryMessage k="signOut" />
           </Button>
           {error && (
             <p className="text-sm text-destructive" role="alert">

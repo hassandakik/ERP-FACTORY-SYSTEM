@@ -7,7 +7,7 @@ export const factoryAccessRecoveryCatalog = defineModuleCatalog("factory-access-
   fr: () => import("./factory-access-recovery.fr.json"),
 });
 
-export function RecoveryLabel({ k }: { k: keyof typeof english }) {
+export function RecoveryMessage({ k }: { k: keyof typeof english }) {
   const { t } = useModuleTranslation(factoryAccessRecoveryCatalog);
   return t(k);
 }
