@@ -2,7 +2,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request } from "express";
 import { randomUUID } from "node:crypto";
 
-import { requireAuth, sessionCompanyUser } from "../../auth";
+import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -11,7 +11,7 @@ import { storage } from "../../storage";
 import { companies } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { authenticatedUserPayload } from "./coreAuthSessionRoutes";
+import { switchedUserPayload } from "./coreAuthSessionRoutes";
 import { registerCompanyCrudRoutes } from "./registerCompanyCrudRoutes";
 import { LEGACY_COMPANY_REVISION } from "../../security/companyMutationScope";
 import { apiError } from "@shared/i18n/serverMessages";
@@ -40,6 +40,25 @@ const setCompanyInput = {
   body: z.strictObject({ companyId: z.union([z.number(), z.string()]).nullable().optional() }),
 } satisfies RequestSchemas;
 
+/** A Developer may open any company: the role assignment it switches with. */
+function developerCompanyRole(userId: string, companyId: number) {
+  return {
+    id: -1,
+    userId,
+    companyId,
+    role: "Developer",
+    assignedLocationId: null,
+    posStation: null,
+    cashAccountId: null,
+    canSellNegativeStock: true,
+    posViewOnly: false,
+    daybookEditDays: 9999,
+    canAccessCustomers: true,
+    canDeleteRecords: true,
+    createdAt: new Date(),
+  };
+}
+
 export function registerCompanyAccessRoutes(app: Express) {
   registerCompanyCrudRoutes(app);
   registerCompanySelectionRoutes(app);
@@ -55,21 +74,7 @@ function registerCompanySelectionRoutes(app: Express) {
       let userRole = await storage.getUserCompanyRole(req.user.id, companyId);
       if (!userRole) {
         if (hasRolePermission(req.user.role, "system.developer")) {
-          userRole = {
-            id: -1,
-            userId: req.user.id,
-            companyId,
-            role: "Developer",
-            assignedLocationId: null,
-            posStation: null,
-            cashAccountId: null,
-            canSellNegativeStock: true,
-            posViewOnly: false,
-            daybookEditDays: 9999,
-            canAccessCustomers: true,
-            canDeleteRecords: true,
-            createdAt: new Date(),
-          };
+          userRole = developerCompanyRole(req.user.id, companyId);
         } else {
           return res.status(403).json({ message: "You don't have access to this company" });
         }
@@ -111,14 +116,11 @@ function registerCompanySelectionRoutes(app: Express) {
         return res.status(500).json({ message: "Failed to save session" });
       }
 
-      // The signed-in user as GET /api/auth/me now reports it (the new company's
-      // role and flags), so the client can switch without reloading the app.
-      req.user = sessionCompanyUser(req, userRole.role);
       res.json({
         message: "Company set successfully",
         companyId,
         companyRevision: req.session.companyRevision ?? LEGACY_COMPANY_REVISION,
-        user: await authenticatedUserPayload(req),
+        user: await switchedUserPayload(req, userRole.role),
       });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });

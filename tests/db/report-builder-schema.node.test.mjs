@@ -28,9 +28,7 @@ test("report manifest contains 15 force-RLS tables and scoped primary keys", () 
     assert.equal(definition.rls, true, table);
     assert.equal(definition.forceRls, true, table);
     assert.ok(
-      expected.some(
-        (line) => line.startsWith(`policy\tpublic.${table}.`) && line.includes(COMPANY_SCOPE_POLICY)
-      )
+      expected.some((line) => line.startsWith(`policy\tpublic.${table}.`) && line.includes(COMPANY_SCOPE_POLICY))
     );
     assert.ok(
       expected.some(

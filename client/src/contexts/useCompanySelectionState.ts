@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { retailWorkspaceLandingPath } from "@shared/retailWorkspaceLanding";
 import { queryClient, setAppTimezone } from "@/lib/queryClient";
+import type { CompanySwitchResult } from "./companySwitchRequest";
 import { cancelCompanySessionQueries, removeCompanySessionQueries } from "@/lib/companyQueryScope";
 import { refetchAuthenticatedUser, refetchCompanySessionQueries } from "./companySessionRefetch";
 import { createCompanySwitchQueue, type CompanySwitchQueue } from "@/lib/companySwitchQueue";
@@ -76,6 +77,19 @@ function mapCompanyAssignment(assignment: UserCompanyAssignment): Company {
     canAccessCustomers: assignment.canAccessCustomers,
     canDeleteRecords: assignment.canDeleteRecords,
   };
+}
+
+/**
+ * Drops the previous company's queries. A switched user (from set-company)
+ * replaces the signed-in user in the same synchronous step as the company
+ * commit that follows, so its new role and flags render with it and the app
+ * is not reloaded; without one, a real switch reloads the signed-in user.
+ */
+function clearPreviousCompanySession(user: CompanySwitchResult["user"], isInitialActivation: boolean) {
+  // Initial activation keeps the signed-in user as it is.
+  const switchedUser = isInitialActivation ? undefined : user;
+  removeCompanySessionQueries(queryClient, { resetAuthenticatedUser: !isInitialActivation && !switchedUser });
+  if (switchedUser) queryClient.setQueryData(authenticatedUserQueryKey, switchedUser);
 }
 
 export function useCompanySelectionState() {
@@ -186,11 +200,7 @@ export function useCompanySelectionState() {
           return false;
         }
 
-        // With the switched user in hand, its new role and flags are set in the
-        // same synchronous step as the company, so the app is not reloaded.
-        const switchedUser = isInitialActivation ? undefined : switched.user;
-        removeCompanySessionQueries(queryClient, { resetAuthenticatedUser: !isInitialActivation && !switchedUser });
-        if (switchedUser) queryClient.setQueryData(authenticatedUserQueryKey, switchedUser);
+        clearPreviousCompanySession(switched.user, isInitialActivation);
         commitCompanySelection(company, { prefetch: true, serverSynced: true, revision: switched.revision });
         publishCompanySessionCommit(company.id);
         // The WebSocket's company/user scope is captured when it connects. Since

@@ -398,7 +398,11 @@ describe("selectCompany", () => {
     const { result } = await renderOnCompanyOne();
     harness.apiRequest.mockImplementation(async () => ({
       ok: true,
-      json: async () => ({ companyId: 2, companyRevision: "r2", user: { id: "u1", username: "u", currentCompanyId: 3 } }),
+      json: async () => ({
+        companyId: 2,
+        companyRevision: "r2",
+        user: { id: "u1", username: "u", currentCompanyId: 3 },
+      }),
     }));
     const reset = vi.spyOn(queryClient, "resetQueries");
 

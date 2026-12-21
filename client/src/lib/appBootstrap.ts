@@ -71,8 +71,7 @@ export function seedBootstrapQueries(client: QueryClient, bootstrap: AppBootstra
 let bootstrapSessionCompany: { companyId: number; companyRevision: string; at: number } | null = null;
 
 function rememberBootstrapSessionCompany({ companyId, companyRevision }: AppBootstrap): void {
-  bootstrapSessionCompany =
-    companyId && companyRevision ? { companyId, companyRevision, at: Date.now() } : null;
+  bootstrapSessionCompany = companyId && companyRevision ? { companyId, companyRevision, at: Date.now() } : null;
 }
 
 export function takeBootstrapSessionCompany(): { companyId: number; companyRevision: string } | null {
