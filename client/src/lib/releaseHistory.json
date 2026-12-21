@@ -4,7 +4,7 @@
     "date": "2026-12-21",
     "changes": [
       "Financial reports, account lists and balances load faster: the database now checks company access once per request instead of once per row, with identical results and the same company isolation.",
-      "New bale reference numbers and the intercompany cutover baseline are calculated much faster.",
+      "New bale reference numbers are calculated much faster.",
       "Switching company no longer reloads the whole application, and signing in needs one request fewer.",
       "Switching company no longer makes every colleague in that company reload all of their open screens.",
       "Deploys no longer change unrelated application files, so browsers keep their cached files and open tabs stop failing to load pages after an update.",

@@ -17,7 +17,7 @@ reconfigured. Each item needs the owner's approval before anyone acts on it.
 
 These phases reduce database CPU and round trips without any infrastructure change:
 
-- Phase 2: bale reference lookup 340 ms → 0.05 ms (index); the cutover voucher selection runs once instead of three times; readiness schema checks are cached.
+- Phase 2: bale reference lookup 340 ms → 0.05 ms (index); readiness schema checks are cached. The single-pass cutover voucher selection is deferred until that file is split, because formatting it would break the size ratchet.
 - Phase 3: company scope evaluated once per query instead of once per row. On the scaled test data, the large company's financial endpoints went from 3.47 s to 1.21 s with identical results.
 - Phase 4: one fewer round trip at start-up, and a company switch no longer reloads the whole app.
 - Phase 5/6: hashed files are cached without blocking the page, number formatting reuses its formatters, and the Factory account lists join the existing write-invalidated read cache.
