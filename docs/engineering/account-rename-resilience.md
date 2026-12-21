@@ -34,3 +34,14 @@ Company-name-generated intercompany receivable labels and unaudited historical a
 ## Connector compatibility
 
 The patch changes the existing Properties payment list's result contents using its existing receiptKind/readOnly fields and preserves request shape, route, permission and write operations. It adds no connector operation or permission, and no connector tool is enabled.
+
+
+## Follow-up release 3.25.4
+
+Legacy PO posting and repair now share a counterparty-ID resolver. New accounts have PO-IC-AR/AP codes containing the company ID. Existing accounts are identified by exact legacy code/name audit, or the original parent journal and child-linked posting identity. Company edits now audit old names and codes atomically. The resolver refuses unrelated companies and ambiguous historical evidence rather than posting to a guessed ledger. Properties' enrolled trading routes retain their existing protected controls.
+
+The Accounts and Analytics projections carry the audited classification name; the visible name stays editable. Sales-return resolution prioritizes its protected code, the verified HADI rent payable uses its ID, and Kinshasa's scope follows verified company ID 8. Company reset preserves renamed intercompany credit accounts. Golden Coast cash matching uses company-scoped name history; new settlement digests depend on account IDs and can validate old digests with audited names.
+
+There is no safe universal automatic reconstruction for unaudited renames with no stable ID, protected code, or posted provenance. Such cases still require an explicit mapping; fuzzy historical labels and user-entered names are not authoritative. No historic vouchers or balances are rewritten and no production records are changed by the release. The Accounts API adds only optional classification metadata for ledger rows; existing route permission, operation and write shapes are unchanged. No connector operation or permission is enabled.
+
+The Mali original-rent scheduler's four contract/unit/expense mappings are now immutable IDs. Its unchanged ten-source SHA256 guard was confirmed against the read-only live query, including the reviewed original snapshot labels. No cash, source voucher, entry, dates, amounts or scheduled allocation changed.

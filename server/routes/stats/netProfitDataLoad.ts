@@ -1,5 +1,6 @@
 import type { Company } from "@shared/schema";
-import { pool } from "../../db";
+import { readLedgerClassificationNames } from "../../services/accounting/ledgerRoleIdentity";
+import { db, pool } from "../../db";
 import { storage } from "../../storage";
 import { toMoney } from "../../lib/money";
 import { notFiscalClosingVoucherText } from "../../services/accounting/balances/periodReportRules";
@@ -13,6 +14,7 @@ export type NetProfitLedgerAccount = {
   companyId: number;
   code: string;
   name: string;
+  classificationName?: string;
   accountType: string;
   subType: string | null;
   openingBalance: string;
@@ -220,6 +222,7 @@ export async function loadNetProfitData(
         )
       ),
   ]);
+  const roleNames = await readLedgerClassificationNames(db, companyId);
   const companyBaseCurrency = companyRecord?.baseCurrency || "USD";
 
   // Build accountBalances from grouped SQL result.
@@ -245,7 +248,7 @@ export async function loadNetProfitData(
 
   return {
     companyRecord,
-    companyAccounts,
+    companyAccounts: companyAccounts.map((account) => roleNames.has(account.id) ? { ...account, classificationName: roleNames.get(account.id) } : account),
     companyBaseCurrency,
     accountBalances,
     profitAndLossBalances,

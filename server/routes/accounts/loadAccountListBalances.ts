@@ -66,7 +66,7 @@ export async function loadAccountListBalances(req: Request, companyId: number) {
       !isSystemOnlyLedgerAccount({ ...a, name: roleNames.get(a.id) ?? a.name }) &&
       !isExcludedFromCompany12ManagementReports(companyId, a) &&
       !isArchivedHadiRentExpenseLedger(a)
-  );
+  ).map((account) => ({ ...account, ...(roleNames.has(account.id) ? { classificationName: roleNames.get(account.id) } : {}) }));
   const isFactoryCompany = currentCompany?.companyType === "factory";
   const employeeOpeningSides = await loadPartyOpeningSides(
     "employees",
