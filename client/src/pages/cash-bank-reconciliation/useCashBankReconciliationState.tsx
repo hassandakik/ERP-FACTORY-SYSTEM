@@ -150,23 +150,7 @@ export function useCashBankReconciliationState() {
     },
     onError: (error: Error) => toast({ title: "Unmatch refused", description: error.message, variant: "destructive" }),
   });
-  function confirmUnmatch(line: Detail["lines"][number]) {
-    const id = line.matchId;
-    if (id === null) return;
-    void confirmAction({
-      title: "Unmatch bank transaction?",
-      description: "This removes the match and keeps the statement and voucher.",
-      confirmText: "Unmatch",
-      tone: "destructive",
-      details: [
-        { label: "Match", value: id },
-        { label: "Date", value: String(line.date) },
-        { label: "Amount", value: String(line.amount) },
-      ],
-    }).then((ok) => {
-      if (ok) unmatchMutation.mutate(id);
-    });
-  }
+
   const selected = detail.data?.lines.find((l) => l.id === selectedLine);
   const suggestions = (detail.data?.bookEntries ?? []).filter(
     (e) => e.eligible && selected && exact(e.amount, selected.amount) && e.currency === detail.data?.statement.currency
@@ -221,7 +205,7 @@ export function useCashBankReconciliationState() {
     statementId,
     statements,
     suggestions,
-    confirmUnmatch,
+    confirmUnmatch: (line: Detail["lines"][number]) => confirmUnmatch(line, unmatchMutation.mutate),
     unmatchMutation,
     voucherPath,
   };
@@ -274,4 +258,22 @@ export function CashBankReconciliationSection({
       </Button>
     </div>
   );
+}
+
+function confirmUnmatch(line: Detail["lines"][number], unmatch: (id: number) => void) {
+  const id = line.matchId;
+  if (id === null) return;
+  void confirmAction({
+    title: "Unmatch bank transaction?",
+    description: "This removes the match and keeps the statement and voucher.",
+    confirmText: "Unmatch",
+    tone: "destructive",
+    details: [
+      { label: "Match", value: id },
+      { label: "Date", value: String(line.date) },
+      { label: "Amount", value: String(line.amount) },
+    ],
+  }).then((ok) => {
+    if (ok) unmatch(id);
+  });
 }

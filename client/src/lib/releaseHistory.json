@@ -1,10 +1,24 @@
 [
   {
-    "version": "3.26.3",
+    "version": "3.26.5",
     "date": "2026-12-21",
     "changes": [
       "Confirm or cancel routine actions across ERP, Factory, Retail and Properties without retyping phrases or adding unnecessary notes.",
       "Review the rental unit, end date and any guarantee refund before ending a contract."
+    ]
+  },
+  {
+    "version": "3.26.4",
+    "date": "2026-12-21",
+    "changes": [
+      "Keep rental voucher preview name resolution scoped to an authorized company."
+    ]
+  },
+  {
+    "version": "3.26.3",
+    "date": "2026-12-21",
+    "changes": [
+      "Show current warehouse and location names in Properties rent and guarantee vouchers and account statements, including verified historical intercompany journals, while preserving original posted accounting."
     ]
   },
   {

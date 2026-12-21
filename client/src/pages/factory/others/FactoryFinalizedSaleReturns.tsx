@@ -19,31 +19,8 @@ export default function FactoryFinalizedSaleReturns() {
   const confirmingReturn = useRef(false);
   const { detail } = model;
 
-  const [historySearch, setHistorySearch] = useState("");
-  const [historyPage, setHistoryPage] = useState(1);
-  const filteredHistory = useMemo(
-    () =>
-      model.history.filter((row) =>
-        [
-          row.invoiceNumber,
-          row.containerNumber,
-          row.articleCode,
-          row.productName,
-          row.baleReferences,
-          row.returnedBy,
-          row.reason,
-          row.returnedAt,
-          row.quantity,
-        ].some((value) =>
-          String(value ?? "")
-            .toLowerCase()
-            .includes(historySearch.trim().toLowerCase())
-        )
-      ),
-    [model.history, historySearch]
-  );
-  const historyPages = Math.max(1, Math.ceil(filteredHistory.length / 100));
-  const currentHistoryPage = Math.min(historyPage, historyPages);
+  const { historySearch, setHistorySearch, setHistoryPage, filteredHistory, historyPages, currentHistoryPage } =
+    useReturnHistory(model);
   return (
     <div className="space-y-5" data-testid="finalized-sale-returns">
       <div>
@@ -268,4 +245,33 @@ function renderSaleReturnsHistory(
       data-testid="button-export-sale-returns-history"
     />
   );
+}
+
+function useReturnHistory(model: ReturnType<typeof useFactoryFinalizedSaleReturnsState>) {
+  const [historySearch, setHistorySearch] = useState("");
+  const [historyPage, setHistoryPage] = useState(1);
+  const filteredHistory = useMemo(
+    () =>
+      model.history.filter((row) =>
+        [
+          row.invoiceNumber,
+          row.containerNumber,
+          row.articleCode,
+          row.productName,
+          row.baleReferences,
+          row.returnedBy,
+          row.reason,
+          row.returnedAt,
+          row.quantity,
+        ].some((value) =>
+          String(value ?? "")
+            .toLowerCase()
+            .includes(historySearch.trim().toLowerCase())
+        )
+      ),
+    [model.history, historySearch]
+  );
+  const historyPages = Math.max(1, Math.ceil(filteredHistory.length / 100));
+  const currentHistoryPage = Math.min(historyPage, historyPages);
+  return { historySearch, setHistorySearch, setHistoryPage, filteredHistory, historyPages, currentHistoryPage };
 }

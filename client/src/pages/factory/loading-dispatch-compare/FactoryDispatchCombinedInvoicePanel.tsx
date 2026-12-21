@@ -60,76 +60,9 @@ interface Props {
 const money = (v: string | undefined) =>
   formatNumber(Number(v ?? 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Unable to finalize combined invoice");
-export default function FactoryDispatchCombinedInvoicePanel({
-  orderId,
-  companyId,
-  signedFingerprint,
-  isSupervisor,
-  onFinalized,
-}: Props) {
-  const { toast } = useToast();
-  const [dialog, setDialog] = useState(false);
-  const base = "/api/factory/customer-orders/" + orderId + "/loading-dispatches/combined-invoice";
-  const preview = useQuery<InvoicePreview>({
-    queryKey: companyQueryKey(base + "/preview", companyId),
-    queryFn: async () => {
-      const r = await fetch(base + "/preview", { credentials: "include", cache: "no-store" });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.message || "Cannot load final combined invoice preview");
-      return d as InvoicePreview;
-    },
-    enabled: Boolean(companyId) && Boolean(signedFingerprint),
-    staleTime: 10000,
-    refetchOnWindowFocus: false,
-  });
-  const value = preview.data;
-  const canFinalize = Boolean(
-    isSupervisor && !value?.finalized && value?.ready && value.fingerprint === signedFingerprint
-  );
-  const mutation = useMutation({
-    mutationFn: async () => {
-      if (!dialog || !canFinalize) {
-        throw new Error("Review and confirm the exact final invoice first");
-      }
-      const result = await apiRequest("POST", base + "/finalize", {
-        expectedFingerprint: signedFingerprint,
-        reason: "Combined invoice finalization confirmed by the operator",
-        confirm: true,
-        confirmNoDuplicateReceivable: true,
-        confirmTripChargesReviewed: true,
-      });
-      return result.json() as Promise<{
-        invoiceNumber: string;
-        invoiceTotal: string;
-        tripCount: number;
-        replayed: boolean;
-        canonicalDocumentFrozen: boolean;
-        message: string;
-      }>;
-    },
-    onSuccess: (result) => {
-      setDialog(false);
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(base + "/preview", companyId) });
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey(
-          "/api/factory/customer-orders/" + orderId + "/loading-dispatches/order-reconciliation",
-          companyId
-        ),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/customer-orders/" + orderId, companyId),
-      });
-      onFinalized();
-      toast({
-        title: "One combined invoice finalized — " + result.invoiceNumber,
-        description: result.message,
-      });
-    },
-    onError: (error) => {
-      void preview.refetch();
-      toast({ title: "Combined invoice not finalized", description: errorText(error), variant: "destructive" });
-    },
-  });
+export default function FactoryDispatchCombinedInvoicePanel(props: Props) {
+  const { isSupervisor } = props;
+  const { dialog, setDialog, preview, value, canFinalize, mutation } = useCombinedInvoice(props);
   return (
     <>
       <Card className="border-indigo-200 dark:border-indigo-800/50" data-testid="combined-dispatch-invoice-panel">
@@ -294,4 +227,71 @@ export default function FactoryDispatchCombinedInvoicePanel({
       </Dialog>
     </>
   );
+}
+
+function useCombinedInvoice({ orderId, companyId, signedFingerprint, isSupervisor, onFinalized }: Props) {
+  const { toast } = useToast();
+  const [dialog, setDialog] = useState(false);
+  const base = "/api/factory/customer-orders/" + orderId + "/loading-dispatches/combined-invoice";
+  const preview = useQuery<InvoicePreview>({
+    queryKey: companyQueryKey(base + "/preview", companyId),
+    queryFn: async () => {
+      const r = await fetch(base + "/preview", { credentials: "include", cache: "no-store" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.message || "Cannot load final combined invoice preview");
+      return d as InvoicePreview;
+    },
+    enabled: Boolean(companyId) && Boolean(signedFingerprint),
+    staleTime: 10000,
+    refetchOnWindowFocus: false,
+  });
+  const value = preview.data;
+  const canFinalize = Boolean(
+    isSupervisor && !value?.finalized && value?.ready && value.fingerprint === signedFingerprint
+  );
+  const mutation = useMutation({
+    mutationFn: async () => {
+      if (!dialog || !canFinalize) {
+        throw new Error("Review and confirm the exact final invoice first");
+      }
+      const result = await apiRequest("POST", base + "/finalize", {
+        expectedFingerprint: signedFingerprint,
+        reason: "Combined invoice finalization confirmed by the operator",
+        confirm: true,
+        confirmNoDuplicateReceivable: true,
+        confirmTripChargesReviewed: true,
+      });
+      return result.json() as Promise<{
+        invoiceNumber: string;
+        invoiceTotal: string;
+        tripCount: number;
+        replayed: boolean;
+        canonicalDocumentFrozen: boolean;
+        message: string;
+      }>;
+    },
+    onSuccess: (result) => {
+      setDialog(false);
+      void queryClient.invalidateQueries({ queryKey: companyQueryKey(base + "/preview", companyId) });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey(
+          "/api/factory/customer-orders/" + orderId + "/loading-dispatches/order-reconciliation",
+          companyId
+        ),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey("/api/factory/customer-orders/" + orderId, companyId),
+      });
+      onFinalized();
+      toast({
+        title: "One combined invoice finalized — " + result.invoiceNumber,
+        description: result.message,
+      });
+    },
+    onError: (error) => {
+      void preview.refetch();
+      toast({ title: "Combined invoice not finalized", description: errorText(error), variant: "destructive" });
+    },
+  });
+  return { dialog, setDialog, preview, value, canFinalize, mutation };
 }

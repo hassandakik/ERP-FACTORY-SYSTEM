@@ -11063,5 +11063,15 @@
     "en": "Allocation",
     "ar": "تخصيص",
     "fr": "Affectation"
+  },
+  {
+    "en": "Rental ledger balances are unavailable",
+    "ar": "أرصدة دفتر الإيجارات غير متاحة",
+    "fr": "Les soldes du grand livre des locations sont indisponibles"
+  },
+  {
+    "en": "Paste into Excel to see all recorded rows and the posted rental income and guarantee balances.",
+    "ar": "الصق في Excel لعرض جميع الصفوف المسجلة وأرصدة إيرادات الإيجار والضمانات المرحّلة.",
+    "fr": "Collez dans Excel pour consulter toutes les lignes enregistrées et les soldes comptabilisés des loyers et des dépôts de garantie."
   }
 ]

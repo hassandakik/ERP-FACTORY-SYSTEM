@@ -25,21 +25,7 @@ export function AccountingOpenItemsMatchingPanel({
   setReason,
   apply,
   asOfDate,
-}: {
-  party: PartyView;
-  voucherHref: (id: number) => string;
-  setChargeId: Dispatch<SetStateAction<string>>;
-  setSettlementId: Dispatch<SetStateAction<string>>;
-  unmatch: ReturnType<typeof useAccountingOpenItemsData>["unmatch"];
-  chargeId: string;
-  settlementId: string;
-  amount: string;
-  setAmount: Dispatch<SetStateAction<string>>;
-  reason: string;
-  setReason: Dispatch<SetStateAction<string>>;
-  apply: ReturnType<typeof useAccountingOpenItemsData>["apply"];
-  asOfDate: string;
-}) {
+}: MatchingPanelProps) {
   return (
     <>
       <p className="text-xs text-muted-foreground">
@@ -197,3 +183,19 @@ export function AccountingOpenItemsMatchingPanel({
     </>
   );
 }
+
+type MatchingPanelProps = {
+  party: PartyView;
+  voucherHref: (id: number) => string;
+  setChargeId: Dispatch<SetStateAction<string>>;
+  setSettlementId: Dispatch<SetStateAction<string>>;
+  unmatch: ReturnType<typeof useAccountingOpenItemsData>["unmatch"];
+  chargeId: string;
+  settlementId: string;
+  amount: string;
+  setAmount: Dispatch<SetStateAction<string>>;
+  reason: string;
+  setReason: Dispatch<SetStateAction<string>>;
+  apply: ReturnType<typeof useAccountingOpenItemsData>["apply"];
+  asOfDate: string;
+};

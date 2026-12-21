@@ -163,7 +163,7 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button
-                  disabled={!samePreview || !canWrite || !preview.candidateCount}
+                  disabled={!canApplyBatch(samePreview, canWrite, preview.candidateCount)}
                   onClick={() => applyWrite.mutate()}
                 >
                   {applyWrite.isPending ? "Applying…" : "Confirm and apply batch"}
@@ -228,4 +228,8 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
       </CardContent>
     </Card>
   );
+}
+
+function canApplyBatch(current: boolean, writable: boolean, candidates: number) {
+  return current && writable && candidates > 0;
 }

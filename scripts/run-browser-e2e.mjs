@@ -143,7 +143,7 @@ async function completeLanguageOnboarding(page) {
   await waitForSettledUi(page);
 }
 
-async function selectCompany(page, companyCode) {
+async function selectCompany(page, companyCode, landingRoute) {
   const result = await page.evaluate(async (targetCode) => {
     const companiesResponse = await fetch("/api/user/companies", {
       credentials: "include",
@@ -172,6 +172,11 @@ async function selectCompany(page, companyCode) {
   // Reload so CompanyProvider adopts its new write revision before the next
   // voucher, inventory, POS or supplier-partner operation. Production company
   // switches use CompanySelector and never require a page reload.
+  // A company-specific page (for example /sp) may no longer be available after switching.
+  if (landingRoute) {
+    await openRoute(page, landingRoute);
+    return result;
+  }
   await page.reload({ waitUntil: "domcontentloaded", timeout: timeoutMs });
   await page.waitForFunction(
     () => Boolean(document.getElementById("main-content")),
@@ -664,7 +669,7 @@ try {
   try {
     await journalPage.setViewport({ width: 1440, height: 900 });
     await runCase("Desktop journal voucher through the form UI", journalPage, async () => {
-      await selectCompany(devPage, "PHASE7-ERP");
+      await selectCompany(devPage, "PHASE7-ERP", "/vouchers");
       const lastVoucher = await queryOne(`SELECT COALESCE(MAX(id), 0) AS id FROM vouchers WHERE company_id = $1`, [
         fixture.companies.erp,
       ]);

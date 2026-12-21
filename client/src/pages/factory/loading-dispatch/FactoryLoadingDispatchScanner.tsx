@@ -130,33 +130,7 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
               <Loader2 className="h-3.5 w-3.5 animate-spin" /> {pendingCount} barcode(s) being processed or queued
             </div>
           )}
-          {feedback && (
-            <div
-              role="status"
-              aria-live="polite"
-              data-testid="dispatch-scan-feedback"
-              className={
-                "flex items-start gap-2 rounded-xl border p-3 text-sm " +
-                (feedback.type === "success"
-                  ? "border-success-soft-border bg-success-soft text-success-soft-foreground"
-                  : feedback.type === "warn"
-                    ? "border-warning-soft-border bg-warning-soft text-warning-soft-foreground"
-                    : "border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground")
-              }
-            >
-              {feedback.type === "success" ? (
-                <CheckCircle2 className="h-5 w-5 shrink-0" />
-              ) : feedback.type === "warn" ? (
-                <AlertTriangle className="h-5 w-5 shrink-0" />
-              ) : (
-                <XCircle className="h-5 w-5 shrink-0" />
-              )}
-              <div className="min-w-0">
-                <p className="break-all font-mono font-semibold">{feedback.referenceNumber}</p>
-                <p className="mt-1">{feedback.message}</p>
-              </div>
-            </div>
-          )}
+          <ScanFeedback feedback={feedback} />
         </CardContent>
       </Card>
 
@@ -261,6 +235,41 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function ScanFeedback({
+  feedback,
+}: {
+  feedback: ReturnType<typeof useFactoryLoadingDispatchScannerState>["feedback"];
+}) {
+  if (!feedback) return null;
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      data-testid="dispatch-scan-feedback"
+      className={
+        "flex items-start gap-2 rounded-xl border p-3 text-sm " +
+        (feedback.type === "success"
+          ? "border-success-soft-border bg-success-soft text-success-soft-foreground"
+          : feedback.type === "warn"
+            ? "border-warning-soft-border bg-warning-soft text-warning-soft-foreground"
+            : "border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground")
+      }
+    >
+      {feedback.type === "success" ? (
+        <CheckCircle2 className="h-5 w-5 shrink-0" />
+      ) : feedback.type === "warn" ? (
+        <AlertTriangle className="h-5 w-5 shrink-0" />
+      ) : (
+        <XCircle className="h-5 w-5 shrink-0" />
+      )}
+      <div className="min-w-0">
+        <p className="break-all font-mono font-semibold">{feedback.referenceNumber}</p>
+        <p className="mt-1">{feedback.message}</p>
+      </div>
     </div>
   );
 }

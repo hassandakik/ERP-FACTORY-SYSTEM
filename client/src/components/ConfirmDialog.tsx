@@ -79,48 +79,29 @@ export function ConfirmDialog({
     onOpenChange?.(value);
   };
 
-  const [stage, setStage] = useState<1 | 2>(1);
-  const [phrase, setPhrase] = useState("");
-  const phraseInputId = `confirm-phrase-${useId()}`;
-  const [busy, setBusy] = useState(false);
-  const pendingRef = useRef(false);
-  const [confirmError, setConfirmError] = useState<string | null>(null);
-  const titleRef = useRef<HTMLHeadingElement | null>(null);
-  const errorRef = useRef<HTMLParagraphElement | null>(null);
-
-  const session = useRef(0);
-  useLayoutEffect(() => {
-    // Ignore completions from an earlier opening of this controlled dialog.
-    return () => {
-      session.current += 1;
-    };
-  }, [open]);
-
-  useLayoutEffect(() => {
-    if (!open) {
-      setStage(1);
-      setPhrase("");
-      setBusy(false);
-      setConfirmError(null);
-      pendingRef.current = false;
-    }
-  }, [open]);
-
-  // Announce the second confirmation stage and refocus after an async failure.
-  // Neither transition closes the Radix focus trap.
-  useEffect(() => {
-    if (open && stage === 2) titleRef.current?.focus({ preventScroll: true });
-  }, [open, stage]);
-  useEffect(() => {
-    if (open && confirmError) errorRef.current?.focus({ preventScroll: true });
-  }, [open, confirmError]);
+  const {
+    stage,
+    setStage,
+    phrase,
+    setPhrase,
+    phraseInputId,
+    busy,
+    setBusy,
+    pendingRef,
+    confirmError,
+    setConfirmError,
+    titleRef,
+    errorRef,
+    session,
+  } = useConfirmationSession(open);
 
   const isLoading = busy || !!externalLoading;
   const phraseMatches = !requirePhrase || phrase.trim() === requirePhrase.trim();
 
+  const primaryBlocked = () => !phraseMatches || isLoading || confirmDisabled || pendingRef.current;
   const handlePrimary = async (event: React.MouseEvent | React.SyntheticEvent) => {
     event.preventDefault();
-    if (!phraseMatches || isLoading || confirmDisabled || pendingRef.current) return;
+    if (primaryBlocked()) return;
     if (doubleConfirm && stage === 1) {
       setConfirmError(null);
       setStage(2);
@@ -137,7 +118,7 @@ export function ConfirmDialog({
     } catch (error) {
       // Keep the confirmation open on failure. Callers may also surface a toast.
       if (started !== session.current) return;
-      setConfirmError(error instanceof Error ? error.message : "Action failed. Please try again.");
+      setConfirmError(confirmationErrorMessage(error));
     } finally {
       if (started === session.current) {
         pendingRef.current = false;
@@ -274,4 +255,61 @@ export function ConfirmDialog({
       </AlertDialogContent>
     </AlertDialog>
   );
+}
+
+function useConfirmationSession(open: boolean) {
+  const [stage, setStage] = useState<1 | 2>(1);
+  const [phrase, setPhrase] = useState("");
+  const phraseInputId = `confirm-phrase-${useId()}`;
+  const [busy, setBusy] = useState(false);
+  const pendingRef = useRef(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
+  const errorRef = useRef<HTMLParagraphElement | null>(null);
+
+  const session = useRef(0);
+  useLayoutEffect(() => {
+    // Ignore completions from an earlier opening of this controlled dialog.
+    return () => {
+      session.current += 1;
+    };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setStage(1);
+      setPhrase("");
+      setBusy(false);
+      setConfirmError(null);
+      pendingRef.current = false;
+    }
+  }, [open]);
+
+  // Announce the second confirmation stage and refocus after an async failure.
+  // Neither transition closes the Radix focus trap.
+  useEffect(() => {
+    if (open && stage === 2) titleRef.current?.focus({ preventScroll: true });
+  }, [open, stage]);
+  useEffect(() => {
+    if (open && confirmError) errorRef.current?.focus({ preventScroll: true });
+  }, [open, confirmError]);
+  return {
+    stage,
+    setStage,
+    phrase,
+    setPhrase,
+    phraseInputId,
+    busy,
+    setBusy,
+    pendingRef,
+    confirmError,
+    setConfirmError,
+    titleRef,
+    errorRef,
+    session,
+  };
+}
+
+function confirmationErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message : "Action failed. Please try again.";
 }

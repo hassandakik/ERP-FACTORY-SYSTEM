@@ -68,14 +68,7 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
   }, [periodMonth, companyKey]);
 
   const phase11 = readinessQuery.data;
-  const canOpen =
-    phase11?.ready === true &&
-    phase11.alreadyClosed !== true &&
-    phase11.plan?.periodMonth === periodMonth &&
-    !readinessQuery.isFetching &&
-    !readinessQuery.error &&
-    companyKey !== "no-company";
-  const reviewCurrent = canOpen && !!reviewedPlan && reviewedPlan === phase11?.plan;
+  const { canOpen, reviewCurrent } = monthlyReview(phase11, periodMonth, companyKey, readinessQuery, reviewedPlan);
 
   const closeMutation = useMutation({
     mutationFn: async () => {
@@ -266,4 +259,22 @@ function MonthlyClosePlan({ plan }: { plan: NonNullable<Phase11Readiness["plan"]
       </div>
     </div>
   );
+}
+
+function monthlyReview(
+  phase11: Phase11Readiness | undefined,
+  periodMonth: string,
+  companyKey: CompanyKey,
+  query: { isFetching: boolean; error: unknown },
+  reviewedPlan: Phase11Readiness["plan"] | undefined
+) {
+  const canOpen =
+    phase11?.ready === true &&
+    phase11.alreadyClosed !== true &&
+    phase11.plan?.periodMonth === periodMonth &&
+    !query.isFetching &&
+    !query.error &&
+    companyKey !== "no-company";
+  const reviewCurrent = canOpen && !!reviewedPlan && reviewedPlan === phase11?.plan;
+  return { canOpen, reviewCurrent };
 }

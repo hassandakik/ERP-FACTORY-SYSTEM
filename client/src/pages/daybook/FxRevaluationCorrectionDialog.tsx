@@ -67,21 +67,11 @@ export function FxRevaluationCorrectionDialog({
     setAmountsChanged(false);
   }, [open, voucher.id, initialDate, sameDateByDefault]);
 
-  function editedUsdLines(currentPreview: Preview) {
-    return currentPreview.lines
-      .filter((line) => draftAmounts[accountKey(line)] !== line.automaticAdjustmentUsd)
-      .map((line) => ({
-        accountKind: line.accountKind,
-        accountId: line.accountId,
-        adjustmentUsd: draftAmounts[accountKey(line)] ?? line.adjustmentUsd,
-      }));
-  }
-
   async function loadPreview() {
     setBusy(true);
     setError("");
     try {
-      const overrides = preview ? editedUsdLines(preview) : [];
+      const overrides = preview ? editedUsdLines(preview, draftAmounts) : [];
       const search = new URLSearchParams({ targetDate: date });
       if (overrides.length) search.set("overrides", JSON.stringify(overrides));
       const url = "/api/accounting/monetary-fx/revaluation/" + voucher.id + "/correction-preview?" + search.toString();
@@ -277,4 +267,14 @@ function renderDialogFooter({
       )}
     </DialogFooter>
   );
+}
+
+function editedUsdLines(currentPreview: Preview, draftAmounts: Record<string, string>) {
+  return currentPreview.lines
+    .filter((line) => draftAmounts[accountKey(line)] !== line.automaticAdjustmentUsd)
+    .map((line) => ({
+      accountKind: line.accountKind,
+      accountId: line.accountId,
+      adjustmentUsd: draftAmounts[accountKey(line)] ?? line.adjustmentUsd,
+    }));
 }

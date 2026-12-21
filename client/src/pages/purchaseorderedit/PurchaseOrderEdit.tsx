@@ -60,15 +60,7 @@ export default function PurchaseOrderEdit() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {model.po.currency === "ZMW" && (
-              <p className="text-sm text-muted-foreground rounded-md border p-3">
-                Original purchase prices and charges are in Kwacha (K). Historical USD inventory and parent-company
-                costs are fixed using{" "}
-                {model.po.historicalExchangeRate ? `K${model.po.historicalExchangeRate} per USD` : "an unresolved rate"}
-                {model.po.historicalRateDate ? ` as of ${model.po.historicalRateDate}` : ""}. To change currency or the
-                rate, reverse and rebook.
-              </p>
-            )}
+            <CurrencyNote po={model.po} />
             {linked && (
               <p className="text-sm text-muted-foreground">
                 Saving quantities, rates and supported charges updates both companies together. Replacing a product
@@ -287,5 +279,17 @@ export default function PurchaseOrderEdit() {
         )}
       </div>
     </div>
+  );
+}
+
+function CurrencyNote({ po }: { po: NonNullable<ReturnType<typeof usePurchaseOrderEditState>["po"]> }) {
+  if (po.currency !== "ZMW") return null;
+  return (
+    <p className="text-sm text-muted-foreground rounded-md border p-3">
+      Original purchase prices and charges are in Kwacha (K). Historical USD inventory and parent-company costs are
+      fixed using {po.historicalExchangeRate ? `K${po.historicalExchangeRate} per USD` : "an unresolved rate"}
+      {po.historicalRateDate ? ` as of ${po.historicalRateDate}` : ""}. To change currency or the rate, reverse and
+      rebook.
+    </p>
   );
 }

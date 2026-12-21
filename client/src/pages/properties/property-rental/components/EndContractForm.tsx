@@ -51,12 +51,7 @@ export function EndContractForm({
   }, [defaultCashboxId]);
   const [refundNotes, setRefundNotes] = useState("");
 
-  const invalidRefund =
-    refundGuarantee &&
-    (!hasRemainingGuarantee ||
-      !Number.isFinite(Number(refundAmount)) ||
-      Number(refundAmount) <= 0 ||
-      Number(refundAmount) > Number(remainingGuarantee.toFixed(2)));
+  const invalidRefund = refundGuarantee && !validRefund(refundAmount, remainingGuarantee);
   const end = useEnd({
     apiBase,
     contract,
@@ -192,52 +187,21 @@ export function EndContractForm({
       )}
 
       {invalidRefund && <p role="alert">Enter a positive refund up to the remaining guarantee.</p>}
-      <DialogFooter>
-        <ConfirmDialog
-          key={JSON.stringify([
-            apiBase,
-            contract.companyId,
-            contract.id,
-            unitId,
-            endDate,
-            refundGuarantee,
-            refundAmount,
-            refundAccountId,
-          ])}
-          trigger={
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={!endDate || invalidRefund || end.isPending}
-              data-testid={`button-${testIdPrefix}-end-contract`}
-            >
-              {end.isPending
-                ? "Ending…"
-                : refundGuarantee
-                  ? "End Contract & Refund Guarantee"
-                  : "End Contract & Vacate Unit"}
-            </Button>
-          }
-          title="End this rental contract?"
-          description={`Contract #${contract.id} · Unit #${unitId} · ${contract.tenantName} · ${endDate}. This vacates the unit, stops monthly charges and removes future unpaid rows.`}
-          tone="destructive"
-          confirmText="Confirm end of contract"
-          loading={end.isPending}
-          confirmDisabled={!endDate || invalidRefund}
-          onConfirm={async () => {
-            await end.mutateAsync();
-          }}
-        >
-          {refundGuarantee && (
-            <p className="text-sm">
-              Guarantee refund: {fmtMoneyCurrency(refundAmount, contract.currency)}.{" "}
-              {refundAccountId
-                ? `${tenantPays ? "Receive into" : "Pay from"} account #${refundAccountId}.`
-                : "Record the refund without an accounting entry."}
-            </p>
-          )}
-        </ConfirmDialog>
-      </DialogFooter>
+      <ContractEndReview
+        {...{
+          apiBase,
+          contract,
+          unitId,
+          endDate,
+          refundGuarantee,
+          refundAmount,
+          refundAccountId,
+          end,
+          testIdPrefix,
+          tenantPays,
+          invalidRefund,
+        }}
+      />
     </div>
   );
 }
@@ -296,4 +260,77 @@ function useEnd({
     },
     onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
   });
+}
+
+function validRefund(value: string, remaining: number) {
+  const amount = Number(value);
+  return remaining > 0.005 && Number.isFinite(amount) && amount > 0 && amount <= Number(remaining.toFixed(2));
+}
+type ReviewProps = Pick<
+  Parameters<typeof useEnd>[0],
+  "apiBase" | "contract" | "unitId" | "endDate" | "refundGuarantee" | "refundAmount" | "refundAccountId"
+> & { end: ReturnType<typeof useEnd>; testIdPrefix: string; tenantPays: boolean; invalidRefund: boolean };
+function ContractEndReview(props: ReviewProps) {
+  const {
+    apiBase,
+    contract,
+    unitId,
+    endDate,
+    refundGuarantee,
+    refundAmount,
+    refundAccountId,
+    end,
+    testIdPrefix,
+    tenantPays,
+    invalidRefund,
+  } = props;
+  const blocked = !endDate || invalidRefund;
+  return (
+    <DialogFooter>
+      <ConfirmDialog
+        key={JSON.stringify([
+          apiBase,
+          contract.companyId,
+          contract.id,
+          unitId,
+          endDate,
+          refundGuarantee,
+          refundAmount,
+          refundAccountId,
+        ])}
+        trigger={
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={blocked || end.isPending}
+            data-testid={`button-${testIdPrefix}-end-contract`}
+          >
+            {end.isPending
+              ? "Ending…"
+              : refundGuarantee
+                ? "End Contract & Refund Guarantee"
+                : "End Contract & Vacate Unit"}
+          </Button>
+        }
+        title="End this rental contract?"
+        description={`Contract #${contract.id} · Unit #${unitId} · ${contract.tenantName} · ${endDate}. This vacates the unit, stops monthly charges and removes future unpaid rows.`}
+        tone="destructive"
+        confirmText="Confirm end of contract"
+        loading={end.isPending}
+        confirmDisabled={blocked}
+        onConfirm={async () => {
+          await end.mutateAsync();
+        }}
+      >
+        {refundGuarantee && (
+          <p className="text-sm">
+            Guarantee refund: {fmtMoneyCurrency(refundAmount, contract.currency)}.{" "}
+            {refundAccountId
+              ? `${tenantPays ? "Receive into" : "Pay from"} account #${refundAccountId}.`
+              : "Record the refund without an accounting entry."}
+          </p>
+        )}
+      </ConfirmDialog>
+    </DialogFooter>
+  );
 }

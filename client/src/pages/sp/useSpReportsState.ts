@@ -111,23 +111,7 @@ export function useSpReportsState() {
   const [correctedProfit, setCorrectedProfit] = useState("");
   const [correctionReason, setCorrectionReason] = useState("");
 
-  useEffect(() => {
-    let activeMonthKey = getCurrentMonthRange().key;
-
-    const syncReportRangesToCurrentMonth = () => {
-      const currentMonth = getCurrentMonthRange();
-      if (currentMonth.key === activeMonthKey) return;
-
-      activeMonthKey = currentMonth.key;
-      setStartDate(currentMonth.from);
-      setEndDate(currentMonth.to);
-      setExportFrom(currentMonth.from);
-      setExportTo(currentMonth.to);
-    };
-
-    const intervalId = window.setInterval(syncReportRangesToCurrentMonth, 60_000);
-    return () => window.clearInterval(intervalId);
-  }, []);
+  useMonthlyRollover(setStartDate, setEndDate, setExportFrom, setExportTo);
 
   const profitUrl = `/api/sp/report/profit${
     startDate || endDate
@@ -293,4 +277,29 @@ export function useSpReportsState() {
     startDate,
     tab,
   };
+}
+
+function useMonthlyRollover(
+  setStartDate: (v: string) => void,
+  setEndDate: (v: string) => void,
+  setExportFrom: (v: string) => void,
+  setExportTo: (v: string) => void
+) {
+  useEffect(() => {
+    let activeMonthKey = getCurrentMonthRange().key;
+
+    const syncReportRangesToCurrentMonth = () => {
+      const currentMonth = getCurrentMonthRange();
+      if (currentMonth.key === activeMonthKey) return;
+
+      activeMonthKey = currentMonth.key;
+      setStartDate(currentMonth.from);
+      setEndDate(currentMonth.to);
+      setExportFrom(currentMonth.from);
+      setExportTo(currentMonth.to);
+    };
+
+    const intervalId = window.setInterval(syncReportRangesToCurrentMonth, 60_000);
+    return () => window.clearInterval(intervalId);
+  }, [setStartDate, setEndDate, setExportFrom, setExportTo]);
 }

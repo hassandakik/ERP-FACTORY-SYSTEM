@@ -138,7 +138,7 @@ describe("Properties payment copy labelling", () => {
     expect(await copyOption()).toHaveTextContent("Copy Full History");
     expect(screen.getByTestId("button-properties-copy-reconciled-history")).toBeInTheDocument();
     expect(screen.getByText("Reconciled account balances (USD)")).toBeInTheDocument();
-    expect(await screen.findByText(/410,995/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("stat-prop-rental-total-amount")).toHaveTextContent("$410,995"));
   });
 
   it("uses ordinary result copy once Hassan Properties applies a filter", async () => {
