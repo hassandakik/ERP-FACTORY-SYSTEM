@@ -1,6 +1,5 @@
 // Extracted from ./OfflinePrepPanelContent.tsx
 import { defined } from "@shared/defined";
-import { getErrorDetails } from "@shared/errorUtils";
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, Shield, WifiOff, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +26,7 @@ import { prepareSelectedDaybookPages } from "@/lib/offline/prepareSelectedDayboo
 import { prepareSelectedStockItemPages } from "@/lib/offline/prepareSelectedStockItemPages";
 import { prepareSelectedSalesDetailPages } from "@/lib/offline/prepareSelectedSalesDetailPages";
 import { prepareSelectedSingleCaptures } from "@/lib/offline/prepareSelectedSingleCaptures";
-import { OFFLINE_PREPARATION_IDS_INVALID } from "./offlinePreparationDraftValues";
+import { offlinePreparationFailureDetail } from "./offlinePreparationDraftValues";
 
 /** The verified read scope a completed preparation has just established. */
 const verifiedScope = () => defined(getVerifiedOfflineReadScope(), "verified offline read scope");
@@ -137,11 +136,9 @@ export function useOfflinePrepPanelState() {
         });
       }
     } catch (e) {
-      const message = getErrorDetails(e).optionalMessage;
       toast({
         title: "Preparation failed",
-        description:
-          message === OFFLINE_PREPARATION_IDS_INVALID ? t("offlineReads.invalidIds") : message || "Unknown error",
+        description: offlinePreparationFailureDetail(e, t("offlineReads.invalidIds")),
         variant: "destructive",
       });
     } finally {

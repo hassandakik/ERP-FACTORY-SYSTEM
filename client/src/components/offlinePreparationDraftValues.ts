@@ -1,7 +1,14 @@
+import { getErrorDetails } from "@shared/errorUtils";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 
-/** Thrown by parseIds; the preparation panel maps it to a translated message. */
+/** Thrown by parseIds; offlinePreparationFailureDetail maps it to a translated message. */
 export const OFFLINE_PREPARATION_IDS_INVALID = "OFFLINE_PREPARATION_IDS_INVALID";
+
+/** The detail a failed offline preparation shows, with the ID refusal replaced by its translation. */
+export function offlinePreparationFailureDetail(error: unknown, invalidIdsMessage: string): string {
+  const message = getErrorDetails(error).optionalMessage;
+  return message === OFFLINE_PREPARATION_IDS_INVALID ? invalidIdsMessage : message || "Unknown error";
+}
 
 export function parseIds(input: string) {
   if (!input.trim()) return [];

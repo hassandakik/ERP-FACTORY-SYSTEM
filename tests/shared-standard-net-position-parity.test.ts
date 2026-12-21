@@ -192,7 +192,7 @@ it.each(reports)("uses the full GC account balance once in %s snapshots", async 
         accountBalances: new Map([[42, { debit, credit: 0 }]]),
         customerLedgerIds: new Set<number>(),
         report,
-        gcLshiLedgerAccounts: [{ id: 42 }],
+        readers: { readGcLshiLedgerAccounts: async () => [{ id: 42 }] },
       })
     ).classified;
   expect(await snapshot(30)).toMatchObject({ onUsTotal: 70, onUsAccounts: [{ id: 42, value: 70 }], forUsTotal: 0 });
