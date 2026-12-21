@@ -16,7 +16,6 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
   selectAllFiltered,
   selectedIds,
   setCorrection,
-  setCorrectionReason,
   toggleSelection,
   visibleScans,
 }: Pick<
@@ -42,9 +41,7 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
     | "selectAllFiltered"
     | "selectedIds"
     | "setBulkMode"
-    | "setBulkReason"
     | "setCorrection"
-    | "setCorrectionReason"
     | "setFilterText"
     | "setRemovedVisible"
     | "setSelectedIds"
@@ -62,7 +59,6 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
   | "selectAllFiltered"
   | "selectedIds"
   | "setCorrection"
-  | "setCorrectionReason"
   | "toggleSelection"
   | "visibleScans"
 > & { embedded?: boolean }) {
@@ -160,9 +156,8 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
                     className="h-8 w-8 text-destructive-soft-foreground hover:text-destructive-soft-foreground"
                     onClick={() => {
                       setCorrection(scan);
-                      setCorrectionReason("");
                     }}
-                    title="Remove verification (audit reason required)"
+                    title="Remove verification (audit history preserved)"
                     aria-label={"Correct scan " + scan.baleReference}
                     data-testid={"button-remove-dispatch-scan-" + scan.id}
                   >

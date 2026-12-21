@@ -3,7 +3,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -24,12 +23,10 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
     allFilteredSelected,
     bulkBusy,
     bulkMode,
-    bulkReason,
     canCorrect,
     corrected,
     correcting,
     correction,
-    correctionReason,
     data,
     error,
     feedback,
@@ -49,9 +46,7 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
     selectAllFiltered,
     selectedIds,
     setBulkMode,
-    setBulkReason,
     setCorrection,
-    setCorrectionReason,
     setFilterText,
     setRemovedVisible,
     setScanText,
@@ -190,9 +185,7 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
         selectAllFiltered={selectAllFiltered}
         selectedIds={selectedIds}
         setBulkMode={setBulkMode}
-        setBulkReason={setBulkReason}
         setCorrection={setCorrection}
-        setCorrectionReason={setCorrectionReason}
         setFilterText={setFilterText}
         setRemovedVisible={setRemovedVisible}
         setSelectedIds={setSelectedIds}
@@ -223,21 +216,13 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
               loading.
             </DialogDescription>
           </DialogHeader>
-          <Textarea
-            value={bulkReason}
-            rows={3}
-            maxLength={500}
-            placeholder="Required reason for deleting these scans"
-            onChange={(event) => setBulkReason(event.target.value)}
-            data-testid="input-bulk-dispatch-removal-reason"
-          />
           <DialogFooter>
             <Button variant="outline" disabled={bulkBusy} onClick={() => setBulkMode(null)}>
               Cancel
             </Button>
             <Button
               variant="destructive"
-              disabled={bulkBusy || bulkReason.trim().length < 3 || pendingCount > 0}
+              disabled={bulkBusy || !canCorrect || pendingCount > 0 || (bulkMode === "selected" && activeSelection.length === 0)}
               onClick={() => void removeBulk()}
               data-testid="button-confirm-bulk-dispatch-removal"
             >
@@ -262,21 +247,13 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
               remains in the permanent audit history. This never removes the bale from main loading.
             </DialogDescription>
           </DialogHeader>
-          <Textarea
-            value={correctionReason}
-            rows={3}
-            maxLength={500}
-            placeholder="Required reason for correction"
-            onChange={(event) => setCorrectionReason(event.target.value)}
-            data-testid="input-dispatch-correction-reason"
-          />
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" disabled={correcting} onClick={() => setCorrection(null)}>
               Cancel
             </Button>
             <Button
               variant="destructive"
-              disabled={correcting || correctionReason.trim().length < 3}
+              disabled={correcting || !canCorrect || !correction}
               onClick={() => void removeScan()}
               data-testid="button-confirm-dispatch-correction"
             >

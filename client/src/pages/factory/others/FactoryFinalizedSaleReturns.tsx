@@ -1,12 +1,11 @@
 import { renderInvoiceSearch } from "./renderInvoiceSearch";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import FinalizedSaleReturnImport from "./FinalizedSaleReturnImport";
 import { Button } from "@/components/ui/button";
+import { confirmAction } from "@/components/ConfirmHost";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { useFactoryFinalizedSaleReturnsState } from "./useFactoryFinalizedSaleReturnsState";
 import { formatNumber } from "@/lib/format/numbers";
@@ -16,6 +15,7 @@ const fmt = (value: string | number) =>
 
 export default function FactoryFinalizedSaleReturns() {
   const model = useFactoryFinalizedSaleReturnsState();
+  const confirmingReturn = useRef(false);
   const { detail } = model;
 
   const [historySearch, setHistorySearch] = useState("");
@@ -109,25 +109,23 @@ export default function FactoryFinalizedSaleReturns() {
             <strong>{model.chosen.length}</strong> {model.copy.selectedBales} · {model.copy.historicalPrice}{" "}
             {fmt(model.priced)}. {model.copy.priceNote}
           </p>
-          <Label htmlFor="return-sale-reason">{model.copy.reason}</Label>
-          <Textarea
-            id="return-sale-reason"
-            rows={2}
-            value={model.reason}
-            onChange={(e) => model.setReason(e.target.value)}
-            placeholder={model.copy.reasonPlaceholder}
-          />
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={model.confirmed} onCheckedChange={(v) => model.setConfirmed(v === true)} />
-            {model.copy.physicalConfirm}
-          </label>
           <Button
-            onClick={() => model.mutation.mutate()}
+            onClick={async () => {
+              if (confirmingReturn.current || model.mutation.isPending) return;
+              confirmingReturn.current = true;
+              try {
+                if (await confirmAction({
+                title: model.copy.apply,
+                description: model.copy.physicalConfirm,
+                details: [{ label: model.copy.selectedBales, value: model.chosen.length }, { label: model.copy.historicalPrice, value: fmt(model.priced) }],
+                tone: "warning",
+                })) await model.mutation.mutateAsync({ orderId: model.orderId, baleIds: model.chosen.map((bale) => bale.baleId), expectedTotal: detail.order.grandTotal });
+              } catch { /* The mutation reports errors through its existing toast. */ }
+              finally { confirmingReturn.current = false; }
+            }}
             disabled={
               !!detail.blockedReason ||
               model.chosen.length === 0 ||
-              model.reason.trim().length < 5 ||
-              !model.confirmed ||
               model.mutation.isPending
             }
           >

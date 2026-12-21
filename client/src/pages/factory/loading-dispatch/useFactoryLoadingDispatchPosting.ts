@@ -80,8 +80,6 @@ export function useFactoryLoadingDispatchPosting(
 ) {
   const { toast } = useToast();
   const [mode, setMode] = useState<"post" | "reverse" | null>(null);
-  const [confirmed, setConfirmed] = useState(false);
-  const [reason, setReason] = useState("");
   const base = "/api/factory/customer-orders/" + orderId + "/loading-dispatches/" + dispatchId;
   const previewUrl = base + "/financial-preview";
   const historyUrl = base + "/financial-history";
@@ -108,7 +106,7 @@ export function useFactoryLoadingDispatchPosting(
   };
   const mutation = useMutation({
     mutationFn: async () => {
-      if (!mode || !confirmed) throw new Error("Explicit confirmation required");
+      if (!mode) throw new Error("Explicit confirmation required");
       if (mode === "post") {
         if (!preview.data?.source || !preview.data.totals || !canPost) {
           throw new Error("Refresh the signed preview before financial finalization");
@@ -120,15 +118,13 @@ export function useFactoryLoadingDispatchPosting(
         });
         return response.json();
       }
-      if (!canReverse || reason.trim().length < 10) throw new Error("An approved reversal reason is required");
-      const response = await apiRequest("POST", base + "/financial-reverse", { confirm: true, reason: reason.trim() });
+      if (!canReverse) throw new Error("This trip is not eligible for reversal");
+      const response = await apiRequest("POST", base + "/financial-reverse", { confirm: true, reason: "Trip financial reversal confirmed by the operator" });
       return response.json();
     },
     onSuccess: () => {
       const action = mode;
       setMode(null);
-      setConfirmed(false);
-      setReason("");
       void queryClient.invalidateQueries();
       toast({
         title: action === "post" ? "Trip financially finalized" : "Trip financial posting reversed",
@@ -145,8 +141,7 @@ export function useFactoryLoadingDispatchPosting(
   });
   const submitDisabled =
     mutation.isPending ||
-    !confirmed ||
-    (mode === "post" ? !canPost : !canReverse || reason.trim().length < 10 || reason.trim().length > 1000);
+    !mode || (mode === "post" ? !canPost : !canReverse);
 
   const [exportingInvoice, setExportingInvoice] = useState(false);
   const exportTripInvoice = async (includeCosts: boolean) => {
@@ -172,10 +167,6 @@ export function useFactoryLoadingDispatchPosting(
   return {
     mode,
     setMode,
-    confirmed,
-    setConfirmed,
-    reason,
-    setReason,
     enabled,
     preview,
     history,

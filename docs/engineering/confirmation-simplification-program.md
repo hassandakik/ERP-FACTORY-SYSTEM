@@ -136,3 +136,32 @@ After the pinned census, main advanced one commit to `6bee1b442ad4a43e59951e48f6
 | `server/routes/fiscal-transfers/createSchemas.ts` | `9792e922c108bc53dc077dc4466fc8b63720ca32` | Phase 3 stock transfer; retain existing eligibility and accounting; optional/default notes |
 | `server/services/inventory/stock-transfer-charges/firstChargeEligibility.ts` | `5bca64e64d1e4c23a3baa457f89fead168661035` | Phase 3 stock transfer; retain existing eligibility and accounting; no new direct gate detected |
 | `server/services/inventory/stock-transfer-charges/stockTransferChargeLifecycle.ts` | `0dd388b4138915a9ed946808c69d25b83601ab81` | Phase 3 stock transfer; retain existing eligibility and accounting; no new direct gate detected |
+
+## Phase 2 implementation — Factory, Production and Dispatch
+
+Implemented on the isolated feature branch. CI and runtime verification deferred by request to Phase 9. No backend route, schema, role, accounting or transaction code was loosened. Existing required API audit strings are supplied only from the confirmed routine action, without inventing a specific factual reason. Confirmed facts remain explicit in the dialog. Selection controls remain unchanged.
+
+| Action | Phase 2 disposition | Protected requirement |
+|---|---|---|
+| Combined invoice | Single confirmation, standard audit reason | Signed fingerprint, supervisor, ready state, charge/duplicate receivable acknowledgement in dialog and flags |
+| Trip financial post/reverse | Single confirmation, standard reversal reason | Preview fingerprints, role, posting status, existing mirror journals and consolidation/export restrictions |
+| Delete dispatch | Single confirmation, audit reason | Open trip/financial state and signed reconciliation rules |
+| Reopen dispatch | Single confirmation, audit reason | Supervisor and backend status restrictions |
+| End dispatch | One explicit physical-verification confirmation | Required real supervisor discrepancy explanation, signed preview, scan presence and approval rules |
+| Scan correction/bulk removal | Single confirmation, audit reason | Selected/all scope, permissions, pending scans, history and atomic removal |
+| Reopen truck ride | Single confirmation, audit reason | Admin route and dispatched ride state |
+| Finalized returns/import | Confirm selected count and physical verification; audit reason | Stock/valuation/credit eligibility, expected totals, customer/preview and import chunk logic |
+| Finalized REF correction | Confirmation explicitly attests physical reference | Retain correction reason, exact REF, price and expected quantity/total |
+| Bulk bale removal | Remove generic reason; standard audit note | Supervisor credentials and selected in-stock bales |
+| Barcode restore | Standard reason for ordinary stock restore | Retain record-recovery reason, actual historical values, existing-stock attestation and identity |
+| Factory location archive | Remove typed DELETE | Server empty-location restriction and archived history |
+| Weekly/manual bonus reversal | Standard audit reason | Reversal date/payment date, original payment and reversing vouchers |
+| Checkout bonus reversal | One confirmation, standard audit reason | Original payment, role and reversal journal |
+| Daybook edits | No typed generic reason, standard audit note | Actual changed amounts/dates/description, admin flow and audit trail |
+| FX reversal | Single confirmation and standard reason | Original amounts, request key, later-settlement and synchronization rules |
+| FX baseline reset | Retained | Substantive source/basis evidence |
+| Historical raw stock replay | Retained | Prepared token and high-risk typed authorization |
+| Bulk insurance clearing | Retained | High-risk typed authorization and role check |
+| Already simplified unshipped bales and reconciliation | No change | Existing fixed notes and exact selection/fingerprint |
+
+Additional conservative review: PO export exchange-rate/charge review, verified-sold recost and genuine record-reconstruction attestation remain intact. No changes to authorization or API request schema. The four legitimate classes (actual data, evidence, security authorization, accounting invariants) are not blanket-simplified. Test source expectations updated for the changed dispatch dialogs, including cancel-without-write. Tests, full compilation and CI are not executed in this phase; build and semantic validation remain pending as planned. The Phase 1 broad machine-assisted candidates outside the manually matched Phase 2 workflows must still be reconciled in Phase 8.

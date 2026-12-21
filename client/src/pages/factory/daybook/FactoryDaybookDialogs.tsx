@@ -15,7 +15,6 @@ import { FactoryDocumentCompareButton } from "../document-price-comparison/Facto
 import { daybookComparisonOrderId } from "./daybookComparisonOrder";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { formatNumber } from "@/lib/formatNumber";
 import { formatDaybookDescription } from "./daybookUtils";
 import { DaybookEntryReferenceDialog } from "./DaybookEntryReferenceDialog";
@@ -81,15 +80,6 @@ function CostEditDialog({ model }: { model: FactoryDaybookModel }) {
                     data-testid="input-cost-edit-amount"
                   />
                 </div>
-                <div>
-                  <Label className="text-sm font-medium">Reason for edit *</Label>
-                  <Textarea
-                    value={model.costEditReason}
-                    onChange={(e) => model.setCostEditReason(e.target.value)}
-                    placeholder="Why is this correction needed?"
-                    data-testid="input-cost-edit-reason"
-                  />
-                </div>
                 <div className="flex justify-end gap-2">
                   <Button
                     variant="outline"
@@ -99,13 +89,13 @@ function CostEditDialog({ model }: { model: FactoryDaybookModel }) {
                     Cancel
                   </Button>
                   <Button
-                    disabled={!model.costEditReason.trim() || !model.costEditAmount || model.costEditMutation.isPending}
+                    disabled={!model.costEditAmount || model.costEditMutation.isPending}
                     onClick={() => {
                       if (!costEditEntry) return;
                       model.costEditMutation.mutate({
                         entryId: costEditEntry.id,
                         newAmount: model.costEditAmount,
-                        reason: model.costEditReason.trim(),
+                        reason: "Factory daybook cost edit confirmed by the operator",
                       });
                     }}
                     data-testid="button-submit-cost-edit"

@@ -34,8 +34,6 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
     confirmOpen,
     setReverseRow,
     reverseRow,
-    setReverseReason,
-    reverseReason,
     weekStart,
     accountError,
     historyError,
@@ -144,7 +142,6 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
                     variant="outline"
                     onClick={() => {
                       setReverseRow(item);
-                      setReverseReason("");
                     }}
                   >
                     <RotateCcw className="me-1.5 h-3.5 w-3.5" /> Reverse
@@ -199,14 +196,6 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
               Post a reversing Receipt voucher for {reverseRow?.workerName} ({money(reverseRow?.amount ?? 0)}).
             </DialogDescription>
           </DialogHeader>
-          <label className="space-y-1 text-sm">
-            Reason
-            <Input
-              value={reverseReason}
-              onChange={(event) => setReverseReason(event.target.value)}
-              placeholder="Reason for reversing this payment"
-            />
-          </label>
           <DialogFooter>
             <Button variant="outline" onClick={() => setReverseRow(null)}>
               Cancel
@@ -214,7 +203,7 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
             <Button
               variant="destructive"
               disabled={
-                !reverseReason.trim() ||
+                !reverseRow ||
                 reverse.isPending ||
                 Boolean(reverseRow && paymentDate < reverseRow.paymentDate)
               }

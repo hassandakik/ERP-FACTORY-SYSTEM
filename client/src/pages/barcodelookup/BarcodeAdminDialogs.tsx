@@ -150,7 +150,7 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
               </label>
             </div>
           )}
-          <div className="space-y-2">
+          {recoverRecordOnly && <div className="space-y-2">
             <label htmlFor="bale-restore-reason" className="text-sm font-medium">
               Reason for restoration
             </label>
@@ -162,7 +162,7 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
               maxLength={500}
               data-testid="input-restore-bale-reason"
             />
-          </div>
+          </div>}
           <DialogFooter className="gap-2 flex-wrap">
             <Button
               variant="outline"
@@ -174,16 +174,16 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
             <Button
               disabled={
                 model.restoreDeletedMutation.isPending ||
-                !model.restoreReason.trim() ||
+                (recoverRecordOnly && !model.restoreReason.trim()) ||
                 !restoreBaleId ||
                 !reconstructionReady
               }
               onClick={() => {
                 const baleId = restoreBaleId;
-                if (baleId && model.restoreReason.trim() && reconstructionReady) {
+                if (baleId && (!recoverRecordOnly || model.restoreReason.trim()) && reconstructionReady) {
                   model.restoreDeletedMutation.mutate({
                     baleId,
-                    reason: model.restoreReason.trim(),
+                    reason: recoverRecordOnly ? model.restoreReason.trim() : "Deleted bale restoration to stock confirmed by the operator",
                     ...(recoverRecordOnly ? { recoverRecordOnly: true } : {}),
                     ...(legacyMissingRecord
                       ? {

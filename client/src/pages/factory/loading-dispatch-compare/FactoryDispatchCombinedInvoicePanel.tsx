@@ -8,9 +8,6 @@ import { AlertTriangle,CheckCircle2,FileCheck2,FileText,Loader2,ShieldCheck } fr
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card,CardContent } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Dialog,DialogContent,DialogDescription,DialogFooter,DialogHeader,DialogTitle } from "@/components/ui/dialog";
 import { apiRequest,queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -46,9 +43,6 @@ export default function FactoryDispatchCombinedInvoicePanel({
 }:Props) {
   const {toast}=useToast();
   const [dialog,setDialog]=useState(false);
-  const [reason,setReason]=useState("");
-  const [checkCharges,setCheckCharges]=useState(false);
-  const [checkNoDouble,setCheckNoDouble]=useState(false);
   const base="/api/factory/customer-orders/"+orderId+"/loading-dispatches/combined-invoice";
   const preview=useQuery<InvoicePreview>({
     queryKey:companyQueryKey(base+"/preview",companyId),
@@ -66,12 +60,11 @@ export default function FactoryDispatchCombinedInvoicePanel({
     value.fingerprint===signedFingerprint);
   const mutation=useMutation({
     mutationFn:async()=>{
-      if(!canFinalize || !checkCharges || !checkNoDouble ||
-         reason.trim().length<10 || reason.trim().length>1000) {
+      if(!dialog || !canFinalize) {
         throw new Error("Review and confirm the exact final invoice first");
       }
       const result=await apiRequest("POST",base+"/finalize",{
-        expectedFingerprint:signedFingerprint,reason:reason.trim(),confirm:true,
+        expectedFingerprint:signedFingerprint,reason:"Combined invoice finalization confirmed by the operator",confirm:true,
         confirmNoDuplicateReceivable:true,confirmTripChargesReviewed:true,
       });
       return result.json() as Promise<{
@@ -80,7 +73,7 @@ export default function FactoryDispatchCombinedInvoicePanel({
       }>;
     },
     onSuccess:result=>{
-      setDialog(false);setReason("");setCheckCharges(false);setCheckNoDouble(false);
+      setDialog(false);
       void queryClient.invalidateQueries({queryKey:companyQueryKey(base+"/preview",companyId)});
       void queryClient.invalidateQueries({queryKey:companyQueryKey(
         "/api/factory/customer-orders/"+orderId+"/loading-dispatches/order-reconciliation",companyId)});
@@ -184,7 +177,7 @@ export default function FactoryDispatchCombinedInvoicePanel({
               )}
               {isSupervisor&&(
                 <Button type="button" className="w-full"
-                  onClick={()=>{setDialog(true);setCheckCharges(false);setCheckNoDouble(false);}}
+                  onClick={()=>setDialog(true)}
                   disabled={!canFinalize||mutation.isPending}
                   data-testid="button-finalize-combined-factory-invoice">
                   <FileCheck2 className="me-2 h-4 w-4"/> Finalize one combined invoice
@@ -209,26 +202,10 @@ export default function FactoryDispatchCombinedInvoicePanel({
               the ordinary invoice unfinalize button.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="combined-factory-invoice-reason">Finalization reason</Label>
-            <Textarea id="combined-factory-invoice-reason" rows={3}
-              maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)}
-              placeholder="All truck totals, shipped bales and original charges checked…"/>
-            <label className="flex items-start gap-2 rounded-lg border p-3 text-xs">
-              <Checkbox checked={checkCharges} onCheckedChange={v=>setCheckCharges(v===true)}/>
-              <span>I reviewed all previously posted truck charges, discounts and original order
-                charges and approve the final total shown above.</span>
-            </label>
-            <label className="flex items-start gap-2 rounded-lg border p-3 text-xs">
-              <Checkbox checked={checkNoDouble} onCheckedChange={v=>setCheckNoDouble(v===true)}/>
-              <span>I understand the customer receivables for each truck are already posted:
-                this action creates only the missing accounting classifications and one invoice.</span>
-            </label>
-          </div>
+          <p className="text-sm">By confirming, you approve the displayed truck charges, discounts, original order charges and final total. The truck receivables are already posted; this creates only missing accounting classifications and one invoice.</p>
           <DialogFooter>
             <Button variant="outline" disabled={mutation.isPending} onClick={()=>setDialog(false)}>Cancel</Button>
-            <Button disabled={!canFinalize||mutation.isPending||!checkCharges||!checkNoDouble||
-              reason.trim().length<10||reason.trim().length>1000}
+            <Button disabled={!canFinalize||mutation.isPending}
               onClick={()=>mutation.mutate()} data-testid="button-confirm-combined-invoice">
               {mutation.isPending&&<Loader2 className="me-2 h-4 w-4 animate-spin"/>}
               Confirm final invoice

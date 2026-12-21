@@ -150,9 +150,7 @@ export function useFactoryLoadingDispatchLifecycleState({
   const canClose = capabilities["dispatch.close"] && status === "OPEN";
   const [closeOpen, setCloseOpen] = useState(false);
   const [reopenOpen, setReopenOpen] = useState(false);
-  const [closeConfirmed, setCloseConfirmed] = useState(false);
   const [discrepancyReason, setDiscrepancyReason] = useState("");
-  const [reopenReason, setReopenReason] = useState("");
   const [frozenClosureId, setFrozenClosureId] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [downloadTarget, setDownloadTarget] = useState<DispatchClosureTarget | null>(null);
@@ -196,7 +194,7 @@ export function useFactoryLoadingDispatchLifecycleState({
 
   const endMutation = useMutation({
     mutationFn: async () => {
-      if (!preview.data) throw new Error("Review current verification before ending this trip");
+      if (!closeOpen || !canConfirmEnd || !preview.data || preview.isFetching) throw new Error("Review current verification before ending this trip");
       const scope = { companyId, orderId, dispatchId };
       const response = await apiRequest("POST", base + "/close", {
         confirm: true,
@@ -208,7 +206,6 @@ export function useFactoryLoadingDispatchLifecycleState({
     },
     onSuccess: ({ data, target }) => {
       setCloseOpen(false);
-      setCloseConfirmed(false);
       setDiscrepancyReason("");
       setDownloadTarget(target);
       invalidate();
@@ -218,7 +215,6 @@ export function useFactoryLoadingDispatchLifecycleState({
       });
     },
     onError: (error) => {
-      setCloseConfirmed(false);
       void preview.refetch();
       toast({ title: "Dispatch not ended", description: errorMessage(error), variant: "destructive" });
     },
@@ -226,12 +222,12 @@ export function useFactoryLoadingDispatchLifecycleState({
 
   const reopenMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", base + "/reopen", { reason: reopenReason.trim() });
+      if (!reopenOpen || !supervisory) throw new Error("Supervisor confirmation required");
+      const response = await apiRequest("POST", base + "/reopen", { reason: "Dispatch reopening confirmed by the supervisor" });
       return response.json() as Promise<{ status: string }>;
     },
     onSuccess: () => {
       setReopenOpen(false);
-      setReopenReason("");
       invalidate();
       toast({ title: "Dispatch reopened", description: "The previous closure remains preserved in audit history." });
     },
@@ -245,7 +241,6 @@ export function useFactoryLoadingDispatchLifecycleState({
   const hasApproval = Boolean(preview.data?.needsApproval);
   const canConfirmEnd = Boolean(
     canClose &&
-    closeConfirmed &&
     preview.data &&
     preview.data.status === "OPEN" &&
     preview.data.hasAnyScans &&
@@ -259,7 +254,6 @@ export function useFactoryLoadingDispatchLifecycleState({
     canClose,
     canConfirmEnd,
     capabilities,
-    closeConfirmed,
     closeOpen,
     closures,
     companyId,
@@ -281,14 +275,11 @@ export function useFactoryLoadingDispatchLifecycleState({
     previewUrl,
     reopenMutation,
     reopenOpen,
-    reopenReason,
     s,
-    setCloseConfirmed,
     setCloseOpen,
     setDiscrepancyReason,
     setFrozenClosureId,
     setReopenOpen,
-    setReopenReason,
     setShowHistory,
     showHistory,
     status,

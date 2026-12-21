@@ -1,8 +1,7 @@
 /**
  * Delete Dispatch, exercised with the real dispatch state and dialog: only a
- * supervisor may delete, the confirmation needs a reason of at least three
- * characters, the open trip is soft-cancelled through its /cancel endpoint
- * with the trimmed reason and the screen returns to the trip list; a trip
+ * supervisor may delete, the confirmation needs only an explicit click, the open trip is soft-cancelled through its /cancel endpoint
+ * with a standard audit reason and the screen returns to the trip list; a trip
  * that is no longer open is never sent.
  */
 import React from "react";
@@ -69,21 +68,28 @@ afterEach(() => {
 });
 
 describe("Delete Dispatch confirmation", () => {
-  it("soft-cancels an open trip with a confirmed reason and returns to the trip list", async () => {
+  it("soft-cancels an open trip with a single confirmation and returns to the trip list", async () => {
     mount("Admin");
     expect(screen.getByTestId("can-delete")).toHaveTextContent("true");
     fireEvent.click(screen.getByText("open delete"));
     expect(await screen.findByText("Delete Dispatch #2?")).toBeInTheDocument();
     const confirm = screen.getByTestId("button-confirm-delete-dispatch");
-    fireEvent.change(screen.getByTestId("input-delete-dispatch-reason"), { target: { value: " ok " } });
-    expect(confirm).toBeDisabled();
-    fireEvent.change(screen.getByTestId("input-delete-dispatch-reason"), { target: { value: "  Wrong truck  " } });
+    expect(confirm).toBeEnabled();
+    expect(screen.queryByTestId("input-delete-dispatch-reason")).not.toBeInTheDocument();
     fireEvent.click(confirm);
     await waitFor(() =>
-      expect(mocks.apiRequest).toHaveBeenCalledWith("POST", `${LIST}/11/cancel`, { reason: "Wrong truck" })
+      expect(mocks.apiRequest).toHaveBeenCalledWith("POST", `${LIST}/11/cancel`, { reason: "Dispatch deletion confirmed by the operator" })
     );
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith(tripPath(7)));
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Dispatch deleted" }));
+  });
+
+  it("cancels without sending any write", async () => {
+    mount("Admin");
+    fireEvent.click(screen.getByText("open delete"));
+    await screen.findByText("Delete Dispatch #2?");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(mocks.apiRequest).not.toHaveBeenCalled();
   });
 
   it("does not let other roles delete, and never sends a trip that is no longer open", async () => {

@@ -1,7 +1,7 @@
 /**
  * Ending, reopening and editing a truck trip: End Dispatch shows the server's
  * close preview and sends its fingerprint; discrepancies need a supervisor's
- * reason; reopening needs one too; closure history and saved comparisons stay
+ * reason; reopening records a standard audit note; closure history and saved comparisons stay
  * readable.
  */
 import { screen, within } from "@testing-library/react";
@@ -29,8 +29,8 @@ describe("Ending a truck trip", () => {
     expect(await within(dialog).findByText(/No scan anomalies found/)).toBeInTheDocument();
     expect(within(dialog).getByText("Scanned KG").nextSibling).toHaveTextContent("50.5");
     const confirm = within(dialog).getByTestId("button-confirm-end-dispatch");
-    expect(confirm).toBeDisabled();
-    await page.user.click(within(dialog).getByTestId("checkbox-confirm-end-dispatch"));
+    expect(confirm).toBeEnabled();
+    expect(within(dialog).queryByTestId("checkbox-confirm-end-dispatch")).not.toBeInTheDocument();
     expect(confirm).toHaveTextContent("End & Lock Dispatch");
     await page.user.click(confirm);
     expect(await waitForSent(page, "POST", `${TRIP_URL}/close`)).toEqual({ confirm: true, fingerprint: "fp-close-1" });
@@ -50,7 +50,6 @@ describe("Ending a truck trip", () => {
     expect(await within(dialog).findByText("2 discrepancy check(s) need approval")).toBeInTheDocument();
     expect(within(dialog).getByText("Unexpected bales scanned (2)")).toBeInTheDocument();
     expect(within(dialog).getByText("Bale scanned on another trip")).toBeInTheDocument();
-    await page.user.click(within(dialog).getByTestId("checkbox-confirm-end-dispatch"));
     const confirm = within(dialog).getByRole("button", { name: "Approve & End" });
     await page.user.type(within(dialog).getByTestId("input-dispatch-closure-reason"), "too short");
     expect(confirm).toBeDisabled();
@@ -71,7 +70,6 @@ describe("Ending a truck trip", () => {
     await page.user.click(await screen.findByTestId("button-end-dispatch"));
     const dialog = await screen.findByRole("dialog", { name: "End Dispatch" });
     expect(await within(dialog).findByText(/Only Admin, Owner or Developer can approve/)).toBeInTheDocument();
-    await page.user.click(within(dialog).getByTestId("checkbox-confirm-end-dispatch"));
     expect(within(dialog).getByTestId("button-confirm-end-dispatch")).toBeDisabled();
     await page.user.click(within(dialog).getByTestId("button-review-dispatch-close-differences"));
     expect(page.path()).toBe("/factory/sales/loading/dispatch/42/7/compare");
@@ -86,7 +84,6 @@ describe("Ending a truck trip", () => {
     await page.user.click(await screen.findByTestId("button-end-dispatch"));
     const dialog = await screen.findByRole("dialog", { name: "End Dispatch" });
     expect(await within(dialog).findByText(/You must physically verify at least one bale/)).toBeInTheDocument();
-    await page.user.click(within(dialog).getByTestId("checkbox-confirm-end-dispatch"));
     expect(within(dialog).getByTestId("button-confirm-end-dispatch")).toBeDisabled();
   });
 
@@ -103,7 +100,6 @@ describe("Ending a truck trip", () => {
     expect(await within(dialog).findByText("Preview unavailable")).toBeInTheDocument();
     page.api.get(`${TRIP_URL}/close-preview`, closePreview());
     await page.user.click(within(dialog).getByRole("button", { name: "Retry" }));
-    await page.user.click(await within(dialog).findByTestId("checkbox-confirm-end-dispatch"));
     await page.user.click(within(dialog).getByTestId("button-confirm-end-dispatch"));
     expect(await screen.findByText("Scans changed since preview")).toBeInTheDocument();
   });
@@ -163,7 +159,7 @@ describe("Closed trip history and reopening", () => {
     expect(page.path()).toBe("/factory/sales/loading/dispatch/42/7/report?closureId=91");
   });
 
-  it("reopens a closed trip only with a 10+ character reason", async () => {
+  it("reopens a closed trip with a single confirmation", async () => {
     const page = openTrip7({
       role: "Admin",
       api: (api) => {
@@ -174,11 +170,10 @@ describe("Closed trip history and reopening", () => {
     await page.user.click(await screen.findByTestId("button-reopen-dispatch"));
     const dialog = await screen.findByRole("dialog", { name: "Reopen Dispatch" });
     const confirm = within(dialog).getByTestId("button-confirm-reopen-dispatch");
-    await page.user.type(within(dialog).getByTestId("input-reopen-dispatch-reason"), "short");
-    expect(confirm).toBeDisabled();
-    await page.user.type(within(dialog).getByTestId("input-reopen-dispatch-reason"), " but now long enough");
+    expect(confirm).toBeEnabled();
+    expect(within(dialog).queryByTestId("input-reopen-dispatch-reason")).not.toBeInTheDocument();
     await page.user.click(confirm);
-    expect(await waitForSent(page, "POST", `${TRIP_URL}/reopen`)).toEqual({ reason: "short but now long enough" });
+    expect(await waitForSent(page, "POST", `${TRIP_URL}/reopen`)).toEqual({ reason: "Dispatch reopening confirmed by the supervisor" });
     expect(await screen.findByText("Dispatch reopened")).toBeInTheDocument();
   });
 
