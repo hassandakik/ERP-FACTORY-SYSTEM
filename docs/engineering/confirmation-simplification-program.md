@@ -2,14 +2,14 @@
 
 Baseline: `870c9d635d5772224390b84d315239a2c28071ac` (main at branch creation, 2026-12-21).
 
-Status: **candidate audit and implementation checklist recorded; exhaustive coverage remains open**. This is a static GitHub audit, with no production changes, merge, deployment or CI execution.
+Status: **full application source sweep and action-level implementation checklist recorded; semantic coverage remains provisional**. This is a static GitHub audit, with no production changes, merge, deployment or CI execution.
 
 ## Scope and coverage
 
 - GitHub code search used 40 queries across client pages, shared components, server routes/services and shared schemas. Searched for reason/notes/evidence checks, required text, promptText, requirePhrase, typed confirmation, literal true validation, checkbox gates, trim/length, deletion and password checks.
 - Search results were deduplicated and each of 729 candidate TypeScript/JavaScript files was fetched at the immutable baseline SHA (345 client, 366 server, 18 shared). All candidate file reads succeeded. 272 had one or more textual markers on the pinned source; markers are not counts of dialogs or requirements.
-- The GitHub index returned stale hits from older main and some searches reached the 100-result cap. Pinning individual files corrected stale hits, including both previous fixes. No authenticated Git checkout/archive was available in this execution environment (git CLI authentication required); recursive whole-tree retrieval failed. The audit does not assert every file was inspected. The candidate registers include screened files and line evidence, with unclassified candidates explicitly marked.
-- Before declaring Phase 1 exhaustive, run a full checkout source census, split capped searches by directory, correlate route registrations and service schemas, and account for all UI call sites including translation keys and custom forms. Phase 8 repeats against the final implementation. No CI is needed for source census.
+- Search results initially had stale hits and caps. The subsequent pinned tree subdivision resolved source coverage: 9,613 application files plus 206 migration/native files read successfully, 1,888 files with candidate markers, 5,251 marker lines. Every application blob SHA matches the pinned tree. See [full sweep and census](confirmation-sweep-index.md) for evidence and per-file dispositions.
+- The whole application source census is complete. The 64 manually reviewed action groups and conservative full marker register are implementation inputs. Semantic review of unresolved markers, dynamic/custom gates, call sites and UI-to-service mapping is required before any behavior change; Phase 8 repeats the sweep against final implementation.
 
 ## Classification and handling
 
@@ -111,6 +111,11 @@ The registers include exact file paths, pinned line markers and proposed phase/h
 - Phase 9: sync latest main, release history/version exactly once, run required CI and connector compatibility checks, resolve conflicts, review PR and merge only when authorized. Verify deployment after merge. User requested no CI during earlier phases; never change branch protection or CI definitions.
 - No new runtime code in Phase 1. Existing approvals and audit records remain untouched.
 
-## Full checkout follow-up
+## Implementation entry checklist
 
-At the pinned baseline, enumerate all tracked application source under client/src, server and shared, including JS/TS/TSX and translation/route manifests. Use ripgrep for `promptText`, `requirePhrase`, `window.prompt`, `Checkbox`, `confirm(ed|ation)?`, `reason|note|evidence|attest`, `requiredText`, `z.literal(true)`, `z.string().trim().min`, HTML required fields, localized labels and dynamic schema/refine gates. Review all owning components and their consumers, compare route access and endpoint validation, list remaining paths and classify them in the registers. Record file counts, excluded generated/test files and all unresolved cases. Never remove password checks, typed company identity, replay tokens or actual third-party evidence by global substitution.
+- [x] Pin baseline and create isolated branch.
+- [x] Inventory application source, shared contracts, migrations and native shell source; record excluded tests.
+- [x] Read all inventoried production files, record blob SHAs and classify marker lines with proposed dispositions and phase assignments.
+- [x] Document 64 manually reviewed action groups, prior fixes, protected safeguards and Phase 2–9 gates.
+- [ ] Resolve candidate question-mark classifications against owning UI, route, schema, service and transaction before changing each action. No global bypass, no inferred credentials or independent attestations.
+- [ ] Phase 8 repeat full sweep and reconcile any remaining ambiguous markers. No CI until Phase 9.
