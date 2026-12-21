@@ -22011,7 +22011,7 @@
         "client/src/contexts/ApplicationLanguageContext.tsx": 1,
         "client/src/contexts/ConnectivityContextHelpers.ts": 1,
         "client/src/contexts/DateFormatContext.tsx": 1,
-        "client/src/contexts/useCompanySelectionState.ts": 1,
+        "client/src/contexts/companySwitchRequest.ts": 1,
         "client/src/contexts/useCurrencyProviderState.ts": 4,
         "client/src/contracts/sessionQueryContracts.ts": 1,
         "client/src/hooks/queryMatchesPendingInvalidation.ts": 128,
