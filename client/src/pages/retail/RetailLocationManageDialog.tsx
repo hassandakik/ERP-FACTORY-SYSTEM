@@ -10,8 +10,8 @@ import { Button } from "@/components/ui/button";
 import type { Location } from "./retailInventoryTypes";
 import { retailText, RetailMessage } from "@/i18n/catalog/retail";
 
-// The submit button is gated per mode through submitDisabled, so neither field needs a schema rule.
-const manageSchema = z.object({ name: z.string(), confirmation: z.string() });
+// The name is only used when renaming a location.
+const manageSchema = z.object({ name: z.string() });
 type ManageValues = z.infer<typeof manageSchema>;
 
 interface ManageDialogProps {
@@ -41,20 +41,19 @@ interface ManageModeOptions extends Pick<
   "deleteMode" | "pending" | "setDeleteMode" | "onRename" | "onDelete"
 > {
   name: string;
-  confirmation: string;
   current: string;
   form: UseFormReturn<ManageValues>;
 }
 
 function buildManageMode(options: ManageModeOptions): ManageMode {
-  const { deleteMode, pending, setDeleteMode, onRename, onDelete, name, confirmation, current, form } = options;
+  const { deleteMode, pending, setDeleteMode, onRename, onDelete, name, current, form } = options;
   if (deleteMode) {
     return {
       title: "Delete location",
       detail: "Only empty locations can be deleted. Historical transactions are retained.",
       submitLabel: "Delete location",
       submitVariant: "destructive",
-      submitDisabled: confirmation !== "DELETE",
+      submitDisabled: !current || pending,
       submit: onDelete,
       action: (
         <Button
@@ -63,21 +62,12 @@ function buildManageMode(options: ManageModeOptions): ManageMode {
           disabled={pending}
           onClick={() => {
             setDeleteMode(false);
-            form.setValue("confirmation", "");
           }}
         >
           <RetailMessage k="retail.locationDialog.back" />
         </Button>
       ),
-      field: (
-        <FormTextField
-          key="confirmation"
-          control={form.control}
-          name="confirmation"
-          label={retailText("retail.locationDialog.typeDeleteToConfirm")}
-          testId="input-retail-location-delete-confirm"
-        />
-      ),
+      field: null,
     };
   }
   return {
@@ -106,15 +96,14 @@ function buildManageMode(options: ManageModeOptions): ManageMode {
 }
 
 /**
- * One morphing dialog for renaming a location and, behind an explicit "DELETE"
+ * One morphing dialog for renaming a location and, after an explicit
  * confirmation, deleting it. The same dialog element stays mounted across the
  * manage/delete toggle (open does not change), so only its contents swap.
  */
 export function RetailLocationManageDialog(props: ManageDialogProps) {
   const { editing, open, deleteMode, setDeleteMode, pending, onClose, onRename, onDelete } = props;
-  const form = useFormDialogForm(manageSchema, { name: "", confirmation: "" });
+  const form = useFormDialogForm(manageSchema, { name: "" });
   const name = form.watch("name");
-  const confirmation = form.watch("confirmation");
   const current = editing?.name ?? "";
   const mode = buildManageMode({
     deleteMode,
@@ -123,7 +112,6 @@ export function RetailLocationManageDialog(props: ManageDialogProps) {
     onRename,
     onDelete,
     name,
-    confirmation,
     current,
     form,
   });
@@ -136,7 +124,7 @@ export function RetailLocationManageDialog(props: ManageDialogProps) {
       form={form}
       title={mode.title}
       description={editing ? `${editing.name} (${editing.code}). ${mode.detail}` : undefined}
-      resetValues={{ name: current, confirmation: "" }}
+      resetValues={{ name: current }}
       onSubmit={mode.submit}
       pending={pending}
       confirmDiscard={false}

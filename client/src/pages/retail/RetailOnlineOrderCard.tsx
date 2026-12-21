@@ -45,10 +45,19 @@ export function RetailOnlineOrderCard({
   const activeLocation = availableLocations.some(([id]) => id === location) ? location : null;
 
   async function confirm() {
-    if (!action || busy || (action !== "approved" && !reason.trim())) return;
+    if (!action || busy) return;
     setError("");
     try {
-      await onDecision(order.id, { decision: action, reason: reason.trim() || undefined });
+      await onDecision(order.id, {
+        decision: action,
+        reason:
+          reason.trim() ||
+          (action === "rejected"
+            ? "Reject pending order and release reservation"
+            : action === "cancelled"
+              ? "Cancel approved order and release remaining reservation"
+              : undefined),
+      });
       setAction(null);
       setReason("");
     } catch {
@@ -248,7 +257,7 @@ function OrderDecisionConfirmation({
           : "Release remaining reserved pieces? Already posted sales are unchanged; use POS returns if needed."}
       </p>
       <label className="block text-sm">
-        {t("retail.order.reason")} {action === "approved" ? "(optional)" : "(required)"}
+        {t("retail.order.reason")} (optional)
         <textarea
           className="mt-1 block w-full rounded-md border bg-background p-2"
           rows={2}
@@ -259,7 +268,7 @@ function OrderDecisionConfirmation({
         />
       </label>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" disabled={busy || (action !== "approved" && !reason.trim())} onClick={() => void confirm()}>
+        <Button size="sm" disabled={busy} onClick={() => void confirm()}>
           {busy ? "Saving…" : "Confirm " + action}
         </Button>
         <Button

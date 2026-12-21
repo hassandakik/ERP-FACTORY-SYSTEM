@@ -92,25 +92,28 @@ async function reversePayment(view: PaymentView, p: Payment) {
     label: "Date (YYYY-MM-DD)",
   });
   if (!reversalDate || !reviewIsCurrent()) return;
-  const reason = await promptText({
-    title: "Reason for reversing this payment",
-    label: "Reason",
-    minLength: 10,
-    description: "Explain the correction in at least 10 characters.",
-  });
-  if (!reason || reason.trim().length < 10 || !reviewIsCurrent()) return;
   if (
     (await confirmAction({
       title: "Reverse both payment vouchers?",
       description: `Reverse USD ${p.amount} for ${p.transferReference} in both companies on ${reversalDate}.`,
       confirmText: "Reverse both vouchers",
+      details: [
+        { label: "Retail voucher", value: p.retailVoucherId },
+        { label: "Factory voucher", value: p.factoryVoucherId },
+      ],
       tone: "warning",
     })) &&
     reviewIsCurrent()
   )
     post.mutate({
       path: `factory-payment/${p.paymentId}/reverse`,
-      body: { requestKey: attempt, reversalDate, reason, confirmRetailReversal: true, confirmFactoryReversal: true },
+      body: {
+        requestKey: attempt,
+        reversalDate,
+        reason: `Reverse paired sack payment #${p.paymentId}`,
+        confirmRetailReversal: true,
+        confirmFactoryReversal: true,
+      },
     });
 }
 

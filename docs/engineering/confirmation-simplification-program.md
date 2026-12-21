@@ -207,3 +207,19 @@ Reviewed the 14 finance checklist groups against the Phase 3 branch.
 | Properties cutover | Retain migration authorization, backup, baseline and financial attestations. |
 
 No server contract changes. Updated test cases for EUR reversal, bank unmatch cancellation and confirmation, and manual FX corrections. Parsed edited TypeScript sources. Runtime tests, full type checking and CI are deferred. The wider marker review remains in Phase 8.
+
+## Phase 5 implementation — Retail and POS
+
+Reviewed all seven groups against the Phase 4 branch.
+
+| Workflow | Decision and retained checks |
+| --- | --- |
+| External sack receipt | Show reference, receipt ID, cost and supplier conditions. Confirm once and recheck the review before sending a status-specific reversal note. Stock and payable constraints remain. |
+| Paired sack payment | Ask for the accounting date and confirm both voucher IDs, reference and amount. Preserve the request key, both reversal flags and review checks. New payments still require evidence. |
+| Factory dispatch | One confirmation identifies the dispatch, date, bale count and both financial effects. Keep pre/post confirmation review checks, fingerprint, all-receipt scope and Factory posting controls. |
+| Online orders | Release notes are optional. Rejection and cancellation have distinct fallback notes. Preserve supplied notes, approval behavior, company scope, expiry and transaction checks. |
+| POS discounts | The sale route in server/routes/pos/registerRetailSaleCreateRoutes.ts requires business reasons for every manual order or line discount and price override, separately from the approval threshold. Keep reasons and approval checks. |
+| POS returns and exchanges | Keep non-restock explanations, disposition, amounts and refund decisions. |
+| Location deletion | Confirm the displayed name and code without typing DELETE. The archive service rechecks company inventory, Retail stock, bales and pending sacks in the write and retains history. |
+
+No backend changes. Updated order and sack test sources for default and optional notes, cancellation, paired voucher dates and stale dispatch review. Parsed the edited TSX files. Runtime tests, full type checking and CI remain deferred.
