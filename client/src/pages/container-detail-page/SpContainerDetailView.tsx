@@ -1,3 +1,5 @@
+import { FreshStartPoEditor } from "./FreshStartPoEditor";
+import { FRESH_START_OTW_SOURCE_NAME } from "@shared/goldenCoastOtwSource";
 import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./ContainerDetailPage.tsx to keep that module under the source-size cap.
@@ -146,7 +148,13 @@ export function SpContainerDetailView() {
           chargesTotal={chargesTotal}
         />
         {/* Purchase order layout matches the ERP container view. Article codes remain in storage, not the table. */}
-        <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Purchase Orders</h3>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Purchase Orders</h3>
+          {recordChanges.allowed && spc.status === "open" && spc.supplierId == null &&
+            spc.supplierName === FRESH_START_OTW_SOURCE_NAME && (
+              <FreshStartPoEditor key={spc.id} invoice={spc} />
+            )}
+        </div>
         <SpContainerDetailItemsTable
           spc={spc}
           baseCostAfterDiscount={baseCostAfterDiscount}
