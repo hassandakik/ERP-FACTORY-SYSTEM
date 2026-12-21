@@ -38,14 +38,21 @@ export async function readCustomTypes(companyId: number, actor?: string) {
   return { companyId, people, ...directory };
 }
 
-function validateEdit(
-  input: Edit,
-  directory: TypeDirectory,
-  eligible: Set<number>,
-  old: CustomUserType | undefined,
-  targets: Person[],
-  actor: string
-) {
+function validateEdit({
+  input,
+  directory,
+  eligible,
+  old,
+  targets,
+  actor,
+}: {
+  input: Edit;
+  directory: TypeDirectory;
+  eligible: Set<number>;
+  old: CustomUserType | undefined;
+  targets: Person[];
+  actor: string;
+}) {
   if (directory.revision !== input.revision) return "User types changed. Reload before editing.";
   if (targets.some((person) => person.userId === actor)) return "Cannot change your own access.";
   if (input.remove) return !old || old.members.length ? "Unassign all members before deleting this type." : null;
@@ -72,7 +79,7 @@ async function persistEdit(tx: DbTransaction, input: Edit, actor: string, userna
   const old = directory.types.find((type) => type.id === entry.id);
   const affected = new Set([...(old?.members ?? []), ...entry.members]);
   const targets = people.filter((person) => affected.has(person.id));
-  const error = validateEdit(input, directory, eligible, old, targets, actor);
+  const error = validateEdit({ input, directory, eligible, old, targets, actor });
   if (error) return error;
 
   directory.types = directory.types.filter((type) => type.id !== entry.id);
