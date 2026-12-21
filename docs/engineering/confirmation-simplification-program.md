@@ -119,3 +119,20 @@ The registers include exact file paths, pinned line markers and proposed phase/h
 - [x] Document 64 manually reviewed action groups, prior fixes, protected safeguards and Phase 2–9 gates.
 - [ ] Resolve candidate question-mark classifications against owning UI, route, schema, service and transaction before changing each action. No global bypass, no inferred credentials or independent attestations.
 - [ ] Phase 8 repeat full sweep and reconcile any remaining ambiguous markers. No CI until Phase 9.
+
+## Concurrent main update
+
+After the pinned census, main advanced one commit to `6bee1b442ad4a43e59951e48f6e7a78a3afa8c86` (stock-transfer additional charges). The branch remains isolated at its original main ancestry as requested. The ten changed application paths were separately read at that revision; the existing charged-order reversal uses Confirm/Cancel, transfer notes are optional/defaulted, and the new eligibility/lifecycle write constraints must remain intact. No new typed phrase or mandatory acknowledgement was found by this follow-up marker scan. Phase 3 must recheck these paths against the then-current main before implementation. No merge performed.
+
+| Path | Pinned new blob | Classification / handling |
+|---|---|---|
+| `client/src/lib/releaseHistory.json` | `11c6c2acabfe383b734dd4661f50ef1a990d4e68` | Phase 9 release history; informational only |
+| `client/src/pages/stock-transfer-order/StockTransferOrderCharges.tsx` | `a6fe86675faa38b512da2a4dda684725d8d4bc17` | Phase 3 stock transfer; retain existing eligibility and accounting; no new direct gate detected |
+| `client/src/pages/stock-transfer-order/stockTransferChargeActions.ts` | `c47bfd5722fc06cca9d2207407e4d4cb35e8a12d` | Phase 3 stock transfer; retain existing eligibility and accounting; no new direct gate detected |
+| `client/src/pages/stock-transfer-order/stockTransferOrderSubmit.ts` | `9735696d3e7baf11c002425c1cd99fc815572d92` | Phase 3 stock transfer; retain existing eligibility and accounting; optional/default notes |
+| `client/src/pages/stock-transfer-order/useStockTransferOrderModel.tsx` | `77d34311c5f0b8929732329266cd259234135184` | Phase 3 stock transfer; retain existing eligibility and accounting; no new direct gate detected |
+| `client/src/pages/stock-transfer-order/useStockTransferOrderProcessing.ts` | `a920ea5b29853ba6d44c4ac319b3ad4680baab90` | Phase 3 stock transfer; retain existing eligibility and accounting; existing Confirm action |
+| `client/src/pages/stocktransferorder/types.ts` | `aaf4b1721705a477beca0feae6157ea21e22f54b` | Phase 3 stock transfer; retain existing eligibility and accounting; no new direct gate detected |
+| `server/routes/fiscal-transfers/createSchemas.ts` | `9792e922c108bc53dc077dc4466fc8b63720ca32` | Phase 3 stock transfer; retain existing eligibility and accounting; optional/default notes |
+| `server/services/inventory/stock-transfer-charges/firstChargeEligibility.ts` | `5bca64e64d1e4c23a3baa457f89fead168661035` | Phase 3 stock transfer; retain existing eligibility and accounting; no new direct gate detected |
+| `server/services/inventory/stock-transfer-charges/stockTransferChargeLifecycle.ts` | `0dd388b4138915a9ed946808c69d25b83601ab81` | Phase 3 stock transfer; retain existing eligibility and accounting; no new direct gate detected |
