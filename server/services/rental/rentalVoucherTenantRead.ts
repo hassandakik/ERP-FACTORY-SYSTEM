@@ -141,8 +141,9 @@ export async function withPropertiesRentalStatementNames<T extends {
 
 /** Voucher detail entries may carry the same historical label independently. */
 export async function withPropertiesRentalEntryNames<T extends { narration?: unknown }>(
-  companyId: number, voucher: VoucherRow, entries: T[],
+  companyId: number | undefined, voucher: VoucherRow, entries: T[],
 ): Promise<T[]> {
+  if (companyId == null) return entries;
   const candidates = entries.map((entry, index) => ({
     ...voucher, index, narration: typeof entry.narration === "string" ? entry.narration : null,
   }));
