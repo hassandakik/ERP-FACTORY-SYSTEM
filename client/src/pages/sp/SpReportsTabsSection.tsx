@@ -31,7 +31,6 @@ export function SpReportsTabsSection({
   recordChanges,
   selectedCompany,
   setCorrectedProfit,
-  setCorrectionConfirmation,
   setCorrectionReason,
   setEditProfitOpen,
   setEndDate,
@@ -66,7 +65,6 @@ export function SpReportsTabsSection({
   | "recordChanges"
   | "selectedCompany"
   | "setCorrectedProfit"
-  | "setCorrectionConfirmation"
   | "setCorrectionReason"
   | "setEditProfitOpen"
   | "setEndDate"
@@ -83,11 +81,7 @@ export function SpReportsTabsSection({
 >) {
   return (
     <Tabs value={tab} onValueChange={(value) => setTab(value as ReportTab)}>
-      <TabsList
-        data-testid="tabs-sp-reports"
-
-        aria-label="Supplier Partner reports"
-      >
+      <TabsList data-testid="tabs-sp-reports" aria-label="Supplier Partner reports">
         <TabsTrigger value="profit" data-testid="tab-sp-profit">
           <BarChart3 className="h-3.5 w-3.5 me-1.5" /> Profit & Loss
         </TabsTrigger>
@@ -106,7 +100,6 @@ export function SpReportsTabsSection({
         recordChanges={recordChanges}
         selectedCompany={selectedCompany}
         setCorrectedProfit={setCorrectedProfit}
-        setCorrectionConfirmation={setCorrectionConfirmation}
         setCorrectionReason={setCorrectionReason}
         setEditProfitOpen={setEditProfitOpen}
         setEndDate={setEndDate}

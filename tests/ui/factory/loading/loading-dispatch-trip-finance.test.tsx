@@ -166,8 +166,8 @@ describe("Trip accounting", () => {
     const dialog = await screen.findByRole("dialog", { name: "Financially finalize this truck?" });
     expect(within(dialog).getByText("Factory customer receivable: $ 1,500.00")).toBeInTheDocument();
     const confirm = within(dialog).getByRole("button", { name: "Confirm Financial Finalization" });
-    expect(confirm).toBeDisabled();
-    await page.user.click(within(dialog).getByRole("checkbox"));
+    expect(confirm).toBeEnabled();
+    expect(within(dialog).queryByRole("checkbox")).not.toBeInTheDocument();
     await page.user.click(confirm);
     expect(await waitForSent(page, "POST", `${TRIP_URL}/financial-finalize`)).toEqual({
       confirm: true,
@@ -177,7 +177,7 @@ describe("Trip accounting", () => {
     expect(await screen.findByText("Trip financially finalized")).toBeInTheDocument();
   });
 
-  it("reverses a posted trip only with a reason, and lists earlier postings", async () => {
+  it("reverses a posted trip with a single confirmation, and lists earlier postings", async () => {
     const history = {
       financial: { id: 1, status: "POSTED", postingRevision: 1, customerTotal: "1500.00" },
       postings: [{ revision: 1, kind: "POST", amount: "1500.00", voucherIds: [71, 72], postedAt: "2026-11-02" }],
@@ -193,15 +193,13 @@ describe("Trip accounting", () => {
     expect(within(panel).getByText("Vouchers: 71, 72")).toBeInTheDocument();
     await page.user.click(within(panel).getByTestId("dispatch-trip-financial-reverse-button"));
     const dialog = await screen.findByRole("dialog", { name: "Reverse this trip's accounting?" });
-    await page.user.click(within(dialog).getByRole("checkbox"));
-    await page.user.type(within(dialog).getByLabelText("Reversal reason"), "too short");
     const confirm = within(dialog).getByRole("button", { name: "Confirm Reversal" });
-    expect(confirm).toBeDisabled();
-    await page.user.type(within(dialog).getByLabelText("Reversal reason"), " to keep");
+    expect(confirm).toBeEnabled();
+    expect(within(dialog).queryByRole("checkbox")).not.toBeInTheDocument();
     await page.user.click(confirm);
     expect(await waitForSent(page, "POST", `${TRIP_URL}/financial-reverse`)).toEqual({
       confirm: true,
-      reason: "too short to keep",
+      reason: "Trip financial reversal confirmed by the operator",
     });
     await waitFor(() => expect(within(dialog).getAllByText("Already exported to ERP").length).toBeGreaterThan(0));
   });

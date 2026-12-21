@@ -1,6 +1,5 @@
 // Extracted from ./employeeNetPositionRoutes.ts: ledger classification and customer balances for the Factory Net Position.
-import { db } from "../../../db";
-import { readLedgerClassificationNames } from "../../../services/accounting/ledgerRoleIdentity";
+import { companyLedgerClassificationNames } from "../../../services/accounting/ledgerRoleIdentity";
 import { isExcludedFromCompany12ManagementReports } from "../../../lib/payrollOverpaymentReporting";
 import {
   classifyNetPositionAccounts,
@@ -28,9 +27,11 @@ export async function classifyFactoryNetPositionLedger(
     allCustomersForNP,
     heldByCustomer,
   } = ledger;
-  const roleNames = await readLedgerClassificationNames(db, companyId);
+  const roleNames = await companyLedgerClassificationNames(companyId);
   const classified = classifyNetPositionAccounts(
-    factoryAccounts.filter((account) => !isExcludedFromCompany12ManagementReports(companyId, account)).map((account) => ({ ...account, classificationName: roleNames.get(account.id) })) as AccountLike[],
+    factoryAccounts
+      .filter((account) => !isExcludedFromCompany12ManagementReports(companyId, account))
+      .map((account) => ({ ...account, classificationName: roleNames.get(account.id) })) as AccountLike[],
     projectedAccountBalances,
     {
       ledgerStockAccounts: ledgerStock,
@@ -66,11 +67,7 @@ export async function classifyFactoryNetPositionLedger(
     // up to asOf) is always more accurate than the accrual-scheduler-dependent ledger account.
     const isAccruedRentPayable =
       nameLower.includes("accrued rent") || code === "ACCR-RENT-PAY" || code === "ACCRUED_RENT_PAYABLE";
-    // Also exclude the "Factory Worker Advances" ledger account on the liability side —
-    // its balance drifts from reality (advance repayments/deductions aren't always posted
-    // back to it), and the asset side already strips it in favor of the authoritative
-    // factory_worker_advances table sum injected below. Without this, a stray credit
-    // balance on that ledger account leaks through here as a bogus liability line.
+    // Worker advances are reported separately using the advances table on both sides.
     const isFactoryWorkerAdvances = nameLower.replace(/\s+/g, " ").trim() === "factory worker advances";
     // Exclude per-worker insurance liability accounts (e.g. "Insurance - أحمد علي رمضان").
     // These are tracked and displayed separately via the Insurance section, not here.

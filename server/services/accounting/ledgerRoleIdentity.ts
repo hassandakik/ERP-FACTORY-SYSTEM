@@ -1,6 +1,6 @@
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { ledgerAccounts } from "@shared/schema";
-import type { DatabaseOrTransaction } from "../../db";
+import { db, type DatabaseOrTransaction } from "../../db";
 import { historicalLedgerRole, assertHistoricalLedgerBinding } from "./verifiedHistoricalLedgerRoles";
 
 /**
@@ -33,11 +33,16 @@ export async function findVerifiedLedgerAccountByRole(
   if (!binding) return undefined;
   // Exact company/ID/code fingerprint also keeps unrelated test or fresh-install
   // rows from being mistaken for a production historical account.
-  const [account] = await executor.select().from(ledgerAccounts).where(and(
-    eq(ledgerAccounts.companyId, companyId),
-    eq(ledgerAccounts.id, binding.id),
-    eq(ledgerAccounts.code, binding.code)
-  ));
+  const [account] = await executor
+    .select()
+    .from(ledgerAccounts)
+    .where(
+      and(
+        eq(ledgerAccounts.companyId, companyId),
+        eq(ledgerAccounts.id, binding.id),
+        eq(ledgerAccounts.code, binding.code)
+      )
+    );
   if (!account) return undefined;
   assertHistoricalLedgerBinding(binding, account);
   return account;
@@ -53,15 +58,15 @@ export async function findLedgerAccountByRoleName(
   const matches = await executor
     .select()
     .from(ledgerAccounts)
-    .where(and(
-      eq(ledgerAccounts.companyId, companyId),
-      isNull(ledgerAccounts.deletedAt),
-      ledgerRoleNameMatch(roleName)
-    ))
+    .where(
+      and(eq(ledgerAccounts.companyId, companyId), isNull(ledgerAccounts.deletedAt), ledgerRoleNameMatch(roleName))
+    )
     .limit(2);
 
   if (matches.length > 1) {
-    throw new Error(`Multiple ledger accounts match accounting role "${roleName}" in this company; resolve the account binding before posting.`);
+    throw new Error(
+      `Multiple ledger accounts match accounting role "${roleName}" in this company; resolve the account binding before posting.`
+    );
   }
   return matches[0];
 }
@@ -82,4 +87,8 @@ export async function readLedgerClassificationNames(executor: DatabaseOrTransact
     ORDER BY a.record_id, a.created_at, a.id
   `);
   return new Map(result.rows.map((row) => [Number(row.id), row.role_name]));
+}
+
+export function companyLedgerClassificationNames(companyId: number) {
+  return readLedgerClassificationNames(db, companyId);
 }

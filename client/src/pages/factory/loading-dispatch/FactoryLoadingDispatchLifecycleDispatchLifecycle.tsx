@@ -29,12 +29,10 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
   navigate,
   orderId,
   previewUrl,
-  setCloseConfirmed,
   setCloseOpen,
   setDiscrepancyReason,
   setFrozenClosureId,
   setReopenOpen,
-  setReopenReason,
   setShowHistory,
   showHistory,
   status,
@@ -52,12 +50,10 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
   | "navigate"
   | "orderId"
   | "previewUrl"
-  | "setCloseConfirmed"
   | "setCloseOpen"
   | "setDiscrepancyReason"
   | "setFrozenClosureId"
   | "setReopenOpen"
-  | "setReopenReason"
   | "setShowHistory"
   | "showHistory"
   | "status"
@@ -117,7 +113,6 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
               className={compact ? "w-full justify-start" : undefined}
               variant={compact ? "outline" : "default"}
               onClick={() => {
-                setCloseConfirmed(false);
                 setDiscrepancyReason("");
                 setCloseOpen(true);
                 void queryClient.invalidateQueries({ queryKey: companyQueryKey(previewUrl, companyId) });
@@ -133,7 +128,6 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
               variant="outline"
               className={compact ? "w-full justify-start" : undefined}
               onClick={() => {
-                setReopenReason("");
                 setReopenOpen(true);
               }}
               data-testid="button-reopen-dispatch"
@@ -159,7 +153,9 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
                 <Loader2 className="h-4 w-4 animate-spin" /> Loading history…
               </p>
             )}
-            {history.isError && <p className="text-xs text-destructive-soft-foreground">{errorMessage(history.error)}</p>}
+            {history.isError && (
+              <p className="text-xs text-destructive-soft-foreground">{errorMessage(history.error)}</p>
+            )}
             {!history.isLoading && closures.length === 0 && (
               <p className="text-xs text-muted-foreground">No closures yet. This trip is still open.</p>
             )}

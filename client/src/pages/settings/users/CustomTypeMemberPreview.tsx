@@ -1,3 +1,4 @@
+import { API } from "@/lib/api/endpoints";
 import { DataTable } from "@/components/ui/data-table";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -16,7 +17,7 @@ export function CustomTypeMemberPreview({ entry, data }: { entry: CustomUserType
   const tr = (key: Parameters<typeof customUserTypeText>[0]) => customUserTypeText(key, language);
   const members = data.people.filter((person) => entry.members.includes(person.id) && person.userId);
   const person = members.find((member) => member.userId === selected);
-  const path = "/api/user-feature-overrides/" + encodeURIComponent(person?.userId ?? "");
+  const path = API.user.featureOverrides.path + "/" + encodeURIComponent(person?.userId ?? "");
   const query = useQuery<IndividualAccessResponse>({
     queryKey: companyQueryKey(path, data.companyId),
     enabled: Boolean(person),

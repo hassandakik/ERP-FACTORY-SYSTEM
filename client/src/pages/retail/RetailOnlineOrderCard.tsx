@@ -38,17 +38,15 @@ export function RetailOnlineOrderCard({
   const pending = order.status === "pending";
   const approved = order.status === "approved";
 
-  const availableLocations = [...new Map(order.allocations.map((a) => [a.location_id, a.location])).entries()].filter(
-    ([id]) => !order.fulfillments.some((f) => f.location_id === id)
-  );
-
-  const activeLocation = availableLocations.some(([id]) => id === location) ? location : null;
-
+  const { availableLocations, activeLocation } = reservationLocations(order, location);
   async function confirm() {
-    if (!action || busy || (action !== "approved" && !reason.trim())) return;
+    if (!action || busy) return;
     setError("");
     try {
-      await onDecision(order.id, { decision: action, reason: reason.trim() || undefined });
+      await onDecision(order.id, {
+        decision: action,
+        reason: decisionReason(action, reason),
+      });
       setAction(null);
       setReason("");
     } catch {
@@ -226,17 +224,7 @@ function OrderDecisionConfirmation({
   confirm,
   setAction,
   setError,
-}: {
-  action: StaffOrderDecision["decision"] | null;
-  pending: boolean;
-  approved: boolean;
-  reason: string;
-  busy: boolean;
-  setReason: (value: string) => void;
-  confirm: () => Promise<void>;
-  setAction: (value: StaffOrderDecision["decision"] | null) => void;
-  setError: (value: string) => void;
-}) {
+}: OrderDecisionProps) {
   const { t } = useModuleTranslation(retailCatalog);
 
   if (!action || !(pending || approved)) return null;
@@ -248,7 +236,7 @@ function OrderDecisionConfirmation({
           : "Release remaining reserved pieces? Already posted sales are unchanged; use POS returns if needed."}
       </p>
       <label className="block text-sm">
-        {t("retail.order.reason")} {action === "approved" ? "(optional)" : "(required)"}
+        {t("retail.order.reason")} (optional)
         <textarea
           className="mt-1 block w-full rounded-md border bg-background p-2"
           rows={2}
@@ -259,7 +247,7 @@ function OrderDecisionConfirmation({
         />
       </label>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" disabled={busy || (action !== "approved" && !reason.trim())} onClick={() => void confirm()}>
+        <Button size="sm" disabled={busy} onClick={() => void confirm()}>
           {busy ? "Saving…" : "Confirm " + action}
         </Button>
         <Button
@@ -277,4 +265,37 @@ function OrderDecisionConfirmation({
       </div>
     </div>
   );
+}
+
+function decisionReason(action: StaffOrderDecision["decision"], reason: string) {
+  return (
+    reason.trim() ||
+    (action === "rejected"
+      ? "Reject pending order and release reservation"
+      : action === "cancelled"
+        ? "Cancel approved order and release remaining reservation"
+        : undefined)
+  );
+}
+
+type OrderDecisionProps = {
+  action: StaffOrderDecision["decision"] | null;
+  pending: boolean;
+  approved: boolean;
+  reason: string;
+  busy: boolean;
+  setReason: (value: string) => void;
+  confirm: () => Promise<void>;
+  setAction: (value: StaffOrderDecision["decision"] | null) => void;
+  setError: (value: string) => void;
+};
+
+function reservationLocations(order: StaffOrder, location: number | null) {
+  const availableLocations = [...new Map(order.allocations.map((a) => [a.location_id, a.location])).entries()].filter(
+    ([id]) => !order.fulfillments.some((f) => f.location_id === id)
+  );
+
+  const activeLocation = availableLocations.some(([id]) => id === location) ? location : null;
+
+  return { availableLocations, activeLocation };
 }

@@ -52,12 +52,10 @@ export function FxAgentEurStatement(props: {
     recordChanges,
     reverseId,
     reverseMutation,
-    reverseReason,
     selectedIds,
     selectedPayments,
     setConfirmDelete,
     setReverseId,
-    setReverseReason,
     setSelectedIds,
     setShowDeleted,
     showDeleted,
@@ -186,7 +184,6 @@ export function FxAgentEurStatement(props: {
                         variant="ghost"
                         className="h-7 px-2 text-xs"
                         onClick={() => {
-                          setReverseReason("");
                           setReverseId(op.id);
                         }}
                         data-testid={"fx-agent-eur-reverse-" + op.id}
@@ -259,9 +256,7 @@ export function FxAgentEurStatement(props: {
       <FxAgentEurStatementDialogSection
         reverseId={reverseId}
         reverseMutation={reverseMutation}
-        reverseReason={reverseReason}
         setReverseId={setReverseId}
-        setReverseReason={setReverseReason}
       />
     </section>
   );

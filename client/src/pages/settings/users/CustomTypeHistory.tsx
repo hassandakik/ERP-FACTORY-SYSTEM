@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format/dates";
 import type { TypeEditorData } from "@shared/customUserTypes";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
 import { customUserTypeText } from "@/i18n/customUserTypeTranslations";
@@ -13,7 +14,7 @@ export function CustomTypeHistory({ history = [] }: { history?: TypeEditorData["
         {history.map((event) => (
           <details key={event.id} className="border-t py-2 text-sm">
             <summary className="cursor-pointer">
-              {new Date(event.createdAt).toLocaleString(language)} · {event.username} · {event.action}
+              {formatDateTime(event.createdAt, { language })} · {event.username} · {event.action}
             </summary>
             <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap break-all text-xs">
               {JSON.stringify(event.changes, null, 2)}

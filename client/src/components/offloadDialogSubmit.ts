@@ -17,7 +17,6 @@ export interface LinkedOffloadReceiptInput {
   correctionAction: "replace" | "reverse";
   receiptId: number | undefined;
   offloadDate: string;
-  correctionReason: string;
   confirmedLocalChargeCorrection: boolean;
   localChargeEvidence: string;
   inventoryAccountId: number | null | undefined;
@@ -75,7 +74,7 @@ function correctionFields(input: LinkedOffloadReceiptInput) {
     expectedVersion: input.linkedTrade.version,
     receiptId: input.receiptId,
     postingDate: input.offloadDate,
-    reason: input.correctionReason.trim(),
+    reason: input.correctionAction === "reverse" ? "Reverse linked offload" : "Replace linked offload",
     confirmedLocalChargeCorrection: input.confirmedLocalChargeCorrection,
     localChargeEvidence: input.localChargeEvidence.trim(),
   };

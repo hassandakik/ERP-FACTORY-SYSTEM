@@ -1,7 +1,5 @@
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { UnifiedRentalAccountingCardSection, UnifiedRentalAccountingSection } from "./useUnifiedRentalAccountingState";
 import { UnifiedRentalAccountingHeader } from "./UnifiedRentalAccountingHeader";
 import { useUnifiedRentalAccountingData } from "./useUnifiedRentalAccountingData";
@@ -44,11 +42,9 @@ export default function UnifiedRentalAccounting() {
     setNote,
     setRequestId,
     setShowPayments,
-    setVoidReason,
     setVoucher,
     showPayments,
     voidLink,
-    voidReason,
     voucher,
     voucherLink,
   } = unifiedRentalAccountingData;
@@ -192,23 +188,8 @@ export default function UnifiedRentalAccounting() {
               )}
               <div className="max-h-[360px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
                 {detail.data.expenses.map((e) => (
-                  <UnifiedRentalExpenseRow
-                    key={e.id}
-                    e={e}
-                    voucherLink={voucherLink}
-                    voidReason={voidReason}
-                    voidLink={voidLink}
-                    asOf={asOf}
-                  />
+                  <UnifiedRentalExpenseRow key={e.id} e={e} voucherLink={voucherLink} voidLink={voidLink} asOf={asOf} />
                 ))}
-              </div>
-              <div>
-                <Label>Required reason for removing a linked allocation</Label>
-                <Input
-                  value={voidReason}
-                  onChange={(e) => setVoidReason(e.target.value)}
-                  placeholder="Explain the correction"
-                />
               </div>
             </CardContent>
           </Card>

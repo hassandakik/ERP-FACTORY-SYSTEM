@@ -1,3 +1,4 @@
+import { API } from "@/lib/api/endpoints";
 /**
  * UnitActionDialog — extracted sub-component.
  *
@@ -20,6 +21,25 @@ import { LedgerView } from "./LedgerView";
 import { RentalUnitDocuments } from "./RentalUnitDocuments";
 import { UnitContractActionTabs, type UnitActionDetail } from "./UnitContractActionTabs";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+
+function useUnitDetail(unit: Unit, apiBase: string, companyId: number | undefined) {
+  // Source-module references can read their original contract when the same
+  // company is active; a cross-company projection remains read-only.
+  const referenceBase =
+    unit.sourceModule === "ERP" ? "/api/erp/rental" : unit.sourceModule === "FACTORY" ? "/api/factory/rental" : apiBase;
+  const detailApiBase = unit.isInternalLeaseProjection ? referenceBase : apiBase;
+  const canReadSourceDetail =
+    !unit.isInternalLeaseProjection || (unit.sourceCompanyId === companyId && Boolean(unit.sourceModule));
+  return useQuery<UnitActionDetail>({
+    queryKey: [detailApiBase + "/units", unit.id, "detail", companyId],
+    enabled: canReadSourceDetail,
+    queryFn: async () => {
+      const res = await fetch(`${detailApiBase}/units/${unit.id}/detail`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to load unit detail");
+      return res.json();
+    },
+  });
+}
 
 export // ──────────────────────────────────────────────────────────
 // UNIT ACTION DIALOG (4 tabs + ledger)
@@ -45,26 +65,11 @@ function UnitActionDialog({
   const recordChangeReason = recordChanges.reason ?? undefined;
   const showPaymentTab = !recordChanges.isCreateOnly;
   const contractTabDefault = showPaymentTab ? "payment" : "ledger";
-  // Source-module references can read their original contract when the same
-  // company is active; a cross-company projection remains read-only.
-  const referenceBase =
-    unit.sourceModule === "ERP" ? "/api/erp/rental" : unit.sourceModule === "FACTORY" ? "/api/factory/rental" : apiBase;
-  const detailApiBase = unit.isInternalLeaseProjection ? referenceBase : apiBase;
-  const canReadSourceDetail =
-    !unit.isInternalLeaseProjection || (unit.sourceCompanyId === selectedCompany?.id && Boolean(unit.sourceModule));
-  const { data: detail, isLoading } = useQuery<UnitActionDetail>({
-    queryKey: [detailApiBase + "/units", unit.id, "detail", selectedCompany?.id],
-    enabled: canReadSourceDetail,
-    queryFn: async () => {
-      const res = await fetch(`${detailApiBase}/units/${unit.id}/detail`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load unit detail");
-      return res.json();
-    },
-  });
-
+  const { data: detail, isLoading } = useUnitDetail(unit, apiBase, selectedCompany?.id);
   const contract = detail ? detail.contract : unit.contract;
   const isShared = unit.isShared || detail?.isShared;
-  const showFormerTenants = apiBase === "/api/properties/rental" && !!selectedCompany?.id && !isShared && !unit.isInternalLeaseProjection;
+  const showFormerTenants =
+    apiBase === API.properties.rental.path && !!selectedCompany?.id && !isShared && !unit.isInternalLeaseProjection;
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -112,7 +117,12 @@ function UnitActionDialog({
               </TabsList>
               {showFormerTenants && selectedCompany?.id && (
                 <TabsContent value="former-tenants">
-                  <FormerTenantHistory key={`${selectedCompany.id}-${unit.id}`} unitId={unit.id} companyId={selectedCompany.id} contracts={detail?.pastContracts} />
+                  <FormerTenantHistory
+                    key={`${selectedCompany.id}-${unit.id}`}
+                    unitId={unit.id}
+                    companyId={selectedCompany.id}
+                    contracts={detail?.pastContracts}
+                  />
                 </TabsContent>
               )}
               <TabsContent value="documents">

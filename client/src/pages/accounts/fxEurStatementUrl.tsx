@@ -6,7 +6,6 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { apiRequest } from "@/lib/queryClient";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -58,7 +57,6 @@ export function useFxAgentEurStatementState({
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [reverseId, setReverseId] = useState<number | null>(null);
-  const [reverseReason, setReverseReason] = useState("");
 
   const { data, isPending, error } = useQuery<EurStatement>({
     queryKey: [
@@ -152,7 +150,6 @@ export function useFxAgentEurStatementState({
       toast({ title: "EUR conversion reversed", description: "Original USD basis restored to the wallet." });
       invalidateFx();
       setReverseId(null);
-      setReverseReason("");
     },
     onError: (error: Error) =>
       toast({ title: "Conversion reversal failed", description: error.message, variant: "destructive" }),
@@ -169,13 +166,11 @@ export function useFxAgentEurStatementState({
     recordChanges,
     reverseId,
     reverseMutation,
-    reverseReason,
     selectable,
     selectedIds,
     selectedPayments,
     setConfirmDelete,
     setReverseId,
-    setReverseReason,
     setSelectedIds,
     setShowDeleted,
     showDeleted,
@@ -187,20 +182,14 @@ export function useFxAgentEurStatementState({
 export function FxAgentEurStatementDialogSection({
   reverseId,
   reverseMutation,
-  reverseReason,
   setReverseId,
-  setReverseReason,
-}: Pick<
-  ReturnType<typeof useFxAgentEurStatementState>,
-  "reverseId" | "reverseMutation" | "reverseReason" | "setReverseId" | "setReverseReason"
->) {
+}: Pick<ReturnType<typeof useFxAgentEurStatementState>, "reverseId" | "reverseMutation" | "setReverseId">) {
   return (
     <Dialog
       open={reverseId != null}
       onOpenChange={(open) => {
         if (!open && !reverseMutation.isPending) {
           setReverseId(null);
-          setReverseReason("");
         }
       }}
     >
@@ -208,25 +197,19 @@ export function FxAgentEurStatementDialogSection({
         <DialogHeader>
           <DialogTitle>Reverse EUR conversion</DialogTitle>
           <DialogDescription>
-            Restores the original USD amount and deducts the matching EUR. A conversion cannot be reversed after any
-            later EUR settlement.
+            Conversion #{reverseId}. Restores the original USD amount and deducts the matching EUR. A conversion cannot
+            be reversed after any later EUR settlement.
           </DialogDescription>
         </DialogHeader>
-        <Textarea
-          value={reverseReason}
-          onChange={(event) => setReverseReason(event.target.value)}
-          maxLength={500}
-          placeholder="Reason for reversing this conversion"
-          data-testid="fx-agent-eur-reverse-reason"
-        />
         <DialogFooter>
           <Button variant="outline" disabled={reverseMutation.isPending} onClick={() => setReverseId(null)}>
             Cancel
           </Button>
           <Button
-            disabled={reverseMutation.isPending || !reverseReason.trim() || reverseId == null}
+            disabled={reverseMutation.isPending || reverseId == null}
             onClick={() => {
-              if (reverseId != null) reverseMutation.mutate({ conversionId: reverseId, reason: reverseReason.trim() });
+              if (reverseId != null)
+                reverseMutation.mutate({ conversionId: reverseId, reason: `Reverse EUR conversion #${reverseId}` });
             }}
             data-testid="fx-agent-eur-confirm-reverse"
           >

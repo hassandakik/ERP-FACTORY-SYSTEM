@@ -27,6 +27,10 @@ export type Preview = {
 
 export const DEFAULT_AUDIT_REASON = "FX revaluation posted on the wrong business date";
 export const DEFAULT_AMOUNT_REASON = "Manual USD FX revaluation adjustment";
+export function needsManualExplanation(reason: string) {
+  const note = reason.trim();
+  return note.length < 20 || note === DEFAULT_AUDIT_REASON || note === DEFAULT_AMOUNT_REASON;
+}
 
 export function accountKey(line: Preview["lines"][number]) {
   return line.accountKind + ":" + line.accountId;
@@ -88,7 +92,8 @@ function AdjustmentLines({
                 {line.accountName} ({line.currency})
               </Label>
               <p className="text-xs text-muted-foreground">
-                {preview.targetDate === preview.originalDate ? "Posted USD:" : "Calculated USD:"} {line.automaticAdjustmentUsd}
+                {preview.targetDate === preview.originalDate ? "Posted USD:" : "Calculated USD:"}{" "}
+                {line.automaticAdjustmentUsd}
               </p>
             </div>
             <Input
@@ -134,7 +139,8 @@ export function FxCorrectionPreviewPanel({
       <div className="space-y-1">
         <p className="font-medium">Edit USD adjustments per account</p>
         <p className="text-muted-foreground">
-          Positive = debit. Negative = credit. These adjust USD book values only, not the actual foreign-currency amount.
+          Positive = debit. Negative = credit. These adjust USD book values only, not the actual foreign-currency
+          amount.
         </p>
       </div>
       <AdjustmentLines
@@ -149,7 +155,7 @@ export function FxCorrectionPreviewPanel({
           balance the journal.
         </p>
       )}
-      {hasManualAmounts && reason.trim() === DEFAULT_AUDIT_REASON && (
+      {hasManualAmounts && needsManualExplanation(reason) && (
         <p className="text-warning-soft-foreground" role="alert">
           Update Audit reason to explain why your manually entered USD amounts are correct.
         </p>

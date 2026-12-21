@@ -438,6 +438,18 @@ describe("reconciling a statement", () => {
       await expectCode(unmatch("  "), "CASH_BANK_REASON_REQUIRED");
       expect(await unmatch("wrong deposit")).toEqual({ matchId, voided: true });
       await expectCode(unmatch("again"), "CASH_BANK_MATCH_ALREADY_VOIDED");
+      const events = resultRows(
+        await tx.execute(sql`
+          SELECT user_id, username, changes->'reason'->>'new' AS reason,
+                 created_at IS NOT NULL AS timestamped
+          FROM audit_log
+          WHERE company_id = ${w.companyId} AND table_name = 'accounting_cash_bank_matches'
+            AND record_id = ${matchId} AND action = 'void'
+        `)
+      );
+      expect(events).toEqual([
+        { user_id: actor.userId, username: actor.username, reason: "wrong deposit", timestamped: true },
+      ]);
       await expectCode(
         voidCashBankMatchTx(tx, { companyId: w.companyId, matchId: 999_999_999, reason: "x", actor }),
         "CASH_BANK_MATCH_NOT_FOUND"

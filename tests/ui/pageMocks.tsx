@@ -272,7 +272,11 @@ export function seededPayload() {
  * cannot satisfy.
  */
 export function stubSeededFetch(routeOverrides: Record<string, () => unknown> = {}) {
-  const overrides: Record<string, () => unknown> = { [FACTORY_MY_ACCESS_URL]: factoryFullAccess, ...routeOverrides };
+  const overrides: Record<string, () => unknown> = {
+    [FACTORY_MY_ACCESS_URL]: factoryFullAccess,
+    "/api/settings/role-permissions?view=customTypes": () => ({ companyId: 1, revision: 0, types: [], people: [] }),
+    ...routeOverrides,
+  };
   Object.assign(globalThis, {
     fetch: vi.fn(async (input: unknown) => ({
       ok: true,

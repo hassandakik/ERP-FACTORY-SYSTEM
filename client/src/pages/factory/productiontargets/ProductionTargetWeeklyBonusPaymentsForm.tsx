@@ -44,7 +44,6 @@ export function ProductionTargetWeeklyBonusPaymentsForm({
   setConfirmOpen,
   isLoading,
   selected,
-  setReason,
   setReversalDate,
   setReverseRow,
   audit,
@@ -78,7 +77,6 @@ export function ProductionTargetWeeklyBonusPaymentsForm({
   setConfirmOpen: Dispatch<SetStateAction<boolean>>;
   isLoading: boolean;
   selected: number[];
-  setReason: Dispatch<SetStateAction<string>>;
   setReversalDate: Dispatch<SetStateAction<string>>;
   setReverseRow: Dispatch<SetStateAction<WeeklyRow | null>>;
   audit: ReturnType<typeof useProductionTargetWeeklyBonusPaymentsPanelState>["audit"];
@@ -195,7 +193,6 @@ export function ProductionTargetWeeklyBonusPaymentsForm({
         rows={rows}
         selected={selected}
         setConfirmOpen={setConfirmOpen}
-        setReason={setReason}
         setReversalDate={setReversalDate}
         setReverseRow={setReverseRow}
         setSelected={setSelected}

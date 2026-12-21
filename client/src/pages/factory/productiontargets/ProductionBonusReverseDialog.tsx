@@ -1,17 +1,11 @@
-// Extracted from ./ProductionBonusCheckoutPanel.tsx; built on FormDialog.
+// Extracted from ./ProductionBonusCheckoutPanel.tsx; single explicit confirmation.
 import type { Dispatch, SetStateAction } from "react";
-import { z } from "zod";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
-import { FormDialog } from "@/components/form-dialog/FormDialog";
-import { FormTextField } from "@/components/form-dialog/FormDialogFields";
-import { requiredText } from "@/components/form-dialog/formSchemas";
-import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import type { PaymentRow } from "@/pages/factory/productiontargets/ProductionBonusCheckoutPanelSummarizeByWorker";
 import type { useProductionBonusCheckoutPanelState } from "./useProductionBonusCheckoutPanelState";
 
 type PanelState = ReturnType<typeof useProductionBonusCheckoutPanelState>;
-
-const reverseSchema = z.object({ reason: requiredText() });
 
 export function ProductionBonusReverseDialog({
   reverse,
@@ -24,30 +18,22 @@ export function ProductionBonusReverseDialog({
   t: PanelState["t"];
   reverseMutation: PanelState["reverseMutation"];
 }) {
-  const form = useFormDialogForm(reverseSchema, { reason: "" });
   return (
-    <FormDialog
+    <ConfirmDialog
       open={Boolean(reverse)}
       onOpenChange={(open) => {
-        if (!open) setReverse(null);
+        if (!open && !reverseMutation.isPending) setReverse(null);
       }}
-      form={form}
       title={t("reverseTitle")}
       description={t("reverseHint")}
-      onSubmit={(values) => reverseMutation.mutateAsync(values.reason)}
-      pending={reverseMutation.isPending}
-      submitVariant="destructive"
-      submitLabel={t("confirmReverse")}
-      cancelLabel={t("cancel")}
-      otherErrors="caller"
-    >
-      <FormTextField
-        control={form.control}
-        name="reason"
-        label={t("reason")}
-        required
-        inputProps={{ placeholder: t("reasonHint") }}
-      />
-    </FormDialog>
+      onConfirm={async () => {
+        if (reverse) await reverseMutation.mutateAsync("Production bonus payment reversal confirmed by the operator");
+      }}
+      loading={reverseMutation.isPending}
+      confirmDisabled={!reverse}
+      tone="destructive"
+      confirmText={t("confirmReverse")}
+      cancelText={t("cancel")}
+    />
   );
 }
