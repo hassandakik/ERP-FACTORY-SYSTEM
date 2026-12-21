@@ -83,6 +83,8 @@ export interface OffloadDetailData {
   offloadedAt: string;
   containerChargesTotal: string;
   optional: boolean;
+  goldenCoastOffload?: boolean;
+  postedLandedValue?: string;
   linkedReceipt?: boolean;
   receiptJournalId?: number | null;
   linkedReceiptLifecycleVersion?: number;

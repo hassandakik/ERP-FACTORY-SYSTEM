@@ -1,4 +1,6 @@
 // Extracted from ./registerOffloadRepairAndListRoutes.ts
+import { gcChargeIdFromView, gcOffloadIdFromView } from "@shared/goldenCoastDaybookIds";
+import { readGcChargeEntries, readGcOffloadDetail } from "./goldenCoastOffloadDetail";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { sortOffloadItemsByName } from "@shared/offloadItemSort";
@@ -38,6 +40,17 @@ export function registerOffloadDetailRoutes(app: Express) {
       if (offloadId < 0) {
         if (hasRolePermission(access.role, "pos.terminal"))
           return res.status(404).json({ message: "Offload not found" });
+        const chargeId = gcChargeIdFromView(-offloadId);
+        const gcOffloadId = gcOffloadIdFromView(offloadId);
+        if (chargeId !== null) {
+          const data = await readGcChargeEntries(access.activeCompanyId, chargeId);
+          return data ? res.json(data) : res.status(404).json({ message: "Golden Coast charge not found" });
+        }
+        if (gcOffloadId !== null) {
+          const data = await readGcOffloadDetail(access.activeCompanyId, gcOffloadId);
+          return data ? res.json(data) : res.status(404).json({ message: "Golden Coast offload not found" });
+        }
+        if (offloadId < -2147483647) return res.status(404).json({ message: "Offload not found" });
         const linked = await readLinkedOffloadDetail(-offloadId, access.activeCompanyId);
         return linked
           ? res.json({

@@ -55,8 +55,8 @@ export default function OffloadDetail() {
         backButtonTestId="button-back-offload"
         meta={<OffloadDetailStatusBadges offload={offload} anyVoucherUpdated={anyVoucherUpdated} />}
       >
-        {offload && recordChanges.allowed && <ClosedOffloadCostCorrection offload={offload} />}
-        {offload && !offload.linkedReceipt && !offload.managementCostCorrection && recordChanges.allowed && (
+        {offload && !offload.goldenCoastOffload && recordChanges.allowed && <ClosedOffloadCostCorrection offload={offload} />}
+        {offload && !offload.goldenCoastOffload && !offload.linkedReceipt && !offload.managementCostCorrection && recordChanges.allowed && (
           <OffloadDetailSuspendToggle offload={offload} toggleOptionalMutation={toggleOptionalMutation} />
         )}
         {offload?.linkedReceipt && recordChanges.allowed && <LinkedReceiptCorrectionControls offload={offload} />}
@@ -72,7 +72,7 @@ export default function OffloadDetail() {
       ) : offload ? (
         <>
           <OffloadDetailReceiptNotes offload={offload} />
-          {offload.linkedReceipt && offload.receiptJournalId != null && (
+          {(offload.linkedReceipt || offload.goldenCoastOffload) && offload.receiptJournalId != null && (
             <OffloadReceiptJournal
               key={offload.receiptJournalId}
               journalId={offload.receiptJournalId}

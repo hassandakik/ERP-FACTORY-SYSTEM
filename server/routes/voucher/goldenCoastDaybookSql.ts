@@ -1,38 +1,114 @@
-// Project the posted journal once. Never add a second payment or invoice freight.
+import { GC_CHARGE_VIEW_BASE, GC_OFFLOAD_VIEW_BASE } from "@shared/goldenCoastDaybookIds";
+
+// The source journal is immutable. Only replace its Daybook display when every
+// charge and the original inventory debit can be traced to the same company.
 export const gcOffloadPredicate = "v.voucher_type = 'Journal' AND v.voucher_number LIKE 'GC-C8-%-O'";
 
-export function gcOffloadDescriptionSql(isPosParam: string) {
-  return `CASE WHEN ${gcOffloadPredicate} AND NOT ${isPosParam}::boolean THEN (
-    SELECT concat_ws(chr(10),
-      'Offload · ' || COALESCE(NULLIF(trim(sc.container_number), ''), sc.invoice_number)
-        || COALESCE(' · ' || NULLIF(trim(v.location_name), ''), ''),
-      (
-        SELECT string_agg(
-          concat_ws(' · ',
-            CASE oc.charge_type WHEN 'transport' THEN 'Transport' WHEN 'duty' THEN 'Duty'
-              ELSE COALESCE(NULLIF(trim(oc.description), ''), 'Other charges') END,
-            CASE WHEN oc.charge_type IN ('transport', 'duty')
-                   AND lower(trim(oc.description)) <> oc.charge_type THEN NULLIF(trim(oc.description), '') END,
-            '$' || to_char(oc.amount_usd, 'FM999,999,999,999,999,990.00')
-          ), chr(10) ORDER BY oc.id)
-        FROM sp_offload_charges oc
-        WHERE oc.company_id = so.company_id AND oc.offload_id = so.id AND oc.amount_usd > 0
-      ),
-      CASE WHEN so.total_landed_cost_usd > 0 THEN (
-        SELECT CASE WHEN ba.id IS NOT NULL OR la.account_type IN ('Cash', 'Bank')
-                    THEN 'Paid from ' ELSE 'Credited to ' END || COALESCE(ba.name, la.name)
-        FROM voucher_entries ve
-        LEFT JOIN ledger_accounts la ON la.id = ve.ledger_account_id AND la.company_id = so.company_id
-        LEFT JOIN bank_accounts ba ON ba.id = ve.bank_account_id AND ba.company_id = so.company_id
-        WHERE ve.voucher_id = so.voucher_id_stock AND ve.credit_amount > 0
-          AND ve.narration IN ('Golden Coast container #' || so.container_id || ' cutover charges paid at offload',
-                               'Golden Coast container #' || so.container_id || ' clears funded reserve')
-        ORDER BY ve.id LIMIT 1
-      ) END
-    )
-    FROM sp_offloads so
-    JOIN sp_containers sc ON sc.id = so.container_id AND sc.company_id = so.company_id
-    WHERE so.company_id = v.company_id AND so.voucher_id_stock = v.id
-    ORDER BY so.id LIMIT 1
-  ) END`;
+export const gcOffloadSourcesSql = `
+  SELECT so.id AS offload_id, so.company_id, so.container_id, so.total_qty,
+    so.total_base_cost_usd, so.total_final_cost_usd, so.total_landed_cost_usd,
+    so.offload_date, v.id AS voucher_id, v.voucher_number, v.created_at,
+    v.location_id, COALESCE(l.name, v.location_name) AS location_name,
+    COALESCE(NULLIF(trim(sc.container_number), ''), sc.invoice_number) AS container_number,
+    debit.id AS debit_id, debit.ledger_account_id AS debit_account_id, debit.name AS debit_name,
+    credit.id AS credit_id, credit.ledger_account_id AS credit_ledger_id,
+    credit.bank_account_id AS credit_bank_id, credit.name AS credit_name,
+    credit.reserve, charges.duties, charges.transport
+  FROM sp_offloads so
+  JOIN sp_containers sc ON sc.id = so.container_id AND sc.company_id = so.company_id
+  JOIN vouchers v ON v.id = so.voucher_id_stock AND v.company_id = so.company_id
+  LEFT JOIN locations l ON l.id = v.location_id AND l.company_id = so.company_id
+  JOIN LATERAL (
+    SELECT ve.id, ve.ledger_account_id, la.name
+    FROM voucher_entries ve
+    JOIN ledger_accounts la ON la.id = ve.ledger_account_id AND la.company_id = so.company_id
+    WHERE ve.voucher_id = v.id AND ve.company_id = so.company_id AND ve.debit_amount = so.total_final_cost_usd
+      AND ve.narration = 'Golden Coast container #' || so.container_id || ' stock received'
+    ORDER BY ve.id LIMIT 1
+  ) debit ON true
+  LEFT JOIN LATERAL (
+    SELECT ve.id, ve.ledger_account_id, ve.bank_account_id, COALESCE(la.name, ba.name) AS name,
+      ve.narration = 'Golden Coast container #' || so.container_id || ' clears funded reserve' AS reserve
+    FROM voucher_entries ve
+    LEFT JOIN ledger_accounts la ON la.id = ve.ledger_account_id AND la.company_id = so.company_id
+    LEFT JOIN bank_accounts ba ON ba.id = ve.bank_account_id AND ba.company_id = so.company_id
+    WHERE ve.voucher_id = v.id AND ve.company_id = so.company_id AND COALESCE(la.id, ba.id) IS NOT NULL
+      AND ((ve.narration = 'Golden Coast container #' || so.container_id || ' cutover charges paid at offload'
+            AND ve.credit_amount = so.total_landed_cost_usd)
+        OR (ve.narration = 'Golden Coast container #' || so.container_id || ' clears funded reserve'
+            AND ve.credit_amount >= so.total_landed_cost_usd))
+    ORDER BY ve.id LIMIT 1
+  ) credit ON so.total_landed_cost_usd > 0
+  CROSS JOIN LATERAL (
+    SELECT COALESCE(sum(oc.amount_usd), 0) AS total,
+      COALESCE(sum(oc.amount_usd) FILTER (WHERE oc.charge_type = 'duty'), 0) AS duties,
+      COALESCE(sum(oc.amount_usd) FILTER (WHERE oc.charge_type = 'transport'), 0) AS transport
+    FROM sp_offload_charges oc WHERE oc.company_id = so.company_id AND oc.offload_id = so.id
+  ) charges
+  WHERE so.company_id = $1 AND sc.status = 'offloaded' AND ${gcOffloadPredicate}
+    AND v.deleted_at IS NULL AND NOT v.optional
+    AND charges.total = so.total_landed_cost_usd
+    AND NOT EXISTS (SELECT 1 FROM sp_offloads duplicate WHERE duplicate.company_id = so.company_id
+      AND duplicate.voucher_id_stock = v.id AND duplicate.id <> so.id)
+    AND (charges.total = 0 OR credit.id IS NOT NULL)
+    AND EXISTS (SELECT 1 FROM sp_stock_movements sm WHERE sm.company_id = so.company_id
+      AND sm.offload_id = so.id AND sm.qty_in > 0 AND sm.source_type <> 'offload_reversed')
+    AND NOT EXISTS (SELECT 1 FROM sp_offload_reversals rev
+      WHERE rev.company_id = so.company_id AND rev.offload_id = so.id)
+`;
+
+export const gcChargeDescriptionSql = `
+  (CASE oc.charge_type WHEN 'duty' THEN 'Duties' WHEN 'transport' THEN 'Transport charges'
+       ELSE COALESCE(NULLIF(trim(oc.description), ''), 'Other charges') END)
+  || CASE WHEN s.reserve THEN ' settled from reserve for ' ELSE ' paid for ' END || s.container_number
+`;
+
+// Projected types and amounts participate in the same request filters. All
+// source visibility, company, date, POS and cost-center restrictions still
+// refer to the original journal.
+export function gcDocumentPredicates(conditions: string[]): string {
+  return conditions.map((condition) => {
+    if (condition === gcOffloadPredicate) return "doc.voucher_type = 'Offload'";
+    if (condition.startsWith("v.voucher_type = ") || condition.startsWith("v.voucher_type IN "))
+      return condition.replace("v.voucher_type", "doc.voucher_type");
+    if (condition.startsWith("v.total_amount::numeric ")) return condition.replace("v.total_amount", "doc.amount");
+    if (condition.includes("v.voucher_number ILIKE"))
+      return condition.replaceAll("v.description", "doc.description").replaceAll("v.voucher_number", "doc.number")
+        .replaceAll("v.location_name", "s.location_name");
+    return condition;
+  }).join(" AND ");
+}
+
+export function gcDaybookCtes(conditions: string[], isPosParam: string): string {
+  return `
+    gc_sources AS (${gcOffloadSourcesSql} AND NOT ${isPosParam}::boolean AND v.voucher_date BETWEEN $2::date AND $3::date),
+    gc_rows AS (
+      SELECT doc.row_type, s.offload_date AS sort_date, doc.type_rank, doc.id AS sort_id, doc.payload
+      FROM gc_sources s JOIN vouchers v ON v.id = s.voucher_id AND v.company_id = s.company_id
+      CROSS JOIN LATERAL (
+        SELECT 'offload'::text AS row_type, 'Offload'::text AS voucher_type, 99 AS type_rank,
+          -(${GC_OFFLOAD_VIEW_BASE}::bigint + s.offload_id) AS id,
+          s.voucher_number AS number, s.container_number || ' — ' || COALESCE(s.location_name, '') AS description,
+          s.total_final_cost_usd AS amount,
+          jsonb_build_object('id', -(${GC_OFFLOAD_VIEW_BASE}::bigint + s.offload_id),
+            'companyId', s.company_id, 'containerId', s.container_id, 'containerNumber', s.container_number,
+            'locationId', s.location_id, 'locationName', s.location_name, 'offloadedAt', s.offload_date,
+            'totalBales', s.total_qty, 'itemsTotal', s.total_final_cost_usd,
+            'duties', s.duties, 'transportFees', s.transport, 'officeCharges', 0, 'transferCharges', 0,
+            'totalCharges', s.total_landed_cost_usd, 'additionalCostPerBale',
+            s.total_landed_cost_usd / NULLIF(s.total_qty, 0)) AS payload
+        UNION ALL
+        SELECT 'voucher', 'Payment', 4, ${GC_CHARGE_VIEW_BASE}::bigint + oc.id,
+          'GC-CHARGE-' || oc.id, ${gcChargeDescriptionSql}, oc.amount_usd,
+          jsonb_build_object('id', ${GC_CHARGE_VIEW_BASE}::bigint + oc.id, 'companyId', s.company_id,
+            'voucherNumber', 'GC-CHARGE-' || oc.id, 'voucherType', 'Payment', 'description', ${gcChargeDescriptionSql},
+            'voucherDate', s.offload_date, 'createdAt', s.created_at, 'locationName', s.location_name,
+            'totalAmount', oc.amount_usd, 'currency', 'USD', 'optional', false,
+            'sourceModule', 'GC_OFFLOAD_CHARGE_VIEW', 'gcOffloadViewId', -(${GC_OFFLOAD_VIEW_BASE}::bigint + s.offload_id),
+            'gcSourceVoucherNumber', s.voucher_number)
+        FROM sp_offload_charges oc WHERE oc.company_id = s.company_id AND oc.offload_id = s.offload_id
+          AND oc.amount_usd > 0
+      ) doc
+      WHERE ${gcDocumentPredicates(conditions)}
+    )`;
 }
