@@ -223,3 +223,21 @@ Reviewed all seven groups against the Phase 4 branch.
 | Location deletion | Confirm the displayed name and code without typing DELETE. The archive service rechecks company inventory, Retail stock, bales and pending sacks in the write and retains history. |
 
 No backend changes. Updated order and sack test sources for default and optional notes, cancellation, paired voucher dates and stale dispatch review. Parsed the edited TSX files. Runtime tests, full type checking and CI remain deferred.
+
+## Phase 6 implementation — Settings and Admin
+
+Reviewed nine checklist groups at the Phase 5 revision. For Supplier Partner actions, the client sends the existing fixed protocol value after an explicit decision. The server still enforces permission grants, company context, exact confirmation, audit reason and request identity.
+
+| Workflow | Decision and retained checks |
+| --- | --- |
+| Role permission matrix | Keep the privileged reason, review and expected revision. |
+| Individual access | The reason is already optional. Keep the override list and eligibility rules. |
+| Supplier Partner setup and reporting | Combine setup authorization and the operator's reason in one action-specific prompt. Keep the parent company ID and matching request keys. Developer profit correction requires the full month, amount, private audit reason and explicit confirmation. Reset drafts when the company, month or access changes. The server checks developer identity and locks the period against concurrent close. |
+| Golden Coast monthly close | Show the reviewed month, profit and both ledger-derived shares in the final dialog. Disable submission if the cached plan changes, readiness is refreshing or blocked, or the month is closed. Reset review and request identity on company or month changes. The server still calculates posting values. |
+| Fiscal close review | Keep policy authorization, signed review, period-specific close and revocation justification. |
+| Unified accounting rollout | Keep protected mode changes, distinct reviewer requirements, evidence and owner reasons. |
+| Support tickets | Ticket policy requires a reopening reason and resolution explanation. Both remain operator supplied. |
+| Factory Edge | Keep password verification, role checks and incident reasons for restricted operations. |
+| Company deletion | Keep typed company code verification for destructive deletion with history. |
+
+Updated setup tests and added monthly close test cases for cancellation, changed amounts and a single confirmed request. Edited TypeScript files passed syntax parsing. Runtime tests, type checking and CI are deferred. Phase 8 retains the broader marker review.

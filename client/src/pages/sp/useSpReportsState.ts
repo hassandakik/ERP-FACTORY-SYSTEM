@@ -35,6 +35,7 @@ interface SpProfitReport {
 }
 
 type DeveloperProfitCorrection = {
+  periodMonth: string;
   sourceNetProfit: string;
   effectiveNetProfit: string;
   adjustment: string;
@@ -109,7 +110,6 @@ export function useSpReportsState() {
   const [editProfitOpen, setEditProfitOpen] = useState(false);
   const [correctedProfit, setCorrectedProfit] = useState("");
   const [correctionReason, setCorrectionReason] = useState("");
-  const [correctionConfirmation, setCorrectionConfirmation] = useState("");
 
   useEffect(() => {
     let activeMonthKey = getCurrentMonthRange().key;
@@ -149,14 +149,29 @@ export function useSpReportsState() {
     enabled: isDeveloper && completeMonth,
     retry: false,
   });
+  useEffect(() => {
+    setEditProfitOpen(false);
+    setCorrectionReason("");
+    setCorrectedProfit("");
+  }, [selectedCompany?.id, selectedMonth, completeMonth, isDeveloper, recordChanges.allowed]);
+
   const saveProfitCorrection = useMutation({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      if (
+        !isDeveloper ||
+        !completeMonth ||
+        !selectedCompany?.id ||
+        !editProfitOpen ||
+        developerCorrection?.periodMonth !== selectedMonth ||
+        developerCorrection.finalized
+      )
+        throw new Error("Reopen the current month's profit review before saving.");
       const response = await apiRequest("POST", "/api/sp/golden-coast/profit-correction", {
         periodMonth: selectedMonth,
         targetNetProfit: correctedProfit,
-        reason: correctionReason,
-        confirmation: correctionConfirmation,
+        reason: correctionReason.trim(),
+        confirmation: "ADJUST SP PROFIT",
         idempotencyKey: `sp-profit-${Date.now()}-${Math.random().toString(36).slice(2)}`,
       });
       return response.json();
@@ -164,7 +179,6 @@ export function useSpReportsState() {
     onSuccess: () => {
       setEditProfitOpen(false);
       setCorrectionReason("");
-      setCorrectionConfirmation("");
       void queryClient.invalidateQueries({ queryKey: [correctionUrl, selectedCompany?.id] });
       void queryClient.invalidateQueries({
         predicate: ({ queryKey }) =>
@@ -244,7 +258,6 @@ export function useSpReportsState() {
     accounts,
     completeMonth,
     correctedProfit,
-    correctionConfirmation,
     correctionReason,
     developerCorrection,
     editProfitOpen,
@@ -266,7 +279,6 @@ export function useSpReportsState() {
     selectedCompany,
     selectedMonth,
     setCorrectedProfit,
-    setCorrectionConfirmation,
     setCorrectionReason,
     setEditProfitOpen,
     setEndDate,
