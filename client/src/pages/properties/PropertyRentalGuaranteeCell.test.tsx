@@ -1,16 +1,44 @@
 import { render } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
+import { CurrencyContextValueProvider, type Currency } from "@/contexts/CurrencyContextValueProvider";
 import { PropertyRentalGuaranteeCell } from "./PropertyRentalGuaranteeCell";
 import type { Unit } from "./property-rental/types";
 
-const state = vi.hoisted(() => ({
-  baseCurrency: "CFA",
-  displayCurrency: "USD",
-  selectedCurrency: "USD",
-  exchangeRate: 623,
-  hasExchangeRate: true,
-}));
-vi.mock("@/contexts/CurrencyContext", () => ({ useCurrencyContext: () => state }));
+const unused = () => "";
+
+function rowIn(selectedCurrency: Currency, unit: Unit) {
+  return (
+    <CurrencyContextValueProvider
+      selectedCurrency={selectedCurrency}
+      setCurrency={() => undefined}
+      toggleCurrency={() => undefined}
+      exchangeRate={623}
+      isLoadingRate={false}
+      isLoadingCompany={false}
+      baseCurrency="CFA"
+      displayCurrency="USD"
+      isMultiCurrency={true}
+      hasExchangeRate={true}
+      formatAmount={unused}
+      formatAmountRaw={unused}
+      formatCashAmount={unused}
+      formatTransactionAmount={unused}
+      formatHistoricalBaseAmount={unused}
+      formatCurrentCashTranslation={unused}
+      formatNewTransactionPreview={unused}
+      convertToDisplay={(value) => value}
+      convertToUSD={(value) => value}
+    >
+      <table>
+        <tbody>
+          <tr>
+            <PropertyRentalGuaranteeCell u={unit} isPropertiesRental={false} />
+          </tr>
+        </tbody>
+      </table>
+    </CurrencyContextValueProvider>
+  );
+}
 
 it("keeps the paid badge while switching the guarantee between USD and CFA", () => {
   const unit = {
@@ -22,22 +50,11 @@ it("keeps the paid badge while switching the guarantee between USD and CFA", () 
       guaranteePostedToStatement: true,
     },
   } as Unit;
-  const row = () => (
-    <table>
-      <tbody>
-        <tr>
-          <PropertyRentalGuaranteeCell u={unit} isPropertiesRental={false} />
-        </tr>
-      </tbody>
-    </table>
-  );
-  const { container, rerender } = render(row());
+  const { container, rerender } = render(rowIn("USD", unit));
   expect(container.textContent).toBe("Paid · $995.18");
-  state.selectedCurrency = "CFA";
-  rerender(row());
+  rerender(rowIn("CFA", unit));
   expect(container.textContent).toBe("Paid · CFA 620,000");
-  state.selectedCurrency = "USD";
-  rerender(row());
+  rerender(rowIn("USD", unit));
   expect(container.textContent).toBe("Paid · $995.18");
   expect(unit.guaranteeRemaining).toBe(620000);
 });

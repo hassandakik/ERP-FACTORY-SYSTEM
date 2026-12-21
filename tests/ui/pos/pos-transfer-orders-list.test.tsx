@@ -6,11 +6,10 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import { DEPOT, KIOSK, MARKET, openTransferOrders, PENDING, transferSummary } from "./posTransferFixtures";
+import { emulateViewport } from "../viewport";
 
-const layout = vi.hoisted(() => ({ phone: false }));
-vi.mock("@/hooks/use-erp-phone-layout", () => ({ useErpPhoneLayout: () => layout.phone }));
 beforeEach(() => {
-  layout.phone = false;
+  emulateViewport(1280);
 });
 
 async function keepOnly(
@@ -116,7 +115,7 @@ describe("POS transfer orders list", () => {
   it.each([false, true])(
     "filters the complete authorized order list while preserving toolbar summary cards (phone=%s)",
     async (phone) => {
-      layout.phone = phone;
+      emulateViewport(phone ? 390 : 1280);
       const page = openTransferOrders();
       await screen.findByTestId("row-transfer-501");
       const surface = phone ? "mobile" : "desktop";

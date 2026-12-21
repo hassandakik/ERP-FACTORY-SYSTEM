@@ -28,6 +28,8 @@ export interface ErpNetPositionClassifyInput {
   accountBalances: Map<number, AccountBalance>;
   customerLedgerIds: ReadonlySet<number>;
   report: NetPositionProfile;
+  /** HADI L'SHI GC ledger accounts already read by the caller; read from the database when omitted. */
+  gcLshiLedgerAccounts?: ReadonlyArray<{ id: number }>;
 }
 
 /**
@@ -63,18 +65,22 @@ export async function classifyErpNetPosition(input: ErpNetPositionClassifyInput)
     accountBalances
   );
   const isGcManagement = companyType === "erp" && companyId === GC_LSHI_MOVEMENT_COMPANY_ID;
-  const gcAccounts = isGcManagement ? await readGcLshiLedgerAccounts(companyId) : [];
-  const gcAccountIds = new Set(gcAccounts.map(a => a.id));
+  const gcAccounts = isGcManagement ? (input.gcLshiLedgerAccounts ?? (await readGcLshiLedgerAccounts(companyId))) : [];
+  const gcAccountIds = new Set(gcAccounts.map((a) => a.id));
   const classified = classifyNetPositionAccounts(
-    accountsForClassify.filter(a => !gcAccountIds.has(a.id) && (!retailStock || !retailStock.accountIds.has(a.id))),
+    accountsForClassify.filter((a) => !gcAccountIds.has(a.id) && (!retailStock || !retailStock.accountIds.has(a.id))),
     accountBalances,
     {
       ...classifyOptionsFor(isSupplierPartner, ledgerStock),
-      includeSupplierMigrationClearing: companyId !== 7 && companyId !== 9 && companyId !== 19 && showsErpPositionComparison({
-        id: companyId,
-        name: input.companyName,
-        companyType,
-      }),
+      includeSupplierMigrationClearing:
+        companyId !== 7 &&
+        companyId !== 9 &&
+        companyId !== 19 &&
+        showsErpPositionComparison({
+          id: companyId,
+          name: input.companyName,
+          companyType,
+        }),
     }
   );
   // Use the Accounts opening and all posted movement through the snapshot date.
@@ -86,7 +92,13 @@ export async function classifyErpNetPosition(input: ErpNetPositionClassifyInput)
     if (!Number.isFinite(net)) throw new Error("GC–LSHI balance is unavailable");
     if (net !== 0) {
       const value = Math.abs(net);
-      const line = { id: account.id, name: "GC–LSHI Movement", code: "REPORT_GC_LSHI", category: "Intercompany", value };
+      const line = {
+        id: account.id,
+        name: "GC–LSHI Movement",
+        code: "REPORT_GC_LSHI",
+        category: "Intercompany",
+        value,
+      };
       const key = net > 0 ? "asset_Intercompany" : "liability_Intercompany";
       if (net > 0) {
         classified.forUsAccounts.push(line);
