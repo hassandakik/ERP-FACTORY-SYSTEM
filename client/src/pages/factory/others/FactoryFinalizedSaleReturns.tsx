@@ -1,3 +1,4 @@
+import { voidAsync } from "@shared/voidAsync";
 import { renderInvoiceSearch } from "./renderInvoiceSearch";
 import { useMemo, useRef, useState } from "react";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
@@ -110,7 +111,7 @@ export default function FactoryFinalizedSaleReturns() {
             {fmt(model.priced)}. {model.copy.priceNote}
           </p>
           <Button
-            onClick={async () => {
+            onClick={voidAsync(async () => {
               if (confirmingReturn.current || model.mutation.isPending) return;
               confirmingReturn.current = true;
               try {
@@ -135,7 +136,7 @@ export default function FactoryFinalizedSaleReturns() {
               } finally {
                 confirmingReturn.current = false;
               }
-            }}
+            })}
             disabled={!!detail.blockedReason || model.chosen.length === 0 || model.mutation.isPending}
           >
             {model.mutation.isPending ? model.copy.posting : model.copy.apply}

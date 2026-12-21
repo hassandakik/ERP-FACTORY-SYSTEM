@@ -10923,5 +10923,145 @@
     "en": "Golden Coast goods receipt. Reverse Offload restores Goods OTW and the original charge accounts, then you can offload again with corrected charges.",
     "ar": "استلام بضائع Golden Coast. يعيد عكس التفريغ البضائع في الطريق وحسابات الرسوم الأصلية، ثم يمكنك التفريغ مرة أخرى برسوم مصححة.",
     "fr": "Réception de marchandises Golden Coast. L’annulation du déchargement rétablit les marchandises en transit et les comptes de frais d’origine ; vous pouvez ensuite décharger à nouveau avec les frais corrigés."
+  },
+  {
+    "en": "Explain why the posting lock needs to be reopened",
+    "ar": "اشرح سبب الحاجة إلى إعادة فتح الترحيل",
+    "fr": "Expliquez pourquoi il faut lever le verrouillage des écritures"
+  },
+  {
+    "en": "Reason for reopening",
+    "ar": "سبب إعادة الفتح",
+    "fr": "Motif de réouverture"
+  },
+  {
+    "en": "Lock through",
+    "ar": "قفل حتى تاريخ",
+    "fr": "Verrouiller jusqu’au"
+  },
+  {
+    "en": "Locked through",
+    "ar": "مقفل حتى تاريخ",
+    "fr": "Verrouillé jusqu’au"
+  },
+  {
+    "en": "Unmatch allocated entries?",
+    "ar": "إلغاء مطابقة القيود المخصصة؟",
+    "fr": "Dissocier les écritures affectées ?"
+  },
+  {
+    "en": "Remove this allocation and keep both original entries.",
+    "ar": "أزل هذا التخصيص مع الاحتفاظ بالقيدين الأصليين.",
+    "fr": "Supprimer cette affectation et conserver les deux écritures d’origine."
+  },
+  {
+    "en": "Match",
+    "ar": "مطابقة",
+    "fr": "Rapprocher"
+  },
+  {
+    "en": "Cancel preview",
+    "ar": "إلغاء المعاينة",
+    "fr": "Annuler l’aperçu"
+  },
+  {
+    "en": "Unmatch bank transaction?",
+    "ar": "إلغاء مطابقة المعاملة المصرفية؟",
+    "fr": "Annuler le rapprochement bancaire ?"
+  },
+  {
+    "en": "This removes the match and keeps the statement and voucher.",
+    "ar": "ستُلغى المطابقة مع الاحتفاظ بكشف الحساب والسند.",
+    "fr": "Le rapprochement sera annulé. Le relevé et la pièce seront conservés."
+  },
+  {
+    "en": "Modify the entry details. The confirmed edit is recorded in the audit trail.",
+    "ar": "عدّل تفاصيل القيد. يُسجّل التعديل المؤكد في سجل التدقيق.",
+    "fr": "Modifiez les détails de l’écriture. La modification confirmée sera inscrite au journal d’audit."
+  },
+  {
+    "en": "Remove verification (audit history preserved)",
+    "ar": "إزالة التحقق مع الاحتفاظ بسجل التدقيق",
+    "fr": "Retirer la vérification en conservant l’historique d’audit"
+  },
+  {
+    "en": "Supervisor confirmation required",
+    "ar": "مطلوب تأكيد المشرف",
+    "fr": "Confirmation du responsable requise"
+  },
+  {
+    "en": "This trip is not eligible for reversal",
+    "ar": "لا يمكن عكس هذه الرحلة",
+    "fr": "Cette tournée ne peut pas être annulée"
+  },
+  {
+    "en": "Recognize realized FX?",
+    "ar": "إثبات فرق الصرف المحقق؟",
+    "fr": "Comptabiliser l’écart de change réalisé ?"
+  },
+  {
+    "en": "Post the realized FX journal for this match. The original vouchers will stay unchanged.",
+    "ar": "رحّل قيد فرق الصرف المحقق لهذه المطابقة. ستبقى السندات الأصلية دون تغيير.",
+    "fr": "Comptabilisez l’écart de change réalisé pour ce rapprochement. Les pièces d’origine resteront inchangées."
+  },
+  {
+    "en": "Gain or loss (USD)",
+    "ar": "الربح أو الخسارة بالدولار الأمريكي",
+    "fr": "Gain ou perte (USD)"
+  },
+  {
+    "en": "End this rental contract?",
+    "ar": "إنهاء عقد الإيجار هذا؟",
+    "fr": "Mettre fin à ce contrat de location ?"
+  },
+  {
+    "en": "Enter a positive refund up to the remaining guarantee.",
+    "ar": "أدخل مبلغًا موجبًا لا يتجاوز رصيد الضمان المتبقي.",
+    "fr": "Saisissez un remboursement positif ne dépassant pas le solde du dépôt de garantie."
+  },
+  {
+    "en": "Retail voucher",
+    "ar": "سند التجزئة",
+    "fr": "Pièce de vente au détail"
+  },
+  {
+    "en": "Factory voucher",
+    "ar": "سند المصنع",
+    "fr": "Pièce de l’usine"
+  },
+  {
+    "en": "Factory date",
+    "ar": "تاريخ المصنع",
+    "fr": "Date de l’usine"
+  },
+  {
+    "en": "Close this dialog and review the latest amounts before posting.",
+    "ar": "أغلق هذه النافذة وراجع أحدث المبالغ قبل الترحيل.",
+    "fr": "Fermez cette fenêtre et vérifiez les derniers montants avant de comptabiliser."
+  },
+  {
+    "en": "Review the current monthly split before posting.",
+    "ar": "راجع التوزيع الشهري الحالي قبل الترحيل.",
+    "fr": "Vérifiez la répartition mensuelle actuelle avant de comptabiliser."
+  },
+  {
+    "en": "Reopen the current month's profit review before saving.",
+    "ar": "أعد فتح مراجعة أرباح الشهر الحالي قبل الحفظ.",
+    "fr": "Rouvrez la vérification du bénéfice du mois en cours avant d’enregistrer."
+  },
+  {
+    "en": "Remove rental expense link?",
+    "ar": "إزالة رابط مصروف الإيجار؟",
+    "fr": "Supprimer le lien avec la charge locative ?"
+  },
+  {
+    "en": "The payment voucher stays on record. Only this allocation will be removed.",
+    "ar": "سيبقى سند الدفع مسجلاً. سيُزال هذا التخصيص فقط.",
+    "fr": "La pièce de paiement restera enregistrée. Seule cette affectation sera supprimée."
+  },
+  {
+    "en": "Allocation",
+    "ar": "تخصيص",
+    "fr": "Affectation"
   }
 ]
