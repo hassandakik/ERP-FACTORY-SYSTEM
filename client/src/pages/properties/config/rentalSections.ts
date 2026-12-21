@@ -1,4 +1,4 @@
-import { Building2, ClipboardList, Store, type LucideIcon } from "lucide-react";
+import { Building2, ClipboardList, Store, History, type LucideIcon } from "lucide-react";
 import type { RentalModule } from "./rentalModulePolicy";
 
 /**
@@ -11,7 +11,8 @@ import type { RentalModule } from "./rentalModulePolicy";
  * "Factory —" prefix).
  */
 export const RENTAL_SECTIONS = ["warehouses", "shops", "payments"] as const;
-export type RentalSection = (typeof RENTAL_SECTIONS)[number];
+export const PROPERTIES_RENTAL_SECTIONS = [...RENTAL_SECTIONS, "former-tenants"] as const;
+export type RentalSection = (typeof PROPERTIES_RENTAL_SECTIONS)[number];
 
 type RentalSectionDefinition = Readonly<{ label: string; title: string; icon: LucideIcon }>;
 
@@ -19,6 +20,7 @@ export const RENTAL_SECTION_DEFINITIONS: Readonly<Record<RentalSection, RentalSe
   warehouses: { label: "Warehouses", title: "Warehouse Rentals", icon: Building2 },
   shops: { label: "Shops", title: "Shop Rentals", icon: Store },
   payments: { label: "Payments", title: "Rental Payments Log", icon: ClipboardList },
+  "former-tenants": { label: "Former Tenants", title: "Former Tenants", icon: History },
 };
 
 export function rentalUnitSection(unitType: "WAREHOUSE" | "SHOP"): RentalSection {
