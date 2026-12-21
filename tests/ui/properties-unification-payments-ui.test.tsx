@@ -122,7 +122,13 @@ describe("Properties payment copy labelling", () => {
   }
 
   async function renderLog(company: Partial<Company>, rows: PaymentRow[]) {
-    const page = renderLogPage("PROPERTIES", company, (api) => api.get("/api/properties/rental/payments", rows));
+    const page = renderLogPage("PROPERTIES", company, (api) =>
+      api.get("/api/properties/rental/payments", ({ query }) =>
+        query.get("view") === "warehouse-balance-summary"
+          ? { rentAndCashBalance: 38589500, depositBalance: 2510000 }
+          : rows
+      )
+    );
     await screen.findByTestId("row-payment-1");
     return page;
   }
@@ -132,6 +138,7 @@ describe("Properties payment copy labelling", () => {
     expect(await copyOption()).toHaveTextContent("Copy Full History");
     expect(screen.getByTestId("button-properties-copy-reconciled-history")).toBeInTheDocument();
     expect(screen.getByText("Reconciled account balances (USD)")).toBeInTheDocument();
+    expect(await screen.findByText(/410,995/)).toBeInTheDocument();
   });
 
   it("uses ordinary result copy once Hassan Properties applies a filter", async () => {

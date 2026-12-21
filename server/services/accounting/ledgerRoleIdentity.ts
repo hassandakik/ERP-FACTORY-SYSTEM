@@ -1,6 +1,7 @@
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { ledgerAccounts } from "@shared/schema";
 import { db, type DatabaseOrTransaction } from "../../db";
+import { historicalLedgerRole, assertHistoricalLedgerBinding } from "./verifiedHistoricalLedgerRoles";
 
 /**
  * A legacy ledger may have a numeric/custom code. A name used by an internal
@@ -22,11 +23,38 @@ export function ledgerRoleNameMatch(name: string) {
   );
 }
 
+/** Return a verified legacy binding before consulting mutable aliases. */
+export async function findVerifiedLedgerAccountByRole(
+  executor: DatabaseOrTransaction,
+  companyId: number,
+  roleName: string
+): Promise<typeof ledgerAccounts.$inferSelect | undefined> {
+  const binding = historicalLedgerRole(companyId, roleName);
+  if (!binding) return undefined;
+  // Exact company/ID/code fingerprint also keeps unrelated test or fresh-install
+  // rows from being mistaken for a production historical account.
+  const [account] = await executor
+    .select()
+    .from(ledgerAccounts)
+    .where(
+      and(
+        eq(ledgerAccounts.companyId, companyId),
+        eq(ledgerAccounts.id, binding.id),
+        eq(ledgerAccounts.code, binding.code)
+      )
+    );
+  if (!account) return undefined;
+  assertHistoricalLedgerBinding(binding, account);
+  return account;
+}
+
 export async function findLedgerAccountByRoleName(
   executor: DatabaseOrTransaction,
   companyId: number,
   roleName: string
 ): Promise<typeof ledgerAccounts.$inferSelect | undefined> {
+  const verified = await findVerifiedLedgerAccountByRole(executor, companyId, roleName);
+  if (verified) return verified;
   const matches = await executor
     .select()
     .from(ledgerAccounts)

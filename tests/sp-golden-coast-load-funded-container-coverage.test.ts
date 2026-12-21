@@ -154,8 +154,12 @@ describe("Fresh Start funding journal with missing request marker", () => {
   it("recognizes only the original matched journal without recreating it", () =>
     run(async (w) => {
       const id = await w.container({
-        supplierName: "Fresh Start FZE", invoiceTotal: "110",
-        lines: [[{ ledger: w.accounts.stockOtwAccountId }, 110, 0], [{ ledger: w.clearing }, 0, 110]],
+        supplierName: "Fresh Start FZE",
+        invoiceTotal: "110",
+        lines: [
+          [{ ledger: w.accounts.stockOtwAccountId }, 110, 0],
+          [{ ledger: w.clearing }, 0, 110],
+        ],
       });
       await w.client.query(`UPDATE sp_containers SET freight_estimate_usd = 10 WHERE id = $1`, [id]);
       await w.client.query(
@@ -164,11 +168,18 @@ describe("Fresh Start funding journal with missing request marker", () => {
          FROM sp_containers c WHERE c.id = $1 AND v.id = c.goods_otw_voucher_id`,
         [id, `GC-C8-${w.companyId}-missing-marker-F`]
       );
-      expect(await w.load(id)).toMatchObject({ origin: "fresh_start_excel", goodsCostUsd: "110.00", reserveUsd: "0.00" });
+      expect(await w.load(id)).toMatchObject({
+        origin: "fresh_start_excel",
+        goodsCostUsd: "110.00",
+        reserveUsd: "0.00",
+      });
       await w.client.query(`UPDATE sp_containers SET freight_estimate_usd = 11 WHERE id = $1`, [id]);
       await refused(w.load(id), "GC_PHASE8_FUNDING_CORRUPT");
       await w.client.query(`UPDATE sp_containers SET freight_estimate_usd = 10 WHERE id = $1`, [id]);
-      await w.client.query(`UPDATE vouchers SET description = 'Unrelated journal' WHERE id = (SELECT goods_otw_voucher_id FROM sp_containers WHERE id = $1)`, [id]);
+      await w.client.query(
+        `UPDATE vouchers SET description = 'Unrelated journal' WHERE id = (SELECT goods_otw_voucher_id FROM sp_containers WHERE id = $1)`,
+        [id]
+      );
       await refused(w.load(id), "GC_PHASE8_CONTAINER_NOT_FUNDED");
     }));
 });
@@ -176,25 +187,42 @@ describe("Fresh Start funding journal with missing request marker", () => {
 describe("Golden Coast offload credit accounts", () => {
   it("accepts local Loans and payables only for charges and refuses foreign or inactive ledgers", () =>
     run(async (w) => {
-      const createLedger = async (type: string) => Number((await w.client.query(
-        `INSERT INTO ledger_accounts (company_id, code, name, account_type, active) VALUES ($1, $2, $2, $3, true) RETURNING id`,
-        [w.companyId, `CREDIT-${++seq}`, type]
-      )).rows[0].id);
+      const createLedger = async (type: string) =>
+        Number(
+          (
+            await w.client.query(
+              `INSERT INTO ledger_accounts (company_id, code, name, account_type, active) VALUES ($1, $2, $3, $4, true) RETURNING id`,
+              [w.companyId, `CREDIT-${++seq}`, `CREDIT-${seq}`, type]
+            )
+          ).rows[0].id
+        );
       const loans = await createLedger("Loans");
       const payable = await createLedger("Liability");
       const expense = await createLedger("Direct Expense");
       await db.transaction(async (tx) => {
         for (const id of [loans, payable]) {
-          await expect(validateFundingAccount(tx, w.companyId, { kind: "ledger", id }, "offload-charge")).resolves.toBeUndefined();
-          await expect(validateFundingAccount(tx, w.companyId, { kind: "ledger", id })).rejects.toMatchObject({ code: "GC_PHASE8_FUNDING_ACCOUNT_INVALID" });
+          await expect(
+            validateFundingAccount(tx, w.companyId, { kind: "ledger", id }, "offload-charge")
+          ).resolves.toBeUndefined();
+          await expect(validateFundingAccount(tx, w.companyId, { kind: "ledger", id })).rejects.toMatchObject({
+            code: "GC_PHASE8_FUNDING_ACCOUNT_INVALID",
+          });
         }
-        await expect(validateFundingAccount(tx, w.otherCompanyId, { kind: "ledger", id: loans }, "offload-charge")).rejects.toMatchObject({ code: "GC_PHASE8_FUNDING_ACCOUNT_INVALID" });
-        await expect(validateFundingAccount(tx, w.companyId, { kind: "ledger", id: expense }, "offload-charge")).rejects.toMatchObject({ code: "GC_PHASE8_FUNDING_ACCOUNT_INVALID" });
-        await expect(validateFundingAccount(tx, w.companyId, { kind: "ledger", id: w.clearing }, "offload-charge")).rejects.toMatchObject({ code: "GC_PHASE8_FUNDING_ACCOUNT_INVALID" });
+        await expect(
+          validateFundingAccount(tx, w.otherCompanyId, { kind: "ledger", id: loans }, "offload-charge")
+        ).rejects.toMatchObject({ code: "GC_PHASE8_FUNDING_ACCOUNT_INVALID" });
+        await expect(
+          validateFundingAccount(tx, w.companyId, { kind: "ledger", id: expense }, "offload-charge")
+        ).rejects.toMatchObject({ code: "GC_PHASE8_FUNDING_ACCOUNT_INVALID" });
+        await expect(
+          validateFundingAccount(tx, w.companyId, { kind: "ledger", id: w.clearing }, "offload-charge")
+        ).rejects.toMatchObject({ code: "GC_PHASE8_FUNDING_ACCOUNT_INVALID" });
       });
       await w.client.query(`UPDATE ledger_accounts SET active = false WHERE id = $1`, [loans]);
       await db.transaction(async (tx) => {
-        await expect(validateFundingAccount(tx, w.companyId, { kind: "ledger", id: loans }, "offload-charge")).rejects.toMatchObject({ code: "GC_PHASE8_FUNDING_ACCOUNT_INVALID" });
+        await expect(
+          validateFundingAccount(tx, w.companyId, { kind: "ledger", id: loans }, "offload-charge")
+        ).rejects.toMatchObject({ code: "GC_PHASE8_FUNDING_ACCOUNT_INVALID" });
       });
     }));
 });

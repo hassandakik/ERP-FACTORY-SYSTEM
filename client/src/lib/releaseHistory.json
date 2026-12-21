@@ -1,10 +1,26 @@
 [
   {
-    "version": "3.26.1",
+    "version": "3.26.3",
     "date": "2026-12-21",
     "changes": [
       "Confirm or cancel routine actions across ERP, Factory, Retail and Properties without retyping phrases or adding unnecessary notes.",
       "Review the rental unit, end date and any guarantee refund before ending a contract."
+    ]
+  },
+  {
+    "version": "3.26.2",
+    "date": "2026-12-21",
+    "changes": [
+      "Properties Rentals and the all-time Payments total now use the same rental income and guarantee ledger balances. Guarantee receipts are counted once, including in the full-history copy."
+    ]
+  },
+  {
+    "version": "3.26.1",
+    "date": "2026-12-21",
+    "changes": [
+      "Keep verified historical rent, payroll, insurance and guarantee ledger roles linked to their original account IDs when names are edited.",
+      "Keep reviewed Factory worker salary and bonus accounts linked by worker ID; new expense accounts use worker-ID codes.",
+      "Separate Properties guarantee collections from unrelated outgoing historical deposits without modifying any existing vouchers."
     ]
   },
   {
