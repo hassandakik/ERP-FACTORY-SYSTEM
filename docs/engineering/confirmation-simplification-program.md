@@ -117,8 +117,8 @@ The registers include exact file paths, pinned line markers and proposed phase/h
 - [x] Inventory application source, shared contracts, migrations and native shell source; record excluded tests.
 - [x] Read all inventoried production files, record blob SHAs and classify marker lines with proposed dispositions and phase assignments.
 - [x] Document 64 manually reviewed action groups, prior fixes, protected safeguards and Phase 2–9 gates.
-- [ ] Resolve candidate question-mark classifications against owning UI, route, schema, service and transaction before changing each action. No global bypass, no inferred credentials or independent attestations.
-- [ ] Phase 8 repeat full sweep and reconcile any remaining ambiguous markers. No CI until Phase 9.
+- [x] Resolve candidate question-mark classifications against owning UI, route, schema, service and transaction before changing each action. No global bypass, no inferred credentials or independent attestations.
+- [x] Phase 8 repeat full sweep and reconcile any remaining ambiguous markers. No CI until Phase 9.
 
 ## Concurrent main update
 
@@ -252,3 +252,17 @@ Reviewed the Phase 1 prompt and phrase callers at the Phase 6 revision. Routine 
 - Dispatch reconciliation retains the existing Confirm/Cancel paths. Missing-bale removal submits the selected order bale IDs with the financial fingerprint. Order-wide approval keeps supervisor eligibility, readiness, fingerprint and audit note. Neither requires free text.
 
 Local verification used the branch sources in an isolated Vitest harness. Twelve tests in confirm-host and company-transition-confirm-host passed. Focused TypeScript checking covered the shared components and those tests. The replay panel was syntax parsed and reviewed separately. Full application validation and CI remain deferred.
+
+## Phase 8 — confirmation review and local regression results
+
+Repeated the Phase 1 source census plus ConfirmationPhraseField.tsx. Across 9,820 files and 1,487,587 lines, 99 files differed from the census. Of 5,251 original markers, 4,937 were in unchanged files and 314 in changed files. A broader case-insensitive scan for reason, note, verification and confirmation terms alongside validation, input or gating expressions returned 5,861 lines in 1,965 files. Counts include display text, optional fields, localization, SQL, schema constraints and audit storage. They count lines, not actions.
+
+Reviewed remaining candidates by what the input establishes.
+
+- The shared Properties, ERP and Factory rental end form had a redundant checkbox. A destructive review now names the contract, unit, tenant and date, and explains any refund and cash account or log-only outcome. The separate refund choice remains explicit. Empty dates and invalid or excessive refunds block confirmation. The contract-end route retains company scope, transaction, duplicate-end protection, unpaid-row filtering and audit logging.
+- Keep actual data and evidence such as paired payment dates, setup reasons, offline stock resolution, physical REF corrections, price overrides and closed-offload explanations. Retain distinct count variance, uncounted lines, supplier return verification and report import acknowledgments.
+- Keep independent authorization, credentials, replay phrases, irreversible stock merges, bulk insurance clearing, company destruction, cutover and fiscal or rollout controls. Backend locks, scope checks, reason storage and accounting validation remain unchanged.
+
+Local verification covered 295 UI tests in 41 files and 101 backend tests in 15 files using disposable PostgreSQL. Updated Factory tests exercise the current dialogs and request bodies. Coverage includes zero writes on cancellation, one confirmed action, pending and blocked controls, duplicate attempts, stale or expired previews, company and role boundaries, server rejection, stock and accounting effects. Bank unmatch checks one timestamped audit record with the original actor and reason after a duplicate attempt.
+
+Client type checking passed. React component tests used simulated 390 px and 1366 px layouts for ordinary and phrase-protected dialogs, including Escape and retry. These are targeted regressions. Physical-device and browser rendering remain unverified. CI and release work remain deferred to Phase 9.

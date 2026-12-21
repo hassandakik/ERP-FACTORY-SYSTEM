@@ -1,12 +1,8 @@
 import type { ClientErrorLike } from "@/lib/clientError";
-/**
- * EndContractForm — extracted sub-component.
- *
- * Extracted from PropertyRentalPage.tsx during the Phase 4 god-file split.
- */
 import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -20,10 +16,7 @@ import { useApiBase } from "../shared";
 import { AccountSearchSelect } from "./AccountSearchSelect";
 import { API } from "@/lib/api/endpoints";
 
-export // ──────────────────────────────────────────────────────────
-// TAB 4: END CONTRACT
-// ──────────────────────────────────────────────────────────
-function EndContractForm({
+export function EndContractForm({
   contract,
   cashAccounts,
   testIdPrefix,
@@ -42,9 +35,7 @@ function EndContractForm({
 
   const [endDate, setEndDate] = useState(new Date().toISOString().slice(0, 10));
   const [notes, setNotes] = useState("");
-  const [confirm, setConfirm] = useState(false);
 
-  // Guarantee refund
   const totalGuarantee = parseFloat(contract.guaranteeAmount || "0");
   const usedAmount = parseFloat(contract.guaranteePostedAmount || "0");
   const remainingGuarantee = Math.max(0, totalGuarantee - usedAmount);
@@ -53,8 +44,6 @@ function EndContractForm({
   const [refundGuarantee, setRefundGuarantee] = useState(false);
   const [refundAmount, setRefundAmount] = useState(remainingGuarantee.toFixed(2));
   const [refundAccountId, setRefundAccountId] = useState("");
-  // Returning tenant deposits is an outflow from the Properties cashbox,
-  // never an implicit transfer to another company.
   const defaultCashboxId =
     apiBase === API.properties.rental.path ? cashAccounts.find((a) => a.code === "PROP-RENT-CASH")?.id : undefined;
   useEffect(() => {
@@ -62,6 +51,12 @@ function EndContractForm({
   }, [defaultCashboxId]);
   const [refundNotes, setRefundNotes] = useState("");
 
+  const invalidRefund =
+    refundGuarantee &&
+    (!hasRemainingGuarantee ||
+      !Number.isFinite(Number(refundAmount)) ||
+      Number(refundAmount) <= 0 ||
+      Number(refundAmount) > Number(remainingGuarantee.toFixed(2)));
   const end = useEnd({
     apiBase,
     contract,
@@ -94,8 +89,9 @@ function EndContractForm({
       </div>
 
       <div>
-        <Label>End Date *</Label>
+        <Label htmlFor={`end-date-${contract.id}`}>End Date *</Label>
         <Input
+          id={`end-date-${contract.id}`}
           type="date"
           value={endDate}
           onChange={(e) => setEndDate(e.target.value)}
@@ -103,9 +99,10 @@ function EndContractForm({
         />
       </div>
       <div>
-        <Label>Notes</Label>
+        <Label htmlFor={`end-notes-${contract.id}`}>Notes</Label>
         <Textarea
           rows={2}
+          id={`end-notes-${contract.id}`}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           data-testid={`input-${testIdPrefix}-end-notes`}
@@ -147,9 +144,10 @@ function EndContractForm({
           {refundGuarantee && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-border/40">
               <div>
-                <Label>Refund amount</Label>
+                <Label htmlFor={`refund-amount-${contract.id}`}>Refund amount</Label>
                 <NumericInput
                   step="0.01"
+                  id={`refund-amount-${contract.id}`}
                   value={refundAmount}
                   onChange={(e) => setRefundAmount(e.target.value)}
                   data-testid={`input-${testIdPrefix}-refund-amount`}
@@ -171,9 +169,10 @@ function EndContractForm({
                 )}
               </div>
               <div className="sm:col-span-2">
-                <Label>Notes (optional)</Label>
+                <Label htmlFor={`refund-notes-${contract.id}`}>Notes (optional)</Label>
                 <Textarea
                   rows={2}
+                  id={`refund-notes-${contract.id}`}
                   value={refundNotes}
                   onChange={(e) => setRefundNotes(e.target.value)}
                   placeholder="e.g. Returned by bank transfer"
@@ -192,31 +191,52 @@ function EndContractForm({
         </div>
       )}
 
-      <div className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          id={`conf-${contract.id}`}
-          checked={confirm}
-          onChange={(e) => setConfirm(e.target.checked)}
-          data-testid={`check-${testIdPrefix}-confirm-end`}
-        />
-        <Label htmlFor={`conf-${contract.id}`} className="cursor-pointer">
-          I confirm I want to end this contract
-        </Label>
-      </div>
+      {invalidRefund && <p role="alert">Enter a positive refund up to the remaining guarantee.</p>}
       <DialogFooter>
-        <Button
-          variant="destructive"
-          onClick={() => end.mutate()}
-          disabled={!confirm || end.isPending}
-          data-testid={`button-${testIdPrefix}-end-contract`}
+        <ConfirmDialog
+          key={JSON.stringify([
+            apiBase,
+            contract.companyId,
+            contract.id,
+            unitId,
+            endDate,
+            refundGuarantee,
+            refundAmount,
+            refundAccountId,
+          ])}
+          trigger={
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={!endDate || invalidRefund || end.isPending}
+              data-testid={`button-${testIdPrefix}-end-contract`}
+            >
+              {end.isPending
+                ? "Ending…"
+                : refundGuarantee
+                  ? "End Contract & Refund Guarantee"
+                  : "End Contract & Vacate Unit"}
+            </Button>
+          }
+          title="End this rental contract?"
+          description={`Contract #${contract.id} · Unit #${unitId} · ${contract.tenantName} · ${endDate}. This vacates the unit, stops monthly charges and removes future unpaid rows.`}
+          tone="destructive"
+          confirmText="Confirm end of contract"
+          loading={end.isPending}
+          confirmDisabled={!endDate || invalidRefund}
+          onConfirm={async () => {
+            await end.mutateAsync();
+          }}
         >
-          {end.isPending
-            ? "Ending…"
-            : refundGuarantee
-              ? "End Contract & Refund Guarantee"
-              : "End Contract & Vacate Unit"}
-        </Button>
+          {refundGuarantee && (
+            <p className="text-sm">
+              Guarantee refund: {fmtMoneyCurrency(refundAmount, contract.currency)}.{" "}
+              {refundAccountId
+                ? `${tenantPays ? "Receive into" : "Pay from"} account #${refundAccountId}.`
+                : "Record the refund without an accounting entry."}
+            </p>
+          )}
+        </ConfirmDialog>
       </DialogFooter>
     </div>
   );
@@ -263,7 +283,7 @@ function useEnd({
       toast({
         title: "Contract ended",
         description: refundGuarantee
-          ? `Unit vacated. Guarantee refund of ${fmtMoneyCurrency(refundAmount, contract.currency)} posted.`
+          ? `Unit vacated. Guarantee refund of ${fmtMoneyCurrency(refundAmount, contract.currency)} recorded.`
           : "Unit is now vacant.",
       });
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
@@ -277,6 +297,3 @@ function useEnd({
     onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
   });
 }
-// ──────────────────────────────────────────────────────────
-// TAB: EDIT CONTRACT INFO
-// ──────────────────────────────────────────────────────────
