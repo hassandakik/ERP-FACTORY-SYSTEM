@@ -5,7 +5,9 @@ import type { useOffloadDetailData } from "./useOffloadDetailData";
 export function useOffloadDetailTotals({ offload }: Pick<ReturnType<typeof useOffloadDetailData>, "offload">) {
   // Always show the stock lines by item name, even when the API/cache returns insertion order.
   const sortedItems = offload ? sortOffloadItemsByName(offload.items) : [];
-  const itemsTotal = offload?.items.reduce((s, i) => s + Number(i.totalValue), 0) ?? 0;
+  const itemsTotal = offload?.postedLandedValue != null
+    ? Number(offload.postedLandedValue)
+    : offload?.items.reduce((s, i) => s + Number(i.totalValue), 0) ?? 0;
   const hasSupplierReturns =
     !!offload && Number(offload.totalBales) > Number(offload.netTotalBales ?? offload.totalBales);
   const live = offload?.liveCharges;
