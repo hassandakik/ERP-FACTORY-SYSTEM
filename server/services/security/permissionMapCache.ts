@@ -34,7 +34,8 @@ export interface PermissionMapCache {
   userFeatureOverrides(
     companyId: number,
     userId: string,
-    load: () => Promise<UserFeatureOverride[]>
+    load: () => Promise<UserFeatureOverride[]>,
+    role?: string
   ): Promise<UserFeatureOverride[]>;
   invalidate(scope?: { companyId?: number; userId?: string }): void;
 }
@@ -80,7 +81,8 @@ export function createPermissionMapCache(options: {
 
   return {
     roleFeaturePermissions: (companyId, load) => read(roles, companyId, load),
-    userFeatureOverrides: (companyId, userId, load) => read(overrides, `${companyId}:${userId}`, load),
+    userFeatureOverrides: (companyId, userId, load, role = "") =>
+      read(overrides, `${companyId}:${JSON.stringify(userId)}:${role}`, load),
     invalidate(scope = {}) {
       generation += 1;
       if (scope.companyId === undefined) {
@@ -91,7 +93,7 @@ export function createPermissionMapCache(options: {
       roles.delete(scope.companyId);
       const prefix = `${scope.companyId}:`;
       for (const key of overrides.keys()) {
-        if (key.startsWith(prefix) && (scope.userId === undefined || key === `${prefix}${scope.userId}`)) {
+        if (key.startsWith(prefix) && (scope.userId === undefined || key.startsWith(`${prefix}${JSON.stringify(scope.userId)}:`))) {
           overrides.delete(key);
         }
       }
