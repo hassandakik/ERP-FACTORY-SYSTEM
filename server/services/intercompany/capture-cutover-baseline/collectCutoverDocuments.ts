@@ -205,12 +205,12 @@ export async function collectCutoverDocuments(
     inArray(vouchers.id, gitMarkers),
     parentVoucherIds.length ? inArray(vouchers.id, parentVoucherIds) : sql`false`
   ));
-  const selectedVoucherIds = tx.select({ id: vouchers.id }).from(vouchers).where(selectedVoucherPredicate);
+  // Run the correlated historical selection once (it ran three times); every selected row is also in the final set.
+  const selected = boundedEvidence(await tx.select({ id: vouchers.id, reversalOf: vouchers.reversalOfVoucherId }).from(vouchers).where(selectedVoucherPredicate).limit(limit), "vouchers");
+  const selectedIds = sql.param(selected.map((v) => v.id)), originalIds = sql.param(selected.flatMap((v) => (v.reversalOf === null ? [] : [v.reversalOf])));
   // Preserve originals, reversals and complete mixed journal/payment counterpart lines.
-  const voucherPredicate = and(inArray(vouchers.companyId, allCompanyIds), or(selectedVoucherPredicate,
-    inArray(vouchers.reversalOfVoucherId, selectedVoucherIds),
-    inArray(vouchers.id, tx.select({ id: vouchers.reversalOfVoucherId }).from(vouchers).where(selectedVoucherPredicate))
-  ));
+  const voucherPredicate = and(inArray(vouchers.companyId, allCompanyIds), sql`(${vouchers.id} = ANY(${selectedIds}::int[])
+    OR ${vouchers.reversalOfVoucherId} = ANY(${selectedIds}::int[]) OR ${vouchers.id} = ANY(${originalIds}::int[]))`);
   const voucherRows = boundedEvidence(await tx.select().from(vouchers).where(voucherPredicate).orderBy(vouchers.id).limit(limit), "vouchers");
   // Materialize the already verified voucher IDs once on this same snapshot.
   // Do not rerun the expensive correlated historical selection for each page.
