@@ -261,13 +261,17 @@ describe("Dispatch comparison", () => {
     expect(within(card).getByText("Combined posted customer receivable").nextSibling).toHaveTextContent("$ 2,700.00");
     await page.user.click(within(card).getByTestId("button-sign-dispatch-order-reconciliation"));
     const dialog = await screen.findByRole("dialog", { name: "Approve all truck trips as one order?" });
-    await page.user.type(within(dialog).getByLabelText("Approval notes (required)"), "All trucks reconciled");
-    await page.user.click(within(dialog).getByRole("checkbox"));
-    await page.user.click(within(dialog).getByRole("button", { name: "Sign reconciliation" }));
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    expect(within(dialog).queryByRole("checkbox")).toBeNull();
+    await page.user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(page.sent("POST", `${RECONCILIATION}/approve`)).toHaveLength(0);
+    await page.user.click(within(card).getByTestId("button-sign-dispatch-order-reconciliation"));
+    const reopened = await screen.findByRole("dialog", { name: "Approve all truck trips as one order?" });
+    await page.user.click(within(reopened).getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(page.sent("POST", `${RECONCILIATION}/approve`)).toHaveLength(1));
     expect(page.sent("POST", `${RECONCILIATION}/approve`)[0]).toEqual({
       expectedFingerprint: "order-fp",
-      reason: "All trucks reconciled",
+      reason: "Order-wide reconciliation confirmed by supervisor.",
       confirm: true,
     });
   });
