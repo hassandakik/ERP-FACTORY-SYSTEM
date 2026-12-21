@@ -60,18 +60,19 @@ export function customRouteAllowed(paths: readonly string[] | undefined, locatio
   return best.length > 0 && best.every((pattern) => paths.includes(pattern));
 }
 
+const reviewedReadTabs: Readonly<Record<string, { host: string; tab: string } | undefined>> = {
+  page_stock_items: { host: "/stock", tab: "items" },
+  page_stock_query: { host: "/stock", tab: "query" },
+  page_suppliers: { host: "/parties", tab: "suppliers" },
+  page_customers: { host: "/parties", tab: "customers" },
+};
+
 /** Shared masters are used by several screens. Only reviewed host pages are
  * eligible here. These checks are additional denials, never API grants. */
 export function customMasterRouteAllowed(paths: readonly string[] | undefined, pageGrant: string): boolean {
   if (paths === undefined) return true;
-  const host =
-    pageGrant === "page_stock_items"
-      ? "/stock"
-      : pageGrant === "page_suppliers" || pageGrant === "page_customers"
-        ? "/parties"
-        : null;
-  const tab = pageGrant === "page_stock_items" ? "items" : pageGrant === "page_suppliers" ? "suppliers" : "customers";
-  return host !== null && customHubTabAllowed(paths, host, tab);
+  const selected = reviewedReadTabs[pageGrant];
+  return selected !== undefined && customHubTabAllowed(paths, selected.host, selected.tab);
 }
 
 export function customRouteGrantError(entry: { customRoutePaths?: string[]; strictDataReads?: true }): string | null {

@@ -71,7 +71,7 @@ export default function StockHub({ access }: { access?: ErpFeatureAccess }) {
             </div>
           }
         >
-          {visibleValues.includes("query") && <StockQuery />}
+          {visibleValues.includes("query") && <StockQuery directoryOnly={access?.strictDataReads === true} />}
         </Suspense>
       </TabsContent>
       <TabsContent value="offload" className="m-0">

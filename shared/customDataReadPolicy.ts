@@ -11,6 +11,7 @@ import type { CustomUserType } from "./customUserTypes";
 const shellReads = [
   "GET /api/bootstrap",
   "GET /api/my-erp-pages",
+  "GET /api/my-permissions",
   "GET /api/factory/my-access",
   "GET /api/companies/:id",
   "GET /api/company-settings",
@@ -40,6 +41,7 @@ const rules = [
     "/api/customers/:id/transactions",
     "/api/customers/:id/statement",
   ].map((path) => ({ signature: "GET " + path, grants: customerFinancial })),
+  { signature: "GET /api/stock-query/directory", grants: ["page_stock_query"] as const },
   ...["/api/stock-items", "/api/stock-items/:id"].map((path) => ({
     signature: "GET " + path,
     grants: stockFinancial,

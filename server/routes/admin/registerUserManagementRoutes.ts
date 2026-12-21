@@ -42,9 +42,14 @@ export async function loadMyErpPages(companyId: number, role: string, userId: st
         ? [...new Set([...hiddenErpCostFields, "stock_rates"])]
         : hiddenErpCostFields,
     ...(financialFields ? { financialFields } : {}),
+    ...strictReadMarker(assignment?.entry.strictDataReads),
     ...(customRoutePaths === undefined ? {} : { customRoutePaths }),
     ...(pageActionSignatures === undefined ? {} : { pageActionSignatures }),
   };
+}
+
+function strictReadMarker(strict: true | undefined) {
+  return strict ? { strictDataReads: true as const } : {};
 }
 
 export function registerUserManagementRoutes(app: Express) {
@@ -257,7 +262,12 @@ export function registerUserManagementRoutes(app: Express) {
 
 async function sendMyErpPages(res: Response, companyId: number, role: string, userId: string) {
   const access = await loadMyErpPages(companyId, role, userId);
-  if ("customRoutePaths" in access || "pageActionSignatures" in access || "financialFields" in access)
+  if (
+    "customRoutePaths" in access ||
+    "pageActionSignatures" in access ||
+    "financialFields" in access ||
+    "strictDataReads" in access
+  )
     res.set("Cache-Control", "no-store");
   res.json(access);
 }

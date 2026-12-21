@@ -85,6 +85,69 @@ describe("opt-in reviewed company data access", () => {
       expect((await first.agent.get(path)).body.code).toBe("CUSTOM_DATA_READ_DENIED");
     }));
 
+  it("permits only the selected metadata directory and the caller's own permission rows", () =>
+    withFactoryWorld(async (world) => {
+      const first = await member(world);
+      const second = await member(world);
+      const entry: CustomUserType = {
+        id: randomUUID(),
+        name: "Directory only",
+        members: [first.id, second.id],
+        grants: ["mod_erp", "mod_inventory", "page_stock_query"],
+        strictDataReads: true,
+        businessActions: [],
+        customRoutePaths: ["/stock", "/stock?tab=query"],
+      };
+      expect((await save(world, 0, entry)).status).toBe(200);
+      const id = await world.one(
+        "INSERT INTO stock_items(company_id,code,name,uom,opening_rate,opening_value,selling_price) VALUES ($1,$2,'Allowed directory item','PCS',123.45,234.56,345.67) RETURNING id",
+        [world.companyId, world.tag + "DIR"]
+      );
+      const foreign = await world.one(
+        "INSERT INTO companies(code,name,company_type,base_currency) VALUES($1::varchar,$1::text,'erp','USD') RETURNING id",
+        [world.tag + "OTHER"]
+      );
+      await world.q("INSERT INTO stock_items(company_id,code,name,uom) VALUES($1,$2,'Foreign directory item','PCS')", [
+        foreign,
+        world.tag + "OUT",
+      ]);
+      for (const person of [first, second]) {
+        await signIn(person, world.companyId);
+        const access = await person.agent.get("/api/my-erp-pages");
+        expect(access.body.strictDataReads).toBe(true);
+        const own = await person.agent.get("/api/my-permissions");
+        expect(own.status, own.text).toBe(200);
+        expect(own.body).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ featureKey: "page_stock_query", enabled: true }),
+            expect.objectContaining({ featureKey: "fld_cost_price", enabled: false }),
+          ])
+        );
+        const list = await person.agent.get("/api/stock-query/directory");
+        expect(list.status, list.text).toBe(200);
+        expect(list.body.data.find((row: { id: number }) => row.id === id)).toEqual({
+          id,
+          name: "Allowed directory item",
+          code: world.tag + "DIR",
+          active: true,
+        });
+        expect(list.text).not.toContain("Foreign directory item");
+        expect(list.text).not.toContain("123.45");
+        const facets = await person.agent.get("/api/stock-query/directory").query({ headerField: "name" });
+        expect(facets.status, facets.text).toBe(200);
+        expect(facets.body.values).toContain("Allowed directory item");
+        expect(facets.body.values).not.toContain("Foreign directory item");
+        expect((await person.agent.get("/api/stock-query")).status).toBe(403);
+        expect((await person.agent.get("/api/stock-items/" + id + "/details")).status).toBe(403);
+        expect((await person.agent.get("/api/settings/role-permissions")).status).toBe(403);
+      }
+      expect((await save(world, 1, { ...entry, customRoutePaths: ["/stock"] })).status).toBe(200);
+      for (const person of [first, second]) {
+        await signIn(person, world.companyId);
+        expect((await person.agent.get("/api/stock-query/directory")).status).toBe(403);
+      }
+    }));
+
   it("disallows offline snapshots for strict types without changing legacy users", () =>
     withFactoryWorld(async (world) => {
       const strict = await member(world);

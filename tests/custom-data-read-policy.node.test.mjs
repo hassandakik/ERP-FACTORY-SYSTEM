@@ -92,3 +92,18 @@ test("every unreviewed company-bound manifest read fails closed with all catalog
     assert.equal(customDataReadAllowed({ ...entry, grants: allRequired }, [row.id], false), false, row.id);
   }
 });
+
+test("the stock query directory requires its own selected page and never grants financial detail", () => {
+  const query = { ...entry, grants: ["page_stock_query"], customRoutePaths: ["/stock", "/stock?tab=query"] };
+  const directory = route("GET /api/stock-query/directory");
+  assert.equal(customDataReadAllowed(query, directory, false), true);
+  assert.equal(customDataReadAllowed(entry, directory, false), false);
+  assert.equal(
+    customDataReadAllowed({ ...query, customRoutePaths: ["/stock", "/stock?tab=items"] }, directory, false),
+    false
+  );
+  assert.equal(customDataReadAllowed(query, route("GET /api/stock-items/:id/details"), false), false);
+  assert.equal(customDataReadAllowed(query, route("GET /api/stock-query"), false), false);
+  assert.equal(customDataReadAllowed(query, route("GET /api/my-permissions"), false), true);
+  assert.equal(customDataReadAllowed(query, route("GET /api/settings/role-permissions"), false), false);
+});

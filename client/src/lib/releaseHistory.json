@@ -11,7 +11,8 @@
       "Configure deletion windows directly in the reviewed page matrix, with transactional permission rechecks.",
       "Add opt-in financial field masking for reviewed stock and party records and stock template exports, with cache isolation.",
       "Add a read-only saved employee access check with company-scoped page and API policy explanations, without impersonating users.",
-      "Prevent strict custom user types from preparing or reauthorizing offline business snapshots."
+      "Prevent strict custom user types from preparing or reauthorizing offline business snapshots.",
+      "Allow reviewed stock query directory access for restricted types without exposing financial item details."
     ]
   },
   {
