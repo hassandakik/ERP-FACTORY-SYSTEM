@@ -11223,5 +11223,80 @@
     "en": "Invalid stored rental amount",
     "ar": "مبلغ الإيجار المحفوظ غير صالح",
     "fr": "Montant du loyer enregistré invalide"
+  },
+  {
+    "en": "API method",
+    "ar": "طريقة طلب واجهة البرمجة",
+    "fr": "Méthode de l’API"
+  },
+  {
+    "en": "API path",
+    "ar": "مسار واجهة البرمجة",
+    "fr": "Chemin de l’API"
+  },
+  {
+    "en": "Check saved employee API access",
+    "ar": "تحقق من صلاحيات الموظف المحفوظة لواجهة البرمجة",
+    "fr": "Vérifier les droits d’accès enregistrés de l’employé à l’API"
+  },
+  {
+    "en": "Unable to check access. Confirm the employee, company and API path.",
+    "ar": "تعذر التحقق من الصلاحيات. راجع الموظف والشركة ومسار واجهة البرمجة.",
+    "fr": "Impossible de vérifier l’accès. Vérifiez l’employé, l’entreprise et le chemin de l’API."
+  },
+  {
+    "en": "Assigned location ID",
+    "ar": "معرّف الموقع المعيّن",
+    "fr": "Identifiant du site attribué"
+  },
+  {
+    "en": "Membership delete flag",
+    "ar": "إذن الحذف المرتبط بالعضوية",
+    "fr": "Autorisation de suppression liée à l’adhésion"
+  },
+  {
+    "en": "Daybook edit days",
+    "ar": "عدد أيام تعديل دفتر اليومية",
+    "fr": "Délai de modification du journal en jours"
+  },
+  {
+    "en": "Custom deletion window",
+    "ar": "مهلة الحذف المخصصة",
+    "fr": "Délai de suppression personnalisé"
+  },
+  {
+    "en": "Selected financial field grants",
+    "ar": "صلاحيات الحقول المالية المحددة",
+    "fr": "Autorisations des champs financiers sélectionnés"
+  },
+  {
+    "en": "Saved page and app access",
+    "ar": "صلاحيات الصفحات والتطبيقات المحفوظة",
+    "fr": "Droits enregistrés sur les pages et applications"
+  },
+  {
+    "en": "ERP app / page keys",
+    "ar": "مفاتيح تطبيق وصفحات النظام",
+    "fr": "Clés de l’application ERP et de ses pages"
+  },
+  {
+    "en": "Factory app / page keys",
+    "ar": "مفاتيح تطبيق وصفحات المصنع",
+    "fr": "Clés de l’application Usine et de ses pages"
+  },
+  {
+    "en": "Custom route restrictions",
+    "ar": "قيود المسارات المخصصة",
+    "fr": "Restrictions personnalisées des routes"
+  },
+  {
+    "en": "Check access",
+    "ar": "التحقق من الصلاحيات",
+    "fr": "Vérifier l’accès"
+  },
+  {
+    "en": "Company, employee or request changed.",
+    "ar": "تغيرت الشركة أو الموظف أو الطلب.",
+    "fr": "L’entreprise, l’employé ou la demande a changé."
   }
 ]

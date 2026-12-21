@@ -167,6 +167,77 @@ describe("shared custom user types", () => {
       expect(denied.body.code, denied.text).toBe("BUSINESS_ACTION_DENIED");
     }));
 
+  it("enforces party metadata edits, locked date limits, page revocation and company history", () =>
+    withFactoryWorld(async (world) => {
+      const first = await member(world);
+      const second = await member(world);
+      const entry: CustomUserType = {
+        id: randomUUID(),
+        name: "Party clerks",
+        members: [first.id, second.id],
+        grants: ["mod_erp", "mod_accounting", "page_customers", "page_suppliers"],
+        pageActionSignatures: [
+          "PUT /api/customers/:id",
+          "DELETE /api/customers/:id",
+          "PATCH /api/suppliers/:id",
+          "DELETE /api/suppliers/:id",
+        ],
+        businessActions: [
+          { resource: "erp.customers", action: "edit" },
+          { resource: "erp.customers", action: "delete", days: 1 },
+          { resource: "erp.suppliers", action: "edit" },
+          { resource: "erp.suppliers", action: "delete", days: null },
+        ],
+      };
+      expect(
+        (
+          await save(world, 0, {
+            ...entry,
+            businessActions: [{ resource: "erp.customers", action: "delete", days: 0 }],
+          })
+        ).status
+      ).toBe(400);
+      expect((await save(world, 0, entry)).status).toBe(200);
+      const seed = (table: "customers" | "suppliers", suffix: string, date: string) =>
+        world.one(
+          table === "customers"
+            ? "INSERT INTO customers (company_id, code, legal_name, created_at) VALUES ($1,$2,'Party',$3) RETURNING id"
+            : "INSERT INTO suppliers (company_id, code, legal_name,email,created_at) VALUES ($1,$2,'Party','test@example.invalid',$3) RETURNING id",
+          [world.companyId, world.tag + suffix, date]
+        );
+      const old = await seed("customers", "OLD", "2000-01-01");
+      const fresh = await seed("customers", "NEW", new Date().toISOString());
+      const supplier = await seed("suppliers", "SUP", "2000-01-01");
+      await signIn(first, world.companyId);
+      await signIn(second, world.companyId);
+      const edit = await first.agent.put("/api/customers/" + fresh).send({ legalName: "Renamed" });
+      expect(edit.status, edit.text).toBe(200);
+      const forbidden = await second.agent.put("/api/customers/" + fresh).send({ active: false });
+      expect(forbidden.status, forbidden.text).toBe(403);
+      const money = await second.agent.patch("/api/suppliers/" + supplier).send({ openingBalance: "500" });
+      expect(money.status, money.text).toBe(403);
+      const supplierEdit = await second.agent
+        .patch("/api/suppliers/" + supplier)
+        .send({ legalName: "Supplier renamed" });
+      expect(supplierEdit.status, supplierEdit.text).toBe(200);
+      const expired = await first.agent.delete("/api/customers/" + old);
+      expect(expired.status, expired.text).toBe(403);
+      expect(expired.body.code).toBe("CUSTOM_DELETE_WINDOW_DENIED");
+      expect(
+        (await first.agent.delete("/api/customers/" + old).send({ createdAt: new Date().toISOString() })).status
+      ).toBe(400);
+      const removed = await second.agent.delete("/api/customers/" + fresh);
+      expect(removed.status, removed.text).toBe(204);
+      const removedSupplier = await first.agent.delete("/api/suppliers/" + supplier);
+      expect(removedSupplier.status, removedSupplier.text).toBe(204);
+      expect((await save(world, 1, { ...entry, grants: ["mod_erp", "mod_accounting"] })).status).toBe(200);
+      await signIn(first, world.companyId);
+      expect((await first.agent.put("/api/customers/" + old).send({ legalName: "Denied" })).status).toBe(403);
+      const history = await world.agent.get(endpoint).query({ view: "customTypes", companyId: world.companyId });
+      expect(history.status, history.text).toBe(200);
+      expect(history.body.history.map((row: { action: string }) => row.action)).toEqual(["update", "create"]);
+    }));
+
   it("rejects protected settings, stale revisions and memberships from another company", () =>
     withFactoryWorld(async (world) => {
       const person = await member(world);

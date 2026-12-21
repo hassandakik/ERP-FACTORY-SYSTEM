@@ -28,6 +28,7 @@ import {
   buildOfflineReadRows,
   deleteColdStartAccess,
   openColdStartTicket,
+  identityPermitsOfflineRead,
   parseVerifiedIdentityResponses,
   sealOfflineReadRows,
   storeOfflineReadBatch,
@@ -166,10 +167,10 @@ async function fetchIdentityResponses(): Promise<{ user: unknown; selected: unkn
  * longer belongs to the company, so its cold-start key on this laptop goes.
  */
 async function wipeRevokedColdStartAccess(
-  { userId, userActive, assigned }: VerifiedIdentityFacts,
+  { userId, userActive, assigned, offlineReadRestricted }: VerifiedIdentityFacts,
   companyId: number
 ): Promise<boolean> {
-  if (userId && (!userActive || !assigned)) {
+  if (userId && (!userActive || !assigned || offlineReadRestricted)) {
     await wipeColdStartAccess(userId, !userActive ? undefined : companyId);
     return true;
   }
@@ -382,7 +383,7 @@ export async function reverifyUnlockedOfflineScope(
     const [user, selected, assignments]: unknown[] = await Promise.all(responses.map((response) => response.json()));
     if (!same()) return false;
     const facts = parseVerifiedIdentityResponses(user, selected, assignments, actor.companyId);
-    if (!facts.userActive || !facts.assigned || facts.userId !== actor.userId || facts.selectedId !== actor.companyId) {
+    if (!identityPermitsOfflineRead(facts, actor)) {
       await invalidate();
       return false;
     }

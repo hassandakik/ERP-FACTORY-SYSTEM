@@ -1,3 +1,6 @@
+import { API } from "@/lib/api/endpoints";
+import { useToast } from "@/hooks/use-toast";
+import { downloadFromUrl } from "@/lib/exportFile";
 // Extracted from ./StockItemsView.tsx
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -41,7 +44,7 @@ function SelectionActions({
         variant="outline"
         className="gap-2"
         onClick={actions.openAssignCategory}
-        disabled={!recordChanges.allowed}
+        disabled={!recordChanges.allowed || actions.pilot !== undefined}
         title={recordChangeReason}
         aria-label={recordChanges.reason ?? "Assign category"}
         data-testid="button-assign-category"
@@ -57,8 +60,10 @@ function SelectionActions({
         variant="destructive"
         className="gap-2"
         onClick={actions.openDelete}
-        disabled={!recordChanges.allowed}
-        title={recordChangeReason}
+        disabled={
+          !recordChanges.allowed || (actions.pilot !== undefined && (!actions.pilot.delete || selectedCount !== 1))
+        }
+        title={recordChangeReason ?? (actions.pilot ? "Select one item with verified delete permission" : undefined)}
         aria-label={recordChanges.reason ?? `Delete ${selectedCount}`}
         data-testid="button-delete-selected"
       >
@@ -80,7 +85,6 @@ export function StockItemsToolbar({
   actions: StockItemsToolbarActions;
   exports: StockItemsExports;
 }) {
-  const recordChangeReason = recordChanges.reason ?? undefined;
   return (
     <PageHeader
       title="Stock Items"
@@ -90,73 +94,128 @@ export function StockItemsToolbar({
       {selectedCount > 0 && (
         <SelectionActions selectedCount={selectedCount} recordChanges={recordChanges} actions={actions} />
       )}
-      <Button className="stock-items-add-button gap-2" onClick={actions.openCreate} data-testid="button-add-item">
+      <Button
+        className="stock-items-add-button gap-2"
+        onClick={actions.openCreate}
+        disabled={actions.pilot?.create === false}
+        data-testid="button-add-item"
+      >
         <Plus className="h-4 w-4" />
         Add Item
       </Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" className="stock-items-manage-button gap-2" data-testid="button-manage-dropdown">
-            <Settings className="h-4 w-4" />
-            Manage
-            <ChevronDown className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {/* Create Only cannot import; View Only sees it disabled. */}
-          {!recordChanges.isCreateOnly && (
-            <DropdownMenuItem
-              onClick={actions.openImport}
-              disabled={!recordChanges.allowed}
-              title={recordChangeReason}
-              data-testid="menu-import"
-            >
-              <FileSpreadsheet className="h-4 w-4 me-2" />
-              Import
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem
-            onClick={actions.openAdjust}
-            disabled={!recordChanges.allowed}
-            title={recordChangeReason}
-            data-testid="menu-adjust-stock"
-          >
-            <Edit className="h-4 w-4 me-2" />
-            Adjust Stock
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={voidAsync(exports.exportStockItems)}
-            disabled={exports.exporting}
-            data-testid="menu-export"
-          >
-            <Download className="h-4 w-4 me-2" />
-            {exports.exporting ? "Exporting all matching items..." : "Export Stock Items"}
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={voidAsync(exports.exportSalesHistory)} data-testid="menu-export-sales-history">
-            <Download className="h-4 w-4 me-2" />
-            Export Sales History
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onClick={actions.openManageGrades}
-            disabled={!recordChanges.allowed}
-            title={recordChangeReason}
-            data-testid="menu-manage-grades"
-          >
-            <Tag className="h-4 w-4 me-2" />
-            Manage Grades
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={actions.openManageCategories}
-            disabled={!recordChanges.allowed}
-            title={recordChangeReason}
-            data-testid="menu-manage-categories"
-          >
-            <Layers className="h-4 w-4 me-2" />
-            Manage Categories
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <StockItemsManageMenu recordChanges={recordChanges} actions={actions} exports={exports} />
     </PageHeader>
+  );
+}
+
+function StockTemplateDownload({ allowed }: { allowed: boolean }) {
+  const { toast } = useToast();
+  const download = async () => {
+    try {
+      await downloadFromUrl(API.stockItems.gradeCategoryTemplate.path, {
+        fileName: "grade-category-template.xlsx",
+      });
+    } catch (error) {
+      toast({
+        title: "Export failed",
+        description: error instanceof Error ? error.message : "Unable to export",
+        variant: "destructive",
+      });
+    }
+  };
+  return (
+    <DropdownMenuItem disabled={!allowed} onClick={voidAsync(download)}>
+      <Download className="h-4 w-4 me-2" /> Grade/category template
+    </DropdownMenuItem>
+  );
+}
+
+function StockItemsManageMenu({
+  recordChanges,
+  actions,
+  exports,
+}: {
+  recordChanges: ExistingRecordChangeAccess;
+  actions: StockItemsToolbarActions;
+  exports: StockItemsExports;
+}) {
+  const recordChangeReason = recordChanges.reason ?? undefined;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" className="stock-items-manage-button gap-2" data-testid="button-manage-dropdown">
+          <Settings className="h-4 w-4" />
+          Manage
+          <ChevronDown className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {/* Create Only cannot import; View Only sees it disabled. */}
+        {!recordChanges.isCreateOnly && (
+          <DropdownMenuItem
+            onClick={actions.openImport}
+            disabled={!recordChanges.allowed || actions.pilot !== undefined}
+            title={recordChangeReason}
+            data-testid="menu-import"
+          >
+            <FileSpreadsheet className="h-4 w-4 me-2" />
+            Import
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem
+          onClick={actions.openAdjust}
+          disabled={!recordChanges.allowed || actions.pilot !== undefined}
+          title={recordChangeReason}
+          data-testid="menu-adjust-stock"
+        >
+          <Edit className="h-4 w-4 me-2" />
+          Adjust Stock
+        </DropdownMenuItem>
+        <StockExportMenuItems actions={actions} exports={exports} />
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onClick={actions.openManageGrades}
+          disabled={!recordChanges.allowed || actions.pilot !== undefined}
+          title={recordChangeReason}
+          data-testid="menu-manage-grades"
+        >
+          <Tag className="h-4 w-4 me-2" />
+          Manage Grades
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={actions.openManageCategories}
+          disabled={!recordChanges.allowed || actions.pilot !== undefined}
+          title={recordChangeReason}
+          data-testid="menu-manage-categories"
+        >
+          <Layers className="h-4 w-4 me-2" />
+          Manage Categories
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function StockExportMenuItems({ actions, exports }: { actions: StockItemsToolbarActions; exports: StockItemsExports }) {
+  return (
+    <>
+      <DropdownMenuItem
+        onClick={voidAsync(exports.exportStockItems)}
+        disabled={exports.exporting || actions.pilot !== undefined}
+        data-testid="menu-export"
+      >
+        <Download className="h-4 w-4 me-2" />
+        {exports.exporting ? "Exporting all matching items..." : "Export Stock Items"}
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={voidAsync(exports.exportSalesHistory)}
+        disabled={actions.pilot !== undefined}
+        data-testid="menu-export-sales-history"
+      >
+        <Download className="h-4 w-4 me-2" />
+        Export Sales History
+      </DropdownMenuItem>
+      {actions.pilot && <StockTemplateDownload allowed={actions.pilot.template} />}
+    </>
   );
 }

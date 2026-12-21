@@ -1,10 +1,27 @@
 [
   {
-    "version": "3.27.3",
+    "version": "3.28.1",
     "date": "2026-12-21",
     "changes": [
       "Confirm or cancel routine actions across ERP, Factory, Retail and Properties without retyping phrases or adding unnecessary notes.",
       "Review the rental unit, end date and any guarantee refund before ending a contract."
+    ]
+  },
+  {
+    "version": "3.28.0",
+    "date": "2026-12-21",
+    "changes": [
+      "Simplify custom user types with presets, duplicate types, bulk selection, permission previews and company-scoped audit history.",
+      "Add verified customer and supplier metadata edits and deletion windows, plus Factory loading-note edits.",
+      "Add reviewed stock master actions and an explicitly opt-in data-read permission pilot.",
+      "Add opt-in individual page route restrictions to custom user types without changing existing assignments.",
+      "Add opt-in independent reviewed page action selection, preserving existing employee permissions.",
+      "Configure deletion windows directly in the reviewed page matrix, with transactional permission rechecks.",
+      "Add opt-in financial field masking for reviewed stock and party records and stock template exports, with cache isolation.",
+      "Add a read-only saved employee access check with company-scoped page and API policy explanations, without impersonating users.",
+      "Prevent strict custom user types from preparing or reauthorizing offline business snapshots.",
+      "Allow reviewed stock query directory access for restricted types without exposing financial item details.",
+      "Allow selected single stock item deletions without revealing costs, while retaining company, age and unused-record safeguards."
     ]
   },
   {

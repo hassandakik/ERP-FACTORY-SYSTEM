@@ -227,6 +227,7 @@ export const API = {
     list: list("/api/stock-groups"),
   },
   stockItems: {
+    gradeCategoryTemplate: resource("/api/stock-items/export-grade-category-template"),
     list: list("/api/stock-items"),
     light: list("/api/stock-items/light"),
   },

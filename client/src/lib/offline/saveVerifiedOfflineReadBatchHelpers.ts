@@ -45,6 +45,15 @@ function isActivelyAssignedToCompany(assignments: unknown, companyId: number): b
   );
 }
 
+function readOfflineRestriction(selected: unknown): boolean {
+  return Boolean(
+    selected &&
+    typeof selected === "object" &&
+    "offlineReadRestricted" in selected &&
+    selected.offlineReadRestricted !== false
+  );
+}
+
 /** The live identity responses, read without trusting their shape. */
 export function parseVerifiedIdentityResponses(
   user: unknown,
@@ -57,10 +66,21 @@ export function parseVerifiedIdentityResponses(
     selectedId: readSelectedCompanyId(selected),
     userActive: readIdentityUserActive(user),
     assigned: isActivelyAssignedToCompany(assignments, companyId),
+    offlineReadRestricted: readSelectedCompanyId(selected) === companyId && readOfflineRestriction(selected),
   };
 }
 
 export type VerifiedIdentityFacts = ReturnType<typeof parseVerifiedIdentityResponses>;
+
+export function identityPermitsOfflineRead(facts: VerifiedIdentityFacts, actor: OfflineReadActor): boolean {
+  return (
+    facts.userActive &&
+    facts.assigned &&
+    !facts.offlineReadRestricted &&
+    facts.userId === actor.userId &&
+    facts.selectedId === actor.companyId
+  );
+}
 
 /** One snapshot row per downloaded URL; throws on an incomplete dataset or a duplicate, unnormalized or non-JSON entry. */
 export function buildOfflineReadRows(input: ReadBatchInput, now: number, lifetime: number): OfflineReadSnapshot[] {

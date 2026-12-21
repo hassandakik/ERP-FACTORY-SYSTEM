@@ -1,5 +1,6 @@
 import { expect, it, vi, beforeEach } from "vitest";
-import { response as responsePrototype, type Request, type Response } from "express";
+import type { Request, Response } from "express";
+import { makeRequest, makeResponse } from "./helpers/readMicrocacheFakes";
 import { db, type DbTransaction } from "../server/db";
 import type { ActiveCompanyPermissionContext } from "../server/services/security/activeCompanyPermissionContext";
 import type { CustomBusinessGrant } from "@shared/customBusinessActions";
@@ -35,7 +36,8 @@ const context: ActiveCompanyPermissionContext = {
 };
 
 function requestFor(method: string, path: string, ruleIds: string[]) {
-  const routeAccess: NonNullable<Request["routeAccess"]> = {
+  const request = makeRequest({ method, path });
+  request.routeAccess = {
     ruleIds,
     methodFallback: false,
     companyScope: "active-company",
@@ -45,12 +47,11 @@ function requestFor(method: string, path: string, ruleIds: string[]) {
     policies: [],
     pathCompanyIds: [],
   };
-  return { method, path, routeAccess } as Request;
+  return request;
 }
 function response() {
-  const res: Response = Object.create(responsePrototype);
-  res.status = vi.fn<Response["status"]>().mockReturnValue(res);
-  res.json = vi.fn<Response["json"]>().mockReturnValue(res);
+  const res = makeResponse();
+  vi.spyOn(res, "status");
   return res;
 }
 function assignment(grants?: CustomBusinessGrant[]) {
@@ -102,7 +103,7 @@ it("uses the locked record date and server company date; denies revoked and out-
   };
   assignment([{ resource: "factory.mix_batches", action: "delete", days: 7 }]);
   await expect(assertDelete(tx, record)).resolves.toBeUndefined();
-  expect(mocks.assignedType).toHaveBeenCalledWith(tx, 42, "test-user");
+  expect(mocks.assignedType).toHaveBeenCalledWith(tx, 42, "test-user", true);
   expect(mocks.companyBusinessDate).toHaveBeenCalledWith(42, tx);
   await expect(assertDelete(tx, { ...record, recordDate: "2026-12-14" })).rejects.toBeInstanceOf(
     CustomDeleteWindowRefusal
@@ -116,4 +117,24 @@ it("uses the locked record date and server company date; denies revoked and out-
   await expect(assertDelete(tx, record)).rejects.toBeInstanceOf(CustomDeleteWindowRefusal);
   assignment([{ resource: "factory.mix_batches", action: "delete", days: null }]);
   await expect(assertDelete(tx, { ...record, recordDate: "2000-01-01" })).resolves.toBeUndefined();
+});
+
+it("rechecks exact selection and changed days inside a locked deletion transaction", async () => {
+  const tx = {} as DbTransaction;
+  const record = {
+    companyId: 42,
+    userId: "test-user",
+    resource: "factory.mix_batches" as const,
+    recordDate: "2026-12-15",
+  };
+  const rule = "DELETE /api/factory/mix-batches/:id";
+  const businessActions = [{ resource: record.resource, action: "delete", days: 7 }];
+  mocks.assignedType.mockResolvedValue({ entry: { businessActions, pageActionSignatures: [rule] } });
+  await expect(assertDelete(tx, record)).resolves.toBeUndefined();
+  mocks.assignedType.mockResolvedValue({ entry: { businessActions, pageActionSignatures: [] } });
+  await expect(assertDelete(tx, record)).rejects.toBeInstanceOf(CustomDeleteWindowRefusal);
+  mocks.assignedType.mockResolvedValue({
+    entry: { businessActions: [{ ...businessActions[0], days: 1 }], pageActionSignatures: [rule] },
+  });
+  await expect(assertDelete(tx, record)).rejects.toBeInstanceOf(CustomDeleteWindowRefusal);
 });
