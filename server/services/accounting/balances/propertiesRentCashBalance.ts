@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
-import { getPartyBalance } from "./ledgerBalanceEngine";
+import { getPartyBalances } from "./ledgerBalanceEngine";
 
 type RentCashPolicy = {
   incomeId: number;
@@ -31,9 +31,13 @@ export async function readPropertiesRentCashBalance(
   policy: RentCashPolicy = HASSAN_PROPERTIES_RENT_CASH_POLICY
 ) {
   const { incomeId, withdrawalId, aliCashId, depositId, cutoff } = policy;
-  const income = await getPartyBalance(db, { companyId, kind: "ledger", id: incomeId });
+  const { parties } = await getPartyBalances(db, { companyId, kind: "ledger", ids: [incomeId, depositId] });
+  const income = parties.find((party) => party.id === incomeId);
+  const deposit = parties.find((party) => party.id === depositId);
   const incomeCents = income ? Math.round(-Number(income.closing) * 100) : NaN;
+  const depositCents = deposit ? Math.round(-Number(deposit.closing) * 100) : NaN;
   const incomeReady = income?.accountType === "Income" && !income.deleted && Number.isSafeInteger(incomeCents);
+  const depositReady = deposit?.accountType === "Liability" && !deposit.deleted && Number.isSafeInteger(depositCents);
   const result = await db.execute(sql`
     WITH tracked AS MATERIALIZED (
       SELECT id, code FROM ledger_accounts
@@ -118,6 +122,7 @@ export async function readPropertiesRentCashBalance(
 
   return {
     rentAndCashBalance: incomeReady ? incomeCents : null,
+    depositBalance: depositReady ? depositCents : null,
     tracked: ready ? tracked : null,
     otherReceipts: ready ? otherReceipts : null,
     transferOffset: ready ? transferOffset : null,
