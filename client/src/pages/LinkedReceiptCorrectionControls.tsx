@@ -121,7 +121,7 @@ async function confirmReverseOffload(offload: OffloadDetailData, submit: Submit)
     await confirmAction({
       title: "Reverse offload and return to OTW?",
       description:
-        "This removes the original bales and landed cost from inventory and reverses the recorded local liability charges. Confirm only if the original postings were mistaken, not actual cash payments. The original purchase and supplier balance remain intact. You can offload again with corrected charges.",
+        "This removes the original bales and landed cost from inventory and reverses the recorded local liability charges. Confirm only if the original postings were mistaken, not actual cash payments. The correction is recorded on the original open accounting date. Later stock movements, the original purchase and supplier balance remain intact. You can offload again with corrected charges.",
       confirmText: "Reverse Offload",
       tone: "destructive",
       details: [

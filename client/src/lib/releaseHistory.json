@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.24.6",
+    "date": "2026-12-21",
+    "changes": [
+      "Reverse mistaken linked periodic container offloads from earlier open accounting dates without removing later stock movements, preserving exact inventory value and the original supplier purchase."
+    ]
+  },
+  {
     "version": "3.24.5",
     "date": "2026-12-21",
     "changes": [
