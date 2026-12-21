@@ -56,7 +56,7 @@ export function FreshStartOffloadFields({ sp, costs }: {
       <fieldset disabled={sp.offloadMutation.isPending} className="rounded-lg border bg-muted/30 p-4 space-y-4">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Landed Charges</p>
         <p className="text-sm text-muted-foreground">
-          Enter new local charges only. All new charges use the same cash or bank account.
+          Enter new local charges only. All new charges use the same credit account (cash, bank, loan or payable).
         </p>
         {(["duty", "transport"] as const).map((kind) => {
           const label = kind === "duty" ? "Duties" : "Transport Fees";
