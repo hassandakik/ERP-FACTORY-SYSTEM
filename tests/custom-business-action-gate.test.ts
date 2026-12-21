@@ -35,7 +35,17 @@ const context: ActiveCompanyPermissionContext = {
 };
 
 function requestFor(method: string, path: string, ruleIds: string[]) {
-  return { method, path, routeAccess: { ruleIds, methodFallback: false } } as Request;
+  const routeAccess: NonNullable<Request["routeAccess"]> = {
+    ruleIds,
+    methodFallback: false,
+    companyScope: "active-company",
+    crossCompany: new Set(),
+    companyRoles: [],
+    permissions: [],
+    policies: [],
+    pathCompanyIds: [],
+  };
+  return { method, path, routeAccess } as Request;
 }
 function response() {
   const res = { status: vi.fn(), json: vi.fn() };
