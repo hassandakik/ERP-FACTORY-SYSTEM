@@ -1,16 +1,15 @@
 import { customFinancialFields } from "@shared/customFinancialFields";
-import { selectedMutationRulesAllowed, selectedDeleteActionAllowed } from "@shared/customPageActions";
+import { selectedDeleteActionAllowed } from "@shared/customPageActions";
 import type { Request, Response } from "express";
 import type { AccessControlResource } from "@shared/accessControlV2";
-import { customBusinessGrantFor, verifiedCustomAction, type CustomBusinessGrant } from "@shared/customBusinessActions";
+import { customBusinessGrantFor, type CustomBusinessGrant } from "@shared/customBusinessActions";
 import { isWithinCustomDeleteWindow } from "@shared/customDeleteWindow";
-import { customDataReadAllowed, customDataWriteAllowed } from "@shared/customDataReadPolicy";
 import { CUSTOM_BASE, type CustomUserType } from "@shared/customUserTypes";
 import { db, type DbTransaction } from "../../db";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import type { ActiveCompanyPermissionContext } from "./activeCompanyPermissionContext";
 import { assignedType } from "./customUserTypes";
-import { customMasterDataActionAllowed } from "./customMasterDataActionPolicy";
+import { customActionAllowed, customRequestReadAllowed, customRequestWriteGrant } from "./customRequestPolicy";
 import { isViewOnlyWriteBlocked } from "./viewOnlyWritePolicy";
 
 declare global {
@@ -59,8 +58,8 @@ function authorizeCustomWrite(req: Request, res: Response, entry: CustomUserType
   const grants = entry.businessActions;
   const access = req.routeAccess;
   if (grants === undefined) return true;
-  const action = selectedVerifiedAction(entry, access);
-  if (!action || !customBusinessGrantFor(grants, action) || !customActionAllowed(entry, action, req.body)) {
+  const action = customRequestWriteGrant(entry, access);
+  if (!action || !customActionAllowed(entry, action, req.body)) {
     res
       .status(403)
       .json({ code: "CUSTOM_BUSINESS_ACTION_DENIED", message: "This user type does not allow this action." });
@@ -110,11 +109,7 @@ function authorizeCustomRead(req: Request, res: Response, entry: CustomUserType)
     req.customStrictRead = true;
     res.set("Cache-Control", "private, no-store");
   }
-  if (
-    !usesUnsafeStockProfile(req, entry) &&
-    customDataReadAllowed(entry, access?.ruleIds ?? [], access?.methodFallback ?? true)
-  )
-    return true;
+  if (customRequestReadAllowed(entry, access, req.query?.profile)) return true;
   res.status(403).json({
     code: "CUSTOM_DATA_READ_DENIED",
     message: "This user type does not allow this data read.",
@@ -122,19 +117,6 @@ function authorizeCustomRead(req: Request, res: Response, entry: CustomUserType)
   return false;
 }
 
-function customActionAllowed(
-  entry: CustomUserType,
-  action: Pick<CustomBusinessGrant, "resource" | "action">,
-  body: unknown
-): boolean {
-  return customMasterDataActionAllowed(entry, action, body) && customDataWriteAllowed(entry, action.resource);
-}
-
-function selectedVerifiedAction(entry: CustomUserType, access: Request["routeAccess"]) {
-  if (!access || !selectedMutationRulesAllowed(entry.pageActionSignatures, access.ruleIds, access.methodFallback))
-    return null;
-  return verifiedCustomAction(access.ruleIds, access.methodFallback);
-}
 function selectedDeleteGrant(
   entry: CustomUserType | undefined,
   grants: CustomBusinessGrant[] | undefined,
@@ -142,12 +124,4 @@ function selectedDeleteGrant(
 ) {
   if (!selectedDeleteActionAllowed(entry?.pageActionSignatures, resource)) return undefined;
   return customBusinessGrantFor(grants ?? [], { resource, action: "delete" });
-}
-
-function usesUnsafeStockProfile(req: Request, entry: CustomUserType) {
-  return (
-    entry.strictDataReads &&
-    req.query?.profile === "offline-pages" &&
-    req.routeAccess?.ruleIds.some((id) => id.replace(/#\d+$/, "") === "GET /api/stock-items")
-  );
 }

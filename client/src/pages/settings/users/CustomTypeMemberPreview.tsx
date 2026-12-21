@@ -5,6 +5,7 @@ import { customUserTypeText } from "@/i18n/customUserTypeTranslations";
 import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { customPermissions, type CustomUserType, type TypeEditorData } from "@shared/customUserTypes";
+import { CustomEmployeeAccessSimulation } from "./CustomEmployeeAccessSimulation";
 import type { IndividualAccessResponse } from "./useIndividualAccessState";
 
 /** Reads the server's existing effective-access response, without impersonation or writes. */
@@ -48,8 +49,15 @@ export function CustomTypeMemberPreview({ entry, data }: { entry: CustomUserType
       {person && query.isLoading && <p>{tr("loading")}</p>}
       {person && query.isError && <p role="alert">{tr("retry")}</p>}
       {person && query.data && <MemberPermissionRows current={query.data.effectiveAllowed} entry={entry} />}
+      <MemberSimulation companyId={data.companyId} userId={person?.userId} />
     </details>
   );
+}
+
+function MemberSimulation({ companyId, userId }: { companyId: number; userId?: string }) {
+  return userId ? (
+    <CustomEmployeeAccessSimulation key={companyId + ":" + userId} companyId={companyId} userId={userId} />
+  ) : null;
 }
 
 function MemberPermissionRows({ current, entry }: { current: Record<string, boolean>; entry: CustomUserType }) {
