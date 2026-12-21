@@ -2,6 +2,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { QueryClient } from "@tanstack/react-query";
 import type { CompanyType } from "@/contracts/sessionContracts";
 import { API } from "@/lib/api/endpoints";
+import { REFERENCE_LIST_PATHS } from "@/lib/api/referenceListPaths";
 import { companyDataKey } from "@/lib/frontendDataArchitecture";
 import { runWhenIdle } from "@/lib/mobilePerformance";
 import { stableReferenceQueryPolicy } from "@/lib/queryPolicies";
@@ -11,7 +12,7 @@ import { stableReferenceQueryPolicy } from "@/lib/queryPolicies";
  *
  * It used to fetch the same eight ERP lists for every company type, at once,
  * while the first page was still loading: Factory, Properties and Supplier
- * Partner workspaces read their own endpoints, and `/api/employees` computes a
+ * Partner workspaces read their own endpoints, and the employees list computes a
  * ledger balance per employee on every call. Now the list depends on the
  * company type, waits until the foreground page's requests have settled, runs
  * two at a time and stops when the company changes. Pages still fetch anything
@@ -21,10 +22,10 @@ const ERP_REFERENCE_LISTS = [
   API.suppliers.list.path,
   API.customers.list.path,
   API.locations.list.path,
-  "/api/fixed-assets",
+  REFERENCE_LIST_PATHS.fixedAssets,
   API.stockGroups.list.path,
-  "/api/stock-categories",
-  "/api/stock-grades",
+  REFERENCE_LIST_PATHS.stockCategories,
+  REFERENCE_LIST_PATHS.stockGrades,
 ] as const;
 
 export const REFERENCE_PREFETCH_BY_COMPANY_TYPE: Readonly<Record<CompanyType, readonly string[]>> = {
