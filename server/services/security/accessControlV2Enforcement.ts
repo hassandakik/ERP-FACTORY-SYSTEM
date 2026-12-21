@@ -29,7 +29,7 @@ export interface VerifiedBusinessAction {
   hardDenied?: (req: Request) => boolean | Promise<boolean>;
 }
 
-function verifiedCreateRole(req: Request, role: string | undefined) {
+function verifiedCreateRole<T extends string | undefined>(req: Request, role: T) {
   return req.customVerifiedCreate ? CREATE_ONLY_ROLE : role;
 }
 
@@ -63,7 +63,7 @@ export function requireVerifiedBusinessAction(spec: VerifiedBusinessAction) {
         spec.hardDenied?.(req) ?? false,
       ]);
       const decision = evaluateAccessControl({
-        role: verifiedCreateRole(req, context.role)!,
+        role: verifiedCreateRole(req, context.role),
         companyId: context.companyId,
         isAssignedToCompany: !context.developerBypass,
         resource: spec.resource,
