@@ -233,6 +233,20 @@ const reviewedTechnicalValues = new Set([
   "Reverse unreceived intercompany accounting basis/supplier liability, trade",
   "Properties parent credit handover —",
   "Freight account handover:",
+  // Detector false positives: the `flag ? (` JSX conditions that gate each saved-workspace route
+  // in SavedWorkspaceRoutes; the scanner reads the flag name as multiline JSX text.
+  "locationDirectory ? (",
+  "closingStockDetail ? (",
+  "locationMovements ? (",
+  "ledgerMonthly ? (",
+  "ledgerPeriod ? (",
+  "posDaybook ? (",
+  "transferHistory ? (",
+  "openingStockDetail ? (",
+  "stockQuery ? (",
+  // Offline preparation refusal code thrown by parseIds; the preparation panel maps it to the
+  // translated offlineReads.invalidIds message, so the code itself is never rendered.
+  "OFFLINE_PREPARATION_IDS_INVALID",
 ]);
 
 function argumentValue(name) {

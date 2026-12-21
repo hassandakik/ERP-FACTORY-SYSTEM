@@ -27,6 +27,7 @@ import { prepareSelectedDaybookPages } from "@/lib/offline/prepareSelectedDayboo
 import { prepareSelectedStockItemPages } from "@/lib/offline/prepareSelectedStockItemPages";
 import { prepareSelectedSalesDetailPages } from "@/lib/offline/prepareSelectedSalesDetailPages";
 import { prepareSelectedSingleCaptures } from "@/lib/offline/prepareSelectedSingleCaptures";
+import { OFFLINE_PREPARATION_IDS_INVALID } from "./offlinePreparationDraftValues";
 
 /** The verified read scope a completed preparation has just established. */
 const verifiedScope = () => defined(getVerifiedOfflineReadScope(), "verified offline read scope");
@@ -136,9 +137,11 @@ export function useOfflinePrepPanelState() {
         });
       }
     } catch (e) {
+      const message = getErrorDetails(e).optionalMessage;
       toast({
         title: "Preparation failed",
-        description: getErrorDetails(e).optionalMessage || "Unknown error",
+        description:
+          message === OFFLINE_PREPARATION_IDS_INVALID ? t("offlineReads.invalidIds") : message || "Unknown error",
         variant: "destructive",
       });
     } finally {

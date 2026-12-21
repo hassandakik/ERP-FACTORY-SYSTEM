@@ -1,10 +1,13 @@
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 
+/** Thrown by parseIds; the preparation panel maps it to a translated message. */
+export const OFFLINE_PREPARATION_IDS_INVALID = "OFFLINE_PREPARATION_IDS_INVALID";
+
 export function parseIds(input: string) {
   if (!input.trim()) return [];
   const ids = input.split(",").map((value) => Number(value.trim()));
   if (ids.some((value) => !Number.isSafeInteger(value) || value <= 0) || new Set(ids).size !== ids.length)
-    throw new Error("OFFLINE_PREPARATION_IDS_INVALID");
+    throw new Error(OFFLINE_PREPARATION_IDS_INVALID);
   return ids;
 }
 

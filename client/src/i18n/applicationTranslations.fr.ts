@@ -443,6 +443,8 @@ export const applicationFrenchTranslations = {
   "offlineReads.incompleteTitle": "Préparation hors ligne incomplète",
   "offlineReads.incompleteDetail":
     "Certaines données n'ont pas pu être téléchargées. L'ancien instantané complet a été préservé.",
+  "offlineReads.invalidIds":
+    "Les identifiants d'emplacement et de groupe de stock doivent être des entiers positifs distincts, séparés par des virgules.",
   "offlineReads.readyLabel": "Données de lecture prêtes",
   "offlineReads.intro":
     "Enregistrez des données en lecture seule vérifiées pour ce compte et cette société. La connexion hors ligne et les pages non mises en cache ne sont pas encore prises en charge.",

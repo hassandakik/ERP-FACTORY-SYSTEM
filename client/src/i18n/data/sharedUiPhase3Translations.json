@@ -3998,5 +3998,20 @@
     "en": "Request failed",
     "ar": "فشل الطلب",
     "fr": "Échec de la requête"
+  },
+  {
+    "en": "Stock & Sales",
+    "ar": "المخزون والمبيعات",
+    "fr": "Stock et ventes"
+  },
+  {
+    "en": "Properties All Daybook",
+    "ar": "دفتر اليومية الشامل للعقارات",
+    "fr": "Journal général des propriétés"
+  },
+  {
+    "en": "Browse, filter and view vouchers and offloads",
+    "ar": "تصفّح السندات وعمليات التفريغ وصفّها واعرضها",
+    "fr": "Parcourir, filtrer et consulter les bons et les déchargements"
   }
 ]

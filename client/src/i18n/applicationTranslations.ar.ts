@@ -420,6 +420,7 @@ export const applicationArabicTranslations = {
   "offlineReads.preparedDetail": "تم حفظ بيانات للقراءة فقط لحسابك وشركتك بعد التحقق منها.",
   "offlineReads.incompleteTitle": "لم يكتمل تجهيز وضع عدم الاتصال",
   "offlineReads.incompleteDetail": "تعذّر تنزيل بعض السجلات. تم الاحتفاظ بالنسخة المكتملة السابقة.",
+  "offlineReads.invalidIds": "يجب أن تكون معرّفات المواقع ومجموعات المخزون أعدادًا صحيحة موجبة ومختلفة، مفصولة بفواصل.",
   "offlineReads.readyLabel": "بيانات القراءة جاهزة",
   "offlineReads.intro":
     "احفظ بيانات للقراءة فقط بعد التحقق منها لهذا الحساب والشركة. تسجيل الدخول دون اتصال والصفحات غير المحفوظة غير مدعومين بعد.",

@@ -428,6 +428,8 @@ export const applicationEnglishTranslations = {
   "offlineReads.preparedDetail": "Verified read-only data was saved for your account and company.",
   "offlineReads.incompleteTitle": "Offline preparation incomplete",
   "offlineReads.incompleteDetail": "Some records could not be downloaded. An earlier complete snapshot was preserved.",
+  "offlineReads.invalidIds":
+    "Location and stock group IDs must be distinct positive whole numbers separated by commas.",
   "offlineReads.readyLabel": "Read data ready",
   "offlineReads.intro":
     "Save verified read-only data for this account and company. Offline login and uncached pages are not supported yet.",
