@@ -7,23 +7,26 @@ import { validCustomBusinessGrants, VERIFIED_CUSTOM_ACTION_NAMES } from "@shared
 import { CUSTOM_BASE, type TypeDirectory } from "@shared/customUserTypes";
 import type { DatabaseOrTransaction } from "../../db";
 
-const typeSchema = z.strictObject({
-  id: z.string().uuid(),
-  name: z.string().trim().min(1).max(80),
-  grants: z.array(z.string().max(100)),
-  factoryPages: z.array(z.string().max(100)).refine(validCustomFactoryPages).optional(),
-  businessActions: z
-    .array(
-      z.strictObject({
-        resource: z.enum(ACCESS_CONTROL_RESOURCES),
-        action: z.enum(VERIFIED_CUSTOM_ACTION_NAMES),
-        days: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullable().optional(),
-      })
-    )
-    .refine(validCustomBusinessGrants)
-    .optional(),
-  members: z.array(z.number().int().positive()),
-});
+const typeSchema = z
+  .strictObject({
+    id: z.string().uuid(),
+    name: z.string().trim().min(1).max(80),
+    grants: z.array(z.string().max(100)),
+    factoryPages: z.array(z.string().max(100)).refine(validCustomFactoryPages).optional(),
+    strictDataReads: z.literal(true).optional(),
+    businessActions: z
+      .array(
+        z.strictObject({
+          resource: z.enum(ACCESS_CONTROL_RESOURCES),
+          action: z.enum(VERIFIED_CUSTOM_ACTION_NAMES),
+          days: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullable().optional(),
+        })
+      )
+      .refine(validCustomBusinessGrants)
+      .optional(),
+    members: z.array(z.number().int().positive()),
+  })
+  .refine((entry) => !entry.strictDataReads || entry.businessActions !== undefined);
 const directorySchema = z.strictObject({
   revision: z.number().int().nonnegative(),
   types: z.array(typeSchema),

@@ -1,0 +1,86 @@
+import type { CustomUserType } from "./customUserTypes";
+
+/**
+ * Only exact company-bound reads whose handlers or response contracts have
+ * been reviewed. This is a deny-only pilot: every other company-bound read
+ * is refused. A page grant never automatically grants a financial report.
+ */
+const shellReads = [
+  "GET /api/bootstrap",
+  "GET /api/my-erp-pages",
+  "GET /api/factory/my-access",
+  "GET /api/companies/:id",
+  "GET /api/company-settings",
+  "GET /api/user-preferences",
+  "GET /api/language-preference",
+  "GET /api/seasonal/christmas-mode",
+] as const;
+
+const supplierFinancial = ["page_suppliers", "fld_supplier_balance"] as const;
+const customerFinancial = ["page_customers", "fld_customer_balance"] as const;
+const stockFinancial = ["page_stock_items", "fld_cost_price", "fld_total_value", "fld_sell_price"] as const;
+
+const rules = [
+  ...shellReads.map((signature) => ({ signature, grants: [] as readonly string[] })),
+  ...[
+    "/api/suppliers",
+    "/api/suppliers/stats",
+    "/api/suppliers/:id",
+    "/api/suppliers/:id/balance",
+    "/api/suppliers/:supplierId/unified-ledger",
+  ].map((path) => ({ signature: "GET " + path, grants: supplierFinancial })),
+  ...[
+    "/api/customers",
+    "/api/customers/stats",
+    "/api/customers/:id",
+    "/api/customers/:id/balance",
+    "/api/customers/:id/transactions",
+    "/api/customers/:id/statement",
+  ].map((path) => ({ signature: "GET " + path, grants: customerFinancial })),
+  ...["/api/stock-items", "/api/stock-items/:id"].map((path) => ({
+    signature: "GET " + path,
+    grants: stockFinancial,
+  })),
+  ...[
+    "/api/stock-items/light",
+    "/api/stock-items/:id/code-aliases",
+    "/api/stock-groups",
+    "/api/stock-grades",
+    "/api/stock-categories",
+  ].map((path) => ({
+    signature: "GET " + path,
+    grants: ["page_stock_items"] as const,
+  })),
+] as const;
+
+export const verifiedCustomReadRules: readonly { signature: string; grants: readonly string[] }[] = rules;
+const bySignature = new Map(verifiedCustomReadRules.map((rule) => [rule.signature, rule.grants]));
+
+/** Multiple matching declarations must all be satisfied; no fallback or unknown signature is trusted. */
+export function customDataReadAllowed(
+  entry: Pick<CustomUserType, "strictDataReads" | "grants">,
+  ruleIds: readonly string[],
+  methodFallback: boolean
+): boolean {
+  if (!entry.strictDataReads) return true;
+  if (methodFallback || !ruleIds.length) return false;
+  return ruleIds.every((id) => {
+    const grants = bySignature.get(id.replace(/#\d+$/, ""));
+    return grants !== undefined && grants.every((grant) => entry.grants.includes(grant));
+  });
+}
+
+/** Verified writes may return raw financial columns. Refuse them under the pilot
+ * until the response contract is verified for the caller's selected fields. */
+export function customDataWriteAllowed(entry: CustomUserType, resource: string): boolean {
+  if (!entry.strictDataReads) return true;
+  const grants =
+    resource === "erp.suppliers"
+      ? supplierFinancial
+      : resource === "erp.customers"
+        ? customerFinancial
+        : resource === "erp.stock_items"
+          ? stockFinancial
+          : null;
+  return grants !== null && grants.every((grant) => entry.grants.includes(grant));
+}

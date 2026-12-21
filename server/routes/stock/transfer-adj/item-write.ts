@@ -28,6 +28,8 @@ import {
 } from "../../../services/inventory/stockItemEditCapture";
 import { validateRequest } from "../../../lib/validateRequest";
 import { deleteByIdInput, updateStockItemInput } from "./transferAdjRouteSchemas";
+import { enforceCustomPartyDeletion } from "../../../services/security/customPartyDeletion";
+import { CustomDeleteWindowRefusal } from "../../../services/security/customBusinessActionGate";
 import { getSessionUserId } from "../../../lib/requestContext";
 
 export function registerStockItemWriteRoutes(app: Express) {
@@ -220,6 +222,13 @@ export function registerStockItemWriteRoutes(app: Express) {
 
       // Phase 21 (B): the write and its audit commit together.
       await db.transaction(async (tx) => {
+        await enforceCustomPartyDeletion(tx, {
+          delegated: req.customVerifiedDelete,
+          kind: "stockItem",
+          companyId,
+          id: stockItemId,
+          userId: getSessionUserId(req),
+        });
         await storage.deleteStockItem(stockItemId, tx);
         if (lanCapture) await capturePhase9StockItemDeleteTx(tx, stockItemDeleteEvidence(req, existingItem));
         await logAudit(
@@ -243,6 +252,9 @@ export function registerStockItemWriteRoutes(app: Express) {
       });
       res.json({ message: "Stock item deleted successfully" });
     } catch (error: unknown) {
+      if (error instanceof CustomDeleteWindowRefusal) {
+        return res.status(403).json({ code: error.code, message: error.message });
+      }
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });

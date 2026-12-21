@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+import {
+  customDataReadAllowed,
+  customDataWriteAllowed,
+  verifiedCustomReadRules,
+} from "../shared/customDataReadPolicy.ts";
+import { customTypeGrantError } from "../shared/customUserTypes.ts";
+
+const entry = {
+  id: "pilot",
+  name: "Pilot",
+  members: [],
+  grants: ["page_stock_items"],
+  strictDataReads: true,
+  businessActions: [],
+};
+const route = (signature) => [signature + "#1"];
+
+test("existing assignments do not acquire new read restrictions", () => {
+  assert.equal(customDataReadAllowed({ ...entry, strictDataReads: undefined }, [], true), true);
+  assert.equal(customDataWriteAllowed({ ...entry, strictDataReads: undefined }, "factory.bales"), true);
+});
+
+test("pilot permits safe stock lookup but not full cost data or unreviewed endpoints", () => {
+  assert.equal(customDataReadAllowed(entry, route("GET /api/stock-items/light"), false), true);
+  assert.equal(customDataReadAllowed(entry, route("GET /api/stock-items"), false), false);
+  assert.equal(customDataReadAllowed(entry, route("GET /api/stock-items/cost-dubai"), false), false);
+  assert.equal(customDataReadAllowed(entry, route("GET /api/stock-items/light"), true), false);
+  assert.equal(customDataReadAllowed(entry, ["GET /api/stock-items/light#1", "GET /api/unknown#1"], false), false);
+  assert.equal(customDataReadAllowed(entry, [], false), false);
+});
+
+test("financial reads require both page and all relevant fields; writes cannot leak raw rows", () => {
+  const all = { ...entry, grants: ["page_stock_items", "fld_cost_price", "fld_total_value", "fld_sell_price"] };
+  assert.equal(customDataReadAllowed(all, ["GET /api/stock-items#1", "GET /api/stock-items#2"], false), true);
+  assert.equal(customDataReadAllowed(all, route("GET /api/customers/stats"), false), false);
+  assert.equal(customDataWriteAllowed(all, "erp.stock_items"), true);
+  assert.equal(customDataWriteAllowed(entry, "erp.stock_items"), false);
+  assert.equal(customDataWriteAllowed(all, "factory.mix_batches"), false);
+  assert.equal(customTypeGrantError(entry), null);
+  assert.notEqual(customTypeGrantError({ ...entry, businessActions: undefined }), null);
+});
+
+test("every allowed read signature is registered and company-bound", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../config/route-access-manifest.json", import.meta.url)));
+  for (const rule of verifiedCustomReadRules) {
+    const matches = manifest.routes.filter((row) => row.id.replace(/#\d+$/, "") === rule.signature);
+    assert.ok(matches.length, rule.signature);
+    assert.ok(
+      matches.every((row) => !["none", "context-optional"].includes(row.companyScope)),
+      rule.signature
+    );
+  }
+});

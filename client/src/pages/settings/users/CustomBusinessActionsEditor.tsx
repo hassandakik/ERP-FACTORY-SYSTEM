@@ -37,7 +37,13 @@ export function CustomBusinessActionsEditor({ entry, update, search }: Props) {
         <input
           type="checkbox"
           checked={grants !== undefined}
-          onChange={(event) => update({ ...entry, businessActions: event.target.checked ? [] : undefined })}
+          onChange={(event) =>
+            update({
+              ...entry,
+              businessActions: event.target.checked ? [] : undefined,
+              strictDataReads: event.target.checked ? entry.strictDataReads : undefined,
+            })
+          }
         />
         {tr("enforceActions")}
       </label>

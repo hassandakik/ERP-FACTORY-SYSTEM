@@ -1,10 +1,11 @@
-import { and, eq, isNull } from "drizzle-orm";
-import { customers, companySettings } from "@shared/schema";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { customers, companySettings, stockItems } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import type { DbTransaction } from "../../db";
 import { assertCustomRecordDeletion, CustomDeleteWindowRefusal } from "./customBusinessActionGate";
 
 type Party = "supplier" | "customer";
+type MasterData = Party | "stockItem";
 
 function calendarDate(created: Date, timezone: string | null | undefined) {
   if (!(created instanceof Date) || !Number.isFinite(created.getTime())) return null;
@@ -20,8 +21,8 @@ function calendarDate(created: Date, timezone: string | null | undefined) {
   }
 }
 
-async function lockPartyCreation(tx: DbTransaction, kind: Party, companyId: number, id: number) {
-  const table = kind === "supplier" ? companyScopedSuppliers : customers;
+async function lockPartyCreation(tx: DbTransaction, kind: MasterData, companyId: number, id: number) {
+  const table = kind === "supplier" ? companyScopedSuppliers : kind === "customer" ? customers : stockItems;
   const [party] = await tx
     .select({ createdAt: table.createdAt })
     .from(table)
@@ -39,14 +40,23 @@ async function lockPartyCreation(tx: DbTransaction, kind: Party, companyId: numb
 /** Existing legacy callers are unchanged; delegated live deletions recheck a locked record. */
 export async function enforceCustomPartyDeletion(
   tx: DbTransaction,
-  input: { delegated?: boolean; kind: Party; companyId: number; id: number; userId: string }
+  input: { delegated?: boolean; kind: MasterData; companyId: number; id: number; userId: string }
 ) {
   if (!input.delegated) return;
   const recordDate = await lockPartyCreation(tx, input.kind, input.companyId, input.id);
+  if (input.kind === "stockItem") {
+    // Delegated deletion is limited to unused masters, including historical movements.
+    const result = await tx.execute<{ used: boolean }>(sql`
+      SELECT EXISTS (SELECT 1 FROM inventory WHERE stock_item_id = ${input.id})
+          OR EXISTS (SELECT 1 FROM canonical_stock_movements WHERE stock_item_id = ${input.id}) AS used
+    `);
+    if (result.rows[0]?.used !== false) throw new CustomDeleteWindowRefusal("Stock item has stock history.");
+  }
   await assertCustomRecordDeletion(tx, {
     companyId: input.companyId,
     userId: input.userId,
-    resource: input.kind === "supplier" ? "erp.suppliers" : "erp.customers",
+    resource:
+      input.kind === "supplier" ? "erp.suppliers" : input.kind === "customer" ? "erp.customers" : "erp.stock_items",
     recordDate,
   });
 }

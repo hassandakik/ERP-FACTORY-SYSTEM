@@ -40,6 +40,8 @@ export const VERIFIED_CUSTOM_ACTIONS = [
     resource: "factory.customer_orders",
     action: "edit",
   },
+  { signature: "PATCH /api/stock-items/:id", resource: "erp.stock_items", action: "edit" },
+  { signature: "DELETE /api/stock-items/:id", resource: "erp.stock_items", action: "delete" },
   { signature: "DELETE /api/suppliers/:id", resource: "erp.suppliers", action: "delete" },
   { signature: "DELETE /api/customers/:id", resource: "erp.customers", action: "delete" },
   { signature: "DELETE /api/factory/mix-batches/:id", resource: "factory.mix_batches", action: "delete" },

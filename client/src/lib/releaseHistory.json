@@ -4,7 +4,22 @@
     "date": "2026-12-21",
     "changes": [
       "Simplify custom user types with presets, duplicate types, bulk selection, permission previews and company-scoped audit history.",
-      "Add verified customer and supplier metadata edits and deletion windows, plus Factory loading-note edits."
+      "Add verified customer and supplier metadata edits and deletion windows, plus Factory loading-note edits.",
+      "Add reviewed stock master actions and an explicitly opt-in data-read permission pilot."
+    ]
+  },
+  {
+    "version": "3.26.4",
+    "date": "2026-12-21",
+    "changes": [
+      "Keep rental voucher preview name resolution scoped to an authorized company."
+    ]
+  },
+  {
+    "version": "3.26.3",
+    "date": "2026-12-21",
+    "changes": [
+      "Show current warehouse and location names in Properties rent and guarantee vouchers and account statements, including verified historical intercompany journals, while preserving original posted accounting."
     ]
   },
   {
