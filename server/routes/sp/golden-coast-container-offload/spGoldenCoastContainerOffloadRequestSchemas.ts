@@ -74,6 +74,7 @@ export const phase8OffloadInput = {
           chargeType: z.string().optional(),
           description: z.string().nullable().optional(),
           amountUsd: amountish.optional(),
+          fundingAccount: postingAccount.optional(),
         })
       )
       .nullable()

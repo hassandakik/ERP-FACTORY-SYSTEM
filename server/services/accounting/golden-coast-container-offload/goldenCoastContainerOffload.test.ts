@@ -67,6 +67,33 @@ function cutoverFunded(): GoldenCoastPhase8FundedContainerState {
 }
 
 describe("Golden Coast Phase 8 container/offload accounting", () => {
+  it("posts duties and transport independently, while preserving total landed cost and account-kind identity", () => {
+    const funded = { ...cutoverFunded(), origin: "fresh_start_excel" as const, goodsCostUsd: "34498.20" };
+    const body = {
+      clientRequestId: "separate-charge-accounts", containerId: funded.containerId, locationId: 1,
+      offloadDate: "2026-12-21", charges: [
+        { chargeType: "duty", amountUsd: "10500", fundingAccount: { kind: "ledger", id: 99 } },
+        { chargeType: "transport", amountUsd: "12700", fundingAccount: { kind: "bank", id: 99 } },
+      ],
+    };
+    const offload = parseGoldenCoastPhase8OffloadInput({ companyId: 7, body });
+    const plan = planGoldenCoastPhase8Offload({ offload, funded });
+    expect(plan.totalFinalCostUsd).toBe("57698.20");
+    const posting = buildGoldenCoastPhase8OffloadPosting({ offload, funded, plan, accounts });
+    expect(posting.entries.map((entry) => [entry.ledgerAccountId ?? null, entry.bankAccountId ?? null, Number(entry.creditAmount)])).toEqual([
+      [11, null, 0], [10, null, 34498.2], [99, null, 10500], [null, 99, 12700],
+    ]);
+    const changed = parseGoldenCoastPhase8OffloadInput({ companyId: 7, body: { ...body,
+      charges: body.charges.map((charge) => ({ ...charge, fundingAccount: { kind: "ledger", id: 99 } })),
+    } });
+    const grouped = planGoldenCoastPhase8Offload({ offload: changed, funded });
+    expect(grouped.digest).not.toBe(plan.digest);
+    expect(buildGoldenCoastPhase8OffloadPosting({ offload: changed, funded, plan: grouped, accounts }).entries).toHaveLength(3);
+    expect(() => planGoldenCoastPhase8Offload({ funded, offload: { ...offload, charges: [
+      offload.charges[0], { chargeType: "transport", description: null, amountUsd: "12700.00" },
+    ] } })).toThrow(/every charge/);
+    expect(() => planGoldenCoastPhase8Offload({ funded, offload: { ...offload, chargeFundingAccount: { kind: "ledger", id: 99 } } })).toThrow(/every charge/);
+  });
   it("plans the 44k container plus 22.3k real reserve", () => {
     const c = container();
     const plan = planGoldenCoastPhase8Funding(c);

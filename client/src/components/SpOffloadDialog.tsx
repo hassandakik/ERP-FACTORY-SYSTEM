@@ -40,7 +40,7 @@ export function SpOffloadDialog({ open, onOpenChange, container, onSuccess }: Sp
         <DialogHeader>
           <DialogTitle>Offload Container {sp.freshStartOtw && container.containerNumber}</DialogTitle>
           <DialogDescription>
-            {sp.freshStartOtw ? "Enter charges, select a payment account, and choose a destination. The total cost per bale will be recalculated automatically." : container.supplierName}
+            {sp.freshStartOtw ? "Enter charges, select a payment account for each charge, and choose a destination. The total cost per bale will be recalculated automatically." : container.supplierName}
             {!sp.freshStartOtw && container.containerNumber ? ` · ${container.containerNumber}` : ""}
             {!sp.freshStartOtw && ` · ${container.invoiceNumber}`}
           </DialogDescription>
