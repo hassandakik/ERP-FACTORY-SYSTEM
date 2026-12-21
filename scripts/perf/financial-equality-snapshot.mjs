@@ -54,7 +54,15 @@ const asOf = process.env.ERP_EQUALITY_AS_OF || new Date().toISOString().slice(0,
 const from = process.env.ERP_EQUALITY_FROM || "2000-01-01";
 const year = asOf.slice(0, 4);
 
-const range = `startDate=${from}&endDate=${asOf}&fromDate=${from}&toDate=${asOf}&from=${from}&to=${asOf}`;
+// Each report names its period parameters differently; send every spelling.
+const range = new URLSearchParams({
+  startDate: from,
+  endDate: asOf,
+  fromDate: from,
+  toDate: asOf,
+  from,
+  to: asOf,
+}).toString();
 
 /** Endpoints every company type is checked against; a 403/404 is recorded, not an error. */
 const COMMON = [
