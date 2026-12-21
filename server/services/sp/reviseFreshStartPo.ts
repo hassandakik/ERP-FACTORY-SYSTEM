@@ -61,12 +61,11 @@ async function writeRows(tx: DbTransaction, companyId: number, input: Revision, 
   if (removed.length) await tx.delete(spContainerLines).where(and(scope, inArray(spContainerLines.id, removed)));
 }
 
+type FundingJournal = { companyId: number; voucherId: number; debitId: number; creditId: number };
+
 async function updateFunding(
   tx: DbTransaction,
-  companyId: number,
-  voucherId: number,
-  debitId: number,
-  creditId: number,
+  { companyId, voucherId, debitId, creditId }: FundingJournal,
   total: string
 ) {
   const entries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, voucherId)).for("update");
@@ -112,14 +111,13 @@ export async function reviseFreshStartPo(actor: FactoryVoucherEditActor, company
       async () => {
         await writeRows(tx, companyId, input, original);
         await tx.update(spContainers).set({ invoiceTotalUsd: totals.total }).where(scope);
-        await updateFunding(
-          tx,
+        const funding = {
           companyId,
           voucherId,
-          accounts.stockOtwAccountId,
-          funded.fundingAccount.id,
-          totals.total
-        );
+          debitId: accounts.stockOtwAccountId,
+          creditId: funded.fundingAccount.id,
+        };
+        await updateFunding(tx, funding, totals.total);
         // Recheck the saved invoice against the same invariants used by offload.
         await loadFundedContainer(tx, companyId, input.containerId, accounts);
       }
