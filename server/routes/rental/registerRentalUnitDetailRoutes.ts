@@ -5,6 +5,7 @@ import { logger } from "../../lib/logger";
 import { getCompanyId, monthlyLedgerRowsForRead, type RentalModule } from "./shared";
 import { db, pool } from "../../db";
 import { requireAuth } from "../../auth";
+import { loadFormerRentalStatement } from "./units-contracts/formerTenantReads";
 import { and, desc, eq, or } from "drizzle-orm";
 import { propertyContracts, propertyMonthlyLedger, propertyPayments, propertyUnits } from "@shared/schema";
 import { parseId } from "../../lib/parseId";
@@ -33,6 +34,14 @@ export function registerRentalUnitDetailRoutes(
       const unitId = parseId(req.params.id);
       if (unitId === null) return res.status(400).json({ message: "Invalid id" });
 
+      if (module === "PROPERTIES" && req.query.formerContractId !== undefined) {
+        const contractId = parseId(req.query.formerContractId);
+        if (contractId === null) return res.status(400).json({ message: "Invalid former contract id" });
+        const former = await loadFormerRentalStatement(companyId, unitId, contractId);
+        if (!former) return res.status(404).json({ message: "Former contract not found" });
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json(former);
+      }
       const asOfDate = getClientDate(req);
 
       const { unit, isShared } = await loadRentalDetailUnit(companyId, unitId, module, tag);
