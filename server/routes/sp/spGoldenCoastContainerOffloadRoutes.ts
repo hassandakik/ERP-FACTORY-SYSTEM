@@ -14,6 +14,7 @@ import {
   buildGoldenCoastPhase8OffloadPosting,
   parseGoldenCoastPhase8OffloadInput,
   planGoldenCoastPhase8Offload,
+  resolveGoldenCoastChargeFunding,
 } from "../../services/accounting/golden-coast-container-offload/goldenCoastContainerOffload";
 import { adjustSpInventoryAtomic, respondToSpInventoryIntegrityError } from "../../services/sp/spInventoryIntegrity";
 import { requireSpCompany } from "./spHelpers";
@@ -65,14 +66,8 @@ async function handleOffload(req: Request, res: Response): Promise<void> {
       const accounts = await resolveRoleAccounts(tx, selectedCompany);
       await validateLocation(tx, selectedCompany, offloadInput.locationId);
       const funded = await loadFundedContainer(tx, selectedCompany, offloadInput.containerId, accounts);
-      if (offloadInput.chargeFundingAccount) {
-        if (funded.origin !== "cutover" && funded.origin !== "fresh_start_excel") {
-          throw new GoldenCoastPhase8RouteError(
-            "chargeFundingAccount only applies to a cutover container; a Phase 8 container pays its charges from the funded reserve",
-            "GC_PHASE8_CHARGE_FUNDING_UNEXPECTED"
-          );
-        }
-        await validateFundingAccount(tx, selectedCompany, offloadInput.chargeFundingAccount, "offload-charge");
+      for (const { account } of resolveGoldenCoastChargeFunding(offloadInput, funded)) {
+        await validateFundingAccount(tx, selectedCompany, account, "offload-charge");
       }
       const plan = planGoldenCoastPhase8Offload({ offload: offloadInput, funded });
       const postingRequest = buildGoldenCoastPhase8OffloadPosting({
@@ -163,6 +158,8 @@ async function handleOffload(req: Request, res: Response): Promise<void> {
             chargeType: charge.chargeType,
             description: charge.description,
             amountUsd: charge.amountUsd,
+            creditLedgerAccountId: charge.fundingAccount?.kind === "ledger" ? charge.fundingAccount.id : null,
+            creditBankAccountId: charge.fundingAccount?.kind === "bank" ? charge.fundingAccount.id : null,
           }))
         );
       }

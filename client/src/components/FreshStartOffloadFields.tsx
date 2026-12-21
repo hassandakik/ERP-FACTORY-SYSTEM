@@ -6,7 +6,7 @@ import { ViewUsdText } from "@/components/ViewUsd";
 import { Plus, X } from "lucide-react";
 import { AccountCombobox, LocationCombobox } from "./OffloadDialogComboboxes";
 import { OffloadCalculationSummary } from "./OffloadCalculationSummary";
-import type { SpOffloadDialogModel, SpOffloadDialogView } from "./SpOffloadDialogModel";
+import { chargePaymentAccountKey, withChargePaymentAccount, type SpOffloadDialogModel, type SpOffloadDialogView } from "./SpOffloadDialogModel";
 import type { ChargeLine } from "./spOffloadDialogTypes";
 
 function blankCharge(chargeType: string, description: string, amountUsd: string): ChargeLine {
@@ -32,13 +32,13 @@ export function FreshStartOffloadFields({ sp, costs }: {
       return rows.map((row) => row.chargeType === kind ? { ...row, amountUsd: amount } : row);
     });
   }
-  function accountPicker(amount: string, testId: string) {
+  function accountPicker(charge: ChargeLine, index: number, testId: string) {
     return (
       <AccountCombobox
-        value={sp.fundingAccount}
-        onValueChange={sp.setFundingAccount}
+        value={chargePaymentAccountKey(charge)}
+        onValueChange={(value) => sp.setChargeLines((rows) => rows.map((row, i) => i === index ? withChargePaymentAccount(row, value) : row))}
         accounts={sp.fundingOptions}
-        disabled={!Number(amount)}
+        disabled={!Number(charge.amountUsd) || index < 0}
         placeholder="Select account"
         testId={testId}
       />
@@ -56,11 +56,13 @@ export function FreshStartOffloadFields({ sp, costs }: {
       <fieldset disabled={sp.offloadMutation.isPending} className="rounded-lg border bg-muted/30 p-4 space-y-4">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Landed Charges</p>
         <p className="text-sm text-muted-foreground">
-          Enter new local charges only. All new charges use the same credit account (cash, bank, loan or payable).
+          Enter new local charges only. Choose a payment account for each charge.
         </p>
         {(["duty", "transport"] as const).map((kind) => {
           const label = kind === "duty" ? "Duties" : "Transport Fees";
-          const amount = sp.chargeLines.find((row) => row.chargeType === kind)?.amountUsd ?? "0";
+          const index = sp.chargeLines.findIndex((row) => row.chargeType === kind);
+          const charge = sp.chargeLines[index] ?? blankCharge(kind, label, "0");
+          const amount = charge.amountUsd;
           return (
             <div className="space-y-1.5" key={kind}>
               <Label className="text-sm font-medium">{label}</Label>
@@ -68,7 +70,7 @@ export function FreshStartOffloadFields({ sp, costs }: {
                 <NumericInput min="0" step="0.01" value={amount} placeholder="Amount"
                   aria-label={label} onChange={(e) => updateFixedCharge(kind, label, e.target.value)}
                   data-testid={kind === "duty" ? "input-sp-duties" : "input-sp-transport"} />
-                {accountPicker(amount, "select-sp-" + kind + "-account")}
+                {accountPicker(charge, index, "select-sp-" + kind + "-account")}
               </div>
             </div>
           );
@@ -90,7 +92,7 @@ export function FreshStartOffloadFields({ sp, costs }: {
               <NumericInput min="0" step="0.01" placeholder="Amount" aria-label="Charge amount" value={charge.amountUsd}
                 onChange={(e) => costs.updateCharge(index, "amountUsd", e.target.value)}
                 className="col-span-1 sm:col-span-3" />
-              <div className="col-span-2 sm:col-span-4">{accountPicker(charge.amountUsd, "select-sp-extra-" + index)}</div>
+              <div className="col-span-2 sm:col-span-4">{accountPicker(charge, index, "select-sp-extra-" + index)}</div>
               <Button aria-label="Remove charge" type="button" variant="ghost" size="icon"
                 onClick={() => costs.removeCharge(index)} className="col-span-1 justify-self-end sm:col-span-1">
                 <X className="h-4 w-4" />

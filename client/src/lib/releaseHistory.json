@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.24.11",
+    "date": "2026-12-21",
+    "changes": [
+      "Post Golden Coast duties, transport and additional charges to their individually selected payment accounts and show the matching accounts in Daybook."
+    ]
+  },
+  {
     "version": "3.24.10",
     "date": "2026-12-21",
     "changes": [
