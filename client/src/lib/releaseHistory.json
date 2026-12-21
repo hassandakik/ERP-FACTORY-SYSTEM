@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.26.3",
+    "date": "2026-12-21",
+    "changes": [
+      "Show current warehouse and location names in Properties rent and guarantee vouchers and account statements, including verified historical intercompany journals, while preserving original posted accounting."
+    ]
+  },
+  {
     "version": "3.26.2",
     "date": "2026-12-21",
     "changes": [
