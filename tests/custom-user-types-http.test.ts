@@ -122,6 +122,51 @@ describe("shared custom user types", () => {
       }
     }));
 
+  it("allows a verified create and date-limited draft order deletion but refuses finalized orders", () =>
+    withFactoryWorld(async (world) => {
+      const person = await member(world);
+      const entry: CustomUserType = {
+        id: randomUUID(),
+        name: "Order operators",
+        members: [person.id],
+        grants: ["mod_factory", "mod_erp", "mod_accounting", "page_suppliers"],
+        factoryPages: ["factory/invoicing"],
+        businessActions: [
+          { resource: "factory.customer_orders", action: "delete", days: 1 },
+          { resource: "erp.suppliers", action: "create" },
+        ],
+      };
+      expect((await save(world, 0, entry)).status).toBe(200);
+      await signIn(person, world.companyId);
+      const customer = await world.one(
+        "INSERT INTO customers (company_id, code, legal_name) VALUES ($1, $2, 'Buyer') RETURNING id",
+        [world.companyId, world.tag + "C"]
+      );
+      const today = new Date().toISOString().slice(0, 10);
+      const seed = (date: string, status: string) =>
+        world.one(
+          "INSERT INTO customer_orders (company_id, customer_id, order_date, status) VALUES ($1, $2, $3, $4) RETURNING id",
+          [world.companyId, customer, date, status]
+        );
+      const old = await seed("2000-01-01", "DRAFT");
+      const draft = await seed(today, "DRAFT");
+      const finalized = await seed(today, "FINALIZED");
+      const rejected = await person.agent.delete("/api/factory/customer-orders/" + old);
+      expect(rejected.status, rejected.text).toBe(403);
+      expect(rejected.body.code, rejected.text).toBe("CUSTOM_DELETE_WINDOW_DENIED");
+      const protectedOrder = await person.agent.delete("/api/factory/customer-orders/" + finalized);
+      expect(protectedOrder.status, protectedOrder.text).toBe(409);
+      const deleted = await person.agent.delete("/api/factory/customer-orders/" + draft);
+      expect(deleted.status, deleted.text).toBe(200);
+      const created = await person.agent.post("/api/suppliers").send({ legalName: world.tag + " Supplier" });
+      expect(created.status, created.text).toBeLessThan(300);
+      const denied = await person.agent
+        .post("/api/suppliers")
+        .send({ legalName: world.tag + " With opening", openingBalance: 123 });
+      expect(denied.status, denied.text).toBe(403);
+      expect(denied.body.code, denied.text).toBe("BUSINESS_ACTION_DENIED");
+    }));
+
   it("rejects protected settings, stale revisions and memberships from another company", () =>
     withFactoryWorld(async (world) => {
       const person = await member(world);
