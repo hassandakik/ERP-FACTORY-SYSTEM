@@ -1,6 +1,6 @@
 import { factoryLabelDesignColors as colors } from "@shared/schema";
 import { and, asc, eq, isNotNull } from "drizzle-orm";
-import { db } from "../../../db";
+import { db } from "../../db";
 
 const defaults = [
   ["purple", "Purple (#1)", "#5B21B6"],

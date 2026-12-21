@@ -41,7 +41,7 @@ const messages = {
     ar: "عدّل أي حصة بالكيلوغرام لتحديث الصف بالكامل. اختر الحمولة لحساب التغطية وطلبات الحاويات. تُحفظ الحمولات المخصصة في هذا المتصفح.",
     fr: "Modifiez une quantité en kg pour actualiser toute la ligne. Le tonnage choisi détermine la couverture et les commandes de conteneurs. Les tonnages personnalisés sont enregistrés dans ce navigateur.",
   },
-  coverageFor: { en: "Coverage calculated for:", ar: "حساب التغطية على أساس", fr: "Couverture calculée pour" },
+  coverageFor: { en: "Coverage calculated for:", ar: "التغطية محسوبة لـ:", fr: "Couverture calculée pour :" },
   tonColumn: { en: "{tons} Tons (kg)", ar: "{tons} طن (كغ)", fr: "{tons} tonnes (kg)" },
   customTons: { en: "Custom tons", ar: "حمولة مخصصة", fr: "Tonnes au choix" },
   addCustom: { en: "Add tonnage", ar: "إضافة حمولة", fr: "Ajouter" },

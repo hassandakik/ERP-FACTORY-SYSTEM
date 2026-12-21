@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.24.2",
+    "date": "2026-12-21",
+    "changes": [
+      "Restore passing main checks: backend coverage is back above its floor, supplier archive tables and access recovery buttons use the shared components, Factory data helpers move into services, Properties and filter labels are translated, and checks match the current main."
+    ]
+  },
+  {
     "version": "3.24.1",
     "date": "2026-12-21",
     "changes": [

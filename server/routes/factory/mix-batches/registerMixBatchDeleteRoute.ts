@@ -21,7 +21,7 @@ import { eq, and, isNull } from "drizzle-orm";
 import { withFactoryValuationEventTx } from "../../../services/factory/factoryStockValueEvents";
 import { toMoney } from "../../../lib/money";
 import { MixLifecycleRefusal, requireMixDeletionSafe } from "../../../services/factory/mixLifecycle";
-import { proveUnconsumedPlannerMix } from "./proveUnconsumedPlannerMix";
+import { proveUnconsumedPlannerMix } from "../../../services/factory/proveUnconsumedPlannerMix";
 import { getSessionUserId } from "../../../lib/requestContext";
 
 export function registerMixBatchDeleteRoute(app: Express) {

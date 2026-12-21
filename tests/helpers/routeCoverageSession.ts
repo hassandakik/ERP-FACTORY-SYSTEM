@@ -5,7 +5,7 @@
  * wrong-company checks.
  */
 import request from "supertest";
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { pool } from "../../server/db";
 import type { TestContext } from "../setup";
@@ -40,6 +40,8 @@ export async function signInRole(
   return signInAs(ctx, username);
 }
 
+let roleUserSeq = 0;
+
 /** Creates the user behind signInRole without signing in. */
 export async function createRoleUser(
   ctx: TestContext,
@@ -48,7 +50,8 @@ export async function createRoleUser(
   deny: string[] = [],
   extra: { assignedLocationId?: number } = {}
 ): Promise<{ username: string; userId: string }> {
-  const username = `${prefix}_${role.replace(/\s+/g, "").toLowerCase()}_${deny.length}_${randomInt(1e6)}`;
+  // A counter keeps names distinct within a run; the UUID part keeps them distinct across files.
+  const username = `${prefix}_${role.replace(/\s+/g, "").toLowerCase()}_${deny.length}_${++roleUserSeq}_${randomUUID().slice(0, 8)}`;
   const password = await bcrypt.hash("testpassword123", 4);
   const user = await pool.query<{ id: string }>("INSERT INTO users(username,password) VALUES($1,$2) RETURNING id", [
     username,
