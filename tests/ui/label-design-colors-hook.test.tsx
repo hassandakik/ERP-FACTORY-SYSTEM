@@ -4,7 +4,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { A4_DESIGN_OPTIONS } from "@/lib/labelHtml";
 import { useLabelDesignColors } from "@/hooks/useLabelDesignColors";
-import { setLabelBannerCompanyScope } from "@/lib/labelBannerCompanyState";
+import { labelBannerCompanyScope, setLabelBannerCompanyScope } from "@/lib/labelBannerCompanyState";
 
 /**
  * The label-design palette is company data: it is read only for the selected
@@ -81,17 +81,35 @@ describe("useLabelDesignColors", () => {
     expect(result.current.colors.map((c) => c.value)).toEqual(A4_DESIGN_OPTIONS.map((o) => o.value));
   });
 
-  it("discards a palette that arrives after the company changed", async () => {
-    setLabelBannerCompanyScope(1, 1, false);
-    fetchMock.mockImplementation(async () => {
-      setLabelBannerCompanyScope(2, 2, false);
-      return { json: async () => [{ id: 4, slug: "blue", label: "Blue", colorHex: "#00f", isDefault: true }] };
+  it("drops a palette that finished loading after the company changed", async () => {
+    const before = labelBannerCompanyScope();
+    fetchMock.mockResolvedValue({
+      json: async () => {
+        // The user switches company while the response body is still being read.
+        setLabelBannerCompanyScope(2, before.revision + 1, false);
+        return [
+          {
+            id: 4,
+            slug: "blue",
+            label: "Blue",
+            colorHex: "#00f",
+            isDefault: true,
+            hasCustom: false,
+            lastModified: null,
+          },
+        ];
+      },
     });
-    const { result, client } = renderPalette();
+    try {
+      const { result, client } = renderPalette();
 
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.colors.map((c) => c.value)).toEqual(A4_DESIGN_OPTIONS.map((o) => o.value));
-    expect(client.getQueryData(["/api/factory/label-design-colors", 1])).toBeUndefined();
-    setLabelBannerCompanyScope(null, 0, false);
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      expect(result.current.colors.map((c) => c.value)).toEqual(A4_DESIGN_OPTIONS.map((o) => o.value));
+      expect(client.getQueryState(["/api/factory/label-design-colors", 1])?.error).toEqual(
+        new Error("Company changed while loading label banners")
+      );
+    } finally {
+      setLabelBannerCompanyScope(before.companyId, before.revision, before.transitioning);
+    }
   });
 });

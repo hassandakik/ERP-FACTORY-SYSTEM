@@ -5,7 +5,7 @@ import { db } from "../../../db";
 import { highestArticleNumber } from "./productWriteHelpers";
 
 import { baleGrades, gradedPrefixes } from "@shared/baleArticleCodes";
-import { companyBalePrefix } from "../../../services/factory/products/companyBalePrefix";
+import { companyBalePrefix } from "../../../services/factory/companyBalePrefix";
 
 /** The product code derived from an article code: alphanumerics only, upper-cased, at most 50 characters. */
 export function cleanProductCode(articleCode: string) {

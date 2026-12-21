@@ -21,7 +21,7 @@ function refuse(message: string): never {
   throw new LinkedReceiptCorrectionBlocked("LINKED_RECEIPT_HOLD_STATE", message);
 }
 
-/** Same-day mistaken periodic receipt only. Remove its exact original quantity
+/** Mistaken periodic receipt in an open accounting period. Remove its exact original quantity
  * and carrying value while preserving every later stock movement. Any resulting
  * shortage is represented by inventory_negative_layers; the original receipt,
  * supplier purchase and genuine cash movements remain in their audit history.
@@ -29,6 +29,11 @@ function refuse(message: string): never {
 export async function reversePeriodicLinkedReceiptTx(tx: DbTransaction, input: Input) {
   const { companyId, receiptId, businessDay, actor } = input;
   const current = await verifyReversalTx(tx, input);
+  // Correct a mistaken posting on its original accounting date, even when
+  // the operator acts later. The existing database void guard requires the
+  // receipt, original liability vouchers and exact stock compensation to
+  // share that date. The audit event still records when the correction occurred.
+  const correctionDay = current.originalPostingDate;
   const proof = await loadLinkedPeriodicSuspensionPlanTx(tx, { companyId, receiptId });
   // The receipt is removed at its exact original quantity and value even when
   // later stock use means the resulting on-hand balance becomes negative.
@@ -47,9 +52,9 @@ export async function reversePeriodicLinkedReceiptTx(tx: DbTransaction, input: I
     companyId,
     receiptId,
     expectedVersion: current.version,
-    expectedPostingDate: businessDay,
+    expectedPostingDate: correctionDay,
     action: "suspend",
-    businessDate: businessDay,
+    businessDate: correctionDay,
     actor,
   });
   const retired = held.optionalVoucherIds;
@@ -61,11 +66,13 @@ export async function reversePeriodicLinkedReceiptTx(tx: DbTransaction, input: I
     refuse("Not all verified local charges were reversed.");
   }
   const payload = {
+    // Retain the persisted mode: same accounting day, not same execution day.
     mode: "periodic-same-day-void",
     tradeId: current.tradeId,
     receiptId,
     destinationCompanyId: companyId,
-    postingDate: businessDay,
+    postingDate: correctionDay,
+    performedBusinessDate: businessDay,
     holdVersion: held.version,
     reason: actor.reason.trim(),
     requestFingerprint: auditDigest(input),
@@ -99,13 +106,14 @@ async function verifyReversalTx(tx: DbTransaction, input: Input) {
     current.state !== "active" ||
     current.version !== input.expectedVersion ||
     current.postingDate !== input.expectedPostingDate ||
-    current.originalPostingDate !== businessDay ||
-    current.postingDate !== businessDay ||
+    current.originalPostingDate > businessDay ||
+    current.postingDate !== current.originalPostingDate ||
     (current.version !== 1 && !current.hold)
   ) {
-    refuse("Only an active, unchanged same-day periodic offload with mistaken charges can be reversed here.");
+    refuse("Only an active, unchanged periodic offload with mistaken charges and an open original date can be reversed here.");
   }
   await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${companyId},${businessDay}::date)`);
+  await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${companyId},${current.originalPostingDate}::date)`);
   const guard = await tx.execute<{ ok: boolean }>(sql`
     SELECT NOT EXISTS(SELECT 1 FROM public.erp_management_source_revisions a WHERE a.company_id=${companyId}
         AND a.source_kind IN ('container-charge','container-line') AND
@@ -113,7 +121,7 @@ async function verifyReversalTx(tx: DbTransaction, input: Input) {
       AND NOT EXISTS(SELECT 1 FROM public.intercompany_audit_events a WHERE a.event_type='intercompany-linked-receipt-lifecycle'
         AND a.payload->>'receiptId'=${String(receiptId)} AND
         (a.payload->>'mode' IS DISTINCT FROM 'hold' OR a.payload->>'action' NOT IN ('suspend','restore')
-          OR a.payload->>'stockDay' IS DISTINCT FROM ${businessDay}))
+          OR a.payload->>'stockDay' IS DISTINCT FROM ${current.originalPostingDate}))
       AS ok`);
   if (guard.rows[0]?.ok !== true)
     refuse("Prior cost revisions or unsupported lifecycle activity prevent this reversal.");

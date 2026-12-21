@@ -181,7 +181,7 @@ describeDatabase("tenant row security for the erp_app runtime role", () => {
         ORDER BY 1`
     );
     // 312 from 0068, plus supplier_masters (0072), the six Retail online-order tables
-    // (0086-0090, bbdd21c4) and factory_label_design_colors (0093), created with the same policy.
+    // (0086-0090, bbdd21c4) and factory_label_design_colors (0093) created with the same policy.
     expect(covered.rows.length).toBe(320);
     await asRuntime();
     await scope({ companyId: companyA });

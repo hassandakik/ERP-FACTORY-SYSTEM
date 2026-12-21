@@ -1,4 +1,5 @@
 // Extracted from ./daybookPaginationRoutes
+import { gcOffloadPredicate } from "./goldenCoastDaybookSql";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Request, Response } from "express";
 import { visibleDaybookChargeSql } from "../../services/intercompany/retiredLocalChargeDaybook";
@@ -115,7 +116,7 @@ export function applyDaybookRequestFilters(
   values: unknown[]
 ): DaybookRequestFilters {
   const voucherType = queryText(req.query.voucherType);
-  if (voucherType === "Offload") voucherConditions.push("FALSE");
+  if (voucherType === "Offload") voucherConditions.push(gcOffloadPredicate);
   else pushVoucherTypeCondition(voucherConditions, voucherType, values);
   if (voucherType && voucherType !== "all" && voucherType !== "Offload") offloadConditions.push("FALSE");
   const statusFilter = typeof req.query.statusFilter === "string" ? req.query.statusFilter : "all";

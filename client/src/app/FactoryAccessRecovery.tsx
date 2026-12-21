@@ -1,6 +1,5 @@
-import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryAccessRecoveryCatalog } from "@/i18n/catalog/factory-access-recovery";
-import { useState } from "react";
+import { RecoveryLabel } from "@/i18n/catalog/factory-access-recovery";
+import { useState, type ComponentProps } from "react";
 import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { Button } from "@/components/ui/button";
@@ -11,13 +10,42 @@ interface FactoryAccessRecoveryProps {
   onLogout: () => Promise<void>;
 }
 
+interface RecoveryButtonProps {
+  k: ComponentProps<typeof RecoveryLabel>["k"];
+  /** Plain-English accessible name; the interface translator translates it at runtime. */
+  label: string;
+  variant: "outline" | "ghost";
+  disabled: boolean;
+  onClick: () => void;
+}
+
+function RecoveryButton({ k, label, variant, disabled, onClick }: RecoveryButtonProps) {
+  return (
+    <Button type="button" variant={variant} aria-label={label} disabled={disabled} onClick={onClick}>
+      <RecoveryLabel k={k} />
+    </Button>
+  );
+}
+
 /** An authenticated recovery surface, not a Factory business-data shell. */
 export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecoveryProps) {
-  const { t } = useModuleTranslation(factoryAccessRecoveryCatalog);
   const { selectedCompany, companies, selectCompany } = useCompany();
   const [, navigate] = useLocation();
-  const { busy, error, setError, run } = useRecoveryAction();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const otherCompanies = companies.filter((company) => company.active && company.id !== selectedCompany?.id);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+    } catch {
+      setError("The action could not be completed. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <ErrorState
@@ -27,17 +55,17 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
       action={
         <div className="flex w-full max-w-sm flex-col gap-2">
           {selectedCompany && <p className="text-sm font-medium">{selectedCompany.name}</p>}
-          <Button
-            type="button"
-            aria-label={t("checkAccessAgain")}
+          <RecoveryButton
+            k="checkAccessAgain"
+            label="Check access again"
             variant="outline"
             disabled={busy}
             onClick={() => void run(onRetry)}
-          >
-            {t("checkAccessAgain")}
-          </Button>
+          />
           {otherCompanies.length > 0 && (
-            <p className="mt-2 text-sm text-muted-foreground">{t("switchAssignedCompany")}</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              <RecoveryLabel k="switchAssignedCompany" />
+            </p>
           )}
           {otherCompanies.map((company) => (
             <Button
@@ -58,15 +86,13 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
               {company.name}
             </Button>
           ))}
-          <Button
-            type="button"
-            aria-label={t("signOut")}
+          <RecoveryButton
+            k="signOut"
+            label="Sign out"
             variant="ghost"
             disabled={busy}
             onClick={() => void run(onLogout)}
-          >
-            {t("signOut")}
-          </Button>
+          />
           {error && (
             <p className="text-sm text-destructive" role="alert">
               {error}
@@ -76,22 +102,4 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
       }
     />
   );
-}
-
-function useRecoveryAction() {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function run(action: () => Promise<void>) {
-    setBusy(true);
-    setError("");
-    try {
-      await action();
-    } catch {
-      setError("The action could not be completed. Please try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return { busy, error, setError, run };
 }

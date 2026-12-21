@@ -7,7 +7,7 @@ Read-only roles are View Only and Create Only. The server refuses every write th
 | Measure | Count |
 |---|---|
 | Pages catalogued | 94 |
-| Routes catalogued | 217 |
+| Routes catalogued | 212 |
 | Gated in page | 17 |
 | Read-only page (verified by import scan) | 9 |
 | Every write in the page gated (verified by import scan) | 24 |
@@ -44,14 +44,14 @@ Read-only roles are View Only and Create Only. The server refuses every write th
 | Stock items | `/stock` | view, create, edit, delete, export | opens | opens (verified create: stockItems) | Gated in page |
 | Stock item detail and history | `/stock-query/:id`<br>`/stock-items/:id/history`<br>`/stock-items/:id/history/:year/:month`<br>`/stock-items/:stockItemId/monthly-summary`<br>`/locations/:locationId/stock-items/:stockItemId/history`<br>`/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month` | view, export | opens | opens | Read-only page (verified by import scan). Edit links resolve to the read-only voucher view for read-only roles. |
 | Import stock items | `/import-stock-items` | view, import | explained | explained | Gated at route |
-| Opening and closing stock | `/opening-stock`<br>`/opening-stock/:groupId`<br>`/closing-stock/:groupId`<br>`/bale-ledger` | view, export | opens | opens | Read-only page (verified by import scan) |
+| Opening and closing stock | `/opening-stock`<br>`/opening-stock/:groupId`<br>`/closing-stock/:groupId` | view, export | opens | opens | Read-only page (verified by import scan) |
 | Closing stock summary | `/closing-stock-summary` | view, edit, export | opens | opens | Gated in page. Carry-forward to opening stock is hidden for read-only roles. |
 | Barcode manager | `/barcode-manager` | view, edit | explained | explained | Gated at route |
 | Stock transfer order | `/stock-transfer-order` | view, create, approve | opens | explained (create not verified) | Gated at route |
 | Containers | `/containers` | view, create, edit, delete, approve, finalize, reverse, void, export | opens | opens | Gated in page. Container renaming and voucher re-sync are hidden for read-only roles. |
 | Container and offload detail | `/containers/:id`<br>`/offloads/:id` | view, create, edit, delete, approve, finalize, reverse, void, export | opens | opens | Every write in the page gated (verified by import scan) |
 | Container verification | `/containers/:containerId/verification` | view, approve | explained | explained | Gated at route |
-| Goods in transit containers | `/git`<br>`/mock-git`<br>`/containers-otw`<br>`/mock-containers-otw` | view, create, edit, delete, export | opens | opens | Gated in page |
+| Goods in transit containers | `/` | view, create, edit, delete, export | opens | opens | Gated in page |
 | Daybook | `/daybook` | view, create, edit, delete, approve, finalize, reverse, void, export | opens | opens | Gated in page |
 | Transaction journal | `/transaction-journal`<br>`/properties/transaction-journal` | view, export | opens | opens | Read-only page (verified by import scan) |
 | Analytics | `/analytics` | view, export | opens | opens | Read-only page (verified by import scan) |
@@ -62,7 +62,7 @@ Read-only roles are View Only and Create Only. The server refuses every write th
 | ERP rental payments | `/erp/rental/payments` | view, create, reverse | opens | opens | Every write in the page gated (verified by import scan). Rental payments were reviewed and kept denied for Create Only. |
 | Offline conflict center | `/conflicts` | view, repair | explained | explained | Gated at route |
 | Settings and administration | `/settings`<br>`/intercompany-links`<br>`/chatbot-settings`<br>`/notification-settings`<br>`/account-groups` | view, manage_settings | explained | explained | Admin/Owner/Developer only |
-| Repair and maintenance | `/orphaned-records`<br>`/deleted-items`<br>`/import-cycle-diagnostics`<br>`/inventory-repair`<br>`/balance-repair`<br>`/convergence-reconciliation`<br>`/company-data-reset`<br>`/account-migration`<br>`/account-transfer`<br>`/company-transfer` | view, repair | explained | explained | Admin/Owner/Developer only |
+| Repair and maintenance | `/orphaned-records`<br>`/deleted-items`<br>`/import-cycle-diagnostics`<br>`/inventory-repair`<br>`/balance-repair`<br>`/convergence-reconciliation`<br>`/company-data-reset`<br>`/account-migration`<br>`/company-transfer` | view, repair | explained | explained | Admin/Owner/Developer only |
 
 ## Factory
 

@@ -50,11 +50,6 @@ export const ERP_ADMIN_ONLY_ROUTES: ReadonlySet<string> = new Set([
   "/net-position-details",
   "/company-data-reset",
   "/account-migration",
-  "/account-transfer",
-  "/mock-containers-otw",
-  "/containers-otw",
-  "/mock-git",
-  "/git",
   "/supplier-returns",
   "/bulk-stock-correction",
 ]);

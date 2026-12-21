@@ -19,7 +19,7 @@ import { cascadeUpdateInput } from "./factoryProductRouteSchemas";
 import { isPrivilegedRole } from "../../../lib/privilegedRoles";
 
 import { baleGrades, inferBaleGrade } from "@shared/baleArticleCodes";
-import { companyBalePrefix } from "../../../services/factory/products/companyBalePrefix";
+import { companyBalePrefix } from "../../../services/factory/companyBalePrefix";
 
 export function registerFactoryProductCascadeRoutes(app: Express) {
   app.post(

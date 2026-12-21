@@ -41,7 +41,7 @@ export function AccountCombobox({
 export interface LocationComboboxProps {
   value: string;
   onValueChange: (value: string) => void;
-  locations: Location[];
+  locations: Pick<Location, "id" | "name">[];
   placeholder?: string;
   testId?: string;
 }

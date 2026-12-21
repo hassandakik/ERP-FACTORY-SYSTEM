@@ -72,7 +72,7 @@ async function handleOffload(req: Request, res: Response): Promise<void> {
             "GC_PHASE8_CHARGE_FUNDING_UNEXPECTED"
           );
         }
-        await validateFundingAccount(tx, selectedCompany, offloadInput.chargeFundingAccount);
+        await validateFundingAccount(tx, selectedCompany, offloadInput.chargeFundingAccount, "offload-charge");
       }
       const plan = planGoldenCoastPhase8Offload({ offload: offloadInput, funded });
       const postingRequest = buildGoldenCoastPhase8OffloadPosting({

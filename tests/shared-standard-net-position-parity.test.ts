@@ -4,7 +4,7 @@ import { classifyEquityAccounts, classifyNetPositionAccounts, type AccountLike }
 import { isExcludedFromCompany12ManagementReports } from "../server/lib/payrollOverpaymentReporting";
 import { readRetailNetPositionStock } from "../server/services/retail/retailNetPositionStock";
 import { ledgerCarriesStock } from "../server/services/accounting/perpetualInventory/reportBasis";
-import { classifyErpNetPosition } from "../server/services/accounting/erpNetPositionClassifier";
+import { classifyErpNetPosition, erpNetPositionReads } from "../server/services/accounting/erpNetPositionClassifier";
 import {
   erpNetPositionPartyOptions,
   type NetPositionProfile as StandardNetPositionReport,
@@ -174,6 +174,7 @@ describe("one ERP net-position classifier: standard-company parity", () => {
 });
 
 it.each(reports)("uses the full GC account balance once in %s snapshots", async (report) => {
+  vi.spyOn(erpNetPositionReads, "readGcLshiLedgerAccounts").mockResolvedValue([{ id: 42 }]);
   vi.mocked(ledgerCarriesStock).mockResolvedValue(false);
   vi.mocked(readRetailNetPositionStock).mockResolvedValue(null);
   const ledgerAccounts = vi.spyOn(gcLshiMovement, "readGcLshiLedgerAccounts").mockResolvedValue([{ id: 42 }]);

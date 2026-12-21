@@ -29,7 +29,7 @@ describe("ERP quick navigation", () => {
     ["i", "/inventory"],
     ["s", "/settings"],
     ["p", "/parties"],
-    ["c", "/containers-otw"],
+    ["c", "/"],
   ])("Alt+%s opens %s", (key, route) => {
     render(<KeyboardShortcuts />);
     alt(key);

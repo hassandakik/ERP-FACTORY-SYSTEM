@@ -15,15 +15,13 @@
 name: Repository Maintenance
 
 on:
-  push:
-    branches: [main]
   schedule:
-    - cron: "*/10 * * * *"
     - cron: "7 */6 * * *"
     - cron: "43 4 * * *"
     - cron: "29 2 * * 3"
     - cron: "17 4 * * 1"
     - cron: "17 5 * * *"
+    - cron: "*/10 * * * *"
   workflow_dispatch:
     inputs:
       only:
@@ -37,8 +35,8 @@ on:
           - architecture-drift
           - dependency-toolchain-health
           - release-governance
-          - automatic-release-recovery
           - source-line-report
+          - release-recovery
 
 permissions: {}
 
@@ -470,23 +468,26 @@ jobs:
           path: reports/
           retention-days: 30
 
-  # ----- formerly .github/workflows/automatic-release-recovery.yml -----
+  # ----- formerly .github/workflows/automatic-release-recovery.yml (Automatic release recovery) -----
+  # Recovers releaseHistory.json entries for main commits that skipped PR CI.
+  # No push trigger here: this workflow's Release Governance job would then also
+  # run on every main push, including this job's own bot commit. The schedule
+  # picks up a missing entry within about ten minutes instead.
 
   recover:
-    name: Automatic release recovery
+    name: Recover missing release versions
     if: |-
-      github.ref == 'refs/heads/main' && (
-        github.event_name == 'push'
-        || (github.event_name == 'schedule' && github.event.schedule == '*/10 * * * *')
-        || (github.event_name == 'workflow_dispatch' && inputs.only == 'automatic-release-recovery'))
+      ((github.event_name == 'schedule' && (github.event.schedule == '*/10 * * * *'))
+      || (github.event_name == 'workflow_dispatch' && inputs.only == 'release-recovery'))
     permissions:
       contents: write
     concurrency:
       group: automatic-release-main
       cancel-in-progress: false
+
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
     steps:
+      # Credentials persist on purpose: the last step pushes the recovered entry to main.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main

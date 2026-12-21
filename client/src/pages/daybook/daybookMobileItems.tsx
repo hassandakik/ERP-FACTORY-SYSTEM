@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { getVoucherTypeBadge } from "@/lib/voucherTypeBadge";
 import { cn } from "@/lib/utils";
 import { isVoucherMutationBlocked, voucherLockLabel } from "@/lib/migratedVoucherGuard";
+import { isGcOffload } from "./daybookRowOrdering";
 import { Voucher } from "./types";
 import type { useBoundedTableRows } from "@/hooks/useBoundedTableRows";
 import type { DaybookTableProps } from "./daybookTableProps";
@@ -196,7 +197,7 @@ export function buildDaybookMobileItems({
             })}
           >
             <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
-              <Badge {...getVoucherTypeBadge(voucher.voucherType)}>{voucher.voucherType}</Badge>
+              <Badge {...getVoucherTypeBadge(voucher.voucherType)}>{isGcOffload(voucher) ? "Offload" : voucher.voucherType}</Badge>
               {isDvPendingSync && (
                 <Badge variant="warning" className="text-xs">
                   Pending
@@ -218,7 +219,7 @@ export function buildDaybookMobileItems({
                 </Badge>
               )}
             </div>
-            <p className="text-sm text-muted-foreground truncate">{vDesc || voucher.voucherNumber}</p>
+            <p className={cn("text-sm text-muted-foreground", isGcOffload(voucher) ? "whitespace-pre-line break-words" : "truncate")}>{vDesc || voucher.voucherNumber}</p>
           </div>
 
           {/* Right: amount + actions */}

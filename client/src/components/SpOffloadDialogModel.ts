@@ -1,10 +1,11 @@
 // Extracted from ./SpOffloadDialog.tsx: state, queries and handlers for SpOffloadDialog.
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { queryClient, apiRequest, getAppDate } from "@/lib/queryClient";
+import { isGoldenCoastOffloadChargeAccount } from "@shared/goldenCoastOffloadChargeAccounts";
 import { FRESH_START_OTW_SOURCE_NAME } from "@shared/goldenCoastOtwSource";
 import type {
   ChargeLine,
@@ -31,31 +32,58 @@ export function useSpOffloadDialogModel({
   const { toast } = useToast();
   // Offloading posts against an existing container; read-only roles never do it.
   const recordChanges = useExistingRecordChangeAccess();
-  const [offloadDate, setOffloadDate] = useState(new Date().toISOString().slice(0, 10));
+  const [offloadDate, setOffloadDate] = useState(getAppDate());
   const [chargeLines, setChargeLines] = useState<ChargeLine[]>([]);
   const [selectedLocationId, setSelectedLocationId] = useState("");
   const [phase8RequestId, setPhase8RequestId] = useState(() => crypto.randomUUID());
   const freshStartOtw = container?.supplierName === FRESH_START_OTW_SOURCE_NAME;
+  const [fundingAccount, setFundingAccount] = useState("");
+  useEffect(() => {
+    if (!open) return;
+    setOffloadDate(getAppDate());
+    setSelectedLocationId("");
+    setChargeLines([]);
+    setFundingAccount("");
+    setPhase8RequestId(crypto.randomUUID());
+  }, [open, container?.id]);
 
-  const { data: statusData } = useQuery<SpSetupStatus>({
+  const { data: statusData, isError: statusError } = useQuery<SpSetupStatus>({
     queryKey: ["/api/sp/setup/status"],
     enabled: open,
   });
 
-  const { data: ledgerAccounts = [] } = useQuery<SpLedgerAccount[]>({
+  const { data: ledgerAccounts = [], isError: accountsError } = useQuery<SpLedgerAccount[]>({
     queryKey: [API.ledgerAccounts.picker.path],
     enabled: open,
   });
 
-  const { data: locationsList = [] } = useQuery<SpLocationOption[]>({
+  const { data: locationsList = [], isError: locationsError } = useQuery<SpLocationOption[]>({
     queryKey: [API.locations.list.path],
     enabled: open,
   });
 
   const { data: parentAgents = [] } = useQuery<ParentAgentOption[]>({
     queryKey: ["/api/sp/parent-agents"],
-    enabled: open,
+    enabled: open && !freshStartOtw && !!container,
   });
+
+  const fundingOptions = [
+    ...(statusData?.bankAccounts ?? []).filter((account) => account.active === true && !account.deletedAt)
+      .map((account) => ({ id: "bank-" + account.id, name: account.bankName })),
+    ...ledgerAccounts.filter((account) => isGoldenCoastOffloadChargeAccount({
+      ...account,
+      subType: account.subType ?? statusData?.spAccounts?.find((role) => String(role.id) === String(account.id))?.subType,
+    }))
+      .map((account) => ({ id: "ledger-" + account.id, name: account.name })),
+  ];
+  const funding = fundingOptions.find((account) => account.id === fundingAccount);
+  const validCharges = chargeLines.every((charge) => charge.amountUsd === "" ||
+    (/^\d+(?:\.\d{1,2})?$/.test(charge.amountUsd) && Number.isFinite(Number(charge.amountUsd))));
+  const hasCharges = chargeLines.some((charge) => Number(charge.amountUsd) > 0);
+  const locationValid = locationsList.some((location) => String(location.id) === selectedLocationId &&
+    location.active !== false && !location.deletedAt);
+  const canSubmitFreshStart = !!offloadDate && locationValid && !locationsError && validCharges &&
+    (!hasCharges || !!funding);
 
   // Declared above the `!container` guard below so the hook count stays constant.
   // `container` is a prop, so it can go from set to null (or back) while this
@@ -72,29 +100,22 @@ export function useSpOffloadDialogModel({
         return Promise.reject(new Error("Select a location"));
       }
       if (freshStartOtw) {
+        if (!canSubmitFreshStart) {
+          return Promise.reject(new Error("Check the offload date, destination, charges and payment account."));
+        }
         const active = chargeLines.filter((charge) => Number(charge.amountUsd) > 0);
-        if (active.some((charge) => charge.chargeType !== "paid_now")) {
-          return Promise.reject(
-            new Error(
-              "Fresh Start Phase 8 supports additional charges paid from one bank account only. Invoice charges are already included in Goods OTW."
-            )
-          );
-        }
-        const distinctBanks = [...new Set(active.map((charge) => charge.creditBankAccountId))];
-        if (active.length > 0 && (distinctBanks.length !== 1 || !Number(distinctBanks[0]))) {
-          return Promise.reject(new Error("Select one bank account for additional offload charges."));
-        }
+        const [kind, id] = fundingAccount.split("-");
         return apiRequest("POST", "/api/sp/golden-coast/phase8/offload", {
           clientRequestId: phase8RequestId,
           containerId: container.id,
           locationId: Number(selectedLocationId),
           offloadDate,
           charges: active.map((charge) => ({
-            chargeType: "other",
+            chargeType: charge.chargeType === "duty" || charge.chargeType === "transport" ? charge.chargeType : "other",
             description: charge.description,
             amountUsd: charge.amountUsd,
           })),
-          chargeFundingAccount: active.length > 0 ? { kind: "bank", id: Number(distinctBanks[0]) } : null,
+          chargeFundingAccount: active.length > 0 ? { kind, id: Number(id) } : null,
         });
       }
       return apiRequest("POST", "/api/sp/offload", {
@@ -126,6 +147,13 @@ export function useSpOffloadDialogModel({
     selectedLocationId,
     setSelectedLocationId,
     freshStartOtw,
+    fundingAccount,
+    setFundingAccount,
+    fundingOptions,
+    canSubmitFreshStart,
+    statusError,
+    accountsError,
+    locationsError,
     statusData,
     ledgerAccounts,
     locationsList,
@@ -154,8 +182,9 @@ export function deriveSpOffloadDialogView({
   const invoiceCharges = spContainerInvoiceChargeLines(container);
   const invoiceChargesTotal = invoiceCharges.reduce((s, c) => s + c.amountUsd, 0);
   const totalLandedCost = invoiceChargesTotal + sp.chargeLines.reduce((s, c) => s + parseFloat(c.amountUsd || "0"), 0);
-  const totalFinalCost = totalBaseCost + totalLandedCost;
   const invoiceTotal = parseFloat(String(container.invoiceTotalUsd ?? "0"));
+  const manualCharges = sp.chargeLines.reduce((sum, charge) => sum + (Number(charge.amountUsd) || 0), 0);
+  const totalFinalCost = sp.freshStartOtw ? invoiceTotal + manualCharges : totalBaseCost + totalLandedCost;
 
   const otwAcct = (sp.statusData?.spAccounts || []).find((a) => a.subType === "sp_goods_otw");
   const otwClrAcct = (sp.statusData?.spAccounts || []).find((a) => a.subType === "sp_otw_clearing");
@@ -173,7 +202,7 @@ export function deriveSpOffloadDialogView({
     sp.setChargeLines((prev) => [
       ...prev,
       {
-        chargeType: "paid_now",
+        chargeType: sp.freshStartOtw ? "other" : "paid_now",
         description: "",
         amountUsd: "",
         prepaidChargeId: "",
@@ -190,6 +219,8 @@ export function deriveSpOffloadDialogView({
 
   return {
     totalQty,
+    manualCharges,
+    invoiceChargesTotal,
     totalBaseCost,
     invoiceCharges,
     totalLandedCost,

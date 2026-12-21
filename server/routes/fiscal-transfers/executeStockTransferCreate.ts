@@ -20,6 +20,13 @@ import { resolveStockDocumentRequestId } from "../../services/inventory/stockDoc
 import type { Response } from "express";
 import type { readStockTransferCreateBody } from "./readStockTransferCreateBody";
 import { voidAsync } from "@shared/voidAsync";
+import { HttpError } from "../../lib/httpError";
+import {
+  applyChargedTransferPostingTx,
+  assertChargedTransferBalesTx,
+  publicStockTransferCreateHeader,
+} from "../../services/inventory/stock-transfer-charges/chargedTransferCreation";
+import { readAuthorizedStockTransferCharges } from "./stockTransferChargeRequest";
 
 export async function resolvePosTransferRecipientLocationId(req: Request): Promise<number | null> {
   const context = await getActiveCompanyPermissionContext(req);
@@ -44,6 +51,34 @@ function newTransferItemRefusal(
     if (!qty || !qty.gt(0)) return `Invalid quantity for item ${item.stockItemId}: ${item.quantity}`;
   }
   return null;
+}
+
+/** The request's authorized charges, or null for an uncharged transfer. */
+async function readRequestCharges(req: Request, companyId: number | undefined) {
+  if (companyId) return readAuthorizedStockTransferCharges(req, companyId);
+  if (req.body?.charges) throw new HttpError(400, "No company selected");
+  return null;
+}
+
+/** Stock Transfer Orders need a company that allows manual orders and, when charged, the charge ledger. */
+async function refuseStockTransferOrderCompany(res: Response, companyId: number | undefined, charged: boolean) {
+  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  const [company] = await db
+    .select({ companyType: companies.companyType })
+    .from(companies)
+    .where(eq(companies.id, companyId))
+    .limit(1);
+  if (charged && (!company || company.companyType === "supplier_partner")) {
+    throw new HttpError(400, "This company does not use the supported stock transfer charge ledger.");
+  }
+  if (company?.companyType !== "retail") return null;
+  return {
+    done: true as const,
+    value: res.status(403).json({
+      code: "RETAIL_MANUAL_VOUCHER_TYPE_BLOCKED",
+      message: "Stock Transfer Orders cannot be created manually in Retail mode.",
+    }),
+  };
 }
 
 export async function executeStockTransferCreate(
@@ -83,22 +118,10 @@ export async function executeStockTransferCreate(
     );
   }
   const companyId = req.session.currentCompanyId;
+  const authorizedCharges = await readRequestCharges(req, companyId);
   if (workflowOrigin === "stock_transfer_order") {
-    if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
-    const [company] = await db
-      .select({ companyType: companies.companyType })
-      .from(companies)
-      .where(eq(companies.id, companyId))
-      .limit(1);
-    if (company?.companyType === "retail") {
-      return {
-        done: true as const,
-        value: res.status(403).json({
-          code: "RETAIL_MANUAL_VOUCHER_TYPE_BLOCKED",
-          message: "Stock Transfer Orders cannot be created manually in Retail mode.",
-        }),
-      };
-    }
+    const refusal = await refuseStockTransferOrderCompany(res, companyId, authorizedCharges !== null);
+    if (refusal) return refusal;
   }
 
   // Branch: Create new transfer from scratch (sourceLocationId provided, no voucherId)
@@ -195,6 +218,8 @@ export async function executeStockTransferCreate(
     // that sends none is served exactly as before.
     const lanCapture = isPhase9LanPrimary();
     const txResult = await db.transaction(async (tx) => {
+      if (authorizedCharges) await assertChargedTransferBalesTx(tx, companyId, authorizedCharges);
+
       const created = await createStockTransferTx(tx, {
         companyId,
         requestId,
@@ -205,7 +230,8 @@ export async function executeStockTransferCreate(
         effectiveDate,
         notes,
         optional,
-        allowNegativeInventory,
+        allowNegativeInventory: authorizedCharges ? false : allowNegativeInventory,
+        requireNonnegativeDestination: !!authorizedCharges,
         actorUserId: _uid,
         workflowOrigin,
       });
@@ -227,11 +253,11 @@ export async function executeStockTransferCreate(
           })
         );
       }
-      return created;
+      return applyChargedTransferPostingTx(tx, created, authorizedCharges, effectiveDate, destinationLocationId);
     });
 
     res.status(201).json({
-      transfer: txResult.transfer,
+      transfer: publicStockTransferCreateHeader(txResult.transfer),
       items: txResult.transferItems,
       voucher: txResult.newVoucher,
       replayed: txResult.replayed,

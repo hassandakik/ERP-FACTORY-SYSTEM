@@ -1,3 +1,4 @@
+import { gcOffloadDescriptionSql } from "./goldenCoastDaybookSql";
 // Extracted from ./daybookPaginationRoutes.ts
 import { groupedLinkedOffloadDaybookRows, linkedOffloadDaybookCte } from "./linkedOffloadDaybookSql";
 
@@ -14,6 +15,11 @@ export function daybookBaseCtes(
   retailReceiptCte?: string,
   includeLinkedOffloads = false
 ): string {
+  const description = `COALESCE(${gcOffloadDescriptionSql(hideStockTransferAmountsParam)}, v.description)`;
+  // Only the voucher branch has posted GC journals. Retail CTEs keep their original search.
+  const predicates = voucherConditions.map((condition) =>
+    condition.includes("v.voucher_number ILIKE") ? condition.replaceAll("v.description", description) : condition
+  );
   return `
         voucher_rows AS (
           SELECT
@@ -63,7 +69,7 @@ export function daybookBaseCtes(
                     ),
                     v.description
                   )
-                  ELSE v.description
+                  ELSE ${description}
                 END,
               'totalAmount',
                 CASE WHEN v.source_module = 'ERP_POS_CORRECTION' THEN COALESCE((SELECT sum(si.total_sales) FROM sales_items si WHERE si.voucher_id = v.id),0)
@@ -91,7 +97,7 @@ export function daybookBaseCtes(
               'createdAt', v.created_at
             ) AS payload
           FROM vouchers v
-          WHERE ${voucherConditions.join(" AND ")}
+          WHERE ${predicates.join(" AND ")}
         ),
         offload_rows AS (
           SELECT

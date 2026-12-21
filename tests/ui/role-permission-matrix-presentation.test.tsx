@@ -1,4 +1,3 @@
-import { phoneViewport } from "./phoneViewport";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RolePermissionMatrixTable } from "@/pages/settings/RolePermissionMatrixTable";
@@ -6,7 +5,12 @@ import { matrixActions, ruleKey } from "@/pages/settings/rolePermissionMatrixMod
 import type { AccessDecision, AccessControlResource } from "@shared/accessControlV2";
 import type { RoleRuleKey } from "@/pages/settings/rolePermissionMatrixModel";
 
-const layout = phoneViewport();
+import { emulateViewport } from "./viewport";
+
+/** Phone (390px) or desktop (1280px) viewport for useErpPhoneLayout. */
+function setPhoneViewport(phone: boolean) {
+  emulateViewport(phone ? 390 : 1280);
+}
 
 afterEach(cleanup);
 
@@ -16,7 +20,7 @@ const draft = new Map<RoleRuleKey, AccessDecision>([[ruleKey("erp.vouchers", "vi
 
 describe("Role permission matrix presentation", () => {
   it.each([false, true])("preserves decision constraints and emits the same edits (phone=%s)", (phone) => {
-    layout.phone = phone;
+    setPhoneViewport(phone);
     const setCell = vi.fn();
     render(
       <RolePermissionMatrixTable
@@ -50,7 +54,7 @@ describe("Role permission matrix presentation", () => {
   });
 
   it("disables editing while a save is pending", () => {
-    layout.phone = true;
+    setPhoneViewport(true);
     render(
       <RolePermissionMatrixTable
         visibleResources={resources}

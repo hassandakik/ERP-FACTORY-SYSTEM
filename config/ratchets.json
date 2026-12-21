@@ -405,6 +405,10 @@
       "description": "Explicit Phase 4 review registry for legacy data queries that are safe because their caller, ownership join, transaction context, or controlled maintenance context provides the company boundary.",
       "reviews": [
         {
+          "path": "server/middleware/sharedFactoryAccessBoundaryHelpers.ts",
+          "reason": "Reviewed 2026-12-20 (owner-approved): rawMaterialAccountPickerRequirements reads req.query.companyId only as a refusal condition. A GET/HEAD /api/ledger-accounts?profile=picker request without includeHidden=true and without companyId may also be satisfied by the factory/raw-materials page; when companyId is present, no extra grant is added and the request falls back to the ordinary account permissions. This helper never uses the value to select a company or data, so it can only narrow access: the extra grant applies only to the session-company picker read. Whether server/routes/ledger/reads.ts may honour an explicit companyId is decided by the ordinary account permissions, not by this review."
+        },
+        {
           "path": "server/routes/import/factoryDispatchPoImportReceipt.ts",
           "reason": "Reviewed 2026-11-10: reserveFactoryTripPoReceipt performs a deliberate global container_number duplicate-existence check before import. shared/schema/containers.ts declares containerNumber .unique() across all companies; adding company_id would miss collisions and weaken fail-closed import prevention. The query uses a server-authorized scope for other purchase-order and receipt operations; the global probe returns only existence and refuses insertion, not cross-tenant row data to the caller. Any future tenant-data read in this file requires separate scoped review."
         },
@@ -1232,7 +1236,6 @@
           "client/src/pages/factory/production-raw-stock/rawstockrecalculate/RawStockReplayTab.tsx": 2,
           "client/src/pages/factory/production-raw-stock/SupplierMixBatchHistoryDialog.tsx": 1,
           "client/src/pages/factory/productioncomparison/utils.ts": 2,
-          "client/src/pages/factory/production-summary/ProductionSummary.tsx": 1,
           "client/src/pages/factory/employee-detail/useFactoryEmployeeDetailState.ts": 1,
           "client/src/pages/mixbatches/MixBatches.tsx": 2,
           "client/src/pages/mixbatches/MixBatchesDialogSection.tsx": 1,
@@ -1277,11 +1280,10 @@
           "client/src/pages/analyticslegacy/components/CustomerOrderAnalyticsTable.tsx": 1,
           "client/src/pages/analyticslegacy/components/ExpenseSectionsPanel.tsx": 1,
           "client/src/pages/analyticslegacy/components/FactoryAllContainersReport.tsx": 1,
-          "client/src/pages/analyticslegacy/components/SalesSectionPanelCards.tsx": 2,
+          "client/src/pages/analyticslegacy/components/SalesSectionPanelCards.tsx": 1,
           "client/src/pages/analyticslegacy/components/SupplierBalancesPanel.tsx": 1,
           "client/src/pages/analyticslegacy/useAccountRenderers.tsx": 1,
           "client/src/pages/balance-repair/BalanceRepairDepositMismatchesCard.tsx": 1,
-          "client/src/pages/bale-ledger/BaleLedgerSectionTable.tsx": 1,
           "client/src/pages/baleproducts/components/BaleProductsDialog2.tsx": 1,
           "client/src/pages/baleproducts/components/BaleProductsFlatTable.tsx": 1,
           "client/src/pages/baleproducts/components/BaleProductsGroupedTable.tsx": 1,
@@ -1367,7 +1369,6 @@
           "client/src/pages/factory/factoryinvoices/FactoryInvoicesSection.tsx": 1,
           "client/src/pages/factory/kpis/FactoryKpis.tsx": 3,
           "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchReport.tsx": 1,
-          "client/src/pages/factory/bales-hub/FactoryMasterBales.tsx": 1,
           "client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrixSection.tsx": 1,
           "client/src/pages/factory/dailyproductionreport/FactoryOtwTrackingTable.tsx": 1,
           "client/src/pages/factory/factorypayrolltab/components/BatchRow.tsx": 1,
@@ -1482,7 +1483,6 @@
           "client/src/pages/pos/POSContainerTrackingSection.tsx": 1,
           "client/src/pages/pos/POSCustomers.tsx": 1,
           "client/src/pages/pos/POSCustomersDialogSection.tsx": 1,
-          "client/src/pages/pos/POSDaybookDialogSection.tsx": 1,
           "client/src/pages/pos/POSDaybookTransferDetails.tsx": 1,
           "client/src/pages/pos/posimport/PosImportPrintTemplate.tsx": 1,
           "client/src/pages/pos/posimport/PosImportResults.tsx": 1,
@@ -1506,7 +1506,6 @@
           "client/src/pages/settings/FileStorageTabContent.tsx": 1,
           "client/src/pages/settings/FxRatesCard.tsx": 1,
           "client/src/pages/settings/LoginHistoryTab.tsx": 1,
-          "client/src/pages/settings/PageVisibilityTree.tsx": 1,
           "client/src/pages/settings/RolePermissionMatrixTable.tsx": 1,
           "client/src/pages/container-detail-page/SpContainerDetailItemsTable.tsx": 1,
           "client/src/pages/container-detail-page/SpContainerDetailView.tsx": 1,
@@ -1522,8 +1521,8 @@
           "client/src/pages/stock-item-vouchers/StockItemVouchers.tsx": 1,
           "client/src/pages/stockotw/StockOTWContentContent.tsx": 1,
           "client/src/pages/supplier-proformas/SupplierProformaDetailCard.tsx": 1,
-          "client/src/pages/suppliers/CentralizedSupplierHistoryPanel.tsx": 3,
-          "client/src/pages/suppliers/SupplierDetailDialogTabsSection.tsx": 2,
+          "client/src/pages/suppliers/CentralizedSupplierHistoryPanel.tsx": 1,
+          "client/src/pages/suppliers/SupplierDetailDialogTabsSection.tsx": 1,
           "client/src/pages/transactionjournal/components/JournalVoucherList.tsx": 1,
           "client/src/pages/transporterstatement/TransporterStatementTable.tsx": 1,
           "client/src/pages/batch-detail/useBatchDetailState.tsx": 1,
@@ -1549,7 +1548,6 @@
           "client/src/components/financial/CostCenterAutomationRuleDialog.tsx": 1,
           "client/src/components/financial/CostCenterEntryEditorDialog.tsx": 1,
           "client/src/components/LabelPrintSettings.tsx": 1,
-          "client/src/components/netposition/FxHistoryDialog.tsx": 1,
           "client/src/components/NotificationsCenter.tsx": 1,
           "client/src/components/OffloadDialog.tsx": 1,
           "client/src/components/SpOffloadDialog.tsx": 1,
@@ -1714,7 +1712,6 @@
           "client/src/pages/stockitems/ManageGradesDialog.tsx": 1,
           "client/src/pages/supplierprofitcheck/AddItemDialogForm.tsx": 1,
           "client/src/pages/supplierprofitcheck/SupplierProfitCheckDialogs.tsx": 1,
-          "client/src/pages/supplier-proformas/SupplierProformasSection.tsx": 1,
           "client/src/pages/suppliers/SupplierDetailDialog.tsx": 1,
           "client/src/pages/sales-tools-hub/useStockTransfersState.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/dialogs/ImportTransferExcelDialog.tsx": 1,
@@ -2009,7 +2006,6 @@
           "client/src/components/useNotificationsCenterState.ts": 5,
           "client/src/pages/ClosingStockSummary.tsx": 1,
           "client/src/pages/account-migration/useAccountMigrationState.ts": 3,
-          "client/src/pages/account-transfer/useAccountTransferState.ts": 1,
           "client/src/pages/accounting-open-items/useAccountingOpenItemsData.ts": 1,
           "client/src/pages/accountingcreate/components/LedgerAccountForm.tsx": 1,
           "client/src/pages/accounts/ZambiaCashCurrencyTransfer.tsx": 3,
@@ -2024,7 +2020,6 @@
           "client/src/pages/analyticslegacy/useAnalyticsLegacyProfitAndLoss.ts": 4,
           "client/src/pages/analyticslegacy/useAnalyticsLegacySalesData.ts": 2,
           "client/src/pages/analyticslegacy/useAnalyticsLegacyStockAndContainers.ts": 1,
-          "client/src/pages/bale-ledger/BaleLedgerSectionTableParts.tsx": 1,
           "client/src/pages/baleproducts/baleOrderSheetExport.ts": 1,
           "client/src/pages/baleproducts/baleOrderSheetExportNoPrice.ts": 1,
           "client/src/pages/baleproducts/useBaleProductsMutations.ts": 1,
@@ -2036,7 +2031,7 @@
           "client/src/pages/container-detail-page/useSpContainerDetailViewState.ts": 2,
           "client/src/pages/containerdetail/PropertiesIntercompanyContainerWorkflow.tsx": 1,
           "client/src/pages/containerdetail/containerDetailExports.ts": 1,
-          "client/src/pages/containerdetail/useContainerDetailDataState.ts": 4,
+          "client/src/pages/containerdetail/useContainerDetailDataState.ts": 3,
           "client/src/pages/containerdetail/useContainerDetailMutations.ts": 1,
           "client/src/pages/containers/useContainerQueries.ts": 4,
           "client/src/pages/containers/useContainerSpViewState.ts": 1,
@@ -2090,7 +2085,7 @@
           "client/src/pages/factory/employee-detail/useFactoryEmployeeDetailData.ts": 1,
           "client/src/pages/factory/factoryadvancestab/advances/useAdvancesDataModel.ts": 4,
           "client/src/pages/factory/factoryadvancestab/advances/useAdvancesMutations.ts": 2,
-          "client/src/pages/factory/factoryadvancestab/components/RepaymentsView.tsx": 2,
+          "client/src/pages/factory/factoryadvancestab/components/RepaymentsView.tsx": 1,
           "client/src/pages/factory/factoryadvancestab/components/useDeductionsViewState.ts": 2,
           "client/src/pages/factory/factoryadvancestab/dialogs/BulkAdvanceDialog.tsx": 1,
           "client/src/pages/factory/factoryattendance/components/usePerWorkerViewState.ts": 1,
@@ -2098,7 +2093,7 @@
           "client/src/pages/factory/factorycontainerloadingscan/useFactoryContainerLoadingScanStartActions.ts": 1,
           "client/src/pages/factory/factorycontainerloadingscan/useFactoryContainerLoadingScanUiState.ts": 2,
           "client/src/pages/factory/factorycontainerloadingscan/useProformaComparison.ts": 1,
-          "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetailStateAndAddRideDialog.tsx": 3,
+          "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetailStateAndAddRideDialog.tsx": 2,
           "client/src/pages/factory/factoryinsurance/components/InsuranceImportDialog.tsx": 1,
           "client/src/pages/factory/factoryinvoicedetail/useFactoryInvoiceDetailLookups.ts": 3,
           "client/src/pages/factory/factoryinvoicedetail/useFactoryInvoiceDetailState.ts": 1,
@@ -2107,7 +2102,7 @@
           "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryEditModeEffects.ts": 1,
           "client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryStockData.ts": 1,
           "client/src/pages/factory/factorylocationinventory/useFactoryLocationReprint.ts": 1,
-          "client/src/pages/factory/factorylocationinventory/useFactoryLocationStockQueries.ts": 4,
+          "client/src/pages/factory/factorylocationinventory/useFactoryLocationStockQueries.ts": 2,
           "client/src/pages/factory/factorynetposition/components/useFactoryFxAgentWalletCardState.tsx": 2,
           "client/src/pages/factory/factorypayroll/ProductionBonusDecisionPanel.tsx": 1,
           "client/src/pages/factory/factorypayrolltab/components/PayrollPreviewDialog.tsx": 1,
@@ -2115,7 +2110,7 @@
           "client/src/pages/factory/factorypendinginvoiceverify/useFactoryPendingInvoiceVerifyMutations.ts": 1,
           "client/src/pages/factory/factorypos/useFactoryPosFormState.ts": 3,
           "client/src/pages/factory/factorysettings/MhdViewManager.tsx": 1,
-          "client/src/pages/factory/factorysettings/useFactorySettingsMaintenanceTools.ts": 3,
+          "client/src/pages/factory/factorysettings/useFactorySettingsMaintenanceTools.ts": 2,
           "client/src/pages/factory/factoryshippingcontainers/components/DocumentsModal.tsx": 2,
           "client/src/pages/factory/factoryshippingcontainers/components/WhatsAppModal.tsx": 1,
           "client/src/pages/factory/factorystockallocationv5/useFactoryStockAllocationV5DataModel.ts": 2,
@@ -2132,7 +2127,6 @@
           "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceChargesCard.tsx": 1,
           "client/src/pages/factory/invoice-detail-bilingual/FinalizedContainerReferenceDialog.tsx": 1,
           "client/src/pages/factory/kpis/useFactoryKpisState.ts": 4,
-          "client/src/pages/factory/label-banners-settings/LabelBannerColorCard.tsx": 1,
           "client/src/pages/factory/label-banners-settings/useLabelBannersSettingsData.ts": 6,
           "client/src/pages/factory/loading-dispatch-compare/FactoryDispatchCombinedInvoicePanel.tsx": 1,
           "client/src/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompareParts.tsx": 1,
@@ -2155,12 +2149,11 @@
           "client/src/pages/factory/payroll-hub/useFactoryEmployeeAttendanceTabState.tsx": 1,
           "client/src/pages/factory/payroll-hub/useFactoryEmployeeBonusesTabState.ts": 4,
           "client/src/pages/factory/payroll-hub/useFactoryEmployeePayrollTabState.ts": 3,
-          "client/src/pages/factory/payroll-hub/useFactoryEmployeeWithdrawalsTabState.ts": 4,
+          "client/src/pages/factory/payroll-hub/useFactoryEmployeeWithdrawalsTabState.ts": 3,
           "client/src/pages/factory/payroll-hub/usePerEmployeeViewState.ts": 2,
           "client/src/pages/factory/pendingloadings/useFactoryPendingLoadingsData.ts": 1,
           "client/src/pages/factory/people/EmployeeAdvancesCard.tsx": 1,
           "client/src/pages/factory/people/PersonAttendancePanel.tsx": 1,
-          "client/src/pages/factory/pressing-scanner/usePressingOfflineSync.ts": 1,
           "client/src/pages/factory/productcomparison/useProductComparisonReports.ts": 2,
           "client/src/pages/factory/production-raw-stock/useMixBatchListExport.ts": 1,
           "client/src/pages/factory/production-raw-stock/useMixIntegrityAuditState.ts": 3,
@@ -2218,7 +2211,7 @@
           "client/src/pages/pos/POSDaybookDialogSection.tsx": 1,
           "client/src/pages/pos/hooks/submitPosSale.ts": 1,
           "client/src/pages/pos/hooks/usePosZmwSaleRate.ts": 1,
-          "client/src/pages/pos/posimport/usePosImportState.ts": 2,
+          "client/src/pages/pos/posimport/usePosImportState.ts": 1,
           "client/src/pages/pos/pospricelist/usePosPriceListQueries.ts": 2,
           "client/src/pages/pos/postransferorders/components/CreateTransferDialog.tsx": 2,
           "client/src/pages/pos/postransferorders/components/TransferOrderDetail.tsx": 1,
@@ -2271,7 +2264,6 @@
           "client/src/pages/stock-transfer-order/SmartStockTransferOrderPage.tsx": 1,
           "client/src/pages/stock-transfer-order/useStockTransferOrderFormState.ts": 3,
           "client/src/pages/stock-transfer-order/useStockTransferOrderQueries.ts": 3,
-          "client/src/pages/stockentryhistory/StockEntryHistoryModel.ts": 1,
           "client/src/pages/stockentryhistory/utils.tsx": 1,
           "client/src/pages/stockotw/useStockOTWContentState.ts": 1,
           "client/src/pages/supplier-profit-reconciliation/useSupplierProfitReconciliationState.ts": 3,
@@ -2282,13 +2274,11 @@
           "client/src/pages/tickets/TicketConversationApi.ts": 2,
           "client/src/pages/tickets/TicketNotificationSettings.tsx": 1,
           "client/src/pages/tickets/useTicketAdminDashboardState.ts": 3,
-          "client/src/pages/transactionjournal/useTransactionJournalEntries.ts": 1,
           "client/src/pages/transporterstatement/useTransporterStatementData.ts": 1,
           "client/src/pages/unified-accounting-dashboard/UnifiedAccountingDashboardTypes.tsx": 1,
           "client/src/pages/unified-accounting-rollout/UnifiedAccountingRolloutTypes.ts": 1,
           "client/src/pages/unified-rental/useUnifiedRentalAccountingState.tsx": 1,
           "client/src/pages/useNewItemsTabState.ts": 1,
-          "client/src/pages/useStockItemDetailState.tsx": 1,
           "client/src/pages/voucher-detail/VoucherDetail.tsx": 1,
           "client/src/pages/voucher-detail/VoucherDetailParts.tsx": 1,
           "client/src/pages/vouchers/IntercompanyVoucherHistory.tsx": 1,
@@ -2955,7 +2945,6 @@
           "server/routes/factory/sheets-and-sacks/factorySheetsAndSacksRoutes.ts": 1,
           "server/routes/factory/sheets-and-sacks/factorySheetsAndSacksRoutesHelpers.ts": 1,
           "server/routes/factory/sheets-and-sacks/registerSheetsAndSacksDeleteRoute.ts": 1,
-          "server/routes/factory/sheets-and-sacks/registerSheetsAndSacksLogRoute.ts": 1,
           "server/routes/factory/sheets/factorySheetsRoutesBuildStatusSheet.ts": 1,
           "server/routes/factory/sheets/registerFactorySheetImportRoutes.ts": 1,
           "server/routes/factory/sheets/registerFactorySheetsRoutes.ts": 1,
@@ -3794,7 +3783,7 @@
           "tests/git-helpers-scope-and-enrichment.test.ts": 4,
           "tests/git-whatsapp-routes-coverage.test.ts": 2,
           "tests/github-push-helper.test.ts": 1,
-          "tests/global-daybook-offload-feed.test.ts": 2,
+          "tests/global-daybook-offload-feed.test.ts": 1,
           "tests/group-consolidation-service.test.ts": 5,
           "tests/group-net-position.test.ts": 6,
           "tests/group-transfer-evidence.test.ts": 3,
@@ -3940,7 +3929,7 @@
           "tests/report-builder-status-transport.test.ts": 1,
           "tests/report-builder-template-definition.test.ts": 1,
           "tests/report-builder-template-lifecycle.test.ts": 4,
-          "tests/reports-ledger-monthly-exact.test.ts": 2,
+          "tests/reports-ledger-monthly-exact.test.ts": 1,
           "tests/reports-ledger-tenant-specific-coverage.test.ts": 2,
           "tests/retail-net-position-stock.test.ts": 3,
           "tests/revised-transfer-whatsapp-recipient.test.ts": 2,
@@ -4013,7 +4002,6 @@
           "tests/transporter-statement-settings-whatsapp-coverage.test.ts": 1,
           "tests/ui/account-display-order-behavior.test.tsx": 3,
           "tests/ui/account-migration-page.test.tsx": 2,
-          "tests/ui/account-transfer-behavior.test.tsx": 2,
           "tests/ui/app-shell-skip-navigation.test.tsx": 20,
           "tests/ui/app-wide-refetch-no-abort.test.tsx": 2,
           "tests/ui/application-language-behavior.test.tsx": 1,
@@ -4286,7 +4274,7 @@
           "tests/ui/stocktransferorder/sto-drafts.test.tsx": 1,
           "tests/ui/stocktransferorder/sto-export-whatsapp.test.tsx": 1,
           "tests/ui/stocktransferorder/sto-import.test.tsx": 3,
-          "tests/ui/supplier-partner-navigation-behavior.test.tsx": 4,
+          "tests/ui/supplier-partner-navigation-behavior.test.tsx": 3,
           "tests/ui/supplier-profit-check-page-behavior.test.tsx": 11,
           "tests/ui/supplier-profit-check-render-stability.test.tsx": 5,
           "tests/ui/sync-engine-behavior.test.ts": 1,
@@ -4723,7 +4711,6 @@
           "server/routes/debug/erpSupplierReturnCommitRoutes.ts": 1,
           "server/routes/debug/offloadRoutes.ts": 1,
           "server/routes/debug/orphanedChargeVoucherRoutes.ts": 1,
-          "server/routes/debug/registerOffloadDiagnosticsRoutes.ts": 1,
           "server/routes/debug/registerOffloadRepairAndListRoutes.ts": 1,
           "server/routes/employees/erpWorkerDocumentRoutes.ts": 1,
           "server/routes/employees/registerSalaryAdvanceWriteRoutes.ts": 1,
@@ -5240,7 +5227,7 @@
     },
     "local-formatter-ratchet": {
       "description": "Per-file count of number/date formatting calls outside client/src/lib/format (new Intl.NumberFormat/DateTimeFormat, .toLocaleString/.toLocaleDateString/.toLocaleTimeString, date-fns format). Counts may only fall; lower with node scripts/audit-local-formatters.mjs --update after moving calls to the format module.",
-      "total": 562,
+      "total": 561,
       "files": {
         "client/src/components/ChatWidget.tsx": 1,
         "client/src/components/CountryActivityKPIContainerChargesDialog.tsx": 4,
@@ -5279,7 +5266,6 @@
         "client/src/lib/queryClientGetAppDate.ts": 1,
         "client/src/pages/ClosingStockSummary.tsx": 1,
         "client/src/pages/ConflictCenter.tsx": 1,
-        "client/src/pages/account-transfer/AccountTransferCard.tsx": 1,
         "client/src/pages/accounts/AccountsLegacy.tsx": 2,
         "client/src/pages/accounts/HistoricalOpeningResolver.tsx": 1,
         "client/src/pages/accounts/PropertiesFreightHistoryPanel.tsx": 1,
@@ -6329,18 +6315,6 @@
             "count": 1,
             "max": 203
           },
-          "client/src/pages/account-transfer/AccountTransfer.tsx": {
-            "count": 1,
-            "max": 188
-          },
-          "client/src/pages/account-transfer/AccountTransferCard.tsx": {
-            "count": 1,
-            "max": 192
-          },
-          "client/src/pages/account-transfer/useAccountTransferState.ts": {
-            "count": 1,
-            "max": 140
-          },
           "client/src/pages/accounting-open-items/AccountingOpenItems.tsx": {
             "count": 1,
             "max": 190
@@ -6604,14 +6578,6 @@
           "client/src/pages/balance-repair/BalanceRepair.tsx": {
             "count": 1,
             "max": 217
-          },
-          "client/src/pages/bale-ledger/BaleLedger.tsx": {
-            "count": 1,
-            "max": 210
-          },
-          "client/src/pages/bale-ledger/BaleLedgerSectionTable.tsx": {
-            "count": 1,
-            "max": 189
           },
           "client/src/pages/bale-products-bilingual/BaleProductsBilingual.tsx": {
             "count": 1,
@@ -20253,10 +20219,6 @@
             "count": 1,
             "max": 17
           },
-          "client/src/pages/account-transfer/AccountTransfer.tsx": {
-            "count": 1,
-            "max": 16
-          },
           "client/src/pages/accounts/AccountStatementView.tsx": {
             "count": 4,
             "max": 28
@@ -20850,10 +20812,6 @@
           "client/src/pages/account-migration/useAccountMigrationState.ts": {
             "count": 1,
             "max": 33
-          },
-          "client/src/pages/account-transfer/useAccountTransferState.ts": {
-            "count": 1,
-            "max": 28
           },
           "client/src/pages/accounts/useAccountStatementViewState.tsx": {
             "count": 1,
@@ -21968,7 +21926,7 @@
     },
     "client-api-url-ratchet": {
       "description": "Per-file count of raw API URL strings (string or template literals starting with /api/) in client/src outside client/src/lib/api. Counts may only fall; lower with node scripts/audit-client-api-urls.mjs --update after moving URLs onto the endpoint registry (client/src/lib/api/endpoints.ts).",
-      "total": 3383,
+      "total": 3370,
       "files": {
         "client/src/App.tsx": 1,
         "client/src/api/accountsApi.ts": 2,
@@ -22134,7 +22092,6 @@
         "client/src/pages/StockQuery.tsx": 1,
         "client/src/pages/account-groups/useLegacyAccountGroupsState.ts": 1,
         "client/src/pages/account-migration/useAccountMigrationState.ts": 9,
-        "client/src/pages/account-transfer/useAccountTransferState.ts": 4,
         "client/src/pages/accounting-open-items/useAccountingOpenItemsData.ts": 7,
         "client/src/pages/accountingcreate/components/LedgerAccountForm.tsx": 1,
         "client/src/pages/accounts/DisplayAccountGroups.tsx": 1,
@@ -22167,8 +22124,6 @@
         "client/src/pages/analyticslegacy/useAnalyticsLegacyStockAndContainers.ts": 8,
         "client/src/pages/balance-repair/BalanceRepair.tsx": 1,
         "client/src/pages/balance-repair/useBalanceRepairState.tsx": 2,
-        "client/src/pages/bale-ledger/BaleLedger.tsx": 1,
-        "client/src/pages/bale-ledger/BaleLedgerSectionTableParts.tsx": 2,
         "client/src/pages/baleproducts/components/useBaleProductPriceGrid.tsx": 3,
         "client/src/pages/baleproducts/useBaleProductsMutations.ts": 8,
         "client/src/pages/baleproducts/useBaleProductsState.ts": 2,
@@ -22811,7 +22766,6 @@
         "client/src/pages/stock-transfer-order/StockTransferOrderWaDeliveryReconciliation.tsx": 1,
         "client/src/pages/stock-transfer-order/useStockTransferOrderApprovalRequestState.ts": 3,
         "client/src/pages/stock-transfer-order/useStockTransferOrderFormState.ts": 3,
-        "client/src/pages/stock-transfer-order/useStockTransferOrderProcessing.ts": 6,
         "client/src/pages/stock-transfer-order/useStockTransferOrderQueries.ts": 4,
         "client/src/pages/stock-transfer-order/useStockTransferOrderWorkflows.ts": 5,
         "client/src/pages/stockentryhistory/StockEntryHistoryModel.ts": 4,
@@ -22920,7 +22874,7 @@
         "client/src/pages/vouchers/voucher-premium.css"
       ],
       "paletteUtilities": {
-        "total": 4300,
+        "total": 4292,
         "files": {
           "client/src/components/ChatWidget.tsx": 5,
           "client/src/components/ChatWidgetOpenPanel.tsx": 11,
@@ -22959,7 +22913,6 @@
           "client/src/pages/accounts/AccountsLegacy.tsx": 29,
           "client/src/pages/accounts/AccountsTabs.tsx": 3,
           "client/src/pages/agents/Agents.tsx": 5,
-          "client/src/pages/bale-ledger/BaleLedger.tsx": 8,
           "client/src/pages/baleproducts/BaleProducts.tsx": 22,
           "client/src/pages/bale-products-bilingual/BaleProductsBilingual.tsx": 7,
           "client/src/pages/chat/Chat.tsx": 1,
@@ -23550,7 +23503,7 @@
     "i18n-raw-literals": {
       "schemaVersion": 1,
       "description": "English interface literals still written in client source (JSX text, placeholder/title/aria-label/alt/label/description props, toast title/description), per module, counted by scripts/audit-i18n-raw-literals.mjs with the same detector as the keyed-translation codemod (scripts/codemods/i18n-literals-to-keys.mjs). System audit 2026-12-09 item 3.1: modules move to keyed catalogs (client/src/i18n/catalog) and these counts may only fall; the DOM translator is removed when they reach zero. Baseline taken on 2026-12-09 at c4ab48f5 (22115) before the first module migrations.",
-      "total": 20361,
+      "total": 20290,
       "modules": {
         "(root)": 3,
         "app": 31,
@@ -23574,7 +23527,6 @@
         "pages/(root)": 340,
         "pages/account-groups": 48,
         "pages/account-migration": 60,
-        "pages/account-transfer": 32,
         "pages/accounting-open-items": 49,
         "pages/accountingcreate": 99,
         "pages/accounts": 282,
@@ -23585,7 +23537,6 @@
         "pages/analytics": 1,
         "pages/analyticslegacy": 237,
         "pages/balance-repair": 55,
-        "pages/bale-ledger": 39,
         "pages/bale-products-bilingual": 9,
         "pages/baleproducts": 153,
         "pages/barcode-manager": 39,

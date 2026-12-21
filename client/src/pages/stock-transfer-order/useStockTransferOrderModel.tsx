@@ -1,11 +1,11 @@
+import { stockTransferChargeGuards } from "./stockTransferChargeGuards";
 import { useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
 import { useStockTransferOrderSelection } from "./useStockTransferOrderSelection";
 import { useStockTransferOrderProcessing, useStockTransferOrderSubmission } from "./useStockTransferOrderProcessing";
 
 export function useStockTransferOrderModel() {
   const {
-    autosaveStatus,
-    autosaveTimer,
+    draft,
     destinationLocationId,
     detailData,
     detailDirection,
@@ -21,7 +21,6 @@ export function useStockTransferOrderModel() {
     expandedGroups,
     focusedCell,
     formatAmount,
-    hasDraft,
     historyData,
     historyDialogOpen,
     historyItem,
@@ -49,7 +48,6 @@ export function useStockTransferOrderModel() {
     revisionsExpanded,
     selectedCompany,
     selectedLocationIds,
-    setAutosaveStatus,
     setDestinationLocationId,
     setDetailDirection,
     setDetailMonth,
@@ -59,7 +57,6 @@ export function useStockTransferOrderModel() {
     setEditDataLoaded,
     setExpandedGroups,
     setFocusedCell,
-    setHasDraft,
     setHistoryDialogOpen,
     setHistoryItem,
     setHistoryLocation,
@@ -98,7 +95,7 @@ export function useStockTransferOrderModel() {
     toggleGroup,
     toggleLocation,
   } = useStockTransferOrderSelection({
-    autosaveTimer,
+    ...draft,
     destinationLocationId,
     editDataLoaded,
     editVoucherId,
@@ -114,12 +111,10 @@ export function useStockTransferOrderModel() {
     quantityInputRef,
     quantityPicker,
     selectedLocationIds,
-    setAutosaveStatus,
     setDestinationLocationId,
     setEditDataLoaded,
     setExpandedGroups,
     setFocusedCell,
-    setHasDraft,
     setHistoryDialogOpen,
     setHistoryItem,
     setHistoryLocation,
@@ -144,6 +139,7 @@ export function useStockTransferOrderModel() {
     removeFromOrder,
     validateOrder,
   } = useStockTransferOrderProcessing({
+    ...draft,
     destinationLocationId,
     editVoucherId,
     existingTransfer,
@@ -157,7 +153,6 @@ export function useStockTransferOrderModel() {
     pickerQuantity,
     quantityPicker,
     selectedCompany,
-    setAutosaveStatus,
     setMobileQty,
     setMobileSelectedItemId,
     setMobileSheetOpen,
@@ -170,7 +165,7 @@ export function useStockTransferOrderModel() {
     toast,
     transferDate,
   });
-  const { handleProcessOrder, totalBales, workflows } = useStockTransferOrderSubmission({
+  const { handleProcessOrder, reverseChargedOrder, totalBales, workflows } = useStockTransferOrderSubmission({
     destinationLocationId,
     editVoucherId,
     existingTransfer,
@@ -190,7 +185,14 @@ export function useStockTransferOrderModel() {
     validateOrder,
   });
 
+  const chargeGuards = stockTransferChargeGuards({ draft, existingTransfer, toast, workflows });
+
   return {
+    ...draft,
+    selectedCompany,
+    editDataLoaded,
+    pendingCharges: chargeGuards.pendingCharges,
+    chargedSaveBlocked: chargeGuards.chargedSaveBlocked,
     navigate,
     editVoucherId,
     selectedLocationIds,
@@ -215,8 +217,6 @@ export function useStockTransferOrderModel() {
     matrixRef,
     focusedCell,
     setFocusedCell,
-    autosaveStatus,
-    hasDraft,
     revisionsExpanded,
     setRevisionsExpanded,
     mobileSheetOpen,
@@ -272,7 +272,8 @@ export function useStockTransferOrderModel() {
     handleValidate,
     handleExportOrder,
     handleProcessOrder,
+    reverseChargedOrder,
     totalBales,
-    ...workflows,
+    ...chargeGuards.workflows,
   };
 }

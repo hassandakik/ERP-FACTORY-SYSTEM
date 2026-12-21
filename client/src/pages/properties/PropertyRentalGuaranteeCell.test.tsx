@@ -1,20 +1,36 @@
 import { render } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { ContextType } from "react";
+import { expect, it } from "vitest";
+import { CurrencyContext } from "@/contexts/CurrencyContextValueProvider";
 import { PropertyRentalGuaranteeCell } from "./PropertyRentalGuaranteeCell";
 import type { Unit } from "./property-rental/types";
 
-const state = vi.hoisted(() => ({
+type CurrencyValue = NonNullable<ContextType<typeof CurrencyContext>>;
+// The cell reads only the currency state; the formatting helpers are never called.
+const unused = (): never => {
+  throw new Error("not used by the guarantee cell");
+};
+const state: CurrencyValue = {
   baseCurrency: "CFA",
   displayCurrency: "USD",
   selectedCurrency: "USD",
   exchangeRate: 623,
   hasExchangeRate: true,
-}));
-
-beforeEach(async () => {
-  const CurrencyContext = await import("@/contexts/CurrencyContext");
-  vi.spyOn(CurrencyContext, "useCurrencyContext").mockImplementation(vi.fn().mockImplementation(() => state));
-});
+  isLoadingRate: false,
+  isLoadingCompany: false,
+  isMultiCurrency: true,
+  setCurrency: unused,
+  toggleCurrency: unused,
+  formatAmount: unused,
+  formatAmountRaw: unused,
+  formatCashAmount: unused,
+  formatHistoricalBaseAmount: unused,
+  formatTransactionAmount: unused,
+  formatCurrentCashTranslation: unused,
+  formatNewTransactionPreview: unused,
+  convertToDisplay: unused,
+  convertToUSD: unused,
+};
 
 it("keeps the paid badge while switching the guarantee between USD and CFA", () => {
   const unit = {
@@ -27,13 +43,15 @@ it("keeps the paid badge while switching the guarantee between USD and CFA", () 
     },
   } as Unit;
   const row = () => (
-    <table>
-      <tbody>
-        <tr>
-          <PropertyRentalGuaranteeCell u={unit} isPropertiesRental={false} />
-        </tr>
-      </tbody>
-    </table>
+    <CurrencyContext.Provider value={{ ...state }}>
+      <table>
+        <tbody>
+          <tr>
+            <PropertyRentalGuaranteeCell u={unit} isPropertiesRental={false} />
+          </tr>
+        </tbody>
+      </table>
+    </CurrencyContext.Provider>
   );
   const { container, rerender } = render(row());
   expect(container.textContent).toBe("Paid · $995.18");
@@ -44,8 +62,4 @@ it("keeps the paid badge while switching the guarantee between USD and CFA", () 
   rerender(row());
   expect(container.textContent).toBe("Paid · $995.18");
   expect(unit.guaranteeRemaining).toBe(620000);
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
 });

@@ -10,6 +10,7 @@ import type { SpOffloadContainer } from "./spOffloadDialogTypes";
 import { useSpOffloadDialogModel, deriveSpOffloadDialogView } from "./SpOffloadDialogModel";
 import { SpOffloadDialogPostingPreview } from "./SpOffloadDialogPostingPreview";
 import { SpOffloadLandedCharges } from "./SpOffloadLandedCharges";
+import { FreshStartOffloadFields } from "./FreshStartOffloadFields";
 import { formatNumber } from "@/lib/format/numbers";
 export { fmt2 } from "./SpOffloadLandedCharges";
 
@@ -35,18 +36,18 @@ export function SpOffloadDialog({ open, onOpenChange, container, onSuccess }: Sp
         }
       }}
     >
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className={sp.freshStartOtw ? "max-w-lg max-h-[90vh] overflow-y-auto" : "max-w-2xl max-h-[90vh] overflow-y-auto"}>
         <DialogHeader>
-          <DialogTitle>Offload Container</DialogTitle>
+          <DialogTitle>Offload Container {sp.freshStartOtw && container.containerNumber}</DialogTitle>
           <DialogDescription>
-            {container.supplierName}
-            {container.containerNumber ? ` · ${container.containerNumber}` : ""}
-            {" · "}
-            {container.invoiceNumber}
+            {sp.freshStartOtw ? "Enter charges, select a payment account, and choose a destination. The total cost per bale will be recalculated automatically." : container.supplierName}
+            {!sp.freshStartOtw && container.containerNumber ? ` · ${container.containerNumber}` : ""}
+            {!sp.freshStartOtw && ` · ${container.invoiceNumber}`}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5">
+          {sp.freshStartOtw ? <FreshStartOffloadFields sp={sp} costs={costs} /> : <>
           {/* Offload Location */}
           <div>
             <Label htmlFor="sp-offload-location">Offload Location</Label>
@@ -112,6 +113,7 @@ export function SpOffloadDialog({ open, onOpenChange, container, onSuccess }: Sp
 
           <SpOffloadDialogPostingPreview sp={sp} costs={costs} container={container} />
 
+          </>}
           {/* Actions */}
           <div className="flex justify-end gap-2 pt-2">
             <Button
@@ -126,11 +128,11 @@ export function SpOffloadDialog({ open, onOpenChange, container, onSuccess }: Sp
               <Button
                 type="button"
                 onClick={() => sp.offloadMutation.mutate()}
-                disabled={sp.offloadMutation.isPending}
+                disabled={sp.offloadMutation.isPending || (sp.freshStartOtw && !sp.canSubmitFreshStart)}
                 data-testid="button-sp-confirm-offload"
               >
                 {sp.offloadMutation.isPending && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
-                Confirm Offload
+                {sp.freshStartOtw ? "Offload Container" : "Confirm Offload"}
               </Button>
             )}
           </div>

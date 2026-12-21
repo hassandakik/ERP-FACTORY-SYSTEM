@@ -1,5 +1,5 @@
 import { baleGrades } from "@shared/baleArticleCodes";
-import { companyBalePrefix } from "../../../services/factory/products/companyBalePrefix";
+import { companyBalePrefix } from "../../../services/factory/companyBalePrefix";
 import { maskCatalogPrices } from "../../../services/security/factoryReportFieldPolicy";
 import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
 /**

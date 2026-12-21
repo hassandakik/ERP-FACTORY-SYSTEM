@@ -467,19 +467,18 @@ describe("German Goods artwork", () => {
     expect(doc.querySelector(".logo-section")?.textContent?.trim()).toBe("H&M");
   });
 
-  it("prints the H&M wordmark instead of a non-company banner, and nothing without a banner", () => {
-    const withBanner = new DOMParser().parseFromString(
-      generateCombinedLabelsHtml([label({ articleCode: "ART-100", defaultLogo: "H&M", designColor: "red" })]),
-      "text/html"
+  it("prints the H&M wordmark in the banner gap when an H&M label has no company banner", () => {
+    const parse = (markup: string) => new DOMParser().parseFromString(markup, "text/html");
+    const withDesign = parse(
+      generateCombinedLabelsHtml([label({ articleCode: "H&M14014", defaultLogo: "H&M", designColor: "red" })])
     );
-    expect(withBanner.querySelectorAll(".a4-banner-img")).toHaveLength(0);
-    expect(withBanner.querySelector(".a4-company-wordmark")?.textContent).toBe("H&M");
+    expect(withDesign.querySelectorAll(".a4-banner-img")).toHaveLength(0);
+    expect(Array.from(withDesign.querySelectorAll(".a4-company-wordmark"), (node) => node.textContent)).toEqual([
+      "H&M",
+      "H&M",
+    ]);
 
-    const noBanner = new DOMParser().parseFromString(
-      generateCombinedLabelsHtml([label({ articleCode: "ART-100", defaultLogo: "H&M" })]),
-      "text/html"
-    );
-    expect(noBanner.querySelector(".a4-company-wordmark")).toBeNull();
-    expect(noBanner.querySelector(".a4-preprint-gap")?.innerHTML).toBe("");
+    const withoutBanner = parse(generateCombinedLabelsHtml([label({ articleCode: "ART-100", defaultLogo: "H&M" })]));
+    expect(withoutBanner.querySelectorAll(".a4-banner-img, .a4-company-wordmark")).toHaveLength(0);
   });
 });

@@ -1,4 +1,3 @@
-import { phoneViewport } from "../phoneViewport";
 /**
  * POS transfer orders list (PosTransferOrders.tsx): today's orders for the
  * cashier's locations, the applied/pending counts, filters, and the
@@ -8,7 +7,12 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import { DEPOT, KIOSK, MARKET, openTransferOrders, PENDING, transferSummary } from "./posTransferFixtures";
 
-const layout = phoneViewport();
+import { emulateViewport } from "../viewport";
+
+/** Phone (390px) or desktop (1280px) viewport for useErpPhoneLayout. */
+function setPhoneViewport(phone: boolean) {
+  emulateViewport(phone ? 390 : 1280);
+}
 
 async function keepOnly(
   page: ReturnType<typeof openTransferOrders>,
@@ -113,7 +117,7 @@ describe("POS transfer orders list", () => {
   it.each([false, true])(
     "filters the complete authorized order list while preserving toolbar summary cards (phone=%s)",
     async (phone) => {
-      layout.phone = phone;
+      setPhoneViewport(phone);
       const page = openTransferOrders();
       await screen.findByTestId("row-transfer-501");
       const surface = phone ? "mobile" : "desktop";

@@ -33,7 +33,7 @@ import {
   ensureDefaultLabelColor,
   isDefaultLabelColor,
   listCompanyLabelColors,
-} from "../../../services/factory/label-banners/companyLabelColors";
+} from "../../../services/factory/companyLabelColors";
 
 const requireBannerEditor = () => requireRole("Admin", "Developer");
 

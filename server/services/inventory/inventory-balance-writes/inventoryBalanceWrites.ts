@@ -21,7 +21,7 @@
  * tests/direct-ledger-stock-writers.test.ts keeps every other module from
  * writing the table.
  */
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import * as schema from "@shared/schema";
 import type { DbTransaction } from "../../../db";
 import {
@@ -108,6 +108,19 @@ export async function setInventoryValuationTx(tx: DbTransaction, input: SetInven
       : { quantity: "0", averageRate: "0", totalValue: "0" },
     after: { quantity, averageRate, totalValue },
   });
+}
+
+/** Change valuation on a locked company-owned row without changing quantity or adding separate evidence. */
+export async function updateLockedInventoryValueTx(
+  tx: DbTransaction,
+  input: { companyId: number; rowId: number; totalValue: string; averageRate: string }
+): Promise<boolean> {
+  const [updated] = await tx
+    .update(schema.inventory)
+    .set({ totalValue: input.totalValue, averageRate: input.averageRate, lastUpdated: sql`clock_timestamp()` })
+    .where(and(eq(schema.inventory.id, input.rowId), eq(schema.inventory.companyId, input.companyId)))
+    .returning({ id: schema.inventory.id });
+  return Boolean(updated);
 }
 
 /**

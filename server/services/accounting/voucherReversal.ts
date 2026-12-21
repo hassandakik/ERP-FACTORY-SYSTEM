@@ -50,6 +50,16 @@ function requiredText(value: unknown, field: string): string {
 
 /** Correction-owned vouchers (management source/reversal, closed POS) are corrected through their own workflow. */
 function assertNotCorrectionOwnedVoucher(originalVoucher: LockedVoucherForReversal["voucher"]) {
+  if (
+    ["STOCK_TRANSFER_ORDER_CHARGES", "STOCK_TRANSFER_ORDER_CHARGE_CORRECTION"].includes(
+      originalVoucher.sourceModule ?? ""
+    )
+  ) {
+    throw new PostingValidationError(
+      "STOCK_TRANSFER_CHARGES_LOCKED",
+      "Reverse the charged order and its journal together."
+    );
+  }
   if (originalVoucher.sourceModule === "ERP_MANAGEMENT_SOURCE_CORRECTION")
     throw new PostingValidationError("MANAGEMENT_SOURCE_IMMUTABLE", "Use the linked source correction workflow.");
   if (originalVoucher.sourceModule === "ERP_MANAGEMENT_REVERSAL")
@@ -282,7 +292,28 @@ export async function assertExactReversalAllowedTx(
     .from(vouchers)
     .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId)))
     .limit(1);
-  if (original) await assertNoClosedPosCorrectionTx(tx, companyId, voucherId, original);
+  if (original) {
+    await assertNoClosedPosCorrectionTx(tx, companyId, voucherId, original);
+    if (original.sourceModule === "STOCK_TRANSFER_ORDER_CHARGE_CORRECTION") {
+      throw new PostingValidationError(
+        "STOCK_TRANSFER_CHARGES_LOCKED",
+        "Reverse the charged order and its journal together."
+      );
+    }
+    const charged = await tx.execute(sql`
+      SELECT 1 FROM stock_transfer_vouchers st
+      JOIN vouchers v ON v.id = st.voucher_id AND v.company_id = ${companyId}
+      WHERE (st.charge_voucher_id IS NOT NULL OR st.charge_lifecycle->>'status' = 'draft')
+        AND (st.voucher_id = ${voucherId} OR st.charge_voucher_id = ${voucherId})
+      LIMIT 1
+    `);
+    if (charged.rows.length) {
+      throw new PostingValidationError(
+        "STOCK_TRANSFER_CHARGES_LOCKED",
+        "Reverse the charged order and its journal together."
+      );
+    }
+  }
   if (original && (isRetailSackVoucher(original) || (await isTrackedRetailPosVoucherTx(tx, companyId, original)))) {
     throw new PostingValidationError("RETAIL_SACK_VOUCHER_LOCKED", RETAIL_SACK_VOUCHER_LOCK_MESSAGE);
   }
