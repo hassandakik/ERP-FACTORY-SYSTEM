@@ -1,5 +1,5 @@
 {
-  "erpCommit": "e8fb0b1a739343fb3d53cd8e842e8872c8ca6dd9",
+  "erpCommit": "0b63068eadfc984fd88bf81cd3d2dd1c3cae4731",
   "productionEnabled": false,
   "bindings": [
     {
@@ -814,7 +814,7 @@
       "sourceFiles": [
         {
           "path": "shared/schema/erp/stock-movements.ts",
-          "blobSha": "7a70354336757289f46839ae7b91d3eaa58bb088"
+          "blobSha": "a7bc8f211af5fc0bfed8d769069031abd3a68509"
         },
         {
           "path": "shared/schema/erp/vouchersHelpers.ts",
@@ -852,7 +852,7 @@
       "sourceFiles": [
         {
           "path": "shared/schema/erp/stock-movements.ts",
-          "blobSha": "7a70354336757289f46839ae7b91d3eaa58bb088"
+          "blobSha": "a7bc8f211af5fc0bfed8d769069031abd3a68509"
         },
         {
           "path": "shared/schema/erp/vouchersHelpers.ts",
@@ -891,7 +891,7 @@
       "sourceFiles": [
         {
           "path": "shared/schema/erp/stock-movements.ts",
-          "blobSha": "7a70354336757289f46839ae7b91d3eaa58bb088"
+          "blobSha": "a7bc8f211af5fc0bfed8d769069031abd3a68509"
         },
         {
           "path": "shared/schema/erp/vouchersHelpers.ts",

@@ -186,20 +186,21 @@ test("repair intake covers main smoke and certification without admitting PR run
   assert.ok(shell.includes("Scheduled security successes require lane-specific review"));
 });
 
-test("release recovery is isolated to main and its own maintenance triggers", () => {
+test("release recovery runs only from its own maintenance schedule or dispatch", () => {
   const maintenance = loadWorkflow("repo-maintenance.yml");
   assert.deepEqual(maintenance.permissions, {});
-  assert.deepEqual(maintenance.on.push.branches, ["main"]);
+  // No push trigger: the workflow's other jobs would then run on every main push,
+  // including the recovery job's own commit.
+  assert.ok(!Object.hasOwn(maintenance.on, "push"));
   assert.ok(!Object.hasOwn(maintenance.on, "pull_request"));
   assert.ok(maintenance.on.schedule.some(({ cron }) => cron === "*/10 * * * *"));
   const selector = maintenance.on.workflow_dispatch.inputs.only;
-  assert.ok(selector.options.includes("automatic-release-recovery"));
-  assert.notEqual(selector.default, "automatic-release-recovery");
+  assert.ok(selector.options.includes("release-recovery"));
+  assert.notEqual(selector.default, "release-recovery");
   const job = maintenance.jobs.recover;
-  assert.match(job.if, /^github\.ref == 'refs\/heads\/main' && \(/);
-  assert.ok(job.if.includes("github.event_name == 'push'"));
   assert.ok(job.if.includes("github.event.schedule == '*/10 * * * *'"));
-  assert.ok(job.if.includes("inputs.only == 'automatic-release-recovery'"));
+  assert.ok(job.if.includes("inputs.only == 'release-recovery'"));
   assert.deepEqual(job.permissions, { contents: "write" });
   assert.deepEqual(job.concurrency, { group: "automatic-release-main", "cancel-in-progress": false });
+  assert.equal(job.steps.find(({ uses }) => uses?.startsWith("actions/checkout@"))?.with?.ref, "main");
 });
