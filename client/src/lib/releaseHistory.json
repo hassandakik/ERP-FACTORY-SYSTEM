@@ -1,9 +1,30 @@
 [
   {
-    "version": "3.24.5",
+    "version": "3.24.8",
     "date": "2026-12-21",
     "changes": [
       "Restore main's quality gates after Fresh Start PO editing: the Edit PO dialog uses the shared form dialog (with a discard prompt for unsaved changes and the server's reason shown in the dialog), its addresses come from the shared API list, and saving a revised PO runs in a service instead of the route file."
+    ]
+  },
+  {
+    "version": "3.24.7",
+    "date": "2026-12-21",
+    "changes": [
+      "Show the container, itemized transport and other charges, and credited account on Golden Coast Daybook offloads without duplicating payments."
+    ]
+  },
+  {
+    "version": "3.24.6",
+    "date": "2026-12-21",
+    "changes": [
+      "Reverse mistaken linked periodic container offloads from earlier open accounting dates without removing later stock movements, preserving exact inventory value and the original supplier purchase."
+    ]
+  },
+  {
+    "version": "3.24.5",
+    "date": "2026-12-21",
+    "changes": [
+      "Restore offloading for existing Golden Coast Fresh Start invoices whose original funding journal is intact but its posting-request record is missing, without reposting freight or invoice cost."
     ]
   },
   {

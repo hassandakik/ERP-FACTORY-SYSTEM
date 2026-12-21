@@ -14,9 +14,14 @@ function withinAmountRange(v: VoucherRow, filters: DaybookFilters): boolean {
   return true;
 }
 
+export function isGcOffload(v: Pick<VoucherRow, "voucherNumber" | "voucherType">) {
+  return v.voucherType === "Journal" && /^GC-C8-.*-O$/.test(v.voucherNumber);
+}
+
 function voucherMatchesFilters(v: VoucherRow, filters: DaybookFilters): boolean {
   const transferType = (type: string) => ["Stock Transfer", "StockTransfer", "Transfer"].includes(type);
   if (filters.voucherType !== "all" && v.voucherType !== filters.voucherType &&
+    !(filters.voucherType === "Offload" && isGcOffload(v)) &&
     !(transferType(filters.voucherType) && transferType(v.voucherType))) return false;
   if (filters.statusFilter === "active" && v.optional) return false;
   if (filters.statusFilter === "optional" && !v.optional) return false;
