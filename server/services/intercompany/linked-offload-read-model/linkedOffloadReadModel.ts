@@ -146,7 +146,8 @@ export async function readLinkedOffloadDetail(receiptId: number, companyId: numb
       receipt.accountingBasis === "historical-periodic" &&
       !receipt.suspended &&
       receipt.offloadedAt === receipt.originalOffloadedAt &&
-      receipt.originalOffloadedAt === (await companyBusinessDate(companyId)),
+      receipt.originalOffloadedAt <= (await companyBusinessDate(companyId)) &&
+      (receipt.lifecycleVersion === 1 || receipt.hold === true),
     linkedReceiptStockSuspended: receipt.stockSuspended,
     totalBales,
     items,
