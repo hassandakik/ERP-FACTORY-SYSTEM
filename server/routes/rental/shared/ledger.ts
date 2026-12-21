@@ -1,4 +1,4 @@
-import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
+import { findLedgerAccountByRoleName, findVerifiedLedgerAccountByRole } from "../../../services/accounting/ledgerRoleIdentity";
 import type { DbTransaction } from "../../../db";
 import type { Request } from "express";
 import { ledgerAccounts } from "@shared/schema";
@@ -39,15 +39,32 @@ export async function findOrCreateLedgerAccount(
   name: string,
   accountType: "Income" | "Liability" | "Indirect Expense" | "Indirect Income" | "Intercompany" | "Asset",
   codePrefix: string,
-  subType?: string
+  subType?: string,
+  historicalGuaranteeContractId?: number
 ): Promise<number> {
+  // The two reviewed Lebanon guarantees were paid OUT against a liability,
+  // not received from a tenant. Do not silently use the unrelated collection
+  // ledger when applying or refunding these old vouchers.
+  if (companyId === 13 && codePrefix === "TENANT-DEP" &&
+      (historicalGuaranteeContractId === 60 || historicalGuaranteeContractId === 61)) {
+    const originalVoucherId = historicalGuaranteeContractId === 60 ? 23701 : 23700;
+    const original = await tx.execute(sql`
+      SELECT 1 FROM vouchers v JOIN voucher_entries e ON e.voucher_id = v.id
+      WHERE v.company_id = ${companyId} AND v.id = ${originalVoucherId}
+        AND v.deleted_at IS NULL AND v.optional = false
+        AND e.ledger_account_id = 4935 AND e.debit_amount > 0
+    `);
+    if (original.rows.length) {
+      throw new Error(`Historical guarantee voucher #${originalVoucherId} is an outgoing deposit, not a tenant receipt. Review its accounting before applying or refunding it.`);
+    }
+  }
   // An archived company-1 Lubumbashi rent account is never revived by a late posting.
   name = canonicalHadiRentExpenseName(companyId, name, codePrefix);
   const prefixes = RENAMABLE_RENT_CONTROL_PREFIXES.find((group) => group.includes(codePrefix));
   // Stable control-account identity wins even if the old name is reused.
   // Legacy distinct rent income/expense accounts retain distinct role names, including audited renames.
-  let account: typeof ledgerAccounts.$inferSelect | undefined;
-  if (prefixes) {
+  let account = await findVerifiedLedgerAccountByRole(tx, companyId, name);
+  if (!account && prefixes) {
     const conditions = sql.join(
       prefixes.map((prefix) => sql`(upper(btrim(${ledgerAccounts.code})) = ${prefix}
         OR upper(btrim(${ledgerAccounts.code})) LIKE ${`${prefix}-%`})`),

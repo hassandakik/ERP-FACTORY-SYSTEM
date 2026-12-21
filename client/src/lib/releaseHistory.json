@@ -1,5 +1,14 @@
 [
   {
+    "version": "3.26.1",
+    "date": "2026-12-21",
+    "changes": [
+      "Keep verified historical rent, payroll, insurance and guarantee ledger roles linked to their original account IDs when names are edited.",
+      "Keep reviewed Factory worker salary and bonus accounts linked by worker ID; new expense accounts use worker-ID codes.",
+      "Separate Properties guarantee collections from unrelated outgoing historical deposits without modifying any existing vouchers."
+    ]
+  },
+  {
     "version": "3.26.0",
     "date": "2026-12-21",
     "changes": [
