@@ -7,6 +7,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { getVoucherTypeBadge } from "@/lib/voucherTypeBadge";
 import { cn } from "@/lib/utils";
 import { isVoucherMutationBlocked, voucherLockLabel } from "@/lib/migratedVoucherGuard";
+import { isGcOffload } from "./daybookRowOrdering";
 import { Voucher } from "./types";
 import type { useBoundedTableRows } from "@/hooks/useBoundedTableRows";
 import type { DaybookTableProps } from "./daybookTableProps";
@@ -159,7 +160,7 @@ export function buildDaybookDesktopRows({
           <TableCell>
             <div className="flex items-center gap-2">
               <Badge {...getVoucherTypeBadge(voucher.voucherType)} data-testid={`badge-type-${voucher.id}`}>
-                {voucher.voucherType}
+                {isGcOffload(voucher) ? "Offload" : voucher.voucherType}
               </Badge>
               {isDvPendingSync && (
                 <Badge variant="warning" className="text-xs">
@@ -183,7 +184,7 @@ export function buildDaybookDesktopRows({
               <ChevronRight
                 className={cn("w-3 h-3 text-muted-foreground shrink-0 transition-transform", isExpanded && "rotate-90")}
               />
-              <span className="truncate">
+              <span className={isGcOffload(voucher) ? "min-w-0 whitespace-pre-line break-words" : "truncate"}>
                 {voucher.description ||
                   (voucher.voucherType === "Payment" ||
                   voucher.voucherType === "Receipt" ||
