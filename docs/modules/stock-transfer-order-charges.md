@@ -17,7 +17,7 @@ posted against the liability. A partial payment does not change stock cost.
 Choose the Inventory account and active, postable liability accounts in the
 same company. Only an authorized company-privileged user with inventory and
 voucher posting rights can finalize. Charged orders are online, bale-only,
-new orders with no source or destination shortages. Turn **Optional** on and
+with no source or destination shortages. Turn **Optional** on and
 save to store a charged draft on the ERP without moving stock or posting a
 journal. Reopen the draft, review its charge lines, then turn **Optional** off
 and save to finalize. Both the stock movement and the charge journal use the
@@ -25,6 +25,14 @@ original order date, even if someone finalizes the draft in a later month. The
 original period must still be open; if closed, finalization refuses and the
 draft and books remain unchanged. The system never moves the entry silently to
 the next open period. An incomplete local draft can still be restored.
+
+To add the first charge to an existing order, leave its date, destination and
+lines unchanged and select **Update Voucher**. Posted orders must have exact
+source values, an open original period and the transferred bales still on hand
+without later outbound movements. The journal uses the original date and adds
+only value to destination stock. Optional orders can remain drafts or finalize.
+This interactive ERP-only action is excluded from the connector because it
+requires review of the current order and stock before posting a liability.
 
 For posted orders, edit charges on the Stock Transfer Order screen. A
 correction updates destination valuation and posts only the change to Inventory
@@ -39,8 +47,7 @@ settlement; the reversal does not move cash.
 
 The workflow refuses stale revisions, closed periods, shortages, and corrections
 when destination stock has changed since the last reviewed posting. In
-particular, it does not recalculate historical sales after the fact. Existing
-uncharged transfers and historical vouchers remain unchanged. The ordinary
+particular, it does not recalculate historical sales after the fact. Uncharged transfers remain unchanged until an explicit charge submission. The ordinary
 voucher edit/delete/reversal paths cannot change one half of a charged order.
 
 The new request field is interactive ERP-only. It is not granted to the HMD

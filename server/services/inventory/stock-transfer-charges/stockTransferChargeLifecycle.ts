@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { isTransferBaleUnit } from "@shared/stockTransferBaleUnit";
-import { stockItems, stockTransferItems, stockTransferVouchers, vouchers } from "@shared/schema";
+import { companies, stockItems, stockTransferItems, stockTransferVouchers, vouchers } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
 import { HttpError } from "../../../lib/httpError";
 import { applyStockTransferInventoryTx } from "../../../storage/stock-ops/applyStockTransferInventoryTx";
@@ -28,12 +28,16 @@ import {
   type ChargeCorrectionContext,
 } from "./chargeCorrectionEffects";
 
+import { assertFirstChargeOrder, assertFirstChargeStock, type ExpectedOrder } from "./firstChargeEligibility";
+
 export interface LifecycleInput {
+  expectedOrder?: ExpectedOrder;
+  keepDraft?: boolean;
   companyId: number;
   transferId: number;
   userId: string;
   date: string;
-  action: "save-draft" | "finalize" | "revise" | "reverse";
+  action: "attach" | "save-draft" | "finalize" | "revise" | "reverse";
   expectedRevision: number;
   requestId: string;
   digest: string;
@@ -89,7 +93,7 @@ async function readCostedOrderItems(tx: DbTransaction, transferId: number) {
   });
 }
 
-async function verifyDraftBales(
+async function verifyOrderBales(
   tx: DbTransaction,
   input: LifecycleInput,
   rows: Awaited<ReturnType<typeof getOrderItems>>
@@ -106,7 +110,7 @@ async function verifyDraftBales(
     eligibleItems.length !== itemIds.length ||
     eligibleItems.some((item) => !item.uom || !isTransferBaleUnit(item.uom))
   ) {
-    throw stockChargeConflict("Every draft item must still be a bale item in the active company.");
+    throw stockChargeConflict("Every order item must still be a bale item in the active company.");
   }
 }
 
@@ -115,12 +119,9 @@ async function finalizeChargedDraft(tx: DbTransaction, change: ChargeTransition)
     input,
     order: { transfer, voucher },
     previous,
-    revision,
-    lastRequest,
-    charges,
   } = change;
   const rows = await getOrderItems(tx, transfer.id);
-  await verifyDraftBales(tx, input, rows);
+  await verifyOrderBales(tx, input, rows);
   await tx.execute(
     sql`SELECT public.erp_assert_accounting_date_open(${input.companyId}, ${voucher.voucherDate}::date)`
   );
@@ -144,6 +145,12 @@ async function finalizeChargedDraft(tx: DbTransaction, change: ChargeTransition)
     .update(stockTransferVouchers)
     .set({ inventoryApplied: true })
     .where(eq(stockTransferVouchers.id, transfer.id));
+  return postFirstCharges(tx, change);
+}
+
+async function postFirstCharges(tx: DbTransaction, change: ChargeTransition) {
+  const { input, order, previous, revision, lastRequest, charges } = change;
+  const { transfer, voucher } = order;
   const posted = await postStockTransferChargesTx(tx, {
     companyId: input.companyId,
     transferId: transfer.id,
@@ -248,6 +255,40 @@ async function applyPostedTransition(
   return { status: next.status, revision, journalId: journal.id };
 }
 
+async function attachCharges(tx: DbTransaction, input: LifecycleInput, order: LockedOrder) {
+  if (input.expectedRevision !== 0 || !input.charges?.length || typeof input.keepDraft !== "boolean") {
+    throw new HttpError(400, "Provide the first charges and the original order details.");
+  }
+  const [company] = await tx
+    .select({ type: companies.companyType })
+    .from(companies)
+    .where(eq(companies.id, input.companyId))
+    .for("share");
+  if (!company || company.type === "supplier_partner" || company.type === "retail") {
+    throw new HttpError(403, "This company does not support manual Stock Transfer Order charges.");
+  }
+  const rows = await getOrderItems(tx, input.transferId);
+  assertFirstChargeOrder(order, rows, input.expectedOrder);
+  await verifyOrderBales(tx, input, rows);
+  const change: ChargeTransition = {
+    input,
+    order,
+    previous: { status: "draft", revision: 0, charges: [] },
+    charges: normalizeStockTransferCharges(input.charges),
+    revision: 1,
+    lastRequest: { id: input.requestId, digest: input.digest },
+  };
+  if (order.voucher.optional) {
+    return input.keepDraft ? applyDraftTransition(tx, change) : finalizeChargedDraft(tx, change);
+  }
+  if (input.keepDraft) throw stockChargeConflict("A posted transfer cannot become a draft.");
+  await tx.execute(
+    sql`SELECT public.erp_assert_accounting_date_open(${input.companyId}, ${order.voucher.voucherDate}::date)`
+  );
+  await assertFirstChargeStock(tx, input.companyId, order, rows);
+  return postFirstCharges(tx, change);
+}
+
 function nextCharges(input: LifecycleInput, previous: StockChargeLifecycleState) {
   if (input.action === "reverse") return [];
   return input.charges ? normalizeStockTransferCharges(input.charges) : previous.charges;
@@ -256,13 +297,14 @@ function nextCharges(input: LifecycleInput, previous: StockChargeLifecycleState)
 export async function changeStockTransferChargeLifecycleTx(tx: DbTransaction, input: LifecycleInput) {
   const order = await lockOrder(tx, input);
   const previous = stockChargeState(order.transfer.chargeLifecycle);
+  if (!previous && input.action === "attach") return attachCharges(tx, input, order);
   if (!previous) throw stockChargeConflict("Verified charge history is not available for this order.");
   if (previous.lastRequest?.id === input.requestId) {
     if (previous.lastRequest.digest !== input.digest)
       throw stockChargeConflict("This request ID already has different details.");
     return { status: previous.status, revision: previous.revision, journalId: previous.lastJournalId, replayed: true };
   }
-  if (previous.revision !== input.expectedRevision)
+  if (input.action === "attach" || previous.revision !== input.expectedRevision)
     throw stockChargeConflict("The order changed. Refresh it before continuing.");
   const change: ChargeTransition = {
     input,
