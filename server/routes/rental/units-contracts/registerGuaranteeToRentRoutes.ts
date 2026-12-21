@@ -175,7 +175,9 @@ export function registerGuaranteeToRentRoutes(
               companyId,
               "Tenant Deposits",
               "Liability",
-              "TENANT-DEP"
+              "TENANT-DEP",
+              undefined,
+              id
             );
             const incomeAccId = await findOrCreateLedgerAccount(
               tx,
