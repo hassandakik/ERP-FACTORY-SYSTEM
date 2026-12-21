@@ -93,13 +93,16 @@ describe("live Properties rent + cash KPI", () => {
         otherReceipts: 81000,
         transferOffset: -35000,
         rentAndCashBalance: 1195000,
+        depositBalance: 6000,
       });
       await voucher(withdrawalId, otherCash, 100);
       expect((await read()).rentAndCashBalance).toBe(1195000);
       const land = await account("LAND", "Asset");
       await voucher(land, withdrawalId, 16500);
       await voucher(aliCashId, depositId, 1400);
-      expect((await read()).rentAndCashBalance).toBe(1195000);
+      expect(await read()).toMatchObject({ rentAndCashBalance: 1195000, depositBalance: 146000 });
+      await voucher(depositId, aliCashId, 100);
+      expect(await read()).toMatchObject({ rentAndCashBalance: 1195000, depositBalance: 136000 });
 
       // Renaming accounts or allocating a receipt across multiple months
       // must not change the income total. Only posted income movements do.
