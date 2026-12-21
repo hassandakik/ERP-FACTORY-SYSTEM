@@ -8,7 +8,7 @@ import { stockItemActionPolicy } from "@/pages/stockitems/useStockItemActionPoli
 import { STOCK_TEMPLATE_EXPORT } from "@shared/customPageActions";
 import { newCustomType } from "@shared/customTypeEditorTools";
 
-vi.mock("@/contexts/ApplicationLanguageContext", () => ({ useApplicationLanguageCode: () => "en" }));
+import { providersWrapper } from "./helpers";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -17,7 +17,7 @@ afterEach(() => {
 it("requires explicit verified reads and preserves assignments when enabling or disabling masking", () => {
   const entry = { ...newCustomType("test", "Warehouse"), members: [4, 9] };
   const update = vi.fn();
-  const view = render(<CustomDataReadEditor entry={entry} update={update} />);
+  const view = render(<CustomDataReadEditor entry={entry} update={update} />, { wrapper: providersWrapper() });
   expect(screen.getByRole("checkbox", { name: /Mask financial fields/ })).toBeDisabled();
   view.rerender(<CustomDataReadEditor entry={{ ...entry, strictDataReads: true }} update={update} />);
   fireEvent.click(screen.getByRole("checkbox", { name: /Mask financial fields/ }));
@@ -31,21 +31,19 @@ it("requires explicit verified reads and preserves assignments when enabling or 
 it("does not display stale or unexpected forbidden money in a stock detail response", async () => {
   vi.stubGlobal(
     "fetch",
-    vi
-      .fn()
-      .mockResolvedValue(
-        new Response(
-          JSON.stringify({
-            code: "X",
-            name: "Test Stock",
-            uom: "PCS",
-            openingQty: "2",
-            openingRate: "123.45",
-            openingValue: "246.90",
-            sellingPrice: "345.67",
-          })
-        )
+    vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          code: "X",
+          name: "Test Stock",
+          uom: "PCS",
+          openingQty: "2",
+          openingRate: "123.45",
+          openingValue: "246.90",
+          sellingPrice: "345.67",
+        })
       )
+    )
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -90,4 +88,14 @@ it("shows a restricted party directory without financial widgets", async () => {
   expect(screen.queryByText("98765.43")).not.toBeInTheDocument();
   fireEvent.change(screen.getByRole("textbox", { name: "Search parties" }), { target: { value: "missing" } });
   await waitFor(() => expect(screen.getByText("No matching parties.")).toBeInTheDocument());
+});
+
+it("permits only explicitly selected single-stock-item deletion even if cost and selling price are masked", () => {
+  expect(stockItemActionPolicy(["DELETE /api/stock-items/:id"], [])).toEqual({
+    create: false,
+    edit: false,
+    delete: true,
+    template: false,
+  });
+  expect(stockItemActionPolicy([], [])?.delete).toBe(false);
 });

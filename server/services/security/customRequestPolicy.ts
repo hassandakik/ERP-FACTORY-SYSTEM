@@ -30,5 +30,7 @@ export function customActionAllowed(
   action: Pick<CustomBusinessGrant, "resource" | "action">,
   body: unknown
 ): boolean {
-  return customMasterDataActionAllowed(entry, action, body) && customDataWriteAllowed(entry, action.resource);
+  return (
+    customMasterDataActionAllowed(entry, action, body) && customDataWriteAllowed(entry, action.resource, action.action)
+  );
 }

@@ -89,8 +89,16 @@ export function customDataReadAllowed(
 
 /** Verified writes may return raw financial columns. Refuse them under the pilot
  * until the response contract is verified for the caller's selected fields. */
-export function customDataWriteAllowed(entry: CustomUserType, resource: string): boolean {
+export function customDataWriteAllowed(entry: CustomUserType, resource: string, action?: string): boolean {
   if (!entry.strictDataReads) return true;
+  // The reviewed single-item delete returns only an acknowledgement, and the
+  // locked transaction refuses inventory, movements and opening balances.
+  // It does not require disclosure of price or value to the caller.
+  if (entry.maskFinancialFields && resource === "erp.stock_items" && action === "delete") {
+    return (
+      entry.grants.includes("page_stock_items") && customMasterRouteAllowed(entry.customRoutePaths, "page_stock_items")
+    );
+  }
   const grants =
     resource === "erp.suppliers"
       ? supplierFinancial

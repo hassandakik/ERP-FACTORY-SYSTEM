@@ -1,3 +1,4 @@
+import { apiRequest } from "@/lib/queryClient";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { StockItemDetailsDialogProps } from "@/components/stockitemdetailsdialog/types";
@@ -24,8 +25,7 @@ export function RestrictedStockItemDetails({
   const { data, isLoading, isError } = useQuery<Item>({
     queryKey: ["/api/stock-items/" + stockItemId, companyId, "restricted-details", fields],
     queryFn: async () => {
-      const response = await fetch("/api/stock-items/" + stockItemId, { credentials: "include", cache: "no-store" });
-      if (!response.ok) throw new Error("Stock item unavailable");
+      const response = await apiRequest("GET", "/api/stock-items/" + stockItemId);
       return response.json();
     },
     enabled: open && !!stockItemId && companyId !== undefined,

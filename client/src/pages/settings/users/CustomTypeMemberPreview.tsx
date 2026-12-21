@@ -1,3 +1,4 @@
+import { DataTable } from "@/components/ui/data-table";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
@@ -64,25 +65,25 @@ function MemberPermissionRows({ current, entry }: { current: Record<string, bool
   const language = useApplicationLanguageCode();
   const tr = (key: Parameters<typeof customUserTypeText>[0]) => customUserTypeText(key, language);
   return (
-    <div className="max-h-72 overflow-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr>
-            <th>{tr("permissions")}</th>
-            <th>{tr("currentAccess")}</th>
-            <th>{tr("draftAccess")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {customPermissions.map((permission) => (
-            <tr key={permission.key} className="border-t">
-              <td>{permission.label}</td>
-              <td>{current[permission.key] ? tr("configuredAllowed") : tr("configuredDenied")}</td>
-              <td>{entry.grants.includes(permission.key) ? tr("configuredAllowed") : tr("configuredDenied")}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      rows={customPermissions}
+      rowKey={(permission) => permission.key}
+      mobileLayout="scroll"
+      maxHeight="18rem"
+      columns={[
+        { id: "permission", header: tr("permissions"), value: (permission) => permission.label },
+        {
+          id: "current",
+          header: tr("currentAccess"),
+          cell: (permission) => (current[permission.key] ? tr("configuredAllowed") : tr("configuredDenied")),
+        },
+        {
+          id: "draft",
+          header: tr("draftAccess"),
+          cell: (permission) =>
+            entry.grants.includes(permission.key) ? tr("configuredAllowed") : tr("configuredDenied"),
+        },
+      ]}
+    />
   );
 }

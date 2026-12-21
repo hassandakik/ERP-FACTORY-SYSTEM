@@ -260,7 +260,11 @@ it("does not reuse or populate the read microcache for a strict custom type even
   const middleware = createReadMicrocacheMiddleware({ ttlMs: 5000 });
   const request = makeRequest({ path: "/api/stock-items", originalUrl: "/api/stock-items?page=1" });
   storeJson(middleware, request, makeResponse(), { openingRate: "987654.32" });
-  const protectedRequest = { ...request, customStrictRead: true as const };
+  const protectedRequest = makeRequest({
+    path: request.path,
+    originalUrl: request.originalUrl,
+    customStrictRead: true,
+  });
   const response = makeResponse();
   const next = vi.fn();
   middleware(protectedRequest, response, next);

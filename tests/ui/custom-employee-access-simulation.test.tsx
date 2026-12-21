@@ -1,13 +1,11 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CustomEmployeeAccessSimulation } from "@/pages/settings/users/CustomEmployeeAccessSimulation";
-import { apiRequest } from "@/lib/queryClient";
+import { installFakeApi } from "./fakeApi";
 
-vi.mock("@/lib/queryClient", () => ({ apiRequest: vi.fn() }));
 afterEach(() => {
   cleanup();
-  vi.resetAllMocks();
 });
 
 const result = {
@@ -35,13 +33,14 @@ function show() {
   );
 }
 it("uses the read-only admin API, displays conditional results and hides stale results after path changes", async () => {
-  vi.mocked(apiRequest).mockResolvedValue(new Response(JSON.stringify(result)));
+  const api = installFakeApi();
+  api.get("/api/user-feature-overrides/member", result);
   show();
-  expect(apiRequest).not.toHaveBeenCalled();
+  expect(api.calls).toEqual([]);
   fireEvent.click(screen.getByRole("button", { name: "Check access" }));
   expect(await screen.findByText("Conditional — not an authorization")).toBeInTheDocument();
-  expect(apiRequest).toHaveBeenCalledTimes(1);
-  const [method, url] = vi.mocked(apiRequest).mock.calls[0];
+  expect(api.calls).toHaveLength(1);
+  const { method, url } = api.calls[0];
   expect(method).toBe("GET");
   expect(url).toContain("/api/user-feature-overrides/member?");
   expect(url).toContain("companyId=7");
@@ -50,7 +49,8 @@ it("uses the read-only admin API, displays conditional results and hides stale r
   expect(screen.queryByText("Conditional — not an authorization")).not.toBeInTheDocument();
 });
 it("refuses a response for another company or another employee", async () => {
-  vi.mocked(apiRequest).mockResolvedValue(new Response(JSON.stringify({ ...result, companyId: 8 })));
+  const api = installFakeApi();
+  api.get("/api/user-feature-overrides/member", { ...result, companyId: 8 });
   show();
   fireEvent.click(screen.getByRole("button", { name: "Check access" }));
   await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());

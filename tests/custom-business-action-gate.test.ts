@@ -1,5 +1,6 @@
 import { expect, it, vi, beforeEach } from "vitest";
 import type { Request, Response } from "express";
+import { makeRequest, makeResponse } from "./helpers/readMicrocacheFakes";
 import { db, type DbTransaction } from "../server/db";
 import type { ActiveCompanyPermissionContext } from "../server/services/security/activeCompanyPermissionContext";
 import type { CustomBusinessGrant } from "@shared/customBusinessActions";
@@ -35,11 +36,22 @@ const context: ActiveCompanyPermissionContext = {
 };
 
 function requestFor(method: string, path: string, ruleIds: string[]) {
-  return { method, path, routeAccess: { ruleIds, methodFallback: false } } as Request;
+  const request = makeRequest({ method, path });
+  request.routeAccess = {
+    ruleIds,
+    methodFallback: false,
+    companyScope: "active-company",
+    crossCompany: new Set(),
+    companyRoles: [],
+    permissions: [],
+    policies: [],
+    pathCompanyIds: [],
+  };
+  return request;
 }
 function response() {
-  const res = { status: vi.fn(), json: vi.fn() };
-  res.status.mockReturnValue(res);
+  const res = makeResponse();
+  vi.spyOn(res, "status");
   return res;
 }
 function assignment(grants?: CustomBusinessGrant[]) {
@@ -53,34 +65,32 @@ beforeEach(() => {
 
 it("keeps existing unassigned employees and older types unchanged", async () => {
   const req = requestFor("DELETE", "/api/anything/1", ["DELETE /api/anything/:id#1"]);
-  expect(await enforce(req, response() as unknown as Response, context)).toBe(true);
+  expect(await enforce(req, response(), context)).toBe(true);
   assignment();
-  expect(await enforce(req, response() as unknown as Response, context)).toBe(true);
-  expect(await enforce(req, response() as unknown as Response, { ...context, role: "Admin" })).toBe(true);
+  expect(await enforce(req, response(), context)).toBe(true);
+  expect(await enforce(req, response(), { ...context, role: "Admin" })).toBe(true);
 });
 
 it("allows only granted verified signatures for this membership's company", async () => {
   assignment([{ resource: "factory.mix_batches", action: "delete", days: 7 }]);
   const req = requestFor("DELETE", "/api/factory/mix-batches/1", ["DELETE /api/factory/mix-batches/:id#1"]);
-  expect(await enforce(req, response() as unknown as Response, context)).toBe(true);
+  expect(await enforce(req, response(), context)).toBe(true);
   expect(req.customVerifiedDelete).toBe(true);
   expect(mocks.assignedType).toHaveBeenCalledWith(db, 42, "test-user");
   const res = response();
   const alternate = requestFor("POST", "/api/vouchers/bulk-delete", ["POST /api/vouchers/bulk-delete#1"]);
-  expect(await enforce(alternate, res as unknown as Response, context)).toBe(false);
+  expect(await enforce(alternate, res, context)).toBe(false);
   expect(res.status).toHaveBeenCalledWith(403);
   assignment([]);
-  expect(await enforce(req, res as unknown as Response, context)).toBe(false);
+  expect(await enforce(req, res, context)).toBe(false);
 });
 
 it("retains exact login and presence transport exemptions and demands a create guard", async () => {
   assignment([{ resource: "erp.suppliers", action: "create" }]);
   const req = requestFor("POST", "/api/suppliers", ["POST /api/suppliers#1"]);
-  expect(await enforce(req, response() as unknown as Response, context)).toBe(true);
+  expect(await enforce(req, response(), context)).toBe(true);
   expect(req.customVerifiedCreate).toBe(true);
-  expect(
-    await enforce(requestFor("POST", "/api/auth/set-company", []), response() as unknown as Response, context)
-  ).toBe(true);
+  expect(await enforce(requestFor("POST", "/api/auth/set-company", []), response(), context)).toBe(true);
 });
 
 it("uses the locked record date and server company date; denies revoked and out-of-window grants", async () => {

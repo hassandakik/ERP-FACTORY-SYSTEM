@@ -290,6 +290,46 @@ describe("opt-in reviewed company data access", () => {
       expect((await first.agent.delete(path)).status).toBe(200);
     }));
 
+  it("allows masked stock deletion for shared users only within their selected age window and without opening balances", () =>
+    withFactoryWorld(async (world) => {
+      const first = await member(world);
+      const second = await member(world);
+      const entry: CustomUserType = {
+        id: randomUUID(),
+        name: "Masked stock deletion",
+        members: [first.id, second.id],
+        grants: ["mod_erp", "mod_inventory", "page_stock_items"],
+        strictDataReads: true,
+        maskFinancialFields: true,
+        customRoutePaths: ["/stock", "/stock?tab=items"],
+        businessActions: [{ resource: "erp.stock_items", action: "delete", days: 1 }],
+        pageActionSignatures: ["DELETE /api/stock-items/:id"],
+      };
+      expect((await save(world, 0, entry)).status).toBe(200);
+      const seed = (suffix: string, date: Date, openingQty = 0, openingValue = 0) =>
+        world.one(
+          "INSERT INTO stock_items(company_id,code,name,uom,created_at,opening_qty,opening_value,selling_price) VALUES ($1,$2,'Stock','PCS',$3,$4,$5,987.65) RETURNING id",
+          [world.companyId, world.tag + suffix, date, openingQty, openingValue]
+        );
+      const old = await seed("MASKOLD", new Date("2000-01-01"));
+      const valued = await seed("MASKVALUE", new Date(), 2, 246.9);
+      for (const [index, person] of [first, second].entries()) {
+        const current = await seed("MASKNOW" + index, new Date());
+        await signIn(person, world.companyId);
+        const path = "/api/stock-items/" + current;
+        expect((await person.agent.get(path)).text).not.toContain("987.65");
+        expect((await person.agent.patch(path).send({ name: "Denied" })).status).toBe(403);
+        expect((await person.agent.delete("/api/stock-items/" + old)).body.code).toBe("CUSTOM_DELETE_WINDOW_DENIED");
+        expect((await person.agent.delete("/api/stock-items/" + valued)).body.code).toBe("CUSTOM_DELETE_WINDOW_DENIED");
+        const deleted = await person.agent.delete(path);
+        expect(deleted.status, deleted.text).toBe(200);
+        expect(deleted.text).not.toContain("987.65");
+      }
+      expect((await save(world, 1, { ...entry, customRoutePaths: ["/stock"] })).status).toBe(200);
+      await signIn(first, world.companyId);
+      expect((await first.agent.delete("/api/stock-items/" + valued)).body.code).toBe("CUSTOM_BUSINESS_ACTION_DENIED");
+    }));
+
   it("enforces stock metadata-only edits and deletion windows using locked record creation dates", () =>
     withFactoryWorld(async (world) => {
       const person = await member(world);

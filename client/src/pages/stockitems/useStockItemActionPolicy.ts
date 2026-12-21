@@ -17,7 +17,7 @@ export function stockItemActionPolicy(keys: readonly string[] | undefined, field
   return {
     create: mayWrite && selected.includes("POST /api/stock-items"),
     edit: mayWrite && selected.includes("PATCH /api/stock-items/:id"),
-    delete: mayWrite && selected.includes("DELETE /api/stock-items/:id"),
+    delete: selected.includes("DELETE /api/stock-items/:id"),
     template: selected.includes(STOCK_TEMPLATE_EXPORT),
   };
 }

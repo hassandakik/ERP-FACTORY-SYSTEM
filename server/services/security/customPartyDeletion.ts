@@ -46,11 +46,24 @@ export async function enforceCustomPartyDeletion(
   const recordDate = await lockPartyCreation(tx, input.kind, input.companyId, input.id);
   if (input.kind === "stockItem") {
     // Delegated deletion is limited to unused masters, including historical movements.
-    const hasInventory = await tx.select({ id: inventory.id }).from(inventory)
+    const [opening] = await tx
+      .select({ quantity: stockItems.openingQty, value: stockItems.openingValue })
+      .from(stockItems)
+      .where(and(eq(stockItems.companyId, input.companyId), eq(stockItems.id, input.id)));
+    if (!opening || Number(opening.quantity ?? 0) !== 0 || Number(opening.value ?? 0) !== 0) {
+      throw new CustomDeleteWindowRefusal("This stock item cannot be safely deleted.");
+    }
+    const hasInventory = await tx
+      .select({ id: inventory.id })
+      .from(inventory)
       .where(and(eq(inventory.companyId, input.companyId), eq(inventory.stockItemId, input.id)))
       .limit(1);
-    const hasMovement = await tx.select({ id: canonicalStockMovements.id }).from(canonicalStockMovements)
-      .where(and(eq(canonicalStockMovements.companyId, input.companyId), eq(canonicalStockMovements.stockItemId, input.id)))
+    const hasMovement = await tx
+      .select({ id: canonicalStockMovements.id })
+      .from(canonicalStockMovements)
+      .where(
+        and(eq(canonicalStockMovements.companyId, input.companyId), eq(canonicalStockMovements.stockItemId, input.id))
+      )
       .limit(1);
     if (hasInventory.length || hasMovement.length) throw new CustomDeleteWindowRefusal("Stock item has stock history.");
   }

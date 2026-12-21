@@ -1,3 +1,4 @@
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { useState } from "react";
 import { CustomDeleteWindowInput } from "./CustomDeleteWindowInput";
 import { customBusinessGrantFor, type CustomBusinessGrant } from "@shared/customBusinessActions";
@@ -54,37 +55,35 @@ export function CustomPageActionMatrix({ entry, update, search }: MatrixProps) {
             <input type="checkbox" checked={showAll} onChange={(event) => setShowAll(event.target.checked)} />
             Show all pages, including unreviewed actions
           </label>
-          <div className="max-h-96 overflow-auto rounded border">
-            <table className="w-full min-w-[56rem] text-sm">
-              <thead className="sticky top-0 bg-background">
-                <tr>
-                  <th scope="col" className="p-2 text-start">
-                    Page
-                  </th>
-                  {PAGE_ACTION_COLUMNS.map((action) => (
-                    <th key={action} scope="col" className="p-2 capitalize">
-                      {action}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((page) => (
-                  <tr key={page.path} className="border-t">
-                    <th scope="row" className="p-2 text-start font-medium">
-                      {page.label}
-                      <span className="block text-xs text-muted-foreground">{page.path}</span>
-                    </th>
-                    {PAGE_ACTION_COLUMNS.map((action) => (
-                      <td key={action} className="p-2 align-top text-center">
-                        <ActionCell page={page.path} action={action} entry={entry} update={update} />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            rows={visible}
+            rowKey={(page) => page.path}
+            mobileLayout="scroll"
+            minimumWidth="56rem"
+            maxHeight="24rem"
+            stickyFirstColumn
+            columns={[
+              {
+                id: "page",
+                header: "Page",
+                rowHeader: true,
+                cell: (page) => (
+                  <>
+                    {page.label}
+                    <span className="block text-xs text-muted-foreground">{page.path}</span>
+                  </>
+                ),
+              },
+              ...PAGE_ACTION_COLUMNS.map((action): DataTableColumn<(typeof visible)[number]> => ({
+                id: action,
+                header: action,
+                align: "center",
+                headerClassName: "capitalize",
+                className: "align-top",
+                cell: (page) => <ActionCell page={page.path} action={action} entry={entry} update={update} />,
+              })),
+            ]}
+          />
           <p className="text-xs text-muted-foreground">
             Excel template export requires stock report export, Excel and stock page grants. Selling price requires its
             field permission; with masking disabled the full template also requires selling price. For deletion, 1 day

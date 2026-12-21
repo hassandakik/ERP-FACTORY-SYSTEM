@@ -107,3 +107,17 @@ test("the stock query directory requires its own selected page and never grants 
   assert.equal(customDataReadAllowed(query, route("GET /api/my-permissions"), false), true);
   assert.equal(customDataReadAllowed(query, route("GET /api/settings/role-permissions"), false), false);
 });
+
+test("masked stock deletion is independent of costs but remains restricted to the selected stock page", () => {
+  const masked = { ...entry, maskFinancialFields: true, customRoutePaths: ["/stock", "/stock?tab=items"] };
+  assert.equal(customDataWriteAllowed(masked, "erp.stock_items", "delete"), true);
+  assert.equal(customDataWriteAllowed(masked, "erp.stock_items", "edit"), false);
+  assert.equal(customDataWriteAllowed(masked, "erp.stock_items", "create"), false);
+  assert.equal(customDataWriteAllowed(masked, "erp.customers", "delete"), false);
+  assert.equal(customDataWriteAllowed({ ...masked, customRoutePaths: ["/stock"] }, "erp.stock_items", "delete"), false);
+  assert.equal(customDataWriteAllowed({ ...masked, grants: [] }, "erp.stock_items", "delete"), false);
+  assert.equal(
+    customDataWriteAllowed({ ...masked, maskFinancialFields: undefined }, "erp.stock_items", "delete"),
+    false
+  );
+});

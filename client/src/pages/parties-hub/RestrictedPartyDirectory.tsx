@@ -1,3 +1,4 @@
+import { apiRequest } from "@/lib/queryClient";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
@@ -10,8 +11,7 @@ export function RestrictedPartyDirectory({ kind, companyId }: { kind: "suppliers
   const { data, isError, isLoading } = useQuery<Party[]>({
     queryKey: ["/api/" + kind, companyId, "restricted-directory"],
     queryFn: async () => {
-      const response = await fetch("/api/" + kind, { credentials: "include", cache: "no-store" });
-      if (!response.ok) throw new Error("Party directory unavailable");
+      const response = await apiRequest("GET", "/api/" + kind);
       return response.json();
     },
     enabled: companyId !== undefined,

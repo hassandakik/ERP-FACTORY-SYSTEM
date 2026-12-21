@@ -56,7 +56,16 @@ function useTypeEditor(companyId: number) {
     queryKey: [endpoint, "customTypes", companyId],
     queryFn: async () => {
       const response = await apiRequest("GET", endpoint + "?view=customTypes&companyId=" + companyId);
-      return response.json();
+      const result: TypeEditorData = await response.json();
+      if (
+        result?.companyId !== companyId ||
+        !Number.isSafeInteger(result.revision) ||
+        !Array.isArray(result.types) ||
+        !Array.isArray(result.people)
+      ) {
+        throw new Error("Invalid custom user type directory");
+      }
+      return result;
     },
   });
   const save = useMutation({

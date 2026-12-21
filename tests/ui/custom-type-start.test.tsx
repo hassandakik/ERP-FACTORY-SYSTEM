@@ -1,23 +1,19 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { renderPage } from "./pageHarness";
+import { providersWrapper } from "./helpers";
 import { CustomTypeMemberPreview } from "@/pages/settings/users/CustomTypeMemberPreview";
 import { CustomDataReadEditor } from "@/pages/settings/users/CustomDataReadEditor";
 import { CustomTypeStart } from "@/pages/settings/users/CustomTypeStart";
 import { CustomTypePreview } from "@/pages/settings/users/CustomTypePreview";
 import { newCustomType } from "@shared/customTypeEditorTools";
 
-vi.mock("@/contexts/ApplicationLanguageContext", () => ({
-  useApplicationLanguageCode: () => "en",
-}));
-vi.mock("@/lib/queryClient", () => ({ apiRequest: vi.fn() }));
 afterEach(cleanup);
 
 describe("custom type editor shortcuts", () => {
   it("starts a shared Accountant policy without employees or mutations", () => {
     const edit = vi.fn();
-    render(<CustomTypeStart edit={edit} pending={false} />);
+    render(<CustomTypeStart edit={edit} pending={false} />, { wrapper: providersWrapper() });
     fireEvent.click(screen.getByRole("button", { name: "Accountant" }));
     expect(edit).toHaveBeenCalledOnce();
     expect(edit.mock.calls[0][0]).toMatchObject({
@@ -33,7 +29,9 @@ describe("custom type editor shortcuts", () => {
     const entry = newCustomType("type", "Warehouse", "warehouse");
     entry.members = [23, 45];
     const update = vi.fn();
-    const { rerender } = render(<CustomDataReadEditor entry={entry} update={update} />);
+    const { rerender } = render(<CustomDataReadEditor entry={entry} update={update} />, {
+      wrapper: providersWrapper(),
+    });
     const toggle = screen.getByRole("checkbox", { name: "Restrict data reads (pilot)" });
     expect(toggle).not.toBeChecked();
     fireEvent.click(toggle);
@@ -45,39 +43,36 @@ describe("custom type editor shortcuts", () => {
   it("reads saved effective access for a selected member without changing it", async () => {
     const entry = newCustomType("type", "Warehouse", "warehouse");
     entry.members = [23];
-    vi.mocked(apiRequest).mockResolvedValue(
-      new Response(
-        JSON.stringify({
+    const page = renderPage(
+      <CustomTypeMemberPreview
+        entry={entry}
+        data={{
           companyId: 7,
-          userId: "test-user",
-          effectiveAllowed: { page_stock_items: false },
-        })
-      )
-    );
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={client}>
-        <CustomTypeMemberPreview
-          entry={entry}
-          data={{
+          revision: 0,
+          types: [],
+          people: [{ id: 23, username: "Test employee", userId: "test-user" }],
+        }}
+      />,
+      {
+        company: { id: 7 },
+        api: (api) =>
+          api.get("/api/user-feature-overrides/test-user", {
             companyId: 7,
-            revision: 0,
-            types: [],
-            people: [{ id: 23, username: "Test employee", userId: "test-user" }],
-          }}
-        />
-      </QueryClientProvider>
+            userId: "test-user",
+            effectiveAllowed: { page_stock_items: false },
+          }),
+      }
     );
     fireEvent.change(screen.getByLabelText("Choose employee"), { target: { value: "test-user" } });
     expect(await screen.findByText("Saved access")).toBeTruthy();
-    expect(apiRequest).toHaveBeenCalledWith("GET", "/api/user-feature-overrides/test-user");
-    expect(vi.mocked(apiRequest).mock.calls.every(([method]) => method === "GET")).toBe(true);
+    expect(page.api.callsTo("GET", "/api/user-feature-overrides/test-user")).toHaveLength(1);
+    expect(page.writes()).toEqual([]);
   });
 
   it("previews configured deletion windows without pretending to impersonate an employee", () => {
     const entry = newCustomType("type", "Sales", "sales");
     entry.businessActions = [{ resource: "erp.customers", action: "delete", days: 7 }];
-    render(<CustomTypePreview entry={entry} />);
+    render(<CustomTypePreview entry={entry} />, { wrapper: providersWrapper() });
     fireEvent.click(screen.getByText("Preview configured access"));
     expect(screen.getByText(/not an employee login/)).toBeTruthy();
     expect(screen.getByText(/delete · 7 days/i)).toBeTruthy();

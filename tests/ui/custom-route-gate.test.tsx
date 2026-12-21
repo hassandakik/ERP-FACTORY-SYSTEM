@@ -1,12 +1,13 @@
 import { render, screen, cleanup } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { CustomRouteGate } from "@/components/CustomRouteGate";
 import { sessionKeys } from "@/lib/queryKeys";
 
-const context = vi.hoisted(() => ({ companyId: 7, path: "/sales-report/detail" }));
-vi.mock("@/contexts/CompanyContext", () => ({ useCompany: () => ({ selectedCompany: { id: context.companyId } }) }));
-vi.mock("wouter", () => ({ useLocation: () => [context.path] }));
+import { CompanyContext } from "@/contexts/CompanyContext";
+import { Router } from "wouter";
+import { memoryLocation } from "wouter/memory-location";
+import { buildSession } from "./pageHarnessSession";
 afterEach(cleanup);
 
 describe("independent custom routes", () => {
@@ -32,19 +33,34 @@ describe("independent custom routes", () => {
       fullAccess: false,
       customRoutePaths: ["/sales-report/detail"],
     });
-    const page = () => (
-      <QueryClientProvider client={queryClient}>
-        <CustomRouteGate role="Normal User">
-          <p>Private sales content</p>
-        </CustomRouteGate>
-      </QueryClientProvider>
-    );
-    context.companyId = 7;
-    const view = render(page());
+    const memory = memoryLocation({ path: "/sales-report/detail" });
+    const page = (id: number) => {
+      const company = buildSession({ company: { id }, role: "Normal User" }).company;
+      return (
+        <QueryClientProvider client={queryClient}>
+          <CompanyContext.Provider
+            value={{
+              selectedCompany: company,
+              companies: [company],
+              isLoading: false,
+              isCheckingCompanySession: false,
+              error: null,
+              selectCompany: async () => true,
+            }}
+          >
+            <Router hook={memory.hook}>
+              <CustomRouteGate role="Normal User">
+                <p>Private sales content</p>
+              </CustomRouteGate>
+            </Router>
+          </CompanyContext.Provider>
+        </QueryClientProvider>
+      );
+    };
+    const view = render(page(7));
     expect(screen.queryByText("Private sales content")).toBeNull();
     expect(screen.getByRole("alert")).toHaveTextContent("does not allow");
-    context.companyId = 8;
-    view.rerender(page());
+    view.rerender(page(8));
     expect(screen.getByText("Private sales content")).toBeTruthy();
     queryClient.clear();
   });
