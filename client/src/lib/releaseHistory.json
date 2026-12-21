@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.27.0",
+    "date": "2026-12-21",
+    "changes": [
+      "Add a read-only Former Tenants tab to Properties Rentals with contract-specific historical statements, rent and guarantee activity, Excel and print/PDF exports, without changing active rental balances."
+    ]
+  },
+  {
     "version": "3.26.4",
     "date": "2026-12-21",
     "changes": [
