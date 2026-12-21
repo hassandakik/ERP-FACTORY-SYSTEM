@@ -1,0 +1,45 @@
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import { systemSettings, userCompanyRoles } from "@shared/schema";
+import { CUSTOM_BASE, type TypeDirectory } from "@shared/customUserTypes";
+import type { DatabaseOrTransaction } from "../../db";
+
+const typeSchema = z.strictObject({
+  id: z.string().uuid(),
+  name: z.string().trim().min(1).max(80),
+  grants: z.array(z.string().max(100)),
+  members: z.array(z.number().int().positive()),
+});
+const directorySchema = z.strictObject({
+  revision: z.number().int().nonnegative(),
+  types: z.array(typeSchema),
+});
+
+export const typeEditSchema = z.strictObject({
+  companyId: z.number().int().positive(),
+  revision: z.number().int().nonnegative(),
+  entry: typeSchema,
+  remove: z.boolean(),
+});
+
+export function directoryKey(companyId: number) {
+  return `custom-user-types:v1:${companyId}`;
+}
+
+export function parseDirectory(value: string | null): TypeDirectory {
+  if (value === null) throw new Error("Invalid user type directory");
+  return directorySchema.parse(JSON.parse(value));
+}
+
+export async function assignedType(executor: DatabaseOrTransaction, companyId: number, userId: string) {
+  const [row] = await executor
+    .select({ id: userCompanyRoles.id, value: systemSettings.value, updatedAt: systemSettings.updatedAt })
+    .from(userCompanyRoles)
+    .innerJoin(systemSettings, eq(systemSettings.key, directoryKey(companyId)))
+    .where(and(eq(userCompanyRoles.companyId, companyId), eq(userCompanyRoles.userId, userId),
+      eq(userCompanyRoles.role, CUSTOM_BASE)))
+    .limit(1);
+  if (!row) return null;
+  const entry = parseDirectory(row.value).types.find((item) => item.members.includes(row.id));
+  return entry ? { entry, updatedAt: row.updatedAt } : null;
+}

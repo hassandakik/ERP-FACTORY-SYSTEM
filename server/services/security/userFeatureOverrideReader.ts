@@ -3,12 +3,15 @@
  * permission map so tests that stub the database can stub this one module.
  * Rules and hard limits: shared/userAccessOverrides.ts.
  */
+import { CUSTOM_BASE, typeOverrides } from "@shared/customUserTypes";
+import { assignedType } from "./customUserTypes";
 import { and, asc, eq } from "drizzle-orm";
 import { db, type DatabaseOrTransaction } from "../../db";
 import { userFeatureOverrides } from "@shared/schema";
 import { isUserOverrideEligibleRole, type UserFeatureOverride } from "@shared/userAccessOverrides";
 
 export interface StoredUserFeatureOverride extends UserFeatureOverride {
+  customType?: string;
   reason: string | null;
   updatedBy: string | null;
   updatedAt: Date;
@@ -29,8 +32,21 @@ function isOverrideTableMissing(error: unknown): boolean {
 export async function getUserFeatureOverrides(
   companyId: number,
   userId: string,
-  executor: DatabaseOrTransaction = db
+  executor: DatabaseOrTransaction = db,
+  role?: string
 ): Promise<StoredUserFeatureOverride[]> {
+  const assignment = role === undefined || role === CUSTOM_BASE
+    ? await assignedType(executor, companyId, userId)
+    : null;
+  if (assignment) {
+    return typeOverrides(assignment.entry).map((item) => ({
+      ...item,
+      reason: assignment.entry.name,
+      customType: assignment.entry.name,
+      updatedBy: null,
+      updatedAt: assignment.updatedAt,
+    }));
+  }
   try {
     const rows = await executor
       .select({
@@ -57,5 +73,5 @@ export async function getApplicableUserFeatureOverrides(
   userId: string | null | undefined
 ): Promise<UserFeatureOverride[]> {
   if (!userId || !isUserOverrideEligibleRole(role)) return [];
-  return getUserFeatureOverrides(companyId, userId);
+  return getUserFeatureOverrides(companyId, userId, db, role);
 }

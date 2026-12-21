@@ -15,6 +15,7 @@
  *     audit row per change commits in the same transaction.
  */
 import type { Express, Request, Response } from "express";
+import { assignedType } from "../../services/security/customUserTypes";
 import { storage } from "../../storage";
 import { requireAuth, requireRole } from "../../auth";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -61,6 +62,7 @@ async function describeUserAccess(companyId: number, userId: string, role: strin
     userId,
     companyId,
     role,
+    customType: stored[0]?.customType,
     eligible: ineligibleReason === null,
     ineligibleReason,
     ineligibleMessage: ineligibleReason ? INELIGIBLE_MESSAGES[ineligibleReason] : null,
@@ -96,6 +98,7 @@ interface SaveInput {
 }
 
 type Outcome =
+  | { status: "managed" }
   | { status: "not_member" }
   | { status: "ineligible"; role: string }
   | { status: "refused"; featureKey: string; message: string; code: string }
@@ -174,6 +177,7 @@ function saveOverrides(input: SaveInput): Promise<Outcome> {
   return withLockedCompanyMember(input.companyId, input.targetId, async (tx, role): Promise<Outcome> => {
     if (role === null) return { status: "not_member" };
     if (userOverrideIneligibleReason(role) !== null) return { status: "ineligible", role };
+    if (await assignedType(tx, input.companyId, input.targetId)) return { status: "managed" };
     const refused = firstRefusal(role, input.overrides);
     if (refused) return refused;
     const changes = await replaceUserFeatureOverrides(tx, {
@@ -190,6 +194,8 @@ function saveOverrides(input: SaveInput): Promise<Outcome> {
 
 async function sendOutcome(res: Response, input: SaveInput, outcome: Outcome) {
   switch (outcome.status) {
+    case "managed":
+      return res.status(409).json({ message: "Edit this user in Custom user types." });
     case "not_member":
       return res.status(404).json({ message: "User is not assigned to this company" });
     case "ineligible": {
