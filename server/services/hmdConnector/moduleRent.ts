@@ -6,7 +6,7 @@ import { propertyContracts, propertyUnits } from "@shared/schema";
 import type { RemainingBinding } from "hmd-system-connector/remaining";
 import type { PoolClient } from "pg";
 import { connectorTransaction } from "./connectorTransaction";
-import { contract, payment } from "./moduleProperties";
+import { localContract, payment } from "./moduleProperties";
 import { digest, exact, mutation, one, propertiesAdmin } from "./moduleSupport";
 import { pair, journal } from "./modulePosting";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
@@ -30,7 +30,7 @@ async function due(db: PoolClient, c: number, r: Row) {
   const day = await companyBusinessDate(c, tx);
   if (r.paymentDate > day) throw Error("Future receipt");
   const periodRevision = digest(await openPeriodRevision(tx, c, r.paymentDate));
-  const t = await contract(db, c, r.contractId, false);
+  const t = await localContract(db, c, r.contractId);
   if (!t || t.unit_id !== r.unitId) throw Error("Contract changed");
   const { paid, expected } = await one<{ paid: string; expected: string }>(
     db,

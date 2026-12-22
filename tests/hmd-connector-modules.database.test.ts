@@ -834,7 +834,54 @@ it("receives and retires one local landlord receipt through the group services",
       linked: true,
       allocations: expect.arrayContaining([expect.objectContaining({ transferred: true })]),
     });
+    const local = await unit();
+    expect(local).toMatchObject({
+      companyId: c,
+      unitId,
+      contractId,
+      expected: "200.00",
+      postedPaid: "200.00",
+      outstanding: "0.00",
+    });
+    expect(local).not.toHaveProperty("linkedCompanyId");
+    const transferred = await one<{ id: number }>(
+      db,
+      "select source_payment_id id from inter_company_transfers where from_company_id=$1 and to_company_id=$2",
+      [c, linked]
+    );
+    const receipt = await call("rental_payment", { paymentId: transferred.id });
+    expect(receipt).toMatchObject({
+      companyId: c,
+      contractId,
+      unitId,
+      accountId: cash,
+      status: "POSTED",
+      amount: "200.00",
+    });
+    expect(receipt).not.toHaveProperty("linkedCompanyId");
+    await expect(
+      call("rental_reverse.preview", { paymentId: transferred.id, expectedRevision: receipt.revision, reason })
+    ).rejects.toThrow();
+    await expect(
+      call("rental_note", { contractId, expectedRevision: local.revision, notes: "Blocked" })
+    ).rejects.toThrow();
+    await expect(
+      call("rental_receive.preview", {
+        contractId,
+        unitId,
+        ledgerRowId,
+        accountId: cash,
+        paymentDate: today,
+        expectedRevision: local.revision,
+        clientReference: "linked",
+        currency: "USD",
+        amount: "1.00",
+        reason,
+      })
+    ).rejects.toThrow();
+    await db.query("update property_contracts set currency='EUR' where company_id=$1 and id=$2", [c, contractId]);
     await expect(unit()).rejects.toThrow();
+    await expect(call("rental_payment", { paymentId: transferred.id })).rejects.toThrow();
   }));
 
 it("creates and reads an inactive normalized proforma without reserving new stock", () =>

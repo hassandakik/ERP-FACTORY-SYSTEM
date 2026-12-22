@@ -15,7 +15,11 @@ type Contract = {
   linked_company_id: number | null;
   version: string;
 };
-export async function contract(db: PoolClient, c: number, id: number, byUnit: boolean) {
+// Write callers must resolve a local contract by ID, never by the read-only unit selector.
+export async function localContract(db: PoolClient, c: number, id: number) {
+  return contract(db, c, id, false);
+}
+async function contract(db: PoolClient, c: number, id: number, byUnit: boolean) {
   const { rows } = await db.query<Contract>(
     "select t.id,t.unit_id,t.currency,t.notes,t.is_internal,t.linked_company_id,t.xmin::text version " +
       local +
@@ -24,7 +28,10 @@ export async function contract(db: PoolClient, c: number, id: number, byUnit: bo
     [c, id]
   );
   const row = rows[0];
-  if (rows.length > 1 || (row && (row.currency !== "USD" || row.is_internal || row.linked_company_id != null)))
+  if (
+    rows.length > 1 ||
+    (row && (row.currency !== "USD" || (!byUnit && (row.is_internal || row.linked_company_id != null))))
+  )
     throw Error("Unsupported rental contract");
   return row;
 }
@@ -67,7 +74,15 @@ async function unit(db: PoolClient, c: number, r: { unitId: number; asOf: string
     t
   );
 }
-export async function payment(db: PoolClient, c: number, { paymentId }: { paymentId: number }) {
+export async function payment(db: PoolClient, c: number, input: { paymentId: number }) {
+  return paymentDetails(db, c, input, "local-write");
+}
+async function paymentDetails(
+  db: PoolClient,
+  c: number,
+  { paymentId }: { paymentId: number },
+  mode: "read" | "local-write"
+) {
   const row = await one<{
     contractId: number;
     unitId: number;
@@ -86,8 +101,8 @@ export async function payment(db: PoolClient, c: number, { paymentId }: { paymen
  left join ledger_accounts a on a.id=p.cash_account_id and a.company_id=p.company_id
  where p.company_id=$1 and p.id=$2
  and (a.id is not null or (p.cash_account_id is null and p.posting_status='HISTORICAL' and p.voucher_id is null))
-  and p.posting_status in ('POSTED','SCHEDULED','HISTORICAL') and p.module='PROPERTIES' and p.currency='USD' and t.currency='USD' and t.is_internal is not true and t.linked_company_id is null and (p.voucher_id is null or exists(select from vouchers v where v.id=p.voucher_id and v.company_id=p.company_id and v.deleted_at is null))`,
-    [c, paymentId]
+  and p.posting_status in ('POSTED','SCHEDULED','HISTORICAL') and p.module='PROPERTIES' and p.currency='USD' and t.currency='USD' and ($3::boolean or (t.is_internal is not true and t.linked_company_id is null)) and (p.voucher_id is null or exists(select from vouchers v where v.id=p.voucher_id and v.company_id=p.company_id and v.deleted_at is null))`,
+    [c, paymentId, mode === "read"]
   );
   const { voucher, accountId, ...fields } = row;
   return scoped(c, {
@@ -100,7 +115,7 @@ export async function payment(db: PoolClient, c: number, { paymentId }: { paymen
   });
 }
 const note = mutation("rental_note", propertiesAdmin, async (db, c, r: { contractId: number; notes: string }) => {
-  const t = await contract(db, c, r.contractId, false);
+  const t = await localContract(db, c, r.contractId);
   if (!t || (t.notes ?? "") === r.notes) return null;
   const revision = digest([c, t]);
   const ledger = async () =>
@@ -129,7 +144,7 @@ const note = mutation("rental_note", propertiesAdmin, async (db, c, r: { contrac
         "update property_contracts set notes=$3 where company_id=$1 and id=$2 and module='PROPERTIES' returning id",
         [c, t.id, r.notes]
       );
-      if ((await contract(db, c, t.id, false))?.notes !== r.notes || (await ledger()) !== ledgerDigest)
+      if ((await localContract(db, c, t.id))?.notes !== r.notes || (await ledger()) !== ledgerDigest)
         throw Error("Rental state changed");
       return t.id;
     },
@@ -137,7 +152,9 @@ const note = mutation("rental_note", propertiesAdmin, async (db, c, r: { contrac
 });
 export const propertyModules: RemainingBinding<unknown>[] = [
   lookup("rental_unit", propertiesAdmin, unit),
-  lookup("rental_payment", propertiesAdmin, payment),
+  lookup("rental_payment", propertiesAdmin, (db, c, input: { paymentId: number }) =>
+    paymentDetails(db, c, input, "read")
+  ),
   note,
   {
     key: "retail_item",
