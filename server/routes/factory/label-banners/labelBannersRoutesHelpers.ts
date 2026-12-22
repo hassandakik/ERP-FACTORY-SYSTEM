@@ -57,3 +57,21 @@ export function rowInfo(row: { imageData: string | null; imageUpdatedAt: Date | 
     lastModified: row.imageUpdatedAt ? row.imageUpdatedAt.getTime() : null,
   };
 }
+
+/**
+ * Banner artwork is about 1 MB and is requested on every label print. The
+ * browser may keep a copy but must ask the server before each use (no-cache);
+ * the validator changes whenever the artwork is replaced, and it names the
+ * company, so a replaced image or another company's image is never reused.
+ */
+export const BANNER_REVALIDATE = "private, no-cache";
+
+export function labelBannerEtag(companyId: number, slug: string, imageUpdatedAt: Date | null | undefined) {
+  return imageUpdatedAt ? `"banner-${companyId}-${slug}-${imageUpdatedAt.getTime()}"` : null;
+}
+
+/** Split a stored "data:<mime>;base64,<data>" banner into its type and bytes. */
+export function decodeBannerDataUrl(imageData: string | null | undefined) {
+  const match = imageData?.match(/^data:([^;]+);base64,(.+)$/s);
+  return match ? { mimeType: match[1], buffer: Buffer.from(match[2], "base64") } : null;
+}

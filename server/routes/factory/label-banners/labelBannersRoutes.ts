@@ -26,13 +26,24 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
-import { labelImageUpload, createColorInput, uploadBannerInput, slugify, rowInfo } from "./labelBannersRoutesHelpers";
+import {
+  BANNER_REVALIDATE,
+  createColorInput,
+  decodeBannerDataUrl,
+  labelBannerEtag,
+  labelImageUpload,
+  rowInfo,
+  slugify,
+  uploadBannerInput,
+} from "./labelBannersRoutesHelpers";
 
 import {
   companyColor,
   ensureDefaultLabelColor,
   isDefaultLabelColor,
+  labelBannerImageVersion,
   listCompanyLabelColors,
+  readLabelBannerImage,
 } from "../../../services/factory/companyLabelColors";
 
 const requireBannerEditor = () => requireRole("Admin", "Developer");
@@ -60,22 +71,22 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
     if (!companyId || (req.query.c !== undefined && req.query.c !== String(companyId))) return res.status(404).end();
     if (!/^[a-z0-9-]+$/.test(slug)) return res.status(404).end();
     try {
-      const [row] = await db
-        .select({ imageData: labelDesignColors.imageData })
-        .from(labelDesignColors)
-        .where(companyColor(companyId, slug));
-      if (row?.imageData) {
-        // imageData is stored as a data URL: "data:<mime>;base64,<data>"
-        const match = row.imageData.match(/^data:([^;]+);base64,(.+)$/s);
-        if (match) {
-          const mimeType = match[1];
-          const buffer = Buffer.from(match[2], "base64");
-          // The slug is mutable even when a caller supplies an old timestamp.
-          // Never let an old bundled or replaced image persist in the HTTP cache.
-          res.setHeader("Cache-Control", "no-store");
-          res.setHeader("Content-Type", mimeType);
-          return res.send(buffer);
-        }
+      const current = labelBannerEtag(companyId, slug, await labelBannerImageVersion(companyId, slug));
+      if (current && req.headers["if-none-match"] === current) {
+        res.setHeader("Cache-Control", BANNER_REVALIDATE);
+        res.setHeader("ETag", current);
+        return res.status(304).end();
+      }
+      const row = await readLabelBannerImage(companyId, slug);
+      const image = decodeBannerDataUrl(row?.imageData);
+      if (image) {
+        // The slug is mutable even when a caller supplies an old timestamp, so
+        // a stored copy is only reused after the server confirms it is current.
+        const etag = labelBannerEtag(companyId, slug, row?.imageUpdatedAt);
+        res.setHeader("Cache-Control", etag ? BANNER_REVALIDATE : "no-store");
+        if (etag) res.setHeader("ETag", etag);
+        res.setHeader("Content-Type", image.mimeType);
+        return res.send(image.buffer);
       }
     } catch (error) {
       logger.warn("[LabelBanners] Unable to read banner image", { error });

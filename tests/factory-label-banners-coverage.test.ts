@@ -9,6 +9,8 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64"
 );
+// Same image with one trailing byte, so a replacement is distinguishable.
+const PNG_REPLACEMENT = Buffer.concat([PNG, Buffer.from([0])]);
 
 const slugOf = (w: FactoryWorld, suffix: string) => `${w.tag.toLowerCase()}-${suffix}`;
 
@@ -238,16 +240,40 @@ describe("label banner images", () => {
       const pinned = await w.agent.get(`/labels/hmd-${slug}.jpg`).query({ t: uploaded.body.lastModified });
       expect(pinned.status).toBe(200);
       expect(pinned.headers["content-type"]).toBe("image/png");
-      expect(pinned.headers["cache-control"]).toBe("no-store");
+      // The browser may keep the artwork but must check with the server before each use.
+      expect(pinned.headers["cache-control"]).toBe("private, no-cache");
+      expect(pinned.headers.etag).toMatch(/^"banner-\d+-[a-z0-9-]+-\d+"$/);
       expect(Buffer.compare(pinned.body as Buffer, PNG)).toBe(0);
       const loose = await w.agent.get(`/labels/hmd-${slug}.jpg`);
-      expect(loose.headers["cache-control"]).toBe("no-store");
+      expect(loose.headers["cache-control"]).toBe("private, no-cache");
+      expect(loose.headers.etag).toBe(pinned.headers.etag);
+
+      // An unchanged banner is confirmed without sending the image again.
+      const unchanged = await w.agent.get(`/labels/hmd-${slug}.jpg`).set("If-None-Match", pinned.headers.etag);
+      expect(unchanged.status).toBe(304);
+      expect(unchanged.headers.etag).toBe(pinned.headers.etag);
+      expect(unchanged.text ?? "").toBe("");
+
+      // A replaced banner is sent in full even to a browser holding the old copy.
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      const replaced = await w.agent
+        .post(`${BANNERS}/${slug}`)
+        .attach("image", PNG_REPLACEMENT, { filename: "b.png", contentType: "image/png" });
+      expect(replaced.status).toBe(200);
+      const afterReplace = await w.agent.get(`/labels/hmd-${slug}.jpg`).set("If-None-Match", pinned.headers.etag);
+      expect(afterReplace.status).toBe(200);
+      expect(afterReplace.headers.etag).not.toBe(pinned.headers.etag);
+      expect(Buffer.compare(afterReplace.body as Buffer, PNG_REPLACEMENT)).toBe(0);
 
       const reverted = await w.agent.delete(`${BANNERS}/${slug}`);
       expect(reverted.body).toEqual({ slot: slug, hasCustom: false, lastModified: null });
       const [row] = await w.q(`SELECT image_data FROM factory_label_design_colors WHERE slug = $1`, [slug]);
       expect(row.image_data).toBeNull();
       expect((await w.agent.get(`/labels/hmd-${slug}.jpg`)).status).toBe(404);
+      // A removed banner is not confirmed to a browser that still holds a copy.
+      const afterRemoval = await w.agent.get(`/labels/hmd-${slug}.jpg`).set("If-None-Match", pinned.headers.etag);
+      expect(afterRemoval.status).toBe(404);
+      expect(afterRemoval.headers["cache-control"]).toBe("no-store");
     });
   });
 
