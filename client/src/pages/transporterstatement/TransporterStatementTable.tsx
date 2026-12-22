@@ -84,25 +84,26 @@ function StatementEntries({
   const displayAmount = useDisplayUsdNumberFormatter();
   const fmtNum = (value: string | null | undefined) => (value == null || value === "" ? "—" : displayAmount(value));
   const fmtAmt = (value: string | null) => (value && Number(value) !== 0 ? displayAmount(value) : "");
+  const renderTableHead = () => <TableRow>
+    <TableHead className="w-[90px]">{renderHeader?.("date", "desktop") ?? statementLabels.date}</TableHead>
+    <TableHead>{renderHeader?.("description", "desktop") ?? statementLabels.description}</TableHead>
+    <TableHead className="w-[110px]">{renderHeader?.("plate", "desktop") ?? statementLabels.plate}</TableHead>
+    <TableHead className="w-[110px] text-end">
+      {renderHeader?.("debit", "desktop") ?? statementLabels.debit}
+    </TableHead>
+    <TableHead className="w-[110px] text-end">
+      {renderHeader?.("credit", "desktop") ?? statementLabels.credit}
+    </TableHead>
+    <TableHead className="w-[120px] text-end">
+      {renderHeader?.("balance", "desktop") ?? statementLabels.balance}
+    </TableHead>
+    <TableHead className="w-[150px]">{renderHeader?.("due", "desktop") ?? statementLabels.due}</TableHead>
+    <TableHead className="w-[110px]">{renderHeader?.("status", "desktop") ?? statementLabels.status}</TableHead>
+  </TableRow>;
   return (
     <Table mobileLayout="scroll">
       <TableHeader>
-        <TableRow>
-          <TableHead className="w-[90px]">{renderHeader?.("date", "desktop") ?? statementLabels.date}</TableHead>
-          <TableHead>{renderHeader?.("description", "desktop") ?? statementLabels.description}</TableHead>
-          <TableHead className="w-[110px]">{renderHeader?.("plate", "desktop") ?? statementLabels.plate}</TableHead>
-          <TableHead className="w-[110px] text-end">
-            {renderHeader?.("debit", "desktop") ?? statementLabels.debit}
-          </TableHead>
-          <TableHead className="w-[110px] text-end">
-            {renderHeader?.("credit", "desktop") ?? statementLabels.credit}
-          </TableHead>
-          <TableHead className="w-[120px] text-end">
-            {renderHeader?.("balance", "desktop") ?? statementLabels.balance}
-          </TableHead>
-          <TableHead className="w-[150px]">{renderHeader?.("due", "desktop") ?? statementLabels.due}</TableHead>
-          <TableHead className="w-[110px]">{renderHeader?.("status", "desktop") ?? statementLabels.status}</TableHead>
-        </TableRow>
+        {renderTableHead()}
       </TableHeader>
       <TableBody>
         {/* Opening balance row */}
@@ -120,7 +121,6 @@ function StatementEntries({
             <TableCell></TableCell>
           </TableRow>
         )}
-
         {rows.length === 0 ? (
           <TableRow>
             <TableCell colSpan={8} className="text-center text-muted-foreground py-10 text-sm">
@@ -183,6 +183,16 @@ function StatementEntryRow({
   const bal = parseFloat(row.runningBalance);
   const isOverdue = row.dateToBePaid && row.dateToBePaid < today() && row.status && row.status !== "paid";
   const isPaid = row.status === "paid";
+  const renderDueDateCell = () => m.isViewer || printCopy ? (
+      <span className="text-sm">
+        {row.dateToBePaid ? m.formatDate(row.dateToBePaid) : "—"}
+        {printCopy && !m.isViewer && row.dateToBePaid && row.hasManualDueDate && (
+          <span className="ms-1 text-xs text-muted-foreground">(manual)</span>
+        )}
+      </span>
+    ) : (
+      <DueDateCell row={row} onSave={m.handleDueDateSave} />
+    );
   return (
     <TableRow
       className={cn(isOverdue ? "bg-destructive/5" : "", isPaid ? "opacity-50" : "")}
@@ -216,16 +226,7 @@ function StatementEntryRow({
         {fmtNum(row.runningBalance)}
       </TableCell>
       <TableCell>
-        {m.isViewer || printCopy ? (
-          <span className="text-sm">
-            {row.dateToBePaid ? m.formatDate(row.dateToBePaid) : "—"}
-            {printCopy && !m.isViewer && row.dateToBePaid && row.hasManualDueDate && (
-              <span className="ms-1 text-xs text-muted-foreground">(manual)</span>
-            )}
-          </span>
-        ) : (
-          <DueDateCell row={row} onSave={m.handleDueDateSave} />
-        )}
+        {renderDueDateCell()}
       </TableCell>
       <TableCell>
         <StatusBadge status={row.status} paidAmount={row.paidAmount} total={row.credit} />

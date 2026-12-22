@@ -98,113 +98,114 @@ export function registerContainerEtaRoutes(app: Express) {
 
         let updated = 0;
         let notFound = 0;
-        const errors: string[] = [];
+        const validateDates = async () => {
+          const errors: string[] = [];
 
-        for (const row of rows) {
-          // A null, array or scalar entry is a malformed row: report it rather than
-          // letting a property read on it fail the whole import.
-          const rowLabel =
-            row && typeof row === "object" && !Array.isArray(row) && row.containerNumber
-              ? String(row.containerNumber)
-              : "unknown";
-          try {
-            const parseResult = containerTrackingImportRowSchema.safeParse(row);
-            if (!parseResult.success) {
-              errors.push(`Invalid row data for ${rowLabel}`);
-              continue;
-            }
+          for (const row of rows) {
+            // A null, array or scalar entry is a malformed row: report it rather than
+            // letting a property read on it fail the whole import.
+            const labelForRow = () =>
+              row && typeof row === "object" && !Array.isArray(row) && row.containerNumber
+                ? String(row.containerNumber)
+                : "unknown";
+            const rowLabel = labelForRow();
+            try {
+              const parseResult = containerTrackingImportRowSchema.safeParse(row);
+              if (!parseResult.success) {
+                errors.push(`Invalid row data for ${rowLabel}`);
+                continue;
+              }
 
-            const data = parseResult.data;
-            const containerNumber = data.containerNumber?.trim();
-            if (!containerNumber) {
-              errors.push("Missing container number in row");
-              continue;
-            }
+              const data = parseResult.data;
+              const containerNumber = data.containerNumber?.trim();
+              if (!containerNumber) {
+                errors.push("Missing container number in row");
+                continue;
+              }
 
-            // Resolve local or actively linked parent physical container. Tracking
-            // edits are written once to that shared row (no mirrored copies).
-            const selectedCompanyId = companyId;
-            const candidates = await db
-              .select()
-              .from(containers)
-              .where(
-                and(
-                  eq(containers.containerNumber, containerNumber),
-                  or(
-                    eq(containers.companyId, selectedCompanyId),
-                    sql`EXISTS (
-                    SELECT 1 FROM intercompany_trades trade
-                    WHERE trade.physical_container_id = ${containers.id}
-                      AND trade.source_company_id = ${containers.companyId}
-                      AND trade.destination_company_id = ${selectedCompanyId}
-                      AND trade.state = 'active'
-                  )`
-                  )
-                )
-              );
-            const owned = candidates.filter((item) => item.companyId === selectedCompanyId);
-            const matches = owned.length ? owned : candidates;
-            if (matches.length > 1) {
-              errors.push(`Ambiguous container number: ${containerNumber}. Use a unique number.`);
-              continue;
-            }
-            const container = matches[0];
-            if (!container) {
-              notFound++;
-              errors.push(`Container not found: ${containerNumber}`);
-              continue;
-            }
+              // Resolve local or actively linked parent physical container. Tracking
+              // edits are written once to that shared row (no mirrored copies).
+              const selectedCompanyId = companyId;
+              const candidates = await loadContainerNumbers(containerNumber, selectedCompanyId);
+              const owned = candidates.filter((item) => item.companyId === selectedCompanyId);
+              const matches = owned.length ? owned : candidates;
+              if (matches.length > 1) {
+                errors.push(`Ambiguous container number: ${containerNumber}. Use a unique number.`);
+                continue;
+              }
+              const container = matches[0];
+              if (!container) {
+                notFound++;
+                errors.push(`Container not found: ${containerNumber}`);
+                continue;
+              }
 
-            // Sanitise numeric cell values — reject "[object Object]" strings that can come from ExcelJS
-            const normNum = (v: unknown): string | null => {
-              if (v === null || v === undefined || v === "") return null;
-              const s = String(v).trim();
-              if (!s || s === "[object Object]") return null;
-              const n = parseMoneyInput(s.replace(/,/g, ""));
-              return n === null ? null : String(n.toNumber());
-            };
+              // Sanitise numeric cell values — reject "[object Object]" strings that can come from ExcelJS
+              const normNum = (v: unknown): string | null => {
+                if (v === null || v === undefined || v === "") return null;
+                const s = String(v).trim();
+                if (!s || s === "[object Object]") return null;
+                const n = parseMoneyInput(s.replace(/,/g, ""));
+                return n === null ? null : String(n.toNumber());
+              };
 
-            // Build update object
-            const updateData: Partial<InsertContainer> = {};
-            if (data.shopName && String(data.shopName) !== "[object Object]")
-              updateData.shopName = String(data.shopName);
-            const etaDate = normDate(data.eta);
-            if (etaDate) updateData.eta = etaDate;
-            if (data.transporter && String(data.transporter) !== "[object Object]")
-              updateData.transporter = String(data.transporter);
-            const tFee = normNum(data.transportFee);
-            if (tFee !== null) updateData.transportFee = tFee;
-            if (data.numberPlate && String(data.numberPlate) !== "[object Object]")
-              updateData.numberPlate = String(data.numberPlate);
-            if (data.trackingLocation && String(data.trackingLocation) !== "[object Object]")
-              updateData.trackingLocation = String(data.trackingLocation);
-            const borderDateVal = normDate(data.borderDate);
-            if (borderDateVal) updateData.borderDate = borderDateVal;
-            const offloadDateVal = normDate(data.offloadDate);
-            if (offloadDateVal) updateData.offloadDate = offloadDateVal;
-            if (data.agent && String(data.agent) !== "[object Object]") updateData.agent = String(data.agent);
-            const dFee = normNum(data.dutyFee);
-            if (dFee !== null) updateData.dutyFee = dFee;
-            if (data.docReceived !== undefined) {
-              updateData.docReceived =
-                data.docReceived === true ||
-                data.docReceived === "Yes" ||
-                data.docReceived === "yes" ||
-                data.docReceived === "YES" ||
-                data.docReceived === "TRUE" ||
-                data.docReceived === "true";
-            }
-            if (data.trackingDescription && String(data.trackingDescription) !== "[object Object]")
-              updateData.trackingDescription = String(data.trackingDescription);
+              // Build update object
+              const buildDateUpdate = () => {
+                const updateData: Partial<InsertContainer> = {};
+                if (data.shopName && String(data.shopName) !== "[object Object]")
+                  updateData.shopName = String(data.shopName);
+                return updateData;
+              };
+              const updateData = buildDateUpdate();
+              const updateEtaFields = () => {
+                const etaDate = normDate(data.eta);
+                if (etaDate) updateData.eta = etaDate;
+                if (data.transporter && String(data.transporter) !== "[object Object]")
+                  updateData.transporter = String(data.transporter);
+                const tFee = normNum(data.transportFee);
+                if (tFee !== null) updateData.transportFee = tFee;
+                if (data.numberPlate && String(data.numberPlate) !== "[object Object]")
+                  updateData.numberPlate = String(data.numberPlate);
+                if (data.trackingLocation && String(data.trackingLocation) !== "[object Object]")
+                  updateData.trackingLocation = String(data.trackingLocation);
+                const borderDateVal = normDate(data.borderDate);
+                if (borderDateVal) updateData.borderDate = borderDateVal;
+              };
+              updateEtaFields();
+              const offloadDateVal = normDate(data.offloadDate);
+              const applyOffloadDate = () => {
+                if (offloadDateVal) updateData.offloadDate = offloadDateVal;
+                if (data.agent && String(data.agent) !== "[object Object]") updateData.agent = String(data.agent);
+              };
+              applyOffloadDate();
+              const updateDutyFields = () => {
+                const dFee = normNum(data.dutyFee);
+                if (dFee !== null) updateData.dutyFee = dFee;
+                if (data.docReceived !== undefined) {
+                  updateData.docReceived =
+                    data.docReceived === true ||
+                    data.docReceived === "Yes" ||
+                    data.docReceived === "yes" ||
+                    data.docReceived === "YES" ||
+                    data.docReceived === "TRUE" ||
+                    data.docReceived === "true";
+                }
+                if (data.trackingDescription && String(data.trackingDescription) !== "[object Object]")
+                  updateData.trackingDescription = String(data.trackingDescription);
+              };
+              updateDutyFields();
 
-            if (Object.keys(updateData).length > 0) {
-              await db.update(containers).set(updateData).where(eq(containers.id, container.id));
-              updated++;
+              if (Object.keys(updateData).length > 0) {
+                await db.update(containers).set(updateData).where(eq(containers.id, container.id));
+                updated++;
+              }
+            } catch (rowError: unknown) {
+              errors.push(`Error processing ${rowLabel}: ${getErrorMessage(rowError)}`);
             }
-          } catch (rowError: unknown) {
-            errors.push(`Error processing ${rowLabel}: ${getErrorMessage(rowError)}`);
           }
-        }
+          return errors;
+        };
+        const errors = await validateDates();
 
         res.json({
           success: true,
@@ -262,4 +263,25 @@ export function registerContainerEtaRoutes(app: Express) {
       });
     }
   );
+}
+
+function loadContainerNumbers(containerNumber: string, selectedCompanyId: number) {
+  return db
+    .select()
+    .from(containers)
+    .where(
+      and(
+        eq(containers.containerNumber, containerNumber),
+        or(
+          eq(containers.companyId, selectedCompanyId),
+          sql`EXISTS (
+                    SELECT 1 FROM intercompany_trades trade
+                    WHERE trade.physical_container_id = ${containers.id}
+                      AND trade.source_company_id = ${containers.companyId}
+                      AND trade.destination_company_id = ${selectedCompanyId}
+                      AND trade.state = 'active'
+                  )`
+        )
+      )
+    );
 }

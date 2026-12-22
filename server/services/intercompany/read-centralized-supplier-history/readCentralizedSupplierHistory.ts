@@ -25,22 +25,18 @@ export async function readCentralizedSupplierHistory(input: { propertiesCompanyI
   return withinTrustedPair(propertiesCompanyId, [...allowed].filter((id) => id !== propertiesCompanyId), () => db.transaction(async tx => {
     const [company] = await tx.select({ id: companies.id }).from(companies).where(and(eq(companies.id, propertiesCompanyId), eq(companies.companyType, "properties"), eq(companies.active, true)));
     const [target] = await tx.select({ id: companyScopedSuppliers.id }).from(companyScopedSuppliers).where(and(eq(companyScopedSuppliers.id, targetSupplierId), eq(companyScopedSuppliers.companyId, propertiesCompanyId)));
-    if (!company || !target) throw new TradingImportError(404, "Properties supplier not found");
+    requireSupplierMapping(company, target);
     const events = await tx.select({ id:intercompanyAuditEvents.id,eventKey: intercompanyAuditEvents.eventKey, payload: intercompanyAuditEvents.payload }).from(intercompanyAuditEvents)
       .where(and(eq(intercompanyAuditEvents.sourceCompanyId, propertiesCompanyId), eq(intercompanyAuditEvents.eventType, SUPPLIER_HISTORY_EVENT), eq(intercompanyAuditEvents.sourceReference, String(targetSupplierId))))
       .orderBy(intercompanyAuditEvents.id).limit(1001);
-    if (events.length > 1000) throw new TradingImportError(409, "Historical archive requires partitioned retrieval");
+    limitHistoryEvents(events);
     const aliases=await tx.select().from(propertiesSupplierAliases).where(and(eq(propertiesSupplierAliases.propertiesCompanyId,propertiesCompanyId),eq(propertiesSupplierAliases.targetSupplierId,targetSupplierId)));
     const histories: Array<{ historyDigest: string; history: SupplierHistoryEvidence["history"];targetVoucherId:number|null }> = [];
     const seen = new Set<number>();
     for (const event of events) {
       const payload = event.payload as Payload;
       if (payload.rehearsalOnly !== false) continue;
-      const h = payload.history;
-      if (!h || h.targetSupplierId !== targetSupplierId || h.propertiesCompanyId !== propertiesCompanyId ||
-        payload.sourceSupplierId !== h.sourceSupplierId || payload.targetSupplierId !== targetSupplierId ||
-        h.displayOnly !== true || h.countsInCurrentLedger !== false || auditDigest(h) !== payload.historyDigest ||
-        seen.has(h.sourceSupplierId)) throw new TradingImportError(409, "Historical archive failed integrity verification");
+      const h = validateHistoryPayload(payload, targetSupplierId, propertiesCompanyId, seen);
       if (!allowed.has(h.sourceCompanyId) || h.rows.some((row) => !allowed.has(row.companyId)) ||
         h.purchaseOrders.some((po) => !allowed.has(po.companyId)) ||
         h.originalBalanceByCompany.some((row) => !allowed.has(row.companyId))) throw new TradingImportError(403, "Historical posting company is not authorized");
@@ -61,4 +57,34 @@ export async function readCentralizedSupplierHistory(input: { propertiesCompanyI
     }
     return { targetSupplierId, propertiesCompanyId, histories,continuity,continuityHold,displayOnly: true, countsInCurrentLedger: false };
   },{isolationLevel:"repeatable read",accessMode:"read only"}));
+}
+
+function validateHistoryPayload(
+  payload: Payload,
+  targetSupplierId: number,
+  propertiesCompanyId: number,
+  seen: Set<number>
+) {
+  const h = payload.history;
+  if (
+    !h ||
+    h.targetSupplierId !== targetSupplierId ||
+    h.propertiesCompanyId !== propertiesCompanyId ||
+    payload.sourceSupplierId !== h.sourceSupplierId ||
+    payload.targetSupplierId !== targetSupplierId ||
+    h.displayOnly !== true ||
+    h.countsInCurrentLedger !== false ||
+    auditDigest(h) !== payload.historyDigest ||
+    seen.has(h.sourceSupplierId)
+  )
+    throw new TradingImportError(409, "Historical archive failed integrity verification");
+  return h;
+}
+
+function limitHistoryEvents(events: { id: number; eventKey: string; payload: unknown }[]) {
+  if (events.length > 1000) throw new TradingImportError(409, "Historical archive requires partitioned retrieval");
+}
+
+function requireSupplierMapping(company: { id: number }, target: { id: number }) {
+  if (!company || !target) throw new TradingImportError(404, "Properties supplier not found");
 }

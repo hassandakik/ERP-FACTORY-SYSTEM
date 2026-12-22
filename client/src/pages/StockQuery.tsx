@@ -42,7 +42,7 @@ interface PagedStockItems {
   totalPages: number;
 }
 
-export default function StockQuery() {
+export default function StockQuery({ directoryOnly = false }: { directoryOnly?: boolean } = {}) {
   const appMode = useAppMode();
   const { selectedCompany } = useCompany();
   const isFactory = appMode === "factory";
@@ -73,13 +73,13 @@ export default function StockQuery() {
   }, [searchTerm]);
 
   useEffect(() => setHeaderFiltersState(""), [selectedCompany?.id, selectedCompany?.role, appMode]);
-
-  const stockQueryUrl = erpRequestUrl("/api/stock-query/directory", {
+  const buildStockQueryParams = () => ({
     page: currentPage,
     pageSize,
     search: debouncedSearch.trim() || undefined,
     headerFilters: headerFilters || undefined,
   });
+  const stockQueryUrl = erpRequestUrl("/api/stock-query/directory", buildStockQueryParams());
 
   const {
     data: pagedStockItems,
@@ -122,23 +122,53 @@ export default function StockQuery() {
         .map((p) => ({ id: p.id, code: p.articleCode || p.code, name: p.name, active: p.active }))
     : (pagedStockItems?.data ?? []).map((p) => ({ id: p.id, code: p.code, name: p.name, active: p.active }));
 
-  const handleItemClick = (item: { id: number }) => {
-    navigate(
-      isFactory
-        ? `/factory/stock-query/${item.id}`
-        : selectedCompany?.companyType === "properties"
-          ? `/properties/stock-query/${item.id}`
-          : `/stock-query/${item.id}`
-    );
-  };
+  const presentation = stockQueryPresentation(directoryOnly, navigate, isFactory, selectedCompany?.companyType);
 
   const hasSearch = debouncedSearch.trim().length > 0;
   const totalResults = isFactory ? items.length : (pagedStockItems?.total ?? 0);
 
+  const renderStockQueryResults = () => isError ? (
+      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-20" />
+    ) : items.length === 0 && (isFactory || !headerFilters) ? (
+      <EmptyState
+        icon={Search}
+        title={hasSearch ? "No items match your search" : "Search for a stock item to get started"}
+        description={hasSearch ? "Try a different name or code" : undefined}
+        className="py-20"
+      />
+    ) : (
+      <>
+        <StockQueryResults
+          items={items}
+          companyId={selectedCompany?.id}
+          showDensityControl={!isFactory}
+          onItemClick={presentation.onItemClick}
+          renderHeader={(field) => (
+            <StockQueryHeaderFilter
+              field={field}
+              encoded={headerFilters}
+              setEncoded={setHeaderFilters}
+              companyId={selectedCompany?.id}
+              search={debouncedSearch}
+              surface="table"
+            />
+          )}
+        />
+        {!isFactory && pagedStockItems ? (
+          <ErpListPagination
+            page={currentPage}
+            totalPages={pagedStockItems.totalPages}
+            totalItems={pagedStockItems.total}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+          />
+        ) : null}
+      </>
+    );
   return (
     <div className="flex flex-col gap-4 sm:p-4 md:p-6">
       {/* ── Header + Search ── */}
-      <PageHeader title="Stock Query" subtitle="Click any item to view purchase history, sales, and inventory" />
+      <PageHeader title="Stock Query" subtitle={presentation.subtitle} />
       <ErpListFilters
         search={searchTerm}
         onSearchChange={(value) => {
@@ -183,7 +213,6 @@ export default function StockQuery() {
         totalResults={totalResults}
         debouncedSearch={debouncedSearch}
       />
-
       {/* ── Table ── */}
       {isLoading ? (
         <div className="border rounded-xl overflow-hidden">
@@ -196,46 +225,29 @@ export default function StockQuery() {
             </div>
           ))}
         </div>
-      ) : isError ? (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-20" />
-      ) : items.length === 0 && (isFactory || !headerFilters) ? (
-        <EmptyState
-          icon={Search}
-          title={hasSearch ? "No items match your search" : "Search for a stock item to get started"}
-          description={hasSearch ? "Try a different name or code" : undefined}
-          className="py-20"
-        />
-      ) : (
-        <>
-          <StockQueryResults
-            items={items}
-            companyId={selectedCompany?.id}
-            showDensityControl={!isFactory}
-            onItemClick={handleItemClick}
-            renderHeader={(field) => (
-              <StockQueryHeaderFilter
-                field={field}
-                encoded={headerFilters}
-                setEncoded={setHeaderFilters}
-                companyId={selectedCompany?.id}
-                search={debouncedSearch}
-                surface="table"
-              />
-            )}
-          />
-          {!isFactory && pagedStockItems ? (
-            <ErpListPagination
-              page={currentPage}
-              totalPages={pagedStockItems.totalPages}
-              totalItems={pagedStockItems.total}
-              pageSize={pageSize}
-              onPageChange={setCurrentPage}
-            />
-          ) : null}
-        </>
-      )}
+      ) : renderStockQueryResults()}
     </div>
   );
+}
+
+function stockQueryPresentation(
+  directoryOnly: boolean,
+  navigate: ReturnType<typeof useLocation>[1],
+  isFactory: boolean,
+  companyType: string | undefined
+) {
+  if (directoryOnly) return { subtitle: "Stock item directory", onItemClick: undefined };
+  return {
+    subtitle: "Click any item to view purchase history, sales, and inventory",
+    onItemClick: (item: { id: number }) =>
+      navigate(
+        isFactory
+          ? `/factory/stock-query/${item.id}`
+          : companyType === "properties"
+            ? `/properties/stock-query/${item.id}`
+            : `/stock-query/${item.id}`
+      ),
+  };
 }
 
 function StockResultCount({

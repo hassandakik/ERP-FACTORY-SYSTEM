@@ -1,3 +1,4 @@
+import type { StockItemActionPolicy } from "./useStockItemActionPolicy";
 /**
  * The typed slices the Stock Items page passes between its feature hooks and
  * views. Each slice comes from one hook; views take only the slices they use.
@@ -68,6 +69,7 @@ export interface StockItemRowActions {
 
 /** What the page header and Manage menu can open. */
 export interface StockItemsToolbarActions {
+  pilot?: StockItemActionPolicy;
   openAssignCategory: () => void;
   openDelete: () => void;
   openCreate: () => void;

@@ -1,3 +1,4 @@
+import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
@@ -84,6 +85,48 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
     );
   }
 
+  const renderPosTransferOrdersContent = () => isLoading ? (
+      <div className="space-y-3">
+        {[1, 2, 3].map((item) => (
+          <div
+            key={item}
+            className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center"
+          >
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <Skeleton className="h-3 w-3 shrink-0 rounded-full" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Skeleton className="h-4 w-36 max-w-full" />
+                <Skeleton className="h-3 w-52 max-w-full" />
+              </div>
+            </div>
+            <Skeleton className="h-11 w-full sm:w-24" />
+          </div>
+        ))}
+      </div>
+    ) : isError && allTransfers.length === 0 ? (
+      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="rounded-2xl py-14" />
+    ) : transfers.length === 0 ? (
+      <EmptyState
+        className="pos-orders-empty rounded-2xl py-14"
+        data-testid="text-empty"
+        icon={Package2}
+        title={t("pos.posTransferOrders.noTransferOrdersFound")}
+        description={hasFilters ? "Try clearing your filters." : undefined}
+      />
+    ) : displayedTransfers.length === 0 ? (
+      <EmptyState
+        className="pos-orders-empty rounded-2xl py-14"
+        data-testid="text-column-empty"
+        icon={Package2}
+        title={t("pos.posTransferOrders.noTransferOrdersMatchTheseColumn")}
+      />
+    ) : (
+      <PosTransferOrdersContent
+        openView={openView}
+        setEditVoucherId={setEditVoucherId}
+        transfers={displayedTransfers}
+      />
+    );
   return (
     <section className="pos-orders-page min-w-0 max-w-full space-y-4" data-pos-transfer-orders="true">
       <div className="pos-orders-hero">
@@ -148,14 +191,16 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
           </label>
           <div className="relative min-w-0">
             <CalendarIcon className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              id="pos-transfer-date-filter"
-              type="date"
-              value={dateFilter}
-              onChange={(event) => setDateFilter(event.target.value)}
-              className="pos-orders-control min-h-11 w-full min-w-0 rounded-lg border bg-background ps-10 pe-2 text-base outline-hidden focus:ring-2 focus:ring-ring lg:min-h-10 lg:text-sm"
-              data-testid="input-date-filter"
-            />
+            <BrowseDateNavigation value={dateFilter} onChange={setDateFilter} scopeKey="pos-transfer-filter">
+              <input
+                id="pos-transfer-date-filter"
+                type="date"
+                value={dateFilter}
+                onChange={(event) => setDateFilter(event.target.value)}
+                className="pos-orders-control min-h-11 w-full min-w-0 rounded-lg border bg-background ps-10 pe-2 text-base outline-hidden focus:ring-2 focus:ring-ring lg:min-h-10 lg:text-sm"
+                data-testid="input-date-filter"
+              />
+            </BrowseDateNavigation>
           </div>
         </div>
 
@@ -234,49 +279,7 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
           </div>
         </div>
       )}
-
-      {isLoading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((item) => (
-            <div
-              key={item}
-              className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center"
-            >
-              <div className="flex min-w-0 flex-1 items-center gap-3">
-                <Skeleton className="h-3 w-3 shrink-0 rounded-full" />
-                <div className="min-w-0 flex-1 space-y-2">
-                  <Skeleton className="h-4 w-36 max-w-full" />
-                  <Skeleton className="h-3 w-52 max-w-full" />
-                </div>
-              </div>
-              <Skeleton className="h-11 w-full sm:w-24" />
-            </div>
-          ))}
-        </div>
-      ) : isError && allTransfers.length === 0 ? (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="rounded-2xl py-14" />
-      ) : transfers.length === 0 ? (
-        <EmptyState
-          className="pos-orders-empty rounded-2xl py-14"
-          data-testid="text-empty"
-          icon={Package2}
-          title={t("pos.posTransferOrders.noTransferOrdersFound")}
-          description={hasFilters ? "Try clearing your filters." : undefined}
-        />
-      ) : displayedTransfers.length === 0 ? (
-        <EmptyState
-          className="pos-orders-empty rounded-2xl py-14"
-          data-testid="text-column-empty"
-          icon={Package2}
-          title={t("pos.posTransferOrders.noTransferOrdersMatchTheseColumn")}
-        />
-      ) : (
-        <PosTransferOrdersContent
-          openView={openView}
-          setEditVoucherId={setEditVoucherId}
-          transfers={displayedTransfers}
-        />
-      )}
+      {renderPosTransferOrdersContent()}
 
       <ViewTransferDialog
         voucherId={viewVoucherId}

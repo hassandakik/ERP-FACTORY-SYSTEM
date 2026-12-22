@@ -145,9 +145,9 @@ export function handleClientObservability(req: Request, res: Response, requestId
     res.status(400).json({ message: "A non-empty error message is required." });
     return true;
   }
-
   const companyId = positiveInteger(session?.factoryCompanyId || session?.currentCompanyId);
-  const fingerprint = `${userId}|${companyId || "none"}|${source}|${route || "unknown"}|${message}|${stack?.split("\n")[0] || ""}`;
+  const resolveFingerprint = () => `${userId}|${companyId || "none"}|${source}|${route || "unknown"}|${message}|${stack?.split("\n")[0] || ""}`;
+  const fingerprint = resolveFingerprint();
   if (isDuplicate(fingerprint)) {
     res.status(202).json({ accepted: false, reason: "duplicate" });
     return true;

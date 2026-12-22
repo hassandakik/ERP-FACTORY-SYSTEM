@@ -104,7 +104,7 @@ export function registerGuaranteeToStatementRoutes(app: Express, ctx: RentalRout
                 "Liability",
                 "TENANT-DEP"
               );
-              const narration = `Guarantee deposit - ${unitLabel}${tenantSuffix}`;
+              const narration = `Guarantee Received - ${unitLabel}${tenantSuffix}`;
               await postErpVoucherTx(tx, {
                 companyId,
                 voucherType: "Receipt",

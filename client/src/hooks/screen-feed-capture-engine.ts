@@ -130,11 +130,10 @@ export async function captureAndUploadScreenFrame(input: {
 
   const startedAt = Date.now();
   const captured = await captureCanvas(input.scrollElements, input.fast);
-  if (
-    !input.shouldContinue() ||
+  const matchesInputShouldContinueDocument = () => !input.shouldContinue() ||
     document.visibilityState !== "visible" ||
-    window.location.href !== input.expectedPath
-  ) {
+    window.location.href !== input.expectedPath;
+  if (matchesInputShouldContinueDocument()) {
     trace("capture-discarded");
     return cancelledResult(input.lastUploadedClickTs, startedAt);
   }
@@ -143,15 +142,15 @@ export async function captureAndUploadScreenFrame(input: {
   const cutoff = Date.now() - CLICK_RETAIN_MS;
   const clicks = input.clicks.filter((click) => click.ts >= cutoff);
   const latestClickTs = clicks.reduce((latest, click) => Math.max(latest, click.ts), 0);
-
+  const buildShouldUploadScreenFrameInput = () => ({
+    signature: signature ?? "",
+    lastSignature: input.lastSignature,
+    latestClickTs,
+    lastUploadedClickTs: input.lastUploadedClickTs,
+    force: signature === null,
+  });
   if (
-    !shouldUploadScreenFrame({
-      signature: signature ?? "",
-      lastSignature: input.lastSignature,
-      latestClickTs,
-      lastUploadedClickTs: input.lastUploadedClickTs,
-      force: signature === null,
-    })
+    !shouldUploadScreenFrame(buildShouldUploadScreenFrameInput())
   ) {
     return {
       uploaded: false,
@@ -190,7 +189,6 @@ export async function captureAndUploadScreenFrame(input: {
   if (!input.shouldContinue() || document.visibilityState !== "visible") {
     return cancelledResult(input.lastUploadedClickTs, startedAt);
   }
-
   const completedAt = Date.now();
   try {
     const uploaded = await sendScreenFeedBinaryFrame(
@@ -217,7 +215,7 @@ export async function captureAndUploadScreenFrame(input: {
       encoded.blob
     );
     if (!uploaded) trace("upload-rejected", "transport-not-ready");
-    return {
+    const buildCaptureAndUploadScreenFrameResult = () => ({
       uploaded,
       unchanged: false,
       failed: !uploaded,
@@ -228,7 +226,8 @@ export async function captureAndUploadScreenFrame(input: {
       ...(!uploaded
         ? { failureStage: "upload" as const, failureReason: "Screen-feed WebSocket transport is not ready." }
         : {}),
-    };
+    });
+    return buildCaptureAndUploadScreenFrameResult();
   } catch (error) {
     if (!input.shouldContinue() || document.visibilityState !== "visible") {
       return cancelledResult(input.lastUploadedClickTs, startedAt);

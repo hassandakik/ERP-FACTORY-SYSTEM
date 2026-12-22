@@ -94,12 +94,12 @@ export async function linkOrderProformaAtomically(input: LinkOrderProformaInput)
       .limit(1);
     if (!proforma || proforma.deletedAt) throw new LinkOrderProformaError("Proforma not found", 404);
     if (!proforma.isActive) throw new LinkOrderProformaError("Proforma is not active");
-    if (order.customerId && proforma.customerId && order.customerId !== proforma.customerId) {
+    const hasCustomerMismatchOrderBelongs = () => order.customerId && proforma.customerId && order.customerId !== proforma.customerId;
+    if (hasCustomerMismatchOrderBelongs()) {
       throw new LinkOrderProformaError(
         `Customer mismatch: order belongs to customer #${order.customerId} but proforma belongs to customer #${proforma.customerId}. Cannot link.`
       );
     }
-
     const guard = await guardExistingOrderProformaLink(tx, {
       companyId: input.companyId,
       proformaId: input.proformaId,

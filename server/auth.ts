@@ -57,6 +57,29 @@ export async function requireLogin(req: Request, res: Response, next: NextFuncti
   }
 }
 
+/**
+ * The request user for the session's active company role. requireAuth builds
+ * it at the start of every request; POST /api/auth/set-company builds it again
+ * after moving the session, so its response describes the new company.
+ */
+export function sessionCompanyUser(req: Request, role: string): NonNullable<Request["user"]> {
+  return {
+    id: req.session.userId,
+    username: req.session.username,
+    role,
+    assignedLocationId: req.session.currentLocationId ?? null,
+    posStation: req.session.currentPOSStation ?? null,
+    cashAccountId: req.session.cashAccountId ?? null,
+    canSellNegativeStock: ["Admin", "Owner", "Manager", "Developer"].includes(role)
+      ? true
+      : (req.session.canSellNegativeStock ?? false),
+    posViewOnly: req.session.posViewOnly ?? false,
+    daybookEditDays: req.session.daybookEditDays ?? 0,
+    canAccessCustomers: req.session.canAccessCustomers ?? false,
+    canDeleteRecords: req.session.canDeleteRecords ?? false,
+  } as NonNullable<Request["user"]>;
+}
+
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   try {
     const sessionResult = await enforceCredentialAwareSession(req, {
@@ -89,21 +112,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 
     if (!authorizeExplicitCompanyScope(req, res)) return;
 
-    req.user = {
-      id: req.session.userId,
-      username: req.session.username,
-      role,
-      assignedLocationId: req.session.currentLocationId ?? null,
-      posStation: req.session.currentPOSStation ?? null,
-      cashAccountId: req.session.cashAccountId ?? null,
-      canSellNegativeStock: ["Admin", "Owner", "Manager", "Developer"].includes(role)
-        ? true
-        : (req.session.canSellNegativeStock ?? false),
-      posViewOnly: req.session.posViewOnly ?? false,
-      daybookEditDays: req.session.daybookEditDays ?? 0,
-      canAccessCustomers: req.session.canAccessCustomers ?? false,
-      canDeleteRecords: req.session.canDeleteRecords ?? false,
-    } as NonNullable<Request["user"]>;
+    req.user = sessionCompanyUser(req, role);
 
     next();
   } catch (error) {

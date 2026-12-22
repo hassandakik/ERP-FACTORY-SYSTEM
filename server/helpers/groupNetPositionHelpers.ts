@@ -55,20 +55,19 @@ export async function calculateErpNetPosition(
       return response;
     },
   };
-
   await runNetProfitPipeline(req, response);
   const body = asRecord(responseBody);
   if (statusCode >= 400 || Object.keys(body).length === 0) {
     throw new Error(String(body.message ?? `ERP Net Position failed with status ${statusCode}`));
   }
-
   const forUs = asRecord(body.forUs);
   const onUs = asRecord(body.onUs);
-  const rawForUsTotal = round2(Number(body.forUsTotal ?? forUs.total ?? 0) || 0);
-  const rawOnUsTotal = round2(Number(body.onUsTotal ?? onUs.total ?? 0) || 0);
+  const resolveBodyUsTotalTotal = () => Number(body.forUsTotal ?? forUs.total ?? 0) || 0;
+  const rawForUsTotal = round2(resolveBodyUsTotalTotal());
+  const resolveRawOnUsTotal = () => round2(Number(body.onUsTotal ?? onUs.total ?? 0) || 0);
+  const rawOnUsTotal = resolveRawOnUsTotal();
   const rawForUsAccounts = Array.isArray(forUs.accounts) ? forUs.accounts : [];
   const rawOnUsAccounts = Array.isArray(onUs.accounts) ? onUs.accounts : [];
-
   // Intercompany accounts are taken out of the company's lines by id and
   // eliminated in pairs at group level (owner decision 1); nothing is removed
   // by name or code.
@@ -81,7 +80,8 @@ export async function calculateErpNetPosition(
   const removedIntercompany=new Map<number,number>(),removedSupplierIntercompany=new Map<number,number>();
   for(const [accounts,sign] of [[rawForUsAccounts,1],[rawOnUsAccounts,-1]] as const)for(const account of accounts.filter(isIntercompany)){
     const row=asRecord(account),supplier=row.partyKind==="supplier",map=supplier?removedSupplierIntercompany:removedIntercompany;
-    const id=Number(supplier?row.partyId:row.id);
+    const resolveSupplierPartyIdId = () => supplier?row.partyId:row.id;
+    const id=Number(resolveSupplierPartyIdId());
     map.set(id,round2((map.get(id)??0)+sign*accountValue(account)));
   }
   const excludedForUsTotal = round2(

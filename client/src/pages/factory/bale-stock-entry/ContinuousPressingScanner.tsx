@@ -13,8 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
-import { factoryLocalDateFromInstant } from "@shared/factoryLocalDate";
+import { renderLastScan } from "./pressingScanResult";
 import type {
   PressingScanCapture,
   PressingScanOutcome,
@@ -26,76 +25,28 @@ export type {
   PressingScanOutcome,
   PressingScannerAssignment,
 } from "./ContinuousPressingScannerTypes";
-function capturedTime(iso: string): string {
-  const date = new Date(iso);
-  if (!Number.isFinite(date.getTime())) return "—";
-  return date.toLocaleTimeString("en-GB", {
-    hourCycle: "h23",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    timeZone: PRESSING_TIME_ZONE,
-  });
-}
-function capturedDate(iso: string): string {
-  return factoryLocalDateFromInstant(iso) ?? "—";
-}
-
 export function ContinuousPressingScanner(props: {
   assignment: PressingScannerAssignment | null;
   active: boolean;
   onBarcode: (capture: PressingScanCapture) => Promise<PressingScanOutcome>;
   simpleControls?: boolean;
 }) {
+  const state = useContinuousPressingScannerState(props);
   const {
     activeStatus,
     assignment,
-    badgeColor,
     engine,
     error,
-    last,
     manualCode,
-    requested,
     running,
-    setLast,
     setManualCode,
-    setRequested,
-    setRetryAttempt,
-    setSound,
-    setVibration,
     simpleControls,
-    sound,
     submitManual,
-    toggleTorch,
-    torchAvailable,
-    torchOn,
-    unlockAudio,
     usable,
-    vibration,
-    videoRef,
-    visible,
-  } = useContinuousPressingScannerState(props);
-
+  } = state;
   return (
-    <Card className="overflow-hidden" data-testid="continuous-pressing-scanner">
-      <CardHeader className="pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Camera className="h-5 w-5" /> Continuous Camera Scanner
-          </CardTitle>
-          <Badge variant={activeStatus === "scanning" ? "default" : "secondary"}>
-            {activeStatus === "scanning"
-              ? "Camera live"
-              : activeStatus === "starting"
-                ? "Starting"
-                : activeStatus === "manual"
-                  ? "Manual mode"
-                  : requested && !visible
-                    ? "Paused in background"
-                    : "Camera stopped"}
-          </Badge>
-        </div>
-      </CardHeader>
+    <Card className="overflow-hidden" data-testid="continuous-pressing-scanner" data-date-navigation-ignore="">
+      {renderScannerHeader(state)}
       <CardContent className="space-y-3">
         {!usable && (
           <p className="rounded-md border border-warning-soft-border bg-warning-soft p-3 text-sm" role="status">
@@ -104,36 +55,7 @@ export function ContinuousPressingScanner(props: {
               : "Open Pressing Scan with an authorized Factory account."}
           </p>
         )}
-        {running && activeStatus !== "manual" && activeStatus !== "error" && (
-          <div className="relative overflow-hidden rounded-xl bg-black">
-            <video
-              ref={videoRef}
-              muted
-              playsInline
-              autoPlay
-              aria-label="Rear camera barcode preview"
-              className="aspect-[4/3] max-h-[440px] w-full object-cover"
-            />
-            <div
-              className={
-                "pointer-events-none absolute inset-[16%] rounded-md border-2 " +
-                (last?.outcome === "confirmed"
-                  ? "border-success"
-                  : last?.outcome === "duplicate" || last?.outcome === "rejected"
-                    ? "border-destructive"
-                    : "border-white/70")
-              }
-              aria-hidden="true"
-            >
-              <div className="absolute start-0 end-0 top-1/2 border-t border-white/50" />
-            </div>
-            {activeStatus === "starting" && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-sm text-white">
-                Connecting to phone camera…
-              </div>
-            )}
-          </div>
-        )}
+        {renderCameraFeed(state)}
         {error && running && (
           <p role="alert" className="rounded-md bg-warning-soft p-3 text-sm text-warning-soft-foreground">
             {simpleControls && activeStatus === "manual"
@@ -141,17 +63,7 @@ export function ContinuousPressingScanner(props: {
               : error}
           </p>
         )}
-        {simpleControls && requested && running && (activeStatus === "error" || activeStatus === "manual") && (
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            onClick={() => setRetryAttempt((attempt) => attempt + 1)}
-            data-testid="button-pressing-simple-camera-retry"
-          >
-            <RotateCcw className="me-2 h-4 w-4" /> Retry camera
-          </Button>
-        )}
+        {renderCameraRetry(state)}
         {!simpleControls && running && (
           <form onSubmit={submitManual} className="flex flex-wrap items-center gap-2">
             <Keyboard className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -169,101 +81,8 @@ export function ContinuousPressingScanner(props: {
             </Button>
           </form>
         )}
-        {!simpleControls && (
-          <div className="flex flex-wrap gap-2">
-            {!requested ? (
-              <Button
-                type="button"
-                disabled={!usable}
-                onClick={() => {
-                  unlockAudio();
-                  setLast(null);
-                  setRequested(true);
-                }}
-              >
-                <Camera className="me-2 h-4 w-4" />
-                Start scanner
-              </Button>
-            ) : (
-              <Button type="button" variant="destructive" onClick={() => setRequested(false)}>
-                <CameraOff className="me-2 h-4 w-4" />
-                Stop scanner
-              </Button>
-            )}
-            {requested && (activeStatus === "error" || activeStatus === "manual") && (
-              <Button type="button" variant="outline" onClick={() => setRetryAttempt((n) => n + 1)}>
-                <RotateCcw className="me-2 h-4 w-4" />
-                Retry camera
-              </Button>
-            )}
-            {requested && torchAvailable && (
-              <Button type="button" variant="outline" onClick={() => void toggleTorch()}>
-                {torchOn ? <FlashlightOff className="me-2 h-4 w-4" /> : <Flashlight className="me-2 h-4 w-4" />}
-                {torchOn ? "Light off" : "Light on"}
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              aria-label={sound ? "Disable scanner sound" : "Enable scanner sound"}
-              onClick={() => {
-                if (!sound) unlockAudio();
-                setSound((v) => !v);
-              }}
-            >
-              {sound ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              aria-label={vibration ? "Disable scanner vibration" : "Enable scanner vibration"}
-              onClick={() => setVibration((v) => !v)}
-            >
-              <Vibrate className={vibration ? "h-4 w-4" : "h-4 w-4 opacity-40"} />
-            </Button>
-          </div>
-        )}
-        {last && (
-          <div role="status" aria-live="polite" className={`rounded-lg border p-3 ${badgeColor}`}>
-            <div className="flex flex-wrap justify-between gap-1">
-              <strong className="break-all">{last.barcode}</strong>
-              <span className="font-mono text-sm" title={"Time in " + PRESSING_TIME_ZONE}>
-                {last.confirmedAt ? capturedTime(last.confirmedAt) : capturedTime(last.at)}
-              </span>
-            </div>
-            <p className="text-base font-bold" data-testid="pressing-camera-scan-status">
-              {last.outcome === "duplicate"
-                ? "ALREADY SCANNED"
-                : last.outcome === "confirmed"
-                  ? "SCAN CONFIRMED"
-                  : last.outcome === "queued"
-                    ? "WAITING FOR SERVER"
-                    : last.outcome === "processing"
-                      ? "CHECKING…"
-                      : last.outcome === "rejected"
-                        ? "SCAN REJECTED"
-                        : "SCAN PREVIEW"}
-            </p>
-            {last.outcome === "duplicate" && last.scannedBy && (
-              <p className="text-base font-semibold" data-testid="pressing-duplicate-user">
-                Scanned by: {last.scannedBy}
-              </p>
-            )}
-            {last.outcome !== "duplicate" && <p className="text-sm">{last.message}</p>}
-            {last.outcome === "duplicate" && !last.scannedBy && <p className="text-sm">{last.message}</p>}
-            {last.confirmedAt && (
-              <p className="text-xs">
-                Server confirmed: {capturedDate(last.confirmedAt)} {capturedTime(last.confirmedAt)}
-                {" (" + PRESSING_TIME_ZONE + ")"}
-                {last.weightKg ? " · " + last.weightKg + " KG" : ""}
-                {last.confirmationId ? " · Record #" + last.confirmationId : ""}
-              </p>
-            )}
-            {last.intervalSeconds !== null && (
-              <p className="text-xs">Time since previous read: {last.intervalSeconds} seconds</p>
-            )}
-          </div>
-        )}
+        {renderScannerControls(state)}
+        {renderLastScan(state)}
         {!simpleControls && running && engine && (
           <p className="text-xs text-muted-foreground" data-testid="pressing-decoder-engine">
             Decoder: {engine === "native" ? "browser native BarcodeDetector" : "bundled ZXing (cross-platform)"}.
@@ -271,5 +90,162 @@ export function ContinuousPressingScanner(props: {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+type ScannerState = ReturnType<typeof useContinuousPressingScannerState>;
+function renderScannerHeader(state: ScannerState) {
+  const { activeStatus, requested, visible } = state;
+  return (
+    <CardHeader className="pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <CardTitle className="flex items-center gap-2 text-base">
+          <Camera className="h-5 w-5" /> Continuous Camera Scanner
+        </CardTitle>
+        <Badge variant={activeStatus === "scanning" ? "default" : "secondary"}>
+          {activeStatus === "scanning"
+            ? "Camera live"
+            : activeStatus === "starting"
+              ? "Starting"
+              : activeStatus === "manual"
+                ? "Manual mode"
+                : requested && !visible
+                  ? "Paused in background"
+                  : "Camera stopped"}
+        </Badge>
+      </div>
+    </CardHeader>
+  );
+}
+function renderCameraFeed(state: ScannerState) {
+  const { activeStatus, last, running, videoRef } = state;
+  return (
+    running &&
+    activeStatus !== "manual" &&
+    activeStatus !== "error" && (
+      <div className="relative overflow-hidden rounded-xl bg-black">
+        <video
+          ref={videoRef}
+          muted
+          playsInline
+          autoPlay
+          aria-label="Rear camera barcode preview"
+          className="aspect-[4/3] max-h-[440px] w-full object-cover"
+        />
+        <div
+          className={
+            "pointer-events-none absolute inset-[16%] rounded-md border-2 " +
+            (last?.outcome === "confirmed"
+              ? "border-success"
+              : last?.outcome === "duplicate" || last?.outcome === "rejected"
+                ? "border-destructive"
+                : "border-white/70")
+          }
+          aria-hidden="true"
+        >
+          <div className="absolute start-0 end-0 top-1/2 border-t border-white/50" />
+        </div>
+        {activeStatus === "starting" && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-sm text-white">
+            Connecting to phone camera…
+          </div>
+        )}
+      </div>
+    )
+  );
+}
+function renderCameraRetry(state: ScannerState) {
+  const { activeStatus, requested, running, setRetryAttempt, simpleControls } = state;
+  return (
+    simpleControls &&
+    requested &&
+    running &&
+    (activeStatus === "error" || activeStatus === "manual") && (
+      <Button
+        type="button"
+        variant="outline"
+        className="min-h-11"
+        onClick={() => setRetryAttempt((attempt) => attempt + 1)}
+        data-testid="button-pressing-simple-camera-retry"
+      >
+        <RotateCcw className="me-2 h-4 w-4" /> Retry camera
+      </Button>
+    )
+  );
+}
+function renderScannerControls(state: ScannerState) {
+  const { activeStatus, requested, setLast, setRequested, setRetryAttempt, simpleControls, unlockAudio, usable } =
+    state;
+  return (
+    !simpleControls && (
+      <div className="flex flex-wrap gap-2">
+        {!requested ? (
+          <Button
+            type="button"
+            disabled={!usable}
+            onClick={() => {
+              unlockAudio();
+              setLast(null);
+              setRequested(true);
+            }}
+          >
+            <Camera className="me-2 h-4 w-4" />
+            Start scanner
+          </Button>
+        ) : (
+          <Button type="button" variant="destructive" onClick={() => setRequested(false)}>
+            <CameraOff className="me-2 h-4 w-4" />
+            Stop scanner
+          </Button>
+        )}
+        {requested && (activeStatus === "error" || activeStatus === "manual") && (
+          <Button type="button" variant="outline" onClick={() => setRetryAttempt((n) => n + 1)}>
+            <RotateCcw className="me-2 h-4 w-4" />
+            Retry camera
+          </Button>
+        )}
+        {renderTorch(state)}
+        {renderFeedback(state)}{" "}
+      </div>
+    )
+  );
+}
+function renderTorch(state: ScannerState) {
+  const { requested, toggleTorch, torchAvailable, torchOn } = state;
+  return (
+    requested &&
+    torchAvailable && (
+      <Button type="button" variant="outline" onClick={() => void toggleTorch()}>
+        {torchOn ? <FlashlightOff className="me-2 h-4 w-4" /> : <Flashlight className="me-2 h-4 w-4" />}
+        {torchOn ? "Light off" : "Light on"}
+      </Button>
+    )
+  );
+}
+function renderFeedback(state: ScannerState) {
+  const { setSound, setVibration, sound, unlockAudio, vibration } = state;
+  return (
+    <>
+      {" "}
+      <Button
+        type="button"
+        variant="outline"
+        aria-label={sound ? "Disable scanner sound" : "Enable scanner sound"}
+        onClick={() => {
+          if (!sound) unlockAudio();
+          setSound((v) => !v);
+        }}
+      >
+        {sound ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        aria-label={vibration ? "Disable scanner vibration" : "Enable scanner vibration"}
+        onClick={() => setVibration((v) => !v)}
+      >
+        <Vibrate className={vibration ? "h-4 w-4" : "h-4 w-4 opacity-40"} />
+      </Button>
+    </>
   );
 }

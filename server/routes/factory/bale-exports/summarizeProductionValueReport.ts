@@ -149,44 +149,46 @@ export async function summarizeProductionValueReport({
   }
 
   // Group ALL sources (including batch-to-batch) by (date, supplierName)
-  type SupDay = { date: string; supplierName: string; totalKg: number; totalCost: number };
   const supDayMap = new Map<string, SupDay>();
-
   for (const batch of mixBatchRows) {
-    const batchDate: string = batch.batchDate
+    const resolveBatchDate = () => batch.batchDate
       ? String(batch.batchDate).slice(0, 10)
       : String(batch.createdAt).slice(0, 10);
-    const sources = reportSourcesByBatch.get(batch.id) || [];
+    const batchDate: string = resolveBatchDate();
+    const accumulateSupplierSources = () => {
+      const sources = reportSourcesByBatch.get(batch.id) || [];
 
-    for (const src of sources) {
-      const supplierName = resolveSupplierName(src);
-      if (
-        supplierName === "Unknown" &&
-        src.inventorySupplierId == null &&
-        src.supplierId == null &&
-        src.containerId == null
-      ) {
-        continue; // truly unresolvable — skip
-      }
+      for (const src of sources) {
+        const supplierName = resolveSupplierName(src);
+        if (
+          supplierName === "Unknown" &&
+          src.inventorySupplierId == null &&
+          src.supplierId == null &&
+          src.containerId == null
+        ) {
+          continue; // truly unresolvable — skip
+        }
 
-      const w = toMoney(src.weightKg).toNumber();
-      // Use effective cost: locked rate for direct-supplier sources, stored costPerKg otherwise
-      let cpk: number;
-      if (src.supplierId != null) {
-        cpk = reportSupplierRateMap.get(src.supplierId) ?? toMoney(src.costPerKg).toNumber();
-      } else {
-        cpk = toMoney(src.costPerKg).toNumber();
-      }
+        const w = toMoney(src.weightKg).toNumber();
+        // Use effective cost: locked rate for direct-supplier sources, stored costPerKg otherwise
+        let cpk: number;
+        if (src.supplierId != null) {
+          cpk = reportSupplierRateMap.get(src.supplierId) ?? toMoney(src.costPerKg).toNumber();
+        } else {
+          cpk = toMoney(src.costPerKg).toNumber();
+        }
 
-      const key = `${batchDate}::${supplierName}`;
-      const ex = supDayMap.get(key);
-      if (ex) {
-        ex.totalKg += w;
-        ex.totalCost += w * cpk;
-      } else {
-        supDayMap.set(key, { date: batchDate, supplierName, totalKg: w, totalCost: w * cpk });
+        const key = `${batchDate}::${supplierName}`;
+        const ex = supDayMap.get(key);
+        if (ex) {
+          ex.totalKg += w;
+          ex.totalCost += w * cpk;
+        } else {
+          supDayMap.set(key, { date: batchDate, supplierName, totalKg: w, totalCost: w * cpk });
+        }
       }
-    }
+    };
+    accumulateSupplierSources();
   }
 
   const supplierMixBreakdown = [...supDayMap.values()].sort((a, b) =>
@@ -228,12 +230,7 @@ export async function summarizeProductionValueReport({
         totalCost: "0",
       }))
     : correctedBatchRows;
-  const safeSupplierMixBreakdown = hideReportCosts
-    ? supplierMixBreakdown.map((row) => ({
-        ...row,
-        totalCost: 0,
-      }))
-    : supplierMixBreakdown;
+  const safeSupplierMixBreakdown = visibleSupplierBreakdown(hideReportCosts, supplierMixBreakdown);
 
   return {
     filteredTable,
@@ -263,3 +260,14 @@ function buildPriorDate(from: string | undefined) {
       })()
     : null;
 }
+
+function visibleSupplierBreakdown(hideReportCosts: boolean, supplierMixBreakdown: SupDay[]) {
+  return hideReportCosts
+    ? supplierMixBreakdown.map((row) => ({
+        ...row,
+        totalCost: 0,
+      }))
+    : supplierMixBreakdown;
+}
+
+type SupDay = { date: string; supplierName: string; totalKg: number; totalCost: number };

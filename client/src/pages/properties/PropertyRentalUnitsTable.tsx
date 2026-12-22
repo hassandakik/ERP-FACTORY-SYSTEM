@@ -82,6 +82,43 @@ export function PropertyRentalUnitsTable({
               const outstanding = u.outstanding ?? 0;
               const prepaid = u.prepaidCredit ?? 0;
               const balanceClass = unitBalanceClass(outstanding, prepaid, isPropertiesRental);
+              function renderBalanceCell() {
+                return (
+                  <TableCell className={`text-end tabular-nums font-semibold ${balanceClass}`}>
+                    {!isPropertiesRental && rentPaid(u) && (
+                      <span className="block text-xs text-success-soft-foreground">Paid</span>
+                    )}
+                    {u.outstanding !== null
+                      ? fmtMoneyCurrency(
+                          isPropertiesRental && outstanding <= 0 ? Math.max(prepaid, 0) : outstanding,
+                          contract?.currency
+                        )
+                      : "—"}
+                  </TableCell>
+                );
+              }
+              function renderContractNote() {
+                return (
+                  <TableCell>
+                    {contract && !u.isInternalLeaseProjection ? (
+                      <NoteCell contractId={contract.id} note={contract.notes} testId={`unit-${u.id}`} />
+                    ) : (
+                      <span className="text-muted-foreground">{contract?.notes || "—"}</span>
+                    )}
+                  </TableCell>
+                );
+              }
+              function renderPrepaidRent() {
+                return (
+                  !isPropertiesRental && (
+                    <TableCell
+                      className={`text-end tabular-nums ${prepaid > 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}
+                    >
+                      {contract ? fmtMoneyCurrency(Math.max(prepaid, 0), contract.currency) : "—"}
+                    </TableCell>
+                  )
+                );
+              }
               return (
                 <TableRow
                   key={u.id}
@@ -105,35 +142,13 @@ export function PropertyRentalUnitsTable({
                     {u.dimensions ? <span className="font-medium text-foreground">{u.dimensions}</span> : u.size || "—"}
                   </TableCell>
                   <PropertyRentalTenantCell u={u} />
-                  <TableCell>
-                    {contract && !u.isInternalLeaseProjection ? (
-                      <NoteCell contractId={contract.id} note={contract.notes} testId={`unit-${u.id}`} />
-                    ) : (
-                      <span className="text-muted-foreground">{contract?.notes || "—"}</span>
-                    )}
-                  </TableCell>
+                  {renderContractNote()}
                   <TableCell className="text-end tabular-nums">
                     {contract ? fmtMoneyCurrency(contract.rentalAmount, contract.currency) : "—"}
                   </TableCell>
                   <PropertyRentalGuaranteeCell u={u} isPropertiesRental={isPropertiesRental} />
-                  <TableCell className={`text-end tabular-nums font-semibold ${balanceClass}`}>
-                    {!isPropertiesRental && rentPaid(u) && (
-                      <span className="block text-xs text-success-soft-foreground">Paid</span>
-                    )}
-                    {u.outstanding !== null
-                      ? fmtMoneyCurrency(
-                          isPropertiesRental && outstanding <= 0 ? Math.max(prepaid, 0) : outstanding,
-                          contract?.currency
-                        )
-                      : "—"}
-                  </TableCell>
-                  {!isPropertiesRental && (
-                    <TableCell
-                      className={`text-end tabular-nums ${prepaid > 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}
-                    >
-                      {contract ? fmtMoneyCurrency(Math.max(prepaid, 0), contract.currency) : "—"}
-                    </TableCell>
-                  )}
+                  {renderBalanceCell()}
+                  {renderPrepaidRent()}
                   <TableCell className="text-end tabular-nums text-muted-foreground">
                     {(u.scheduledAmount ?? 0) > 0 ? fmtMoneyCurrency(u.scheduledAmount, contract?.currency) : "—"}
                   </TableCell>

@@ -1,3 +1,5 @@
+import { parseHistoryFilters, invalidFacet } from "./retailStockCountFilters";
+
 import { scanSchema } from "./scanSchema";
 // Extracted from ./retailStockCountRoutes.ts
 import type { Express, Request } from "express";
@@ -89,13 +91,13 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
       res.status(400).json({ message: getErrorMessage(error) });
     }
   });
-
   app.get("/api/pos/retail/stock-counts/page", requireAuth, async (req, res) => {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
       const location = Number(req.query.locationId);
-      const locationId = Number.isInteger(location) && location > 0 ? location : undefined;
+      const resolveLocationId = () => Number.isInteger(location) && location > 0 ? location : undefined;
+      const locationId = resolveLocationId();
       const scope = await requireRetailLocationScope(req, res, companyId, locationId);
       if (!scope) return;
       if (locationId !== undefined) await ensureCompanyLocation(companyId, locationId);
@@ -109,22 +111,11 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
       if (timeZone.length > 64 || !/^[A-Za-z0-9_+\-/]+$/.test(timeZone))
         return res.status(400).json({ message: "Invalid time zone" });
       const facetField = req.query.headerField;
-      if (
-        facetField !== undefined &&
-        (!retailStockCountHistoryContract.isField(facetField) ||
-          typeof req.query.headerSearch !== "string" ||
-          !/^\d+$/.test(String(req.query.headerOffset ?? "0")))
-      )
+      if (facetField !== undefined && invalidFacet(facetField, req))
         return res.status(400).json({ message: "Invalid column facet request" });
-      const result = await pageRetailStockCountSessions({
+      const buildPageRetailStockCountSessionsInput = () => ({
         companyId,
-        filters: {
-          locationId,
-          allowedLocationIds: scope.locations,
-          status: typeof req.query.status === "string" && req.query.status ? req.query.status : undefined,
-          from: typeof req.query.from === "string" && req.query.from ? new Date(req.query.from) : undefined,
-          to: typeof req.query.to === "string" && req.query.to ? new Date(req.query.to) : undefined,
-        },
+        filters: parseHistoryFilters(locationId, scope, req),
         headers,
         timeZone,
         page,
@@ -133,12 +124,12 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
         facetSearch: typeof req.query.headerSearch === "string" ? req.query.headerSearch : undefined,
         facetOffset: Number(req.query.headerOffset ?? 0),
       });
+      const result = await pageRetailStockCountSessions(buildPageRetailStockCountSessionsInput());
       res.json(result);
     } catch (error) {
       res.status(400).json({ message: getErrorMessage(error) });
     }
   });
-
   /** History + variance report, optionally as CSV. Registered before `/:id`. */
   app.get("/api/pos/retail/stock-counts/report", requireAuth, async (req, res) => {
     try {

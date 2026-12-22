@@ -1,3 +1,5 @@
+import { enforceCustomBusinessAction } from "../../services/security/customBusinessActionGate";
+import { determineExplicitScope, canSelectCompany, allowsOtherCompany, staleSessionRole } from "./companyScopePolicy";
 /**
  * Company-scope stage of the manifest access boundary.
  *
@@ -10,11 +12,10 @@
  * is declared per route in config/route-access-manifest.json (`companyScope`
  * and `crossCompany`) and arrives as the resolved EffectiveRouteAccess.
  */
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+
 import type { Request, Response } from "express";
 import { isCreateOnlyWriteBlocked } from "../../services/security/createOnlyWritePolicy";
 import { isViewOnlyWriteBlocked } from "../../services/security/viewOnlyWritePolicy";
-import { isErpTesterForbiddenApiPath } from "@shared/erpTestCompanyAccess";
 
 import {
   assertCompaniesAccess,
@@ -32,7 +33,7 @@ import {
 } from "../../services/security/companyIsolationPolicy";
 import { decideExplicitCompanyScope } from "../../services/security/companyRequestScopePolicy";
 import { isPinnedCompanyRoute } from "../../services/security/activeCompanyPermissionPolicy";
-import { classifyUserLocationConfigurationRoute } from "../../services/security/userLocationConfigurationPolicy";
+
 import { runWithCompanyRequestRuntimeContext } from "../../services/security/companyRequestRuntimeContext";
 import {
   createTenantDatabaseScope,
@@ -102,6 +103,135 @@ export async function authorizePathCompanyIds(
   }
 }
 
+/** The final manifest authorization stage, after route policies and company checks. */
+export async function authorizePathCompanyIdsAndActions(
+  req: Request,
+  res: Response,
+  access: EffectiveRouteAccess,
+  context: ActiveCompanyPermissionContext
+): Promise<boolean> {
+  return (await authorizePathCompanyIds(req, res, access, context)) && enforceCustomBusinessAction(req, res, context);
+}
+
+function permitsCanonicalRole(req: Request, res: Response, context: ActiveCompanyPermissionContext): boolean {
+  // Second, canonical Create Only write check. The global guard reads the
+  // session role; this one reads the current company membership, so a role
+  // changed to Create Only after login cannot carry an older session's writes.
+  //
+  // Stale-session checks for View Only and ERP Tester: their global guards
+  // read the session's copy of the role. When the canonical role has since
+  // become View Only or ERP Tester (and the person's sessions could not be
+  // removed), refuse here what the global guard would refuse. A session
+  // whose role is current is left to the global guard and the route's own
+  // checks, exactly as before.
+  const sessionRoleIsStale = req.session?.currentRole !== context.role;
+  if (staleSessionRole(sessionRoleIsStale, context, req)) {
+    logIsolationDenial(req, context, "ERP_TESTER_SETTINGS_DENIED");
+    res.status(403).json({
+      code: "ERP_TESTER_SETTINGS_DENIED",
+      message: "ERP Tester accounts cannot access system settings or user administration",
+    });
+    return false;
+  }
+  if (sessionRoleIsStale && isViewOnlyWriteBlocked(context.role, req.method, req.path)) {
+    logIsolationDenial(req, context, "VIEW_ONLY_WRITE_DENIED");
+    res.status(403).json({
+      code: "VIEW_ONLY_WRITE_DENIED",
+      message: "View Only accounts cannot make changes",
+    });
+    return false;
+  }
+  if (isCreateOnlyWriteBlocked(context.role, req.method, req.path)) {
+    logIsolationDenial(req, context, "CREATE_ONLY_WRITE_NOT_VERIFIED");
+    res.status(403).json({
+      code: "BUSINESS_ACTION_NOT_VERIFIED",
+      message: "This action is not available to Create Only users.",
+    });
+    return false;
+  }
+  return true;
+}
+
+function readCompanySelection(req: Request, res: Response) {
+  const decision = decideExplicitCompanyScope({
+    queryCompanyId: req.query?.companyId,
+    bodyCompanyId: (req.body as Record<string, unknown> | undefined)?.companyId,
+  });
+
+  if (decision.kind === "invalid") {
+    res.status(400).json({
+      code: "COMPANY_ID_INVALID",
+      message: `Invalid companyId in request ${decision.source}.`,
+    });
+    return null;
+  }
+  if (decision.kind === "conflict") {
+    res.status(400).json({
+      code: "COMPANY_ID_CONFLICT",
+      message: "All companyId values in the request must match.",
+    });
+    return null;
+  }
+  return decision;
+}
+
+async function authorizeTenantScope(
+  req: Request,
+  context: ActiveCompanyPermissionContext,
+  access: EffectiveRouteAccess,
+  decision: NonNullable<ReturnType<typeof readCompanySelection>>
+) {
+  let explicitAuthorizedCompanyId: number | null = null;
+  if (decision.kind === "company") {
+    const otherCompany = decision.companyId !== context.companyId;
+    // Settings -> Users is intentionally a global Developer administration
+    // surface, narrowly limited to company-role assignments.
+    const developerRoleAdministration = allowsOtherCompany(otherCompany, context, access);
+    if (developerRoleAdministration) {
+      await assertCompaniesAccess(context.userId, [decision.companyId]);
+      explicitAuthorizedCompanyId = decision.companyId;
+    } else {
+      assertRequestCompanyMatchesSession(
+        { userId: context.userId, role: context.role, companyId: context.companyId },
+        decision.companyId
+      );
+    }
+  }
+
+  // POS role setup performs follow-up reads/writes whose target company is in
+  // the route path rather than query/body. Authorize only that explicit
+  // company for Developer; the route-level user/location ownership guards
+  // still validate the target user, locations, and cash accounts.
+  const userLocationRoute = canSelectCompany(context, access, req);
+  if (userLocationRoute && userLocationRoute.companyId !== context.companyId) {
+    await assertCompaniesAccess(context.userId, [userLocationRoute.companyId]);
+    explicitAuthorizedCompanyId = userLocationRoute.companyId;
+  }
+
+  const secondaryCompanyIds = collectSecondaryCompanyIds(req);
+  if (secondaryCompanyIds.length > 0) {
+    await assertCompaniesAccess(context.userId, secondaryCompanyIds);
+  }
+
+  // Server-trusted cross-company surfaces stay bounded by the user's own
+  // memberships, never by a client-supplied company ID.
+  const useGlobalAuthorizedCompanyScope = access.crossCompany.has("authorized-companies");
+  const useAuthorizedCompanyScope = determineExplicitScope(
+    explicitAuthorizedCompanyId,
+    useGlobalAuthorizedCompanyScope
+  );
+  const databaseAuthorizedCompanyIds = useGlobalAuthorizedCompanyScope
+    ? [...(await getAccessibleCompanyIds(context.userId))]
+    : explicitAuthorizedCompanyId !== null
+      ? [explicitAuthorizedCompanyId, ...secondaryCompanyIds]
+      : secondaryCompanyIds;
+  return createTenantDatabaseScope(
+    context.companyId,
+    databaseAuthorizedCompanyIds,
+    useAuthorizedCompanyScope ? "authorized-companies" : "active-company"
+  );
+}
+
 /**
  * Bind the request to its company and run `proceed` inside the tenant runtime
  * context and database scope. Sends the refusal itself when the request is not
@@ -116,133 +246,18 @@ export async function establishCompanyScope(
   req: Request,
   res: Response,
   access: EffectiveRouteAccess,
-  proceed: (context: ActiveCompanyPermissionContext) => void | Promise<void>,
-  fail: (error: unknown) => void,
-  /**
-   * Called instead of sending the 401/403 when the session has no usable
-   * company. Used for URLs that name no route, which answer 404 either way.
-   */
-  onCompanyUnavailable?: () => void
+  { proceed, fail, onCompanyUnavailable }: ScopeCallbacks
 ): Promise<void> {
   let context: ActiveCompanyPermissionContext | null = null;
   try {
     context = await resolveCanonicalContext(req, resolvePinned(req, access));
     const boundContext = context;
 
-    // Second, canonical Create Only write check. The global guard reads the
-    // session role; this one reads the current company membership, so a role
-    // changed to Create Only after login cannot carry an older session's writes.
-    //
-    // Stale-session checks for View Only and ERP Tester: their global guards
-    // read the session's copy of the role. When the canonical role has since
-    // become View Only or ERP Tester (and the person's sessions could not be
-    // removed), refuse here what the global guard would refuse. A session
-    // whose role is current is left to the global guard and the route's own
-    // checks, exactly as before.
-    const sessionRoleIsStale = req.session?.currentRole !== context.role;
-    if (
-      sessionRoleIsStale &&
-      hasRolePermission(context.role, "restricted.erp_tester") &&
-      isErpTesterForbiddenApiPath(req.path)
-    ) {
-      logIsolationDenial(req, context, "ERP_TESTER_SETTINGS_DENIED");
-      res.status(403).json({
-        code: "ERP_TESTER_SETTINGS_DENIED",
-        message: "ERP Tester accounts cannot access system settings or user administration",
-      });
-      return;
-    }
-    if (sessionRoleIsStale && isViewOnlyWriteBlocked(context.role, req.method, req.path)) {
-      logIsolationDenial(req, context, "VIEW_ONLY_WRITE_DENIED");
-      res.status(403).json({
-        code: "VIEW_ONLY_WRITE_DENIED",
-        message: "View Only accounts cannot make changes",
-      });
-      return;
-    }
-    if (isCreateOnlyWriteBlocked(context.role, req.method, req.path)) {
-      logIsolationDenial(req, context, "CREATE_ONLY_WRITE_NOT_VERIFIED");
-      res.status(403).json({
-        code: "BUSINESS_ACTION_NOT_VERIFIED",
-        message: "This action is not available to Create Only users.",
-      });
-      return;
-    }
+    if (!permitsCanonicalRole(req, res, context)) return;
+    const decision = readCompanySelection(req, res);
+    if (!decision) return;
 
-    const decision = decideExplicitCompanyScope({
-      queryCompanyId: req.query?.companyId,
-      bodyCompanyId: (req.body as Record<string, unknown> | undefined)?.companyId,
-    });
-
-    if (decision.kind === "invalid") {
-      res.status(400).json({
-        code: "COMPANY_ID_INVALID",
-        message: `Invalid companyId in request ${decision.source}.`,
-      });
-      return;
-    }
-    if (decision.kind === "conflict") {
-      res.status(400).json({
-        code: "COMPANY_ID_CONFLICT",
-        message: "All companyId values in the request must match.",
-      });
-      return;
-    }
-
-    let explicitAuthorizedCompanyId: number | null = null;
-    if (decision.kind === "company") {
-      const otherCompany = decision.companyId !== context.companyId;
-      // Settings -> Users is intentionally a global Developer administration
-      // surface, narrowly limited to company-role assignments.
-      const developerRoleAdministration =
-        otherCompany &&
-        hasRolePermission(context.role, "system.developer") &&
-        access.crossCompany.has("developer-role-administration");
-      if (developerRoleAdministration) {
-        await assertCompaniesAccess(context.userId, [decision.companyId]);
-        explicitAuthorizedCompanyId = decision.companyId;
-      } else {
-        assertRequestCompanyMatchesSession(
-          { userId: context.userId, role: context.role, companyId: context.companyId },
-          decision.companyId
-        );
-      }
-    }
-
-    // POS role setup performs follow-up reads/writes whose target company is in
-    // the route path rather than query/body. Authorize only that explicit
-    // company for Developer; the route-level user/location ownership guards
-    // still validate the target user, locations, and cash accounts.
-    const userLocationRoute =
-      hasRolePermission(context.role, "system.developer") && access.crossCompany.has("developer-user-location")
-        ? classifyUserLocationConfigurationRoute(req.path)
-        : null;
-    if (userLocationRoute && userLocationRoute.companyId !== context.companyId) {
-      await assertCompaniesAccess(context.userId, [userLocationRoute.companyId]);
-      explicitAuthorizedCompanyId = userLocationRoute.companyId;
-    }
-
-    const secondaryCompanyIds = collectSecondaryCompanyIds(req);
-    if (secondaryCompanyIds.length > 0) {
-      await assertCompaniesAccess(context.userId, secondaryCompanyIds);
-    }
-
-    // Server-trusted cross-company surfaces stay bounded by the user's own
-    // memberships, never by a client-supplied company ID.
-    const useGlobalAuthorizedCompanyScope = access.crossCompany.has("authorized-companies");
-    const useExplicitAuthorizedCompanyScope = explicitAuthorizedCompanyId !== null;
-    const useAuthorizedCompanyScope = useGlobalAuthorizedCompanyScope || useExplicitAuthorizedCompanyScope;
-    const databaseAuthorizedCompanyIds = useGlobalAuthorizedCompanyScope
-      ? [...(await getAccessibleCompanyIds(context.userId))]
-      : explicitAuthorizedCompanyId !== null
-        ? [explicitAuthorizedCompanyId, ...secondaryCompanyIds]
-        : secondaryCompanyIds;
-    const databaseScope = createTenantDatabaseScope(
-      context.companyId,
-      databaseAuthorizedCompanyIds,
-      useAuthorizedCompanyScope ? "authorized-companies" : "active-company"
-    );
-
+    const databaseScope = await authorizeTenantScope(req, context, access, decision);
     return runWithCompanyRequestRuntimeContext(
       {
         userId: context.userId,
@@ -278,3 +293,9 @@ export async function establishCompanyScope(
     fail(error);
   }
 }
+
+type ScopeCallbacks = {
+  proceed: (context: ActiveCompanyPermissionContext) => void | Promise<void>;
+  fail: (error: unknown) => void;
+  onCompanyUnavailable?: () => void;
+};

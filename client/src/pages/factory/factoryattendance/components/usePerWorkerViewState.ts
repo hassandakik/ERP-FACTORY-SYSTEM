@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { AttendanceBulkRecord, AttendanceRecord, WorkerRow } from "../types";
 import {
   attendancePastDates,
+  attendanceSaveDates,
   canSkipAttendanceApproval,
   attendanceToday,
   type AttendanceAdminCredentials,
@@ -18,12 +19,12 @@ import { generateDateRange } from "../utils";
 export function usePerWorkerViewState() {
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
-  const canEditPastWithoutPassword = (dates: string[]) => canSkipAttendanceApproval(selectedCompany?.role, dates);
   const recordChanges = useExistingRecordChangeAccess();
   const [selectedWorkerId, setSelectedWorkerId] = useState<string>("");
   const [workerComboOpen, setWorkerComboOpen] = useState(false);
   const [startDate, setStartDate] = useState<string>(attendanceToday);
   const [endDate, setEndDate] = useState<string>(attendanceToday);
+  const [initialDates, setInitialDates] = useState<Record<string, boolean>>({});
   const [checkedDates, setCheckedDates] = useState<Record<string, boolean>>({});
   const [approvalOpen, setApprovalOpen] = useState(false);
   const [pendingApprovalRecords, setPendingApprovalRecords] = useState<AttendanceBulkRecord[] | null>(null);
@@ -70,10 +71,14 @@ export function usePerWorkerViewState() {
         next[r.attendanceDate] = r.status !== "Absent";
       }
     }
+    setInitialDates(next);
     setCheckedDates(next);
   }, [attendanceRecords, startDate, endDate]);
 
   const dates = generateDateRange(startDate, endDate);
+  const saveDates = attendanceSaveDates(selectedCompany?.role, dates, initialDates, checkedDates);
+  const priorDates = attendancePastDates(saveDates);
+  const approvalRequired = priorDates.length > 0 && !canSkipAttendanceApproval(selectedCompany?.role, priorDates);
   const presentCount = Object.values(checkedDates).filter(Boolean).length;
   const absentCount = dates.length - presentCount;
 
@@ -98,13 +103,13 @@ export function usePerWorkerViewState() {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return apiRequest("POST", "/api/factory/attendance/bulk", { records: payload.records, ...payload.credentials });
     },
-    onSuccess: () => {
+    onSuccess: (_, { records }) => {
       setApprovalOpen(false);
       setPendingApprovalRecords(null);
       void queryClient.invalidateQueries({
         queryKey: ["/api/factory/attendance/worker", workerIdNum, startDate, endDate],
       });
-      toast({ title: "Attendance saved", description: `${dates.length} days saved for this worker.` });
+      toast({ title: "Attendance saved", description: `${records.length} days saved for this worker.` });
     },
     onError: (err: ClientErrorLike) => {
       if (err?._handledGlobally) return;
@@ -122,7 +127,7 @@ export function usePerWorkerViewState() {
         existingStatusMap[r.attendanceDate] = r.status;
       }
     }
-    const records: AttendanceBulkRecord[] = dates.map((d): AttendanceBulkRecord => {
+    const records: AttendanceBulkRecord[] = saveDates.map((d): AttendanceBulkRecord => {
       if (checkedDates[d]) {
         // Preserve existing granular status (Late, Half Day, Leave) if the date
         // is checked; fall back to "Present" for new/previously-absent dates.
@@ -133,8 +138,7 @@ export function usePerWorkerViewState() {
       }
       return { workerId: workerIdNum, attendanceDate: d, status: "Absent" };
     });
-    const priorDates = attendancePastDates(records.map((record) => record.attendanceDate));
-    if (priorDates.length && !canEditPastWithoutPassword(priorDates)) {
+    if (approvalRequired) {
       setApprovalDates(priorDates);
       setPendingApprovalRecords(records);
       setApprovalOpen(true);
@@ -149,7 +153,7 @@ export function usePerWorkerViewState() {
 
   const selectedWorker = (workersList ?? []).find((w) => w.id === workerIdNum);
   return {
-    canEditPastWithoutPassword,
+    approvalRequired,
     recordChanges,
     setSelectedWorkerId,
     selectedWorkerId,

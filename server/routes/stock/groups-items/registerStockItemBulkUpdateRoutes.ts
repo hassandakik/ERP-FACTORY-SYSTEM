@@ -56,12 +56,8 @@ export function registerStockItemBulkUpdateRoutes(app: Express) {
         for (const item of allItems) {
           if (item.code) itemsByCode.set(item.code.toLowerCase(), item);
         }
-        for (const alias of allAliases) {
-          if (alias.aliasCode && !itemsByCode.has(alias.aliasCode.toLowerCase())) {
-            const item = itemsById.get(alias.stockItemId);
-            if (item) itemsByCode.set(alias.aliasCode.toLowerCase(), item);
-          }
-        }
+
+        indexAliasesByCode();
 
         let updated = 0;
         let notFound = 0;
@@ -70,21 +66,7 @@ export function registerStockItemBulkUpdateRoutes(app: Express) {
         const globalUpdates: GlobalUpdate[] = [];
         const locationUpdates: LocationUpdate[] = [];
 
-        for (const priceEntry of prices) {
-          const { barcode, sellingPrice, locationId } = priceEntry;
-          if (!barcode || !sellingPrice) continue;
-          const item = itemsByCode.get((barcode as string).toLowerCase());
-          if (item) {
-            if (locationId) {
-              locationUpdates.push({ stockItemId: item.id, locationId: Number(locationId), sellingPrice });
-            } else {
-              globalUpdates.push({ id: item.id, sellingPrice });
-            }
-            updated++;
-          } else {
-            notFound++;
-          }
-        }
+        preparePriceUpdates();
 
         if (globalUpdates.length > 0 || locationUpdates.length > 0) {
           const recorder = stockItemEditRecorder("POST /api/stock-items/bulk-update-prices");
@@ -121,8 +103,35 @@ export function registerStockItemBulkUpdateRoutes(app: Express) {
           });
         }
 
-        const message = `Updated ${updated} price(s)${notFound > 0 ? `. ${notFound} barcode(s) not found.` : "."}`;
+        const message = getMessage(updated, notFound);
         res.json({ message, updated, notFound });
+
+        function preparePriceUpdates() {
+          for (const priceEntry of prices) {
+            const { barcode, sellingPrice, locationId } = priceEntry;
+            if (!barcode || !sellingPrice) continue;
+            const item = itemsByCode.get((barcode as string).toLowerCase());
+            if (item) {
+              if (locationId) {
+                locationUpdates.push({ stockItemId: item.id, locationId: Number(locationId), sellingPrice });
+              } else {
+                globalUpdates.push({ id: item.id, sellingPrice });
+              }
+              updated++;
+            } else {
+              notFound++;
+            }
+          }
+        }
+
+        function indexAliasesByCode() {
+          for (const alias of allAliases) {
+            if (alias.aliasCode && !itemsByCode.has(alias.aliasCode.toLowerCase())) {
+              const item = itemsById.get(alias.stockItemId);
+              if (item) itemsByCode.set(alias.aliasCode.toLowerCase(), item);
+            }
+          }
+        }
       } catch (error: unknown) {
         res.status(500).json({ message: getErrorMessage(error) });
       }
@@ -165,14 +174,8 @@ export function registerStockItemBulkUpdateRoutes(app: Express) {
         // Pre-fetch all code aliases and build alias lookup map (skip empty/null aliases)
         const allAliases = await storage.getAllCompanyCodeAliases(req.session.currentCompanyId);
         const itemsByAlias = new Map<string, (typeof allItems)[0]>();
-        for (const alias of allAliases) {
-          if (alias.aliasCode && typeof alias.aliasCode === "string") {
-            const item = itemsById.get(alias.stockItemId);
-            if (item) {
-              itemsByAlias.set((alias.aliasCode || "").toLowerCase(), item);
-            }
-          }
-        }
+
+        indexAliasesById();
 
         const recorder = stockItemEditRecorder("POST /api/stock-items/import-opening-balances");
         await db.transaction(async (tx) => {
@@ -212,6 +215,17 @@ export function registerStockItemBulkUpdateRoutes(app: Express) {
 
         const message = `Updated opening balances for ${updated} item(s)${notFound > 0 ? `. ${notFound} barcode(s) not found: ${notFoundBarcodes.slice(0, 5).join(", ")}${notFoundBarcodes.length > 5 ? "..." : ""}` : "."}`;
         res.json({ message, updated, notFound, notFoundBarcodes });
+
+        function indexAliasesById() {
+          for (const alias of allAliases) {
+            if (alias.aliasCode && typeof alias.aliasCode === "string") {
+              const item = itemsById.get(alias.stockItemId);
+              if (item) {
+                itemsByAlias.set((alias.aliasCode || "").toLowerCase(), item);
+              }
+            }
+          }
+        }
       } catch (error: unknown) {
         res.status(500).json({ message: getErrorMessage(error) });
       }
@@ -259,4 +273,8 @@ export function registerStockItemBulkUpdateRoutes(app: Express) {
       }
     }
   );
+}
+
+function getMessage(updated: number, notFound: number) {
+  return `Updated ${updated} price(s)${notFound > 0 ? `. ${notFound} barcode(s) not found.` : "."}`;
 }

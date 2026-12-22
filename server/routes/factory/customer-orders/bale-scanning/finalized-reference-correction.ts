@@ -146,26 +146,28 @@ export async function applyFinalizedReferenceCorrection(req: Request) {
     ) {
       refuse("Invoice export could not be reconciled; no changes were saved.");
     }
-    await writeAuditEvent(
-      {
-        userId: req.session.userId ?? undefined,
-        username: req.session.username ?? undefined,
-        companyId: cid,
-        action: "update",
-        tableName: "customer_orders",
-        recordId: oid,
-        recordIdentifier: "Invoice " + order.invoiceNumber,
-        changes: {
-          reference: {
-            old: correction.action === "remove" ? bale.referenceNumber : null,
-            new: correction.action === "add" ? bale.referenceNumber : null,
+    const auditReferenceCorrection = () =>
+      writeAuditEvent(
+        {
+          userId: req.session.userId ?? undefined,
+          username: req.session.username ?? undefined,
+          companyId: cid,
+          action: "update",
+          tableName: "customer_orders",
+          recordId: oid,
+          recordIdentifier: "Invoice " + order.invoiceNumber,
+          changes: {
+            reference: {
+              old: correction.action === "remove" ? bale.referenceNumber : null,
+              new: correction.action === "add" ? bale.referenceNumber : null,
+            },
+            reason: { old: null, new: reason },
+            total: { old: original.toFixed(2), new: toMoney(document.grandTotal).toFixed(2) },
           },
-          reason: { old: null, new: reason },
-          total: { old: original.toFixed(2), new: toMoney(document.grandTotal).toFixed(2) },
         },
-      },
-      tx
-    );
+        tx
+      );
+    await auditReferenceCorrection();
     return {
       invoiceNumber: order.invoiceNumber,
       reference: bale.referenceNumber,

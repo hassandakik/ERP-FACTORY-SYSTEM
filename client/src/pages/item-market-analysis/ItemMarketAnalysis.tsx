@@ -1,15 +1,16 @@
+import { MarketSummary, CompanySummaries } from "./marketSummary";
 import { BarChart3, Building2, ChevronDown, Download, RefreshCw } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { ErpPendingButton } from "@/erp-core";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { SearchField } from "@/components/ui/search-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatNumber } from "@/lib/formatNumber";
 
-import { MetricCard, type ProfitDirectionFilter } from "./itemMarketAnalysisParts";
+import { type ProfitDirectionFilter } from "./itemMarketAnalysisParts";
 import { useItemMarketAnalysisModel } from "./itemMarketAnalysisModel";
 import { ItemMarketAnalysisTable } from "./ItemMarketAnalysisTable";
 import { voidAsync } from "@/lib/voidAsync";
@@ -30,12 +31,31 @@ export default function ItemMarketAnalysis() {
   }
 
   // The main KPI must match Sales Report's posted Cost Profit, not a revalued purchase-cost scenario.
-  const reportedProfit = m.data?.salesReportTotals?.profit ?? 0;
-  const reportedRevenue = m.data?.salesReportTotals?.revenue ?? 0;
-  const profitClass = reportedProfit < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground";
 
   const isExportUnavailable = () =>
     m.isLoading || m.isFetching || !m.data || !!m.isError || m.search.trim() !== m.debouncedSearch;
+  const renderErpPendingButton = () => <div className="flex items-center gap-2 border-b px-4 py-3">
+    <BarChart3 className="h-4 w-4 text-muted-foreground" />
+    <div className="font-medium">Item performance</div>
+    <div className="ms-auto hidden text-xs text-muted-foreground lg:block">
+      {m.multiCompany
+        ? "Items are matched by code · expand Companies to compare each company"
+        : "Historical item performance for this company"}
+    </div>
+    <ErpPendingButton
+      variant="outline"
+      size="sm"
+      className="ms-auto shrink-0 lg:ms-0"
+      onClick={voidAsync(m.handleExportExcel)}
+      disabled={m.isLoading || m.isFetching || !m.data || !!m.isError || m.search.trim() !== m.debouncedSearch}
+      pending={m.isExporting}
+      pendingLabel="Exporting..."
+      data-testid="button-item-market-export-excel-table"
+    >
+      {!m.isExporting && <Download className="me-2 h-4 w-4" />}
+      Export Excel
+    </ErpPendingButton>
+  </div>;
   return (
     <div className="w-full min-w-0 max-w-full space-y-5 p-0 sm:p-6">
       <PageHeader
@@ -69,44 +89,10 @@ export default function ItemMarketAnalysis() {
         </Button>
       </PageHeader>
 
-      {m.comparableToSalesReport && m.salesReportReconciliation && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <MetricCard
-            label="Sales Report Revenue (all sales, including credit)"
-            value={m.formatAmount(m.salesReportReconciliation.totalSales)}
-          />
-          <MetricCard
-            label="Sales Report Cost Profit (reconciled COGS)"
-            value={m.formatAmount(m.salesReportReconciliation.adjustedCostProfit)}
-          />
-        </div>
-      )}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <MetricCard label="Items" value={formatNumber(m.summary.itemCount)} />
-        <MetricCard label="Imported Qty" value={formatNumber(m.summary.importedQty)} />
-        <MetricCard
-          label="Sold Qty (Sales Report)"
-          value={formatNumber(m.data?.salesReportTotals?.soldQty ?? m.summary.soldQty)}
-        />
-        <MetricCard
-          label="Total Sales (Sales Report)"
-          value={m.formatAmount(m.data?.salesReportTotals?.revenue ?? m.summary.revenue)}
-        />
-        <div className="rounded-xl border bg-card p-4">
-          <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Cost Profit (Sales Report)
-          </div>
-          <div className={`mt-1 text-xl font-semibold tabular-nums ${profitClass}`}>
-            {m.data?.salesReportTotals ? m.formatAmount(reportedProfit) : "—"}
-          </div>
-          <div className="text-xs text-muted-foreground">
-            {reportedRevenue ? ((reportedProfit / reportedRevenue) * 100).toFixed(1) : "0.0"}% margin
-          </div>
-        </div>
-      </div>
+      <MarketSummary model={m} />
 
       <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
-        <PeriodFilter value={m.period} onChange={m.setPeriod} data-testid="period-filter-item-market-analysis" />
+        <ReportPeriodFilter value={m.period} onChange={m.setPeriod} data-testid="period-filter-item-market-analysis" />
         <SearchField
           value={m.search}
           onValueChange={m.setSearch}
@@ -123,7 +109,7 @@ export default function ItemMarketAnalysis() {
             >
               <span className="flex items-center gap-2">
                 <Building2 className="h-4 w-4" />
-                {m.selectedCompanyIds.length === 1 ? "1 Company" : `${m.selectedCompanyIds.length} Companies`}
+                {companyCount(m.selectedCompanyIds.length)}
               </span>
               <ChevronDown className="h-4 w-4" />
             </Button>
@@ -180,69 +166,15 @@ export default function ItemMarketAnalysis() {
         unavailable, posted historical profit is retained. No accounting entries are changed.
       </p>
 
-      {m.multiCompany && m.companySummaries.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {m.companySummaries.map((company) => {
-            const companyProfitClass =
-              company.profit < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground";
-            return (
-              <div key={company.companyId} className="rounded-xl border bg-card p-4">
-                <div className="truncate text-sm font-semibold">{company.companyName}</div>
-                <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-                  <div>
-                    <div className="text-muted-foreground">Sold Qty</div>
-                    <div className="font-medium tabular-nums">{formatNumber(company.soldQty)}</div>
-                  </div>
-                  <div>
-                    <div className="text-muted-foreground">Revenue</div>
-                    <div className="font-medium tabular-nums">{m.formatAmount(company.revenue)}</div>
-                  </div>
-                  <div>
-                    <div className="text-muted-foreground">Profit</div>
-                    <div className={`font-medium tabular-nums ${companyProfitClass}`}>
-                      {m.formatAmount(company.profit)}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-muted-foreground">Margin</div>
-                    <div className="font-medium tabular-nums">{company.marginPct.toFixed(1)}%</div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      <CompanySummaries model={m} />
 
       {m.isError && (
         <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
           {m.error?.message || "Failed to load item market analysis."}
         </div>
       )}
-
       <div className="overflow-hidden rounded-xl border bg-card">
-        <div className="flex items-center gap-2 border-b px-4 py-3">
-          <BarChart3 className="h-4 w-4 text-muted-foreground" />
-          <div className="font-medium">Item performance</div>
-          <div className="ms-auto hidden text-xs text-muted-foreground lg:block">
-            {m.multiCompany
-              ? "Items are matched by code · expand Companies to compare each company"
-              : "Historical item performance for this company"}
-          </div>
-          <ErpPendingButton
-            variant="outline"
-            size="sm"
-            className="ms-auto shrink-0 lg:ms-0"
-            onClick={voidAsync(m.handleExportExcel)}
-            disabled={m.isLoading || m.isFetching || !m.data || !!m.isError || m.search.trim() !== m.debouncedSearch}
-            pending={m.isExporting}
-            pendingLabel="Exporting..."
-            data-testid="button-item-market-export-excel-table"
-          >
-            {!m.isExporting && <Download className="me-2 h-4 w-4" />}
-            Export Excel
-          </ErpPendingButton>
-        </div>
+        {renderErpPendingButton()}
         {m.columnRules.controls && <div className="space-y-2 px-4 pt-3">{m.columnRules.controls}</div>}
         <ItemMarketAnalysisTable m={m} />
         {!m.isLoading && m.visibleRowCount < m.totalVisibleSourceRows && (
@@ -271,4 +203,8 @@ function renderProfitDirection() {
       <SelectValue placeholder="All Profit" />
     </SelectTrigger>
   );
+}
+
+function companyCount(count: number) {
+  return count === 1 ? "1 Company" : `${count} Companies`;
 }

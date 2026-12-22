@@ -4,14 +4,16 @@
  * to keep PAYROLL-GEN-* vouchers in sync when payroll records are removed.
  */
 
+import { findLedgerAccountByRoleName } from "../../services/accounting/ledgerRoleIdentity";
 import { db as globalDb, type DatabaseOrTransaction, type DbTransaction } from "../../db";
 import { postErpVoucherTx, type ErpVoucherLine } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { eq, and, sql, ne, isNull } from "drizzle-orm";
+import { eq, and, sql, ne } from "drizzle-orm";
 import { ledgerAccounts, vouchers, factoryPayrolls, factoryWorkers } from "@shared/schema";
 import { allocatePayrollAccountingAmounts, moneyFromCents } from "../../services/accounting/payrollAccountingAmounts";
 import { retireVouchersTx } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { defined } from "@shared/defined";
+import { resolveFactoryWorkerExpenseLedger } from "../../services/payroll/resolveFactoryWorkerExpenseLedger";
 
 /**
  * Find or create a ledger account by name for a company.
@@ -26,20 +28,15 @@ export async function findOrCreateLedger(
   opts?: { parentId?: number; subType?: string },
   executor: DatabaseOrTransaction = globalDb
 ): Promise<{ id: number }> {
-  const [existing] = await executor
-    .select({ id: ledgerAccounts.id })
-    .from(ledgerAccounts)
-    .where(
-      and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.name, name), isNull(ledgerAccounts.deletedAt))
-    );
+  const existing = await findLedgerAccountByRoleName(executor, companyId, name);
   if (existing) return existing;
-
   for (let attempt = 0; attempt < 5; attempt++) {
     const [maxCodeRow] = await executor
       .select({ maxCode: sql<number | null>`MAX(CAST(code AS INTEGER))` })
       .from(ledgerAccounts)
       .where(and(eq(ledgerAccounts.companyId, companyId), sql`code ~ '^\\d+$'`));
-    const nextCode = String((maxCodeRow?.maxCode ?? 0) + 1 + attempt);
+    const resolveMaxCode = () => maxCodeRow?.maxCode ?? 0;
+    const nextCode = String((resolveMaxCode()) + 1 + attempt);
     try {
       const insertVals: typeof ledgerAccounts.$inferInsert = {
         companyId,
@@ -51,21 +48,12 @@ export async function findOrCreateLedger(
       };
       if (opts?.parentId) insertVals.parentId = opts.parentId;
       if (opts?.subType) insertVals.subType = opts.subType;
-
       const [created] = await executor.insert(ledgerAccounts).values(insertVals).returning({ id: ledgerAccounts.id });
       return created;
     } catch (err: unknown) {
-      if ((err as { code?: string }).code === "23505" || getErrorMessage(err)?.includes("unique")) {
-        const [nowFound] = await executor
-          .select({ id: ledgerAccounts.id })
-          .from(ledgerAccounts)
-          .where(
-            and(
-              eq(ledgerAccounts.companyId, companyId),
-              eq(ledgerAccounts.name, name),
-              isNull(ledgerAccounts.deletedAt)
-            )
-          );
+      const matchesGetErrorMessage = () => (err as { code?: string }).code === "23505" || getErrorMessage(err)?.includes("unique");
+      if (matchesGetErrorMessage()) {
+        const nowFound = await findLedgerAccountByRoleName(executor, companyId, name);
         if (nowFound) return nowFound;
         continue;
       }
@@ -200,8 +188,8 @@ async function rebuildPayrollGenVoucherTx(
   const workerAccCache = new Map<number, { salaryId: number; bonusId: number }>();
   for (const { workerId, workerName } of workerRows) {
     if (workerAccCache.has(workerId)) continue;
-    const sa = await expenseLedger(companyId, `Salary Expense - ${workerName}`, { parentId: salaryGroup.id }, tx);
-    const ba = await expenseLedger(companyId, `Bonus Expense - ${workerName}`, { parentId: bonusGroup.id }, tx);
+    const sa = await resolveFactoryWorkerExpenseLedger(tx, companyId, workerId, workerName, salaryGroup.id, "salary");
+    const ba = await resolveFactoryWorkerExpenseLedger(tx, companyId, workerId, workerName, bonusGroup.id, "bonus");
     await tx.execute(
       sql`UPDATE ledger_accounts SET parent_id = ${salaryGroup.id} WHERE id = ${sa.id} AND (parent_id IS NULL OR parent_id <> ${salaryGroup.id})`
     );

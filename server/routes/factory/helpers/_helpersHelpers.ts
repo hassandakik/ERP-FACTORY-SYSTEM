@@ -30,30 +30,24 @@ export async function recalculateContainerCostsInner(
 
   const actualKg = toMoney(container.actualReceivedKg);
   if (actualKg.lessThanOrEqualTo(0)) throw new Error("Container has no received weight");
-
-  const containerCcy = container.currencyCode || "USD";
+  const resolveContainerCcy = () => container.currencyCode || "USD";
+  const containerCcy = resolveContainerCcy();
   const { fxRate, looksSet: containerFxLooksSet } = resolveStoredFxRate(containerCcy, container.fxRateToUsd);
-  if (!containerFxLooksSet) {
-    throw new UnresolvedExchangeRateError(containerCcy);
-  }
-  const containerFx = toMoney(fxRate);
-  // An amount in `ccy`, its USD value (`usd`) given, expressed in the container currency.
-  const inContainerCcy = (amount: Decimal, ccy: string, usd: Decimal) =>
-    ccy === containerCcy ? amount : containerFx.greaterThan(0) ? usd.dividedBy(containerFx) : amount;
+  const { inContainerCcy, containerFx } = resolveContainerFx(containerFxLooksSet, containerCcy, fxRate);
 
   // Base material cost
   const basePayable = actualKg.times(toMoney(container.ratePerKg));
-
   // Freight — may be in a different currency; normalise to container currency
   const freightVal = toMoney(container.freight);
-  const freightCcy = container.freightCurrencyCode || containerCcy;
+  const resolveFreightCcy = () => container.freightCurrencyCode || containerCcy;
+  const freightCcy = resolveFreightCcy();
   // `container.freightFxRate` is not a column on factory_containers (the stored
   // freight rate is `freightFxRateToUsd`), so this branch has always been
   // undefined; kept as-is so the computed freight is unchanged.
-  const freightFx = toMoney(container.fxRateToUsdOffload || String(fxRate));
+  const resolveContainerFxRateUsd = () => container.fxRateToUsdOffload || String(fxRate);
+  const freightFx = toMoney(resolveContainerFxRateUsd());
   const freightUsd = freightCcy === "USD" ? freightVal : freightVal.times(freightFx);
   const freightInCcy = inContainerCcy(freightVal, freightCcy, freightUsd);
-
   // Other charges (bulk field)
   const ocVal = toMoney(container.otherCharges);
   const ocCcy = container.otherChargesCurrencyCode || containerCcy;
@@ -67,27 +61,31 @@ export async function recalculateContainerCostsInner(
     .select()
     .from(factoryContainerCommissions)
     .where(eq(factoryContainerCommissions.containerId, containerId));
-  const commVal = commission ? toMoney(commission.commissionTotal) : toMoney(container.commissionAmount);
-  const commCcy = commission ? commission.currencyCode || "USD" : containerCcy;
-  let commFx = fxRate;
-  if (commission && commCcy !== "USD") {
-    if (commCcy === containerCcy) {
-      commFx = fxRate; // same currency as container — reuse the already-validated container rate
-    } else {
-      const { fxRate: resolvedCommFx, looksSet: commFxLooksSet } = resolveStoredFxRate(
-        commCcy,
-        commission.fxRateToUsd,
-        commission.fxRateConfirmed
-      );
-      if (!commFxLooksSet) throw new UnresolvedExchangeRateError(commCcy);
-      commFx = resolvedCommFx;
+  const commissionAndDuty = () => {
+    const commVal = commission ? toMoney(commission.commissionTotal) : toMoney(container.commissionAmount);
+    const commCcy = commission ? commission.currencyCode || "USD" : containerCcy;
+    let commFx = fxRate;
+    if (commission && commCcy !== "USD") {
+      if (commCcy === containerCcy) {
+        commFx = fxRate; // same currency as container — reuse the already-validated container rate
+      } else {
+        const { fxRate: resolvedCommFx, looksSet: commFxLooksSet } = resolveStoredFxRate(
+          commCcy,
+          commission.fxRateToUsd,
+          commission.fxRateConfirmed
+        );
+        if (!commFxLooksSet) throw new UnresolvedExchangeRateError(commCcy);
+        commFx = resolvedCommFx;
+      }
     }
-  }
-  const commUsdAmt = commCcy === "USD" ? commVal : commVal.times(toMoney(commFx));
-  const commInCcy = inContainerCcy(commVal, commCcy, commUsdAmt);
+    const commUsdAmt = commCcy === "USD" ? commVal : commVal.times(toMoney(commFx));
+    const commInCcy = inContainerCcy(commVal, commCcy, commUsdAmt);
 
-  // Duty (only included when CONFIRMED)
-  const dutyVal = container.dutyStatus === "CONFIRMED" ? toMoney(container.dutyAmount) : new MoneyDecimal(0);
+    // Duty (only included when CONFIRMED)
+    const dutyVal = container.dutyStatus === "CONFIRMED" ? toMoney(container.dutyAmount) : new MoneyDecimal(0);
+    return { commInCcy, dutyVal };
+  };
+  const { commInCcy, dutyVal } = commissionAndDuty();
 
   // Additional offload charges
   const additionalCharges = await tx
@@ -162,7 +160,6 @@ export async function recalculateContainerCostsInner(
         .set({ costPerKg: costPerKgUsdExact.toFixed(7), totalCost: newSrcCost.toFixed(7) })
         .where(eq(factoryMixBatchSources.id, src.id));
     }
-
     // 4. Recalculate weighted-average costPerKg on affected mix batches
     const affectedBatchIds = Array.from(
       new Set<number>(mixSources.map((s: (typeof mixSources)[number]) => s.mixBatchId))
@@ -174,9 +171,10 @@ export async function recalculateContainerCostsInner(
         .where(eq(factoryMixBatchSources.mixBatchId, batchId));
       const batchTotalCost = sumMoney(allSrc.map((r) => r.totalCost));
       const batchTotalWeight = sumMoney(allSrc.map((r) => r.weightKg));
-      const batchCostPerKg = batchTotalWeight.greaterThan(0)
+      const resolveBatchCostPerKg = () => batchTotalWeight.greaterThan(0)
         ? batchTotalCost.dividedBy(batchTotalWeight)
         : new MoneyDecimal(0);
+      const batchCostPerKg = resolveBatchCostPerKg();
       await tx
         .update(factoryMixBatches)
         .set({
@@ -210,4 +208,15 @@ export async function getUserHideAllCosts(req: import("express").Request): Promi
   } catch {
     return false;
   }
+}
+
+function resolveContainerFx(containerFxLooksSet: boolean, containerCcy: string, fxRate: number) {
+  if (!containerFxLooksSet) {
+    throw new UnresolvedExchangeRateError(containerCcy);
+  }
+  const containerFx = toMoney(fxRate);
+  // An amount in `ccy`, its USD value (`usd`) given, expressed in the container currency.
+  const inContainerCcy = (amount: Decimal, ccy: string, usd: Decimal) =>
+    ccy === containerCcy ? amount : containerFx.greaterThan(0) ? usd.dividedBy(containerFx) : amount;
+  return { inContainerCcy, containerFx };
 }

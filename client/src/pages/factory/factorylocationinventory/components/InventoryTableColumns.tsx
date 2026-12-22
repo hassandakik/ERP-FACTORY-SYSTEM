@@ -50,31 +50,9 @@ export function InventoryTableColumns({
               "Product"
             )}
           </th>
-          {col("category") && (
-            <th className="text-start px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              {renderHeader ? (
-                <>
-                  {" "}
-                  <span className="print:hidden">{renderHeader("category")}</span>
-                  <span className="hidden print:inline">Category</span>
-                </>
-              ) : (
-                "Category"
-              )}
-            </th>
-          )}
+          {renderCategoryColumn(col, renderHeader)}
           <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-            {renderHeader ? (
-              <>
-                {" "}
-                <span className="print:hidden">{renderHeader("bales")}</span>
-                <span className="hidden print:inline">Bales</span>
-              </>
-            ) : proformaMode ? (
-              "Available"
-            ) : (
-              "Bales"
-            )}
+            {renderTableHeader(renderHeader, proformaMode)}
           </th>
           {proformaMode && (
             <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Qty</th>
@@ -89,30 +67,10 @@ export function InventoryTableColumns({
               Avg KG/Bale
             </th>
           )}
-          {!hideSellingPrice && col("sell_price") && (
-            <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-              Sell Price
-            </th>
-          )}
-          {!hideSellingPrice && col("sell_value") && (
-            <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-              Sell Value
-            </th>
-          )}
+          {renderSellingPrice(hideSellingPrice, col)}
+          {renderSaleValue(hideSellingPrice, col)}
 
-          {col("total_kg") && (
-            <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-              {renderHeader ? (
-                <>
-                  {" "}
-                  <span className="print:hidden">{renderHeader("total_kg")}</span>
-                  <span className="hidden print:inline">Total KG</span>
-                </>
-              ) : (
-                "Total KG"
-              )}
-            </th>
-          )}
+          {renderWeightTotal(col, renderHeader)}
           {!proformaMode && col("actions") && (
             <th className="text-center px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               Actions
@@ -121,5 +79,86 @@ export function InventoryTableColumns({
         </tr>
       </thead>
     </>
+  );
+}
+
+function renderCategoryColumn(
+  col: (key: string) => boolean,
+  renderHeader: ((field: FactoryOwnedInventoryField) => ReactNode) | undefined
+) {
+  return (
+    col("category") && (
+      <th className="text-start px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+        {renderHeader ? (
+          <>
+            {" "}
+            <span className="print:hidden">{renderHeader("category")}</span>
+            <span className="hidden print:inline">Category</span>
+          </>
+        ) : (
+          "Category"
+        )}
+      </th>
+    )
+  );
+}
+
+function renderTableHeader(
+  renderHeader: ((field: FactoryOwnedInventoryField) => ReactNode) | undefined,
+  proformaMode: boolean
+) {
+  return renderHeader ? (
+    <>
+      {" "}
+      <span className="print:hidden">{renderHeader("bales")}</span>
+      <span className="hidden print:inline">Bales</span>
+    </>
+  ) : proformaMode ? (
+    "Available"
+  ) : (
+    "Bales"
+  );
+}
+
+function renderWeightTotal(
+  col: (key: string) => boolean,
+  renderHeader: ((field: FactoryOwnedInventoryField) => ReactNode) | undefined
+) {
+  return (
+    col("total_kg") && (
+      <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
+        {renderHeader ? (
+          <>
+            {" "}
+            <span className="print:hidden">{renderHeader("total_kg")}</span>
+            <span className="hidden print:inline">Total KG</span>
+          </>
+        ) : (
+          "Total KG"
+        )}
+      </th>
+    )
+  );
+}
+
+function renderSellingPrice(hideSellingPrice: boolean, col: (key: string) => boolean) {
+  return (
+    !hideSellingPrice &&
+    col("sell_price") && (
+      <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
+        Sell Price
+      </th>
+    )
+  );
+}
+
+function renderSaleValue(hideSellingPrice: boolean, col: (key: string) => boolean) {
+  return (
+    !hideSellingPrice &&
+    col("sell_value") && (
+      <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
+        Sell Value
+      </th>
+    )
   );
 }

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "baselineCommit": "aee568a0895c8abcb0954f258a2c62ed38930bdb",
-  "purpose": "Focused behavior regression gate, additional to the full existing suites. Coverage is not exhaustive. Existing golden files must not be regenerated merely to pass refactors. This baseline is the merged main release aee568a089 (3.8.0), re-pinned with the owner's approval in #3976. It includes the routes and report characterization changes merged since 2a3e11068a (column filters #3917 and #3978, Ignore Proforma approval #3977, Shared Online Retail catalog #3981) and preserves the inventory costing snapshot byte-for-byte.",
+  "baselineCommit": "819c53a1748107b99ce03e232bbea95e6319bc80",
+  "purpose": "Focused behavior regression gate, additional to the full existing suites. Coverage is not exhaustive. Existing golden files must not be regenerated merely to pass refactors. This baseline is the merged main release 819c53a174 (3.23.0), re-pinned at the owner's request after merges from 3.9.0 to 3.23.0 changed the route manifest (offline report pages, factory label banners, FX wallet EUR funding, stock transfer history access and charges) while CI was skipped. The report characterization and inventory costing snapshots are byte-for-byte unchanged from the previous pin aee568a089.",
   "protectedArtifacts": [
     "config/route-manifest.json",
     "tests/snapshots/report-characterization.json",

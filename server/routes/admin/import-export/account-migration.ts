@@ -162,6 +162,7 @@ export function registerAccountMigrationRoutes(app: Express) {
               .from(ledgerAccounts)
               .where(and(eq(ledgerAccounts.companyId, destCompanyId), eq(ledgerAccounts.code, account.code)));
 
+            const resolveCodeConflict = () => codeConflict ? { id: codeConflict.id, name: codeConflict.name } : null;
             accountPreviews.push({
               account,
               entryCount: entryRows.length,
@@ -172,10 +173,9 @@ export function registerAccountMigrationRoutes(app: Express) {
               touchedVoucherCount: touchedVoucherIds.length,
               exclusiveVoucherCount,
               sharedVoucherCount,
-              codeConflict: codeConflict ? { id: codeConflict.id, name: codeConflict.name } : null,
+              codeConflict: resolveCodeConflict(),
             });
           }
-
           return {
             accountPreviews,
             grandTotalDebit,

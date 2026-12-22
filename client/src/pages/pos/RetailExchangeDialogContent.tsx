@@ -79,6 +79,56 @@ export function RetailExchangeDialogContent({
 }) {
   const { t, tNode } = useModuleTranslation(posCatalog);
 
+  const renderExchangeReceivableReversed = () => <div className="space-y-1 rounded-md bg-muted/40 p-3 text-sm">
+    <div className="flex justify-between">
+      <span>{t("pos.retailExchangeDialogContent.returnedValue")}</span>
+      <span>-{money(refundValue)}</span>
+    </div>
+    {receivableReversed > 0.005 && (
+      <div
+        className="flex justify-between text-xs text-muted-foreground"
+        data-testid="exchange-receivable-reversed"
+      >
+        <span>{t("pos.retailExchangeDialogContent.reducesUnpaidAccountBalance")}</span>
+        <span>-{money(receivableReversed)}</span>
+      </div>
+    )}
+    {receivableReversed > 0.005 && (
+      <div className="flex justify-between text-xs text-muted-foreground">
+        <span>{t("pos.retailExchangeDialogContent.paidBackToOriginalPayments")}</span>
+        <span>-{money(tenderRefund)}</span>
+      </div>
+    )}
+    <div className="flex justify-between">
+      <span>{t("pos.retailExchangeDialogContent.newItemsIncludingPromotionsTax")}</span>
+      <span>{money(newTotal)}</span>
+    </div>
+    {newItems.length > 0 && onAccount > 0.005 && (
+      <div className="flex justify-between text-xs text-muted-foreground">
+        <span>{t("pos.retailExchangeDialogContent.chargedToCustomerAccount")}</span>
+        <span>{money(onAccount)}</span>
+      </div>
+    )}
+    {getReversedReceivable(receivableReversed, newItems, onAccount, sale) && (
+      <div className="text-xs text-warning-soft-foreground">
+        {t("pos.retailExchangeDialogContent.theReturnReducedTheCustomerS")}
+      </div>
+    )}
+    {previewQuery.isError && (
+      <div className="text-xs text-destructive">
+        {t("pos.retailExchangeDialogContent.couldNotLoadReplacementPricing")}
+      </div>
+    )}
+    {previewQuery.isFetching && (
+      <div className="text-xs text-muted-foreground">
+        {t("pos.retailExchangeDialogContent.updatingReplacementPricing")}
+      </div>
+    )}
+    <div className="flex justify-between border-t pt-1 font-semibold">
+      <span>{balance >= 0 ? "Customer pays" : "Refund to customer"}</span>
+      <span data-testid="exchange-balance">{money(Math.abs(balance))}</span>
+    </div>
+  </div>;
   return (
     <Dialog open={Boolean(sale)} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
@@ -202,7 +252,6 @@ export function RetailExchangeDialogContent({
               customerName={sale.customerName}
             />
           ) : null}
-
           {canOverride && tenderRefund > 0.005 && (
             <label className="block space-y-1 text-sm">
               <span>{t("pos.retailExchangeDialogContent.refundFromAccount")}</span>
@@ -225,56 +274,7 @@ export function RetailExchangeDialogContent({
             onChange={(event) => setReason(event.target.value)}
             maxLength={2000}
           />
-          <div className="space-y-1 rounded-md bg-muted/40 p-3 text-sm">
-            <div className="flex justify-between">
-              <span>{t("pos.retailExchangeDialogContent.returnedValue")}</span>
-              <span>-{money(refundValue)}</span>
-            </div>
-            {receivableReversed > 0.005 && (
-              <div
-                className="flex justify-between text-xs text-muted-foreground"
-                data-testid="exchange-receivable-reversed"
-              >
-                <span>{t("pos.retailExchangeDialogContent.reducesUnpaidAccountBalance")}</span>
-                <span>-{money(receivableReversed)}</span>
-              </div>
-            )}
-            {receivableReversed > 0.005 && (
-              <div className="flex justify-between text-xs text-muted-foreground">
-                <span>{t("pos.retailExchangeDialogContent.paidBackToOriginalPayments")}</span>
-                <span>-{money(tenderRefund)}</span>
-              </div>
-            )}
-            <div className="flex justify-between">
-              <span>{t("pos.retailExchangeDialogContent.newItemsIncludingPromotionsTax")}</span>
-              <span>{money(newTotal)}</span>
-            </div>
-            {newItems.length > 0 && onAccount > 0.005 && (
-              <div className="flex justify-between text-xs text-muted-foreground">
-                <span>{t("pos.retailExchangeDialogContent.chargedToCustomerAccount")}</span>
-                <span>{money(onAccount)}</span>
-              </div>
-            )}
-            {receivableReversed > 0.005 && newItems.length > 0 && onAccount <= 0.005 && sale.customerId && (
-              <div className="text-xs text-warning-soft-foreground">
-                {t("pos.retailExchangeDialogContent.theReturnReducedTheCustomerS")}
-              </div>
-            )}
-            {previewQuery.isError && (
-              <div className="text-xs text-destructive">
-                {t("pos.retailExchangeDialogContent.couldNotLoadReplacementPricing")}
-              </div>
-            )}
-            {previewQuery.isFetching && (
-              <div className="text-xs text-muted-foreground">
-                {t("pos.retailExchangeDialogContent.updatingReplacementPricing")}
-              </div>
-            )}
-            <div className="flex justify-between border-t pt-1 font-semibold">
-              <span>{balance >= 0 ? "Customer pays" : "Refund to customer"}</span>
-              <span data-testid="exchange-balance">{money(Math.abs(balance))}</span>
-            </div>
-          </div>
+          {renderExchangeReceivableReversed()}
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               {t("pos.retailExchangeDialogContent.cancel")}
@@ -287,4 +287,13 @@ export function RetailExchangeDialogContent({
       </DialogContent>
     </Dialog>
   );
+}
+
+function getReversedReceivable(
+  receivableReversed: number,
+  newItems: (RetailPosItem & { exchangeQuantity: number })[],
+  onAccount: number,
+  sale: RetailSale
+) {
+  return receivableReversed > 0.005 && newItems.length > 0 && onAccount <= 0.005 && sale.customerId;
 }

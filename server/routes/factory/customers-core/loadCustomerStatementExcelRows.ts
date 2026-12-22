@@ -24,11 +24,13 @@ export async function loadCustomerStatementExcelRows(req: Request, res: Response
   // is then split into its ledger and not-yet-in-the-ledger parts.
   const dateFromXlsx = ((req.query.dateFrom as string) || "").trim();
   const dateToXlsx = ((req.query.dateTo as string) || "").trim();
-  const destFilterXlsx = ((req.query.destination as string) || "").trim().toLowerCase();
-  const statement = await buildFactoryCustomerStatement(companyId, customerId, {
-    from: dateFromXlsx || undefined,
-    to: dateToXlsx || undefined,
-  });
+  const { destFilterXlsx, statement } = await loadExportStatement(
+    req,
+    companyId,
+    customerId,
+    dateFromXlsx,
+    dateToXlsx
+  );
   const allRowsXlsx = statement.rows.map((row) => ({
     transactionDate: row.transactionDate,
     transactionType: row.transactionType,
@@ -50,15 +52,7 @@ export async function loadCustomerStatementExcelRows(req: Request, res: Response
     ),
   ];
   const destinationMapXlsx = new Map<number, string>();
-  if (xlsxInvoiceRefIds.length > 0) {
-    const xlsxOrderRows = await db
-      .select({ id: customerOrders.id, destination: customerOrders.destination })
-      .from(customerOrders)
-      .where(inArray(customerOrders.id, xlsxInvoiceRefIds));
-    for (const o of xlsxOrderRows) {
-      if (o.destination) destinationMapXlsx.set(o.id, o.destination);
-    }
-  }
+  await indexInvoiceDestinations(xlsxInvoiceRefIds, destinationMapXlsx);
 
   const openingExact = statement.opening;
   const openingBalance = openingExact.abs().toNumber();
@@ -115,4 +109,31 @@ export async function loadCustomerStatementExcelRows(req: Request, res: Response
     bfRunningXlsx,
     rows,
   };
+}
+
+async function loadExportStatement(
+  req: Request,
+  companyId: number,
+  customerId: number,
+  dateFromXlsx: string,
+  dateToXlsx: string
+) {
+  const destFilterXlsx = ((req.query.destination as string) || "").trim().toLowerCase();
+  const statement = await buildFactoryCustomerStatement(companyId, customerId, {
+    from: dateFromXlsx || undefined,
+    to: dateToXlsx || undefined,
+  });
+  return { destFilterXlsx, statement };
+}
+
+async function indexInvoiceDestinations(xlsxInvoiceRefIds: number[], destinationMapXlsx: Map<number, string>) {
+  if (xlsxInvoiceRefIds.length > 0) {
+    const xlsxOrderRows = await db
+      .select({ id: customerOrders.id, destination: customerOrders.destination })
+      .from(customerOrders)
+      .where(inArray(customerOrders.id, xlsxInvoiceRefIds));
+    for (const o of xlsxOrderRows) {
+      if (o.destination) destinationMapXlsx.set(o.id, o.destination);
+    }
+  }
 }

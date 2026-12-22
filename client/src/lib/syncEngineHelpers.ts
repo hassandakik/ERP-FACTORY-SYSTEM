@@ -70,9 +70,8 @@ export async function processIdbItem(item: SyncQueueItem): Promise<"ok" | "faile
     const errMsg = serverErrorMessage(errText);
 
     const action = classifyStatus(res.status);
-
     if (action === "conflict") {
-      await addConflict({
+      const buildAddConflictInput = () => ({
         syncQueueItemId: item.id ?? null,
         entityType: item.entityType,
         operation: item.operation,
@@ -82,6 +81,7 @@ export async function processIdbItem(item: SyncQueueItem): Promise<"ok" | "faile
         url: item.url,
         method: item.method,
       });
+      await addConflict(buildAddConflictInput());
       await db.syncQueue.delete(id);
       await appendSyncLog("item_failed", `Conflict: ${item.description}`, { url: item.url, reason: errMsg });
       return "conflict";
@@ -97,7 +97,6 @@ export async function processIdbItem(item: SyncQueueItem): Promise<"ok" | "faile
       await appendSyncLog("item_failed", `Permanent fail: ${item.description}`, { url: item.url, error: errMsg });
       return "failed";
     }
-
     const newCount = (item.retryCount || 0) + 1;
     await db.syncQueue.update(id, {
       status: newCount >= MAX_RETRY_COUNT ? "failed" : "pending",
@@ -110,8 +109,9 @@ export async function processIdbItem(item: SyncQueueItem): Promise<"ok" | "faile
   } catch (err) {
     const msg = getErrorDetails(err).optionalMessage || "Network error";
     const newCount = (item.retryCount || 0) + 1;
+    const resolveStatus = () => newCount >= MAX_RETRY_COUNT ? "failed" : "pending";
     await db.syncQueue.update(id, {
-      status: newCount >= MAX_RETRY_COUNT ? "failed" : "pending",
+      status: resolveStatus(),
       lastError: msg,
       retryCount: newCount,
       nextRetryAt: calcNextRetryAt(newCount),

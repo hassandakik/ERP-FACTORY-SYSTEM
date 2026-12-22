@@ -5,7 +5,7 @@ import { X, ArrowLeftRight, DollarSign, Clock } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
 import { ErpListFilters } from "@/erp-core";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import {
   StockTransfersDialogSection,
   useStockTransfersState,
@@ -30,6 +30,35 @@ export default function StockTransfers(props: StockTransfersProps) {
     ...(state.hideVoucherNotes ? [] : [{ header: "Notes", value: (t: StockTransferRow) => t.notes }]),
   ];
 
+  const emptyDescription = () =>
+    state.headerFilters
+      ? "Clear or adjust the column filters."
+      : state.search
+        ? "Try adjusting your search or date range"
+        : "No stock transfers in the selected period";
+  const renderStockTransfersContent = () => state.isLoading ? (
+      renderStockTransfersDiv()
+    ) : state.isError && state.transfers.length === 0 ? (
+      <ErrorState onAction={() => void state.refetch()} actionLabel="Try again" className="py-16" />
+    ) : state.filtered.length === 0 ? (
+      <EmptyState
+        icon={ArrowLeftRight}
+        title="No transfers found"
+        description={emptyDescription()}
+        className="py-16"
+      />
+    ) : (
+      <StockTransfersContent
+        filtered={state.filtered}
+        formatAmount={state.formatAmount}
+        formatVoucherDate={state.formatVoucherDate}
+        hideVoucherNotes={state.hideVoucherNotes}
+        openVoucher={state.openVoucher}
+        recordChanges={state.recordChanges}
+        selectedCompany={state.selectedCompany}
+        startEdit={state.startEdit}
+      />
+    );
   return (
     <div className="p-4 md:p-6 space-y-5 w-full">
       <PageHeader
@@ -88,7 +117,14 @@ export default function StockTransfers(props: StockTransfersProps) {
         onSearchChange={(value) => state.setFilter("search", value)}
         searchPlaceholder="Search by voucher, location, notes…"
         searchTestId="input-search"
-        filters={<PeriodFilter value={state.period} onChange={(next) => state.setFilter("period", next)} />}
+        filters={
+          <ReportPeriodFilter
+            active={!state.editingTransfer}
+            jumpMode="day"
+            value={state.period}
+            onChange={(next) => state.setFilter("period", next)}
+          />
+        }
         actions={
           state.hasActiveFilters ? (
             <Button
@@ -122,37 +158,8 @@ export default function StockTransfers(props: StockTransfersProps) {
           Clear all column filters
         </Button>
       )}
-
       {/* Table */}
-      {state.isLoading ? (
-        renderStockTransfersDiv()
-      ) : state.isError && state.transfers.length === 0 ? (
-        <ErrorState onAction={() => void state.refetch()} actionLabel="Try again" className="py-16" />
-      ) : state.filtered.length === 0 ? (
-        <EmptyState
-          icon={ArrowLeftRight}
-          title="No transfers found"
-          description={
-            state.headerFilters
-              ? "Clear or adjust the column filters."
-              : state.search
-                ? "Try adjusting your search or date range"
-                : "No stock transfers in the selected period"
-          }
-          className="py-16"
-        />
-      ) : (
-        <StockTransfersContent
-          filtered={state.filtered}
-          formatAmount={state.formatAmount}
-          formatVoucherDate={state.formatVoucherDate}
-          hideVoucherNotes={state.hideVoucherNotes}
-          openVoucher={state.openVoucher}
-          recordChanges={state.recordChanges}
-          selectedCompany={state.selectedCompany}
-          startEdit={state.startEdit}
-        />
-      )}
+      {renderStockTransfersContent()}
 
       {/* Edit Notes Dialog */}
       <StockTransfersDialogSection

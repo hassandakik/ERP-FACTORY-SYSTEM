@@ -4,7 +4,8 @@ import { logger } from "../lib/logger";
 import { getExpectedClientResponseCode } from "../lib/expectedClientResponse";
 import { recordOperationalEvent } from "../lib/operationalEvents";
 import { classifyRequestTiming, getSlowRequestThresholdMs } from "../lib/requestLoggingPolicy";
-import { getRequestPerformanceMetrics } from "../lib/requestPerformanceContext";
+import { getRequestDatabaseBreakdown, getRequestPerformanceMetrics } from "../lib/requestPerformanceContext";
+import { sessionLoadMs } from "./serverTiming";
 import { normaliseRouteTemplate } from "../lib/traceContext";
 import { CLIENT_ABORT_STATUS, SKIPPED_PATHS, SUCCESS_SAMPLE_RATE } from "./requestLoggerHelpers";
 
@@ -34,6 +35,8 @@ export function describeRequestOutcome({
   const durationMs = Date.now() - start;
   const routeTemplate = normaliseRouteTemplate(path, req.route?.path, req.baseUrl || "");
   const databaseMetrics = getRequestPerformanceMetrics();
+  const databaseBreakdown = getRequestDatabaseBreakdown();
+  const sessionMs = sessionLoadMs(res);
   const currentSession = req.session;
   const userId = currentSession?.userId || req.user?.id;
   const companyId = Number(currentSession?.currentCompanyId) || undefined;
@@ -54,6 +57,8 @@ export function describeRequestOutcome({
     responseBytes,
     routeTemplate,
     databaseMetrics,
+    databaseBreakdown,
+    sessionMs,
     userId,
     companyId,
     factoryCompanyId,
@@ -77,6 +82,17 @@ function requestScopeFields({ userId, companyId, factoryCompanyId, locationId }:
   };
 }
 
+// Where the request's database time went (Phase 0 measurement fields).
+function databaseBreakdownFields({ databaseBreakdown, sessionMs }: RequestOutcome) {
+  return {
+    dbPoolWaitMs: Math.round(databaseBreakdown.dbPoolWaitMs),
+    dbExecMs: Math.round(databaseBreakdown.dbExecMs),
+    dbStatementCount: databaseBreakdown.dbStatementCount,
+    dbLeaseCount: databaseBreakdown.dbLeaseCount,
+    ...(sessionMs !== undefined ? { sessionMs: Math.round(sessionMs) } : {}),
+  };
+}
+
 export function logClientAbort(outcome: RequestOutcome, res: Response): void {
   const { requestId, routeTemplate, durationMs, responseBytes, databaseMetrics } = outcome;
   logger.warn("Client disconnected before response completed", {
@@ -90,6 +106,7 @@ export function logClientAbort(outcome: RequestOutcome, res: Response): void {
     responseBytes,
     dbQueryCount: databaseMetrics.dbQueryCount,
     dbDurationMs: Math.round(databaseMetrics.dbDurationMs),
+    ...databaseBreakdownFields(outcome),
     slow: outcome.isSlow,
     thresholdMs: outcome.slowRequestThresholdMs,
     thresholdClass: outcome.timingClass,
@@ -174,6 +191,7 @@ export function logCompletedRequest(outcome: RequestOutcome): void {
     responseBytes,
     dbQueryCount: databaseMetrics.dbQueryCount,
     dbDurationMs: Math.round(databaseMetrics.dbDurationMs),
+    ...databaseBreakdownFields(outcome),
     slow: outcome.isSlow,
     thresholdMs: outcome.slowRequestThresholdMs,
     thresholdClass: outcome.timingClass,

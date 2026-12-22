@@ -25,7 +25,6 @@ export function renderInvoiceSearch(model: ReturnType<typeof useFactoryFinalized
             onClick={() => {
               model.setOrderId(invoice.id);
               model.setSelected([]);
-              model.setConfirmed(false);
               model.setResult(null);
             }}
             className={

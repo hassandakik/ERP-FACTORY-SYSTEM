@@ -1,3 +1,4 @@
+import { validBaleIds, selectionError } from "./finalizedReturnSelection";
 import type { Express, Request, Response } from "express";
 
 import { randomUUID } from "node:crypto";
@@ -26,13 +27,7 @@ import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allo
 import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priority-scan-queue/priorityScanQueue";
 import { freezeCanonicalInvoiceDocument } from "../../../../services/invoice-document/factoryInvoiceDocumentService";
 import { writeAuditEvent } from "../../../../services/audit/auditService";
-import {
-  registerFinalizedReturnReadRoutes,
-  gate,
-  company,
-  id,
-  returnMessage,
-} from "./registerFinalizedReturnReadRoutes";
+import { registerFinalizedReturnReadRoutes, gate, company, id } from "./registerFinalizedReturnReadRoutes";
 import { applyInput, ReturnBlocked, fail } from "./finalized-returns-helpers";
 import { applyFinalizedReferenceCorrection } from "./finalized-reference-correction";
 import { FactoryInvoiceRateRefusalError } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
@@ -52,33 +47,32 @@ export function registerFinalizedLoadingReturnRoutes(app: Express): void {
           oid = id(req.body?.orderId);
         const raw: unknown = req.body?.baleIds;
         const reason = String(req.body?.reason ?? "").trim();
-        const expected = String(req.body?.expectedTotal ?? "").trim();
+
         if (!cid || !oid) return res.status(400).json({ message: "Select a finalized invoice" });
-        if (!Array.isArray(raw) || raw.length < 1 || raw.length > 200 || raw.some((x) => id(x) === null))
-          return res.status(400).json({ message: "Select 1–200 valid physical bale references" });
+        if (!validBaleIds(raw)) return res.status(400).json({ message: "Select 1–200 valid physical bale references" });
+        const expected = String(req.body?.expectedTotal ?? "").trim();
+
         const baleIds = raw.map(Number) as number[];
-        if (new Set(baleIds).size !== baleIds.length)
-          return res.status(400).json({ message: returnMessage(req, "baleDuplicate") });
-        if (reason.length < 5 || reason.length > 500)
-          return res.status(400).json({ message: returnMessage(req, "reasonRequired") });
-        if (req.body?.confirmReturn !== true)
-          return res.status(400).json({ message: returnMessage(req, "physicalConfirm") });
-        if (!/^[0-9]+(?:\.[0-9]{1,2})?$/.test(expected))
-          return res.status(400).json({ message: returnMessage(req, "refreshInvoice") });
+        const refusal = selectionError(req, baleIds, reason, expected);
+        if (refusal !== null) return res.status(400).json({ message: refusal });
 
         const applied = await db.transaction(async (tx) => {
           await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${cid})`);
-          const order = await lockCustomerOrderTx(tx, cid, oid);
-          if (!order || order.deletedAt || order.status !== "FINALIZED" || !order.invoiceNumber)
-            fail("This invoice is no longer finalized");
-          if (!(order.previousStatus === "LOADING" || order.loadingStartedAt || order.loadingFinalizedAt))
-            fail("This page is for finalized container loadings only");
-          if (
-            order.dispatchBatchId ||
-            (await hasAnyPhysicalDispatchTx(tx, cid, oid)) ||
-            (await hasLiveFinancialTripTx(tx, cid, oid))
-          )
-            fail("Dispatch-trip financial postings cannot be rewritten through ordinary invoice returns");
+          const lockOrder = async () => {
+            const order = await lockCustomerOrderTx(tx, cid, oid);
+            if (!order || order.deletedAt || order.status !== "FINALIZED" || !order.invoiceNumber)
+              fail("This invoice is no longer finalized");
+            if (!(order.previousStatus === "LOADING" || order.loadingStartedAt || order.loadingFinalizedAt))
+              fail("This page is for finalized container loadings only");
+            if (
+              order.dispatchBatchId ||
+              (await hasAnyPhysicalDispatchTx(tx, cid, oid)) ||
+              (await hasLiveFinancialTripTx(tx, cid, oid))
+            )
+              fail("Dispatch-trip financial postings cannot be rewritten through ordinary invoice returns");
+            return order;
+          };
+          const order = await lockOrder();
           const original = toMoney(order.grandTotal).toDecimalPlaces(2);
           if (!original.eq(toMoney(expected))) fail("Invoice total changed. Refresh the invoice");
 
@@ -95,15 +89,18 @@ export function registerFinalizedLoadingReturnRoutes(app: Express): void {
               )
             )
             .for("update");
-          if (balances.length !== 1 || balances[0].transactionType !== "SALE")
-            fail("Invoice has payment/settlement history; review credit allocation before returning");
-          if (
-            !toMoney(balances[0].debitAmount).eq(original) ||
-            !toMoney(balances[0].balance).eq(original) ||
-            !toMoney(balances[0].creditAmount).isZero()
-          ) {
-            fail("Invoice balance was already adjusted or allocated. Reconcile customer payments before returning");
-          }
+          const checkBalances = () => {
+            if (balances.length !== 1 || balances[0].transactionType !== "SALE")
+              fail("Invoice has payment/settlement history; review credit allocation before returning");
+            if (
+              !toMoney(balances[0].debitAmount).eq(original) ||
+              !toMoney(balances[0].balance).eq(original) ||
+              !toMoney(balances[0].creditAmount).isZero()
+            ) {
+              fail("Invoice balance was already adjusted or allocated. Reconcile customer payments before returning");
+            }
+          };
+          checkBalances();
 
           // The shared totals calculator reads the *current* supplier/customer
           // proforma for per-kg pricing. Do not retroactively reprice an already
@@ -158,58 +155,64 @@ export function registerFinalizedLoadingReturnRoutes(app: Express): void {
             )}) LIMIT 1
         `);
           if (other.rows.length) fail("Bale is also assigned to a different loading");
-          for (const a of assignments) {
-            const b = byId.get(a.baleId);
-            if (!b) throw new ReturnBlocked("Bale " + a.baleReference + " is missing");
-            if (b.deletedAt || !["SOLD", "IN_STOCK"].includes(b.status))
-              fail("Bale " + a.baleReference + " has an incompatible stock status");
-            if (b.erpLocationId !== a.locationId)
-              fail("Bale " + a.baleReference + " moved locations; reconcile stock before return");
-          }
-          // Keep original scan evidence before removing the active sale link.
-          for (const a of assignments) {
-            await tx.insert(customerOrderBalesHistory).values({
-              originalId: a.id,
-              orderId: oid,
-              baleId: a.baleId,
-              baleReference: a.baleReference,
-              locationId: a.locationId,
-              weight: a.weight,
-              articleCode: a.articleCode,
-              baleName: a.baleName,
-              priceUsed: a.priceUsed,
-              scannedBy: a.scannedBy,
-            });
-          }
-          await tx
-            .delete(customerOrderBales)
-            .where(and(eq(customerOrderBales.orderId, oid), inArray(customerOrderBales.baleId, baleIds)));
-          await tx
-            .update(factoryBales)
-            .set({ status: "IN_STOCK", updatedAt: new Date() })
-            .where(
-              and(eq(factoryBales.companyId, cid), inArray(factoryBales.id, baleIds), eq(factoryBales.status, "SOLD"))
-            );
-          for (const a of assignments) {
-            await tx.insert(customerOrderBaleRemovals).values({
-              orderId: oid,
-              baleId: a.baleId,
-              referenceNumber: a.baleReference,
-              articleCode: a.articleCode,
-              productName: a.baleName,
-              weightKg: a.weight,
-              removedByUserId: req.session.userId == null ? null : String(req.session.userId),
-              removedByUsername: req.session.username ?? null,
-            });
-            await reversePriorityAllocationForDeletedBaleTx(tx, {
-              companyId: cid,
-              baleId: a.baleId,
-              detachedOrderId: oid,
-              actor: String(req.session.username || req.session.userId || "admin"),
-              actorId: req.session.userId == null ? null : String(req.session.userId),
-              reason: "Returned bale from finalized customer invoice",
-            });
-          }
+          const validateAssignments = async () => {
+            const applyReturns = () => {
+              for (const a of assignments) {
+                const b = byId.get(a.baleId);
+                if (!b) throw new ReturnBlocked("Bale " + a.baleReference + " is missing");
+                if (b.deletedAt || !["SOLD", "IN_STOCK"].includes(b.status))
+                  fail("Bale " + a.baleReference + " has an incompatible stock status");
+                if (b.erpLocationId !== a.locationId)
+                  fail("Bale " + a.baleReference + " moved locations; reconcile stock before return");
+              }
+            };
+            applyReturns();
+            // Keep original scan evidence before removing the active sale link.
+            for (const a of assignments) {
+              await tx.insert(customerOrderBalesHistory).values({
+                originalId: a.id,
+                orderId: oid,
+                baleId: a.baleId,
+                baleReference: a.baleReference,
+                locationId: a.locationId,
+                weight: a.weight,
+                articleCode: a.articleCode,
+                baleName: a.baleName,
+                priceUsed: a.priceUsed,
+                scannedBy: a.scannedBy,
+              });
+            }
+            await tx
+              .delete(customerOrderBales)
+              .where(and(eq(customerOrderBales.orderId, oid), inArray(customerOrderBales.baleId, baleIds)));
+            await tx
+              .update(factoryBales)
+              .set({ status: "IN_STOCK", updatedAt: new Date() })
+              .where(
+                and(eq(factoryBales.companyId, cid), inArray(factoryBales.id, baleIds), eq(factoryBales.status, "SOLD"))
+              );
+            for (const a of assignments) {
+              await tx.insert(customerOrderBaleRemovals).values({
+                orderId: oid,
+                baleId: a.baleId,
+                referenceNumber: a.baleReference,
+                articleCode: a.articleCode,
+                productName: a.baleName,
+                weightKg: a.weight,
+                removedByUserId: req.session.userId == null ? null : String(req.session.userId),
+                removedByUsername: req.session.username ?? null,
+              });
+              await reversePriorityAllocationForDeletedBaleTx(tx, {
+                companyId: cid,
+                baleId: a.baleId,
+                detachedOrderId: oid,
+                actor: String(req.session.username || req.session.userId || "admin"),
+                actorId: req.session.userId == null ? null : String(req.session.userId),
+                reason: "Returned bale from finalized customer invoice",
+              });
+            }
+          };
+          await validateAssignments();
           await recalculateOrderTotals(tx, oid);
           await syncOrderTotalsTx(tx, cid, oid);
           const [updated] = await tx
@@ -275,12 +278,15 @@ export function registerFinalizedLoadingReturnRoutes(app: Express): void {
             : "Return posted to stock and accounting, but invoice print snapshot needs repair.",
         });
       } catch (error) {
-        if (error instanceof FactoryInvoiceRateRefusalError) return res.status(409).json(error.body);
-        if (error instanceof ReturnBlocked) return res.status(409).json({ message: error.message });
-        const closed = closedPeriodErrorResponse(error);
-        if (closed) return res.status(closed.status).json(closed.body);
-        logger.error("Finalized customer loading return failed", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        const reportReturnFailure = () => {
+          if (error instanceof FactoryInvoiceRateRefusalError) return res.status(409).json(error.body);
+          if (error instanceof ReturnBlocked) return res.status(409).json({ message: error.message });
+          const closed = closedPeriodErrorResponse(error);
+          if (closed) return res.status(closed.status).json(closed.body);
+          logger.error("Finalized customer loading return failed", { error });
+          return res.status(500).json({ message: getErrorMessage(error) });
+        };
+        return reportReturnFailure();
       }
     }
   );

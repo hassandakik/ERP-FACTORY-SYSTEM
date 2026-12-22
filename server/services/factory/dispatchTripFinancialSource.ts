@@ -34,95 +34,66 @@ export type {
 
 /** Pure validator/fingerprint builder suitable for deterministic local tests. */
 export function createDispatchTripFinancialSource(input: DispatchSourceInput): DispatchFinancialSourceSnapshot {
-  if (
-    ![input.companyId, input.orderId, input.dispatchId, input.customerId, input.closureRevision].every(
-      (n) => Number.isSafeInteger(n) && n > 0
-    )
-  ) {
-    refuse("FINANCIAL_SOURCE_UNAVAILABLE", "Invalid company, order, trip, customer, or closure revision");
-  }
-  const closureHistoryId = idString(input.closureHistoryId);
-  if (!closureHistoryId || !/^[a-f0-9]{64}$/.test(input.manifestFingerprint)) {
-    refuse("MANIFEST_INVALID", "Closure reference or fingerprint is invalid");
-  }
+  const { orderBales, closureHistoryId } = loadOrderHistory(input);
 
-  const orderBales = new Map<number, DispatchSourceInput["orderBales"][number]>();
-  for (const row of input.orderBales) {
-    if (!Number.isSafeInteger(row.baleId) || row.baleId <= 0 || orderBales.has(row.baleId)) {
-      refuse("LOADING_CHANGED", "Pending Loading contains invalid or repeated bale IDs");
-    }
-    orderBales.set(row.baleId, row);
-  }
-
-  const activeTripScans = new Map<string, number>();
-  const activeBaleIds = new Set<number>();
-  for (const scan of input.activeScans) {
-    const scanId = idString(scan.scanId);
-    if (
-      !scanId ||
-      !Number.isSafeInteger(scan.baleId) ||
-      scan.baleId <= 0 ||
-      activeTripScans.has(scanId) ||
-      activeBaleIds.has(scan.baleId)
-    ) {
-      refuse("SCANS_CHANGED", "Live dispatch contains invalid or repeated scans");
-    }
-    if (scan.dispatchId !== String(input.dispatchId)) {
-      refuse("SCANS_CHANGED", "A scan is assigned to a different dispatch");
-    }
-    activeTripScans.set(scanId, scan.baleId);
-    activeBaleIds.add(scan.baleId);
-  }
+  const activeTripScans = loadActiveTripScans(input);
 
   const seenScans = new Set<string>();
   const seenBales = new Set<number>();
   const result: DispatchSourceBale[] = [];
   for (const manifestRow of signedManifestRows(input.manifest)) {
-    const scanId = idString(manifestRow.scanId);
-    const baleId = Number(manifestRow.baleId);
-    if (!scanId || !Number.isSafeInteger(baleId) || baleId <= 0 || seenScans.has(scanId) || seenBales.has(baleId)) {
-      refuse("MANIFEST_INVALID", "Saved manifest contains an invalid or duplicate barcode");
-    }
-    if (activeTripScans.get(scanId) !== baleId) {
-      refuse("SCANS_CHANGED", "A saved closure scan no longer matches the active dispatch");
-    }
-    const orderBale = orderBales.get(baleId);
-    if (!orderBale) refuse("LOADING_CHANGED", "Signed trip bale was removed from Pending Loading");
+    const resolveScan = () => {
+      const scanId = idString(manifestRow.scanId);
+      const resolveBale = () => {
+        const baleId = Number(manifestRow.baleId);
+        if (!scanId || !Number.isSafeInteger(baleId) || baleId <= 0 || seenScans.has(scanId) || seenBales.has(baleId)) {
+          refuse("MANIFEST_INVALID", "Saved manifest contains an invalid or duplicate barcode");
+        }
+        if (activeTripScans.get(scanId) !== baleId) {
+          refuse("SCANS_CHANGED", "A saved closure scan no longer matches the active dispatch");
+        }
+        return baleId;
+      };
+      const baleId = resolveBale();
+      const orderBale = orderBales.get(baleId);
+      if (!orderBale) refuse("LOADING_CHANGED", "Signed trip bale was removed from Pending Loading");
 
-    const reference = typeof manifestRow.baleReference === "string" ? manifestRow.baleReference.trim() : "";
-    if (!reference || reference !== orderBale.baleReference.trim()) {
-      refuse("LOADING_CHANGED", "Bale reference differs from the signed closure");
-    }
-    const article = articleCode(manifestRow.articleCode);
-    if (articleCode(orderBale.articleCode) !== article) {
-      refuse("LOADING_CHANGED", "Bale article differs from Pending Loading");
-    }
-    const weight = decimal(manifestRow.weightKg, 3, "Signed bale KG");
-    const orderWeight = decimal(orderBale.weightKg, 3, "Loading bale KG");
-    if (!weight.equals(orderWeight)) refuse("LOADING_CHANGED", "Bale KG differs from the signed closure");
-    const rawPrice = String(orderBale.priceUsed ?? "");
-    if (!/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,2})?$/.test(rawPrice)) {
-      refuse("PRICE_UNRESOLVED", "Loading bale price is invalid");
-    }
-    const price = new MoneyDecimal(rawPrice);
-    const productName = (orderBale.productName || String(manifestRow.productName ?? "")).trim();
-    if (!productName) refuse("MANIFEST_INVALID", "Bale product name is missing");
+      const reference = typeof manifestRow.baleReference === "string" ? manifestRow.baleReference.trim() : "";
+      if (!reference || reference !== orderBale.baleReference.trim()) {
+        refuse("LOADING_CHANGED", "Bale reference differs from the signed closure");
+      }
+      const article = articleCode(manifestRow.articleCode);
+      if (articleCode(orderBale.articleCode) !== article) {
+        refuse("LOADING_CHANGED", "Bale article differs from Pending Loading");
+      }
+      const weight = decimal(manifestRow.weightKg, 3, "Signed bale KG");
+      const orderWeight = decimal(orderBale.weightKg, 3, "Loading bale KG");
+      if (!weight.equals(orderWeight)) refuse("LOADING_CHANGED", "Bale KG differs from the signed closure");
+      const rawPrice = String(orderBale.priceUsed ?? "");
+      if (!/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,2})?$/.test(rawPrice)) {
+        refuse("PRICE_UNRESOLVED", "Loading bale price is invalid");
+      }
+      const price = new MoneyDecimal(rawPrice);
+      const productName = (orderBale.productName || String(manifestRow.productName ?? "")).trim();
+      if (!productName) refuse("MANIFEST_INVALID", "Bale product name is missing");
 
-    result.push({
-      scanId,
-      baleId,
-      baleReference: reference,
-      articleCode: article,
-      productName,
-      weightKg: weight.toFixed(3),
-      priceUsed: price.toFixed(2),
-      priceSource: "ORDER_BALE_PRICE_USED",
-      pricingMode: "per_bale",
-      unitPrice: price.toFixed(6),
-      lineTotal: price.toFixed(2),
-    });
-    seenScans.add(scanId);
-    seenBales.add(baleId);
+      result.push({
+        scanId,
+        baleId,
+        baleReference: reference,
+        articleCode: article,
+        productName,
+        weightKg: weight.toFixed(3),
+        priceUsed: price.toFixed(2),
+        priceSource: "ORDER_BALE_PRICE_USED",
+        pricingMode: "per_bale",
+        unitPrice: price.toFixed(6),
+        lineTotal: price.toFixed(2),
+      });
+      seenScans.add(scanId);
+      seenBales.add(baleId);
+    };
+    resolveScan();
   }
   if (seenScans.size !== activeTripScans.size) {
     refuse("SCANS_CHANGED", "Closure manifest and currently active trip scans differ");
@@ -275,4 +246,50 @@ export async function loadDispatchTripFinancialSource(
     throw new Error("Dispatch #27 amendment evidence is missing or inconsistent");
   }
   return amended;
+}
+
+function loadOrderHistory(input: DispatchSourceInput) {
+  if (
+    ![input.companyId, input.orderId, input.dispatchId, input.customerId, input.closureRevision].every(
+      (n) => Number.isSafeInteger(n) && n > 0
+    )
+  ) {
+    refuse("FINANCIAL_SOURCE_UNAVAILABLE", "Invalid company, order, trip, customer, or closure revision");
+  }
+  const closureHistoryId = idString(input.closureHistoryId);
+  if (!closureHistoryId || !/^[a-f0-9]{64}$/.test(input.manifestFingerprint)) {
+    refuse("MANIFEST_INVALID", "Closure reference or fingerprint is invalid");
+  }
+
+  const orderBales = new Map<number, DispatchSourceInput["orderBales"][number]>();
+  for (const row of input.orderBales) {
+    if (!Number.isSafeInteger(row.baleId) || row.baleId <= 0 || orderBales.has(row.baleId)) {
+      refuse("LOADING_CHANGED", "Pending Loading contains invalid or repeated bale IDs");
+    }
+    orderBales.set(row.baleId, row);
+  }
+  return { orderBales, closureHistoryId };
+}
+
+function loadActiveTripScans(input: DispatchSourceInput) {
+  const activeTripScans = new Map<string, number>();
+  const activeBaleIds = new Set<number>();
+  for (const scan of input.activeScans) {
+    const scanId = idString(scan.scanId);
+    if (
+      !scanId ||
+      !Number.isSafeInteger(scan.baleId) ||
+      scan.baleId <= 0 ||
+      activeTripScans.has(scanId) ||
+      activeBaleIds.has(scan.baleId)
+    ) {
+      refuse("SCANS_CHANGED", "Live dispatch contains invalid or repeated scans");
+    }
+    if (scan.dispatchId !== String(input.dispatchId)) {
+      refuse("SCANS_CHANGED", "A scan is assigned to a different dispatch");
+    }
+    activeTripScans.set(scanId, scan.baleId);
+    activeBaleIds.add(scan.baleId);
+  }
+  return activeTripScans;
 }

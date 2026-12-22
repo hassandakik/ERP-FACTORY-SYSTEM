@@ -14,6 +14,7 @@ import {
 } from "./gitContainerTypes";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { useContainerSummaryStats } from "./containerHelpers";
+import { trackingDisplayTotals, trackingFilterOptions } from "./trackingPresentation";
 import { useGITContainersData } from "./useGITContainersData";
 import { usePaginatedGITContainers } from "./usePaginatedGITContainers";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
@@ -105,40 +106,6 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const filteredContainers = allContainers;
 
   const localSummary = useContainerSummaryStats({ filteredContainers });
-  const atSea = data?.summary?.atSea ?? localSummary.atSea;
-  const atPort = data?.summary?.atPort ?? localSummary.atPort;
-  const leftDar = data?.summary?.leftDar ?? localSummary.leftDar;
-  const inTransit = data?.summary?.inTransit ?? localSummary.inTransit;
-  const arrived = data?.summary?.arrived ?? localSummary.arrived;
-  const delayed = data?.summary?.delayed ?? localSummary.delayed;
-  const offloadOverdue = data?.summary?.overdue ?? localSummary.offloadOverdue;
-  // All rows and totals share the USD accounting basis; the viewing currency
-  // translates them with the active company’s rate without modifying postings.
-  const summaryFormat = formatDisplayUsd;
-  const totalCost = summaryFormat(data?.summary?.totalCost ?? localSummary.totalCostUsd, 0);
-  const totalTransport = summaryFormat(data?.summary?.totalTransport ?? localSummary.totalTransportUsd, 0);
-  const totalDuty = summaryFormat(data?.summary?.totalDuty ?? localSummary.totalDutyUsd, 0);
-
-  const companies = data?.facets?.companies ?? [...new Set(allContainers.map((c) => c.companyName))].sort();
-  const containerNumbers =
-    data?.facets?.containerNumbers ?? [...new Set(allContainers.map((c) => c.containerNumber))].sort();
-  const suppliers =
-    data?.facets?.suppliers ??
-    ([...new Set(allContainers.map((c) => c.supplierCode).filter(Boolean))].sort() as string[]);
-  const transporters =
-    data?.facets?.transporters ??
-    ([...new Set(allContainers.map((c) => c.transporter).filter(Boolean))].sort() as string[]);
-  const agents =
-    data?.facets?.agents ?? ([...new Set(allContainers.map((c) => c.agent).filter(Boolean))].sort() as string[]);
-  const trucks =
-    data?.facets?.trucks ?? ([...new Set(allContainers.map((c) => c.numberPlate).filter(Boolean))].sort() as string[]);
-  const locations =
-    data?.facets?.locations ??
-    ([...new Set(allContainers.map((c) => c.trackingLocation).filter(Boolean))].sort() as string[]);
-  const allEtaDates =
-    data?.facets?.etaDates ?? ([...new Set(allContainers.map((c) => c.eta).filter(Boolean))].sort() as string[]);
-  const hasContainersWithNoEta = data?.facets?.hasContainersWithNoEta ?? allContainers.some((c) => !c.eta);
-
   async function openDrawer(c: EnrichedContainerRow) {
     setDrawerContainer(c);
     setDrawerOpen(true);
@@ -158,23 +125,22 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
     }
   }
   return {
+    ...trackingDisplayTotals(data?.summary, localSummary, formatDisplayUsd),
+    ...trackingFilterOptions(data?.facets, allContainers),
     agentFilters,
-    agents,
+
     allCompanies,
     allContainers,
     headerFilter: { headerFilterQuery, setHeaderFilterQuery, headerScope, headerQueryUrl: queryUrl },
     canExportCompleteRows: !isFetching && !isError && !!data && !data.hasMore && data.containers.length === data.total,
-    allEtaDates,
-    arrived,
-    atPort,
-    atSea,
+
     colVis,
-    companies,
+
     companyFilter,
     containerFilters,
-    containerNumbers,
+
     data,
-    delayed,
+
     delayedFilter,
     docsFilter,
     drawerContainer,
@@ -185,21 +151,21 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
     fileInputRef,
     filteredContainers,
     freightFilter,
-    hasContainersWithNoEta,
+
     importMutation,
     importResult,
-    inTransit,
+
     isAllowed,
     isError,
     isLoading,
     isPhoneLayout,
     isProperties,
     isViewOnly,
-    leftDar,
+
     locationFilters,
-    locations,
+
     notesFilter,
-    offloadOverdue,
+
     openDrawer,
     otwHiddenCount,
     printRef,
@@ -228,16 +194,14 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
     showFilters,
     sortOrder,
     supplierFilters,
-    suppliers,
+
     toast,
     toggleOtwCol,
-    totalCost,
-    totalTransport,
-    totalDuty,
+
     transporterFilters,
-    transporters,
+
     truckFilters,
-    trucks,
+
     undoImportMutation,
     user,
     userLoading,

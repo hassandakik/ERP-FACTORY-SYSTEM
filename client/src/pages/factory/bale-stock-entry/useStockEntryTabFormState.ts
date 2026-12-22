@@ -137,13 +137,7 @@ export function useStockEntryTabFormState() {
         const eligible = eligibleProductionPositions(productionPositions, item.finalizedBy);
         const existing = next[item.productId] ?? null;
         const existingIsValid = existing != null && eligible.some((position) => position.id === existing);
-        const desired = !item.finalizedBy
-          ? null
-          : existingIsValid
-            ? existing
-            : eligible.length === 1
-              ? eligible[0].id
-              : null;
+        const desired = !item.finalizedBy ? null : chooseProductionPosition(existingIsValid, existing, eligible);
         if (existing !== desired) {
           next[item.productId] = desired;
           changed = true;
@@ -255,4 +249,12 @@ export function useStockEntryTabFormState() {
     workerCategoryGroups,
     workers,
   };
+}
+
+function chooseProductionPosition(
+  existingIsValid: boolean,
+  existing: number | null,
+  eligible: StockEntryProductionPosition[]
+) {
+  return existingIsValid ? existing : eligible.length === 1 ? eligible[0].id : null;
 }

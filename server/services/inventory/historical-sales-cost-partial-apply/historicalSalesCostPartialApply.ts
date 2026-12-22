@@ -80,14 +80,14 @@ export async function rollbackHistoricalSalesCostPartialWithClient(
       return { runId: input.runId, partialApplyId, restoredRows: targetRows, alreadyRolledBack: true };
     }
     if (record.status !== "applied") throw hscrError(`HSCR_PARTIAL_APPLY_STATUS_INVALID:${record.status}`);
-
     const logCount = await client.query<{ rows: number; open_rows: number }>(
       `SELECT COUNT(*)::int AS rows,(COUNT(*) FILTER (WHERE rolled_back_at IS NULL))::int AS open_rows
          FROM historical_sales_cost_repair_apply_log
         WHERE partial_apply_id=$1`,
       [partialApplyId]
     );
-    if (Number(logCount.rows[0].rows) !== targetRows || Number(logCount.rows[0].open_rows) !== targetRows) {
+    const hasHscrPartialRollbackSnapshot = () => Number(logCount.rows[0].rows) !== targetRows || Number(logCount.rows[0].open_rows) !== targetRows;
+    if (hasHscrPartialRollbackSnapshot()) {
       throw hscrError("HSCR_PARTIAL_ROLLBACK_SNAPSHOT_INCOMPLETE");
     }
     const logCompanies = await client.query<{ company_id: number }>(
@@ -179,9 +179,9 @@ export async function rollbackHistoricalSalesCostPartialWithClient(
       [partialApplyId]
     );
     if (Number(verify.rows[0].mismatched) !== 0) throw hscrError("HSCR_PARTIAL_ROLLBACK_VERIFY_FAILED");
-
     const inventoryAfter = await inventoryEvidenceFingerprint(client, companyIds);
-    if (inventoryAfter.hash !== inventoryBefore.hash || inventoryAfter.rowCount !== inventoryBefore.rowCount) {
+    const hasHscrInventoryChangedDuring = () => inventoryAfter.hash !== inventoryBefore.hash || inventoryAfter.rowCount !== inventoryBefore.rowCount;
+    if (hasHscrInventoryChangedDuring()) {
       throw hscrError("HSCR_INVENTORY_CHANGED_DURING_ROLLBACK");
     }
 

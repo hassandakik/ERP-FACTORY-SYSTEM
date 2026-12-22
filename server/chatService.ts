@@ -66,7 +66,7 @@ export async function chat(
     };
   }
 
-  return await runChatWithProviders(
+  return await runChatWithProviders({
     userMessage,
     pageContext,
     sessionReadFiles,
@@ -74,6 +74,6 @@ export async function chat(
     userPreferences,
     available,
     conversationHistory,
-    access
-  );
+    access,
+  });
 }

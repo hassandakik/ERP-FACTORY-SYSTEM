@@ -1,5 +1,7 @@
+import type { Request as HttpRequest, Response as HttpResponse } from "express";
+import { assertOptionalVoucherActivationTx } from "../../../services/vouchers/sales-update/assertOptionalVoucherActivationTx";
+import { syncOptionalVoucherTx } from "../../../services/vouchers/sales-update/syncOptionalVoucherTx";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { assertStoredPairedCashOwnershipTx } from "../../../services/retail/sackPairedCashPostingGuard";
 /**
  * voucherSalesUpdateRoutes: VoucherOptionalUpdate endpoints.
  *
@@ -8,7 +10,7 @@ import { assertStoredPairedCashOwnershipTx } from "../../../services/retail/sack
  */
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../../../lib/httpHandlers";
-import { db, type DbTransaction } from "../../../db";
+import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { z } from "zod";
@@ -21,22 +23,14 @@ import {
 import { syncEmployeeBalancesFromEntries } from "../../helpers/_helpers";
 import { readVoucherAuditState, writeVoucherAuditTx } from "../../helpers/voucherAuditTrail";
 import type Decimal from "decimal.js";
-import { vouchers, voucherEntries } from "@shared/schema";
+import { vouchers } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { assertPostingLedgerLeavesTx } from "../../../services/accounting/postableLedgerAccountPolicy";
 import { nextCanonicalSourceRevision } from "../../../services/inventory/canonicalSourceRevision";
 import { assertPosOptionalSettlementSafeTx } from "../../../services/pos/posOptionalSafety";
-import { recalculateClosedPosShiftForOptionalToggleTx } from "../../../services/pos/posOptionalShift";
 import { postOptionalToggleResidualTx, toggleVoucherStockTx, voucherInventoryLedgerTx } from "./optionalStockToggle";
-import { syncPurchaseOrderGitForVoucherTx } from "../../../services/accounting/perpetualInventory/stockReceipts";
-import { syncStockAdjustmentInventoryTx } from "../../../services/accounting/perpetualInventory/stockAdjustments";
-import { syncFactoryInvoiceForChargeVoucherTx } from "../../../services/accounting/perpetualInventory/factoryInvoice";
 import { sendBaleMirrorMovementRefusal } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
 import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../../services/accounting/voucherCorrection";
-import {
-  assertStoredVoucherLinesValidTx,
-  replacementErrorStatus,
-} from "../../../services/accounting/voucher/voucherEntryReplacement";
+import { replacementErrorStatus } from "../../../services/accounting/voucher/voucherEntryReplacement";
 
 const toggleOptionalInput = {
   params: z.strictObject({ id: stringParam }),
@@ -53,52 +47,9 @@ export function registerVoucherOptionalUpdateRoutes(app: Express) {
     validateRequest(toggleOptionalInput),
     async (req, res) => {
       try {
-        const id = parseInt(req.params.id);
-        if (isNaN(id)) {
-          return res.status(400).json({ message: "Invalid voucher ID" });
-        }
-
-        const { optional } = req.body;
-        if (typeof optional !== "boolean") {
-          return res.status(400).json({ message: "Optional must be a boolean value" });
-        }
-
-        // Get the existing voucher to check company and permissions
-        const existingVoucher = await storage.getVoucherById(id);
-        if (!existingVoucher) {
-          return res.status(404).json({ message: "Voucher not found" });
-        }
-
-        // Verify voucher belongs to current company
-        if (existingVoucher.companyId !== req.session.currentCompanyId) {
-          return res.status(403).json({
-            message: "Access denied: Voucher belongs to a different company",
-          });
-        }
-
-        const blockedVoucherReason = voucherMutationBlockReason(existingVoucher);
-        if (blockedVoucherReason) {
-          return res.status(403).json({ message: blockedVoucherReason });
-        }
-
-        // Only Admin and Owner can toggle optional status
-        const userRole = req.session.currentRole;
-        if (!hasRolePermission(userRole, "company.privileged")) {
-          return res.status(403).json({
-            message: "Only Admin and Owner can toggle optional status",
-          });
-        }
-
-        // Phase 19 C (MC-2): suspending or activating one leg of an intercompany
-        // transfer would post or unpost one company's side only (409).
-        if (existingVoucher.optional !== optional) {
-          try {
-            await assertNotIntercompanyTransferLeg(id);
-          } catch (legError: unknown) {
-            if (sendIntercompanyTransferLegRefusal(res, legError)) return;
-            throw legError;
-          }
-        }
+        const inputCheck = await validateOptionalVoucherChange(req, res);
+        if (inputCheck.done) return inputCheck.value;
+        const { id, optional, existingVoucher } = inputCheck;
 
         const willBeOptional = optional;
 
@@ -161,17 +112,7 @@ export function registerVoucherOptionalUpdateRoutes(app: Express) {
 
           // Update the optional field inside the same stock/accounting transaction.
           await tx.update(vouchers).set({ optional }).where(eq(vouchers.id, id));
-          await recalculateClosedPosShiftForOptionalToggleTx(tx, {
-            companyId: lockedVoucher.companyId,
-            shiftId: lockedVoucher.shiftId,
-            voucherType: lockedVoucher.voucherType,
-          });
-          // Perpetual inventory (wave 8.2): an optional PO voucher is not in transit.
-          await syncPurchaseOrderGitForVoucherTx(tx, existingVoucher.companyId, id);
-          // Perpetual inventory (wave 8.3): an optional stock adjustment carries no inventory line.
-          await syncStockAdjustmentInventoryTx(tx, existingVoucher.companyId, id);
-          // Perpetual inventory (wave 8.4): an order whose charge this voucher carries re-syncs its invoice journal.
-          await syncFactoryInvoiceForChargeVoucherTx(tx, existingVoucher.companyId, id);
+          await syncOptionalVoucherTx(tx, lockedVoucher, existingVoucher.companyId, id);
           if (toggleRevision !== null) {
             await postOptionalToggleResidualTx(tx, {
               voucher: toggleVoucher,
@@ -229,22 +170,58 @@ export function registerVoucherOptionalUpdateRoutes(app: Express) {
   );
 }
 
-async function assertOptionalVoucherActivationTx(
-  tx: DbTransaction,
-  lockedVoucher: Parameters<typeof assertStoredVoucherLinesValidTx>[1] & { companyId: number }
-) {
-  const id = lockedVoucher.id;
-  await assertStoredVoucherLinesValidTx(tx, { ...lockedVoucher, optional: false });
-  await assertStoredPairedCashOwnershipTx(tx, lockedVoucher.companyId, id, true);
-  // A historic off-ledger draft may still point at a group account.
-  // Re-check its saved target IDs before activating its ledger impact.
-  const activationTargets = await tx
-    .select({ ledgerAccountId: voucherEntries.ledgerAccountId })
-    .from(voucherEntries)
-    .where(eq(voucherEntries.voucherId, id));
-  await assertPostingLedgerLeavesTx(
-    tx,
-    lockedVoucher.companyId,
-    activationTargets.flatMap((entry) => (entry.ledgerAccountId == null ? [] : [entry.ledgerAccountId]))
-  );
+async function validateOptionalVoucherChange(req: HttpRequest, res: HttpResponse) {
+  const id = parseInt(req.params.id);
+  if (isNaN(id)) {
+    return { done: true as const, value: res.status(400).json({ message: "Invalid voucher ID" }) };
+  }
+
+  const { optional } = req.body;
+  if (typeof optional !== "boolean") {
+    return { done: true as const, value: res.status(400).json({ message: "Optional must be a boolean value" }) };
+  }
+
+  // Get the existing voucher to check company and permissions
+  const existingVoucher = await storage.getVoucherById(id);
+  if (!existingVoucher) {
+    return { done: true as const, value: res.status(404).json({ message: "Voucher not found" }) };
+  }
+
+  // Verify voucher belongs to current company
+  if (existingVoucher.companyId !== req.session.currentCompanyId) {
+    return {
+      done: true as const,
+      value: res.status(403).json({
+        message: "Access denied: Voucher belongs to a different company",
+      }),
+    };
+  }
+
+  const blockedVoucherReason = voucherMutationBlockReason(existingVoucher);
+  if (blockedVoucherReason) {
+    return { done: true as const, value: res.status(403).json({ message: blockedVoucherReason }) };
+  }
+
+  // Only Admin and Owner can toggle optional status
+  const userRole = req.session.currentRole;
+  if (!hasRolePermission(userRole, "company.privileged")) {
+    return {
+      done: true as const,
+      value: res.status(403).json({
+        message: "Only Admin and Owner can toggle optional status",
+      }),
+    };
+  }
+
+  // Phase 19 C (MC-2): suspending or activating one leg of an intercompany
+  // transfer would post or unpost one company's side only (409).
+  if (existingVoucher.optional !== optional) {
+    try {
+      await assertNotIntercompanyTransferLeg(id);
+    } catch (legError: unknown) {
+      if (sendIntercompanyTransferLegRefusal(res, legError)) return { done: true as const, value: undefined };
+      throw legError;
+    }
+  }
+  return { done: false as const, id, optional, existingVoucher };
 }

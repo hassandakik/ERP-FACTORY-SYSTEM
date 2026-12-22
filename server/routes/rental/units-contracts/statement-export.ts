@@ -18,6 +18,8 @@ import { requireAuth } from "../../../auth";
 import { eq, and, desc } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyPayments } from "@shared/schema";
 import { parseId } from "../../../lib/parseId";
+import { loadFormerRentalStatement } from "../../../services/rental/formerTenantReads";
+import { sendFormerRentalWorkbook } from "./formerTenantExport";
 
 // This statement's existing monetary columns report USD.
 const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
@@ -31,6 +33,14 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const unitId = parseId(req.params.id);
       if (unitId === null) return res.status(400).json({ message: "Invalid id" });
+
+      if (module === "PROPERTIES" && req.query.formerContractId !== undefined) {
+        const contractId = parseId(req.query.formerContractId);
+        if (contractId === null) return res.status(400).json({ message: "Invalid former contract id" });
+        const former = await loadFormerRentalStatement(companyId, unitId, contractId);
+        if (!former) return res.status(404).json({ message: "Former contract not found" });
+        return await sendFormerRentalWorkbook(res, former);
+      }
 
       const [unit] = await db
         .select()
@@ -61,10 +71,15 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         .where(eq(propertyPayments.contractId, contract.id))
         .orderBy(desc(propertyPayments.paymentDate));
       const payments = allPaymentsExport.filter(
-        (p) => p.ledgerRowId !== null && !(p.notes ?? "").includes("[Guarantee release]")
+        (p) =>
+          p.ledgerRowId !== null &&
+          !((p.notes ?? "").includes("[Guarantee release]") || (p.notes ?? "").includes("[Guarantee Received]"))
       );
       const guaranteePaymentsExport = allPaymentsExport.filter(
-        (p) => p.ledgerRowId === null || (p.notes ?? "").includes("[Guarantee release]")
+        (p) =>
+          p.ledgerRowId === null ||
+          (p.notes ?? "").includes("[Guarantee release]") ||
+          (p.notes ?? "").includes("[Guarantee Received]")
       );
 
       const monthNames = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -140,7 +155,6 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         );
       }
       ws.addRow([]);
-
       // Table header
       const hdr = ws.addRow(["Month", "Expected ($)", "Paid ($)", "Outstanding ($)", "Notes"]);
       hdr.eachCell((c) => {
@@ -150,7 +164,6 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         c.border = { bottom: { style: "thin", color: { argb: "FFAAAAAA" } } };
       });
       hdr.height = 18;
-
       // Data rows — only count expected for months up to today so advance payments show as credit
       const nowDate = new Date();
       const nowYear = nowDate.getUTCFullYear();
@@ -158,8 +171,10 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
       let totalExpected = 0,
         totalPaid = 0;
       for (const row of ledger) {
-        const isFutureRow = row.year > nowYear || (row.year === nowYear && row.month > nowMonth);
-        const exp = isFutureRow ? 0 : fmtNum(row.expectedAmount);
+        const resolveIsFutureRow = () => row.year > nowYear || (row.year === nowYear && row.month > nowMonth);
+        const isFutureRow = resolveIsFutureRow();
+        const resolveExp = () => isFutureRow ? 0 : fmtNum(row.expectedAmount);
+        const exp = resolveExp();
         const paid = fmtNum(row.paidAmount);
         const out = exp - paid;
         totalExpected += exp;
@@ -167,7 +182,8 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         const monthLabel = isFutureRow
           ? `${monthNames[row.month]} ${row.year} (prepaid)`
           : `${monthNames[row.month]} ${row.year}`;
-        const r = ws.addRow([monthLabel, isFutureRow ? "" : exp, paid, out, row.notes || ""]);
+        const resolveMonthLabelFutureExp = () => [monthLabel, isFutureRow ? "" : exp, paid, out, row.notes || ""];
+        const r = ws.addRow(resolveMonthLabelFutureExp());
         r.getCell(1).font = bodyFont;
         r.getCell(2).font = bodyFont;
         r.getCell(2).numFmt = moneyFmt;
@@ -177,11 +193,11 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         r.getCell(3).alignment = { horizontal: "right" };
         r.getCell(4).numFmt = moneyFmt;
         r.getCell(4).alignment = { horizontal: "right" };
-        r.getCell(4).font = { ...bodyFont, color: { argb: out > 0 ? "FFCC0000" : out < 0 ? "FF006600" : "FF666666" } };
+        const resolveArgb = () => out > 0 ? "FFCC0000" : out < 0 ? "FF006600" : "FF666666";
+        r.getCell(4).font = { ...bodyFont, color: { argb: resolveArgb() } };
         r.getCell(5).font = { ...bodyFont, color: { argb: "FF666666" } };
         r.height = 15;
       }
-
       // Totals row
       const balance = totalExpected - totalPaid;
       const tot = ws.addRow(["TOTALS", totalExpected, totalPaid, balance, ""]);
@@ -200,7 +216,6 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
           };
       });
       tot.height = 18;
-
       if (contract.statementNote) {
         ws.addRow([]);
         const nr = ws.addRow(["NOTE:", contract.statementNote, "", "", ""]);

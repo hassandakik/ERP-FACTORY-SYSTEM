@@ -12,8 +12,8 @@ import { RENTAL_SECTION_DEFINITIONS } from "@/pages/properties/config/rentalSect
 import { RentalPaymentsExportMenu } from "./property-rental/components/RentalPaymentsExportMenu";
 import { hasSingleUsdBasis, rentalReportingFigure } from "@/pages/properties/config/rentalReportingPresentation";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
-import { type ReconciliationSnapshot } from "./property-rental/components/PaymentsReconciliation";
-import { paymentHistoryTsv, reconciledHistoryTsv, receiptTotals } from "./property-rental/paymentsReceiptMath";
+import { usePropertiesRentalBalanceSummary } from "@/hooks/rental/usePropertiesRentalBalanceSummary";
+import { paymentHistoryTsv, liveRentalLedgerHistoryTsv, receiptTotals } from "./property-rental/paymentsReceiptMath";
 import { hasHassanPropertiesHistoricalReportingPolicy } from "@/pages/properties/config/historicalRentReportingPolicy";
 import { useRentalPayments } from "@/hooks/rental/useRentalPayments";
 import { useRentalPaymentsFilters } from "@/hooks/rental/useRentalPaymentsFilters";
@@ -40,12 +40,14 @@ function usePaymentsLogColumnRules(
 function usePaymentsLogCopy({
   filtered,
   payments,
-  reconciliation,
+  rentAndCashBalance,
+  depositBalance,
   canCopyFullHistory,
 }: {
   filtered: PaymentRow[];
   payments: PaymentRow[];
-  reconciliation: ReconciliationSnapshot | null;
+  rentAndCashBalance: number | null;
+  depositBalance: number | null;
   canCopyFullHistory: boolean;
 }) {
   const { toast } = useToast();
@@ -66,18 +68,14 @@ function usePaymentsLogCopy({
     }
   };
   const copyFullHistory = async () => {
-    if (!canCopyFullHistory || reconciliation?.aliCashLedgerId == null || reconciliation.accountSum == null) return;
+    if (!canCopyFullHistory || rentAndCashBalance === null || depositBalance === null) return;
     try {
       await navigator.clipboard.writeText(
-        reconciledHistoryTsv(payments, {
-          aliCashLedgerId: reconciliation.aliCashLedgerId,
-          cashboxLedgerId: reconciliation.cashboxLedgerId,
-          threeAccountsTotal: reconciliation.accountSum,
-        })
+        liveRentalLedgerHistoryTsv(payments, rentAndCashBalance, depositBalance)
       );
       toast({
         title: "Full history copied",
-        description: "Paste into Excel to see all recorded rows and the source-based account reconciliation.",
+        description: "Paste into Excel to see all recorded rows and the posted rental income and guarantee balances.",
       });
     } catch {
       toast({
@@ -156,9 +154,8 @@ export function useRentalPaymentsLogState({
   // Phones restack the payments table as cards in every mode.
   const { tableProps: cardTableProps } = useMobileCardTable();
   const [deleteTarget, setDeleteTarget] = useState<PaymentRow | null>(null);
-  const [reconciliation, setReconciliation] = useState<ReconciliationSnapshot | null>(null);
 
-  // Both pages use the same voucher-backed dated rent snapshot. No payment is created.
+  // The two all-time dashboard totals use the same posted ledger summary.
   const isPropertiesPayments = rentalPolicy.usesPropertiesReconciliation;
   const isHassanProperties = isPropertiesPayments && hasHassanPropertiesHistoricalReportingPolicy(selectedCompany);
   const {
@@ -200,20 +197,15 @@ export function useRentalPaymentsLogState({
       setDeleteTarget(null);
     },
   });
-
   // Keep recorded billing allocations visible, but do NOT count them as cash.
   // All amounts come from the visible records and are accumulated in cents.
   const paymentTotals = receiptTotals(filtered);
   const isFullHistory = isHassanProperties && noFilters && !columnRules.active;
-  const reconciliationReady =
-    isFullHistory &&
-    !isLoading &&
-    !paymentsError &&
-    reconciliation !== null &&
-    reconciliation.companyId === selectedCompany?.id &&
-    !reconciliation.loading &&
-    reconciliation.accountSum !== null &&
-    reconciliation.aliCashLedgerId !== null;
+  const { rentAndCashBalance, depositBalance, totalBalance } = usePropertiesRentalBalanceSummary(
+    selectedCompany?.id,
+    isFullHistory
+  );
+  const reconciliationReady = isFullHistory && totalBalance !== null;
   const total = isPropertiesPayments
     ? paymentTotals.cash / 100
     : filtered.reduce((sum, payment) => sum + Number(payment.amount), 0);
@@ -223,20 +215,22 @@ export function useRentalPaymentsLogState({
   const { copyHistory, copyFullHistory } = usePaymentsLogCopy({
     filtered,
     payments,
-    reconciliation,
-    canCopyFullHistory: reconciliationReady && fullHistoryIsUsd,
+    rentAndCashBalance,
+    depositBalance,
+    canCopyFullHistory: reconciliationReady && !isLoading && !paymentsError && fullHistoryIsUsd,
   });
   // One header for every module: title and icon from the shared rental sections; the export
   // menu sits in the header actions (Properties adds its clipboard copies to the same menu).
   const SectionIcon = RENTAL_SECTION_DEFINITIONS.payments.icon;
   // Full-history export is available only to the verified historical reporting company.
   const copyIsFull = isFullHistory;
-  const copyAllowed =
-    !isLoading &&
+  const resolveCopyAllowed = () => !isLoading &&
     !paymentsError &&
     filtered.length > 0 &&
     clipboardIsUsd &&
     (!isFullHistory || (reconciliationReady && fullHistoryIsUsd));
+  const copyAllowed =
+    resolveCopyAllowed();
   const header = (
     <PaymentsLogHeader
       isPropertiesPayments={isPropertiesPayments}
@@ -256,8 +250,7 @@ export function useRentalPaymentsLogState({
     cardTableProps,
     setDeleteTarget,
     deleteTarget,
-    reconciliation,
-    setReconciliation,
+    totalBalance,
     isPropertiesPayments,
     isHassanProperties,
     paymentsError,
@@ -284,3 +277,4 @@ export function useRentalPaymentsLogState({
     header,
   };
 }
+

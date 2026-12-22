@@ -93,52 +93,60 @@ async function createActiveJournal(req: Request, res: Response, next: NextFuncti
       });
       return;
     }
+
     const ownerWithdrawal: GoldenCoastOwnerWithdrawalTransform =
       withdrawalMatch && templateAnswer === true
         ? await applyGoldenCoastOwnerWithdrawalTemplate(companyId, withdrawalMatch)
         : { entries, transformed: false };
     const postingEntries = ownerWithdrawal.entries;
 
-    if (ownerWithdrawal.transformed) {
-      logger.info("Golden Coast owner withdrawal template posted (confirmed by the user)", {
-        module: "vouchers",
-        action: "createJournalCentral",
-        companyId,
-        userId,
-        amountUsd: ownerWithdrawal.amountUsd,
-        gcSalesCashAccountId: ownerWithdrawal.gcSalesCashAccountId,
-        hassanEquityAccountId: ownerWithdrawal.hassanEquityAccountId,
-        clearingAccountId: ownerWithdrawal.clearingAccountId,
-      });
-    }
+    const applyOwnerWithdrawal = () => {
+      if (ownerWithdrawal.transformed) {
+        logger.info("Golden Coast owner withdrawal template posted (confirmed by the user)", {
+          module: "vouchers",
+          action: "createJournalCentral",
+          companyId,
+          userId,
+          amountUsd: ownerWithdrawal.amountUsd,
+          gcSalesCashAccountId: ownerWithdrawal.gcSalesCashAccountId,
+          hassanEquityAccountId: ownerWithdrawal.hassanEquityAccountId,
+          clearingAccountId: ownerWithdrawal.clearingAccountId,
+        });
+      }
+    };
+    applyOwnerWithdrawal();
 
     const approvedRate = await assertApprovedZmwVoucherRate(companyId, voucherDate, currency || "USD", exchangeRate);
 
-    const built = buildManualJournalPostingRequest({
-      companyId,
-      voucherDate,
-      entries: postingEntries,
-      notes,
-      currency: currency || "USD",
-      exchangeRate: approvedRate,
-      effectiveDate: effectiveDate || null,
-      clientRequestId,
-      actor: {
-        userId: userId ?? null,
-        username: req.session.username || "unknown",
-        reason: ownerWithdrawal.transformed ? "Golden Coast owner withdrawal" : "Manual journal creation",
-      },
-    });
-
-    if (!clientRequestId) {
-      logger.warn("Manual journal request did not include a stable clientRequestId", {
-        module: "vouchers",
-        action: "createJournalCentral",
-        userId,
+    const buildJournal = () => {
+      const built = buildManualJournalPostingRequest({
         companyId,
-        generatedRequestId: built.clientRequestId,
+        voucherDate,
+        entries: postingEntries,
+        notes,
+        currency: currency || "USD",
+        exchangeRate: approvedRate,
+        effectiveDate: effectiveDate || null,
+        clientRequestId,
+        actor: {
+          userId: userId ?? null,
+          username: req.session.username || "unknown",
+          reason: ownerWithdrawal.transformed ? "Golden Coast owner withdrawal" : "Manual journal creation",
+        },
       });
-    }
+
+      if (!clientRequestId) {
+        logger.warn("Manual journal request did not include a stable clientRequestId", {
+          module: "vouchers",
+          action: "createJournalCentral",
+          userId,
+          companyId,
+          generatedRequestId: built.clientRequestId,
+        });
+      }
+      return built;
+    };
+    const built = buildJournal();
 
     const result = await db.transaction(async (tx) => {
       const posted = await postBalancedVoucherTx(tx, built.request, postingDependencies);
@@ -177,75 +185,74 @@ async function createActiveJournal(req: Request, res: Response, next: NextFuncti
       month?: string;
     } = { prompt: false };
 
-    if (!result.replayed) {
-      await syncJournalToOrderCharge(companyId, result.entries, result.voucher.id).catch((error: unknown) =>
-        logger.error("Central journal order-charge sync failed (non-fatal)", {
-          companyId,
-          voucherId: result.voucher.id,
-          error,
-        })
-      );
+    const handleNewJournal = async () => {
+      if (!result.replayed) {
+        await syncJournalToOrderCharge(companyId, result.entries, result.voucher.id).catch((error: unknown) =>
+          logger.error("Central journal order-charge sync failed (non-fatal)", {
+            companyId,
+            voucherId: result.voucher.id,
+            error,
+          })
+        );
 
-      await writeFactoryDaybook(result, companyId).catch((error: unknown) =>
-        logger.error("Central journal factory daybook write failed (non-fatal)", {
-          companyId,
-          voucherId: result.voucher.id,
-          error,
-        })
-      );
+        await writeFactoryDaybook(result, companyId).catch((error: unknown) =>
+          logger.error("Central journal factory daybook write failed (non-fatal)", {
+            companyId,
+            voucherId: result.voucher.id,
+            error,
+          })
+        );
 
-      try {
-        whatsapp = await checkVoucherWhatsAppPrompt({
-          companyId,
-          voucherType: "Journal",
-          voucherDate,
-          preferred: mainAccountId ? { accountId: mainAccountId, accountType: mainAccountType || "ledger" } : undefined,
-          entries,
-        });
-      } catch (error: unknown) {
-        logger.error("Central journal WhatsApp rule check failed (non-fatal)", {
-          companyId,
-          voucherId: result.voucher.id,
-          error,
-        });
+        try {
+          const preferredAccount = () =>
+            mainAccountId ? { accountId: mainAccountId, accountType: mainAccountType || "ledger" } : undefined;
+          whatsapp = await checkVoucherWhatsAppPrompt({
+            companyId,
+            voucherType: "Journal",
+            voucherDate,
+            preferred: preferredAccount(),
+            entries,
+          });
+        } catch (error: unknown) {
+          logger.error("Central journal WhatsApp rule check failed (non-fatal)", {
+            companyId,
+            voucherId: result.voucher.id,
+            error,
+          });
+        }
       }
-    }
 
-    logger.info("central journal create succeeded", {
-      module: "vouchers",
-      action: "createJournalCentral",
-      userId,
-      companyId,
-      voucherId: result.voucher.id,
-      replayed: result.replayed,
-      ownerWithdrawal: ownerWithdrawal.transformed,
-      durationMs: Date.now() - startedAt,
-    });
-
-    if (!result.replayed) {
-      notifyErpCommitted(
-        "ERP_VOUCHER_POSTED",
-        companyId,
-        "voucher",
-        result.voucher.id,
+      logger.info("central journal create succeeded", {
+        module: "vouchers",
+        action: "createJournalCentral",
         userId,
-        result.voucher.voucherNumber,
-        "ERP voucher posted"
-      );
-    }
+        companyId,
+        voucherId: result.voucher.id,
+        replayed: result.replayed,
+        ownerWithdrawal: ownerWithdrawal.transformed,
+        durationMs: Date.now() - startedAt,
+      });
+
+      if (!result.replayed) {
+        notifyErpCommitted(
+          "ERP_VOUCHER_POSTED",
+          companyId,
+          "voucher",
+          result.voucher.id,
+          userId,
+          result.voucher.voucherNumber,
+          "ERP voucher posted"
+        );
+      }
+    };
+    await handleNewJournal();
     res.json({
       voucher: result.voucher,
       entries: result.entries,
       whatsapp,
       replayed: result.replayed,
       clientRequestId: built.clientRequestId,
-      ownerWithdrawal: ownerWithdrawal.transformed
-        ? {
-            amountUsd: ownerWithdrawal.amountUsd,
-            gcSalesCashAccountId: ownerWithdrawal.gcSalesCashAccountId,
-            hassanEquityAccountId: ownerWithdrawal.hassanEquityAccountId,
-          }
-        : undefined,
+      ownerWithdrawal: getOwnerWithdrawal(ownerWithdrawal),
     });
   } catch (error: unknown) {
     logger.error("central journal create failed", {
@@ -257,12 +264,15 @@ async function createActiveJournal(req: Request, res: Response, next: NextFuncti
       error,
     });
 
-    if (error instanceof PostingValidationError) {
-      res.status(postingStatus(error)).json({ message: error.message, code: error.code });
-      return;
-    }
+    const reportJournalFailure = () => {
+      if (error instanceof PostingValidationError) {
+        res.status(postingStatus(error)).json({ message: error.message, code: error.code });
+        return;
+      }
 
-    res.status(errorStatus(error)).json(errorBody(error));
+      res.status(errorStatus(error)).json(errorBody(error));
+    };
+    return reportJournalFailure();
   }
 }
 
@@ -273,4 +283,14 @@ export function registerCentralJournalCreateRoute(app: Express): void {
     requireNonPOS,
     (req, res, next) => void createActiveJournal(req, res, next)
   );
+}
+
+function getOwnerWithdrawal(ownerWithdrawal: GoldenCoastOwnerWithdrawalTransform) {
+  return ownerWithdrawal.transformed
+    ? {
+        amountUsd: ownerWithdrawal.amountUsd,
+        gcSalesCashAccountId: ownerWithdrawal.gcSalesCashAccountId,
+        hassanEquityAccountId: ownerWithdrawal.hassanEquityAccountId,
+      }
+    : undefined;
 }

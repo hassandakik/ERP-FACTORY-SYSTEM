@@ -144,7 +144,84 @@ export function RetailCustomerPicker({
       </div>
     );
   }
-
+  const renderUserPlus = () => !canCreateCustomer ? null : creating ? (
+      <div className="space-y-2 rounded-sm border bg-muted/20 p-2">
+        <div>
+          <Label htmlFor="retail-new-customer-name">{t("pos.retailCustomerPicker.customerName")}</Label>
+          <Input
+            id="retail-new-customer-name"
+            value={newName}
+            onChange={(event) => setNewName(event.target.value)}
+            data-testid="retail-pos-customer-name"
+          />
+        </div>
+        <div>
+          <Label htmlFor="retail-new-customer-phone">{t("pos.retailCustomerPicker.phoneOptional")}</Label>
+          <Input
+            id="retail-new-customer-phone"
+            value={newPhone}
+            onChange={(event) => setNewPhone(event.target.value)}
+            data-testid="retail-pos-customer-phone"
+          />
+        </div>
+        <div className="flex justify-end gap-2">
+          <Button size="sm" variant="ghost" className="min-h-11 sm:min-h-8" onClick={() => setCreating(false)}>
+            {t("pos.retailCustomerPicker.cancel")}
+          </Button>
+          <Button
+            size="sm"
+            disabled={!newName.trim() || createMutation.isPending}
+            onClick={() => createMutation.mutate()}
+            data-testid="retail-pos-customer-save"
+          >
+            {createMutation.isPending ? "Saving…" : "Create customer"}
+          </Button>
+        </div>
+      </div>
+    ) : (
+      <Button
+        size="sm"
+        variant="outline"
+        className="w-full"
+        onClick={() => setCreating(true)}
+        data-testid="retail-pos-customer-create"
+      >
+        <UserPlus className="me-1 h-3.5 w-3.5" /> {t("pos.retailCustomerPicker.newCustomer")}
+      </Button>
+    );
+  const renderButton = () => <div
+    className="max-h-40 space-y-1 overflow-y-auto"
+    role="group"
+    aria-label={t("pos.retailCustomerPicker.customerSearchResults")}
+    aria-busy={customersQuery.isLoading}
+  >
+    {renderCustomerOptions(customersQuery, onSelect, setOpen, setTerm)}
+    {customersQuery.isLoading && (
+      <div role="status" className="p-2 text-xs text-muted-foreground">
+        {t("pos.retailCustomerPicker.searching")}
+      </div>
+    )}
+    {customersQuery.isError && (
+      <div role="alert" className="flex items-center justify-between gap-2 p-2 text-xs text-destructive">
+        {t("pos.retailCustomerPicker.customerSearchFailed")}
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            void customersQuery.refetch();
+          }}
+        >
+          {t("pos.retailCustomerPicker.retry")}
+        </Button>
+      </div>
+    )}
+    {!customersQuery.isLoading && !customersQuery.isError && !(customersQuery.data ?? []).length && (
+      <div role="status" className="p-2 text-xs text-muted-foreground">
+        {t("pos.retailCustomerPicker.noCustomerMatches")}
+      </div>
+    )}
+  </div>;
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
@@ -176,106 +253,38 @@ export function RetailCustomerPicker({
             placeholder={t("pos.retailCustomerPicker.searchNamePhoneOrCode")}
             data-testid="retail-pos-customer-search"
           />
-          <div
-            className="max-h-40 space-y-1 overflow-y-auto"
-            role="group"
-            aria-label={t("pos.retailCustomerPicker.customerSearchResults")}
-            aria-busy={customersQuery.isLoading}
-          >
-            {(customersQuery.data ?? []).map((entry: Customer) => (
-              <button
-                key={entry.id}
-                type="button"
-                className="flex min-h-11 w-full items-center justify-between rounded-sm border px-2 py-1.5 text-start text-sm hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={() => {
-                  onSelect(entry);
-                  setOpen(false);
-                  setTerm("");
-                }}
-                data-testid="retail-pos-customer-option"
-              >
-                <span className="min-w-0 truncate" data-no-translate>
-                  {entry.legalName}
-                </span>
-                <span className="ms-2 shrink-0 text-xs text-muted-foreground" data-no-translate>
-                  {entry.code}
-                  {entry.phone ? ` · ${entry.phone}` : ""}
-                </span>
-              </button>
-            ))}
-            {customersQuery.isLoading && (
-              <div role="status" className="p-2 text-xs text-muted-foreground">
-                {t("pos.retailCustomerPicker.searching")}
-              </div>
-            )}
-            {customersQuery.isError && (
-              <div role="alert" className="flex items-center justify-between gap-2 p-2 text-xs text-destructive">
-                {t("pos.retailCustomerPicker.customerSearchFailed")}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    void customersQuery.refetch();
-                  }}
-                >
-                  {t("pos.retailCustomerPicker.retry")}
-                </Button>
-              </div>
-            )}
-            {!customersQuery.isLoading && !customersQuery.isError && !(customersQuery.data ?? []).length && (
-              <div role="status" className="p-2 text-xs text-muted-foreground">
-                {t("pos.retailCustomerPicker.noCustomerMatches")}
-              </div>
-            )}
-          </div>
-          {!canCreateCustomer ? null : creating ? (
-            <div className="space-y-2 rounded-sm border bg-muted/20 p-2">
-              <div>
-                <Label htmlFor="retail-new-customer-name">{t("pos.retailCustomerPicker.customerName")}</Label>
-                <Input
-                  id="retail-new-customer-name"
-                  value={newName}
-                  onChange={(event) => setNewName(event.target.value)}
-                  data-testid="retail-pos-customer-name"
-                />
-              </div>
-              <div>
-                <Label htmlFor="retail-new-customer-phone">{t("pos.retailCustomerPicker.phoneOptional")}</Label>
-                <Input
-                  id="retail-new-customer-phone"
-                  value={newPhone}
-                  onChange={(event) => setNewPhone(event.target.value)}
-                  data-testid="retail-pos-customer-phone"
-                />
-              </div>
-              <div className="flex justify-end gap-2">
-                <Button size="sm" variant="ghost" className="min-h-11 sm:min-h-8" onClick={() => setCreating(false)}>
-                  {t("pos.retailCustomerPicker.cancel")}
-                </Button>
-                <Button
-                  size="sm"
-                  disabled={!newName.trim() || createMutation.isPending}
-                  onClick={() => createMutation.mutate()}
-                  data-testid="retail-pos-customer-save"
-                >
-                  {createMutation.isPending ? "Saving…" : "Create customer"}
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <Button
-              size="sm"
-              variant="outline"
-              className="w-full"
-              onClick={() => setCreating(true)}
-              data-testid="retail-pos-customer-create"
-            >
-              <UserPlus className="me-1 h-3.5 w-3.5" /> {t("pos.retailCustomerPicker.newCustomer")}
-            </Button>
-          )}
+          {renderButton()}
+          {renderUserPlus()}
         </div>
       )}
     </div>
   );
+}
+function renderCustomerOptions(
+  customersQuery: import("@tanstack/react-query").UseQueryResult<Customer[], Error>,
+  onSelect: (customer: Customer | null) => void,
+  setOpen: React.Dispatch<React.SetStateAction<boolean>>,
+  setTerm: React.Dispatch<React.SetStateAction<string>>
+) {
+  return (customersQuery.data ?? []).map((entry: Customer) => (
+    <button
+      key={entry.id}
+      type="button"
+      className="flex min-h-11 w-full items-center justify-between rounded-sm border px-2 py-1.5 text-start text-sm hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      onClick={() => {
+        onSelect(entry);
+        setOpen(false);
+        setTerm("");
+      }}
+      data-testid="retail-pos-customer-option"
+    >
+      <span className="min-w-0 truncate" data-no-translate>
+        {entry.legalName}
+      </span>
+      <span className="ms-2 shrink-0 text-xs text-muted-foreground" data-no-translate>
+        {entry.code}
+        {entry.phone ? ` · ${entry.phone}` : ""}
+      </span>
+    </button>
+  ));
 }

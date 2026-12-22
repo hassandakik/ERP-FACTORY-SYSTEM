@@ -1,3 +1,4 @@
+import { resolveFactoryStockGroup } from "./resolveFactoryStockGroup";
 // Extracted from ./balesReimportRoutes.ts to keep that module under the source-size cap.
 import { lineAmount, MoneyDecimal } from "../../../lib/money";
 import type { Express, Request, Response } from "express";
@@ -11,7 +12,7 @@ import { sendStockImportRefusal } from "../../../services/factory/stockImportPol
 import { adjustInventory } from "../../../inventoryHelper";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
 import { writeDaybookEntry } from "../helpers/_helpers";
-import { factoryBaleImportBatches, stockGroups, stockItems } from "@shared/schema";
+import { factoryBaleImportBatches, stockItems } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { canonicalStockMovementAdapter } from "./canonicalStockMovementAdapter";
 import { validateRequest } from "../../../lib/validateRequest";
@@ -70,71 +71,58 @@ export function registerBaleReimportRoute(app: Express) {
             if (!locId) continue;
 
             const product = bale._product;
-            let stockGroupId: number | null = null;
-            if (bale.category) {
-              const catName = bale.category as string;
-              const catId = product?.categoryId as number | undefined;
-              const cacheKey = catId ? String(catId) : catName;
-              const cached = stockGroupCache.get(cacheKey);
-              if (cached) {
-                stockGroupId = cached;
-              } else {
-                const [existingGroup] = await tx
-                  .select({ id: stockGroups.id })
-                  .from(stockGroups)
-                  .where(and(eq(stockGroups.companyId, companyId), eq(stockGroups.name, catName)));
-                if (existingGroup) {
-                  stockGroupId = existingGroup.id;
+            const resolveStockGroup = async () => {
+              let stockGroupId: number | null = null;
+              if (bale.category) {
+                const catName = bale.category as string;
+                const catId = product?.categoryId as number | undefined;
+                const cacheKey = getCacheKey(catId, catName);
+                const cached = stockGroupCache.get(cacheKey);
+                if (cached) {
+                  stockGroupId = cached;
                 } else {
-                  // Use the category's own ID for a collision-free code
-                  const groupCode = factoryStockGroupCode(catId, catName);
-                  const [created] = await tx
-                    .insert(stockGroups)
-                    .values({ companyId, name: catName, code: groupCode })
-                    .onConflictDoNothing()
-                    .returning({ id: stockGroups.id });
-                  if (created) {
-                    stockGroupId = created.id;
-                  } else {
-                    const [byCode] = await tx
-                      .select({ id: stockGroups.id })
-                      .from(stockGroups)
-                      .where(and(eq(stockGroups.companyId, companyId), eq(stockGroups.code, groupCode)));
-                    stockGroupId = byCode?.id;
+                  stockGroupId = await resolveFactoryStockGroup(tx, companyId, catName, () =>
+                    factoryStockGroupCode(catId, catName)
+                  );
+                  if (stockGroupId !== undefined) stockGroupCache.set(cacheKey, stockGroupId);
+                }
+              }
+              return stockGroupId;
+            };
+            const stockGroupId = await resolveStockGroup();
+
+            const resolveStockItem = async () => {
+              let erpStockItemId = stockItemCache.get(itemCode);
+              if (!erpStockItemId) {
+                const [existing] = await tx
+                  .select({ id: stockItems.id, stockGroupId: stockItems.stockGroupId })
+                  .from(stockItems)
+                  .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, itemCode)));
+
+                if (existing) {
+                  erpStockItemId = existing.id;
+                  if (stockGroupId && !existing.stockGroupId) {
+                    await tx.update(stockItems).set({ stockGroupId }).where(eq(stockItems.id, existing.id));
                   }
+                } else {
+                  const [created] = await tx
+                    .insert(stockItems)
+                    .values({
+                      companyId,
+                      code: itemCode,
+                      name: bale.productName as string,
+                      uom: "BALE",
+                      active: true,
+                      ...(stockGroupId ? { stockGroupId } : {}),
+                    })
+                    .returning({ id: stockItems.id });
+                  erpStockItemId = created.id;
                 }
-                if (stockGroupId !== undefined) stockGroupCache.set(cacheKey, stockGroupId);
+                stockItemCache.set(itemCode, erpStockItemId);
               }
-            }
-
-            let erpStockItemId = stockItemCache.get(itemCode);
-            if (!erpStockItemId) {
-              const [existing] = await tx
-                .select({ id: stockItems.id, stockGroupId: stockItems.stockGroupId })
-                .from(stockItems)
-                .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, itemCode)));
-
-              if (existing) {
-                erpStockItemId = existing.id;
-                if (stockGroupId && !existing.stockGroupId) {
-                  await tx.update(stockItems).set({ stockGroupId }).where(eq(stockItems.id, existing.id));
-                }
-              } else {
-                const [created] = await tx
-                  .insert(stockItems)
-                  .values({
-                    companyId,
-                    code: itemCode,
-                    name: bale.productName as string,
-                    uom: "BALE",
-                    active: true,
-                    ...(stockGroupId ? { stockGroupId } : {}),
-                  })
-                  .returning({ id: stockItems.id });
-                erpStockItemId = created.id;
-              }
-              stockItemCache.set(itemCode, erpStockItemId);
-            }
+              return erpStockItemId;
+            };
+            const erpStockItemId = await resolveStockItem();
 
             const baleCost = lineAmount(bale.weightKg, bale.costPerKg);
             await adjustInventory(tx, locId, erpStockItemId, 1, companyId, baleCost.toNumber());
@@ -171,7 +159,7 @@ export function registerBaleReimportRoute(app: Express) {
           await writeAuditEvent(
             {
               userId: req.session.userId ?? "unknown",
-              username: req.session.username || "unknown",
+              username: getUsername(req),
               companyId,
               action: "import",
               tableName: "factory_bale_import_batches",
@@ -209,4 +197,12 @@ export function registerBaleReimportRoute(app: Express) {
       }
     }
   );
+}
+
+function getCacheKey(catId: number | undefined, catName: string) {
+  return catId ? String(catId) : catName;
+}
+
+function getUsername(req: Request) {
+  return req.session.username || "unknown";
 }

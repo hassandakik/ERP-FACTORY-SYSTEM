@@ -1,7 +1,7 @@
 // Extracted from ./coreAuthRoutes.ts
 import type { Express, Request, Response } from "express";
 
-import { requireAuth, requireLogin } from "../../auth";
+import { requireAuth, requireLogin, sessionCompanyUser } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { requireSessionUserId } from "../../lib/sessionUser";
@@ -36,6 +36,25 @@ const changeOwnPasswordInput = {
  * session's current company, role and POS context. Null when signed out.
  * GET /api/bootstrap answers the same shape.
  */
+function posAssignments(req: Request, user: NonNullable<Request["user"]>) {
+  return {
+    assignedLocationId: req.session.currentLocationId ?? user.assignedLocationId ?? null,
+    posStation: req.session.currentPOSStation ?? user.posStation ?? null,
+    cashAccountId: req.session.cashAccountId ?? user.cashAccountId ?? null,
+    canSellNegativeStock: req.session.canSellNegativeStock ?? user.canSellNegativeStock ?? false,
+    posViewOnly: Boolean(req.session.posViewOnly ?? false),
+  };
+}
+
+/**
+ * The signed-in user after POST /api/auth/set-company moved the session, as
+ * GET /api/auth/me then reports it (the new company's role and flags).
+ */
+export function switchedUserPayload(req: Request, role: string) {
+  req.user = sessionCompanyUser(req, role);
+  return authenticatedUserPayload(req);
+}
+
 export async function authenticatedUserPayload(req: Request) {
   if (!req.user) return null;
   let username = req.user.username || req.session.username;
@@ -58,11 +77,7 @@ export async function authenticatedUserPayload(req: Request) {
     currentCompanyId: req.session.currentCompanyId ?? null,
     currentLocationId: req.session.currentLocationId ?? null,
     currentPOSStation: req.session.currentPOSStation ?? null,
-    assignedLocationId: req.session.currentLocationId ?? req.user.assignedLocationId ?? null,
-    posStation: req.session.currentPOSStation ?? req.user.posStation ?? null,
-    cashAccountId: req.session.cashAccountId ?? req.user.cashAccountId ?? null,
-    canSellNegativeStock: req.session.canSellNegativeStock ?? req.user.canSellNegativeStock ?? false,
-    posViewOnly: Boolean(req.session.posViewOnly ?? false),
+    ...posAssignments(req, req.user),
     daybookEditDays: req.session.daybookEditDays ?? req.user.daybookEditDays ?? null,
     canAccessCustomers: req.session.canAccessCustomers ?? req.user.canAccessCustomers ?? false,
     canDeleteRecords: req.session.canDeleteRecords ?? false,

@@ -1,6 +1,6 @@
 import { ErpListFilters, ErpConfirmDialog } from "@/erp-core";
 import { Button } from "@/components/ui/button";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -47,6 +47,58 @@ export default function OptionalVouchers() {
     vouchers,
   } = useOptionalVouchersState();
 
+  const renderOptionalVouchersContent = () => isLoading ? (
+      <div className="border rounded-xl overflow-hidden">
+        <div className="h-11 bg-muted/40 border-b" />
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="flex items-center gap-4 px-4 py-3 border-b last:border-0">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-5 w-20 rounded-full" />
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-4 w-20 ms-auto" />
+          </div>
+        ))}
+      </div>
+    ) : isError ? (
+      <div
+        className="flex flex-col items-center justify-center py-20 gap-3 text-destructive"
+        data-testid="text-optional-vouchers-error"
+      >
+        <FileText className="h-10 w-10 opacity-30" />
+        <p className="text-sm font-medium">Failed to load optional vouchers</p>
+        <p className="text-xs text-muted-foreground">{error?.message}</p>
+      </div>
+    ) : vouchers.length === 0 ? (
+      <EmptyState
+        icon={FileText}
+        title="No optional vouchers found"
+        description={hasFilters ? "Try adjusting your filters" : "All vouchers have been finalized"}
+        className="py-20"
+        data-testid="text-no-optional-vouchers"
+      />
+    ) : (
+      <>
+        {columnRules.controls}
+        {columnRules.noMatches ? (
+          <p className="py-10 text-center text-sm text-muted-foreground" data-testid="optional-vouchers-no-matches">
+            No vouchers match the column filters.
+          </p>
+        ) : (
+          <OptionalVouchersContent
+            formatShortDate={formatShortDate}
+            getTypeBadgeVariant={getTypeBadgeVariant}
+            grandTotal={shownTotal}
+            handleEdit={handleEdit}
+            orderedVouchers={shownVouchers}
+            selectedCompany={selectedCompany}
+            setDeleteVoucherId={setDeleteVoucherId}
+            setFinalizeVoucherId={setFinalizeVoucherId}
+            setViewVoucher={setViewVoucher}
+            vouchers={shownVouchers}
+          />
+        )}
+      </>
+    );
   return (
     <div className="flex flex-col gap-4 sm:p-4 md:p-6">
       {/* ── Header ── */}
@@ -78,7 +130,7 @@ export default function OptionalVouchers() {
                 ))}
               </SelectContent>
             </Select>
-            <PeriodFilter
+            <ReportPeriodFilter
               value={{ fromDate: startDate, toDate: endDate, preset: startDate || endDate ? "custom" : "all_time" }}
               onChange={(v) => {
                 setStartDate(v.fromDate);
@@ -107,60 +159,8 @@ export default function OptionalVouchers() {
           </div>
         </div>
       )}
-
       {/* ── States ── */}
-      {isLoading ? (
-        <div className="border rounded-xl overflow-hidden">
-          <div className="h-11 bg-muted/40 border-b" />
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-4 px-4 py-3 border-b last:border-0">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-5 w-20 rounded-full" />
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-4 w-20 ms-auto" />
-            </div>
-          ))}
-        </div>
-      ) : isError ? (
-        <div
-          className="flex flex-col items-center justify-center py-20 gap-3 text-destructive"
-          data-testid="text-optional-vouchers-error"
-        >
-          <FileText className="h-10 w-10 opacity-30" />
-          <p className="text-sm font-medium">Failed to load optional vouchers</p>
-          <p className="text-xs text-muted-foreground">{error?.message}</p>
-        </div>
-      ) : vouchers.length === 0 ? (
-        <EmptyState
-          icon={FileText}
-          title="No optional vouchers found"
-          description={hasFilters ? "Try adjusting your filters" : "All vouchers have been finalized"}
-          className="py-20"
-          data-testid="text-no-optional-vouchers"
-        />
-      ) : (
-        <>
-          {columnRules.controls}
-          {columnRules.noMatches ? (
-            <p className="py-10 text-center text-sm text-muted-foreground" data-testid="optional-vouchers-no-matches">
-              No vouchers match the column filters.
-            </p>
-          ) : (
-            <OptionalVouchersContent
-              formatShortDate={formatShortDate}
-              getTypeBadgeVariant={getTypeBadgeVariant}
-              grandTotal={shownTotal}
-              handleEdit={handleEdit}
-              orderedVouchers={shownVouchers}
-              selectedCompany={selectedCompany}
-              setDeleteVoucherId={setDeleteVoucherId}
-              setFinalizeVoucherId={setFinalizeVoucherId}
-              setViewVoucher={setViewVoucher}
-              vouchers={shownVouchers}
-            />
-          )}
-        </>
-      )}
+      {renderOptionalVouchersContent()}
 
       <OptionalVoucherDetailsDialog
         voucher={viewVoucher}

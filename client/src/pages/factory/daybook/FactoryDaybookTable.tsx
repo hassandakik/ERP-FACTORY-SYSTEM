@@ -138,7 +138,25 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
   const dayTotals = useMemo(() => currencyTotalsByDate(condensedRows), [condensedRows]);
   const allDateGroups = useMemo(() => groupsByDate(condensedRows), [condensedRows]);
   const showState = isLoading || isError || filteredEntries.length === 0;
-
+  const renderDaybookTableState = () => <DaybookTableState
+    isLoading={isLoading}
+    errorMessage={
+      isError ? (error instanceof Error ? error.message : "The factory daybook could not be loaded.") : null
+    }
+    onRetry={() => void refetch()}
+    isEmpty={filteredEntries.length === 0}
+    emptyTitle={hasActiveFilters ? "No transactions found matching your filters." : "No transactions found"}
+    emptyDescription={
+      hasActiveFilters ? undefined : "Factory transactions will appear here as you perform operations"
+    }
+    emptyAction={
+      hasActiveFilters ? (
+        <Button variant="outline" onClick={model.clearFilters} data-testid="button-clear-filters-empty">
+          Clear Filters
+        </Button>
+      ) : undefined
+    }
+  />;
   return (
     <DaybookResults
       description="All factory transactions in one view"
@@ -159,25 +177,7 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
       }
     >
       {showState ? (
-        <DaybookTableState
-          isLoading={isLoading}
-          errorMessage={
-            isError ? (error instanceof Error ? error.message : "The factory daybook could not be loaded.") : null
-          }
-          onRetry={() => void refetch()}
-          isEmpty={filteredEntries.length === 0}
-          emptyTitle={hasActiveFilters ? "No transactions found matching your filters." : "No transactions found"}
-          emptyDescription={
-            hasActiveFilters ? undefined : "Factory transactions will appear here as you perform operations"
-          }
-          emptyAction={
-            hasActiveFilters ? (
-              <Button variant="outline" onClick={model.clearFilters} data-testid="button-clear-filters-empty">
-                Clear Filters
-              </Button>
-            ) : undefined
-          }
-        />
+        renderDaybookTableState()
       ) : (
         <ErpListTable
           pageKey="factory-daybook-condensed"

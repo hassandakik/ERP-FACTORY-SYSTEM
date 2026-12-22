@@ -1,3 +1,4 @@
+import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 /**
  * Phase 6 ERP inventory and COGS ledger bridge.
  * Read-only: a discrepancy is not a mandate to generate correction vouchers.
@@ -49,61 +50,7 @@ export default function ErpInventoryAccounting() {
           />
         )}
       </PageHeader>
-      <Card>
-        <CardHeader>
-          <CardTitle>Accounting policy & cutover</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm">
-          {current && (
-            <div className="grid gap-2 sm:grid-cols-3">
-              <div>
-                <p className="text-muted-foreground">Bookkeeping mode</p>
-                <p className="font-semibold">{current.accountingMode}</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground">Cutover effective from</p>
-                <p className="font-semibold">{current.cutover?.effectiveFrom ?? "Not applied"}</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground">Posting gate</p>
-                <p className="font-semibold">{current.postingReady ? "Available" : "Disabled — no activation"}</p>
-              </div>
-            </div>
-          )}
-          {!current?.postingReady && (
-            <p className="text-sm text-warning-soft-foreground">
-              The existing perpetual inventory activation gate remains disabled. Missing COGS and Goods in Transit
-              journals before cutover are expected, not a reason to create historical vouchers.
-            </p>
-          )}
-          <p>
-            Inventory is valued at recorded cost, not selling price. Inter-location stock transfers do not create
-            consolidated income or COGS.
-          </p>
-          {readiness.isError && <p className="text-destructive">{(readiness.error as Error).message}</p>}
-          {readiness.data && (
-            <>
-              <p>
-                <strong>Existing cutover readiness:</strong>{" "}
-                {readiness.data.ready ? "Ready for further certification" : "Not ready"}
-                {" · "}Target date {readiness.data.effectiveFrom}
-              </p>
-              {(readiness.data.blockers ?? []).length > 0 && (
-                <div className="space-y-1">
-                  {readiness.data.blockers.map((b) => (
-                    <p key={b.code} className="text-sm">
-                      <span className="font-semibold">{b.code}</span> ({b.count}): {b.message}
-                    </p>
-                  ))}
-                </div>
-              )}
-              <p className="text-xs text-muted-foreground">
-                Readiness is diagnostic only. This screen cannot activate perpetual inventory or post opening inventory.
-              </p>
-            </>
-          )}
-        </CardContent>
-      </Card>
+      {renderPolicyAndCutover({ current, readiness })}
       <Card>
         <CardHeader>
           <CardTitle>Inventory at cost vs. ledger</CardTitle>
@@ -112,12 +59,14 @@ export default function ErpInventoryAccounting() {
           <div className="flex flex-wrap items-end gap-3">
             <div>
               <Label htmlFor="inventory-accounting-date">As-of date</Label>
-              <Input
-                id="inventory-accounting-date"
-                type="date"
-                value={asOf}
-                onChange={(e) => setAsOf(e.target.value)}
-              />
+              <BrowseDateNavigation value={asOf} onChange={setAsOf} scopeKey="inventory-as-of">
+                <Input
+                  id="inventory-accounting-date"
+                  type="date"
+                  value={asOf}
+                  onChange={(e) => setAsOf(e.target.value)}
+                />
+              </BrowseDateNavigation>
             </div>
             <Button
               variant="outline"
@@ -282,5 +231,68 @@ export default function ErpInventoryAccounting() {
         </Card>
       )}
     </div>
+  );
+}
+
+function renderPolicyAndCutover({
+  current,
+  readiness,
+}: Pick<ReturnType<typeof useErpInventoryAccountingState>, "current" | "readiness">) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Accounting policy & cutover</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        {current && (
+          <div className="grid gap-2 sm:grid-cols-3">
+            <div>
+              <p className="text-muted-foreground">Bookkeeping mode</p>
+              <p className="font-semibold">{current.accountingMode}</p>
+            </div>
+            <div>
+              <p className="text-muted-foreground">Cutover effective from</p>
+              <p className="font-semibold">{current.cutover?.effectiveFrom ?? "Not applied"}</p>
+            </div>
+            <div>
+              <p className="text-muted-foreground">Posting gate</p>
+              <p className="font-semibold">{current.postingReady ? "Available" : "Disabled — no activation"}</p>
+            </div>
+          </div>
+        )}
+        {!current?.postingReady && (
+          <p className="text-sm text-warning-soft-foreground">
+            The existing perpetual inventory activation gate remains disabled. Missing COGS and Goods in Transit
+            journals before cutover are expected, not a reason to create historical vouchers.
+          </p>
+        )}
+        <p>
+          Inventory is valued at recorded cost, not selling price. Inter-location stock transfers do not create
+          consolidated income or COGS.
+        </p>
+        {readiness.isError && <p className="text-destructive">{(readiness.error as Error).message}</p>}
+        {readiness.data && (
+          <>
+            <p>
+              <strong>Existing cutover readiness:</strong>{" "}
+              {readiness.data.ready ? "Ready for further certification" : "Not ready"}
+              {" · "}Target date {readiness.data.effectiveFrom}
+            </p>
+            {(readiness.data.blockers ?? []).length > 0 && (
+              <div className="space-y-1">
+                {readiness.data.blockers.map((b) => (
+                  <p key={b.code} className="text-sm">
+                    <span className="font-semibold">{b.code}</span> ({b.count}): {b.message}
+                  </p>
+                ))}
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground">
+              Readiness is diagnostic only. This screen cannot activate perpetual inventory or post opening inventory.
+            </p>
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 }

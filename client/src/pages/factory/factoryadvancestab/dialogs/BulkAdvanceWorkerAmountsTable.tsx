@@ -134,83 +134,7 @@ export function BulkAdvanceWorkerAmountsTable({
                       />
                     </TableCell>
                     <TableCell className="font-medium">{w.fullName}</TableCell>
-                    <TableCell className="text-end font-mono text-sm" onClick={(e) => e.stopPropagation()}>
-                      {!due ? (
-                        <span className="text-muted-foreground/40">—</span>
-                      ) : (
-                        <Popover>
-                          <PopoverTrigger asChild>
-                            <button
-                              className={[
-                                "flex items-center gap-1 ms-auto rounded-sm px-1.5 py-0.5 transition-colors",
-                                "hover:bg-muted/60 cursor-pointer select-none",
-                                due.net > 0 ? "text-success-soft-foreground" : "text-muted-foreground/50",
-                              ].join(" ")}
-                              data-testid={`button-bulk-net-due-${w.id}`}
-                            >
-                              {due.net !== 0 ? fmt(due.net) : "Paid up"}
-                              <Info className="h-3 w-3 opacity-50 shrink-0" />
-                            </button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-64 p-3 text-sm" align="end" side="left">
-                            <p className="font-semibold text-foreground mb-1">Due Today</p>
-                            <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
-                              Period: {fmtDate(due.periodStart)} → {fmtDate(due.periodEnd)}
-                              {due.lastPaidThrough && (
-                                <span className="block">Last paid through {fmtDate(due.lastPaidThrough)}</span>
-                              )}
-                            </p>
-                            <div className="space-y-1.5">
-                              <div className="flex justify-between">
-                                <span className="text-muted-foreground">Base salary</span>
-                                <span className="font-mono">{fmt(due.base)}</span>
-                              </div>
-                              {due.transport > 0 && (
-                                <div className="flex justify-between">
-                                  <span className="text-muted-foreground">Transport</span>
-                                  <span className="font-mono">+{fmt(due.transport)}</span>
-                                </div>
-                              )}
-                              {due.attendanceRecorded && (
-                                <div className="flex justify-between text-xs text-muted-foreground">
-                                  <span>Paid days / absent days</span>
-                                  <span className="font-mono">
-                                    {due.presentDays} / {due.absenceDays}
-                                  </span>
-                                </div>
-                              )}
-                              {due.pendingDeductions > 0 && (
-                                <div className="flex justify-between text-destructive-soft-foreground">
-                                  <span>Other deductions</span>
-                                  <span className="font-mono">−{fmt(due.pendingDeductions)}</span>
-                                </div>
-                              )}
-                              {due.advanceDeducted > 0 && (
-                                <div className="flex justify-between text-warning-soft-foreground">
-                                  <span>Advance deducted</span>
-                                  <span className="font-mono">−{fmt(due.advanceDeducted)}</span>
-                                </div>
-                              )}
-                              <div className="flex justify-between border-t pt-1.5 font-semibold">
-                                <span>Net due</span>
-                                <span
-                                  className={`font-mono ${
-                                    due.net > 0 ? "text-success-soft-foreground" : "text-muted-foreground"
-                                  }`}
-                                >
-                                  {fmt(due.net)}
-                                </span>
-                              </div>
-                            </div>
-                            <p className="text-[11px] text-muted-foreground/50 mt-2 leading-relaxed">
-                              {due.attendanceRecorded
-                                ? "Payroll attendance and deductions"
-                                : "Payroll default calculation (no attendance records)"}
-                            </p>
-                          </PopoverContent>
-                        </Popover>
-                      )}
-                    </TableCell>
+                    {renderAdvanceDueCell({ due, w, fmt, fmtDate })}
                     <TableCell onClick={(e) => e.stopPropagation()}>
                       <NumericInput
                         min="0"
@@ -248,5 +172,90 @@ export function BulkAdvanceWorkerAmountsTable({
         </p>
       )}
     </div>
+  );
+}
+
+function renderAdvanceDueCell({
+  due,
+  w,
+  fmt,
+  fmtDate,
+}: Pick<Parameters<typeof BulkAdvanceWorkerAmountsTable>[0], "fmtDate"> & {
+  due: AmountDueRecord[number];
+  w: NonNullable<Parameters<typeof BulkAdvanceWorkerAmountsTable>[0]["workers"]>[number];
+  fmt: ReturnType<typeof useDisplayUsdFormatter>;
+}) {
+  return (
+    <TableCell className="text-end font-mono text-sm" onClick={(e) => e.stopPropagation()}>
+      {!due ? (
+        <span className="text-muted-foreground/40">—</span>
+      ) : (
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              className={[
+                "flex items-center gap-1 ms-auto rounded-sm px-1.5 py-0.5 transition-colors",
+                "hover:bg-muted/60 cursor-pointer select-none",
+                due.net > 0 ? "text-success-soft-foreground" : "text-muted-foreground/50",
+              ].join(" ")}
+              data-testid={`button-bulk-net-due-${w.id}`}
+            >
+              {due.net !== 0 ? fmt(due.net) : "Paid up"}
+              <Info className="h-3 w-3 opacity-50 shrink-0" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="w-64 p-3 text-sm" align="end" side="left">
+            <p className="font-semibold text-foreground mb-1">Due Today</p>
+            <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
+              Period: {fmtDate(due.periodStart)} → {fmtDate(due.periodEnd)}
+              {due.lastPaidThrough && <span className="block">Last paid through {fmtDate(due.lastPaidThrough)}</span>}
+            </p>
+            <div className="space-y-1.5">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Base salary</span>
+                <span className="font-mono">{fmt(due.base)}</span>
+              </div>
+              {due.transport > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Transport</span>
+                  <span className="font-mono">+{fmt(due.transport)}</span>
+                </div>
+              )}
+              {due.attendanceRecorded && (
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>Paid days / absent days</span>
+                  <span className="font-mono">
+                    {due.presentDays} / {due.absenceDays}
+                  </span>
+                </div>
+              )}
+              {due.pendingDeductions > 0 && (
+                <div className="flex justify-between text-destructive-soft-foreground">
+                  <span>Other deductions</span>
+                  <span className="font-mono">−{fmt(due.pendingDeductions)}</span>
+                </div>
+              )}
+              {due.advanceDeducted > 0 && (
+                <div className="flex justify-between text-warning-soft-foreground">
+                  <span>Advance deducted</span>
+                  <span className="font-mono">−{fmt(due.advanceDeducted)}</span>
+                </div>
+              )}
+              <div className="flex justify-between border-t pt-1.5 font-semibold">
+                <span>Net due</span>
+                <span className={`font-mono ${due.net > 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}>
+                  {fmt(due.net)}
+                </span>
+              </div>
+            </div>
+            <p className="text-[11px] text-muted-foreground/50 mt-2 leading-relaxed">
+              {due.attendanceRecorded
+                ? "Payroll attendance and deductions"
+                : "Payroll default calculation (no attendance records)"}
+            </p>
+          </PopoverContent>
+        </Popover>
+      )}
+    </TableCell>
   );
 }

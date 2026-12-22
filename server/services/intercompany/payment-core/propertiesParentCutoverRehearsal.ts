@@ -87,18 +87,17 @@ export async function applyPropertiesCutoverWithProvisioningTx(
   checks: CutoverChecks = {}
 ) {
   cutoverWriterIsRehearsal(tx, input);
-  const strictReportScope = isProductionCutoverWriter(tx) || checks.verifyProductionPoReferences === true;
+  const strictReportScope = getStrictReportScope(tx, checks);
   await tx.execute(
     sql`SELECT pg_advisory_xact_lock(hashtext(${"properties-supplier-centralization:" + input.erpCompanyId}))`
   );
   await tx.execute(sql`SELECT pg_advisory_xact_lock(741235,${input.propertiesCompanyId})`);
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('properties-parent-cutover'))`);
   const original = await loadPropertiesCutoverBaselineTx(tx, input, ids);
-  if (
-    original.digest !== input.parent.baselineDigest ||
+  const matchesOriginalDigestInputParent = () => original.digest !== input.parent.baselineDigest ||
     original.digest !== input.otw.baselineDigest ||
-    input.otw.fullGroup !== true
-  )
+    input.otw.fullGroup !== true;
+  if (matchesOriginalDigestInputParent())
     throw new TradingImportError(
       409,
       "Accounting evidence changed. Capture a fresh baseline and review again.",
@@ -129,8 +128,7 @@ export async function applyPropertiesCutoverWithProvisioningTx(
         return sum.plus(exactAmount(container.grandTotal ?? "0"));
       }, exactAmount("0"))
       .toFixed(2);
-    if (selected.length !== input.expectedContainerCount || total !== input.expectedLandedTotal)
-      throw new Error("Reviewed test container count or landed total changed");
+    validateContainerCount(selected, input, total);
   }
   const reportCompanyIds = [input.propertiesCompanyId, ...parentBefore.data.topology.enrolledCompanyIds].sort(
     (a, b) => a - b
@@ -163,11 +161,10 @@ export async function applyPropertiesCutoverWithProvisioningTx(
     policies: d.policies.filter((p) => !addedPolicies.has(p.id)),
     creditAccountIds: d.creditAccountIds.filter((id) => !addedAccounts.has(id)),
   };
-  if (
-    auditDigest(original.data.documents) !== auditDigest(oldDocuments) ||
+  const hasTradingProvisioningChangedOriginal = () => auditDigest(original.data.documents) !== auditDigest(oldDocuments) ||
     auditDigest(original.data.topology) !== auditDigest(provisioned.data.topology) ||
-    auditDigest(original.data.stockMovements) !== auditDigest(provisioned.data.stockMovements)
-  )
+    auditDigest(original.data.stockMovements) !== auditDigest(provisioned.data.stockMovements);
+  if (hasTradingProvisioningChangedOriginal())
     throw new Error("Trading provisioning changed original evidence");
   assertHistoricalOtwControls(original.data.controls, provisioned.data.controls, []);
   const parent = { ...input.parent, baselineDigest: provisioned.digest };
@@ -184,11 +181,10 @@ export async function applyPropertiesCutoverWithProvisioningTx(
   const otw = { ...input.otw, baselineDigest: provisioned.digest, mappings: [...input.otw.mappings, ...newInternal] };
   const parentPlan = preparePropertiesParentCutoverPlan(provisioned, parent),
     otwPlan = prepareHistoricalOtwPlan(provisioned, otw);
-  if (
-    parentPlan.data.heldReasons.length ||
+  const hasProvisionedFullGroupPlan = () => parentPlan.data.heldReasons.length ||
     otwPlan.data.groupHeldReasons.length ||
-    otwPlan.data.readyContainerIds.length !== otw.containerIds.length
-  )
+    otwPlan.data.readyContainerIds.length !== otw.containerIds.length;
+  if (hasProvisionedFullGroupPlan())
     throw new Error(
       "Provisioned full-group plan still has accounting, identity or supplier holds: " +
         JSON.stringify({
@@ -251,4 +247,13 @@ export async function rehearsePropertiesParentCutoverWithProvisioning(
     );
     return { ...result, rolledBack: true as const, productionActivationAuthorized: false as const };
   });
+}
+
+function getStrictReportScope(tx: DbTransaction, checks: CutoverChecks) {
+  return isProductionCutoverWriter(tx) || checks.verifyProductionPoReferences === true;
+}
+
+function validateContainerCount(selected: number[], input: ProvisionedCutoverInput, total: string) {
+  if (selected.length !== input.expectedContainerCount || total !== input.expectedLandedTotal)
+    throw new Error("Reviewed test container count or landed total changed");
 }

@@ -91,19 +91,7 @@ export function normalizeProformaImportLines(input: unknown[]): ProformaImportVa
     }
 
     const record = rawLine as Record<string, unknown>;
-    const barcode = String(getField(record, ["barcode", "Barcode", "code", "Code"]) ?? "").trim();
-    const itemName = String(getField(record, ["itemName", "Item Name", "name", "Name"]) ?? "").trim();
-
-    if (!barcode) errors.push(`Row ${rowNumber}: Barcode is required`);
-    else if (barcode.length > 200) errors.push(`Row ${rowNumber}: Barcode is longer than 200 characters`);
-
-    if (!itemName) errors.push(`Row ${rowNumber}: Item Name is required`);
-
-    const qtyRaw = getField(record, ["qty", "Qty", "quantity", "Quantity"]);
-    const qtyNumber = Number(normalizeNumberText(qtyRaw));
-    if (!Number.isSafeInteger(qtyNumber) || qtyNumber < 0 || qtyNumber > 2_147_483_647) {
-      errors.push(`Row ${rowNumber}: Qty must be a whole number from 0 to 2,147,483,647`);
-    }
+    const { barcode, itemName, qtyNumber } = parseProformaLine(record, errors, rowNumber);
 
     const weight = parseDecimal(
       getField(record, ["weightPerBale", "Weight per Bale", "Weight/Bale", "Weight"]),
@@ -144,4 +132,21 @@ export function normalizeProformaImportLines(input: unknown[]): ProformaImportVa
   });
 
   return { lines, errors };
+}
+
+function parseProformaLine(record: Record<string, unknown>, errors: string[], rowNumber: number) {
+  const barcode = String(getField(record, ["barcode", "Barcode", "code", "Code"]) ?? "").trim();
+  const itemName = String(getField(record, ["itemName", "Item Name", "name", "Name"]) ?? "").trim();
+
+  if (!barcode) errors.push(`Row ${rowNumber}: Barcode is required`);
+  else if (barcode.length > 200) errors.push(`Row ${rowNumber}: Barcode is longer than 200 characters`);
+
+  if (!itemName) errors.push(`Row ${rowNumber}: Item Name is required`);
+
+  const qtyRaw = getField(record, ["qty", "Qty", "quantity", "Quantity"]);
+  const qtyNumber = Number(normalizeNumberText(qtyRaw));
+  if (!Number.isSafeInteger(qtyNumber) || qtyNumber < 0 || qtyNumber > 2_147_483_647) {
+    errors.push(`Row ${rowNumber}: Qty must be a whole number from 0 to 2,147,483,647`);
+  }
+  return { barcode, itemName, qtyNumber };
 }

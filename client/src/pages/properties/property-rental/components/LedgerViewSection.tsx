@@ -18,6 +18,7 @@ export function LedgerViewSection({
   reverseAccrual,
   totalExpected,
   totalPaid,
+  historical,
 }: Pick<
   ReturnType<typeof useLedgerViewState>,
   | "apiBase"
@@ -30,7 +31,7 @@ export function LedgerViewSection({
   | "reverseAccrual"
   | "totalExpected"
   | "totalPaid"
->) {
+> & { historical?: boolean }) {
   const fmtMoneyCurrency = useRentalDisplayMoney();
   return (
     <div className="border rounded-md overflow-hidden">
@@ -56,20 +57,15 @@ export function LedgerViewSection({
             const outstanding = Math.max(0, expected - paid);
             const credit = Math.max(0, paid - expected);
             const statusLabel = r.status;
-            const showAsCreditRow = !isDue && paid > 0.005;
-            return (
-              <tr key={r.id} className="border-t" data-testid={`row-ledger-${r.year}-${r.month}`}>
-                <td className="px-3 py-1.5">
-                  <span className="flex items-center gap-1.5 flex-wrap">
+            const showAsCreditRow = isCreditRow(isDue, paid);
+            const renderRotateCcw = () => <span className="flex items-center gap-1.5 flex-wrap">
                     <span>
                       {MONTH_NAMES[r.month]} {r.year}
                     </span>
                     {!isDue && (
                       <span className="text-[11px] text-muted-foreground italic">{statusLabel ?? "not due"}</span>
                     )}
-                    {isDue && credit > 0.005 && (
-                      <span className="text-[11px] text-success-soft-foreground font-medium">+credit</span>
-                    )}
+                    {renderCreditBadge(isDue, credit)}
                     {statusLabel === "SCHEDULED" && (
                       <Badge variant="warning" className="text-[11px]">
                         Scheduled
@@ -84,7 +80,7 @@ export function LedgerViewSection({
                         >
                           Accrued
                         </Badge>
-                        {isAdmin && !readOnly && apiBase.includes("/erp/") && paid < 0.005 && (
+                        {canEditPayment(isAdmin, readOnly, apiBase, paid) && (
                           <Button
                             size="icon"
                             variant="ghost"
@@ -101,14 +97,18 @@ export function LedgerViewSection({
                         )}
                       </>
                     )}
-                  </span>
+                  </span>;
+            return (
+              <tr key={r.id} className="border-t" data-testid={`row-ledger-${r.year}-${r.month}`}>
+                <td className="px-3 py-1.5">
+                  {renderRotateCcw()}
                 </td>
                 <td className="px-3 py-1.5 text-end tabular-nums text-muted-foreground">
                   {isDue ? fmtMoneyCurrency(expected, contract.currency) : "—"}
                 </td>
                 <td className="px-3 py-1.5 text-end tabular-nums">{fmtMoneyCurrency(paid, contract.currency)}</td>
                 <td
-                  className={`px-3 py-1.5 text-end tabular-nums font-semibold ${outstanding > 0.005 ? "text-destructive-soft-foreground" : credit > 0.005 || showAsCreditRow ? "text-success-soft-foreground" : "text-muted-foreground"}`}
+                  className={`px-3 py-1.5 text-end tabular-nums font-semibold ${outstandingColor(outstanding, credit, showAsCreditRow)}`}
                 >
                   {credit > 0.005 || showAsCreditRow
                     ? `${fmtMoneyCurrency(showAsCreditRow ? paid : credit, contract.currency)} CR`
@@ -123,7 +123,7 @@ export function LedgerViewSection({
               </tr>
             );
           })}
-          <RentalLedgerTotals {...{ totalExpected, totalPaid, balance, contract }} />
+          <RentalLedgerTotals {...{ totalExpected, totalPaid, balance, contract, historical }} />
         </tbody>
       </MobileCardsTable>
     </div>
@@ -135,12 +135,13 @@ function RentalLedgerTotals({
   totalPaid,
   balance,
   contract,
-}: Pick<ReturnType<typeof useLedgerViewState>, "totalExpected" | "totalPaid" | "balance" | "contract">) {
+  historical,
+}: Pick<ReturnType<typeof useLedgerViewState>, "totalExpected" | "totalPaid" | "balance" | "contract"> & { historical?: boolean }) {
   const fmtMoneyCurrency = useRentalDisplayMoney();
   return (
     <tr className="border-t-2 bg-muted/30 font-semibold">
       <td className="px-3 py-2">
-        TOTALS <span className="font-normal text-[11px] text-muted-foreground">(as of today)</span>
+        TOTALS <span className="font-normal text-[11px] text-muted-foreground">{historical ? "(contract ended)" : "(as of today)"}</span>
       </td>
       <td className="px-3 py-2 text-end tabular-nums">{fmtMoneyCurrency(totalExpected, contract.currency)}</td>
       <td className="px-3 py-2 text-end tabular-nums">{fmtMoneyCurrency(totalPaid, contract.currency)}</td>
@@ -154,4 +155,26 @@ function RentalLedgerTotals({
       <td data-mobile-cell="hidden"></td>
     </tr>
   );
+}
+
+function renderCreditBadge(isDue: boolean, credit: number) {
+  return (
+    isDue && credit > 0.005 && <span className="text-[11px] text-success-soft-foreground font-medium">+credit</span>
+  );
+}
+
+function isCreditRow(isDue: boolean, paid: number) {
+  return !isDue && paid > 0.005;
+}
+
+function outstandingColor(outstanding: number, credit: number, showAsCreditRow: boolean) {
+  return outstanding > 0.005
+    ? "text-destructive-soft-foreground"
+    : credit > 0.005 || showAsCreditRow
+      ? "text-success-soft-foreground"
+      : "text-muted-foreground";
+}
+
+function canEditPayment(isAdmin: boolean, readOnly: boolean | undefined, apiBase: string, paid: number) {
+  return isAdmin && !readOnly && apiBase.includes("/erp/") && paid < 0.005;
 }

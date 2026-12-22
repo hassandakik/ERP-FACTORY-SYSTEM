@@ -5,32 +5,34 @@ import type { QueryResult } from "pg";
 
 export async function collectFullReconciliationChecks(
   companyId: number,
-  stock: QueryResult<Record<string, unknown>>,
-  inventory: QueryResult<Record<string, unknown>>,
-  otw: QueryResult<Record<string, unknown>>,
-  otwAsset: QueryResult<Record<string, unknown>>,
-  otwClearing: QueryResult<Record<string, unknown>>,
-  payable: QueryResult<Record<string, unknown>>,
-  payableCounterparty: QueryResult<Record<string, unknown>>,
-  saleRegister: QueryResult<Record<string, unknown>>,
-  saleVoucherCredits: QueryResult<Record<string, unknown>>,
-  statements: QueryResult<Record<string, unknown>>,
-  statementCounterparty: QueryResult<Record<string, unknown>>,
-  profit: QueryResult<Record<string, unknown>>,
-  saleVoucherHeaders: QueryResult<Record<string, unknown>>,
-  splits: QueryResult<Record<string, unknown>>,
-  openings: QueryResult<Record<string, unknown>>,
-  openingVouchers: QueryResult<Record<string, unknown>>,
-  containers: QueryResult<Record<string, unknown>>,
-  offloadCosts: QueryResult<Record<string, unknown>>,
-  prepaid: QueryResult<Record<string, unknown>>,
-  prepaidPosted: QueryResult<Record<string, unknown>>,
-  parentAgent: QueryResult<Record<string, unknown>>,
-  parentAgentPosted: QueryResult<Record<string, unknown>>
+  {
+    stock,
+    inventory,
+    otw,
+    otwAsset,
+    otwClearing,
+    payable,
+    payableCounterparty,
+    saleRegister,
+    saleVoucherCredits,
+    statements,
+    statementCounterparty,
+    profit,
+    saleVoucherHeaders,
+    splits,
+    openings,
+    openingVouchers,
+    containers,
+    offloadCosts,
+    prepaid,
+    prepaidPosted,
+    parentAgent,
+    parentAgentPosted,
+  }: ReconciliationEvidence
 ) {
   const migration = await loadMigrationEvidence(companyId);
-
-  const stockRow = resultRows(stock)[0] ?? {};
+  const resolveStockRow = () => resultRows(stock)[0] ?? {};
+  const stockRow = resolveStockRow();
   const inventoryRow = resultRows(inventory)[0] ?? {};
   const otwRow = resultRows(otw)[0] ?? {};
   const otwAssetRow = resultRows(otwAsset)[0] ?? {};
@@ -41,16 +43,12 @@ export async function collectFullReconciliationChecks(
   const saleCreditRow = resultRows(saleVoucherCredits)[0] ?? {};
   const statementRow = resultRows(statements)[0] ?? {};
   const statementCounterpartyRow = resultRows(statementCounterparty)[0] ?? {};
-  const profitRow = resultRows(profit)[0] ?? {};
-  const saleVoucherHeaderRow = resultRows(saleVoucherHeaders)[0] ?? {};
-  const splitRow = resultRows(splits)[0] ?? {};
+  const { profitRow, saleVoucherHeaderRow, splitRow } = compareProfitFields(profit, saleVoucherHeaders, splits);
   const openingRow = resultRows(openings)[0] ?? {};
   const openingVoucherRow = resultRows(openingVouchers)[0] ?? {};
   const containerRow = resultRows(containers)[0] ?? {};
   const offloadCostRow = resultRows(offloadCosts)[0] ?? {};
-  const prepaidRow = resultRows(prepaid)[0] ?? {};
-  const prepaidPostedRow = resultRows(prepaidPosted)[0] ?? {};
-  const parentRow = resultRows(parentAgent)[0] ?? {};
+  const { prepaidRow, prepaidPostedRow, parentRow } = comparePrepaidFields(prepaid, prepaidPosted, parentAgent);
   const parentPostedRow = resultRows(parentAgentPosted)[0] ?? {};
 
   const stockValue = num(stockRow.value);
@@ -72,6 +70,16 @@ export async function collectFullReconciliationChecks(
   const parentChargeTotal = num(parentRow.charge_total);
   const parentPostedTotal = num(parentPostedRow.posted_total);
 
+  const resolveKeyContainerCostsDatabase = () => ({
+    key: "container_costs",
+    databaseValue: recordedOffloadCost,
+    reportValue: recomputedOffloadCost,
+    pass:
+      close(recordedOffloadCost, recomputedOffloadCost, { absolute: 0.01, relative: 0.001 }) &&
+      num(containerRow.status_mismatches) === 0,
+    basis:
+      "sp_offloads recorded final cost vs container lines at the invoice discount plus landed charges; also fails when an offloaded container is not marked offloaded",
+  });
   const surfaces: Surface[] = [
     {
       key: "stock_on_hand",
@@ -157,25 +165,12 @@ export async function collectFullReconciliationChecks(
       pass: close(openingValue, num(openingVoucherRow.voucher_total)),
       basis: "sp_stock_movements source_type 'opening' value vs posted SP-OPNSTK voucher totals",
     },
-    {
-      key: "container_costs",
-      databaseValue: recordedOffloadCost,
-      reportValue: recomputedOffloadCost,
-      pass:
-        close(recordedOffloadCost, recomputedOffloadCost, { absolute: 0.01, relative: 0.001 }) &&
-        num(containerRow.status_mismatches) === 0,
-      basis:
-        "sp_offloads recorded final cost vs container lines at the invoice discount plus landed charges; also fails when an offloaded container is not marked offloaded",
-    },
+    resolveKeyContainerCostsDatabase(),
     {
       key: "prepaid_balances",
       databaseValue: prepaidPaid - prepaidUsed,
       reportValue: prepaidPostedPaid - prepaidPostedUsed,
-      pass:
-        close(prepaidPaid, prepaidPostedPaid) &&
-        close(prepaidUsed, prepaidPostedUsed) &&
-        close(prepaidPaid - prepaidUsed, prepaidPostedPaid - prepaidPostedUsed) &&
-        num(prepaidRow.invalid_count) === 0,
+      pass: reconciliationPassed(prepaidPaid, prepaidPostedPaid, prepaidUsed, prepaidPostedUsed, prepaidRow),
       basis:
         "sp_prepaid_charges paid/used register vs debit entries on linked prepaid vouchers and credits on actual offload stock vouchers",
       detail: `register paid/used ${prepaidPaid.toFixed(2)}/${prepaidUsed.toFixed(2)}; accounting paid/used ${prepaidPostedPaid.toFixed(2)}/${prepaidPostedUsed.toFixed(2)}`,
@@ -198,10 +193,9 @@ export async function collectFullReconciliationChecks(
       detail: migration.detail,
     },
   ];
-
   const mismatchCount = surfaces.filter((surface) => !surface.pass).length;
   const unavailableCount = surfaces.filter((surface) => surface.evidenceStatus === "UNAVAILABLE").length;
-  return {
+  const buildFullReconciliationChecksResult = () => ({
     status: unavailableCount > 0 ? "NOT_VERIFIED" : mismatchCount === 0 ? "PASS" : "FAIL",
     companyId,
     generatedAt: new Date().toISOString(),
@@ -222,5 +216,67 @@ export async function collectFullReconciliationChecks(
       supplierCount: num(statementRow.supplier_count),
       migrationEvidence: migration.status,
     },
-  };
+  });
+  return buildFullReconciliationChecksResult();
 }
+function reconciliationPassed(
+  prepaidPaid: number,
+  prepaidPostedPaid: number,
+  prepaidUsed: number,
+  prepaidPostedUsed: number,
+  prepaidRow: Record<string, unknown>
+) {
+  return (
+    close(prepaidPaid, prepaidPostedPaid) &&
+    close(prepaidUsed, prepaidPostedUsed) &&
+    close(prepaidPaid - prepaidUsed, prepaidPostedPaid - prepaidPostedUsed) &&
+    num(prepaidRow.invalid_count) === 0
+  );
+}
+
+function compareProfitFields(
+  profit: QueryResult<Record<string, unknown>>,
+  saleVoucherHeaders: QueryResult<Record<string, unknown>>,
+  splits: QueryResult<Record<string, unknown>>
+) {
+  const profitRow = resultRows(profit)[0] ?? {};
+  const saleVoucherHeaderRow = resultRows(saleVoucherHeaders)[0] ?? {};
+  const splitRow = resultRows(splits)[0] ?? {};
+  return { profitRow, saleVoucherHeaderRow, splitRow };
+}
+
+function comparePrepaidFields(
+  prepaid: QueryResult<Record<string, unknown>>,
+  prepaidPosted: QueryResult<Record<string, unknown>>,
+  parentAgent: QueryResult<Record<string, unknown>>
+) {
+  const prepaidRow = resultRows(prepaid)[0] ?? {};
+  const prepaidPostedRow = resultRows(prepaidPosted)[0] ?? {};
+  const parentRow = resultRows(parentAgent)[0] ?? {};
+  return { prepaidRow, prepaidPostedRow, parentRow };
+}
+
+type ReconciliationEvidence = {
+  stock: QueryResult<Record<string, unknown>>;
+  inventory: QueryResult<Record<string, unknown>>;
+  otw: QueryResult<Record<string, unknown>>;
+  otwAsset: QueryResult<Record<string, unknown>>;
+  otwClearing: QueryResult<Record<string, unknown>>;
+  payable: QueryResult<Record<string, unknown>>;
+  payableCounterparty: QueryResult<Record<string, unknown>>;
+  saleRegister: QueryResult<Record<string, unknown>>;
+  saleVoucherCredits: QueryResult<Record<string, unknown>>;
+  statements: QueryResult<Record<string, unknown>>;
+  statementCounterparty: QueryResult<Record<string, unknown>>;
+  profit: QueryResult<Record<string, unknown>>;
+  saleVoucherHeaders: QueryResult<Record<string, unknown>>;
+  splits: QueryResult<Record<string, unknown>>;
+  openings: QueryResult<Record<string, unknown>>;
+  openingVouchers: QueryResult<Record<string, unknown>>;
+  containers: QueryResult<Record<string, unknown>>;
+  offloadCosts: QueryResult<Record<string, unknown>>;
+  prepaid: QueryResult<Record<string, unknown>>;
+  prepaidPosted: QueryResult<Record<string, unknown>>;
+  parentAgent: QueryResult<Record<string, unknown>>;
+  parentAgentPosted: QueryResult<Record<string, unknown>>;
+};

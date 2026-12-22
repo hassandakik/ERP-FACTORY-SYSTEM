@@ -1,7 +1,7 @@
 import type { SackManagementModel } from "./useSackManagement";
 import type { Intake } from "./useSackIntakeQueries";
 import { Button } from "@/components/ui/button";
-import { confirmAction, promptText } from "@/components/ConfirmHost";
+import { confirmAction } from "@/components/ConfirmHost";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 import { voidAsync } from "@/lib/voidAsync";
@@ -20,23 +20,21 @@ export function SackReceiptReversal({ model, record }: { model: SackManagementMo
         variant="outline"
         disabled={disabled || !record.reversalAvailable || detail.isFetching}
         onClick={voidAsync(async () => {
-          const reason = await promptText({
-            title: "Reason for reversing this external sack",
-            label: "Reversal reason",
-            minLength: 10,
-            confirmText: "Review reversal",
-          });
-          if (!reason || reason.trim().length > 1000) return;
           if (
             (await confirmAction({
               title: copy.title,
               description: copy.description,
+              details: [
+                { label: "Sack", value: record.sackReference },
+                { label: "Receipt", value: record.operationId },
+                { label: "Cost", value: `${record.totalCost} ${record.currency}` },
+              ],
               confirmText: "Reverse receipt",
               tone: "warning",
             })) &&
             (await reversalReviewIsCurrent())
           )
-            reverse.mutate({ record, reason: reason.trim() });
+            reverse.mutate({ record, reason: `Reverse ${record.status} external sack receipt #${record.operationId}` });
         })}
       >
         {reverse.isPending ? "Reversing…" : copy.action}

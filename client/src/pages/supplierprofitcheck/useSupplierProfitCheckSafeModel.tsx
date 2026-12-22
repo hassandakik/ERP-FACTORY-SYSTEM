@@ -64,11 +64,9 @@ export function useSupplierProfitCheckSafeModel() {
     },
     [base, queryClient]
   );
-
   const handleConfirmImport = useCallback(async () => {
     const preview = base.importPreview as ExtendedImportPreview | null;
     if (!preview) return;
-
     const matches = preview.matches ?? [];
     const parsed = base.importParsed as ImportedPriceRow[];
     const byStockItem = new Map<number, { qty: number; poPrice?: number; avgPrice?: number }>();
@@ -76,14 +74,15 @@ export function useSupplierProfitCheckSafeModel() {
       const imported = parsed[match.inputIndex];
       if (!imported) continue;
       const current = byStockItem.get(match.stockItemId) ?? { qty: 0 };
-      if (imported.qty && imported.qty > 0) current.qty += imported.qty;
-      if (imported.costPrice && imported.costPrice > 0) current.poPrice = imported.costPrice;
-      if (imported.sellPrice && imported.sellPrice > 0) current.avgPrice = imported.sellPrice;
+      const addImportedValues = () => {
+        if (imported.qty && imported.qty > 0) current.qty += imported.qty;
+        if (imported.costPrice && imported.costPrice > 0) current.poPrice = imported.costPrice;
+        if (imported.sellPrice && imported.sellPrice > 0) current.avgPrice = imported.sellPrice;
+      };
+      addImportedValues();
       byStockItem.set(match.stockItemId, current);
     }
-
     base.handleConfirmImport();
-
     if (byStockItem.size > 0) {
       base.setQtyMap((previous) => {
         const next = { ...previous };
@@ -93,7 +92,6 @@ export function useSupplierProfitCheckSafeModel() {
         return next;
       });
     }
-
     const overrides = [...byStockItem.entries()]
       .filter(([, imported]) => imported.poPrice !== undefined || imported.avgPrice !== undefined)
       .map(([stockItemId, imported]) => ({
@@ -101,19 +99,20 @@ export function useSupplierProfitCheckSafeModel() {
         ...(imported.poPrice !== undefined ? { poPrice: imported.poPrice } : {}),
         ...(imported.avgPrice !== undefined ? { avgPrice: imported.avgPrice } : {}),
       }));
-    if (overrides.length > 0 && base.supplierId) {
+    const matchesSupplierId = () => overrides.length > 0 && base.supplierId;
+    if (matchesSupplierId()) {
       try {
         await persistBulkOverrides(overrides);
       } catch (error) {
+        const resolveDescription = () => error instanceof Error ? error.message : "Failed to save imported prices";
         base.toast({
           title: "Imported prices were not saved",
-          description: error instanceof Error ? error.message : "Failed to save imported prices",
+          description: resolveDescription(),
           variant: "destructive",
         });
       }
     }
   }, [base, persistBulkOverrides]);
-
   const handleSaveProforma = useCallback(async () => {
     try {
       await persistBulkOverrides(allManualOverrides());

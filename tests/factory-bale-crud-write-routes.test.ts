@@ -73,7 +73,7 @@ async function baleRow(id: number) {
     stock_entry_date: string | null;
     product_name: string | null;
   }>(
-    `SELECT id, status, weight_kg, cost_per_kg, total_cost, deleted_at, stock_entry_date, product_name
+    `SELECT id, status, weight_kg, cost_per_kg, total_cost, deleted_at, stock_entry_date::text AS stock_entry_date, product_name
      FROM factory_bales WHERE id = $1`,
     [id]
   );
@@ -96,7 +96,7 @@ async function attributionRow(baleId: number) {
     production_position_id: number | null;
     stock_entry_date: string | null;
   }>(
-    `SELECT worker_id, worker_name_snapshot, production_position_id, stock_entry_date
+    `SELECT worker_id, worker_name_snapshot, production_position_id, stock_entry_date::text AS stock_entry_date
      FROM factory_bale_production_attributions WHERE bale_id = $1`,
     [baleId]
   );
@@ -612,14 +612,13 @@ describe("PATCH /api/factory/bales/bulk-date", () => {
     expect(response.status).toBe(200);
     expect(response.body.updated).toBe(2);
     for (const id of ids) {
-      // The driver hands back a Date for a date column; compare the calendar
-      // day rather than its string rendering, which is timezone-dependent.
+      // Read SQL dates as text so midnight in the local time zone cannot shift the calendar day.
       const stored = (await baleRow(id))?.stock_entry_date;
-      expect(new Date(stored as string).toISOString().slice(0, 10)).toBe("2026-03-04");
+      expect(stored).toBe("2026-03-04");
     }
 
     const attribution = await attributionRow(ids[0]);
-    expect(new Date(attribution?.stock_entry_date as string).toISOString().slice(0, 10)).toBe("2026-03-04");
+    expect(attribution?.stock_entry_date).toBe("2026-03-04");
   });
 
   it("requires an ISO date rather than accepting any string", async () => {

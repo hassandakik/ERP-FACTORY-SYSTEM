@@ -1,3 +1,4 @@
+import { type FxSource, originalFxEntry } from "./originalFxEntry";
 import { hasInvalidPostedAmounts } from "./hasInvalidPostedAmounts";
 // Extracted from ./fxRevaluationCorrection.ts
 import { createHash } from "node:crypto";
@@ -176,7 +177,6 @@ function buildEntry(
   };
 }
 
-type FxSource = Awaited<ReturnType<typeof loadFxCorrectionSource>>;
 type AdjustmentDraft = Omit<FxCorrectionLine, "automaticAdjustmentUsd" | "manuallyOverridden">;
 function appendOriginalFxLines(
   { originalEntries, valuation, blockers }: Pick<FxSource, "originalEntries" | "valuation" | "blockers">,
@@ -187,12 +187,15 @@ function appendOriginalFxLines(
   // the original journal. Retain all original account targets and signed USD
   // amounts; only the explicitly edited amounts are replaced.
   const seen = new Set<string>();
-  for (const sourceLine of originalEntries) {
-    if (sourceLine.rate_convention !== FX_REVALUATION_RATE_CONVENTION) continue;
-    const kind = sourceLine.customer_id != null ? "customer" : sourceLine.bank_account_id != null ? "bank" : "ledger";
+  const inspectEntry = (sourceLine: (typeof originalEntries)[number]) => {
+    if (sourceLine.rate_convention !== FX_REVALUATION_RATE_CONVENTION) return;
+    const resolvePartyKind = () =>
+      sourceLine.customer_id != null ? "customer" : sourceLine.bank_account_id != null ? "bank" : "ledger";
+    const kind = resolvePartyKind();
     const id = sourceLine.customer_id ?? sourceLine.bank_account_id ?? sourceLine.ledger_account_id;
     const key = kind + ":" + id;
     const account = valuation.accounts.find((row) => row.accountKind === kind && row.id === id);
+
     if (
       !account ||
       id == null ||
@@ -202,7 +205,7 @@ function appendOriginalFxLines(
       (kind === "customer" && account.linkedLedgerId !== sourceLine.ledger_account_id)
     ) {
       blockers.push("Cannot verify original FX account " + key);
-      continue;
+      return;
     }
     seen.add(key);
     if (
@@ -212,14 +215,14 @@ function appendOriginalFxLines(
       !sourceLine.historical_exchange_rate
     ) {
       blockers.push("An original FX line is missing its posted USD or currency amounts.");
-      continue;
+      return;
     }
     const debit = new Decimal(sourceLine.base_debit_amount);
     const credit = new Decimal(sourceLine.base_credit_amount);
     const delta = debit.minus(credit);
     if (hasInvalidPostedAmounts(debit, credit, delta)) {
       blockers.push("An original FX line has invalid posted USD amounts.");
-      continue;
+      return;
     }
     entries.push(originalFxEntry(sourceLine, debit, credit));
     lines.push({
@@ -229,29 +232,10 @@ function appendOriginalFxLines(
       currency: sourceLine.transaction_currency,
       adjustmentUsd: delta.toFixed(2),
     });
-  }
-}
-function originalFxEntry(
-  sourceLine: FxSource["originalEntries"][number],
-  debit: Decimal,
-  credit: Decimal
-): VoucherEntryInsertFields {
-  return {
-    ...(sourceLine.ledger_account_id != null ? { ledgerAccountId: sourceLine.ledger_account_id } : {}),
-    ...(sourceLine.bank_account_id != null ? { bankAccountId: sourceLine.bank_account_id } : {}),
-    ...(sourceLine.customer_id != null ? { customerId: sourceLine.customer_id } : {}),
-    debitAmount: debit.toFixed(2),
-    creditAmount: credit.toFixed(2),
-    baseDebitAmount: debit.toFixed(2),
-    baseCreditAmount: credit.toFixed(2),
-    transactionCurrency: sourceLine.transaction_currency,
-    transactionDebitAmount: "0",
-    transactionCreditAmount: "0",
-    historicalExchangeRate: sourceLine.historical_exchange_rate,
-    rateConvention: FX_REVALUATION_RATE_CONVENTION,
-    narration: sourceLine.narration ?? "FX revaluation amount correction",
   };
+  for (const sourceLine of originalEntries) inspectEntry(sourceLine);
 }
+
 function appendRevaluedLines(
   { valuation, rates, targetDate, blockers }: Pick<FxSource, "valuation" | "rates" | "targetDate" | "blockers">,
   lines: AdjustmentDraft[],

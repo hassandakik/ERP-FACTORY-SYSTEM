@@ -64,21 +64,9 @@ export function registerAdvanceRepaymentAuditRoutes(app: Express) {
           )
         );
 
-      const voucheredRepayIds = new Set<number>();
-      for (const v of repayVouchers) {
-        const m = v.voucherNumber.match(/^(?:RECEIPT-REPAY|REPAY-SAL)-(\d+)-/);
-        if (m) voucheredRepayIds.add(parseInt(m[1]));
-      }
+      const { voucheredRepayIds, repaysByAdvId } = indexRepayments(repayVouchers, repayments);
 
-      // 4. Build repayments map by advanceId
-      const repaysByAdvId = new Map<number, typeof repayments>();
-      for (const r of repayments) {
-        const list = repaysByAdvId.get(r.advanceId) || [];
-        list.push(r);
-        repaysByAdvId.set(r.advanceId, list);
-      }
-
-      // 5. Categorize
+      // Report paid advances with no repayment, or repayments missing a voucher.
       const auditAdvances = [];
       for (const row of allAdvances) {
         const adv = row.factory_worker_advances;
@@ -86,38 +74,21 @@ export function registerAdvanceRepaymentAuditRoutes(app: Express) {
         const advRepays = repaysByAdvId.get(adv.id) || [];
         const isPaid = adv.fullyPaid || toMoney(adv.remainingBalance).lte("0.005");
 
-        if (advRepays.length === 0) {
-          if (isPaid) {
-            auditAdvances.push({
-              id: adv.id,
-              workerId: adv.workerId,
-              workerName: worker.fullName,
-              advanceDate: adv.advanceDate,
-              amount: adv.amount,
-              remainingBalance: adv.remainingBalance,
-              fullyPaid: adv.fullyPaid,
-              caseType: "no_repayment",
-              repayments: [],
-              missingVoucherRepayments: [],
-            });
-          }
-        } else {
-          const missingVoucherRepays = advRepays.filter((r) => !voucheredRepayIds.has(r.id));
-          if (missingVoucherRepays.length > 0) {
-            auditAdvances.push({
-              id: adv.id,
-              workerId: adv.workerId,
-              workerName: worker.fullName,
-              advanceDate: adv.advanceDate,
-              amount: adv.amount,
-              remainingBalance: adv.remainingBalance,
-              fullyPaid: adv.fullyPaid,
-              caseType: "missing_voucher",
-              repayments: advRepays,
-              missingVoucherRepayments: missingVoucherRepays,
-            });
-          }
-        }
+        const missingVoucherRepayments = advRepays.filter((r) => !voucheredRepayIds.has(r.id));
+        const paidWithoutRepayment = isPaid && advRepays.length === 0;
+        if (!paidWithoutRepayment && !missingVoucherRepayments.length) continue;
+        auditAdvances.push({
+          id: adv.id,
+          workerId: adv.workerId,
+          workerName: worker.fullName,
+          advanceDate: adv.advanceDate,
+          amount: adv.amount,
+          remainingBalance: adv.remainingBalance,
+          fullyPaid: adv.fullyPaid,
+          caseType: paidWithoutRepayment ? "no_repayment" : "missing_voucher",
+          repayments: advRepays,
+          missingVoucherRepayments,
+        });
       }
 
       res.json({
@@ -138,4 +109,25 @@ export function registerAdvanceRepaymentAuditRoutes(app: Express) {
   registerAdvanceRepaymentVoucherRoutes(app);
 
   // ─── ADVANCE REPAYMENTS ─────────────────────────────────────────
+}
+
+function indexRepayments(
+  repayVouchers: { voucherNumber: string }[],
+  repayments: (typeof factoryAdvanceRepayments.$inferSelect)[]
+) {
+  const voucheredRepayIds = new Set<number>();
+  for (const v of repayVouchers) {
+    const m = v.voucherNumber.match(/^(?:RECEIPT-REPAY|REPAY-SAL)-(\d+)-/);
+    if (m) voucheredRepayIds.add(parseInt(m[1]));
+  }
+
+  // 4. Build repayments map by advanceId
+  const repaysByAdvId = new Map<number, typeof repayments>();
+  for (const r of repayments) {
+    const list = repaysByAdvId.get(r.advanceId) || [];
+    list.push(r);
+    repaysByAdvId.set(r.advanceId, list);
+  }
+
+  return { voucheredRepayIds, repaysByAdvId };
 }

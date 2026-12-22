@@ -1,3 +1,4 @@
+import { BrowseMonthSetNavigation } from "@/components/ui/browse-date-navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -79,7 +80,39 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
     validMoveRow,
     visibleProducts,
   } = useFactoryMonthlyProductionMatrixState(props);
-
+  const renderFactoryMonthlyProductionMatrixSection = () => error ? (
+      <div className="rounded-lg border p-8 text-center text-destructive">
+        {t("monthlyProduction.loadError")}{" "}
+        <Button variant="outline" size="sm" onClick={() => void refetch()}>
+          {t("monthlyProduction.retry")}
+        </Button>
+      </div>
+    ) : isLoading || !data ? (
+      <div className="rounded-lg border p-10 text-center text-muted-foreground">{t("monthlyProduction.loading")}</div>
+    ) : !showMobileCards ? (
+      <FactoryMonthlyProductionMatrixSection
+        byId={byId}
+        canReorder={canReorder}
+        draggingId={draggingId}
+        mhd={mhd}
+        monthLabel={monthLabel}
+        months={months}
+        moveOne={moveOne}
+        openMoveDialog={openMoveDialog}
+        openWorkerBreakdown={openWorkerBreakdown}
+        overallTotal={overallTotal}
+        recordChanges={recordChanges}
+        columnRulesActive={columnRules.active}
+        reorder={reorder}
+        rowPositionById={rowPositionById}
+        rowTotal={rowTotal}
+        saving={saving}
+        setDraggingId={setDraggingId}
+        t={t}
+        totals={totals}
+        visibleProducts={visibleProducts}
+      />
+    ) : null;
   return (
     <main className="p-3 sm:p-5 space-y-4" data-testid="factory-monthly-production-matrix">
       {embedded ? (
@@ -147,23 +180,36 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        {mode === "selected" && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {pickedMonths.length === 0 && (
-              <span className="text-sm text-muted-foreground">{t("monthlyProduction.addMonthHint")}</span>
-            )}
-            {pickedMonths.map((month) => (
-              <button
-                key={month}
-                type="button"
-                onClick={() => setPickedMonths((prev) => prev.filter((m) => m !== month))}
-                className="inline-flex items-center gap-1 rounded-full border bg-muted px-2.5 py-1 text-xs hover:bg-accent"
-              >
-                {monthLabel(month)} <X className="h-3 w-3" aria-label={t("monthlyProduction.removeMonth")} />
-              </button>
-            ))}
-          </div>
-        )}
+        <BrowseMonthSetNavigation
+          months={mode === "selected" ? pickedMonths : []}
+          scopeKey="monthly-production-matrix"
+          active={!saving && draggingId == null && !moveItemId}
+          navigationLabel="Displayed production months"
+          onChange={(next) => {
+            setPickedMonths(next);
+            setMode("selected");
+          }}
+        >
+          {mode === "all" ? (
+            <span className="text-sm font-medium">{t("monthlyProduction.allMonths")}</span>
+          ) : (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {pickedMonths.length === 0 && (
+                <span className="text-sm text-muted-foreground">{t("monthlyProduction.addMonthHint")}</span>
+              )}
+              {pickedMonths.map((month) => (
+                <button
+                  key={month}
+                  type="button"
+                  onClick={() => setPickedMonths((prev) => prev.filter((m) => m !== month))}
+                  className="inline-flex items-center gap-1 rounded-full border bg-muted px-2.5 py-1 text-xs hover:bg-accent"
+                >
+                  {monthLabel(month)} <X className="h-3 w-3" aria-label={t("monthlyProduction.removeMonth")} />
+                </button>
+              ))}
+            </div>
+          )}
+        </BrowseMonthSetNavigation>
         <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
           <span>
             {visibleProducts.length} {t("monthlyProduction.items")} · {months.length} {t("monthlyProduction.months")} ·{" "}
@@ -203,39 +249,7 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
           visibleProducts={visibleProducts}
         />
       )}
-      {error ? (
-        <div className="rounded-lg border p-8 text-center text-destructive">
-          {t("monthlyProduction.loadError")}{" "}
-          <Button variant="outline" size="sm" onClick={() => void refetch()}>
-            {t("monthlyProduction.retry")}
-          </Button>
-        </div>
-      ) : isLoading || !data ? (
-        <div className="rounded-lg border p-10 text-center text-muted-foreground">{t("monthlyProduction.loading")}</div>
-      ) : !showMobileCards ? (
-        <FactoryMonthlyProductionMatrixSection
-          byId={byId}
-          canReorder={canReorder}
-          draggingId={draggingId}
-          mhd={mhd}
-          monthLabel={monthLabel}
-          months={months}
-          moveOne={moveOne}
-          openMoveDialog={openMoveDialog}
-          openWorkerBreakdown={openWorkerBreakdown}
-          overallTotal={overallTotal}
-          recordChanges={recordChanges}
-          columnRulesActive={columnRules.active}
-          reorder={reorder}
-          rowPositionById={rowPositionById}
-          rowTotal={rowTotal}
-          saving={saving}
-          setDraggingId={setDraggingId}
-          t={t}
-          totals={totals}
-          visibleProducts={visibleProducts}
-        />
-      ) : null}
+      {renderFactoryMonthlyProductionMatrixSection()}
       <FactoryMonthlyProductionMatrixDialogSection
         currentPosition={currentPosition}
         destinationId={destinationId}

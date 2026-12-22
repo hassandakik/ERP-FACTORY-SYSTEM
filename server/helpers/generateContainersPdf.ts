@@ -216,30 +216,17 @@ function renderPdf(grouped: { companyName: string; items: Row[] }[], totalRows: 
         ensureSpace(ROW_H);
         const row = group.items[i];
         globalIdx++;
-        const bg = i % 2 === 0 ? CLR_BG : CLR_ROW_ALT;
+        const resolveBg = () => i % 2 === 0 ? CLR_BG : CLR_ROW_ALT;
+        const bg = resolveBg();
         doc.rect(MARGIN, y, CONTENT_W, ROW_H).fill(bg);
-
-        const cells: Record<string, string> = {
-          idx: String(globalIdx),
-          ctr: row.containerNumber,
-          supplier: row.supplierName ?? "—",
-          shop: row.shopName ?? "—",
-          truck: row.numberPlate ?? "—",
-          location: row.trackingLocation ?? "—",
-          eta: row.eta ?? "—",
-          delayed: row.daysDelayed ? `+${row.daysDelayed}d` : "—",
-          status: row.status,
-          transporter: row.transporter ?? "—",
-          agent: row.agent ?? "—",
-          notes: row.trackingDescription ?? "—",
-        };
-
+        const cells: Record<string, string> = getCells(globalIdx, row);
         let cx = MARGIN;
         for (const col of cols) {
           const val = cells[col.key] ?? "—";
           const align = col.align ?? "left";
           const isDelay = col.key === "delayed" && row.daysDelayed && row.daysDelayed > 0;
-          const color = isDelay ? CLR_DELAYED : CLR_TEXT;
+          const resolveColor = () => isDelay ? CLR_DELAYED : CLR_TEXT;
+          const color = resolveColor();
           const tx = align === "center" ? cx + col.w / 2 : cx + 3;
           doc.font("Helvetica").fontSize(FS_ROW).fillColor(color);
           doc.text(val, tx, y + (ROW_H - FS_ROW) / 2 + 0.5, {
@@ -257,4 +244,21 @@ function renderPdf(grouped: { companyName: string; items: Row[] }[], totalRows: 
 
     doc.end();
   });
+}
+
+function getCells(globalIdx: number, row: Row) {
+  return {
+    idx: String(globalIdx),
+    ctr: row.containerNumber,
+    supplier: row.supplierName ?? "—",
+    shop: row.shopName ?? "—",
+    truck: row.numberPlate ?? "—",
+    location: row.trackingLocation ?? "—",
+    eta: row.eta ?? "—",
+    delayed: row.daysDelayed ? `+${row.daysDelayed}d` : "—",
+    status: row.status,
+    transporter: row.transporter ?? "—",
+    agent: row.agent ?? "—",
+    notes: row.trackingDescription ?? "—",
+  };
 }

@@ -126,3 +126,42 @@ export function reportLoading(orderId: number, archivedLoading: Raw | null, meta
     status: archivedLoading ? str(archivedLoading.status) : str(meta.status),
   };
 }
+
+export function historicalMetadata(
+  record: Raw,
+  trip: DispatchReportTrip | null,
+  closure: DispatchReportClosure,
+  notices: string[]
+) {
+  let archivedLoading: Raw | null = null;
+  // Historical trip metadata must come from the closure, not from a later
+  // re-edit. Phase 7+ closures capture the full truck detail snapshot.
+  const oldTruck =
+    record.truck && typeof record.truck === "object" && !Array.isArray(record.truck) ? (record.truck as Raw) : null;
+  if (oldTruck && trip) {
+    const labels = oldTruck.loadingMetadata;
+    if (labels && typeof labels === "object" && !Array.isArray(labels)) {
+      archivedLoading = labels as Raw;
+    }
+    trip = archivedTrip(trip, oldTruck, closure);
+  } else {
+    notices.push("This closure predates saved truck metadata. Current truck details may have changed.");
+    if (trip)
+      trip = { ...trip, status: "CLOSED", closedAt: closure.closedAt, closedByUsername: closure.closedByUsername };
+  }
+  return { trip, archivedLoading };
+}
+
+export function addReportNotices(
+  notices: string[],
+  auditTruncated: boolean,
+  source: DispatchReport["source"],
+  closure: DispatchReportClosure | null
+) {
+  if (auditTruncated) notices.push("Activity sheet contains the 10,000 most recent events only.");
+
+  if (source === "LIVE")
+    notices.push("Live verification report; its counts may change until the truck dispatch is ended.");
+  if (closure?.reopenedAt)
+    notices.push("Historical closure was later reopened. This report represents the earlier signed revision.");
+}

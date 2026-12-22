@@ -101,14 +101,9 @@ export function applyGitTableFilters(rows: EnrichedContainer[], query: GitListin
   const search = String(query.search ?? query.q ?? "").trim();
 
   return rows.filter((row) => {
-    if (query.company && query.company !== "ALL" && row.companyName !== query.company) return false;
-    if (query.status && row.status !== query.status) return false;
-    if (query.transporter && row.transporter !== query.transporter) return false;
-    if (query.agent && row.agent !== query.agent) return false;
-    if (query.location && row.trackingLocation !== query.location) return false;
-    if (query.docsReady === "true" && !row.docsReadyNotSent) return false;
-    if (query.delayed === "true" && !(row.daysDelayed && row.daysDelayed > 0)) return false;
-    if (query.overdue === "true" && !row.isOverdue) return false;
+    if (!matchesCompanyAndStatus(row, query)) return false;
+    if (!matchesAgentAndLocation(row, query)) return false;
+    if (!matchesTrackingFlags(row, query)) return false;
     if (selectedContainers.length > 0 && !selectedContainers.includes(row.containerNumber)) return false;
     if (selectedSuppliers.length > 0 && !selectedSuppliers.includes(row.supplierCode ?? "")) return false;
     if (!includesOrSentinel(selectedTransporters, row.transporter, "NO_TRANSPORTER")) return false;
@@ -116,26 +111,14 @@ export function applyGitTableFilters(rows: EnrichedContainer[], query: GitListin
     if (!includesOrSentinel(selectedTrucks, row.numberPlate, "NO_TRUCK", "HAS_TRUCK")) return false;
     if (!includesOrSentinel(selectedLocations, row.trackingLocation, "NO_LOCATION", "HAS_LOCATION")) return false;
 
-    if (query.docs === "MISSING" && row.docReceived) return false;
-    if (query.docs === "RECEIVED" && !row.docReceived) return false;
-    if (query.delayedState === "YES" && !(row.daysDelayed && row.daysDelayed > 0)) return false;
-    if (query.delayedState === "OVERDUE" && !row.isOverdue) return false;
-    if (query.delayedState === "NO" && !!(row.daysDelayed && row.daysDelayed > 0)) return false;
+    if (!matchesDocuments(row, query)) return false;
+    if (!matchesDelay(row, query)) return false;
 
-    const freight = toMoney(row.poFreight).toNumber();
-    if (query.freight === "HAS_FREIGHT" && freight <= 0) return false;
-    if (query.freight === "NO_FREIGHT" && freight > 0) return false;
+    if (!matchesFreight(row, query)) return false;
 
-    if (selectedEtaDates.length > 0 || query.includeNoEta === "true") {
-      if (!row.eta) {
-        if (query.includeNoEta !== "true") return false;
-      } else if (!selectedEtaDates.includes(row.eta)) {
-        return false;
-      }
-    }
+    if (!matchesEta(row, query, selectedEtaDates)) return false;
 
-    if (query.notes === "WITH" && !(row.trackingDescription ?? "").trim()) return false;
-    if (query.notes === "WITHOUT" && !!(row.trackingDescription ?? "").trim()) return false;
+    if (!matchesNotes(row, query)) return false;
 
     if (search) {
       if (!searchAny(search, row.containerNumber, row.companyName, row.numberPlate, row.transporter, row.agent))
@@ -234,4 +217,61 @@ export function toGitCompactRow(row: EnrichedContainer) {
     delete compact[key];
   }
   return compact;
+}
+
+function matchesCompanyAndStatus(row: EnrichedContainer, query: GitListingQuery) {
+  if (query.company && query.company !== "ALL" && row.companyName !== query.company) return false;
+  if (query.status && row.status !== query.status) return false;
+  if (query.transporter && row.transporter !== query.transporter) return false;
+  return true;
+}
+
+function matchesAgentAndLocation(row: EnrichedContainer, query: GitListingQuery) {
+  if (query.agent && row.agent !== query.agent) return false;
+  if (query.location && row.trackingLocation !== query.location) return false;
+  return true;
+}
+
+function matchesTrackingFlags(row: EnrichedContainer, query: GitListingQuery) {
+  if (query.docsReady === "true" && !row.docsReadyNotSent) return false;
+  if (query.delayed === "true" && !(row.daysDelayed && row.daysDelayed > 0)) return false;
+  if (query.overdue === "true" && !row.isOverdue) return false;
+  return true;
+}
+
+function matchesDocuments(row: EnrichedContainer, query: GitListingQuery) {
+  if (query.docs === "MISSING" && row.docReceived) return false;
+  if (query.docs === "RECEIVED" && !row.docReceived) return false;
+  return true;
+}
+
+function matchesDelay(row: EnrichedContainer, query: GitListingQuery) {
+  if (query.delayedState === "YES" && !(row.daysDelayed && row.daysDelayed > 0)) return false;
+  if (query.delayedState === "OVERDUE" && !row.isOverdue) return false;
+  if (query.delayedState === "NO" && !!(row.daysDelayed && row.daysDelayed > 0)) return false;
+  return true;
+}
+
+function matchesFreight(row: EnrichedContainer, query: GitListingQuery) {
+  const freight = toMoney(row.poFreight).toNumber();
+  if (query.freight === "HAS_FREIGHT" && freight <= 0) return false;
+  if (query.freight === "NO_FREIGHT" && freight > 0) return false;
+  return true;
+}
+
+function matchesEta(row: EnrichedContainer, query: GitListingQuery, selectedEtaDates: string[]) {
+  if (selectedEtaDates.length > 0 || query.includeNoEta === "true") {
+    if (!row.eta) {
+      if (query.includeNoEta !== "true") return false;
+    } else if (!selectedEtaDates.includes(row.eta)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function matchesNotes(row: EnrichedContainer, query: GitListingQuery) {
+  if (query.notes === "WITH" && !(row.trackingDescription ?? "").trim()) return false;
+  if (query.notes === "WITHOUT" && !!(row.trackingDescription ?? "").trim()) return false;
+  return true;
 }

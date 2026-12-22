@@ -73,11 +73,37 @@ const V_ALIGN: Record<string, number> = {
   distributed: 0,
 };
 
-// ─── Fortune Sheet conditional format helpers ────────────────────────────────
+function readCellValue(cell: ExcelJS.Cell): FortuneCellValue {
+  const val = cell.value;
+  if (val == null) return {};
+  if (typeof val === "object" && "formula" in val) {
+    return { f: val.formula, v: val.result ?? null, m: val.result == null ? "" : String(val.result) };
+  }
+  if (typeof val === "object" && "sharedFormula" in val) {
+    const v: FortuneCellValue = {};
+    applySharedFormula(val, v);
+    return v;
+  }
+  if (val instanceof Date) {
+    return { v: val.getTime(), m: cell.text ?? val.toLocaleDateString(), ct: { fa: cell.numFmt || "General", t: "d" } };
+  }
+  return { v: val, m: cell.text ?? String(val) };
+}
 
-// ─── AutoFilter decoder ──────────────────────────────────────────────────────
-
-// ─── Main export ─────────────────────────────────────────────────────────────
+function applyMergedRanges(ws: ExcelJS.Worksheet, config: FortuneConfig) {
+  const merges = ws._merges;
+  if (merges && Object.keys(merges).length > 0) {
+    config.merge = {};
+    for (const entry of Object.values(merges)) {
+      const m = entry.model;
+      const r = m.top - 1;
+      const c = m.left - 1;
+      const rs = m.bottom - m.top + 1;
+      const cs = m.right - m.left + 1;
+      config.merge[`${r}_${c}`] = { r, c, rs, cs };
+    }
+  }
+}
 
 export async function excelToFortune(buf: ArrayBuffer): Promise<FortuneSheet[]> {
   const excelJsModule = await import("exceljs");
@@ -102,105 +128,34 @@ export async function excelToFortune(buf: ArrayBuffer): Promise<FortuneSheet[]> 
         const r = Number(cell.row) - 1;
         const c = Number(cell.col) - 1;
 
-        const v: FortuneCellValue = {};
-
-        // Value / formula
-        const val = cell.value;
-        if (val !== null && val !== undefined) {
-          if (typeof val === "object" && "formula" in (val as object)) {
-            const fv = val as { formula: string; result?: ExcelJS.CellValue };
-            v.f = fv.formula;
-            v.v = fv.result ?? null;
-            v.m = fv.result !== undefined && fv.result !== null ? String(fv.result) : "";
-          } else if (typeof val === "object" && "sharedFormula" in (val as object)) {
-            const sfv = val as { sharedFormula: string; result?: ExcelJS.CellValue };
-            v.f = sfv.sharedFormula;
-            v.v = sfv.result ?? null;
-            v.m = sfv.result !== undefined && sfv.result !== null ? String(sfv.result) : "";
-          } else if (val instanceof Date) {
-            v.v = val.getTime();
-            v.m = cell.text ?? val.toLocaleDateString();
-            v.ct = { fa: cell.numFmt || "General", t: "d" };
-          } else {
-            v.v = val;
-            v.m = cell.text ?? (val !== undefined && val !== null ? String(val) : "");
-          }
-        }
-
+        const v = readCellValue(cell);
         // Number format
-        if (!v.ct) {
-          const fa = cell.numFmt || "General";
-          const t = typeof v.v === "number" ? "n" : typeof v.v === "boolean" ? "b" : "s";
-          v.ct = { fa, t };
-        }
+        applyNumberFormat(v, cell);
 
         // Font
         const font = cell.font;
         if (font) {
-          if (font.bold) v.bl = 1;
-          if (font.italic) v.it = 1;
-          if (font.underline && (font.underline === true || (font.underline as string) !== "none")) v.un = 1;
-          if (font.strike) v.cl = 1;
-          if (font.size) v.fs = font.size;
+          applyFontStyle(font, v);
           const fc = argbToHex((font.color as { argb: string | undefined })?.argb);
           if (fc) v.fc = fc;
           if (font.name) v.ff = font.name;
         }
 
         // Fill
-        const fill = cell.fill;
-        if (fill && fill.type === "pattern" && fill.pattern && fill.pattern !== "none") {
-          const bg = argbToHex(fill.fgColor?.argb);
-          if (bg && bg !== "#000000" && bg !== "#FFFFFF") v.bg = bg;
-          else if (bg) v.bg = bg;
-        }
+        applyCellFill(cell, v);
 
         // Alignment
-        const align = cell.alignment;
-        if (align) {
-          if (align.horizontal && align.horizontal in H_ALIGN) v.ht = H_ALIGN[align.horizontal];
-          if (align.vertical && align.vertical in V_ALIGN) v.vt = V_ALIGN[align.vertical];
-          if (align.wrapText) v.tb = 2;
-        }
+        applyCellAlignment(cell, v);
 
         // Borders
-        const border = cell.border as ExcelBorder;
-        if (border) {
-          const b: Record<string, FortuneBorderSegment> = {};
-          for (const [side, fsKey] of [
-            ["left", "l"],
-            ["right", "r"],
-            ["top", "t"],
-            ["bottom", "b"],
-          ] as [keyof ExcelBorder, string][]) {
-            const bd = border[side];
-            if (bd?.style && bd.style in BORDER_STYLE_MAP) {
-              b[fsKey] = {
-                style: BORDER_STYLE_MAP[bd.style],
-                color: argbToHex(bd.color?.argb) ?? "#000000",
-              };
-            }
-          }
-          if (Object.keys(b).length > 0) v.b = b;
-        }
+        applyCellBorder(cell, v);
 
         celldata.push({ r, c, v });
       });
     });
 
     // ── Merged cells ────────────────────────────────────────────────────
-    const merges = ws._merges;
-    if (merges && Object.keys(merges).length > 0) {
-      config.merge = {};
-      for (const entry of Object.values(merges)) {
-        const m = entry.model;
-        const r = m.top - 1;
-        const c = m.left - 1;
-        const rs = m.bottom - m.top + 1;
-        const cs = m.right - m.left + 1;
-        config.merge[`${r}_${c}`] = { r, c, rs, cs };
-      }
-    }
+    applyMergedRanges(ws, config);
 
     // ── Column widths / hidden ───────────────────────────────────────────
     const columnlen: Record<string, number> = {};
@@ -271,4 +226,67 @@ export async function excelToFortune(buf: ArrayBuffer): Promise<FortuneSheet[]> 
   });
 
   return result;
+}
+
+function applyCellFill(cell: ExcelJS.Cell, v: FortuneCellValue) {
+  const fill = cell.fill;
+  if (fill && fill.type === "pattern" && fill.pattern && fill.pattern !== "none") {
+    const bg = argbToHex(fill.fgColor?.argb);
+    if (bg && bg !== "#000000" && bg !== "#FFFFFF") v.bg = bg;
+    else if (bg) v.bg = bg;
+  }
+}
+
+function applyFontStyle(font: Partial<ExcelJS.Font>, v: FortuneCellValue) {
+  if (font.bold) v.bl = 1;
+  if (font.italic) v.it = 1;
+  if (font.underline && (font.underline === true || (font.underline as string) !== "none")) v.un = 1;
+  if (font.strike) v.cl = 1;
+  if (font.size) v.fs = font.size;
+}
+
+function applyCellBorder(cell: ExcelJS.Cell, v: FortuneCellValue) {
+  const border = cell.border as ExcelBorder;
+  if (border) {
+    const b: Record<string, FortuneBorderSegment> = {};
+    for (const [side, fsKey] of [
+      ["left", "l"],
+      ["right", "r"],
+      ["top", "t"],
+      ["bottom", "b"],
+    ] as [keyof ExcelBorder, string][]) {
+      const bd = border[side];
+      if (bd?.style && bd.style in BORDER_STYLE_MAP) {
+        b[fsKey] = {
+          style: BORDER_STYLE_MAP[bd.style],
+          color: argbToHex(bd.color?.argb) ?? "#000000",
+        };
+      }
+    }
+    if (Object.keys(b).length > 0) v.b = b;
+  }
+}
+
+function applyCellAlignment(cell: ExcelJS.Cell, v: FortuneCellValue) {
+  const align = cell.alignment;
+  if (align) {
+    if (align.horizontal && align.horizontal in H_ALIGN) v.ht = H_ALIGN[align.horizontal];
+    if (align.vertical && align.vertical in V_ALIGN) v.vt = V_ALIGN[align.vertical];
+    if (align.wrapText) v.tb = 2;
+  }
+}
+
+function applyNumberFormat(v: FortuneCellValue, cell: ExcelJS.Cell) {
+  if (!v.ct) {
+    const fa = cell.numFmt || "General";
+    const t = typeof v.v === "number" ? "n" : typeof v.v === "boolean" ? "b" : "s";
+    v.ct = { fa, t };
+  }
+}
+
+function applySharedFormula(val: ExcelJS.CellValue, v: FortuneCellValue) {
+  const sfv = val as { sharedFormula: string; result?: ExcelJS.CellValue };
+  v.f = sfv.sharedFormula;
+  v.v = sfv.result ?? null;
+  v.m = sfv.result !== undefined && sfv.result !== null ? String(sfv.result) : "";
 }

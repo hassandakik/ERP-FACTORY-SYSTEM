@@ -1,3 +1,4 @@
+import { readProductCode, resolveCategory, parseArticle } from "./baleProductImport";
 /**
  * Bale-product catalog + pending-barcode routes.
  *
@@ -192,23 +193,17 @@ export function registerBaleProductRoutes(app: Express) {
           for (const cat of existingCategories) {
             categoryCache[cat.name.toLowerCase()] = cat.id;
           }
-
           for (const row of rows) {
-            const itemNumber = row.itemNumber || row.item_number || row.ItemNumber;
-            let articleCode = (row.articleCode || row.article_code || row.ArticleCode || "") as string;
-            if (!articleCode && itemNumber) {
-              const num = parseInt(String(itemNumber));
-              if (!isNaN(num) && num >= 1 && num <= 99) {
-                articleCode = `HMD${String(num).padStart(2, "0")}000`;
-              }
-            }
+            const resolveItemNumber = () => row.itemNumber || row.item_number || row.ItemNumber;
+            const itemNumber = resolveItemNumber();
+            const articleCode = parseArticle(row, itemNumber);
 
             if (!articleCode) continue;
-
-            const name = (row.name || row.Name || row.product_name || "") as string;
+            const resolveName = () => row.name || row.Name || row.product_name || "";
+            const name = (resolveName()) as string;
             if (!name) continue;
 
-            const categoryName = String(row.category || row.Category || row.category_name || "").trim();
+            const categoryName = resolveCategory(row);
             let categoryId: number | null = null;
 
             if (categoryName) {
@@ -230,23 +225,21 @@ export function registerBaleProductRoutes(app: Express) {
               }
             }
 
-            const code = (row.code || row.Code || row.product_code || articleCode) as string;
-            const description = (row.description || row.Description || "") as string;
-            const weightPerBaleKg = row.weightPerBaleKg || row.weight_per_bale_kg || row.weight || undefined;
+            const { code, description, weightPerBaleKg } = readProductCode(row, articleCode);
             const active = parseActiveCell(row.active);
-
             const [existing] = await tx
               .select()
               .from(baleProducts)
               .where(and(eq(baleProducts.articleCode, articleCode), eq(baleProducts.companyId, companyId)));
-
             if (existing) {
+              const resolveWeightPerBaleKg = () => weightPerBaleKg ? String(weightPerBaleKg) : existing.weightPerBaleKg;
+              const resolveDescription = () => description || existing.description;
               await tx
                 .update(baleProducts)
                 .set({
                   name,
-                  description: description || existing.description,
-                  weightPerBaleKg: weightPerBaleKg ? String(weightPerBaleKg) : existing.weightPerBaleKg,
+                  description: resolveDescription(),
+                  weightPerBaleKg: resolveWeightPerBaleKg(),
                   categoryId: categoryId ?? existing.categoryId,
                   active: active ?? existing.active,
                   updatedAt: sql`now()`,
@@ -254,7 +247,7 @@ export function registerBaleProductRoutes(app: Express) {
                 .where(eq(baleProducts.id, existing.id));
               updated++;
             } else {
-              await tx.insert(baleProducts).values({
+              const buildValuesInput = () => ({
                 companyId,
                 code,
                 articleCode,
@@ -264,11 +257,11 @@ export function registerBaleProductRoutes(app: Express) {
                 categoryId,
                 active: active ?? true,
               });
+              await tx.insert(baleProducts).values(buildValuesInput());
               created++;
             }
           }
         });
-
         res.json({ success: true, created, updated, categoriesCreated, count: created + updated });
       } catch (error: unknown) {
         logger.error("Error importing bale products from Excel:", { error: error });

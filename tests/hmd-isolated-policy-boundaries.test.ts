@@ -1,0 +1,70 @@
+import { expect, it } from "vitest";
+import { permits } from "../server/services/hmdConnector/isolatedPolicy";
+import catalog from "../server/services/hmdConnector/hmd-isolated-operation-policy.json";
+type Access = Parameters<typeof permits>[0];
+const employeeId = "employee";
+function decision(id: string, companyType: string, changes: Partial<Access> = {}, approval = false) {
+  const rule = catalog.operations.find((row) => row.id === id);
+  if (!rule) throw Error("Missing operation " + id);
+  const grant = { companyId: 1, employeeId, approve: true, operations: [id] };
+  return permits(
+    {
+      employeeId,
+      companyId: 1,
+      companyType,
+      grant,
+      locationId: null,
+      role: "Admin",
+      can: () => true,
+      viewOnly: false,
+      hidden: [],
+      ...changes,
+    },
+    rule,
+    approval
+  );
+}
+it.each([
+  ["retail_sale", "retail", true],
+  ["retail_sale", "erp", false],
+  ["draft_create", "erp", true],
+  ["pos_draft", "erp", true],
+  ["pos_draft", "properties", false],
+  ["rental_unit", "properties", true],
+  ["rental_unit", "erp", false],
+  ["employee", "erp", true],
+  ["employee", "properties", false],
+  ["company", "erp", true],
+] as const)("checks the company for %s within %s", (op, company, allowed) => {
+  expect(decision("phase10.remaining." + op, company)).toBe(allowed);
+});
+it("rejects location-bound non-retail requests and approval by a restricted operator", () => {
+  const limited = { locationId: 1 };
+  expect(decision("phase10.remaining.employee", "erp", limited)).toBe(false);
+  expect(decision("phase9.factory.attendance_read", "factory", limited)).toBe(false);
+  expect(decision("phase10.remaining.pos_draft", "retail", limited, true)).toBe(false);
+  expect(decision("phase9.factory.attendance_read", "erp")).toBe(false);
+  expect(decision("phase9.factory.attendance_read", "factory_v2")).toBe(true);
+});
+it("does not infer the right to export a cost report from company membership", () => {
+  const id = "phase11.report.hmd_report_history";
+  expect(decision(id, "erp")).toBe(true);
+  expect(decision(id, "factory")).toBe(false);
+  for (const patch of [
+    { role: "Owner" },
+    { locationId: 1 },
+    { viewOnly: true },
+    { hidden: ["cost"] },
+    { can: (_resource: string, action: string) => action !== "view" },
+  ])
+    expect(decision(id, "erp", patch)).toBe(false);
+});
+it("requires the grant, role and live approval permission together", () => {
+  const id = "phase6.purchase.post";
+  const grant = { companyId: 1, employeeId, operations: [id] };
+  expect(decision(id, "erp", {}, true)).toBe(true);
+  expect(decision(id, "erp", { grant }, true)).toBe(false);
+  expect(decision(id, "erp", { role: "User" }, true)).toBe(false);
+  expect(decision(id, "erp", { can: (_, action) => action !== "approve" }, true)).toBe(false);
+  expect(decision(id, "erp", { grant: { ...grant, operations: [] } })).toBe(false);
+});

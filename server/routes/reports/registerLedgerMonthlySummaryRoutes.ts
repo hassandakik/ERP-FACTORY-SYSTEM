@@ -159,26 +159,8 @@ export function registerLedgerMonthlySummaryRoutes(app: Express) {
         `);
         const groups = new Map<number, { total: ReturnType<typeof toMoney>; contracts: Set<number> }>();
         let valid = sourceRows.rows.length === 33;
-        for (const item of sourceRows.rows) {
-          const month = Number(item.month);
-          const contractId = Number(item.contract_id);
-          const expected = toMoney(item.expected);
-          if (
-            month < 1 ||
-            month > 11 ||
-            expected.lte(0) ||
-            !expected.eq(toMoney(item.posted_paid)) ||
-            Number(item.posted_count) !== 1 ||
-            Number(item.unposted_count) !== 0
-          ) {
-            valid = false;
-          }
-          const group = groups.get(month) ?? { total: toMoney(0), contracts: new Set<number>() };
-          if (group.contracts.has(contractId)) valid = false;
-          group.contracts.add(contractId);
-          group.total = group.total.plus(expected);
-          groups.set(month, group);
-        }
+
+        groupLedgerMonths();
         if (
           valid &&
           groups.size === 11 &&
@@ -196,6 +178,29 @@ export function registerLedgerMonthlySummaryRoutes(app: Express) {
             total: sumMoney(previewMonths.map((m) => m.amount)).toNumber(),
             kind: "non-posting-rental-subledger",
           };
+        }
+
+        function groupLedgerMonths() {
+          for (const item of sourceRows.rows) {
+            const month = Number(item.month);
+            const contractId = Number(item.contract_id);
+            const expected = toMoney(item.expected);
+            const expectedMonth = () =>
+              month < 1 ||
+              month > 11 ||
+              expected.lte(0) ||
+              !expected.eq(toMoney(item.posted_paid)) ||
+              Number(item.posted_count) !== 1 ||
+              Number(item.unposted_count) !== 0;
+            if (expectedMonth()) {
+              valid = false;
+            }
+            const group = groups.get(month) ?? { total: toMoney(0), contracts: new Set<number>() };
+            if (group.contracts.has(contractId)) valid = false;
+            group.contracts.add(contractId);
+            group.total = group.total.plus(expected);
+            groups.set(month, group);
+          }
         }
       }
 

@@ -31,15 +31,7 @@ export function registerPriorityAllocationHistoryRoutes(app: Express): void {
 
     const baleId = optionalId(req.query.baleId);
     const orderId = optionalId(req.query.orderId);
-    const beforeId = optionalId(req.query.beforeId);
-    const referenceNumber = typeof req.query.referenceNumber === "string" ? req.query.referenceNumber.trim() : "";
-    const rawLimit = req.query.limit;
-    const limit =
-      rawLimit === undefined
-        ? 50
-        : typeof rawLimit === "string" && /^[1-9][0-9]*$/.test(rawLimit)
-          ? Number(rawLimit)
-          : NaN;
+    const { beforeId, limit, referenceNumber } = historyFilters(req);
 
     if (
       [baleId, orderId, beforeId].some((id) => id !== null && !Number.isSafeInteger(id)) ||
@@ -102,4 +94,17 @@ export function registerPriorityAllocationHistoryRoutes(app: Express): void {
       return res.status(500).json({ message: "Failed to load Priority Scan allocation history" });
     }
   });
+}
+
+function historyFilters(req: Request) {
+  const beforeId = optionalId(req.query.beforeId);
+  const referenceNumber = typeof req.query.referenceNumber === "string" ? req.query.referenceNumber.trim() : "";
+  const rawLimit = req.query.limit;
+  const limit =
+    rawLimit === undefined
+      ? 50
+      : typeof rawLimit === "string" && /^[1-9][0-9]*$/.test(rawLimit)
+        ? Number(rawLimit)
+        : NaN;
+  return { beforeId, limit, referenceNumber };
 }

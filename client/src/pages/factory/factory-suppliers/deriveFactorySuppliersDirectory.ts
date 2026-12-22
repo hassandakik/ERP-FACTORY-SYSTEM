@@ -55,12 +55,7 @@ export function deriveFactorySuppliersDirectory({
         : supplier.usdEquivalentBalance === null
           ? (supplier.currencyBalances || []).some((b) => Math.abs(b.balance) > 0.005)
           : Math.abs(Number(supplier.usdEquivalentBalance ?? supplier.totalValue ?? "0")) > 0.005;
-    if (activeFilter === "zero-balance")
-      return isDirectoryBroker(supplier)
-        ? supplier.brokerStatementBalances != null &&
-            supplier.brokerStatementBalances.every((pool) => Math.abs(Number(pool.balance)) <= 0.005)
-        : supplier.usdEquivalentBalance !== null &&
-            Math.abs(Number(supplier.usdEquivalentBalance ?? supplier.totalValue ?? "0")) <= 0.005;
+    if (activeFilter === "zero-balance") return hasZeroSupplierBalance(isDirectoryBroker, supplier);
     if (activeFilter === "has-foreign")
       return (supplier.currencyBalances || []).some((balance) => balance.currencyCode !== "USD");
     return true;
@@ -81,4 +76,15 @@ export function deriveFactorySuppliersDirectory({
     totalUsdOwed,
     unpricedSupplierCount,
   };
+}
+
+function hasZeroSupplierBalance(
+  isDirectoryBroker: (supplier: SupplierWithBalance) => boolean,
+  supplier: SupplierWithBalance
+) {
+  return isDirectoryBroker(supplier)
+    ? supplier.brokerStatementBalances != null &&
+        supplier.brokerStatementBalances.every((pool) => Math.abs(Number(pool.balance)) <= 0.005)
+    : supplier.usdEquivalentBalance !== null &&
+        Math.abs(Number(supplier.usdEquivalentBalance ?? supplier.totalValue ?? "0")) <= 0.005;
 }

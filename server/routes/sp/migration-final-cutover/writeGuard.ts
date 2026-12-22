@@ -72,29 +72,27 @@ async function phase4WriteGuard(req: Request, res: Response, next: NextFunction)
     }
 
     if (req.path.startsWith("/api/sp/migration/")) {
-      const allowedMigrationWrite =
-        req.path.startsWith("/api/sp/migration/cutover") ||
-        req.path.startsWith("/api/sp/migration/gc-suspense-review/") ||
-        req.path.startsWith("/api/sp/migration/gc-container-charge-review/");
-      if (allowedMigrationWrite) return next();
+      const checkMigrationWrite = async () => {
+        const allowedMigrationWrite = getAllowedMigrationWrite(req);
+        if (allowedMigrationWrite) return next();
 
-      const migrationCompanyIds = collectCompanyIds(req);
-      const runId = String(req.body?.runId ?? "").trim();
-      if (runId) {
-        const run = await db.execute(sql`
+        const migrationCompanyIds = collectCompanyIds(req);
+        const runId = String(req.body?.runId ?? "").trim();
+        if (runId) {
+          const run = await db.execute(sql`
           SELECT source_company_id, target_company_id
           FROM sp_migration_rehearsal_runs
           WHERE id = ${runId}
           LIMIT 1
         `);
-        const row = firstRow(run);
-        if (row) {
-          migrationCompanyIds.push(pn(row.source_company_id), pn(row.target_company_id));
+          const row = firstRow(run);
+          if (row) {
+            migrationCompanyIds.push(pn(row.source_company_id), pn(row.target_company_id));
+          }
         }
-      }
-      const uniqueMigrationCompanyIds = Array.from(new Set(migrationCompanyIds.filter(Boolean)));
-      if (uniqueMigrationCompanyIds.length > 0) {
-        const active = await db.execute(sql`
+        const uniqueMigrationCompanyIds = Array.from(new Set(migrationCompanyIds.filter(Boolean)));
+        if (uniqueMigrationCompanyIds.length > 0) {
+          const active = await db.execute(sql`
           SELECT id, source_company_id, target_company_id, status
           FROM sp_migration_cutovers
           WHERE status IN ('prepared', 'active')
@@ -105,18 +103,20 @@ async function phase4WriteGuard(req: Request, res: Response, next: NextFunction)
           ORDER BY id DESC
           LIMIT 1
         `);
-        const cutover = firstRow(active);
-        if (cutover) {
-          return void res.status(423).json({
-            message:
-              "This migration step is blocked while production cutover is prepared or active. Use only cutover controls and review mappings.",
-            code: "SP_MIGRATION_WRITE_LOCKED",
-            cutoverId: pn(cutover.id),
-            status: cutover.status,
-          });
+          const cutover = firstRow(active);
+          if (cutover) {
+            return void res.status(423).json({
+              message:
+                "This migration step is blocked while production cutover is prepared or active. Use only cutover controls and review mappings.",
+              code: "SP_MIGRATION_WRITE_LOCKED",
+              cutoverId: pn(cutover.id),
+              status: cutover.status,
+            });
+          }
         }
-      }
-      return next();
+        return next();
+      };
+      return await checkMigrationWrite();
     }
 
     const companyIds = collectCompanyIds(req);
@@ -133,19 +133,21 @@ async function phase4WriteGuard(req: Request, res: Response, next: NextFunction)
         targetWriteHold: Boolean(cutover.target_write_hold),
       });
       if (!decision.blocked) continue;
-      return void res.status(423).json({
-        message:
-          decision.code === "SP_TARGET_POST_ROLLBACK_HOLD"
-            ? "This Supplier Partner company is held read-only after a cancelled or rolled-back cutover. Start a new cutover or explicitly release the hold after review."
-            : decision.code === "SP_TARGET_CUTOVER_LOCKED"
-              ? "This Supplier Partner company is locked while final synchronization runs."
-              : "This ERP company is read-only because Supplier Partner cutover is prepared or active.",
-        code: decision.code,
-        cutoverId: pn(cutover.id),
-        sourceCompanyId: pn(cutover.source_company_id),
-        targetCompanyId: pn(cutover.target_company_id),
-        status: cutover.status,
-      });
+      const refuseLockedWrite = () =>
+        void res.status(423).json({
+          message:
+            decision.code === "SP_TARGET_POST_ROLLBACK_HOLD"
+              ? "This Supplier Partner company is held read-only after a cancelled or rolled-back cutover. Start a new cutover or explicitly release the hold after review."
+              : decision.code === "SP_TARGET_CUTOVER_LOCKED"
+                ? "This Supplier Partner company is locked while final synchronization runs."
+                : "This ERP company is read-only because Supplier Partner cutover is prepared or active.",
+          code: decision.code,
+          cutoverId: pn(cutover.id),
+          sourceCompanyId: pn(cutover.source_company_id),
+          targetCompanyId: pn(cutover.target_company_id),
+          status: cutover.status,
+        });
+      return refuseLockedWrite();
     }
     next();
   } catch (error) {
@@ -236,4 +238,12 @@ export async function invokeMigrationHandler(handler: MigrationHandler, req: Req
     throw new Error(message ?? `Migration handler failed with status ${statusCode}`);
   }
   return payload;
+}
+
+function getAllowedMigrationWrite(req: Request) {
+  return (
+    req.path.startsWith("/api/sp/migration/cutover") ||
+    req.path.startsWith("/api/sp/migration/gc-suspense-review/") ||
+    req.path.startsWith("/api/sp/migration/gc-container-charge-review/")
+  );
 }

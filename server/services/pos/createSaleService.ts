@@ -127,9 +127,8 @@ export async function createPosSale(
           relieved: relievedTotal,
         });
       }
-
       if (lanInvoice) {
-        await capturePhase9PosSaleTx(tx, lanInvoice, {
+        const buildCapturePhase9PosSaleTxInput = (): Parameters<typeof capturePhase9PosSaleTx>[2] => ({
           companyId: currentCompanyId,
           localVoucherId: txVoucher.id,
           lanInvoiceNumber: lanInvoice.number,
@@ -153,6 +152,7 @@ export async function createPosSale(
                 : String(item.originalCurrencyRate),
           })),
         });
+        await capturePhase9PosSaleTx(tx, lanInvoice, buildCapturePhase9PosSaleTxInput());
       }
 
       // Phase 21 (B): the create audit commits with the sale or rolls it back.

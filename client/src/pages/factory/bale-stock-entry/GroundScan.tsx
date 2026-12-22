@@ -23,6 +23,54 @@ import { voidAsync } from "@/lib/voidAsync";
 export default function GroundScan() {
   const gs = useGroundScanModel();
 
+  const renderAlertDialogDescription = () => <div className="ground-scan-actions flex items-center gap-2 shrink-0">
+    <MobileBarcodeScanner onScan={(code) => void gs.handleScan(code)} disabled={gs.scanning} />
+    <Button
+      onClick={() => void gs.handleScan()}
+      disabled={gs.scanning || !gs.scanInput.trim()}
+      className="ground-scan-submit"
+      data-testid="button-ground-scan-confirm"
+    >
+      {gs.scanning ? (
+        <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
+      ) : (
+        <ScanLine className="me-1.5 h-4 w-4" />
+      )}
+      {gs.scanning ? "Looking up..." : "Scan"}
+    </Button>
+    <ExportButton
+      kind="excel"
+      variant="outline"
+      busy={gs.exporting}
+      onClick={voidAsync(gs.exportExcel)}
+      disabled={gs.scannedBales.length === 0 || gs.exporting}
+      className="ground-scan-export"
+      data-testid="button-ground-scan-export"
+    />
+    {gs.scannedBales.length > 0 && (
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button variant="ghost" data-testid="button-ground-scan-clear">
+            <Trash2 className="h-4 w-4 me-1.5" />
+            Clear
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Clear all scans?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will remove all {gs.scannedBales.length} scanned bales from the selected scan list for
+              everyone. Other locations will not be affected. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => gs.clearMutation.mutate()}>Clear All</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    )}
+  </div>;
   return (
     <div className="ground-scan-refresh flex flex-col gap-4 p-4">
       {/* ── Migration banner ── */}
@@ -99,55 +147,7 @@ export default function GroundScan() {
             </div>
           )}
         </div>
-
-        <div className="ground-scan-actions flex items-center gap-2 shrink-0">
-          <MobileBarcodeScanner onScan={(code) => void gs.handleScan(code)} disabled={gs.scanning} />
-          <Button
-            onClick={() => void gs.handleScan()}
-            disabled={gs.scanning || !gs.scanInput.trim()}
-            className="ground-scan-submit"
-            data-testid="button-ground-scan-confirm"
-          >
-            {gs.scanning ? (
-              <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
-            ) : (
-              <ScanLine className="me-1.5 h-4 w-4" />
-            )}
-            {gs.scanning ? "Looking up..." : "Scan"}
-          </Button>
-          <ExportButton
-            kind="excel"
-            variant="outline"
-            busy={gs.exporting}
-            onClick={voidAsync(gs.exportExcel)}
-            disabled={gs.scannedBales.length === 0 || gs.exporting}
-            className="ground-scan-export"
-            data-testid="button-ground-scan-export"
-          />
-          {gs.scannedBales.length > 0 && (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="ghost" data-testid="button-ground-scan-clear">
-                  <Trash2 className="h-4 w-4 me-1.5" />
-                  Clear
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Clear all scans?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This will remove all {gs.scannedBales.length} scanned bales from the selected scan list for
-                    everyone. Other locations will not be affected. This cannot be undone.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => gs.clearMutation.mutate()}>Clear All</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          )}
-        </div>
+        {renderAlertDialogDescription()}
       </div>
 
       {/* ── Stats ── */}

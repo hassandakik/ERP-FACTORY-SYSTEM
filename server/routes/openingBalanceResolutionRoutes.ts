@@ -206,10 +206,10 @@ export function registerOpeningBalanceResolutionRoutes(app: Express) {
     validateRequest(resolveOpeningInput),
     async (req, res) => {
       const role = req.session.currentRole;
-      if (!role || !ALLOWED_ROLES.has(role)) {
+      const hasAdminOwnerDeveloperAccess = () => !role || !ALLOWED_ROLES.has(role);
+      if (hasAdminOwnerDeveloperAccess()) {
         return res.status(403).json({ message: "Admin, Owner, or Developer access is required" });
       }
-
       const entityType = req.params.entityType as EntityType;
       if (!ownKey(CONFIG, entityType)) return res.status(400).json({ message: "Unsupported entity type" });
       const config = CONFIG[entityType];
@@ -228,11 +228,10 @@ export function registerOpeningBalanceResolutionRoutes(app: Express) {
         const baseCurrency = await getBaseCurrency(companyId);
         if (String(req.body.currency || "").toUpperCase() === "ZMW") {
           const company = await storage.getCompanyById(companyId);
-          if (
-            !company ||
+          const hasZmwOpeningCompanyMismatch = () => !company ||
             String(company.baseCurrency).toUpperCase() !== "USD" ||
-            String(company.displayCurrency).toUpperCase() !== "ZMW"
-          ) {
+            String(company.displayCurrency).toUpperCase() !== "ZMW";
+          if (hasZmwOpeningCompanyMismatch()) {
             return res.status(409).json({
               code: "ZMW_OPENING_COMPANY_MISMATCH",
               message: "Kwacha historical openings require the active company to use USD/ZMW.",
@@ -248,7 +247,7 @@ export function registerOpeningBalanceResolutionRoutes(app: Express) {
         });
         // Supplier and employee opening balances retain their established credit
         // orientation; ledger/bank/customer sides may be explicitly reviewed.
-        const side = entityType === "supplier" || entityType === "employee" ? "Cr" : req.body.side || "Dr";
+        const side = openingBalanceSide(entityType, req.body);
         if (side !== "Dr" && side !== "Cr") {
           return res.status(400).json({ message: "Side must be Dr or Cr" });
         }
@@ -293,4 +292,8 @@ export function registerOpeningBalanceResolutionRoutes(app: Express) {
       }
     }
   );
+}
+
+function openingBalanceSide(entityType: string, body: { side?: unknown }) {
+  return entityType === "supplier" || entityType === "employee" ? "Cr" : body.side || "Dr";
 }

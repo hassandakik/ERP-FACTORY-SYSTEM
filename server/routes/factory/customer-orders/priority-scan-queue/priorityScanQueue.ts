@@ -84,7 +84,7 @@ export async function advanceSatisfiedPriorityScanConfigsLockedTx(
     return {
       completedOrderIds: [],
       activeOrderId: activeRows[0]?.orderId ?? null,
-      activePriority: activeRows.length > 0 ? 1 : null,
+      activePriority: 1,
     };
   }
 
@@ -131,8 +131,7 @@ export async function advanceSatisfiedPriorityScanConfigsLockedTx(
     await rewriteActivePriorityQueue(tx, companyId, remainingIds, null, "system:auto-advance");
   }
 
-  const activeOrderId =
-    remainingIds.length > 0 ? (activeRows.find((row) => row.id === remainingIds[0])?.orderId ?? null) : null;
+  const activeOrderId = remainingRows[0]?.orderId ?? null;
 
   return {
     completedOrderIds,
@@ -212,10 +211,7 @@ export async function reactivateAutoCompletedPriorityLoadingsLockedTx(
       proformaId: row.proformaId,
       currentOrderId: row.orderId,
     });
-    if (snapshot) {
-      const progress = getLoadingProformaProgress(snapshot);
-      if (progress.requestedQty > 0 && progress.remainingQty > 0) eligible.push(row);
-    }
+    if (snapshot && hasRemainingCapacity(snapshot)) eligible.push(row);
   }
   if (!eligible.length) return [];
   eligible.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.orderId - b.orderId);
@@ -226,22 +222,7 @@ export async function reactivateAutoCompletedPriorityLoadingsLockedTx(
   for (const row of eligible) {
     const color = recoveryColor(row.color, usedColors, row.id);
     usedColors.add(canonicalPriorityColorKey(color));
-    if (color !== row.color) {
-      await tx
-        .update(customerOrderPriorityScanConfigs)
-        .set({
-          color,
-          colorKey: color.toLowerCase(),
-          updatedAt: sql`now()`,
-        })
-        .where(
-          and(
-            eq(customerOrderPriorityScanConfigs.companyId, companyId),
-            eq(customerOrderPriorityScanConfigs.id, row.id),
-            eq(customerOrderPriorityScanConfigs.enabled, false)
-          )
-        );
-    }
+    if (color !== row.color) await updateRecoveryColor(tx, companyId, row.id, color);
     reopened.push({
       orderId: row.orderId,
       priority: reopened.length + 1,
@@ -270,4 +251,26 @@ export async function advanceSatisfiedPriorityScanConfigs(
     await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
     return advanceSatisfiedPriorityScanConfigsLockedTx(tx, companyId, triggerOrderId);
   });
+}
+
+async function updateRecoveryColor(tx: PriorityScanTransaction, companyId: number, id: number, color: string) {
+  await tx
+    .update(customerOrderPriorityScanConfigs)
+    .set({
+      color,
+      colorKey: color.toLowerCase(),
+      updatedAt: sql`now()`,
+    })
+    .where(
+      and(
+        eq(customerOrderPriorityScanConfigs.companyId, companyId),
+        eq(customerOrderPriorityScanConfigs.id, id),
+        eq(customerOrderPriorityScanConfigs.enabled, false)
+      )
+    );
+}
+
+function hasRemainingCapacity(snapshot: NonNullable<Awaited<ReturnType<typeof getProformaCapacitySnapshot>>>) {
+  const progress = getLoadingProformaProgress(snapshot);
+  return progress.requestedQty > 0 && progress.remainingQty > 0;
 }

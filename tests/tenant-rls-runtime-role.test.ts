@@ -180,16 +180,16 @@ describeDatabase("tenant row security for the erp_app runtime role", () => {
         WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relrowsecurity AND NOT c.relforcerowsecurity
         ORDER BY 1`
     );
-    // 312 from 0068, plus supplier_masters (0072) and the six Retail online-order tables
-    // (0086-0090, bbdd21c4) created with the same policy.
-    expect(covered.rows.length).toBe(319);
+    // 312 from 0068, plus supplier_masters (0072), the six Retail online-order tables
+    // (0086-0090, bbdd21c4) and factory_label_design_colors (0093) created with the same policy.
+    expect(covered.rows.length).toBe(320);
     await asRuntime();
     await scope({ companyId: companyA });
     const notRefused: string[] = [];
     for (const { table_name: table } of covered.rows) {
       const policy = await client.query(
         `SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = $1
-            AND qual LIKE '%erp_company_scope_matches(%' AND with_check LIKE '%erp_company_scope_matches(%'`,
+            AND qual LIKE '%erp_current_company_id()%' AND with_check LIKE '%erp_current_company_id()%'`,
         [table]
       );
       // PostgreSQL checks the policy before NOT NULL / CHECK constraints, so a

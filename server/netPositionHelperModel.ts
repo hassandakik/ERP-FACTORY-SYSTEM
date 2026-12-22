@@ -5,6 +5,7 @@ export interface AccountLike {
   /** Scopes management-only presentation exceptions; persisted GL rows include this. */
   companyId?: number | null;
   name: string;
+  classificationName?: string;
   code: string | null;
   accountType: string | null;
   subType?: string | null;
@@ -30,6 +31,7 @@ export interface NetPositionAccount {
   partyKind?: string;
   partyId?: number | null;
   name: string;
+  classificationName?: string;
   code: string;
   value: number;
   category: string;

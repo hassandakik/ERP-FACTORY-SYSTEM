@@ -11,8 +11,6 @@ import { ErrorState } from "@/components/ui/page-state";
 import { CalendarDays, CheckCircle, XCircle, User } from "lucide-react";
 
 import { AttendanceAdminApprovalDialog } from "./AttendanceAdminApprovalDialog";
-import { attendancePastDates } from "../attendanceEditPolicy";
-import { generateDateRange } from "../utils";
 import { SummaryCard } from "./SummaryCard";
 import { usePerWorkerViewState } from "./usePerWorkerViewState";
 import { PerWorkerViewCard } from "./PerWorkerViewCard";
@@ -22,7 +20,7 @@ import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function PerWorkerView() {
   const {
-    canEditPastWithoutPassword,
+    approvalRequired,
     recordChanges,
     setSelectedWorkerId,
     selectedWorkerId,
@@ -55,13 +53,22 @@ export function PerWorkerView() {
     selectedWorker,
   } = usePerWorkerViewState();
 
+  const renderCardHeader = () => <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/60 bg-muted/15 px-4 py-4 sm:px-5">
+    <CardTitle className="flex items-center gap-2 text-base">
+      <User className="h-4 w-4" />
+      {selectedWorker ? selectedWorker.fullName : "Select a worker"}
+      {selectedWorker?.employeeCode && <Badge variant="secondary">{selectedWorker.employeeCode}</Badge>}
+    </CardTitle>
+    {workerIdNum && dates.length > 0 && (
+      <span className="text-sm text-muted-foreground">
+        {startDate} to {endDate}
+      </span>
+    )}
+  </CardHeader>;
   return (
     <div className="space-y-4">
       {/* Controls */}
-      {attendancePastDates(generateDateRange(startDate, endDate)).length > 0 &&
-        !canEditPastWithoutPassword(attendancePastDates(generateDateRange(startDate, endDate))) && (
-          <Badge variant="secondary">Earlier dates require Admin approval to save</Badge>
-        )}
+      {approvalRequired && <Badge variant="secondary">Earlier dates require Admin approval to save</Badge>}
       <PerWorkerViewCard
         dates={dates}
         deselectAll={deselectAll}
@@ -112,21 +119,9 @@ export function PerWorkerView() {
           />
         </div>
       )}
-
       {/* Date checkbox table */}
       <Card className="overflow-hidden border-border/70 bg-card/75 shadow-none">
-        <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/60 bg-muted/15 px-4 py-4 sm:px-5">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <User className="h-4 w-4" />
-            {selectedWorker ? selectedWorker.fullName : "Select a worker"}
-            {selectedWorker?.employeeCode && <Badge variant="secondary">{selectedWorker.employeeCode}</Badge>}
-          </CardTitle>
-          {workerIdNum && dates.length > 0 && (
-            <span className="text-sm text-muted-foreground">
-              {startDate} to {endDate}
-            </span>
-          )}
-        </CardHeader>
+        {renderCardHeader()}
         <CardContent className="p-0">
           {!workerIdNum ? (
             <div className="text-center text-muted-foreground py-12 text-sm">

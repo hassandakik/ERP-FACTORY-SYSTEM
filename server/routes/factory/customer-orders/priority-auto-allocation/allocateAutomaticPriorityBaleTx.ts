@@ -41,9 +41,9 @@ export async function allocateAutomaticPriorityBaleTx(
   const priorityAllocationBale = await resolvePriorityAllocationBaleTx(args, tx);
   if (priorityAllocationBale.done) return priorityAllocationBale.value;
   const { companyId, baleId, username, userId, source, bale } = priorityAllocationBale;
-
+  const resolveBaleArticleCode = () => (bale.articleCode || "").trim();
   const articleCode =
-    (bale.articleCode || "").trim() ||
+    resolveBaleArticleCode() ||
     (bale.productId
       ? (
           await tx
@@ -66,14 +66,9 @@ export async function allocateAutomaticPriorityBaleTx(
     .from(factoryBales)
     .where(and(eq(factoryBales.companyId, companyId), eq(factoryBales.id, baleId)))
     .for("update");
-  if (!lockedBale || lockedBale.deletedAt || lockedBale.status !== "IN_STOCK" || !lockedBale.erpLocationId) return null;
+  if (!isReadyForAllocation(lockedBale)) return null;
 
-  const [order] = await tx
-    .select({ id: customerOrders.id, status: customerOrders.status, proformaIdUsed: customerOrders.proformaIdUsed })
-    .from(customerOrders)
-    .where(and(eq(customerOrders.companyId, companyId), eq(customerOrders.id, target.orderId)))
-    .for("update");
-  if (!order || order.status !== "LOADING" || order.proformaIdUsed !== target.proformaId) return null;
+  if (!(await lockMatchingOrder(tx, companyId, target.orderId, target.proformaId))) return null;
 
   // Under the proforma lock, recheck capacity and duplicates at the last write boundary.
   const snapshot = await getProformaCapacitySnapshot(tx, {
@@ -121,33 +116,36 @@ export async function allocateAutomaticPriorityBaleTx(
       )
     )
     .limit(1);
-  const containerPrice = firstRow<{ price: string }>(await tx.execute(sql`
+  const containerPrice = firstRow<{ price: string }>(
+    await tx.execute(sql`
     SELECT price_per_bale::text AS price
       FROM customer_order_extra_expected_lines
      WHERE company_id=${companyId} AND order_id=${target.orderId}
        AND UPPER(TRIM(article_code))=UPPER(TRIM(${articleCode}))
      LIMIT 1
-  `));
+  `)
+  );
   const priceUsed = resolveScannedBalePrice({
     weightKg: lockedBale.weightKg,
     containerPrice: containerPrice?.price,
     proformaPrice,
     sellingPrice: product?.sellingPrice,
   });
-
-  await tx.insert(customerOrderBales).values({
+  const resolveBaleName = () => product?.name || lockedBale.productName || articleCode;
+  const baleName = resolveBaleName();
+  const buildValuesInput = () => ({
     orderId: target.orderId,
     baleId,
     baleReference: lockedBale.referenceNumber,
     locationId: lockedBale.erpLocationId,
     weight: lockedBale.weightKg,
     articleCode,
-    baleName: product?.name || lockedBale.productName || articleCode,
+    baleName,
     baleNameAr: product?.nameAr || null,
     priceUsed,
     scannedBy: username,
   });
-
+  await tx.insert(customerOrderBales).values(buildValuesInput());
   const businessDate = getCompanyBusinessDate((await storage.getCompanySettings(companyId))?.timezone);
   // The append-only scan timeline is the historical source of truth; the
   // active auto-allocation record links back to this exact event.
@@ -157,7 +155,7 @@ export async function allocateAutomaticPriorityBaleTx(
       (company_id, order_id, bale_id, reference_number, product_name, article_code,
        priority, color, business_date, scanned_by, assigned_by_user_id, proforma_id, allocation_source)
     VALUES (${companyId}, ${target.orderId}, ${baleId}, ${lockedBale.referenceNumber},
-      ${product?.name || lockedBale.productName || articleCode}, ${articleCode},
+      ${baleName}, ${articleCode},
       ${target.priority}, ${target.color}, ${businessDate}, ${username}, ${userId},
       ${target.proformaId}, ${source})
     RETURNING id
@@ -197,3 +195,15 @@ export async function allocateAutomaticPriorityBaleTx(
   };
 }
 
+type StockBale = typeof factoryBales.$inferSelect;
+function isReadyForAllocation(bale: StockBale | undefined): bale is StockBale & { erpLocationId: number } {
+  return !!bale && !bale.deletedAt && bale.status === "IN_STOCK" && !!bale.erpLocationId;
+}
+async function lockMatchingOrder(tx: PriorityScanTransaction, companyId: number, orderId: number, proformaId: number) {
+  const [order] = await tx
+    .select({ id: customerOrders.id, status: customerOrders.status, proformaIdUsed: customerOrders.proformaIdUsed })
+    .from(customerOrders)
+    .where(and(eq(customerOrders.companyId, companyId), eq(customerOrders.id, orderId)))
+    .for("update");
+  return !!order && order.status === "LOADING" && order.proformaIdUsed === proformaId;
+}

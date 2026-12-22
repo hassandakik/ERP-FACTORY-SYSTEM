@@ -1,3 +1,5 @@
+import type { HistoricalMixAuditReport } from "../../../services/factory/historical-mix-batch-reconciliation/historicalMixBatchEvidenceHelpers";
+import type { Phase4SourceProvenanceReport } from "../../../services/factory/mix-provenance-audit/mixProvenanceAuditHelpers";
 import { loadMixBatchCosts } from "../../../services/factory/mix-batches/loadMixBatchCosts";
 import { maskMixCosts } from "../../../services/security/factoryReportFieldPolicy";
 import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
@@ -41,69 +43,83 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { wholeCompany: true });
       if (!reportAccess) return;
-
-      if (
-        [
-          "integrity-monitor",
-          "lifecycle-audit",
-          "downstream-audit",
-          "raw-provenance-audit",
-          "historical-audit",
-        ].includes(String(req.query.profile)) &&
-        !reportAccess.visibility.costs
-      ) {
-        return res.status(403).json({ message: "Recorded mix costs are restricted." });
-      }
-
-      // Phase 7: lightweight stored monitor status. This GET does not
-      // trigger a full scan or write any alert.
-      if (req.query.profile === "integrity-monitor") {
-        const role = String(reportAccess.context.role).trim().toLowerCase();
-        if (!["admin", "owner", "developer", "dev"].includes(role)) {
-          return res.status(403).json({ message: "Factory mix monitoring requires Admin, Owner or Developer access." });
+      const checkReportAccess = async () => {
+        if (
+          [
+            "integrity-monitor",
+            "lifecycle-audit",
+            "downstream-audit",
+            "raw-provenance-audit",
+            "historical-audit",
+          ].includes(String(req.query.profile)) &&
+          !reportAccess.visibility.costs
+        ) {
+          return { value: res.status(403).json({ message: "Recorded mix costs are restricted." }) };
         }
-        const report = await getMixMonitorStatus(companyId);
-        res.set("Cache-Control", "private, no-store");
-        res.set("X-ERP-Payload-Profile", "factory-mix-monitor-status");
-        return res.json(report);
-      }
+
+        // Phase 7: lightweight stored monitor status. This GET does not
+        // trigger a full scan or write any alert.
+        if (req.query.profile === "integrity-monitor") {
+          const role = String(reportAccess.context.role).trim().toLowerCase();
+          if (!["admin", "owner", "developer", "dev"].includes(role)) {
+            return {
+              value: res
+                .status(403)
+                .json({ message: "Factory mix monitoring requires Admin, Owner or Developer access." }),
+            };
+          }
+          const report = await getMixMonitorStatus(companyId);
+          res.set("Cache-Control", "private, no-store");
+          res.set("X-ERP-Payload-Profile", "factory-mix-monitor-status");
+          return { value: res.json(report) };
+        }
+        return null;
+      };
+      const checkReportAccessResult = await checkReportAccess();
+      if (checkReportAccessResult) return checkReportAccessResult.value;
 
       // Phase 6: historical status, used kg and carry-forward integrity.
       if (req.query.profile === "lifecycle-audit") {
-        const role = String(reportAccess.context.role).trim().toLowerCase();
-        if (!["admin", "owner", "developer", "dev"].includes(role)) {
-          return res
-            .status(403)
-            .json({ message: "Mix lifecycle reconciliation requires Admin, Owner or Developer access." });
-        }
-        const report = await getPhase6MixLifecycleReport(companyId);
-        res.set("Cache-Control", "private, no-store");
-        res.set("X-ERP-Payload-Profile", "factory-mix-lifecycle-audit-read-only");
-        if (req.query.format === "csv") {
-          res.set("Content-Type", "text/csv; charset=utf-8");
-          res.set("Content-Disposition", 'attachment; filename="factory-mix-lifecycle-audit.csv"');
-          return res.send(phase6MixLifecycleCsv(report));
-        }
-        return res.json(report);
+        const readReportRole = async () => {
+          const role = String(reportAccess.context.role).trim().toLowerCase();
+          if (!["admin", "owner", "developer", "dev"].includes(role)) {
+            return res
+              .status(403)
+              .json({ message: "Mix lifecycle reconciliation requires Admin, Owner or Developer access." });
+          }
+          const report = await getPhase6MixLifecycleReport(companyId);
+          res.set("Cache-Control", "private, no-store");
+          res.set("X-ERP-Payload-Profile", "factory-mix-lifecycle-audit-read-only");
+          if (req.query.format === "csv") {
+            res.set("Content-Type", "text/csv; charset=utf-8");
+            res.set("Content-Disposition", 'attachment; filename="factory-mix-lifecycle-audit.csv"');
+            return res.send(phase6MixLifecycleCsv(report));
+          }
+          return res.json(report);
+        };
+        return await readReportRole();
       }
 
       // Phase 5: all-mix downstream production/bale/sales/GL lineage.
       if (req.query.profile === "downstream-audit") {
-        const role = String(reportAccess.context.role).trim().toLowerCase();
-        if (!["admin", "owner", "developer", "dev"].includes(role)) {
-          return res
-            .status(403)
-            .json({ message: "Downstream cost reconciliation requires Admin, Owner or Developer access." });
-        }
-        const report = await getPhase5MixDownstreamReconciliation(companyId);
-        res.set("Cache-Control", "private, no-store");
-        res.set("X-ERP-Payload-Profile", "factory-mix-downstream-audit-read-only");
-        if (req.query.format === "csv") {
-          res.set("Content-Type", "text/csv; charset=utf-8");
-          res.set("Content-Disposition", 'attachment; filename="factory-mix-downstream-audit.csv"');
-          return res.send(phase5MixDownstreamCsv(report));
-        }
-        return res.json(report);
+        const readViewerRole = async () => {
+          const role = String(reportAccess.context.role).trim().toLowerCase();
+          if (!["admin", "owner", "developer", "dev"].includes(role)) {
+            return res
+              .status(403)
+              .json({ message: "Downstream cost reconciliation requires Admin, Owner or Developer access." });
+          }
+          const report = await getPhase5MixDownstreamReconciliation(companyId);
+          res.set("Cache-Control", "private, no-store");
+          res.set("X-ERP-Payload-Profile", "factory-mix-downstream-audit-read-only");
+          if (req.query.format === "csv") {
+            res.set("Content-Type", "text/csv; charset=utf-8");
+            res.set("Content-Disposition", 'attachment; filename="factory-mix-downstream-audit.csv"');
+            return res.send(phase5MixDownstreamCsv(report));
+          }
+          return res.json(report);
+        };
+        return await readViewerRole();
       }
 
       // Phase 4 supplier and ADD/raw-stock provenance. Access and exports
@@ -116,16 +132,7 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
             .json({ message: "Raw-stock reconciliation requires Admin, Owner or Developer access." });
         }
         const report = await getPhase4MixProvenanceReport(companyId);
-        res.set("Cache-Control", "private, no-store");
-        res.set("X-ERP-Payload-Profile", "factory-mix-raw-provenance-read-only");
-        if (req.query.format === "csv") {
-          const section =
-            req.query.section === "ownership" || req.query.section === "adjustments" ? req.query.section : "stock";
-          res.set("Content-Type", "text/csv; charset=utf-8");
-          res.set("Content-Disposition", `attachment; filename="factory-mix-${section}-audit.csv"`);
-          return res.send(phase4MixProvenanceCsv(report, section));
-        }
-        return res.json(report);
+        return respondWithProvenance(res, req, report);
       }
 
       // Phase 3: a full read-only snapshot of recorded historical values.
@@ -140,21 +147,7 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
             .json({ message: "Historical reconciliation requires Admin, Owner or Developer access." });
         }
         const report = await getHistoricalMixBatchReconciliation(companyId);
-        res.set("Cache-Control", "private, no-store");
-        res.set("X-ERP-Payload-Profile", "historical-mix-batch-audit-read-only");
-        if (req.query.format === "csv") {
-          const level = req.query.level === "sources" ? "sources" : "batches";
-          res.set("Content-Type", "text/csv; charset=utf-8");
-          res.set("Content-Disposition", 'attachment; filename="factory-mix-historical-' + level + '-audit.csv"');
-          return res.send(historicalMixAuditCsv(report, level));
-        }
-        if (req.query.includeSources === "false") {
-          return res.json({
-            ...report,
-            batches: report.batches.map(({ sources: _sources, ...batch }) => batch),
-          });
-        }
-        return res.json(report);
+        return respondWithMixAudit(res, req, report);
       }
 
       const where = and(eq(factoryMixBatches.companyId, companyId), isNull(factoryMixBatches.deletedAt));
@@ -273,4 +266,35 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function respondWithMixAudit(res: Response, req: Request, report: HistoricalMixAuditReport) {
+  res.set("Cache-Control", "private, no-store");
+  res.set("X-ERP-Payload-Profile", "historical-mix-batch-audit-read-only");
+  if (req.query.format === "csv") {
+    const level = req.query.level === "sources" ? "sources" : "batches";
+    res.set("Content-Type", "text/csv; charset=utf-8");
+    res.set("Content-Disposition", 'attachment; filename="factory-mix-historical-' + level + '-audit.csv"');
+    return res.send(historicalMixAuditCsv(report, level));
+  }
+  if (req.query.includeSources === "false") {
+    return res.json({
+      ...report,
+      batches: report.batches.map(({ sources: _sources, ...batch }) => batch),
+    });
+  }
+  return res.json(report);
+}
+
+function respondWithProvenance(res: Response, req: Request, report: Phase4SourceProvenanceReport) {
+  res.set("Cache-Control", "private, no-store");
+  res.set("X-ERP-Payload-Profile", "factory-mix-raw-provenance-read-only");
+  if (req.query.format === "csv") {
+    const section =
+      req.query.section === "ownership" || req.query.section === "adjustments" ? req.query.section : "stock";
+    res.set("Content-Type", "text/csv; charset=utf-8");
+    res.set("Content-Disposition", `attachment; filename="factory-mix-${section}-audit.csv"`);
+    return res.send(phase4MixProvenanceCsv(report, section));
+  }
+  return res.json(report);
 }

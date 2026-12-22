@@ -123,7 +123,6 @@ export function useErpPOImportState() {
     validationResult,
   };
 }
-
 export function ErpPOImportSection({
   containerNumber,
   handleCancel,
@@ -154,6 +153,13 @@ export function ErpPOImportSection({
   | "suppliersLoading"
   | "validateMutation"
 >) {
+  const resolveDisabled = () =>
+    validateMutation.isPending ||
+    suppliersLoading ||
+    suppliersError ||
+    !selectedSupplier ||
+    !containerNumber ||
+    (requiresImportCurrency && !importCurrency);
   return (
     <div className="flex flex-wrap gap-2 justify-end mt-4">
       <Button variant="outline" onClick={handleCancel} data-testid="button-cancel">
@@ -161,14 +167,7 @@ export function ErpPOImportSection({
       </Button>
       <Button
         onClick={handleValidate}
-        disabled={
-          validateMutation.isPending ||
-          suppliersLoading ||
-          suppliersError ||
-          !selectedSupplier ||
-          !containerNumber ||
-          (requiresImportCurrency && !importCurrency)
-        }
+        disabled={resolveDisabled()}
         variant={isValidated && !hasValidationErrors ? "secondary" : "default"}
         data-testid="button-validate"
       >

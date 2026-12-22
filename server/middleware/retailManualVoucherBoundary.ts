@@ -128,8 +128,8 @@ export async function retailManualVoucherBoundary(req: Request, res: Response, n
     if (company?.companyType !== "retail") return next();
 
     const method = req.method.toUpperCase();
-    const proposed = req.body?.voucher?.voucherType ?? req.body?.voucherType;
-    const genericCreate = method === "POST" && /^\/api\/vouchers(?:\/with-entries)?\/?$/i.test(path);
+    const proposed = getProposed(req);
+    const genericCreate = getGenericCreate(method, path);
 
     if (
       ALWAYS_BLOCKED_WRITE_PATHS.some((pattern) => pattern.test(path)) ||
@@ -144,17 +144,21 @@ export async function retailManualVoucherBoundary(req: Request, res: Response, n
 
     // Only exact delete endpoints may reach the source-owned reversal handler.
     // The normal authorization and transaction guards still run downstream.
-    const singleDelete = method === "DELETE" ? path.match(/^\/api\/vouchers\/(\d+)\/?$/i) : null;
+    const singleDelete = getSingleDelete(method, path);
     const bulkDelete = method === "POST" && /^\/api\/vouchers\/bulk-delete\/?$/i.test(path);
     if (singleDelete || bulkDelete) {
-      const raw: unknown[] = singleDelete ? [singleDelete[1]] :
-        Array.isArray(req.body?.voucherIds) ? req.body.voucherIds : [];
+      const raw: unknown[] = getRaw(singleDelete, req);
       const ids = raw.map(positiveId).filter((id): id is number => id !== null);
       if (ids.length) {
-        const rows = await db.select().from(vouchers)
+        const rows = await db
+          .select()
+          .from(vouchers)
           .where(and(inArray(vouchers.id, ids), eq(vouchers.companyId, companyId)));
-        if (rows.length && rows.every(row => !isRetailManualVoucherTypeBlocked(row.voucherType) ||
-          isRetailReversibleVoucher(row))) return next();
+        if (
+          rows.length &&
+          rows.every((row) => !isRetailManualVoucherTypeBlocked(row.voucherType) || isRetailReversibleVoucher(row))
+        )
+          return next();
       }
     }
 
@@ -182,4 +186,20 @@ export async function retailManualVoucherBoundary(req: Request, res: Response, n
  */
 export function registerRetailManualVoucherBoundary(app: Express): void {
   app.use(retailManualVoucherBoundary);
+}
+
+function getRaw(singleDelete: RegExpMatchArray | null, req: Request) {
+  return singleDelete ? [singleDelete[1]] : Array.isArray(req.body?.voucherIds) ? req.body.voucherIds : [];
+}
+
+function getProposed(req: Request) {
+  return req.body?.voucher?.voucherType ?? req.body?.voucherType;
+}
+
+function getGenericCreate(method: string, path: string) {
+  return method === "POST" && /^\/api\/vouchers(?:\/with-entries)?\/?$/i.test(path);
+}
+
+function getSingleDelete(method: string, path: string) {
+  return method === "DELETE" ? path.match(/^\/api\/vouchers\/(\d+)\/?$/i) : null;
 }

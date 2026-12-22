@@ -116,14 +116,17 @@ function registerAccountMigrationUndoRoutes(app: Express) {
             .from(ledgerAccounts)
             .where(eq(ledgerAccounts.companyId, srcCompanyId));
           const sourceCodeOwners = new Map(sourceCodes.map((account) => [account.code, account.id]));
-          for (const account of saved.accounts) {
-            const owner = sourceCodeOwners.get(account.originalCode);
-            if (owner !== undefined && owner !== account.accountId) {
-              throw new AccountMigrationConflict(
-                `Another source-company account now uses code ${account.originalCode}.`
-              );
+          const validateSavedAccounts = () => {
+            for (const account of saved.accounts) {
+              const owner = sourceCodeOwners.get(account.originalCode);
+              if (owner !== undefined && owner !== account.accountId) {
+                throw new AccountMigrationConflict(
+                  `Another source-company account now uses code ${account.originalCode}.`
+                );
+              }
             }
-          }
+          };
+          validateSavedAccounts();
 
           // The accounts return to the source company before their source lines
           // are re-pointed at them (see the ordering note in execute).
@@ -145,19 +148,23 @@ function registerAccountMigrationUndoRoutes(app: Express) {
                       split.remappedEntries.map((entry) => entry.entryId)
                     )
                   );
-                if (
-                  currentRows.length !== split.remappedEntries.length ||
-                  currentRows.some((entry) => entry.ledgerAccountId !== split.sourceClearingAccountId)
-                ) {
-                  throw new AccountMigrationConflict(
-                    `Source voucher ${split.sourceVoucherId} changed after migration and cannot be undone automatically.`
-                  );
-                }
+                verifyRemappedRows();
                 for (const remapped of split.remappedEntries) {
                   await tx
                     .update(voucherEntries)
                     .set({ ledgerAccountId: remapped.originalLedgerAccountId })
                     .where(eq(voucherEntries.id, remapped.entryId));
+                }
+
+                function verifyRemappedRows() {
+                  if (
+                    currentRows.length !== split.remappedEntries.length ||
+                    currentRows.some((entry) => entry.ledgerAccountId !== split.sourceClearingAccountId)
+                  ) {
+                    throw new AccountMigrationConflict(
+                      `Source voucher ${split.sourceVoucherId} changed after migration and cannot be undone automatically.`
+                    );
+                  }
                 }
               }
               await deleteInfrastructurePostingIdentityForVoucherTx(tx, split.destinationVoucherId);
@@ -176,22 +183,24 @@ function registerAccountMigrationUndoRoutes(app: Express) {
           await restoreAccountMigrationControlReferences(tx, srcCompanyId, saved.controls);
           await restoreMigrationCustomerLinks(tx, srcCompanyId, customerLinks, customerLedgerClosings);
 
-          await tx.insert(auditLog).values({
-            userId: String(req.session?.userId ?? "system"),
-            username: String(req.session?.username ?? "system"),
-            companyId: srcCompanyId,
-            action: UNDO_ACTION,
-            tableName: "ledger_accounts",
-            recordIdentifier: saved.migrationId,
-            changes: {
-              restoredAccountIds: accountIds,
-              restoredVoucherIds: saved.movedVoucherIds,
-              restoredSplitVoucherIds:
-                saved.version === 2 ? saved.splitVouchers.map((item) => item.destinationVoucherId) : [],
-              restoredRoleCashAccounts: saved.controls.roleCashAccounts.length,
-              restoredLocationCashAccounts: saved.controls.locationCashAccounts.length,
-            },
-          });
+          const recordMigrationUndo = () =>
+            tx.insert(auditLog).values({
+              userId: String(req.session?.userId ?? "system"),
+              username: String(req.session?.username ?? "system"),
+              companyId: srcCompanyId,
+              action: UNDO_ACTION,
+              tableName: "ledger_accounts",
+              recordIdentifier: saved.migrationId,
+              changes: {
+                restoredAccountIds: accountIds,
+                restoredVoucherIds: saved.movedVoucherIds,
+                restoredSplitVoucherIds:
+                  saved.version === 2 ? saved.splitVouchers.map((item) => item.destinationVoucherId) : [],
+                restoredRoleCashAccounts: saved.controls.roleCashAccounts.length,
+                restoredLocationCashAccounts: saved.controls.locationCashAccounts.length,
+              },
+            });
+          await recordMigrationUndo();
         });
 
         return res.json({ success: true, restoredAccountCount: accountIds.length });

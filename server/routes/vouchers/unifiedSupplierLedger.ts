@@ -121,7 +121,6 @@ export async function buildUnifiedSupplierLedger(input: {
       return { companyId, owned, all, engine, carried };
     })
   );
-
   for (const { companyId, owned, all, engine, carried } of perCompany) {
     // The engine's period opening (Cr positive): the opening with its side in
     // the supplier's own company only, plus owned lines before startDate.
@@ -129,7 +128,7 @@ export async function buildUnifiedSupplierLedger(input: {
     const ownedIds = new Set(owned.map((entry) => entry.entryId));
     const company = companyMap.get(companyId);
     for (const entry of all ?? owned) {
-      transactions.push({
+      const buildVoucherTransaction = (): (typeof transactions)[number] => ({
         type: "voucher",
         date: entry.voucherDate,
         companyId: entry.companyId,
@@ -142,6 +141,7 @@ export async function buildUnifiedSupplierLedger(input: {
         credit: toMoney(entry.creditAmount || 0).toNumber(),
         ...(ownedIds.has(entry.entryId) ? {} : { spPayableEvidence: true as const }),
       });
+      transactions.push(buildVoucherTransaction());
     }
   }
 

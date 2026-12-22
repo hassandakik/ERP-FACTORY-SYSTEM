@@ -9,7 +9,8 @@ import { useConnectivity } from "@/contexts/ConnectivityContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
-import { buildPacks, type OfflineReadiness, type PrepProgress } from "@/lib/offlinePrep";
+import type { OfflineReadiness } from "@/lib/offlinePrep";
+import { buildPacks, type PrepProgress } from "@/lib/offlinePrepBuildPacks";
 import {
   getOfflineReadGrant,
   getVerifiedOfflineReadScope,

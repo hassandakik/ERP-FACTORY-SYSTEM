@@ -52,16 +52,7 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
 
         // Show "no data" page when the selected period has no weeks
         if (displayWeekKeys.length === 0) {
-          const hasLogo = fs.existsSync(wpLogoPath);
-          if (hasLogo) {
-            try {
-              doc.image(wpLogoPath, (doc.page.width - 220) / 2, 10, { width: 220 });
-            } catch {
-              // Failure here is non-fatal and the surrounding flow continues deliberately.
-            }
-            if (doc.y < 130) doc.y = 130;
-            doc.moveDown(0.5);
-          }
+          addReportLogo(wpLogoPath, doc);
           doc
             .fontSize(13)
             .font("Helvetica-Bold")
@@ -73,19 +64,21 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
         for (let wi = 0; wi < displayWeekKeys.length; wi++) {
           const wk = displayWeekKeys[wi];
           if (wi > 0) doc.addPage({ layout: "landscape" });
-
           // On the first page, place logo at top then continue below it.
           // On subsequent pages start from the top margin.
           let startY = 30; // default top margin
-          if (wi === 0 && fs.existsSync(wpLogoPath)) {
-            try {
-              doc.image(wpLogoPath, (doc.page.width - 220) / 2, 10, { width: 220 });
-              // Ensure we start below the logo — use whichever is lower: doc.y or a minimum clearance
-              startY = Math.max(doc.y + 8, 130);
-            } catch {
-              startY = 30;
+          const applyWiFsExistsSync = () => {
+            if (wi === 0 && fs.existsSync(wpLogoPath)) {
+              try {
+                doc.image(wpLogoPath, (doc.page.width - 220) / 2, 10, { width: 220 });
+                // Ensure we start below the logo — use whichever is lower: doc.y or a minimum clearance
+                startY = Math.max(doc.y + 8, 130);
+              } catch {
+                startY = 30;
+              }
             }
-          }
+          };
+          applyWiFsExistsSync();
 
           const dates = defined(weekMap.get(wk), "week dates");
           const monDate = mondayOfWeek(dates[0]);
@@ -96,7 +89,10 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
           const dayW = Math.max(36, Math.floor((pageW - fixedW) / nDays));
           const colWidths = [120, 65, 55, ...Array(nDays).fill(dayW), 58, 65];
           const colX: number[] = [30];
-          for (let i = 1; i < colWidths.length; i++) colX.push(colX[i - 1] + colWidths[i - 1]);
+          const updateColX = () => {
+            for (let i = 1; i < colWidths.length; i++) colX.push(colX[i - 1] + colWidths[i - 1]);
+          };
+          updateColX();
 
           const titleText = `Week ${wk}  |  ${fmtDate(monDate)} – ${fmtDate(weekDaysMoSa[6])}`;
           doc.fontSize(11).font("Helvetica-Bold").text(titleText, 30, startY, { width: pageW, align: "center" });
@@ -122,13 +118,13 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
               });
             });
           });
-          const hh = rowH + (headers.some((h) => h.includes("\n")) ? 8 : 0);
+          const resolveHeadersIncludes = () => headers.some((h) => h.includes("\n")) ? 8 : 0;
+          const hh = rowH + (resolveHeadersIncludes());
           const lineY = hy + hh;
           doc
             .moveTo(30, lineY)
             .lineTo(30 + colWidths.reduce((a, b) => a + b, 0), lineY)
             .stroke();
-
           const opening = defined(openingBalances.get(wk), "week opening balances");
           const sMap = defined(weekStockIn.get(wk), "week stock-in");
           const activeCats = allCatKeys
@@ -144,41 +140,42 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
           const weekTotalByDay = Array(nDays).fill(0);
           let rowY = lineY + 3;
           doc.font("Helvetica").fontSize(7);
-
-          for (const ck of activeCats) {
-            const info = defined(catBalMap.get(ck), "category balance");
-            const openBal = opening.get(ck) || 0;
-            const stockIn = sMap.get(ck) || 0;
-            const dayVals = weekDaysMoSa.map((d) => consumptionByDate.get(d)?.get(ck) || 0);
-            // Use authoritative weekConsumption (includes all 7 days) for TOTAL and REMAINS
-            const total = defined(weekConsumption.get(wk), "week consumption").get(ck) || 0;
-            const remains = openBal + stockIn - total;
-            weekTotalBalance += openBal;
-            weekTotalStockIn += stockIn;
-            weekTotalTotal += total;
-            weekTotalRemains += remains;
-            dayVals.forEach((v, i) => {
-              weekTotalByDay[i] += v;
-            });
-
-            const rowVals = [
-              info.name,
-              Math.round(openBal).toLocaleString(),
-              stockIn > 0.5 ? Math.round(stockIn).toLocaleString() : "-",
-              ...dayVals.map((v) => (v > 0.5 ? Math.round(v).toLocaleString() : "-")),
-              total > 0.5 ? Math.round(total).toLocaleString() : "-",
-              Math.round(remains).toLocaleString(),
-            ];
-            rowVals.forEach((v, i) => {
-              doc.text(String(v), colX[i], rowY, {
-                width: colWidths[i] - 2,
-                align: i === 0 ? "left" : "right",
-                lineBreak: false,
+          const processActiveCats = () => {
+            for (const ck of activeCats) {
+              const info = defined(catBalMap.get(ck), "category balance");
+              const openBal = opening.get(ck) || 0;
+              const stockIn = sMap.get(ck) || 0;
+              const dayVals = weekDaysMoSa.map((d) => consumptionByDate.get(d)?.get(ck) || 0);
+              // Use authoritative weekConsumption (includes all 7 days) for TOTAL and REMAINS
+              const total = defined(weekConsumption.get(wk), "week consumption").get(ck) || 0;
+              const remains = openBal + stockIn - total;
+              weekTotalBalance += openBal;
+              weekTotalStockIn += stockIn;
+              weekTotalTotal += total;
+              weekTotalRemains += remains;
+              dayVals.forEach((v, i) => {
+                weekTotalByDay[i] += v;
               });
-            });
-            rowY += rowH;
-          }
 
+              const rowVals = [
+                info.name,
+                Math.round(openBal).toLocaleString(),
+                stockIn > 0.5 ? Math.round(stockIn).toLocaleString() : "-",
+                ...dayVals.map((v) => (v > 0.5 ? Math.round(v).toLocaleString() : "-")),
+                total > 0.5 ? Math.round(total).toLocaleString() : "-",
+                Math.round(remains).toLocaleString(),
+              ];
+              rowVals.forEach((v, i) => {
+                doc.text(String(v), colX[i], rowY, {
+                  width: colWidths[i] - 2,
+                  align: i === 0 ? "left" : "right",
+                  lineBreak: false,
+                });
+              });
+              rowY += rowH;
+            }
+          };
+          processActiveCats();
           doc
             .moveTo(30, rowY)
             .lineTo(30 + colWidths.reduce((a, b) => a + b, 0), rowY)
@@ -186,10 +183,11 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
             .stroke();
           rowY += 3;
           doc.font("Helvetica-Bold").fontSize(7);
+          const resolveWeekTotalStockRound = () => weekTotalStockIn > 0.5 ? Math.round(weekTotalStockIn).toLocaleString() : "-";
           const totVals = [
             "TOTAL",
             Math.round(weekTotalBalance).toLocaleString(),
-            weekTotalStockIn > 0.5 ? Math.round(weekTotalStockIn).toLocaleString() : "-",
+            resolveWeekTotalStockRound(),
             ...weekTotalByDay.map((v) => (v > 0.5 ? Math.round(v).toLocaleString() : "-")),
             weekTotalTotal > 0.5 ? Math.round(weekTotalTotal).toLocaleString() : "-",
             Math.round(weekTotalRemains).toLocaleString(),
@@ -213,4 +211,17 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function addReportLogo(wpLogoPath: string, doc: PDFKit.PDFDocument) {
+  const hasLogo = fs.existsSync(wpLogoPath);
+  if (hasLogo) {
+    try {
+      doc.image(wpLogoPath, (doc.page.width - 220) / 2, 10, { width: 220 });
+    } catch {
+      // Failure here is non-fatal and the surrounding flow continues deliberately.
+    }
+    if (doc.y < 130) doc.y = 130;
+    doc.moveDown(0.5);
+  }
 }

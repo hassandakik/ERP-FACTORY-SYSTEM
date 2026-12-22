@@ -74,13 +74,7 @@ function groupBales(
 
   const memberships = new Map<number, number>();
   const conflictIds = new Set<number>();
-  for (const link of links) {
-    for (const id of new Set(link.workerIds)) {
-      if (memberships.has(id)) conflictIds.add(id);
-      memberships.set(id, link.id);
-    }
-  }
-  if (conflictIds.size) warnings.push("OVERLAPPING_LINKS");
+  indexTeamMemberships(links, memberships, conflictIds, warnings);
 
   for (const link of links) {
     const ids = [...new Set(link.workerIds)].sort((a, b) => a - b);
@@ -96,7 +90,7 @@ function groupBales(
     if (members.some((member) => !member)) groupIssues.push("LINK_MEMBER_MISSING");
     if (ids.some((id) => conflictIds.has(id))) groupIssues.push("OVERLAPPING_LINKS");
     if (!consistent) groupIssues.push("LINKED_OUTPUT_CONFLICT");
-    const teamProduced = !invalidGroup && consistent ? (counts[0] ?? 0) : 0;
+    const teamProduced = teamProduction(invalidGroup, consistent, counts);
     produced += teamProduced;
     // Absence does not transfer credit to an absent worker. If nobody is
     // present, mark the whole team for review instead of attributing output.
@@ -247,4 +241,23 @@ export function summarizeProductionTargetBonusDays(days: ProductionTargetBonusDa
       map.set(worker.workerId, item);
     }
   return [...map.values()].sort((a, b) => a.workerName.localeCompare(b.workerName));
+}
+
+function indexTeamMemberships(
+  links: ProductionTargetBonusLink[],
+  memberships: Map<number, number>,
+  conflictIds: Set<number>,
+  warnings: ProductionTargetBonusIssue[]
+) {
+  for (const link of links) {
+    for (const id of new Set(link.workerIds)) {
+      if (memberships.has(id)) conflictIds.add(id);
+      memberships.set(id, link.id);
+    }
+  }
+  if (conflictIds.size) warnings.push("OVERLAPPING_LINKS");
+}
+
+function teamProduction(invalidGroup: boolean, consistent: boolean, counts: (number | null)[]) {
+  return !invalidGroup && consistent ? (counts[0] ?? 0) : 0;
 }

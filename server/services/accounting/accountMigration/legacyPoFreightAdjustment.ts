@@ -79,9 +79,7 @@ export async function previewLegacyPoFreightAdjustmentTx(tx: DbTransaction, inpu
                AND l.dest_ledger_account_id=s.parent_credit_account_id LIMIT 1) AS "receivableId"
       FROM public.company_settings s WHERE s.company_id=${po.companyId}`);
   const link = credit.rows[0];
-  if (!link?.childCreditId || !link.receivableId) {
-    throw new AccountMigrationConflict("The PO company has no verified Properties credit account link.");
-  }
+  assertLinkedCreditAccounts(link);
   const data = {
     poId: po.id,
     poNumber: po.poNumber,
@@ -171,4 +169,10 @@ export async function executeLegacyPoFreightAdjustmentTx(
     changes: { adjustmentId: row.id, ...data, childVoucherId, propertiesVoucherId },
   });
   return { adjustmentId: row.id, ...data, childVoucherId, propertiesVoucherId };
+}
+
+function assertLinkedCreditAccounts(link: { childCreditId: number | null; receivableId: number | null }) {
+  if (!link?.childCreditId || !link.receivableId) {
+    throw new AccountMigrationConflict("The PO company has no verified Properties credit account link.");
+  }
 }

@@ -1,28 +1,21 @@
-import { Trash2,AlertTriangle,Palette } from "lucide-react";
+import { useCompany } from "@/contexts/CompanyContext";
+import { germanGoodsBaleBannerForCompany } from "@/lib/germanGoodsBaleLabels";
+import { AutomaticBaleLabelDesign } from "./AutomaticBaleLabelDesign";
+import { Trash2, AlertTriangle, Palette } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { useBaleProductsModel } from "../useBaleProductsModel";
-import { type ProductEditPayload } from "./ProductEditPayload";
+import { changedProductFields } from "./changedProductFields";
 
 type Model = ReturnType<typeof useBaleProductsModel>;
 
-const GRADE_OPTIONS = [
-  { value: "CREAM", label: "CREAM", prefix: "HMD10" },
-  { value: "#1", label: "#1", prefix: "HMD11" },
-  { value: "#2", label: "#2", prefix: "HMD12" },
-  { value: "#3", label: "#3", prefix: "HMD13" },
-  { value: "#4", label: "#4", prefix: "HMD14" },
-  { value: "Garbage", label: "Garbage", prefix: "HMD16" },
-] as const;
-
-function inferGradeFromArticleCode(articleCode: string): string {
-  return GRADE_OPTIONS.find((option) => articleCode.startsWith(option.prefix))?.value ?? "";
-}
+import { inferBaleGrade } from "@shared/baleArticleCodes";
+import { BaleGradeOptions } from "@/components/BaleGradeOptions";
 
 export function BaleProductsDialog1({ model }: { model: Model }) {
   const {
@@ -40,7 +33,9 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
     deleteProductMutation,
   } = model;
 
-  const selectedGrade = editForm.grade || inferGradeFromArticleCode(editForm.articleCode);
+  const { selectedCompany } = useCompany();
+  const automaticColor = germanGoodsBaleBannerForCompany(editForm.articleCode, selectedCompany?.name);
+  const selectedGrade = editForm.grade || inferBaleGrade(editForm.articleCode) || "";
 
   const handleSave = () => {
     if (!editingProduct || !editForm.name.trim()) return;
@@ -48,35 +43,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
     // Price-only edits must not resend nullable catalog fields. In particular,
     // converting the stored decimal weight ("45.00") to a JS number (45)
     // previously made the cascade endpoint think the bale weight had changed.
-    const payload: ProductEditPayload = {};
-    const name = editForm.name.trim();
-    if (name !== editingProduct.name) payload.name = name;
-
-    const articleCode = editForm.articleCode.trim();
-    if (articleCode !== (editingProduct.articleCode ?? "")) payload.articleCode = articleCode;
-
-    const weight = editForm.weightPerBaleKg.trim() === "" ? null : Number(editForm.weightPerBaleKg);
-    const previousWeight = editingProduct.weightPerBaleKg == null ? null : Number(editingProduct.weightPerBaleKg);
-    if (weight !== previousWeight) payload.weightPerBaleKg = weight;
-
-    const categoryId = editForm.categoryId ? Number(editForm.categoryId) : null;
-    if (categoryId !== (editingProduct.categoryId ?? null)) payload.categoryId = categoryId;
-    const source = editForm.source.trim() || null;
-    if (source !== (editingProduct.source ?? null)) payload.source = source;
-
-    const description = editForm.description.trim();
-    if (description !== (editingProduct.description ?? "")) payload.description = description;
-
-    // An empty price input represents zero, not a null value or an instruction
-    // to rewrite another field. Include prices only when their value changes.
-    const selling = editForm.sellingPrice.trim();
-    if (Number(selling || 0) !== Number(editingProduct.sellingPrice ?? 0)) payload.sellingPrice = selling || "0";
-
-    const labelColor = editForm.labelDesignColor || null;
-    if (labelColor !== (editingProduct.labelDesignColor ?? null)) payload.labelDesignColor = labelColor;
-
-    // An inferred grade is display-only; never cascade it for a price edit.
-    if (editForm.grade) payload.grade = editForm.grade;
+    const payload = changedProductFields(editForm, editingProduct, Boolean(automaticColor));
     if (Object.keys(payload).length === 0) {
       setEditingProduct(null);
       return;
@@ -196,11 +163,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
                 <SelectValue placeholder="Select grade" />
               </SelectTrigger>
               <SelectContent>
-                {GRADE_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
+                <BaleGradeOptions />
               </SelectContent>
             </Select>
           </div>
@@ -218,38 +181,48 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
               <Palette className="h-3.5 w-3.5" />
               Label Design Color
             </Label>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                data-testid="button-label-color-none"
-                onClick={() => setEditForm({ ...editForm, labelDesignColor: "" })}
-                className={`px-3 py-1.5 rounded-md border text-sm font-medium transition-colors ${!editForm.labelDesignColor ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover-elevate"}`}
-              >
-                No Design
-              </button>
-              {designColors.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  data-testid={`button-label-color-${opt.value}`}
-                  onClick={() => setEditForm({ ...editForm, labelDesignColor: opt.value })}
-                  className={`px-3 py-1.5 rounded-md border text-sm font-medium transition-colors ${editForm.labelDesignColor === opt.value ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover-elevate"}`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-            {editForm.labelDesignColor && (
-              <p className="text-xs text-muted-foreground">
-                Labels for this product will print with the{" "}
-                <span className="font-medium">
-                  {designColors.find((o) => o.value === editForm.labelDesignColor)?.label}
-                </span>{" "}
-                design automatically.
-              </p>
-            )}
-            {!editForm.labelDesignColor && (
-              <p className="text-xs text-muted-foreground">Labels will print with no design banner.</p>
+            {automaticColor ? (
+              <AutomaticBaleLabelDesign
+                slug={automaticColor}
+                colors={designColors}
+                testId="automatic-edit-label-color"
+              />
+            ) : (
+              <>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    data-testid="button-label-color-none"
+                    onClick={() => setEditForm({ ...editForm, labelDesignColor: "" })}
+                    className={`px-3 py-1.5 rounded-md border text-sm font-medium transition-colors ${!editForm.labelDesignColor ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover-elevate"}`}
+                  >
+                    No Design
+                  </button>
+                  {designColors.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      data-testid={`button-label-color-${opt.value}`}
+                      onClick={() => setEditForm({ ...editForm, labelDesignColor: opt.value })}
+                      className={`px-3 py-1.5 rounded-md border text-sm font-medium transition-colors ${editForm.labelDesignColor === opt.value ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover-elevate"}`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                {editForm.labelDesignColor && (
+                  <p className="text-xs text-muted-foreground">
+                    Labels for this product will print with the{" "}
+                    <span className="font-medium">
+                      {designColors.find((o) => o.value === editForm.labelDesignColor)?.label}
+                    </span>{" "}
+                    design automatically.
+                  </p>
+                )}
+                {!editForm.labelDesignColor && (
+                  <p className="text-xs text-muted-foreground">Labels will print with no design banner.</p>
+                )}
+              </>
             )}
           </div>
           <div className="flex items-start gap-2 p-3 rounded-md bg-muted text-sm text-muted-foreground">

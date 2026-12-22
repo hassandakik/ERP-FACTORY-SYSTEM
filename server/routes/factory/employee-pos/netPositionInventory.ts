@@ -58,40 +58,43 @@ export async function computeNetPositionInventory(ctx: NetPositionInventoryConte
     // Manual (no-supplier) adjustments are kept separate per material label, matching
     // /api/factory/raw-stock's `MANUAL__${materialLabel}` bucket keying — collapsing them
     // into a single MANUAL bucket would incorrectly blend distinct materials' weighted costs.
-    const key = a.supplier_id ? `s${a.supplier_id}` : `MANUAL__${a.material_label || "unknown"}`;
-    const kg = col(a.kg);
-    // An adjustment's cost per kg is in its own currency; only a USD one is a
-    // USD value (wave 11: never a native-currency value).
-    const cpk = a.currency === "USD" ? col(a.cpk) : ZERO;
-    const isAdd = a.type === "ADD";
-    const ex = supMap.get(key);
-    if (ex) {
-      if (isAdd) {
-        // Mirror rawStockReceiptRoutes: new stock's full value joins the remaining-value
-        // pool directly (manual adjustments have no separate USD leg, so local and USD
-        // move together); the received-weighted rate also shifts, same as a new container.
-        const prevLocalVal = ex.recv.times(ex.cpkLocal);
-        ex.recv = ex.recv.plus(kg);
-        ex.cpkLocal = ex.recv.gt(0) ? prevLocalVal.plus(kg.times(cpk)).div(ex.recv) : ZERO;
-        ex.cpkUsd = ex.cpkLocal;
-        ex.remValLocal = ex.remValLocal.plus(kg.times(cpk));
-        ex.remValUsd = ex.remValUsd.plus(kg.times(cpk));
-      } else {
-        // Manual usage isn't tied to a specific container/source, so it draws down the
-        // supplier's remaining stock at that stock's current blended remaining cost/kg —
-        // mirrors rawStockReceiptRoutes.ts's avgCostBefore/avgCostLocalBefore depletion.
-        drawDown(ex, kg);
+    const groupSupplierStock = () => {
+      const key = a.supplier_id ? `s${a.supplier_id}` : `MANUAL__${a.material_label || "unknown"}`;
+      const kg = col(a.kg);
+      // An adjustment's cost per kg is in its own currency; only a USD one is a
+      // USD value (wave 11: never a native-currency value).
+      const cpk = a.currency === "USD" ? col(a.cpk) : ZERO;
+      const isAdd = a.type === "ADD";
+      const ex = supMap.get(key);
+      if (ex) {
+        if (isAdd) {
+          // Mirror rawStockReceiptRoutes: new stock's full value joins the remaining-value
+          // pool directly (manual adjustments have no separate USD leg, so local and USD
+          // move together); the received-weighted rate also shifts, same as a new container.
+          const prevLocalVal = ex.recv.times(ex.cpkLocal);
+          ex.recv = ex.recv.plus(kg);
+          ex.cpkLocal = ex.recv.gt(0) ? prevLocalVal.plus(kg.times(cpk)).div(ex.recv) : ZERO;
+          ex.cpkUsd = ex.cpkLocal;
+          ex.remValLocal = ex.remValLocal.plus(kg.times(cpk));
+          ex.remValUsd = ex.remValUsd.plus(kg.times(cpk));
+        } else {
+          // Manual usage isn't tied to a specific container/source, so it draws down the
+          // supplier's remaining stock at that stock's current blended remaining cost/kg —
+          // mirrors rawStockReceiptRoutes.ts's avgCostBefore/avgCostLocalBefore depletion.
+          drawDown(ex, kg);
+        }
+      } else if (isAdd) {
+        supMap.set(key, {
+          recv: kg,
+          used: ZERO,
+          cpkUsd: cpk,
+          cpkLocal: cpk,
+          remValLocal: kg.times(cpk),
+          remValUsd: kg.times(cpk),
+        });
       }
-    } else if (isAdd) {
-      supMap.set(key, {
-        recv: kg,
-        used: ZERO,
-        cpkUsd: cpk,
-        cpkLocal: cpk,
-        remValLocal: kg.times(cpk),
-        remValUsd: kg.times(cpk),
-      });
-    }
+    };
+    groupSupplierStock();
   }
 
   // MANUAL-only suppliers (no factoryRawStock container rows) never get usedKg
@@ -142,26 +145,69 @@ export async function computeNetPositionInventory(ctx: NetPositionInventoryConte
   const legacyRates = missingSupplierRateIds.length
     ? await getLockedSupplierRatesReadOnlyBulk(db, ctx.companyId, missingSupplierRateIds)
     : new Map<number, number>();
-
   let rawTotal: Decimal = ZERO;
   for (const [key, stock] of supMap.entries()) {
-    const supplierId = key.startsWith("s") ? Number(key.slice(1)) : null;
+    const resolveSupplierId = () => key.startsWith("s") ? Number(key.slice(1)) : null;
+    const supplierId = resolveSupplierId();
+    const resolveLockedRate = () => supplierId !== null
+      ? toMoney(ctx.supplierLockedRateMapNp.get(supplierId) ?? legacyRates.get(supplierId) ?? 0)
+      : null;
     const lockedRate =
-      supplierId !== null
-        ? toMoney(ctx.supplierLockedRateMapNp.get(supplierId) ?? legacyRates.get(supplierId) ?? 0)
-        : null;
+      resolveLockedRate();
+    const resolveRowValue = () => lockedRate !== null ? toMoney(stock.recv.minus(stock.used).toFixed(3)).times(lockedRate) : stock.remValUsd;
     const rowValue =
-      lockedRate !== null ? toMoney(stock.recv.minus(stock.used).toFixed(3)).times(lockedRate) : stock.remValUsd;
+      resolveRowValue();
     rawTotal = rawTotal.plus(rowValue.toDecimalPlaces(2, MoneyDecimal.ROUND_HALF_UP));
   }
   const rawMaterialStockValue = rawTotal.toNumber();
-
   // ── 3b. Factory Stock OTW — containers in transit (PENDING / IN_TRANSIT / ARRIVED) ──
   // Per-currency goods+freight+commission+other charges, converted to USD using the
   // user-configured manual FX rates loaded above (ctx.getConfigFx / ctx.configFxRates — set in
   // Settings → FX Rates, e.g. EUR=1.18, AUD=0.75). This was previously hardcoded
   // (EUR×1.17, AUD×0.75), which drifted from the user's actual configured rates and
   // produced a wrong OTW total on this page.
+  const otwCurrBuckets = createTransitBuckets(ctx);
+  const stockOtwValue = cents(
+    Object.entries(otwCurrBuckets).reduce(
+      (sum: Decimal, [cc, amt]) => sum.plus(amt.times(cc === "USD" ? 1 : ctx.getConfigFx(cc))),
+      ZERO
+    )
+  );
+  // Authoritative Production Overview → Balance on Table (historical as-of,
+  // excludes REPACKED bales, uses the cumulative 10dp batch rate).
+  const balanceSnapshot = await getFactoryBalanceOnTableSnapshot(ctx.companyId, ctx.asOf);
+  const balanceOnTableValue = balanceSnapshot.value;
+  // Legacy selling-price valuation field, retained for existing consumers.
+  // Factory Net Position itself always shows the COST Balance on Table.
+  const baleSellingResult = await db.execute(sql`
+    SELECT COALESCE(SUM(p.selling_price::numeric), 0) AS total_selling_value
+    FROM factory_bales b
+    LEFT JOIN factory_bale_products p ON p.id = b.product_id
+    WHERE b.company_id = ${ctx.companyId}
+      AND b.status NOT IN ('DELETED', 'REMOVED', 'REPACKED')
+      AND COALESCE(DATE(b.stock_entry_date), DATE(b.created_at)) <= ${ctx.asOf}
+  `);
+  const resolveResultRowsBaleSelling = () => resultRows(baleSellingResult)[0] ?? {};
+  const totalSellingValue = col((resolveResultRowsBaleSelling()).total_selling_value);
+  const baleWeightKg = toMoney(balanceSnapshot.baleWeightKg);
+  const resolveBlendedSellingPerKg = () => baleWeightKg.gt(0) ? totalSellingValue.div(baleWeightKg) : ZERO;
+  const blendedSellingPerKg = resolveBlendedSellingPerKg();
+  const resolveBalanceOnTableSellingValue = () => blendedSellingPerKg.gt(0)
+    ? cents(toMoney(balanceSnapshot.weightKg).times(blendedSellingPerKg))
+    : balanceOnTableValue;
+  const balanceOnTableSellingValue = resolveBalanceOnTableSellingValue();
+  return {
+    inventorySellValue,
+    inventorySellingValue,
+    rawMaterialStockValue,
+    stockOtwValue,
+    balanceOnTableValue,
+    balanceOnTableSellingValue,
+    reservedBaleCount,
+    reservedBaleCost,
+  };
+}
+function createTransitBuckets(ctx: NetPositionInventoryContext) {
   const otwStatuses = new Set(["PENDING", "IN_TRANSIT", "ARRIVED"]);
   const otwCurrBuckets: Record<string, Decimal> = {};
   const otwAdd = (cc: string, amt: Decimal) => {
@@ -179,43 +225,5 @@ export async function computeNetPositionInventory(ctx: NetPositionInventoryConte
     otwAdd(commCcy, col(c.commissionAmount));
     otwAdd(containerCcy, col(c.otherCharges));
   }
-  const stockOtwValue = cents(
-    Object.entries(otwCurrBuckets).reduce(
-      (sum: Decimal, [cc, amt]) => sum.plus(amt.times(cc === "USD" ? 1 : ctx.getConfigFx(cc))),
-      ZERO
-    )
-  );
-
-  // Authoritative Production Overview → Balance on Table (historical as-of,
-  // excludes REPACKED bales, uses the cumulative 10dp batch rate).
-  const balanceSnapshot = await getFactoryBalanceOnTableSnapshot(ctx.companyId, ctx.asOf);
-  const balanceOnTableValue = balanceSnapshot.value;
-
-  // Legacy selling-price valuation field, retained for existing consumers.
-  // Factory Net Position itself always shows the COST Balance on Table.
-  const baleSellingResult = await db.execute(sql`
-    SELECT COALESCE(SUM(p.selling_price::numeric), 0) AS total_selling_value
-    FROM factory_bales b
-    LEFT JOIN factory_bale_products p ON p.id = b.product_id
-    WHERE b.company_id = ${ctx.companyId}
-      AND b.status NOT IN ('DELETED', 'REMOVED', 'REPACKED')
-      AND COALESCE(DATE(b.stock_entry_date), DATE(b.created_at)) <= ${ctx.asOf}
-  `);
-  const totalSellingValue = col((resultRows(baleSellingResult)[0] ?? {}).total_selling_value);
-  const baleWeightKg = toMoney(balanceSnapshot.baleWeightKg);
-  const blendedSellingPerKg = baleWeightKg.gt(0) ? totalSellingValue.div(baleWeightKg) : ZERO;
-  const balanceOnTableSellingValue = blendedSellingPerKg.gt(0)
-    ? cents(toMoney(balanceSnapshot.weightKg).times(blendedSellingPerKg))
-    : balanceOnTableValue;
-
-  return {
-    inventorySellValue,
-    inventorySellingValue,
-    rawMaterialStockValue,
-    stockOtwValue,
-    balanceOnTableValue,
-    balanceOnTableSellingValue,
-    reservedBaleCount,
-    reservedBaleCost,
-  };
+  return otwCurrBuckets;
 }

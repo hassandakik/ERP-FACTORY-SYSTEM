@@ -130,26 +130,7 @@ export function applyRemoteKeyboardCommand(
     return { status: "blocked", reason: "no-safe-editable-focus" };
   }
 
-  if (command.type === "insert-text") {
-    if (
-      typeof command.text !== "string" ||
-      command.text.length === 0 ||
-      Array.from(command.text).some((character) => {
-        const code = character.charCodeAt(0);
-        return code <= 31 || code === 127;
-      })
-    ) {
-      return { status: "ignored", reason: "invalid-text" };
-    }
-    if (
-      element instanceof HTMLSelectElement ||
-      (element instanceof HTMLInputElement && ["checkbox", "radio"].includes(element.type))
-    ) {
-      return { status: "blocked", reason: "text-not-supported" };
-    }
-    const applied = replaceSelection(element, command.text, "insertText");
-    return applied ? { status: "executed", reason: null } : { status: "blocked", reason: "field-length-limit" };
-  }
+  if (command.type === "insert-text") return insertRemoteText(element, command);
 
   const key = command.key;
   if (!key) return { status: "ignored", reason: "invalid-key" };
@@ -177,74 +158,112 @@ export function applyRemoteKeyboardCommand(
     return { status: "blocked", reason: "checkbox-key-blocked" };
   }
 
-  if (key === "Enter") {
-    if (element instanceof HTMLTextAreaElement) {
-      return replaceSelection(element, "\n", "insertLineBreak")
-        ? { status: "executed", reason: null }
-        : { status: "blocked", reason: "field-length-limit" };
-    }
-    // dispatchKey above lets React/onKeyDown search handlers run. Native form
-    // submission is intentionally not synthesized: safe search/filter controls
-    // are completable without remotely submitting an arbitrary write form.
-    if (isExplicitlyEditable(element) || safeFilterIntent(element)) {
-      return { status: "executed", reason: null };
-    }
-    return { status: "blocked", reason: "form-submit-blocked" };
+  return applyTextFieldKey(element, key);
+}
+
+type TextField = HTMLInputElement | HTMLTextAreaElement;
+
+function insertRemoteText(
+  element: RemoteEditableElement,
+  command: RemoteKeyboardCommandView
+): RemoteKeyboardExecutionResult {
+  if (
+    typeof command.text !== "string" ||
+    command.text.length === 0 ||
+    Array.from(command.text).some((character) => {
+      const code = character.charCodeAt(0);
+      return code <= 31 || code === 127;
+    })
+  ) {
+    return { status: "ignored", reason: "invalid-text" };
   }
+  if (
+    element instanceof HTMLSelectElement ||
+    (element instanceof HTMLInputElement && ["checkbox", "radio"].includes(element.type))
+  ) {
+    return { status: "blocked", reason: "text-not-supported" };
+  }
+  const applied = replaceSelection(element, command.text, "insertText");
+  return applied ? { status: "executed", reason: null } : { status: "blocked", reason: "field-length-limit" };
+}
+
+function applyTextFieldKey(element: TextField, key: RemoteKeyboardKey): RemoteKeyboardExecutionResult {
+  if (key === "Enter") return applyEnter(element);
   if (key === "Space") {
     return replaceSelection(element, " ", "insertText")
       ? { status: "executed", reason: null }
       : { status: "blocked", reason: "field-length-limit" };
   }
-  if (key === "Backspace" || key === "Delete") {
-    const start = element.selectionStart ?? element.value.length;
-    const end = element.selectionEnd ?? start;
-    if (start !== end) {
-      return replaceSelection(element, "", key === "Backspace" ? "deleteContentBackward" : "deleteContentForward")
-        ? { status: "executed", reason: null }
-        : { status: "ignored", reason: "delete-failed" };
-    }
-    if (key === "Backspace" && start > 0) {
-      try {
-        element.setSelectionRange(start - 1, end);
-      } catch {
-        return { status: "blocked", reason: "selection-not-supported" };
-      }
-      return replaceSelection(element, "", "deleteContentBackward")
-        ? { status: "executed", reason: null }
-        : { status: "ignored", reason: "delete-failed" };
-    }
-    if (key === "Delete" && start < element.value.length) {
-      try {
-        element.setSelectionRange(start, start + 1);
-      } catch {
-        return { status: "blocked", reason: "selection-not-supported" };
-      }
-      return replaceSelection(element, "", "deleteContentForward")
-        ? { status: "executed", reason: null }
-        : { status: "ignored", reason: "delete-failed" };
-    }
-    return { status: "ignored", reason: "nothing-to-delete" };
-  }
+  if (key === "Backspace" || key === "Delete") return deleteText(element, key);
+  return moveCaret(element, key);
+}
 
+function applyEnter(element: TextField): RemoteKeyboardExecutionResult {
+  if (element instanceof HTMLTextAreaElement) {
+    return replaceSelection(element, "\n", "insertLineBreak")
+      ? { status: "executed", reason: null }
+      : { status: "blocked", reason: "field-length-limit" };
+  }
+  // dispatchKey above lets React/onKeyDown search handlers run. Native form
+  // submission is intentionally not synthesized: safe search/filter controls
+  // are completable without remotely submitting an arbitrary write form.
+  if (isExplicitlyEditable(element) || safeFilterIntent(element)) {
+    return { status: "executed", reason: null };
+  }
+  return { status: "blocked", reason: "form-submit-blocked" };
+}
+
+function deleteText(element: TextField, key: "Backspace" | "Delete"): RemoteKeyboardExecutionResult {
+  const start = element.selectionStart ?? element.value.length;
+  const end = element.selectionEnd ?? start;
+  if (start !== end) {
+    return deleteSelection(element, key);
+  }
+  if (key === "Backspace" && start > 0) return deleteRange(element, key, start - 1, end);
+  if (key === "Delete" && start < element.value.length) return deleteRange(element, key, start, start + 1);
+  return { status: "ignored", reason: "nothing-to-delete" };
+}
+
+function deleteRange(
+  element: TextField,
+  key: "Backspace" | "Delete",
+  start: number,
+  end: number
+): RemoteKeyboardExecutionResult {
+  try {
+    element.setSelectionRange(start, end);
+  } catch {
+    return { status: "blocked", reason: "selection-not-supported" };
+  }
+  return deleteSelection(element, key);
+}
+
+function deleteSelection(element: TextField, key: "Backspace" | "Delete"): RemoteKeyboardExecutionResult {
+  return replaceSelection(element, "", key === "Backspace" ? "deleteContentBackward" : "deleteContentForward")
+    ? { status: "executed", reason: null }
+    : { status: "ignored", reason: "delete-failed" };
+}
+
+function moveCaret(element: TextField, key: RemoteKeyboardKey): RemoteKeyboardExecutionResult {
   const start = element.selectionStart ?? element.value.length;
   const end = element.selectionEnd ?? start;
   let next = start;
-  if (key === "ArrowLeft") next = Math.max(0, start - 1);
-  else if (key === "ArrowRight") next = Math.min(element.value.length, end + 1);
-  else if (key === "Home") next = 0;
-  else if (key === "End") next = element.value.length;
-  else if (key === "ArrowUp" || key === "ArrowDown") {
-    if (element instanceof HTMLInputElement && element.type === "number" && isExplicitlyEditable(element)) {
-      try {
-        key === "ArrowUp" ? element.stepUp() : element.stepDown();
-        dispatchValueEvents(element);
-        return { status: "executed", reason: null };
-      } catch {
-        return { status: "blocked", reason: "number-step-blocked" };
-      }
-    }
-    return { status: "ignored", reason: "vertical-key-not-supported" };
+  switch (key) {
+    case "ArrowLeft":
+      next = Math.max(0, start - 1);
+      break;
+    case "ArrowRight":
+      next = Math.min(element.value.length, end + 1);
+      break;
+    case "Home":
+      next = 0;
+      break;
+    case "End":
+      next = element.value.length;
+      break;
+    case "ArrowUp":
+    case "ArrowDown":
+      return stepNumericInput(element, key);
   }
 
   try {
@@ -253,4 +272,17 @@ export function applyRemoteKeyboardCommand(
   } catch {
     return { status: "blocked", reason: "selection-not-supported" };
   }
+}
+
+function stepNumericInput(element: TextField, key: "ArrowUp" | "ArrowDown"): RemoteKeyboardExecutionResult {
+  if (element instanceof HTMLInputElement && element.type === "number" && isExplicitlyEditable(element)) {
+    try {
+      key === "ArrowUp" ? element.stepUp() : element.stepDown();
+      dispatchValueEvents(element);
+      return { status: "executed", reason: null };
+    } catch {
+      return { status: "blocked", reason: "number-step-blocked" };
+    }
+  }
+  return { status: "ignored", reason: "vertical-key-not-supported" };
 }

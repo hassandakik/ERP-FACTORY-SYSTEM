@@ -13,7 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
-import { PeriodFilter, getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
+import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
 import { ReportExportMenu } from "@/components/export/ReportExportMenu";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
@@ -116,11 +117,14 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
       toast({ title: "Print failed", description: "Allow pop-ups to print.", variant: "destructive" });
     }
   };
-
-  return (
-    <div className="space-y-4" data-testid="person-attendance-panel">
+  const renderReportExportMenu = () => <div className="space-y-4" data-testid="person-attendance-panel">
       <div className="flex flex-wrap items-center gap-3">
-        <PeriodFilter value={period} onChange={setPeriod} data-testid="filter-person-attendance-period" />
+        <ReportPeriodFilter
+          scopeKey={endpoint}
+          value={period}
+          onChange={setPeriod}
+          data-testid="filter-person-attendance-period"
+        />
         <div className="ms-auto">
           <ReportExportMenu
             busy={busy}
@@ -171,7 +175,9 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
           )}
         </CardContent>
       </Card>
-    </div>
+    </div>;
+  return (
+    renderReportExportMenu()
   );
 }
 

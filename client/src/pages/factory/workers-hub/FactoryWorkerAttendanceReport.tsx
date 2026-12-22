@@ -39,7 +39,6 @@ export default function FactoryWorkerAttendanceReport() {
     isError,
     isLoading,
     mode,
-    navigateMonth,
     overallPct,
     pending,
     presentCount,
@@ -86,10 +85,12 @@ export default function FactoryWorkerAttendanceReport() {
 
       {/* ── Date mode selector ──────────────────────────────────────────────── */}
       <FactoryWorkerAttendancePeriodNav
+        editMode={editMode}
+        pending={pending}
+        saveMutation={saveMutation}
         customEnd={customEnd}
         customStart={customStart}
         mode={mode}
-        navigateMonth={navigateMonth}
         rangeLabel={rangeLabel}
         setCustomEnd={setCustomEnd}
         setCustomStart={setCustomStart}

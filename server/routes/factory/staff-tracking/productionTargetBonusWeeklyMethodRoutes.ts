@@ -124,12 +124,13 @@ export function registerProductionTargetBonusWeeklyMethodRoutes(app: Express): v
       const amount = parseWeeklyFlatBonusUsd(req.body?.flatBonusUsd);
       const note: unknown = req.body?.note ?? "";
       const requestKey: unknown = req.body?.requestKey;
+      const resolveMethodPerExtraBale = () => (method !== "per_extra_bale" && method !== "weekly_flat") ||
+      !isBonusCategoryDate(effectiveWeek) ||
+      mondayOfProductionBonusWeek(effectiveWeek) !== effectiveWeek ||
+      amount === null ||
+      (method === "weekly_flat" && Number(amount) <= 0);
       if (
-        (method !== "per_extra_bale" && method !== "weekly_flat") ||
-        !isBonusCategoryDate(effectiveWeek) ||
-        mondayOfProductionBonusWeek(effectiveWeek) !== effectiveWeek ||
-        amount === null ||
-        (method === "weekly_flat" && Number(amount) <= 0) ||
+        resolveMethodPerExtraBale() ||
         (method === "per_extra_bale" && Number(amount) !== 0) ||
         typeof note !== "string" ||
         note.length > 500 ||
@@ -185,7 +186,6 @@ export function registerProductionTargetBonusWeeklyMethodRoutes(app: Express): v
               status: 409,
               message: "A reviewed weekly bonus exists on or after this date; choose a later effective Monday",
             };
-
           const created = resultRows(
             await tx.execute(sql`
             INSERT INTO factory_production_target_bonus_weekly_methods (

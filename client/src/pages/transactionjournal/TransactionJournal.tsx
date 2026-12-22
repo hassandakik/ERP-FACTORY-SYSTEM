@@ -13,8 +13,8 @@ import { JournalVoucherList } from "./components/JournalVoucherList";
 import { JournalDetailDialog } from "./components/JournalDetailDialog";
 import { voidAsync } from "@/lib/voidAsync";
 
-export default function TransactionJournal() {
-  const model = useTransactionJournalModel();
+export default function TransactionJournal({ defaultCompanyId }: { defaultCompanyId?: number } = {}) {
+  const model = useTransactionJournalModel(defaultCompanyId);
 
   return (
     <div className="flex min-w-0 flex-col gap-4 pb-6" data-testid="transaction-journal-page">

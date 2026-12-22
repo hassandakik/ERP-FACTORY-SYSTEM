@@ -67,12 +67,12 @@ export function buildGoldenCoastCutoverFifoPlan(input: {
   const seenItemLocations = new Set<string>();
   const movements: GoldenCoastCutoverFifoMovement[] = [];
   let snapshotValue = new Decimal(0);
-
   for (const row of input.inventory) {
     const inventoryId = positiveId(row.inventoryId, "inventoryId");
     const locationId = positiveId(row.locationId, `inventory ${inventoryId} locationId`);
     const stockItemId = positiveId(row.stockItemId, `inventory ${inventoryId} stockItemId`);
-    const articleCode = String(row.articleCode ?? "").trim();
+    const resolveArticleCode = () => String(row.articleCode ?? "");
+    const articleCode = resolveArticleCode().trim();
     if (!articleCode) {
       throw new GoldenCoastPhase4CutoverError(`inventory ${inventoryId} is missing an article code`);
     }
@@ -85,20 +85,20 @@ export function buildGoldenCoastCutoverFifoPlan(input: {
     }
     seenInventoryIds.add(inventoryId);
     seenItemLocations.add(itemLocationKey);
-
     const quantity = decimal(row.quantity, `inventory ${inventoryId} quantity`);
     const rate = decimal(row.averageRate, `inventory ${inventoryId} averageRate`);
-    if (quantity.isNegative() || rate.isNegative()) {
+    const hasInventoryIdQuantityAverage = () => quantity.isNegative() || rate.isNegative();
+    if (hasInventoryIdQuantityAverage()) {
       throw new GoldenCoastPhase4CutoverError(`inventory ${inventoryId} quantity and average rate cannot be negative`);
     }
     if (quantity.isZero()) continue;
     if (rate.isZero()) {
       throw new GoldenCoastPhase4CutoverError(`inventory ${inventoryId} has positive quantity with zero average rate`);
     }
-
     snapshotValue = snapshotValue.plus(quantity.times(rate));
     const unitCost = rate.toDecimalPlaces(6).toFixed(6);
-    const descriptionSuffix = row.description ? ` — ${row.description}` : "";
+    const resolveDescriptionSuffix = () => row.description ? ` — ${row.description}` : "";
+    const descriptionSuffix = resolveDescriptionSuffix();
     movements.push({
       companyId,
       sourceType: GOLDEN_COAST_CUTOVER_FIFO_SOURCE,

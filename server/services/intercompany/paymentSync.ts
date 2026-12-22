@@ -67,7 +67,7 @@ export async function reverseMirroredPayment(input: MirroredReversalInput, actor
   if (!original) rejectEdit("Mirrored payment not found", "IC_PAYMENT_NOT_FOUND", 404);
   const pair = await accessiblePaymentPair(original.relationshipId, actor, false);
   return withTradeScope(actor, [pair.sourceCompanyId, pair.destinationCompanyId], () =>
-    db.transaction((tx) => reversePaymentTx(tx, input, actor, pair, reversalFingerprint, false))
+    db.transaction((tx) => reversePaymentTx(tx, { input, actor, pair, reversalFingerprint, historical: false }))
   );
 }
 
@@ -94,16 +94,12 @@ export async function rehearseHistoricalPaymentReversalTx(
     .from(intercompanyRelationshipPolicies)
     .where(eq(intercompanyRelationshipPolicies.id, payment.relationshipId));
   if (!pair) rejectEdit("Original relationship not found");
-  return reversePaymentTx(tx, input, actor, pair, fingerprint, true);
+  return reversePaymentTx(tx, { input, actor, pair, reversalFingerprint: fingerprint, historical: true });
 }
 
 async function reversePaymentTx(
   tx: DbTransaction,
-  input: MirroredReversalInput,
-  actor: EditIdentity,
-  pair: typeof intercompanyRelationshipPolicies.$inferSelect,
-  reversalFingerprint: string,
-  historical: boolean
+  { input, actor, pair, reversalFingerprint, historical }: PaymentReversalContext
 ) {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(${INTERCOMPANY_PAYMENT_LOCK_NAMESPACE}, ${pair.sourceCompanyId})`);
   const [payment] = await tx
@@ -111,14 +107,17 @@ async function reversePaymentTx(
     .from(intercompanyContainerPayments)
     .where(eq(intercompanyContainerPayments.id, input.paymentId))
     .for("update");
-  if (!payment) rejectEdit("Payment was not found");
-  if (
-    payment.relationshipId !== pair.id ||
-    payment.sourceCompanyId !== pair.sourceCompanyId ||
-    payment.destinationCompanyId !== pair.destinationCompanyId
-  )
-    rejectEdit("Original payment company pair changed");
-  if (input.reversalDate < payment.paymentDate) rejectEdit("Reversal cannot predate original confirmed cash");
+  const checkPayment = () => {
+    if (!payment) rejectEdit("Payment was not found");
+    if (
+      payment.relationshipId !== pair.id ||
+      payment.sourceCompanyId !== pair.sourceCompanyId ||
+      payment.destinationCompanyId !== pair.destinationCompanyId
+    )
+      rejectEdit("Original payment company pair changed");
+    if (input.reversalDate < payment.paymentDate) rejectEdit("Reversal cannot predate original confirmed cash");
+  };
+  checkPayment();
   const [confirmation] = await tx
     .select()
     .from(intercompanyAuditEvents)
@@ -142,49 +141,54 @@ async function reversePaymentTx(
   for (const id of tradeIds) if (await isHistoricalOtwTradeTx(tx, id)) historicalIds.push(id);
   const committed = evidence?.historicalCommitted === true && !historical;
   if (historical || committed) {
-    if (
-      !confirmation ||
-      confirmation.eventType !== "intercompany-confirmed-paired-cash" ||
-      confirmation.sourceCompanyId !== payment.sourceCompanyId ||
-      confirmation.relationshipId !== payment.relationshipId ||
-      (historical
-        ? evidence?.historicalRehearsal !== true || evidence.historicalCommitted === true
-        : evidence?.historicalRehearsal === true) ||
-      evidence?.noMigrationCreditApplied !== true ||
-      evidence.paymentId !== payment.id ||
-      evidence.sourceVoucherId !== payment.sourceReceiptVoucherId ||
-      evidence.destinationVoucherId !== payment.destinationPaymentVoucherId ||
-      payment.transactionCurrency !== "USD" ||
-      !historicalIds.length ||
-      (historical && historicalIds.length !== tradeIds.length)
-    )
-      rejectEdit("Historical reversal requires the exact new paired cash evidence");
-    if (committed) {
-      const manual = events.filter((event) => event.allocationKind === "manual");
-      if (
-        !manual.length ||
-        new Set(manual.map((event) => event.tradeId)).size !== manual.length ||
-        manual.some((event) => !historicalIds.includes(event.tradeId) || !cents(event.amount).gt(0)) ||
-        !sumMoney(manual.map((event) => cents(event.amount))).eq(payment.baseAmount)
-      )
-        rejectEdit("Original historical cash allocations do not reconcile");
-      for (const id of historicalIds) {
-        const [trade] = await tx.select().from(intercompanyTrades).where(eq(intercompanyTrades.id, id)).for("update");
+    const verifyConfirmation = async () => {
+      const verifyEditConfirmation = () => {
+        const isInvalidConfirmation = () =>
+          !confirmation ||
+          confirmation.eventType !== "intercompany-confirmed-paired-cash" ||
+          confirmation.sourceCompanyId !== payment.sourceCompanyId ||
+          confirmation.relationshipId !== payment.relationshipId ||
+          (historical
+            ? evidence?.historicalRehearsal !== true || evidence.historicalCommitted === true
+            : evidence?.historicalRehearsal === true) ||
+          evidence?.noMigrationCreditApplied !== true ||
+          evidence.paymentId !== payment.id ||
+          evidence.sourceVoucherId !== payment.sourceReceiptVoucherId ||
+          evidence.destinationVoucherId !== payment.destinationPaymentVoucherId ||
+          payment.transactionCurrency !== "USD" ||
+          !historicalIds.length ||
+          (historical && historicalIds.length !== tradeIds.length);
+        if (isInvalidConfirmation()) rejectEdit("Historical reversal requires the exact new paired cash evidence");
+      };
+      verifyEditConfirmation();
+      if (committed) {
+        const manual = events.filter((event) => event.allocationKind === "manual");
         if (
-          !trade ||
-          trade.relationshipId !== pair.id ||
-          trade.sourceCompanyId !== pair.sourceCompanyId ||
-          trade.destinationCompanyId !== pair.destinationCompanyId
+          !manual.length ||
+          new Set(manual.map((event) => event.tradeId)).size !== manual.length ||
+          manual.some((event) => !historicalIds.includes(event.tradeId) || !cents(event.amount).gt(0)) ||
+          !sumMoney(manual.map((event) => cents(event.amount))).eq(payment.baseAmount)
         )
-          rejectEdit("Historical payment trade no longer belongs to the original pair");
-        await withCommittedHistoricalLifecycleTx(tx, trade, actor, "payment", async () => {
-          if (payment.status !== "reversed") {
-            const data = await loadTradeTx(tx, id, true, true);
-            await assertHistoricalReceiptAccountingTx(tx, data, input.reversalDate);
-          }
-        });
+          rejectEdit("Original historical cash allocations do not reconcile");
+        for (const id of historicalIds) {
+          const [trade] = await tx.select().from(intercompanyTrades).where(eq(intercompanyTrades.id, id)).for("update");
+          if (
+            !trade ||
+            trade.relationshipId !== pair.id ||
+            trade.sourceCompanyId !== pair.sourceCompanyId ||
+            trade.destinationCompanyId !== pair.destinationCompanyId
+          )
+            rejectEdit("Historical payment trade no longer belongs to the original pair");
+          await withCommittedHistoricalLifecycleTx(tx, trade, actor, "payment", async () => {
+            if (payment.status !== "reversed") {
+              const data = await loadTradeTx(tx, id, true, true);
+              await assertHistoricalReceiptAccountingTx(tx, data, input.reversalDate);
+            }
+          });
+        }
       }
-    }
+    };
+    await verifyConfirmation();
   } else if (evidence?.historicalRehearsal || historicalIds.length)
     rejectEdit("Historical paired payment reversal requires dedicated reconciliation", "IC_HISTORICAL_LIFECYCLE_HELD");
   await assertPairedPaymentJournalsTx(tx, payment);
@@ -200,17 +204,23 @@ async function reversePaymentTx(
     .from(intercompanyRelationshipPolicies)
     .where(eq(intercompanyRelationshipPolicies.id, pair.id))
     .for("update");
-  if (
-    !storedPair ||
-    payment.sourceCompanyId !== storedPair.sourceCompanyId ||
-    payment.destinationCompanyId !== storedPair.destinationCompanyId
-  ) {
-    rejectEdit("Original paid company pair is inconsistent");
-  }
+  const checkStoredPair = () => {
+    if (
+      !storedPair ||
+      payment.sourceCompanyId !== storedPair.sourceCompanyId ||
+      payment.destinationCompanyId !== storedPair.destinationCompanyId
+    ) {
+      rejectEdit("Original paid company pair is inconsistent");
+    }
+  };
+  checkStoredPair();
   const releases = await releasePaymentAllocationsTx(tx, { paymentId: payment.id, actorUserId: actor.actorUserId });
   const currency = payment.transactionCurrency as PaymentCurrency;
   const { src, dst } = await postPaymentReversalVouchersTx(tx, payment, input, actor, currency);
-  if (src.replayed || dst.replayed) rejectEdit("Payment reversal journals exist without matching reversal record");
+  const checkReplay = () => {
+    if (src.replayed || dst.replayed) rejectEdit("Payment reversal journals exist without matching reversal record");
+  };
+  checkReplay();
   await tx.execute(sql`SELECT set_config('erp.ic_payment_reversal', ${String(payment.id)}, true)`);
   const [updated] = await tx
     .update(intercompanyContainerPayments)
@@ -246,3 +256,11 @@ async function reversePaymentTx(
     destinationReversalVoucherId: dst.voucher.id,
   };
 }
+
+type PaymentReversalContext = {
+  input: MirroredReversalInput;
+  actor: EditIdentity;
+  pair: typeof intercompanyRelationshipPolicies.$inferSelect;
+  reversalFingerprint: string;
+  historical: boolean;
+};

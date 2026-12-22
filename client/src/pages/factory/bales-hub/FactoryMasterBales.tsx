@@ -54,6 +54,27 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
       />
     );
   }
+  const renderMasterBaleColumnFilters = () => !invalidDates && list.data && (list.isSuccess || list.data.rows.length > 0) && (
+      <>
+        <MasterBaleColumnFilters rules={rules} page={list.data} />
+        <MasterBaleInventory
+          rows={list.data.rows}
+          canManage={canManage}
+          pending={pending}
+          setSelectedMaster={setSelectedMaster}
+          startEdit={startEdit}
+        />
+        <PaginationBar
+          page={page}
+          pageSize={PAGE_SIZE}
+          pageItemCount={list.data.rows.length}
+          hasMore={list.data.hasMore}
+          isPending={list.isFetching}
+          noun="master bales"
+          onPageChange={setPage}
+        />
+      </>
+    );
   return (
     <section className="space-y-4 p-4 sm:p-6" data-testid="factory-master-bales">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -97,28 +118,7 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
           actionPending={list.isFetching}
         />
       )}
-      {!invalidDates && list.data && (list.isSuccess || list.data.rows.length > 0) && (
-        <>
-          <MasterBaleColumnFilters rules={rules} page={list.data} />
-
-          <MasterBaleInventory
-            rows={list.data.rows}
-            canManage={canManage}
-            pending={pending}
-            setSelectedMaster={setSelectedMaster}
-            startEdit={startEdit}
-          />
-          <PaginationBar
-            page={page}
-            pageSize={PAGE_SIZE}
-            pageItemCount={list.data.rows.length}
-            hasMore={list.data.hasMore}
-            isPending={list.isFetching}
-            noun="master bales"
-            onPageChange={setPage}
-          />
-        </>
-      )}
+      {renderMasterBaleColumnFilters()}
     </section>
   );
 }

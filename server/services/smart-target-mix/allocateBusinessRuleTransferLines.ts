@@ -11,7 +11,6 @@ import { mixReason } from "./smartTransferBusinessRulesMixReason";
 import type { prepareBusinessRuleCandidateItems } from "./prepareBusinessRuleCandidateItems";
 import type { loadBusinessRulePreviewInputs } from "./loadBusinessRulePreviewInputs";
 import type { computeBusinessRuleShareTargets } from "./computeBusinessRuleShareTargets";
-
 export function allocateBusinessRuleTransferLines(
   {
     items,
@@ -40,7 +39,6 @@ export function allocateBusinessRuleTransferLines(
   const finalAllocatedTarget = Array.from(allocations.values()).reduce((sum, quantity) => sum + quantity, 0);
   const lines: SmartTransferBusinessRuleLine[] = [];
   let sourceSplitsAvoided = 0;
-
   for (const item of items) {
     const itemQty = allocations.get(item.stockItemId) ?? 0;
     if (itemQty <= 0) continue;
@@ -48,21 +46,12 @@ export function allocateBusinessRuleTransferLines(
     const previousSourceCount = linesByItem.get(item.stockItemId)?.length ?? 0;
     if (previousSourceCount > sourceAllocations.size)
       sourceSplitsAvoided += previousSourceCount - sourceAllocations.size;
-
-    const categoryName =
-      item.categoryKey === UNASSIGNED_KEY
-        ? "Unassigned category"
-        : (categoryNameById.get(item.categoryKey) ?? `Category #${item.categoryKey}`);
-    const stockGroupName =
-      item.stockGroupKey === UNASSIGNED_KEY
-        ? "Unassigned stock group"
-        : (stockGroupNameById.get(item.stockGroupKey) ?? `Stock group #${item.stockGroupKey}`);
+    const categoryName = resolveCategoryName(item, categoryNameById);
+    const stockGroupName = resolveStockGroupName(item, stockGroupNameById);
     const categoryTargetShare = categoryTargets.shareByKey.get(item.categoryKey) ?? 0;
     const groupTargetShare = stockGroupTargets.shareByKey.get(item.stockGroupKey) ?? 0;
-    const categoryFinalShare =
-      finalAllocatedTarget > 0 ? (finalCategoryTotals.get(item.categoryKey) ?? 0) / finalAllocatedTarget : 0;
-    const groupFinalShare =
-      finalAllocatedTarget > 0 ? (finalGroupTotals.get(item.stockGroupKey) ?? 0) / finalAllocatedTarget : 0;
+    const categoryFinalShare = allocationShare(finalAllocatedTarget, finalCategoryTotals, item.categoryKey);
+    const groupFinalShare = allocationShare(finalAllocatedTarget, finalGroupTotals, item.stockGroupKey);
     const adjustmentReason = mixReason({
       item,
       itemQty,
@@ -74,7 +63,6 @@ export function allocateBusinessRuleTransferLines(
       priorityGroup: priorityStockGroupSet.has(item.stockGroupKey),
       minItemQuantity,
     });
-
     for (const source of item.sources) {
       const suggestedQuantity = sourceAllocations.get(source.line.sourceLocationId) ?? 0;
       if (suggestedQuantity <= 0) continue;
@@ -104,4 +92,20 @@ export function allocateBusinessRuleTransferLines(
       a.stockItemName.localeCompare(b.stockItemName)
   );
   return { finalCategoryTotals, finalGroupTotals, lines, sourceSplitsAvoided };
+}
+
+function resolveCategoryName(item: BusinessItem, categoryNameById: Map<number, string>) {
+  return item.categoryKey === UNASSIGNED_KEY
+    ? "Unassigned category"
+    : (categoryNameById.get(item.categoryKey) ?? `Category #${item.categoryKey}`);
+}
+
+function resolveStockGroupName(item: BusinessItem, stockGroupNameById: Map<number, string>) {
+  return item.stockGroupKey === UNASSIGNED_KEY
+    ? "Unassigned stock group"
+    : (stockGroupNameById.get(item.stockGroupKey) ?? `Stock group #${item.stockGroupKey}`);
+}
+
+function allocationShare(target: number, totals: ReadonlyMap<number, number>, key: number) {
+  return target > 0 ? (totals.get(key) ?? 0) / target : 0;
 }

@@ -1,3 +1,5 @@
+import { balePrefix } from "@shared/baleArticleCodes";
+import { useCompany } from "@/contexts/CompanyContext";
 // Extracted from ./StockEntryTab.tsx to keep that module under the source-size cap.
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -45,6 +47,7 @@ export function useStockEntryTabSubmission({
   | "toast"
   | "tr"
 >) {
+  const { selectedCompany } = useCompany();
   const totalKg = cart.reduce((sum, item) => sum + item.qty * item.weightPerBaleKg, 0);
 
   const handleConfirmClick = () =>
@@ -90,9 +93,12 @@ export function useStockEntryTabSubmission({
         const err = await response.json();
         throw new Error(err.message || "Failed to record stock entry");
       }
-      return await response.json();
+      return {
+        data: await response.json(),
+        defaultLogo: balePrefix(selectedCompany?.name) === "H&M" ? ("H&M" as const) : undefined,
+      };
     },
-    onSuccess: (data) => {
+    onSuccess: ({ data, defaultLogo }) => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/daily-summary"] });
       const allocated = Number(data.autoPrioritySummary?.allocated ?? 0);
@@ -122,7 +128,8 @@ export function useStockEntryTabSubmission({
         toast,
         preOpenedWindowsRef,
         data.autoPriorityAllocations ?? [],
-        data.automaticPriorityModeEnabled === true
+        data.automaticPriorityModeEnabled === true,
+        defaultLogo
       );
       setCart([]);
       setProductionPositionByProduct({});

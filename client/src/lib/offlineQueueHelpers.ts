@@ -95,42 +95,14 @@ export function enqueueRequest(
 }
 
 export function getDescriptionForRequest(url: string): string {
-  if (/\/api\/pos\/sales/.test(url)) return "POS Sale";
-  if (/\/api\/pos\/drafts/.test(url)) return "POS Draft";
-  if (/\/api\/vouchers\/payment-receipt/.test(url)) return "Payment / Receipt";
-  if (/\/api\/vouchers\/journal/.test(url)) return "Journal Entry";
-  if (/\/api\/vouchers\/\d+\/sales/.test(url)) return "Sales Voucher Update";
-  if (/\/api\/vouchers/.test(url)) return "Voucher";
-  if (/\/api\/factory\/stock-entry\/remove-by-product/.test(url)) return "Remove Bales by Product";
-  if (/\/api\/factory\/stock-entry\/remove/.test(url)) return "Stock Entry Removal";
-  if (/\/api\/factory\/stock-entry/.test(url)) return "Factory Stock Entry";
-  if (/\/api\/factory\/bale-products\/\d+\/cascade-update/.test(url)) return "Bale Product Update";
-  if (/\/api\/factory\/bale-products/.test(url)) return "Bale Product";
-  if (/\/api\/factory\/bales\/\d+\/assign-worker/.test(url)) return "Worker Assignment";
-  if (/\/api\/factory\/categories/.test(url)) return "Bale Category";
-  if (/\/api\/factory\/customer-orders-loading/.test(url)) return "Loading Order";
-  if (/\/api\/factory\/customer-orders\/\d+\/bales\/\d+/.test(url)) return "Bale Removal";
-  if (/\/api\/factory\/customer-orders\/\d+\/bales/.test(url)) return "Loading Scan";
-  if (/\/api\/factory\/customer-orders\/\d+\/finalize-loading/.test(url)) return "Finalize Loading";
-  if (/\/api\/factory\/vouchers\/payment-receipt/.test(url)) return "Factory Payment";
-  if (/\/api\/factory\/vouchers\/journal/.test(url)) return "Factory Journal";
-  if (/\/api\/factory\/vouchers/.test(url)) return "Factory Voucher";
-  if (/\/api\/factory\/mix-batches\/\d+\/assign-bales/.test(url)) return "Mix Batch Bale Assignment";
-  if (/\/api\/factory\/mix-batches/.test(url)) return "Mix Batch";
-  if (/\/api\/factory\/daybook\/entry\/\d+\/void/.test(url)) return "Daybook Void";
-  if (/\/api\/factory\/daybook/.test(url)) return "Factory Daybook";
-  if (/\/api\/factory\/supplier-payments/.test(url)) return "Supplier Payment";
-  if (/\/api\/factory\/supplier-fx-transfers/.test(url)) return "FX Transfer";
-  if (/\/api\/factory\/suppliers\/\d+\/opening-balance/.test(url)) return "Supplier Opening Balance";
-  if (/\/api\/factory\/suppliers\/\d+\/permanent/.test(url)) return "Supplier Permanent Delete";
-  if (/\/api\/factory\/suppliers/.test(url)) return "Supplier";
-  if (/\/api\/factory\/raw-stock\/opening-balance/.test(url)) return "Raw Stock Opening Balance";
-  if (/\/api\/factory\/containers\/\d+\/other-charges\/sync/.test(url)) return "Container Charges";
-  if (/\/api\/factory\/containers\/\d+\/reverse-offload/.test(url)) return "Container Reverse Offload";
-  if (/\/api\/factory\/containers\/import-excel/.test(url)) return "Container Excel Import";
-  if (/\/api\/factory\/containers/.test(url)) return "Container";
-  if (/\/api\/factory\/attendance/.test(url)) return "Attendance";
-  if (/\/api\/factory\/waste/.test(url)) return "Waste Entry";
+  const posActionLabelResult = posActionLabel(url);
+  if (posActionLabelResult !== undefined) return posActionLabelResult;
+  const baleOperationLabelResult = baleOperationLabel(url);
+  if (baleOperationLabelResult !== undefined) return baleOperationLabelResult;
+  const factoryVoucherLabelResult = factoryVoucherLabel(url);
+  if (factoryVoucherLabelResult !== undefined) return factoryVoucherLabelResult;
+  const supplierOperationLabelResult = supplierOperationLabel(url);
+  if (supplierOperationLabelResult !== undefined) return supplierOperationLabelResult;
   if (/\/api\/factory\/workers\/\d+\/advances/.test(url)) return "Worker Advance";
   if (/\/api\/factory\/workers\/\d+\/documents/.test(url)) return "Worker Document";
   if (/\/api\/factory\/advances\/\d+\/repayments/.test(url)) return "Advance Repayment";
@@ -146,6 +118,14 @@ export function getDescriptionForRequest(url: string): string {
   if (/\/api\/factory\/customer-proformas\/\d+\/replace-lines/.test(url)) return "Proforma Lines";
   if (/\/api\/factory\/customer-proformas\/bulk/.test(url)) return "Bulk Proforma";
   if (/\/api\/factory\/customer-proformas/.test(url)) return "Proforma";
+  return factoryPayrollLabel(url);
+}
+
+export type SizeWarningCallback = (count: number) => void;
+
+export const queueSizeWarningCallbacks: SizeWarningCallback[] = [];
+
+function factoryPayrollLabel(url: string) {
   if (/\/api\/factory\/payrolls\/\d+\/mark-paid/.test(url)) return "Payroll Payment";
   if (/\/api\/factory\/payrolls\/mark-paid-bulk/.test(url)) return "Bulk Payroll Payment";
   if (/\/api\/factory\/payroll\/\d+\/undo/.test(url)) return "Payroll Undo";
@@ -158,6 +138,50 @@ export function getDescriptionForRequest(url: string): string {
   return "Action";
 }
 
-export type SizeWarningCallback = (count: number) => void;
+function posActionLabel(url: string) {
+  if (/\/api\/pos\/sales/.test(url)) return "POS Sale";
+  if (/\/api\/pos\/drafts/.test(url)) return "POS Draft";
+  if (/\/api\/vouchers\/payment-receipt/.test(url)) return "Payment / Receipt";
+  if (/\/api\/vouchers\/journal/.test(url)) return "Journal Entry";
+  if (/\/api\/vouchers\/\d+\/sales/.test(url)) return "Sales Voucher Update";
+  if (/\/api\/vouchers/.test(url)) return "Voucher";
+  if (/\/api\/factory\/stock-entry\/remove-by-product/.test(url)) return "Remove Bales by Product";
+  if (/\/api\/factory\/stock-entry\/remove/.test(url)) return "Stock Entry Removal";
+  if (/\/api\/factory\/stock-entry/.test(url)) return "Factory Stock Entry";
+}
 
-export const queueSizeWarningCallbacks: SizeWarningCallback[] = [];
+function baleOperationLabel(url: string) {
+  if (/\/api\/factory\/bale-products\/\d+\/cascade-update/.test(url)) return "Bale Product Update";
+  if (/\/api\/factory\/bale-products/.test(url)) return "Bale Product";
+  if (/\/api\/factory\/bales\/\d+\/assign-worker/.test(url)) return "Worker Assignment";
+  if (/\/api\/factory\/categories/.test(url)) return "Bale Category";
+  if (/\/api\/factory\/customer-orders-loading/.test(url)) return "Loading Order";
+  if (/\/api\/factory\/customer-orders\/\d+\/bales\/\d+/.test(url)) return "Bale Removal";
+  if (/\/api\/factory\/customer-orders\/\d+\/bales/.test(url)) return "Loading Scan";
+  if (/\/api\/factory\/customer-orders\/\d+\/finalize-loading/.test(url)) return "Finalize Loading";
+  if (/\/api\/factory\/vouchers\/payment-receipt/.test(url)) return "Factory Payment";
+}
+
+function factoryVoucherLabel(url: string) {
+  if (/\/api\/factory\/vouchers\/journal/.test(url)) return "Factory Journal";
+  if (/\/api\/factory\/vouchers/.test(url)) return "Factory Voucher";
+  if (/\/api\/factory\/mix-batches\/\d+\/assign-bales/.test(url)) return "Mix Batch Bale Assignment";
+  if (/\/api\/factory\/mix-batches/.test(url)) return "Mix Batch";
+  if (/\/api\/factory\/daybook\/entry\/\d+\/void/.test(url)) return "Daybook Void";
+  if (/\/api\/factory\/daybook/.test(url)) return "Factory Daybook";
+  if (/\/api\/factory\/supplier-payments/.test(url)) return "Supplier Payment";
+  if (/\/api\/factory\/supplier-fx-transfers/.test(url)) return "FX Transfer";
+  if (/\/api\/factory\/suppliers\/\d+\/opening-balance/.test(url)) return "Supplier Opening Balance";
+}
+
+function supplierOperationLabel(url: string) {
+  if (/\/api\/factory\/suppliers\/\d+\/permanent/.test(url)) return "Supplier Permanent Delete";
+  if (/\/api\/factory\/suppliers/.test(url)) return "Supplier";
+  if (/\/api\/factory\/raw-stock\/opening-balance/.test(url)) return "Raw Stock Opening Balance";
+  if (/\/api\/factory\/containers\/\d+\/other-charges\/sync/.test(url)) return "Container Charges";
+  if (/\/api\/factory\/containers\/\d+\/reverse-offload/.test(url)) return "Container Reverse Offload";
+  if (/\/api\/factory\/containers\/import-excel/.test(url)) return "Container Excel Import";
+  if (/\/api\/factory\/containers/.test(url)) return "Container";
+  if (/\/api\/factory\/attendance/.test(url)) return "Attendance";
+  if (/\/api\/factory\/waste/.test(url)) return "Waste Entry";
+}

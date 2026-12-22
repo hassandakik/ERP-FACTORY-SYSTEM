@@ -1,3 +1,4 @@
+import { importedBaleIdentity } from "./importedBaleIdentity";
 import type { DbTransaction } from "../../../../db";
 // Extracted from ./bulk-import.ts
 import type { Request, Response } from "express";
@@ -76,23 +77,22 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
         if (isOrderUnavailable()) {
           return { kind: "notFound" as const };
         }
-
         // Try referenceNumber first, then fall back to baleCode
+        const resolveEqFactoryBalesCompany = () => and(
+            eq(factoryBales.companyId, companyId),
+            eq(factoryBales.referenceNumber, refNum),
+            locationPolicy.restricted ? eq(factoryBales.erpLocationId, parsedLocationId) : undefined,
+            eq(factoryBales.status, "IN_STOCK")
+          );
         let [bale] = await tx
           .select()
           .from(factoryBales)
           .where(
-            and(
-              eq(factoryBales.companyId, companyId),
-              eq(factoryBales.referenceNumber, refNum),
-              locationPolicy.restricted ? eq(factoryBales.erpLocationId, parsedLocationId) : undefined,
-              eq(factoryBales.status, "IN_STOCK")
-            )
+            resolveEqFactoryBalesCompany()
           )
           .for("update");
-
         if (!bale) {
-          [bale] = await tx
+          const resolveSelectFactoryBalesWhere = () => tx
             .select()
             .from(factoryBales)
             .where(
@@ -102,7 +102,8 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
                 locationPolicy.restricted ? eq(factoryBales.erpLocationId, parsedLocationId) : undefined,
                 eq(factoryBales.status, "IN_STOCK")
               )
-            )
+            );
+          [bale] = await resolveSelectFactoryBalesWhere()
             .for("update");
         }
 
@@ -110,8 +111,7 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
           return { kind: "notFound" as const };
         if (await isBaleOnOrderTx(tx, orderId, bale.id)) return { kind: "skipDuplicate" as const };
 
-        const baleProductForCapacity = bale.productId ? allProducts.find((p) => p.id === bale.productId) : null;
-        const effectiveArticleCode = String(bale.articleCode || baleProductForCapacity?.articleCode || "").trim();
+        const { effectiveArticleCode, articleCode, baleName, sellingPrice } = importedBaleIdentity(bale, allProducts);
         if (order.proformaIdUsed && !ignoreProforma) {
           const capacity = await getProformaCapacitySnapshot(tx, {
             companyId,
@@ -148,7 +148,8 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
                 sql`LOWER(TRIM(${customerProformaLines.articleCode})) = ${normalizeLoadingArticleCode(effectiveArticleCode)}`
               )
             );
-          proformaPrice = pl ?? null;
+          const resolvePl = () => pl ?? null;
+          proformaPrice = resolvePl();
         }
         let containerPrice: string | undefined;
         if (order.proformaIdUsed && effectiveArticleCode) {
@@ -156,23 +157,21 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
           // Container-local agreed price wins over the reusable proforma.
           containerPrice = extra?.price;
         }
-
-        const baleProductForName1 = bale.productId ? allProducts.find((p) => p.id === bale.productId) : null;
         const priceUsed = resolveScannedBalePrice({
           weightKg: bale.weightKg,
           containerPrice,
           proformaPrice,
-          sellingPrice: baleProductForName1?.sellingPrice,
+          sellingPrice,
         });
-
+        const resolveLocationId = () => bale.erpLocationId ?? parsedLocationId;
         await tx.insert(customerOrderBales).values({
           orderId,
           baleId: bale.id,
           baleReference: bale.referenceNumber,
-          locationId: bale.erpLocationId ?? parsedLocationId,
+          locationId: resolveLocationId(),
           weight: bale.weightKg,
-          articleCode: effectiveArticleCode || bale.articleCode,
-          baleName: baleProductForName1?.name || bale.productName || effectiveArticleCode || bale.baleCode,
+          articleCode,
+          baleName,
           priceUsed,
           scannedBy: scannerName,
         });

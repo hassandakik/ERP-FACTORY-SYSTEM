@@ -79,17 +79,7 @@ export function registerErpSupplierReturnRoutes(app: Express) {
       const requested = [];
       for (let index = 0; index < rows.length; index++) {
         const row = rows[index] as { code?: unknown; quantity?: unknown; offloadItemId?: unknown };
-        const code = String(row?.code ?? "").trim();
-        if (!code || code.length > 50)
-          throw new ReturnError(
-            400,
-            "RETURN_CODE_INVALID",
-            `Row ${index + 2}: article code is required (max 50 characters)`
-          );
-        const qty = quantity(row?.quantity);
-        const selected = row?.offloadItemId == null || row.offloadItemId === "" ? null : Number(row.offloadItemId);
-        if (selected !== null && (!Number.isSafeInteger(selected) || selected <= 0))
-          throw new ReturnError(400, "RETURN_SOURCE_INVALID", `Row ${index + 2}: invalid offload item`);
+        const { code, qty, selected } = readSelectedItem(row, index);
         const possible = (await candidates(db, companyId, code)).filter(
           (candidate) => supplierId === null || candidate.supplierId === supplierId
         );
@@ -180,4 +170,15 @@ export function registerErpSupplierReturnRoutes(app: Express) {
     }
   });
   registerErpSupplierReturnCommitRoute(app);
+}
+
+function readSelectedItem(row: { code?: unknown; quantity?: unknown; offloadItemId?: unknown }, index: number) {
+  const code = String(row?.code ?? "").trim();
+  if (!code || code.length > 50)
+    throw new ReturnError(400, "RETURN_CODE_INVALID", `Row ${index + 2}: article code is required (max 50 characters)`);
+  const qty = quantity(row?.quantity);
+  const selected = row?.offloadItemId == null || row.offloadItemId === "" ? null : Number(row.offloadItemId);
+  if (selected !== null && (!Number.isSafeInteger(selected) || selected <= 0))
+    throw new ReturnError(400, "RETURN_SOURCE_INVALID", `Row ${index + 2}: invalid offload item`);
+  return { code, qty, selected };
 }

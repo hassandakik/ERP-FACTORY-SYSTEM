@@ -82,17 +82,17 @@ export async function applyOffloadOptionalToggleTx(
   if (offloadOptionalToggleTarget.done) return offloadOptionalToggleTarget.value;
   const { companyId, offloadId, targetOptional, lockedContainer, lockedOffload, offloadItems } =
     offloadOptionalToggleTarget;
-
   // A caller-supplied identity makes the canonical movement key stable across a
   // retransmission; without one the state guard above is what makes a repeat
   // safe, and each genuine transition still journals separately.
-  const operationId = input.requestId?.trim() || randomUUID();
+  const resolveOperationId = () => input.requestId?.trim() || randomUUID();
+  const operationId = resolveOperationId();
   const occurredAt = new Date().toISOString();
   // The date the offload is booked at (wave 15, C1): the container's offload
   // date while it is active, the offload's own date while it is suspended.
   const offloadOwnDate =
     lockedOffload.offloadedAt instanceof Date ? lockedOffload.offloadedAt.toISOString().slice(0, 10) : null;
-  const bookedOffloadDate = (targetOptional ? lockedContainer.offloadDate : null) ?? offloadOwnDate;
+  const bookedOffloadDate = resolveBookedOffloadDate(targetOptional, lockedContainer, offloadOwnDate);
   let subLedgerDelta: Decimal = new MoneyDecimal(0);
 
   for (const item of offloadItems) {
@@ -100,8 +100,8 @@ export async function applyOffloadOptionalToggleTx(
     const lineValue = toMoney(item.totalValue);
     // What the sub-ledger holds of this line: value_moved (the line value on a
     // legacy line written before wave 11).
-    const moved = toMoney(item.valueMoved ?? item.totalValue);
-
+    const resolveMovedTotal = () => item.valueMoved ?? item.totalValue;
+    const moved = toMoney(resolveMovedTotal());
     if (targetOptional) {
       // Suspending: remove exactly the value the offload put into the
       // sub-ledger; the stock-in journal (which only counts active offloads)
@@ -147,11 +147,9 @@ export async function applyOffloadOptionalToggleTx(
         .set({ valueMoved: valueMoved.toFixed(2), cogsVariance: lineValue.minus(valueMoved).toFixed(2) })
         .where(eq(containerOffloadItems.id, item.id));
     }
-
-    const unitCost = qty.isZero() ? toMoney(item.rate) : (targetOptional ? moved : lineValue).dividedBy(qty);
-    await postStockMovementTx(
-      tx,
-      {
+    const resolveUnitCost = () => qty.isZero() ? toMoney(item.rate) : (targetOptional ? moved : lineValue).dividedBy(qty);
+    const unitCost = resolveUnitCost();
+    const buildPostStockMovementTxInput = (): Parameters<typeof postStockMovementTx>[1] => ({
         companyId,
         stockItemId: item.stockItemId,
         kind: "adjustment",
@@ -165,17 +163,15 @@ export async function applyOffloadOptionalToggleTx(
           sourceId: String(offloadId),
           idempotencyKey: `offload-optional:${companyId}:${offloadId}:${operationId}:${item.id}`,
         },
-        actor: {
-          userId: input.actorUserId ?? undefined,
-          username: input.actorUsername ?? undefined,
-          reason: targetOptional ? "Suspend container offload" : "Restore container offload",
-        },
+        actor: auditActor(input, targetOptional),
         allowNegativeStock: true,
-      },
+      });
+    await postStockMovementTx(
+      tx,
+      buildPostStockMovementTxInput(),
       canonicalStockMovementAdapter
     );
   }
-
   // Flip every voucher the offload's charges created. The container number is the
   // only stable handle those numbers carry, so the prefix set is matched exactly
   // as the offload writer produced it.
@@ -197,18 +193,18 @@ export async function applyOffloadOptionalToggleTx(
     // refused (409, reverse instead) in a closed period, audited before/after
     // in this transaction otherwise.
     const voucherIds = offloadVouchers.map((voucher) => voucher.id);
+    const resolveReason = () => targetOptional ? "container-offload-suspended" : "container-offload-restored";
     await editPostedFactoryVoucherTx(
       tx,
       {
         companyId,
         voucherIds,
-        reason: targetOptional ? "container-offload-suspended" : "container-offload-restored",
-        actor: { userId: input.actorUserId ?? null, username: input.actorUsername ?? null },
+        reason: resolveReason(),
+        actor: ledgerActor(input),
       },
       () => tx.update(vouchers).set({ optional: targetOptional }).where(inArray(vouchers.id, voucherIds))
     );
   }
-
   await tx.update(containerOffloads).set({ optional: targetOptional }).where(eq(containerOffloads.id, offloadId));
 
   let backInTransit = false;
@@ -229,35 +225,66 @@ export async function applyOffloadOptionalToggleTx(
     }
   } else {
     // Unsuspending: the container is offloaded again, dated from this offload.
-    const restoredDate =
-      lockedOffload.offloadedAt instanceof Date
-        ? lockedOffload.offloadedAt.toISOString().split("T")[0]
-        : new Date().toISOString().split("T")[0];
+    const restoredDate = resolveRestoredDate(lockedOffload);
     await tx
       .update(containers)
       .set({ status: "OFFLOADED", offloadDate: restoredDate })
       .where(eq(containers.id, lockedContainer.id));
   }
-
   // Perpetual inventory (wave 8.2): the stock-in journal follows the active offloads.
   await syncContainerStockInTx(tx, companyId, lockedContainer.id);
   // Wave 15 (C1): an offload dated before the cut-over has no stock-in
   // journal; its suspension or restore is journalled now.
-  await postPreCutoverOffloadMovementTx(tx, {
+  const buildPostPreCutoverOffloadMovementTxInput = (): Parameters<typeof postPreCutoverOffloadMovementTx>[1] => ({
     companyId,
     containerId: lockedContainer.id,
     containerNumber: lockedContainer.containerNumber,
     offloadDate: bookedOffloadDate,
     locationId: lockedOffload.locationId,
     valueDelta: subLedgerDelta,
-    mode: targetOptional ? (backInTransit ? "toTransit" : "inPlace") : "fromTransit",
+    mode: toggleMode(targetOptional, backInTransit),
     reason: targetOptional ? "Offload suspended" : "Offload restored",
-    actor: input.actorUserId ? { userId: String(input.actorUserId), username: input.actorUsername ?? "unknown" } : null,
+    actor: requestActor(input),
   });
-
-  return {
+  await postPreCutoverOffloadMovementTx(tx, buildPostPreCutoverOffloadMovementTxInput());
+  const buildOffloadOptionalToggleTxResult = () => ({
     optional: targetOptional,
     replayed: false,
     message: targetOptional ? suspendMessage() : restoreMessage(),
+  });
+  return buildOffloadOptionalToggleTxResult();
+}
+
+function auditActor(input: OffloadOptionalToggleInput, targetOptional: boolean) {
+  return {
+    userId: input.actorUserId ?? undefined,
+    username: input.actorUsername ?? undefined,
+    reason: targetOptional ? "Suspend container offload" : "Restore container offload",
   };
+}
+
+function resolveBookedOffloadDate(
+  targetOptional: boolean,
+  lockedContainer: { id: number; containerNumber: string; status: string; offloadDate: string | null },
+  offloadOwnDate: string | null
+) {
+  return (targetOptional ? lockedContainer.offloadDate : null) ?? offloadOwnDate;
+}
+
+function requestActor(input: OffloadOptionalToggleInput) {
+  return input.actorUserId ? { userId: String(input.actorUserId), username: input.actorUsername ?? "unknown" } : null;
+}
+
+function ledgerActor(input: OffloadOptionalToggleInput) {
+  return { userId: input.actorUserId ?? null, username: input.actorUsername ?? null };
+}
+
+function toggleMode(targetOptional: boolean, backInTransit: boolean) {
+  return targetOptional ? (backInTransit ? "toTransit" : "inPlace") : "fromTransit";
+}
+
+function resolveRestoredDate(lockedOffload: { id: number; locationId: number; optional: boolean; offloadedAt: Date }) {
+  return lockedOffload.offloadedAt instanceof Date
+    ? lockedOffload.offloadedAt.toISOString().split("T")[0]
+    : new Date().toISOString().split("T")[0];
 }

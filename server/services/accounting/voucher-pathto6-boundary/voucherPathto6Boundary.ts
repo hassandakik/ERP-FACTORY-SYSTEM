@@ -101,12 +101,7 @@ export async function completeVoucherPathRequest(
     // guard if the posting outcome cannot be verified.
     if (importFailureRecovery) {
       const { pathname, requestId, fingerprint } = importFailureRecovery;
-      const sourceType =
-        pathname === "/api/credit-sales-import/import"
-          ? "credit-sales-import"
-          : pathname === "/api/pos-import/import"
-            ? "pos-import"
-            : null;
+      const sourceType = importSourceType(pathname);
       if (sourceType && requestId) {
         const postingKey = `${sourceType}:${companyId}:${requestId}`;
         const posted = await db.execute(sql`
@@ -290,4 +285,10 @@ export function registerVoucherPathPhase5to6Boundary(app: Express): void {
       void voucherPathPhase5to6Boundary(req, res, next).catch(next);
     });
   });
+}
+
+function importSourceType(pathname: string) {
+  if (pathname === "/api/credit-sales-import/import") return "credit-sales-import";
+  if (pathname === "/api/pos-import/import") return "pos-import";
+  return null;
 }

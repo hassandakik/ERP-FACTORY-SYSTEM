@@ -37,8 +37,9 @@ export async function offloadContainer(
   const { off1, container, totalCharges, totalBales, additionalCostPerBale, offloadItemsToStore } = offloadPlan;
 
   const offload = await db.transaction(async (tx) => {
-    const offloadPosting = await recordOffloadStockAndCharges(
-      { off1, container },
+    const { location, voucherDate, findOrCreateExpenseAccount, importChargesParentId } = await recordOffloadStockAndCharges({
+      off1,
+      container,
       inventoryCostCorrections,
       tx,
       locationId,
@@ -50,9 +51,8 @@ export async function offloadContainer(
       officeChargesCashAccountId,
       officeCharges,
       transportFees,
-      transportAccountId
-    );
-    const { location, voucherDate, findOrCreateExpenseAccount, importChargesParentId } = offloadPosting;
+      transportAccountId,
+    });
 
     if (toInventoryDecimal(transferCharges).isPositive()) {
       const transferExpenseAccountId = await findOrCreateExpenseAccount(

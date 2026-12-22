@@ -161,53 +161,63 @@ export function calculateMonthlySalaryRows(input: {
   const groups = input.activeGroupsByEmployee ?? new Map<number, string[]>();
   const rows: MonthlyPayrollCalculationRow[] = [];
   const held: MonthlyPayrollCalculationHold[] = [];
-  const skipped: MonthlyPayrollCalculationSkipped[] = [];
+  const collectSkippedEmployees = () => {
+    const skipped: MonthlyPayrollCalculationSkipped[] = [];
 
-  for (const employee of employeeRows) {
-    if (!isActiveCompanyEmployee(employee, companyId)) continue;
-    if (employee.joinDate > payrollDate) continue;
+    const calculateEmployee = (employee: (typeof employeeRows)[number]) => {
+      if (!isActiveCompanyEmployee(employee, companyId)) return;
+      if (employee.joinDate > payrollDate) return;
 
-    // No salary is an intentional exclusion, not a company-level payroll error.
-    // Apply this before group/proration checks so unpaid employees never block
-    // colleagues with valid monthly salaries.
-    if (hasNoConfiguredSalary(employee)) {
-      skipped.push(skipNoSalary(employee));
-      continue;
-    }
-    if (employee.joinDate > payrollStart && employee.joinDate <= payrollDate) {
-      held.push(hold(employee, "MID_MONTH_START_REQUIRES_PRORATION_POLICY"));
-      continue;
-    }
+      // No salary is an intentional exclusion, not a company-level payroll error.
+      // Apply this before group/proration checks so unpaid employees never block
+      // colleagues with valid monthly salaries.
+      if (hasNoConfiguredSalary(employee)) {
+        skipped.push(skipNoSalary(employee));
+        return;
+      }
+      const joinedAfterPeriod = () => employee.joinDate > payrollStart && employee.joinDate <= payrollDate;
+      if (joinedAfterPeriod()) {
+        held.push(hold(employee, "MID_MONTH_START_REQUIRES_PRORATION_POLICY"));
+        return;
+      }
 
-    const employeeGroups = groups.get(employee.id) ?? [];
-    if (employeeGroups.length > 1) {
-      held.push(hold(employee, "MULTIPLE_ACTIVE_EMPLOYEE_GROUPS"));
-      continue;
-    }
+      const resolveEmployeeGroups = () => groups.get(employee.id) ?? [];
+      const employeeGroups = resolveEmployeeGroups();
+      if (employeeGroups.length > 1) {
+        held.push(hold(employee, "MULTIPLE_ACTIVE_EMPLOYEE_GROUPS"));
+        return;
+      }
 
-    if (employee.monthlySalaryZmw != null) {
-      calculateNativeSalary(employee, employeeGroups, input.approvedZmwRate, rows, held);
-      continue;
-    }
+      if (employee.monthlySalaryZmw != null) {
+        calculateNativeSalary(employee, employeeGroups, input.approvedZmwRate, rows, held);
+        return;
+      }
 
-    const salary = parseMoneyInput(employee.monthlySalary);
-    if (!salary) {
-      held.push(hold(employee, "INVALID_SALARY"));
-      continue;
-    }
-    if (salary.lt(0)) {
-      held.push(hold(employee, "INVALID_SALARY"));
-      continue;
-    }
-    rows.push(
-      buildSalaryRow(employee, employeeGroups[0] ?? null, {
-        baseSalary: moneyString(salary),
-        nativeSalaryZmw: null,
-        nativeNetPayZmw: null,
-        rate: null,
-      })
-    );
-  }
+      const salary = parseMoneyInput(employee.monthlySalary);
+      if (!salary) {
+        held.push(hold(employee, "INVALID_SALARY"));
+        return;
+      }
+      if (salary.lt(0)) {
+        held.push(hold(employee, "INVALID_SALARY"));
+        return;
+      }
+      const appendSalaryRow = () => {
+        rows.push(
+          buildSalaryRow(employee, employeeGroups[0] ?? null, {
+            baseSalary: moneyString(salary),
+            nativeSalaryZmw: null,
+            nativeNetPayZmw: null,
+            rate: null,
+          })
+        );
+      };
+      appendSalaryRow();
+    };
+    for (const employee of employeeRows) calculateEmployee(employee);
+    return skipped;
+  };
+  const skipped = collectSkippedEmployees();
 
   const total = sumMoney(rows.map((row) => row.baseSalary));
   return {

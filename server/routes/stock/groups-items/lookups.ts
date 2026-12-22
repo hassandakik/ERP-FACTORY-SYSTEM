@@ -1,3 +1,4 @@
+import { stockTemplatePrice } from "../../../services/security/customFinancialProjection";
 /**
  * stockGroupsItemsRoutes: StockItemLookup endpoints.
  *
@@ -208,9 +209,12 @@ function registerStockItemGradeCategoryTemplateRoute(app: Express) {
           categoryName: sql<string | null>`${stockCategories.name}`,
         })
         .from(stockItems)
-        .leftJoin(stockGroups, eq(stockItems.stockGroupId, stockGroups.id))
-        .leftJoin(stockGrades, eq(stockItems.gradeId, stockGrades.id))
-        .leftJoin(stockCategories, eq(stockItems.categoryId, stockCategories.id))
+        .leftJoin(stockGroups, and(eq(stockItems.stockGroupId, stockGroups.id), eq(stockGroups.companyId, companyId)))
+        .leftJoin(stockGrades, and(eq(stockItems.gradeId, stockGrades.id), eq(stockGrades.companyId, companyId)))
+        .leftJoin(
+          stockCategories,
+          and(eq(stockItems.categoryId, stockCategories.id), eq(stockCategories.companyId, companyId))
+        )
         .where(and(eq(stockItems.companyId, companyId), isNull(stockItems.deletedAt)))
         .orderBy(asc(stockItems.code));
 
@@ -221,7 +225,7 @@ function registerStockItemGradeCategoryTemplateRoute(app: Express) {
         "Stock Group": r.stockGroupName,
         UOM: r.uom,
         Active: r.active ? "Yes" : "No",
-        "Selling Price": r.sellingPrice ?? "0",
+        ...stockTemplatePrice(req, r.sellingPrice),
         "Current Grade": r.gradeName ?? "",
         "Current Category": r.categoryName ?? "",
       }));

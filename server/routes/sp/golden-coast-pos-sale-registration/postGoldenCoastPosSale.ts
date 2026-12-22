@@ -107,15 +107,16 @@ export async function postGoldenCoastPosSale(
               actor,
             })
           : null;
-      const postings = [
-        ...replayed,
-        ...(automaticHadiCollection
+      const resolveAutomaticHadiCollectionPostings = () => automaticHadiCollection
           ? automaticHadiCollection.postings.map((item) => ({
               role: `hadi_collection_${item.role}`,
               voucher: item.voucher,
               entries: item.entries,
             }))
-          : []),
+          : [];
+      const postings = [
+        ...replayed,
+        ...(resolveAutomaticHadiCollectionPostings()),
       ];
       return {
         replayed: true as const,
@@ -125,7 +126,6 @@ export async function postGoldenCoastPosSale(
         automaticHadiCollection,
       };
     }
-
     const stockItemIds = [...new Set(sale.lines.map((line) => line.stockItemId))];
     let lots = await lockFifoLots(tx, selectedCompany, sale.locationId, stockItemIds);
     await ensureCurrentInventoryLots(tx, selectedCompany, sale.locationId, stockItemIds, lots);
@@ -173,19 +173,20 @@ export async function postGoldenCoastPosSale(
       }
       postings.push({ role: item.role, voucher: posted.voucher, entries: posted.entries });
     }
-
     if (deductionPlan) {
+      const resolveActor = () => ({
+        userId: userId ?? null,
+        username: req.session.username || "unknown",
+        reason: "Golden Coast special-location deduction",
+      });
+      const resolveExchangeRate = () => exchangeRate != null ? String(exchangeRate) : null;
       const deductionRequest = buildGoldenCoastPhase6SpecialLocationDeductionPosting({
         plan: deductionPlan,
         gcSalesCashAccountId: accounts.gcSalesCashAccountId,
         hassanSavingsAccountId: accounts.hassanSavingsAccountId,
         saleDigest,
-        exchangeRate: exchangeRate != null ? String(exchangeRate) : null,
-        actor: {
-          userId: userId ?? null,
-          username: req.session.username || "unknown",
-          reason: "Golden Coast special-location deduction",
-        },
+        exchangeRate: resolveExchangeRate(),
+        actor: resolveActor(),
       });
       const posted = (await postBalancedVoucherTx(tx, deductionRequest, postingDependencies)) as PersistedPostingResult;
       if (posted.replayed) {
@@ -197,7 +198,6 @@ export async function postGoldenCoastPosSale(
       }
       postings.push({ role: "special_deduction", voucher: posted.voucher, entries: posted.entries });
     }
-
     const automaticHadiCollection =
       sale.saleDate >= GOLDEN_COAST_CUTOVER_DATE
         ? await postGoldenCoastAutomaticHadiCollectionTx({

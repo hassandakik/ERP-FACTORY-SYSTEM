@@ -24,12 +24,10 @@ export function ContainerSpView(props: ContainerSpViewProps) {
     isSpLoading,
     offloadedContainers,
     otwContainers,
-    reason,
     recordChanges,
     searchTerm,
     selectedContainer,
     setLocation,
-    setReason,
     setSearchTerm,
     setSelectedContainer,
     setStatusFilter,
@@ -41,6 +39,15 @@ export function ContainerSpView(props: ContainerSpViewProps) {
     visibleContainers,
   } = useContainerSpViewState(props);
 
+  const renderLoader2 = () => <Button
+    variant="destructive"
+    onClick={() => cancelContainer.mutate()}
+    disabled={cancelContainer.isPending}
+    data-testid="confirm-cancel-sp-container"
+  >
+    {cancelContainer.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+    Cancel container
+  </Button>;
   return (
     <div className="space-y-4 sm:space-y-6">
       <PageHeader title="Container Tracking" subtitle="Track containers and manage offloading">
@@ -162,7 +169,6 @@ export function ContainerSpView(props: ContainerSpViewProps) {
                     onClick={(event) => {
                       event.stopPropagation();
                       setSelectedContainer(c);
-                      setReason("");
                     }}
                     data-testid={`button-cancel-sp-container-${c.id}`}
                   >
@@ -189,13 +195,11 @@ export function ContainerSpView(props: ContainerSpViewProps) {
           })}
         </div>
       )}
-
       <Dialog
         open={!!selectedContainer}
         onOpenChange={(open) => {
           if (!open && !cancelContainer.isPending) {
             setSelectedContainer(null);
-            setReason("");
           }
         }}
       >
@@ -206,32 +210,11 @@ export function ContainerSpView(props: ContainerSpViewProps) {
               <p className="font-medium">{selectedContainer?.displayName}</p>
               <p className="text-muted-foreground">{selectedContainer?.supplierName}</p>
             </div>
-            <label className="text-sm font-medium" htmlFor="sp-container-cancellation-reason">
-              Required reason
-            </label>
-            <textarea
-              id="sp-container-cancellation-reason"
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              rows={4}
-              maxLength={500}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              placeholder="Explain why the open container is being cancelled…"
-              data-testid="input-sp-container-cancellation-reason"
-            />
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setSelectedContainer(null)} disabled={cancelContainer.isPending}>
                 Keep container
               </Button>
-              <Button
-                variant="destructive"
-                onClick={() => cancelContainer.mutate()}
-                disabled={reason.trim().length < 5 || cancelContainer.isPending}
-                data-testid="confirm-cancel-sp-container"
-              >
-                {cancelContainer.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-                Cancel container
-              </Button>
+              {renderLoader2()}
             </div>
           </div>
         </DialogContent>

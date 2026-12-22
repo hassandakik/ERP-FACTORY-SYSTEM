@@ -1,12 +1,8 @@
 import type { ClientErrorLike } from "@/lib/clientError";
-/**
- * EndContractForm — extracted sub-component.
- *
- * Extracted from PropertyRentalPage.tsx during the Phase 4 god-file split.
- */
 import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -20,10 +16,7 @@ import { useApiBase } from "../shared";
 import { AccountSearchSelect } from "./AccountSearchSelect";
 import { API } from "@/lib/api/endpoints";
 
-export // ──────────────────────────────────────────────────────────
-// TAB 4: END CONTRACT
-// ──────────────────────────────────────────────────────────
-function EndContractForm({
+export function EndContractForm({
   contract,
   cashAccounts,
   testIdPrefix,
@@ -42,9 +35,7 @@ function EndContractForm({
 
   const [endDate, setEndDate] = useState(new Date().toISOString().slice(0, 10));
   const [notes, setNotes] = useState("");
-  const [confirm, setConfirm] = useState(false);
 
-  // Guarantee refund
   const totalGuarantee = parseFloat(contract.guaranteeAmount || "0");
   const usedAmount = parseFloat(contract.guaranteePostedAmount || "0");
   const remainingGuarantee = Math.max(0, totalGuarantee - usedAmount);
@@ -53,8 +44,6 @@ function EndContractForm({
   const [refundGuarantee, setRefundGuarantee] = useState(false);
   const [refundAmount, setRefundAmount] = useState(remainingGuarantee.toFixed(2));
   const [refundAccountId, setRefundAccountId] = useState("");
-  // Returning tenant deposits is an outflow from the Properties cashbox,
-  // never an implicit transfer to another company.
   const defaultCashboxId =
     apiBase === API.properties.rental.path ? cashAccounts.find((a) => a.code === "PROP-RENT-CASH")?.id : undefined;
   useEffect(() => {
@@ -62,6 +51,7 @@ function EndContractForm({
   }, [defaultCashboxId]);
   const [refundNotes, setRefundNotes] = useState("");
 
+  const invalidRefund = refundGuarantee && !validRefund(refundAmount, remainingGuarantee);
   const end = useEnd({
     apiBase,
     contract,
@@ -77,6 +67,51 @@ function EndContractForm({
     onClose,
   });
 
+  const renderAccountSearchSelect = () => <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-border/40">
+              <div>
+                <Label htmlFor={`refund-amount-${contract.id}`}>Refund amount</Label>
+                <NumericInput
+                  step="0.01"
+                  id={`refund-amount-${contract.id}`}
+                  value={refundAmount}
+                  onChange={(e) => setRefundAmount(e.target.value)}
+                  data-testid={`input-${testIdPrefix}-refund-amount`}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <Label>{tenantPays ? "Cash account (received back into)" : "Cash account (paid out from)"}</Label>
+                <AccountSearchSelect
+                  accounts={cashAccounts}
+                  value={refundAccountId}
+                  onChange={setRefundAccountId}
+                  placeholder="Select account…"
+                  testId={`select-${testIdPrefix}-refund-account`}
+                />
+                {refundGuarantee && !refundAccountId && (
+                  <p className="text-xs text-warning-soft-foreground mt-1">
+                    No account selected — refund will be recorded without an accounting entry.
+                  </p>
+                )}
+              </div>
+              <div className="sm:col-span-2">
+                <Label htmlFor={`refund-notes-${contract.id}`}>Notes (optional)</Label>
+                <Textarea
+                  rows={2}
+                  id={`refund-notes-${contract.id}`}
+                  value={refundNotes}
+                  onChange={(e) => setRefundNotes(e.target.value)}
+                  placeholder="e.g. Returned by bank transfer"
+                  data-testid={`input-${testIdPrefix}-refund-notes`}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <p className="text-xs text-muted-foreground">
+                  {tenantPays
+                    ? "Posts: Dr Cash / Cr Security Deposits Paid — clears the asset and brings cash in."
+                    : "Posts: Dr Tenant Deposits / Cr Cash — reduces the liability and pays out cash."}
+                </p>
+              </div>
+            </div>;
   return (
     <div className="space-y-3 pt-3">
       <div className="bg-destructive-soft border border-destructive-soft-border rounded-md p-3 text-sm">
@@ -94,8 +129,9 @@ function EndContractForm({
       </div>
 
       <div>
-        <Label>End Date *</Label>
+        <Label htmlFor={`end-date-${contract.id}`}>End Date *</Label>
         <Input
+          id={`end-date-${contract.id}`}
           type="date"
           value={endDate}
           onChange={(e) => setEndDate(e.target.value)}
@@ -103,9 +139,10 @@ function EndContractForm({
         />
       </div>
       <div>
-        <Label>Notes</Label>
+        <Label htmlFor={`end-notes-${contract.id}`}>Notes</Label>
         <Textarea
           rows={2}
+          id={`end-notes-${contract.id}`}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           data-testid={`input-${testIdPrefix}-end-notes`}
@@ -143,81 +180,28 @@ function EndContractForm({
               </Label>
             </div>
           </div>
-
           {refundGuarantee && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-border/40">
-              <div>
-                <Label>Refund amount</Label>
-                <NumericInput
-                  step="0.01"
-                  value={refundAmount}
-                  onChange={(e) => setRefundAmount(e.target.value)}
-                  data-testid={`input-${testIdPrefix}-refund-amount`}
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <Label>{tenantPays ? "Cash account (received back into)" : "Cash account (paid out from)"}</Label>
-                <AccountSearchSelect
-                  accounts={cashAccounts}
-                  value={refundAccountId}
-                  onChange={setRefundAccountId}
-                  placeholder="Select account…"
-                  testId={`select-${testIdPrefix}-refund-account`}
-                />
-                {refundGuarantee && !refundAccountId && (
-                  <p className="text-xs text-warning-soft-foreground mt-1">
-                    No account selected — refund will be recorded without an accounting entry.
-                  </p>
-                )}
-              </div>
-              <div className="sm:col-span-2">
-                <Label>Notes (optional)</Label>
-                <Textarea
-                  rows={2}
-                  value={refundNotes}
-                  onChange={(e) => setRefundNotes(e.target.value)}
-                  placeholder="e.g. Returned by bank transfer"
-                  data-testid={`input-${testIdPrefix}-refund-notes`}
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <p className="text-xs text-muted-foreground">
-                  {tenantPays
-                    ? "Posts: Dr Cash / Cr Security Deposits Paid — clears the asset and brings cash in."
-                    : "Posts: Dr Tenant Deposits / Cr Cash — reduces the liability and pays out cash."}
-                </p>
-              </div>
-            </div>
+            renderAccountSearchSelect()
           )}
         </div>
       )}
 
-      <div className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          id={`conf-${contract.id}`}
-          checked={confirm}
-          onChange={(e) => setConfirm(e.target.checked)}
-          data-testid={`check-${testIdPrefix}-confirm-end`}
-        />
-        <Label htmlFor={`conf-${contract.id}`} className="cursor-pointer">
-          I confirm I want to end this contract
-        </Label>
-      </div>
-      <DialogFooter>
-        <Button
-          variant="destructive"
-          onClick={() => end.mutate()}
-          disabled={!confirm || end.isPending}
-          data-testid={`button-${testIdPrefix}-end-contract`}
-        >
-          {end.isPending
-            ? "Ending…"
-            : refundGuarantee
-              ? "End Contract & Refund Guarantee"
-              : "End Contract & Vacate Unit"}
-        </Button>
-      </DialogFooter>
+      {invalidRefund && <p role="alert">Enter a positive refund up to the remaining guarantee.</p>}
+      <ContractEndReview
+        {...{
+          apiBase,
+          contract,
+          unitId,
+          endDate,
+          refundGuarantee,
+          refundAmount,
+          refundAccountId,
+          end,
+          testIdPrefix,
+          tenantPays,
+          invalidRefund,
+        }}
+      />
     </div>
   );
 }
@@ -263,7 +247,7 @@ function useEnd({
       toast({
         title: "Contract ended",
         description: refundGuarantee
-          ? `Unit vacated. Guarantee refund of ${fmtMoneyCurrency(refundAmount, contract.currency)} posted.`
+          ? `Unit vacated. Guarantee refund of ${fmtMoneyCurrency(refundAmount, contract.currency)} recorded.`
           : "Unit is now vacant.",
       });
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
@@ -277,6 +261,76 @@ function useEnd({
     onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
   });
 }
-// ──────────────────────────────────────────────────────────
-// TAB: EDIT CONTRACT INFO
-// ──────────────────────────────────────────────────────────
+
+function validRefund(value: string, remaining: number) {
+  const amount = Number(value);
+  return remaining > 0.005 && Number.isFinite(amount) && amount > 0 && amount <= Number(remaining.toFixed(2));
+}
+type ReviewProps = Pick<
+  Parameters<typeof useEnd>[0],
+  "apiBase" | "contract" | "unitId" | "endDate" | "refundGuarantee" | "refundAmount" | "refundAccountId"
+> & { end: ReturnType<typeof useEnd>; testIdPrefix: string; tenantPays: boolean; invalidRefund: boolean };
+function ContractEndReview(props: ReviewProps) {
+  const {
+    apiBase,
+    contract,
+    unitId,
+    endDate,
+    refundGuarantee,
+    refundAmount,
+    refundAccountId,
+    end,
+    testIdPrefix,
+    tenantPays,
+    invalidRefund,
+  } = props;
+  const blocked = !endDate || invalidRefund;
+  return (
+    <DialogFooter>
+      <ConfirmDialog
+        key={JSON.stringify([
+          apiBase,
+          contract.companyId,
+          contract.id,
+          unitId,
+          endDate,
+          refundGuarantee,
+          refundAmount,
+          refundAccountId,
+        ])}
+        trigger={
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={blocked || end.isPending}
+            data-testid={`button-${testIdPrefix}-end-contract`}
+          >
+            {end.isPending
+              ? "Ending…"
+              : refundGuarantee
+                ? "End Contract & Refund Guarantee"
+                : "End Contract & Vacate Unit"}
+          </Button>
+        }
+        title="End this rental contract?"
+        description={`Contract #${contract.id} · Unit #${unitId} · ${contract.tenantName} · ${endDate}. This vacates the unit, stops monthly charges and removes future unpaid rows.`}
+        tone="destructive"
+        confirmText="Confirm end of contract"
+        loading={end.isPending}
+        confirmDisabled={blocked}
+        onConfirm={async () => {
+          await end.mutateAsync();
+        }}
+      >
+        {refundGuarantee && (
+          <p className="text-sm">
+            Guarantee refund: {fmtMoneyCurrency(refundAmount, contract.currency)}.{" "}
+            {refundAccountId
+              ? `${tenantPays ? "Receive into" : "Pay from"} account #${refundAccountId}.`
+              : "Record the refund without an accounting entry."}
+          </p>
+        )}
+      </ConfirmDialog>
+    </DialogFooter>
+  );
+}

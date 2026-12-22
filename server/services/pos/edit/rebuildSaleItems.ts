@@ -79,17 +79,17 @@ export async function rebuildSaleItems(tx: DbTransaction, params: RebuildSalePar
 
     const inventoryRecord = await readSaleInventory(tx, targetLocationId, stockItemId);
     const currentQty = toInventoryDecimal(inventoryRecord?.quantity);
-
     if (currentQty.lessThan(sellQty) && !canSellNegativeStock) {
       throw new Error(
         `Insufficient stock for item ${stockItemId}. Available: ${currentQty.toString()}, Requested: ${sellQty.toString()}`
       );
     }
-
-    const oldItem = id !== undefined && id > 0 ? oldItemsMap.get(id) : null;
+    const resolveOldItem = () => id !== undefined && id > 0 ? oldItemsMap.get(id) : null;
+    const oldItem = resolveOldItem();
+    const resolveOldUseExactErp = () => (oldItem && (!useExactErpCost || oldItem.stockItemId === stockItemId) ? oldItem.costPrice : null) ??
+    inventoryRecord?.averageRate;
     const costPrice = toInventoryDecimal(
-      (oldItem && (!useExactErpCost || oldItem.stockItemId === stockItemId) ? oldItem.costPrice : null) ??
-        inventoryRecord?.averageRate
+      resolveOldUseExactErp()
     );
     const { issued, configuredPrice } = await loadIssued({
       tx,
@@ -105,6 +105,7 @@ export async function rebuildSaleItems(tx: DbTransaction, params: RebuildSalePar
     const totalCost = useExactErpCost ? exactRelief : multiplyInventoryValues(sellQty, costPrice);
     const bookedCostPrice = useExactErpCost && !sellQty.isZero() ? exactRelief.abs().dividedBy(sellQty) : costPrice;
     const profit = subtractInventoryValues(totalSales, totalCost);
+    const resolveConfiguredPrice = () => configuredPrice.isPositive() ? inventoryUnitCost(configuredPrice) : null;
     await tx.insert(salesItems).values({
       voucherId,
       stockItemId,
@@ -114,11 +115,10 @@ export async function rebuildSaleItems(tx: DbTransaction, params: RebuildSalePar
       totalSales: inventoryMoney(totalSales),
       totalCost: inventoryMoney(totalCost),
       profit: inventoryMoney(profit),
-      configuredPrice: configuredPrice.isPositive() ? inventoryUnitCost(configuredPrice) : null,
+      configuredPrice: resolveConfiguredPrice(),
       // Wave 11: the exact value the issue relieved, what a reversal restores.
       valueMoved: inventoryMoney(exactRelief),
     });
-
     relieved = relieved.plus(exactRelief);
     newlyRelieved = newlyRelieved.plus(exactRelief);
 

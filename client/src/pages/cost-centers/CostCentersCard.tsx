@@ -1,6 +1,6 @@
 // Extracted from ./CostCenters.tsx
 import { Button } from "@/components/ui/button";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useCostCentersState } from "./useCostCentersState";
 import { formatNumber } from "@/lib/format/numbers";
@@ -62,8 +62,7 @@ export function CostCentersCard({
                     {row.costTreatment === "INVENTORY_COST" ? "Capitalized / inventory" : row.costTreatment}
                   </p>
                   <p className="font-mono font-semibold">
-                    USD{" "}
-                    {formatNumber(Number(row.amountBase), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    USD {formatNumber(Number(row.amountBase), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </p>
                   <p className="text-xs text-muted-foreground">{row.entryCount} allocations</p>
                 </div>
@@ -72,7 +71,8 @@ export function CostCentersCard({
             {loadingBalance && <p className="text-xs text-muted-foreground">Loading totals…</p>}
             {loadingActivity && <p className="text-xs text-muted-foreground">Loading activity…</p>}
             <div className="flex flex-wrap gap-2 items-center">
-              <PeriodFilter
+              <ReportPeriodFilter
+                scopeKey={String(selected.id)}
                 value={{
                   fromDate: activityFrom,
                   toDate: activityTo,

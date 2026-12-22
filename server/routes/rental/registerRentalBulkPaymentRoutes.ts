@@ -19,11 +19,7 @@ import {
 
 export function registerRentalBulkPaymentRoutes(
   { tag }: Pick<Awaited<ReturnType<typeof registerRentalPaymentRoutes>>, "tag">,
-  app: Express,
-  module: RentalModule,
-  urlPrefix: string,
-  incomeAccountName: string,
-  shopExpenseAccountName: string = "Rent Expense - Shops"
+  { app, module, urlPrefix, incomeAccountName, shopExpenseAccountName = "Rent Expense - Shops" }: RentalBulkPaymentConfig
 ) {
   // ── BULK PAYMENTS ──
   app.post(
@@ -71,8 +67,7 @@ export function registerRentalBulkPaymentRoutes(
             }
 
             const [unit] = await db.select().from(propertyUnits).where(eq(propertyUnits.id, contract.unitId));
-
-            const result = await createRentalPaymentGroup({
+            const buildCreateRentalPaymentGroupInput = () => ({
               companyId,
               contractCompanyId: companyId,
               module,
@@ -92,6 +87,7 @@ export function registerRentalBulkPaymentRoutes(
               isSharedPayment: false,
               audit: { actor: requestActor(req), trigger: "route" },
             });
+            const result = await createRentalPaymentGroup(buildCreateRentalPaymentGroupInput());
 
             results.push({
               contractId: data.contractId,
@@ -113,3 +109,11 @@ export function registerRentalBulkPaymentRoutes(
   );
   return {};
 }
+
+type RentalBulkPaymentConfig = {
+  app: Express;
+  module: RentalModule;
+  urlPrefix: string;
+  incomeAccountName: string;
+  shopExpenseAccountName?: string;
+};

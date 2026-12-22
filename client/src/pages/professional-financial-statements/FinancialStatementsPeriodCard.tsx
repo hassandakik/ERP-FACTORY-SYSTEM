@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 // Extracted from ./ProfessionalFinancialStatements.tsx
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -36,14 +37,27 @@ export function FinancialStatementsPeriodCard({
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-3">
-          <div>
-            <Label htmlFor="statement-from">Period start</Label>
-            <Input id="statement-from" type="date" value={start} onChange={(e) => setStart(e.target.value)} />
-          </div>
-          <div>
-            <Label htmlFor="statement-end">As-of date</Label>
-            <Input id="statement-end" type="date" value={end} onChange={(e) => setEnd(e.target.value)} />
-          </div>
+          <BrowseRangeNavigation
+            from={start}
+            to={end}
+            onChange={(from, to) => {
+              setStart(from);
+              setEnd(to);
+            }}
+            scopeKey="financial-statements"
+            className="sm:col-span-2"
+          >
+            <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="statement-from">Period start</Label>
+                <Input id="statement-from" type="date" value={start} onChange={(e) => setStart(e.target.value)} />
+              </div>
+              <div>
+                <Label htmlFor="statement-end">As-of date</Label>
+                <Input id="statement-end" type="date" value={end} onChange={(e) => setEnd(e.target.value)} />
+              </div>
+            </div>
+          </BrowseRangeNavigation>
           <div className="flex items-end gap-2">
             <Button variant="outline" disabled={data.isFetching} onClick={voidAsync(() => data.refetch())}>
               Refresh

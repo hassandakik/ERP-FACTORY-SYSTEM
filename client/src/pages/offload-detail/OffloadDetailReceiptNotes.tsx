@@ -4,6 +4,9 @@ import type { OffloadDetailData } from "./OffloadDetailChargeRow";
 export function OffloadDetailReceiptNotes({ offload }: { offload: OffloadDetailData }) {
   return (
     <>
+      {offload.goldenCoastOffload && (
+        <p className="text-sm text-muted-foreground">Golden Coast goods receipt. Reverse Offload restores Goods OTW and the original charge accounts, then you can offload again with corrected charges.</p>
+      )}
       {offload.linkedReceipt && (
         <p className="text-sm text-muted-foreground">
           {offload.optional

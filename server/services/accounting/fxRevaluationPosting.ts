@@ -132,33 +132,8 @@ export async function postFxRevaluation(input: {
     const lines: FxRevaluationLine[] = [];
     const targets: MonetaryFxValuationRow[] = [];
     const unresolvedAccounts: string[] = [];
-    for (const row of valuation.accounts) {
-      if (!REVALUED_CATEGORIES.has(row.eligibility) || row.deleted) continue;
-      const holdsForeign = Object.entries(row.nativeBalancesByCurrency).some(
-        ([currency, native]) => currency !== "USD" && !new Decimal(native).isZero()
-      );
-      if (row.provisional || row.translationDifferenceUsd === null) {
-        if (holdsForeign || row.unresolvedOpening || row.unresolvedEntryCount > 0) unresolvedAccounts.push(row.name);
-        continue;
-      }
-      // Reports display the posted book in cents. The six-decimal historic
-      // base is diagnostic precision, not the amount to post again. Reconcile
-      // each monetary target to its displayed translated USD balance exactly.
-      if (row.currentTranslatedUsd === null) continue;
-      const adjustment = new Decimal(postedFxRevaluationAdjustmentUsd(row.currentTranslatedUsd, row.bookClosingUsd));
-      if (adjustment.abs().lt(ONE_CENT)) continue;
-      const currency = adjustmentCurrency(row, rates);
-      if (!currency) continue;
-      targets.push(row);
-      lines.push({
-        accountKind: row.accountKind,
-        accountId: row.id,
-        accountName: row.name,
-        currency,
-        nativeBalance: row.nativeBalancesByCurrency[currency] ?? "0",
-        adjustmentUsd: adjustment.toFixed(2),
-      });
-    }
+
+    collectRevaluedAccounts();
     const netGain = lines.reduce((sum, line) => sum.plus(line.adjustmentUsd), new Decimal(0));
     const base = { businessDate, netGainUsd: netGain.toFixed(2), lines, unresolvedAccounts };
     if (valuation.baseCurrency !== "USD") {
@@ -278,6 +253,40 @@ export async function postFxRevaluation(input: {
       voucherId: Number(posted.voucher.id),
       voucherNumber: String(posted.voucher.voucherNumber),
     };
+
+    function collectRevaluedAccounts() {
+      for (const row of valuation.accounts) {
+        if (!REVALUED_CATEGORIES.has(row.eligibility) || row.deleted) continue;
+        const holdsForeign = Object.entries(row.nativeBalancesByCurrency).some(
+          ([currency, native]) => currency !== "USD" && !new Decimal(native).isZero()
+        );
+        if (row.provisional || row.translationDifferenceUsd === null) {
+          checkOpeningBalances(holdsForeign, row, unresolvedAccounts);
+          continue;
+        }
+        // Reports display the posted book in cents. The six-decimal historic
+        // base is diagnostic precision, not the amount to post again. Reconcile
+        // each monetary target to its displayed translated USD balance exactly.
+        if (row.currentTranslatedUsd === null) continue;
+        const adjustment = new Decimal(postedFxRevaluationAdjustmentUsd(row.currentTranslatedUsd, row.bookClosingUsd));
+        if (adjustment.abs().lt(ONE_CENT)) continue;
+        const currency = adjustmentCurrency(row, rates);
+        if (!currency) continue;
+        targets.push(row);
+        lines.push({
+          accountKind: row.accountKind,
+          accountId: row.id,
+          accountName: row.name,
+          currency,
+          nativeBalance: row.nativeBalancesByCurrency[currency] ?? "0",
+          adjustmentUsd: adjustment.toFixed(2),
+        });
+      }
+    }
   }
   throw new Error("FX revaluation is being posted by another request. Try again.");
+}
+
+function checkOpeningBalances(holdsForeign: boolean, row: MonetaryFxValuationRow, unresolvedAccounts: string[]) {
+  if (holdsForeign || row.unresolvedOpening || row.unresolvedEntryCount > 0) unresolvedAccounts.push(row.name);
 }

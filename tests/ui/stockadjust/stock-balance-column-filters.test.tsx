@@ -66,16 +66,17 @@ describe("Opening stock column filters", () => {
     expect(page.path()).toBe("/opening-stock/5?name=Fabrics");
   });
 
-  it("says when no opening stock group matches the column filter", async () => {
+  it("says when no opening group matches the filters, and keeps the grand total", async () => {
     const page = renderPage(<OpeningStockSummary />, {
       route: "/opening-stock",
       api: (api) => api.get("/api/reports/opening-stock-summary", OPENING_SUMMARY),
     });
     await screen.findByTestId("row-stock-group-6");
-    await condition(page, "opening-stock-groups-desktop-openingQty", "Opening Qty", "gte", "1000");
+    await condition(page, "opening-stock-groups-desktop-openingQty", "Opening Qty", "gte", "1000000");
     expect(await screen.findByText("No rows match the column filters")).toBeInTheDocument();
     expect(screen.queryByTestId("row-stock-group-5")).toBeNull();
-    expect(screen.getByText("Grand Total").parentElement).toHaveTextContent("100.00 BL");
+    expect(screen.getByText("Grand Total").parentElement).toHaveTextContent("$ 1,100");
+    expect(await exportedRows(page)).toHaveLength(2);
   });
 
   it("filters a group's items by name and clears back to every item", async () => {

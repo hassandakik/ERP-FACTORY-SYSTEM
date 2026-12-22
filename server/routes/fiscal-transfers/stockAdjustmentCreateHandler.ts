@@ -32,25 +32,23 @@ export async function stockAdjustmentCreateHandler(req: Request, res: Response) 
   try {
     const locationId = Number(req.body?.locationId);
     const adjustmentType = req.body?.adjustmentType as AdjustmentType;
-    const notes = typeof req.body?.notes === "string" ? req.body.notes : "";
-    const incomingItems = req.body?.items;
-
-    // Wave 12: the form sends the voucher header and the voucher is created here,
-    // with its adjustment, in one transaction. An existing voucherId is still
-    // accepted for a stock voucher that has no adjustment yet.
-    const newVoucherHeader = isRecord(req.body?.voucher) && req.body?.voucherId == null ? req.body.voucher : null;
-    if (!newVoucherHeader && (!Number.isInteger(voucherId) || voucherId <= 0)) {
-      return res.status(400).json({ message: "Voucher ID is required" });
-    }
-    if (!Number.isInteger(locationId) || locationId <= 0) {
-      return res.status(400).json({ message: "Location is required" });
-    }
-    if (!["Production", "Consumption", "Mixed"].includes(adjustmentType)) {
-      return res.status(400).json({ message: "Adjustment type must be 'Production', 'Consumption', or 'Mixed'" });
-    }
-    if (!Array.isArray(incomingItems) || incomingItems.length === 0) {
-      return res.status(400).json({ message: "Items are required" });
-    }
+    const { newVoucherHeader, incomingItems, notes } = parseAdjustmentRequest(req);
+    const validateVoucherHeader = () => {
+      if (!newVoucherHeader && (!Number.isInteger(voucherId) || voucherId <= 0)) {
+        return res.status(400).json({ message: "Voucher ID is required" });
+      }
+      if (!Number.isInteger(locationId) || locationId <= 0) {
+        return res.status(400).json({ message: "Location is required" });
+      }
+      if (!["Production", "Consumption", "Mixed"].includes(adjustmentType)) {
+        return res.status(400).json({ message: "Adjustment type must be 'Production', 'Consumption', or 'Mixed'" });
+      }
+      if (!Array.isArray(incomingItems) || incomingItems.length === 0) {
+        return res.status(400).json({ message: "Items are required" });
+      }
+    };
+    const validateVoucherHeaderResult = validateVoucherHeader();
+    if (validateVoucherHeaderResult !== undefined) return validateVoucherHeaderResult;
 
     const normalizedItems = normalizeAdjustmentItems(incomingItems);
 
@@ -149,58 +147,76 @@ export async function stockAdjustmentCreateHandler(req: Request, res: Response) 
     );
     return res.status(201).json(adjustment);
   } catch (error: unknown) {
-    if (cleanupVoucherOnFailure && Number.isInteger(voucherId) && voucherId > 0) {
-      try {
-        const [existingAdjustment] = await db
-          .select({ id: stockAdjustmentVouchers.id })
-          .from(stockAdjustmentVouchers)
-          .where(eq(stockAdjustmentVouchers.voucherId, voucherId))
-          .limit(1);
+    const cleanupFailedVoucher = async () => {
+      if (cleanupVoucherOnFailure && Number.isInteger(voucherId) && voucherId > 0) {
+        try {
+          const [existingAdjustment] = await db
+            .select({ id: stockAdjustmentVouchers.id })
+            .from(stockAdjustmentVouchers)
+            .where(eq(stockAdjustmentVouchers.voucherId, voucherId))
+            .limit(1);
 
-        if (!existingAdjustment) {
-          await storage.deleteVoucher(voucherId);
-          logger.warn("removed orphan stock adjustment voucher after failed creation", {
+          if (!existingAdjustment) {
+            await storage.deleteVoucher(voucherId);
+            logger.warn("removed orphan stock adjustment voucher after failed creation", {
+              module: "stockAdjustment",
+              action: "cleanupOrphanVoucher",
+              userId,
+              companyId,
+              voucherId,
+            });
+          }
+        } catch (cleanupError: unknown) {
+          logger.error("failed to clean up orphan stock adjustment voucher", {
             module: "stockAdjustment",
             action: "cleanupOrphanVoucher",
             userId,
             companyId,
             voucherId,
+            error: getErrorMessage(cleanupError),
           });
         }
-      } catch (cleanupError: unknown) {
-        logger.error("failed to clean up orphan stock adjustment voucher", {
-          module: "stockAdjustment",
-          action: "cleanupOrphanVoucher",
-          userId,
-          companyId,
-          voucherId,
-          error: getErrorMessage(cleanupError),
-        });
       }
-    }
 
-    logger.error("stock adjustment create failed", {
-      module: "stockAdjustment",
-      action: "create",
-      userId,
-      companyId,
-      voucherId: Number.isFinite(voucherId) ? voucherId : undefined,
-      durationMs: Date.now() - startedAt,
-      error: getErrorMessage(error),
-    });
+      logger.error("stock adjustment create failed", {
+        module: "stockAdjustment",
+        action: "create",
+        userId,
+        companyId,
+        voucherId: Number.isFinite(voucherId) ? voucherId : undefined,
+        durationMs: Date.now() - startedAt,
+        error: getErrorMessage(error),
+      });
+    };
+    await cleanupFailedVoucher();
 
-    if (error instanceof DuplicateStockAdjustmentError) {
-      // The loser of a race gets the same answer as a caller who submits twice
-      // in sequence, because from the outside they are the same request.
-      return res.status(409).json({ code: error.code, message: "This voucher already has a stock adjustment" });
-    }
-
-    const message = getErrorMessage(error);
-    const isValidationError =
-      message.includes("required") ||
-      message.includes("cannot be zero") ||
-      message.includes("non-negative") ||
-      message.includes("not a stock adjustment");
-    return res.status(isValidationError ? 400 : 500).json({ message });
+    return handleDuplicateAdjustment(error, res);
   }
+}
+
+function handleDuplicateAdjustment(error: unknown, res: Response) {
+  if (error instanceof DuplicateStockAdjustmentError) {
+    // The loser of a race gets the same answer as a caller who submits twice
+    // in sequence, because from the outside they are the same request.
+    return res.status(409).json({ code: error.code, message: "This voucher already has a stock adjustment" });
+  }
+
+  const message = getErrorMessage(error);
+  const isValidationError =
+    message.includes("required") ||
+    message.includes("cannot be zero") ||
+    message.includes("non-negative") ||
+    message.includes("not a stock adjustment");
+  return res.status(isValidationError ? 400 : 500).json({ message });
+}
+
+function parseAdjustmentRequest(req: Request) {
+  const notes = typeof req.body?.notes === "string" ? req.body.notes : "";
+  const incomingItems = req.body?.items;
+
+  // Wave 12: the form sends the voucher header and the voucher is created here,
+  // with its adjustment, in one transaction. An existing voucherId is still
+  // accepted for a stock voucher that has no adjustment yet.
+  const newVoucherHeader = isRecord(req.body?.voucher) && req.body?.voucherId == null ? req.body.voucher : null;
+  return { newVoucherHeader, incomingItems, notes };
 }

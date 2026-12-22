@@ -171,6 +171,7 @@ export function useAccountsLegacyModel() {
     toggleParent,
     periodFilter: st.d.periodFilter,
     setPeriodFilter: st.d.setPeriodFilter,
+    onPeriodNavigate: st.d.onPeriodNavigate,
     vouchersWithBalance,
     statementCustomerId,
     notInLedger: readNotInLedger(st.rawTransactionData),

@@ -107,13 +107,7 @@ export async function accumulateLocationMonthlyMovements({
       )
     );
 
-  for (const row of stockAdjustments) {
-    const month = Number(row.month);
-    const qty = toMoney(row.quantity).abs();
-    const val = toMoney(row.totalAmount).abs();
-    if (row.adjustmentType === "Production" || toMoney(row.quantity).greaterThan(0)) addIn(month, qty, val);
-    else addOut(month, qty, val);
-  }
+  accumulateStockAdjustments();
 
   // 3. Sales at this location (Outwards) — use totalCost (cost price) for inventory valuation
   const salesData = await db
@@ -233,4 +227,14 @@ export async function accumulateLocationMonthlyMovements({
     addIn(month, qty, toMoney(row.lineTotal).plus(additionalCost));
   }
   return { monthBuckets };
+
+  function accumulateStockAdjustments() {
+    for (const row of stockAdjustments) {
+      const month = Number(row.month);
+      const qty = toMoney(row.quantity).abs();
+      const val = toMoney(row.totalAmount).abs();
+      if (row.adjustmentType === "Production" || toMoney(row.quantity).greaterThan(0)) addIn(month, qty, val);
+      else addOut(month, qty, val);
+    }
+  }
 }

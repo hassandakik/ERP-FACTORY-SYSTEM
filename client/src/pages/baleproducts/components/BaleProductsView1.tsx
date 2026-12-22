@@ -57,6 +57,51 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
     toggleSelectAll,
     toggleSelectId,
   } = useBaleProductsView1State(props);
+  const renderBaleProductsGroupedTable = () => isLoading ? (
+      <div className="space-y-2">
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-12 w-full" />
+      </div>
+    ) : condensedView ? (
+      groupedProducts.length > 0 ? (
+        <BaleProductsGroupedTable
+          hideAvgRate={hideAvgRate}
+          hideSellingPriceBP={hideSellingPriceBP}
+          mhd={mhd}
+          groupedProducts={groupedProducts}
+          toggleGroup={toggleGroup}
+          selectedIds={selectedIds}
+          toggleSelectAll={toggleSelectAll}
+          expandedGroups={expandedGroups}
+          categoryMap={categoryMap}
+          toggleSelectId={toggleSelectId}
+          canEditProducts={canEditProducts}
+          setEditingProduct={setEditingProduct}
+        />
+      ) : (
+        <EmptyState onCreateClick={openCreateDialog} />
+      )
+    ) : activeProducts && activeProducts.length > 0 ? (
+      <BaleProductsFlatTable
+        activeProducts={activeProducts}
+        headers={activeHeaders}
+        selectedIds={selectedIds}
+        toggleSelectAll={toggleSelectAll}
+        hideAvgRate={hideAvgRate}
+        hideSellingPriceBP={hideSellingPriceBP}
+        mhd={mhd}
+        toggleSelectId={toggleSelectId}
+        showColors={props.showColors}
+        designColors={designColors}
+        colorUpdateMutation={colorUpdateMutation}
+        canEditProducts={canEditProducts}
+        categoryMap={categoryMap}
+        setEditingProduct={setEditingProduct}
+      />
+    ) : (
+      <EmptyState onCreateClick={openCreateDialog} />
+    );
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm dark:border-blue-400/20 dark:bg-card">
       {/* Toolbar */}
@@ -115,52 +160,7 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
             </Button>
           </div>
         )}
-        {isLoading ? (
-          <div className="space-y-2">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-          </div>
-        ) : condensedView ? (
-          groupedProducts.length > 0 ? (
-            <BaleProductsGroupedTable
-              hideAvgRate={hideAvgRate}
-              hideSellingPriceBP={hideSellingPriceBP}
-              mhd={mhd}
-              groupedProducts={groupedProducts}
-              toggleGroup={toggleGroup}
-              selectedIds={selectedIds}
-              toggleSelectAll={toggleSelectAll}
-              expandedGroups={expandedGroups}
-              categoryMap={categoryMap}
-              toggleSelectId={toggleSelectId}
-              canEditProducts={canEditProducts}
-              setEditingProduct={setEditingProduct}
-            />
-          ) : (
-            <EmptyState onCreateClick={openCreateDialog} />
-          )
-        ) : activeProducts && activeProducts.length > 0 ? (
-          <BaleProductsFlatTable
-            activeProducts={activeProducts}
-            headers={activeHeaders}
-            selectedIds={selectedIds}
-            toggleSelectAll={toggleSelectAll}
-            hideAvgRate={hideAvgRate}
-            hideSellingPriceBP={hideSellingPriceBP}
-            mhd={mhd}
-            toggleSelectId={toggleSelectId}
-            showColors={props.showColors}
-            designColors={designColors}
-            colorUpdateMutation={colorUpdateMutation}
-            canEditProducts={canEditProducts}
-            categoryMap={categoryMap}
-            setEditingProduct={setEditingProduct}
-          />
-        ) : (
-          <EmptyState onCreateClick={openCreateDialog} />
-        )}
-
+        {renderBaleProductsGroupedTable()}
         {showHidden && hiddenTotalCount > 0 && (
           <div className="border-t">
             <div className="flex items-center gap-2 px-4 py-2.5 bg-muted/10">

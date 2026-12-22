@@ -1,4 +1,5 @@
 // Extracted from ./Daybook.tsx to keep that module under the source-size cap.
+import { gcChargeIdFromView } from "@shared/goldenCoastDaybookIds";
 import { defined } from "@shared/defined";
 import type { Dispatch, SetStateAction } from "react";
 import { useMemo } from "react";
@@ -17,7 +18,7 @@ export function useDaybookLinkedVoucherIds(companyId: number | undefined, displa
   const daybookVoucherIds = useMemo(
     () =>
       displayedRows
-        .filter((r) => r._type === "voucher" && r.data.id > 0)
+        .filter((r) => r._type === "voucher" && r.data.id > 0 && gcChargeIdFromView(r.data.id) === null)
         .map((r) => r.data.id)
         .slice(0, 100),
     [displayedRows]
@@ -101,6 +102,7 @@ export function useDaybookDeleteMutation({
   return useMutation({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      if (gcChargeIdFromView(id) !== null) throw new Error("Use the original Golden Coast offload to correct charges.");
       if (voucherToDelete?.retailPurchaseId)
         throw new Error("Stock receipt is not a ledger voucher; use the source inventory workflow.");
       if (voucherToDelete?.retailTransferId) {
@@ -124,10 +126,7 @@ export function useDaybookDeleteMutation({
         linked: Record<number, { tradeId: number; version: number }>;
       };
       const linked = currentLinks.linked[id];
-      const localRemoval =
-        voucherToDelete?.optional &&
-        voucherToDelete.sourceModule === "INTERCOMPANY_CONTAINER" &&
-        voucherToDelete.voucherType === "Payment";
+      const localRemoval = isOptionalIntercompanyPayment(voucherToDelete);
       if (localRemoval && linked) throw new Error("This payment is linked. Refresh Daybook and review both companies.");
       if (linked) {
         await apiRequest("POST", "/api/intercompany-container-trading/daybook-voucher/" + id + "/delete-linked", {
@@ -186,4 +185,12 @@ export function openDaybookVoucherEditor(
   const path = voucherEditPath(v, vouchersBase);
   if (path) navigate(path);
   else toast({ title: "Info", description: `Editing ${v.voucherType} not supported.`, variant: "destructive" });
+}
+
+function isOptionalIntercompanyPayment(voucherToDelete: Voucher | null) {
+  return (
+    voucherToDelete?.optional &&
+    voucherToDelete.sourceModule === "INTERCOMPANY_CONTAINER" &&
+    voucherToDelete.voucherType === "Payment"
+  );
 }

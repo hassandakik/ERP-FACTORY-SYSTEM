@@ -36,25 +36,30 @@ export function replayFactoryRowChanges(changes: readonly HistoricalChange[]): M
       }
       if (state.has(id)) throw new Error("HISTORICAL_ROW_HISTORY_DUPLICATE_CREATION");
       state.set(id, { ...change.new_values });
-    } else if (change.op === "U") {
-      const current = state.get(id);
-      if (
-        !current ||
-        !change.new_values ||
-        typeof change.new_values !== "object" ||
-        Array.isArray(change.new_values) ||
-        !change.old_values
-      ) {
-        throw new Error("HISTORICAL_ROW_HISTORY_UPDATE_WITHOUT_BASE");
-      }
-      // A missing key means unchanged; a JSON null represents a real SQL NULL.
-      state.set(id, { ...current, ...change.new_values });
-    } else if (change.op === "D") {
-      if (!state.has(id)) throw new Error("HISTORICAL_ROW_HISTORY_DELETE_WITHOUT_BASE");
-      state.delete(id);
-    } else {
-      throw new Error("HISTORICAL_ROW_HISTORY_UNKNOWN_OPERATION");
+      continue;
     }
+    const updateState = () => {
+      if (change.op === "U") {
+        const current = state.get(id);
+        if (
+          !current ||
+          !change.new_values ||
+          typeof change.new_values !== "object" ||
+          Array.isArray(change.new_values) ||
+          !change.old_values
+        ) {
+          throw new Error("HISTORICAL_ROW_HISTORY_UPDATE_WITHOUT_BASE");
+        }
+        // A missing key means unchanged; a JSON null represents a real SQL NULL.
+        state.set(id, { ...current, ...change.new_values });
+      } else if (change.op === "D") {
+        if (!state.has(id)) throw new Error("HISTORICAL_ROW_HISTORY_DELETE_WITHOUT_BASE");
+        state.delete(id);
+      } else {
+        throw new Error("HISTORICAL_ROW_HISTORY_UNKNOWN_OPERATION");
+      }
+    };
+    updateState();
   }
   return state;
 }

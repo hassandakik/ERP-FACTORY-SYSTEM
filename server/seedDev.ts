@@ -23,7 +23,7 @@ export async function runDevSeed() {
     throw new Error("Need at least 1 user in DB");
   }
   const userId1 = userRows[0].id;
-  const userId2 = userRows.length > 1 ? userRows[1].id : userRows[0].id;
+  const userId2 = getUserId(userRows);
   const userIds = [userId1, userId2];
 
   const productDefs = [
@@ -127,49 +127,51 @@ export async function runDevSeed() {
     .set({ nextNumber: nextNum + 25 })
     .where(eq(baleSequences.companyId, COMPANY_ID));
 
-  const createdLabels = [];
   const sampleRefs: string[] = [];
   const sampleArticles: string[] = [];
   let labelIdx = 0;
 
+  const createdLabels = [];
   for (const bale of createdBales) {
-    const numPrints = labelIdx < 10 ? 2 : 1;
-    for (let p = 0; p < numPrints; p++) {
-      const refNum = String(100000000 + Math.floor(Math.random() * 899999999));
-      const printUser = userIds[labelIdx % 2];
-      const daysAgo = Math.floor(Math.random() * 14);
-      const printedAt = new Date(now - daysAgo * 86400000);
+    const seedPrints = async () => {
+      const labels = [];
+      const numPrints = getNumPrints(labelIdx);
+      for (let p = 0; p < numPrints; p++) {
+        const refNum = String(100000000 + Math.floor(Math.random() * 899999999));
+        const printUser = userIds[labelIdx % 2];
+        const daysAgo = Math.floor(Math.random() * 14);
+        const printedAt = new Date(now - daysAgo * 86400000);
 
-      const articleCode = bale.product.articleCode || bale.product.code;
-      try {
-        const [lp] = await db
-          .insert(baleLabelPrints)
-          .values({
-            companyId: COMPANY_ID,
-            productionBaleId: bale.id,
-            productId: bale.product.id,
-            articleCode,
-            referenceNumber: refNum,
-            pieces: bale.quantity || bale.pieces || 1,
-            approxWeightKg: bale.weight_kg || bale.weightKg || "25.000",
-            printedByUserId: printUser,
-            printedAt,
-            scannedByUserId: labelIdx < 10 ? userIds[(labelIdx + 1) % 2] : null,
-            scannedAt: labelIdx < 10 ? new Date(printedAt.getTime() + 3600000) : null,
-          })
-          .returning();
-        createdLabels.push(lp);
+        const articleCode = bale.product.articleCode || bale.product.code;
+        try {
+          const [lp] = await db
+            .insert(baleLabelPrints)
+            .values({
+              companyId: COMPANY_ID,
+              productionBaleId: bale.id,
+              productId: bale.product.id,
+              articleCode,
+              referenceNumber: refNum,
+              pieces: bale.quantity || bale.pieces || 1,
+              approxWeightKg: bale.weight_kg || bale.weightKg || "25.000",
+              printedByUserId: printUser,
+              printedAt,
+              scannedByUserId: labelIdx < 10 ? userIds[(labelIdx + 1) % 2] : null,
+              scannedAt: labelIdx < 10 ? new Date(printedAt.getTime() + 3600000) : null,
+            })
+            .returning();
+          labels.push(lp);
 
-        if (sampleRefs.length < 5) sampleRefs.push(refNum);
-        if (sampleArticles.length < 5 && !sampleArticles.includes(articleCode)) {
-          sampleArticles.push(articleCode);
+          collectSampleReference(sampleRefs, refNum, sampleArticles, articleCode);
+        } catch (e: unknown) {
+          if (getErrorMessage(e)?.includes("duplicate")) continue;
+          throw e;
         }
-      } catch (e: unknown) {
-        if (getErrorMessage(e)?.includes("duplicate")) continue;
-        throw e;
+        labelIdx++;
       }
-      labelIdx++;
-    }
+      return labels;
+    };
+    createdLabels.push(...(await seedPrints()));
   }
 
   return {
@@ -181,4 +183,29 @@ export async function runDevSeed() {
     sampleArticleCodes: sampleArticles,
     sampleReferenceNumbers: sampleRefs,
   };
+}
+
+function collectSampleReference(sampleRefs: string[], refNum: string, sampleArticles: string[], articleCode: string) {
+  if (sampleRefs.length < 5) sampleRefs.push(refNum);
+  if (sampleArticles.length < 5 && !sampleArticles.includes(articleCode)) {
+    sampleArticles.push(articleCode);
+  }
+}
+
+function getUserId(
+  userRows: {
+    id: string;
+    username: string;
+    password: string;
+    active: boolean;
+    chatbotEnabled: boolean;
+    hiddenErpCostFields: string[];
+    createdAt: Date;
+  }[]
+) {
+  return userRows.length > 1 ? userRows[1].id : userRows[0].id;
+}
+
+function getNumPrints(labelIdx: number) {
+  return labelIdx < 10 ? 2 : 1;
 }

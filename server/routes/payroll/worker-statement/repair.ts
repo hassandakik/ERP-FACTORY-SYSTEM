@@ -15,7 +15,10 @@ import { eq, and, isNull, sql, type SQL } from "drizzle-orm";
 import { factoryPayrolls, factoryWorkerAdvances, factoryAdvanceRepayments, vouchers } from "@shared/schema";
 
 import { getFactoryCompanyId } from "./_helpers";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { isPrivilegedRole } from "../../../lib/privilegedRoles";
 
 // The client sends {}; the handler also reads an optional body companyId.
@@ -62,32 +65,35 @@ export function registerOrphanedVoucherRepairRoutes(app: Express) {
             .where(liveCompanyVouchers(companyId, sql`${vouchers.voucherNumber} LIKE 'PAYMENT-PAY-%'`));
 
           const orphanedPayVoucherIds: number[] = [];
-          for (const v of payVouchers) {
-            const parts = v.voucherNumber.split("-");
-            const payrollId = parseInt(parts[2]);
-            if (!payrollId || isNaN(payrollId)) {
-              orphanedPayVoucherIds.push(v.id);
-              continue;
+          const inspectPayVouchers = async () => {
+            for (const v of payVouchers) {
+              const parts = v.voucherNumber.split("-");
+              const payrollId = parseInt(parts[2]);
+              if (!payrollId || isNaN(payrollId)) {
+                orphanedPayVoucherIds.push(v.id);
+                continue;
+              }
+              const [payroll] = await tx
+                .select({ status: factoryPayrolls.status })
+                .from(factoryPayrolls)
+                .where(and(eq(factoryPayrolls.id, payrollId), eq(factoryPayrolls.companyId, companyId)));
+              if (!payroll || payroll.status !== "PAID") {
+                orphanedPayVoucherIds.push(v.id);
+              }
             }
-            const [payroll] = await tx
-              .select({ status: factoryPayrolls.status })
-              .from(factoryPayrolls)
-              .where(and(eq(factoryPayrolls.id, payrollId), eq(factoryPayrolls.companyId, companyId)));
-            if (!payroll || payroll.status !== "PAID") {
-              orphanedPayVoucherIds.push(v.id);
-            }
-          }
 
-          if (orphanedPayVoucherIds.length > 0) {
-            // Wave 16 (A): retired (soft delete with lines, audited here), not hard-deleted.
-            await retireVouchersTx(tx, {
-              companyId,
-              voucherIds: orphanedPayVoucherIds,
-              reason: "worker-statement-orphan-repair",
-              actor: sessionRetirementActor(req),
-            });
-            deletedPayrollVouchers = orphanedPayVoucherIds.length;
-          }
+            if (orphanedPayVoucherIds.length > 0) {
+              // Wave 16 (A): retired (soft delete with lines, audited here), not hard-deleted.
+              await retireVouchersTx(tx, {
+                companyId,
+                voucherIds: orphanedPayVoucherIds,
+                reason: "worker-statement-orphan-repair",
+                actor: sessionRetirementActor(req),
+              });
+              deletedPayrollVouchers = orphanedPayVoucherIds.length;
+            }
+          };
+          await inspectPayVouchers();
 
           // ── PAYMENT-ADV-{advanceId}-{ts} ────────────────────────────────────────
           // Should exist only when the referenced advance still exists in the table.
@@ -97,22 +103,26 @@ export function registerOrphanedVoucherRepairRoutes(app: Express) {
             .from(vouchers)
             .where(liveCompanyVouchers(companyId, sql`${vouchers.voucherNumber} LIKE 'PAYMENT-ADV-%'`));
 
-          const orphanedAdvVoucherIds: number[] = [];
-          for (const v of advVouchers) {
-            const parts = v.voucherNumber.split("-");
-            const advanceId = parseInt(parts[2]);
-            if (!advanceId || isNaN(advanceId)) {
-              orphanedAdvVoucherIds.push(v.id);
-              continue;
+          const collectOrphanedAdvances = async () => {
+            const orphanedAdvVoucherIds: number[] = [];
+            for (const v of advVouchers) {
+              const parts = v.voucherNumber.split("-");
+              const advanceId = parseInt(parts[2]);
+              if (!advanceId || isNaN(advanceId)) {
+                orphanedAdvVoucherIds.push(v.id);
+                continue;
+              }
+              const [advance] = await tx
+                .select({ id: factoryWorkerAdvances.id })
+                .from(factoryWorkerAdvances)
+                .where(and(eq(factoryWorkerAdvances.id, advanceId), eq(factoryWorkerAdvances.companyId, companyId)));
+              if (!advance) {
+                orphanedAdvVoucherIds.push(v.id);
+              }
             }
-            const [advance] = await tx
-              .select({ id: factoryWorkerAdvances.id })
-              .from(factoryWorkerAdvances)
-              .where(and(eq(factoryWorkerAdvances.id, advanceId), eq(factoryWorkerAdvances.companyId, companyId)));
-            if (!advance) {
-              orphanedAdvVoucherIds.push(v.id);
-            }
-          }
+            return orphanedAdvVoucherIds;
+          };
+          const orphanedAdvVoucherIds = await collectOrphanedAdvances();
 
           if (orphanedAdvVoucherIds.length > 0) {
             // Wave 16 (A): retired (soft delete with lines, audited here), not hard-deleted.
@@ -182,7 +192,7 @@ export function registerOrphanedVoucherRepairRoutes(app: Express) {
               /\((\d{4}-\d{2}-\d{2})\s*[–-]\s*(\d{4}-\d{2}-\d{2})\)/
             );
             const periodStart = v.voucherDate as string;
-            const periodEnd = periodMatch ? periodMatch[2] : null;
+            const periodEnd = getPeriodEnd(periodMatch);
 
             const whereConditions = [
               eq(factoryPayrolls.companyId, companyId),
@@ -224,4 +234,8 @@ export function registerOrphanedVoucherRepairRoutes(app: Express) {
       }
     }
   );
+}
+
+function getPeriodEnd(periodMatch: RegExpMatchArray | null | undefined) {
+  return periodMatch ? periodMatch[2] : null;
 }

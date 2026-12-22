@@ -72,46 +72,44 @@ export function FactoryBaleProductHistory() {
     "In Stock": m.balesIn,
     Out: m.balesOut,
   }));
-
+  const renderProductHistoryHeader = () => (
+    <PageHeader
+      title={mhd.nameFor(product?.articleCode, product?.name || "Bale Product History")}
+      subtitle={`${product?.articleCode || ""} · ${year}`}
+    >
+      <Button
+        variant="outline"
+        size="sm"
+        className="gap-1.5"
+        onClick={() => navigate(`/factory/bale-product-history/${productId}/${locationId}/${year}/all`)}
+        data-testid="button-show-all-months"
+      >
+        Show All Months
+      </Button>
+      <RowsExportMenu
+        title={`${product?.articleCode || "Bale Product"} History ${year}`}
+        sheetName="Monthly History"
+        rows={monthlyData}
+        columns={[
+          { header: "Month", value: (m) => m.monthName },
+          { header: "Bales In", value: (m) => m.balesIn, type: "number" },
+          { header: "Bales Out", value: (m) => m.balesOut, type: "number" },
+          { header: "Weight (KG)", value: (m) => m.totalWeight, type: "number" },
+        ]}
+        footer={
+          grandTotal ? ["Grand Total", grandTotal.balesIn, grandTotal.balesOut, grandTotal.totalWeight] : undefined
+        }
+        resource="factory.bales"
+      />
+    </PageHeader>
+  );
   return (
     <div className="w-full min-w-0 max-w-full p-3 sm:p-6 space-y-4 sm:space-y-6" data-page-back-scope>
       <div className="flex w-full items-start gap-4">
         <Button variant="ghost" size="icon" onClick={() => navigate(backPath)} {...BACK_BUTTON}>
           <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" />
         </Button>
-        <div className="min-w-0 flex-1">
-          <PageHeader
-            title={mhd.nameFor(product?.articleCode, product?.name || "Bale Product History")}
-            subtitle={`${product?.articleCode || ""} · ${year}`}
-          >
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              onClick={() => navigate(`/factory/bale-product-history/${productId}/${locationId}/${year}/all`)}
-              data-testid="button-show-all-months"
-            >
-              Show All Months
-            </Button>
-            <RowsExportMenu
-              title={`${product?.articleCode || "Bale Product"} History ${year}`}
-              sheetName="Monthly History"
-              rows={monthlyData}
-              columns={[
-                { header: "Month", value: (m) => m.monthName },
-                { header: "Bales In", value: (m) => m.balesIn, type: "number" },
-                { header: "Bales Out", value: (m) => m.balesOut, type: "number" },
-                { header: "Weight (KG)", value: (m) => m.totalWeight, type: "number" },
-              ]}
-              footer={
-                grandTotal
-                  ? ["Grand Total", grandTotal.balesIn, grandTotal.balesOut, grandTotal.totalWeight]
-                  : undefined
-              }
-              resource="factory.bales"
-            />
-          </PageHeader>
-        </div>
+        <div className="min-w-0 flex-1">{renderProductHistoryHeader()}</div>
       </div>
 
       {grandTotal && (

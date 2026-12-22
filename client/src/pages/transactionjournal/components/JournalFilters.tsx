@@ -19,7 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { NavigablePeriodFilter } from "@/components/ui/navigable-period-filter";
 import { ErpMobileFilters } from "@/components/ui/erp-mobile-filters";
 import type { TransactionJournalModel } from "../useTransactionJournalModel";
 import { JournalPhoneSearch } from "./JournalPhoneSearch";
@@ -36,7 +36,17 @@ export function JournalFilters({ model }: { model: TransactionJournalModel }) {
   const periodControl = (
     <div className="w-full space-y-1.5 sm:w-auto">
       <Label className="text-[11px] font-semibold text-muted-foreground">Period</Label>
-      <PeriodFilter value={model.periodFilter} onChange={model.applyPeriodFilter} data-testid="period-filter" />
+      <NavigablePeriodFilter
+        scopeKey={JSON.stringify([
+          "transaction-journal",
+          model.activeCompanyId,
+          model.selectedCos,
+          model.includeFactory,
+        ])}
+        value={model.periodFilter}
+        onChange={model.applyPeriodFilter}
+        data-testid="period-filter"
+      />
     </div>
   );
 
@@ -207,7 +217,17 @@ export function JournalFilters({ model }: { model: TransactionJournalModel }) {
     <ErpMobileFilters
       label="All Daybook filters"
       primary={
-        <PeriodFilter value={model.periodFilter} onChange={model.applyPeriodFilter} data-testid="period-filter" />
+        <NavigablePeriodFilter
+          scopeKey={JSON.stringify([
+            "transaction-journal",
+            model.activeCompanyId,
+            model.selectedCos,
+            model.includeFactory,
+          ])}
+          value={model.periodFilter}
+          onChange={model.applyPeriodFilter}
+          data-testid="period-filter"
+        />
       }
       quick={<JournalPhoneSearch model={model} />}
       activeCount={activeFilterCount}

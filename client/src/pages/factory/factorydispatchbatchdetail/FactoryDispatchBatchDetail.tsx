@@ -70,9 +70,36 @@ export default function FactoryDispatchBatchDetail() {
   const view = deriveFactoryDispatchBatchDetailView({ bd: { ...bd, batchId: bd.batchId, data: bd.data } });
   const { finalInvoice } = view;
 
-  return (
-    <div className="flex flex-col h-full">
-      <PageHeader
+  const renderDeveloperDetails = () =>
+    bd.isDeveloper && (
+      <Card className="mx-4 mb-4">
+        <CardContent className="pt-3 pb-3">
+          <button
+            className="flex items-center gap-2 w-full text-sm font-medium text-start"
+            onClick={() => bd.setShowBales((v) => !v)}
+            data-testid="button-toggle-bales"
+          >
+            <Package className="w-4 h-4 text-muted-foreground" />
+            Scanned Bales
+            {bd.data &&
+              (() => {
+                const tb = (bd.data.articleTotals || []).reduce((s, a) => s + parseInt(String(a.scannedQty || 0)), 0);
+                const tw = (bd.data.articleTotals || []).reduce((s, a) => s + parseFloat(a.scannedWeightKg || "0"), 0);
+                return (
+                  <span className="text-xs text-muted-foreground font-normal ms-1">
+                    ({tb} bales · {fmt(tw)} kg)
+                  </span>
+                );
+              })()}
+            <span className="ms-auto text-muted-foreground">
+              {bd.showBales ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </span>
+          </button>
+          {bd.showBales && <FactoryDispatchBatchDetailSection auditScans={bd.auditScans} batchId={bd.batchId} />}
+        </CardContent>
+      </Card>
+    );
+  const renderExternalLink = () => <PageHeader
         title={
           <span className="flex items-center gap-2">
             <span className="font-mono">{view.batch.batchNumber}</span>
@@ -114,43 +141,15 @@ export default function FactoryDispatchBatchDetail() {
             </Button>
           )}
         </div>
-      </PageHeader>
+      </PageHeader>;
+  return (
+    <div className="flex flex-col h-full">
+      {renderExternalLink()}
 
       <FactoryDispatchBatchDetailBody bd={bd} view={view} batchId={bd.batchId} />
 
       {/* ── Scanned Bales Section (Developer only) ───────────────────────── */}
-      {bd.isDeveloper && (
-        <Card className="mx-4 mb-4">
-          <CardContent className="pt-3 pb-3">
-            <button
-              className="flex items-center gap-2 w-full text-sm font-medium text-start"
-              onClick={() => bd.setShowBales((v) => !v)}
-              data-testid="button-toggle-bales"
-            >
-              <Package className="w-4 h-4 text-muted-foreground" />
-              Scanned Bales
-              {bd.data &&
-                (() => {
-                  const tb = (bd.data.articleTotals || []).reduce((s, a) => s + parseInt(String(a.scannedQty || 0)), 0);
-                  const tw = (bd.data.articleTotals || []).reduce(
-                    (s, a) => s + parseFloat(a.scannedWeightKg || "0"),
-                    0
-                  );
-                  return (
-                    <span className="text-xs text-muted-foreground font-normal ms-1">
-                      ({tb} bales · {fmt(tw)} kg)
-                    </span>
-                  );
-                })()}
-              <span className="ms-auto text-muted-foreground">
-                {bd.showBales ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-              </span>
-            </button>
-
-            {bd.showBales && <FactoryDispatchBatchDetailSection auditScans={bd.auditScans} batchId={bd.batchId} />}
-          </CardContent>
-        </Card>
-      )}
+      {renderDeveloperDetails()}
 
       <FactoryDispatchBatchDetailDialogSection
         addRideMutation={bd.addRideMutation}

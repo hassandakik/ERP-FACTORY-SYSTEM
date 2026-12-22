@@ -85,6 +85,7 @@ const LEDGER_CLASSIFICATION_SQL = `
         WHEN COALESCE(os.has_pending, false) THEN 'pendingLoading'
         WHEN COALESCE(os.has_sold, false) THEN 'sold'
         WHEN COALESCE(fb.article_code, '') LIKE 'HMD16%'
+          OR COALESCE(fb.article_code, '') LIKE 'H&M16%'
           OR LOWER(COALESCE(fc.name, '')) LIKE '%garbage%'
           OR LOWER(COALESCE(fc.name, '')) LIKE '%wiper%'
         THEN 'wasteStock'

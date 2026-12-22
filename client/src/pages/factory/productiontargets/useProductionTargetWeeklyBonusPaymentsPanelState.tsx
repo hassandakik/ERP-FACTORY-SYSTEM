@@ -48,7 +48,6 @@ export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [reverseRow, setReverseRow] = useState<WeeklyRow | null>(null);
   const [reversalDate, setReversalDate] = useState(() => localDateStr(new Date()));
-  const [reason, setReason] = useState("");
   const [exporting, setExporting] = useState(false);
   const [audit, setAudit] = useState<WeeklyReconciliation | null>(null);
   useEffect(() => {
@@ -144,7 +143,7 @@ export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }
       return api("POST", base + "/" + defined(reverseRow, "weekly bonus payment to reverse").paymentId + "/reverse", {
         confirm: true,
         reversalDate,
-        reason: reason.trim(),
+        reason: "Weekly production bonus payment reversal confirmed by the operator",
       });
     },
     onSuccess: () => {
@@ -153,7 +152,6 @@ export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }
         description: "A reversing Receipt voucher was created; the worker/week cannot be paid twice.",
       });
       setReverseRow(null);
-      setReason("");
       void queryClient.invalidateQueries({ queryKey: [base] });
     },
     onError: (error: Error) =>
@@ -176,7 +174,6 @@ export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }
     payable,
     payment,
     paymentDate,
-    reason,
     reconcile,
     recordChanges,
     reversal,
@@ -190,7 +187,6 @@ export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }
     setEnd,
     setExporting,
     setPaymentDate,
-    setReason,
     setReversalDate,
     setReverseRow,
     setSelected,
@@ -208,7 +204,6 @@ export function ProductionTargetWeeklyBonusPaymentsPanelSection({
   rows,
   selected,
   setConfirmOpen,
-  setReason,
   setReversalDate,
   setReverseRow,
   setSelected,
@@ -219,7 +214,6 @@ export function ProductionTargetWeeklyBonusPaymentsPanelSection({
   | "rows"
   | "selected"
   | "setConfirmOpen"
-  | "setReason"
   | "setReversalDate"
   | "setReverseRow"
   | "setSelected"
@@ -234,7 +228,6 @@ export function ProductionTargetWeeklyBonusPaymentsPanelSection({
       setConfirmOpen={setConfirmOpen}
       setReverseRow={setReverseRow}
       setReversalDate={setReversalDate}
-      setReason={setReason}
     />
   );
 }

@@ -105,31 +105,36 @@ export async function loadSuppliersWithBalancesData(req: Request, res: Response)
           sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-CORRECTION-%'`
         )
       );
-    for (const row of voucherPaymentRows) {
-      const suppId = row.factorySupplierId;
-      if (!suppId) continue;
-      if (row.optional) continue; // optional vouchers don't affect the balance
-      // Native amount in its own currency; a normalized entry also holds
-      // its USD base, and only a legacy foreign-currency entry is
-      // converted from the voucher's rate.
-      const native = entryNativeAmounts(row);
-      const amt = native.debit;
-      const curr = native.currency;
-      const stored = entryStoredUsdAmounts(row);
-      let usdAmt: Decimal;
-      if (stored) {
-        usdAmt = stored.debit;
-      } else {
-        // vouchers.exchangeRate has no fxRateConfirmed column yet — legacy heuristic stopgap.
-        const { fxRate: fx, looksSet } = resolveStoredFxRate(curr, row.exchangeRate);
-        if (!looksSet) {
-          voucherFxUnresolvedSuppliers.add(suppId);
-          continue; // exclude from the total rather than guess at 1
+
+    aggregateVoucherPayments();
+
+    function aggregateVoucherPayments() {
+      for (const row of voucherPaymentRows) {
+        const suppId = row.factorySupplierId;
+        if (!suppId) continue;
+        if (row.optional) continue; // optional vouchers don't affect the balance
+        // Native amount in its own currency; a normalized entry also holds
+        // its USD base, and only a legacy foreign-currency entry is
+        // converted from the voucher's rate.
+        const native = entryNativeAmounts(row);
+        const amt = native.debit;
+        const curr = native.currency;
+        const stored = entryStoredUsdAmounts(row);
+        let usdAmt: Decimal;
+        if (stored) {
+          usdAmt = stored.debit;
+        } else {
+          // vouchers.exchangeRate has no fxRateConfirmed column yet — legacy heuristic stopgap.
+          const { fxRate: fx, looksSet } = resolveStoredFxRate(curr, row.exchangeRate);
+          if (!looksSet) {
+            voucherFxUnresolvedSuppliers.add(suppId);
+            continue; // exclude from the total rather than guess at 1
+          }
+          usdAmt = amt.times(fx);
         }
-        usdAmt = amt.times(fx);
+        addTo((voucherPaidBySupplierCurrency[suppId] ??= {}), curr, amt);
+        addTo((voucherPaidBySupplierCurrencyUsd[suppId] ??= {}), curr, usdAmt);
       }
-      addTo((voucherPaidBySupplierCurrency[suppId] ??= {}), curr, amt);
-      addTo((voucherPaidBySupplierCurrencyUsd[suppId] ??= {}), curr, usdAmt);
     }
   }
 

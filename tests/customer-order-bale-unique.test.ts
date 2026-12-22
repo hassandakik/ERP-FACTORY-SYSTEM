@@ -75,7 +75,7 @@ describe("customer_order_bales (order_id, bale_id) uniqueness", () => {
 
   it("flags every copy after the first when the migration runs over existing duplicates", async () => {
     const migration = readFileSync(
-      path.join(process.cwd(), "migrations", "0093_customer_order_bale_unique.sql"),
+      path.join(process.cwd(), "migrations", "0098_customer_order_bale_unique.sql"),
       "utf8"
     );
     const flagStatement = migration.slice(migration.indexOf("UPDATE"), migration.indexOf("CREATE UNIQUE INDEX"));

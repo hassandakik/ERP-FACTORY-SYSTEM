@@ -1,3 +1,4 @@
+import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { useState } from "react";
 import { formatQuantity } from "@/lib/formatNumber";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
@@ -98,15 +99,24 @@ export default function PressingWorkerTotals({
           <p className="text-xs text-muted-foreground">Daily confirmed scans (Beirut time) · ranked by KG</p>
         </div>
         <div className="flex items-center gap-2">
-          <Input
-            aria-label="Scanned items date"
-            type="date"
-            data-testid="input-pressing-worker-date"
-            max={totals.data?.serverToday}
-            className="h-9 w-[145px] text-xs"
+          <BrowseDateNavigation
             value={day || totals.data?.day || ""}
-            onChange={(event) => setDay(event.target.value)}
-          />
+            onChange={setDay}
+            scopeKey={`pressing-worker-totals:${companyId}:${userId}`}
+            active={active}
+            max={totals.data?.serverToday}
+            primary={false}
+          >
+            <Input
+              aria-label="Scanned items date"
+              type="date"
+              data-testid="input-pressing-worker-date"
+              max={totals.data?.serverToday}
+              className="h-9 w-[145px] text-xs"
+              value={day || totals.data?.day || ""}
+              onChange={(event) => setDay(event.target.value)}
+            />
+          </BrowseDateNavigation>
           <Button
             type="button"
             size="sm"

@@ -18,7 +18,8 @@ import {
   type GoldenCoastPhase8OffloadPlan,
   type GoldenCoastPhase8RoleAccounts,
 } from "./parseGoldenCoastContainerInput";
-export { parseGoldenCoastPhase8OffloadInput, planGoldenCoastPhase8Offload } from "./goldenCoastContainerOffloadHelpers";
+import { resolveGoldenCoastChargeFunding } from "./goldenCoastContainerOffloadHelpers";
+export { parseGoldenCoastPhase8OffloadInput, planGoldenCoastPhase8Offload, resolveGoldenCoastChargeFunding } from "./goldenCoastContainerOffloadHelpers";
 export {
   GOLDEN_COAST_FRESH_START_EXCEL_FUNDING_MARKER,
   GOLDEN_COAST_PHASE8_MAX_REQUEST_ID_LENGTH,
@@ -178,18 +179,11 @@ export function buildGoldenCoastPhase8OffloadPosting(input: {
   // sweep. Its actual charges are paid at offload, so they credit the funding
   // account the operator named instead of a pre-funded reserve.
   if (funded.origin === "cutover" || funded.origin === "fresh_start_excel") {
-    const actual = new Decimal(plan.actualChargesUsd);
-    if (actual.gt(0)) {
-      if (!offload.chargeFundingAccount) {
-        throw new GoldenCoastPhase8Error(
-          "chargeFundingAccount is required to offload a cutover container with charges",
-          "GC_PHASE8_CHARGE_FUNDING_REQUIRED"
-        );
-      }
+    for (const { account, amountUsd } of resolveGoldenCoastChargeFunding(offload, funded)) {
       entries.push({
-        ...accountTarget(offload.chargeFundingAccount),
+        ...accountTarget(account),
         debitAmount: "0.00",
-        creditAmount: plan.actualChargesUsd,
+        creditAmount: amountUsd,
         narration: `Golden Coast container #${offload.containerId} cutover charges paid at offload`,
       });
     }

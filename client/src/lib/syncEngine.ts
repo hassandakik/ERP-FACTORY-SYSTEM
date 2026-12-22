@@ -5,8 +5,6 @@ import { db, appendSyncLog, upsertGlobalSyncState, type SyncQueueItem } from "./
 import { getQueue, removeFromQueue, updateItemStatus as updateLegacyStatus, setLastSynced } from "./offlineQueue";
 import { processIdbItem } from "./syncEngineHelpers";
 
-// ─── Constants ────────────────────────────────────────────────────────────────
-
 // ─── State ────────────────────────────────────────────────────────────────────
 
 let syncInProgress = false;
@@ -25,8 +23,6 @@ function emitSyncEvent(detail: {
 }) {
   window.dispatchEvent(new CustomEvent("erp:sync", { detail }));
 }
-
-// ─── IDB Queue Processor ─────────────────────────────────────────────────────
 
 // ─── Legacy localStorage Queue Processor ──────────────────────────────────────
 
@@ -111,48 +107,14 @@ export async function runSync(): Promise<void> {
   });
   await appendSyncLog("sync_start", "Sync started");
 
-  let authFailed = false;
-  let conflictDetected = false;
-  let successCount = 0;
-  let failCount = 0;
+  const progress = { authFailed: false, conflictDetected: false, successCount: 0, failCount: 0 };
 
   try {
-    // Dedup before processing
     await deduplicateQueue();
+    await processReadyQueue(progress);
+    if (!progress.authFailed) await processLegacyQueue(progress);
 
-    // 1. Process IDB queue — only items past their backoff window
-    const now = Date.now();
-    const idbPending = await db.syncQueue.where("status").equals("pending").toArray();
-
-    const readyItems = idbPending.filter((i) => !i.nextRetryAt || i.nextRetryAt <= now);
-
-    for (const item of readyItems) {
-      const result = await processIdbItem(item);
-      if (result === "auth") {
-        authFailed = true;
-        break;
-      }
-      if (result === "ok") successCount++;
-      if (result === "conflict") {
-        conflictDetected = true;
-      }
-      if (result === "failed") failCount++;
-    }
-
-    // 2. Process legacy localStorage queue
-    if (!authFailed) {
-      const legacyPending = getQueue().filter((i) => i.status === "pending");
-      for (const item of legacyPending) {
-        const result = await processLegacyItem(item);
-        if (result === "auth") {
-          authFailed = true;
-          break;
-        }
-        if (result === "ok") successCount++;
-        if (result === "failed") failCount++;
-      }
-    }
-
+    const { conflictDetected, successCount, failCount } = progress;
     const ts = Date.now();
     setLastSynced();
     await upsertGlobalSyncState({
@@ -176,8 +138,40 @@ export async function runSync(): Promise<void> {
     syncInProgress = false;
   }
 
-  if (authFailed) {
+  if (progress.authFailed) {
     window.location.href = "/login";
+  }
+}
+
+interface SyncProgress {
+  authFailed: boolean;
+  conflictDetected: boolean;
+  successCount: number;
+  failCount: number;
+}
+
+function recordSyncResult(progress: SyncProgress, result: Awaited<ReturnType<typeof processIdbItem>>) {
+  if (result === "auth") progress.authFailed = true;
+  if (result === "ok") progress.successCount++;
+  if (result === "failed") progress.failCount++;
+  if (result === "conflict") progress.conflictDetected = true;
+}
+
+async function processReadyQueue(progress: SyncProgress) {
+  const now = Date.now();
+  const pending = await db.syncQueue.where("status").equals("pending").toArray();
+  const ready = pending.filter((item) => !item.nextRetryAt || item.nextRetryAt <= now);
+  for (const item of ready) {
+    recordSyncResult(progress, await processIdbItem(item));
+    if (progress.authFailed) break;
+  }
+}
+
+async function processLegacyQueue(progress: SyncProgress) {
+  const pending = getQueue().filter((item) => item.status === "pending");
+  for (const item of pending) {
+    recordSyncResult(progress, await processLegacyItem(item));
+    if (progress.authFailed) break;
   }
 }
 

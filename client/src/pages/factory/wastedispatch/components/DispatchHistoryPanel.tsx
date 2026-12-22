@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 import { History, Loader2, Weight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { fmtKg } from "../utils";
 import { WasteDispatchViewingAmount } from "../WasteDispatchViewingAmount";
 import { DispatchHistoryItem, type WasteDispatchModel } from "./DispatchHistoryItem";
@@ -87,7 +87,7 @@ export function DispatchHistoryPanel({ model }: { model: WasteDispatchModel }) {
             </ToggleGroupItem>
           </ToggleGroup>
           {/* Use the exact Analytics period dropdown and two-date custom calendar. */}
-          <PeriodFilter
+          <ReportPeriodFilter
             value={historyPeriod}
             onChange={setHistoryPeriod}
             data-testid="period-filter-dispatch-history"

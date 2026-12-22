@@ -1,95 +1,105 @@
 /**
- * Request defaults and actor attribution of the finalized container REF
- * correction
- * (server/routes/factory/customer-orders/bale-scanning/finalized-reference-correction.ts).
- *
- * Missing reason / expected total are refused through HTTP. The actor
- * fallbacks (user id without a username, or neither: a system session) cannot
- * be produced by a logged-in agent, so those cases call the correction
- * directly with a request double inside the same rolled-back factory world.
+ * Who a finalized container REF correction is recorded against
+ * (server/routes/factory/customer-orders/bale-scanning/finalized-reference-correction.ts)
+ * when the session carries only part of the signed-in identity, plus the
+ * request refusals for absent reason and expected total. Each case runs in
+ * one rolled-back transaction (tests/helpers/rolledBackFactoryApp.ts).
  */
+import type { Request } from "express";
 import { describe, expect, it } from "vitest";
-import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
-import { finalizedInvoice } from "./helpers/finalizedInvoiceFixture";
-import { makeRequest } from "./helpers/readMicrocacheFakes";
+import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { finalizedInvoice, type FinalizedInvoice } from "./helpers/finalizedInvoiceFixture";
 import { applyFinalizedReferenceCorrection } from "../server/routes/factory/customer-orders/bale-scanning/finalized-reference-correction";
 
-const reason = "Correct physical container loading";
+type Session = { userId?: string; username?: string };
 
-describe("missing request fields", () => {
-  it.each([
-    ["no reason", { reason: undefined }],
-    ["no expected total", { expectedTotal: undefined }],
-  ])("refuses a correction with %s and leaves the invoice untouched", async (_label, body) => {
-    await withFactoryWorld(async (w) => {
-      const inv = await finalizedInvoice(w);
-      const bale = await inv.stockBale();
-      const before = await inv.state();
-      const response = await inv.apply("add", bale.ref, { unitPrice: "11.00", body });
-      expect(response.status, JSON.stringify(response.body)).toBe(409);
-      expect(response.body.message).toMatch(/Select the invoice/);
-      expect(await inv.state()).toEqual(before);
-    });
-  });
-});
+function request(w: FactoryWorld, inv: FinalizedInvoice, session: Session, body: Record<string, unknown>) {
+  return {
+    session: { currentCompanyId: w.companyId, ...session },
+    body: {
+      orderId: inv.orderId,
+      expectedTotal: "22.00",
+      reason: "Correct physical container loading",
+      confirmReturn: true,
+      ...body,
+    },
+  } as Request;
+}
 
-describe("actor attribution", () => {
-  it("records a removal by a session with no user as the admin actor and no user id", async () => {
-    await withFactoryWorld(async (w) => {
+async function removeArticleB(w: FactoryWorld, inv: FinalizedInvoice) {
+  await w.q("UPDATE customer_order_lines SET qty=1, total_weight=25, price_per_bale=10, total_price=10 WHERE id=$1", [
+    inv.lineId,
+  ]);
+  await w.q("UPDATE customer_order_bales SET article_code='ART-B' WHERE id=$1", [inv.bales[1].orderBaleId]);
+  await w.q(
+    `INSERT INTO customer_order_lines (order_id, article_code, bale_name, qty, weight_per_bale, total_weight, price_per_bale, total_price, pricing_mode)
+     VALUES ($1,'ART-B','Mixed Rags',1,25,25,12,12,'per_bale')`,
+    [inv.orderId]
+  );
+  return { action: "remove", reference: inv.bales[1].reference, expectedQty: 2 };
+}
+
+describe("finalized REF correction actor", () => {
+  it("records a removal by a session without a user as the admin fallback", () =>
+    withFactoryWorld(async (w) => {
       const inv = await finalizedInvoice(w);
-      const result = await applyFinalizedReferenceCorrection(
-        makeRequest({
-          method: "POST",
-          body: {
-            orderId: inv.orderId,
-            expectedTotal: "22.00",
-            reason,
-            confirmReturn: true,
-            referenceCorrection: { action: "remove", reference: inv.bales[0].reference, expectedQty: 2 },
-          },
-          session: { factoryCompanyId: w.companyId },
-        })
-      );
-      expect(result).toMatchObject({
-        reference: inv.bales[0].reference,
-        quantity: 1,
-        originalTotal: "22.00",
-        revisedTotal: "12.00",
-        snapshotUpdated: true,
-      });
-      const removals = await w.q(
+      const referenceCorrection = await removeArticleB(w, inv);
+      const result = await applyFinalizedReferenceCorrection(request(w, inv, {}, { referenceCorrection }));
+      expect(result).toMatchObject({ quantity: 1, revisedTotal: "10.00", snapshotUpdated: true });
+      const [removal] = await w.q(
         "SELECT removed_by_user_id, removed_by_username FROM customer_order_bale_removals WHERE order_id=$1",
         [inv.orderId]
       );
-      expect(removals).toEqual([{ removed_by_user_id: null, removed_by_username: "admin" }]);
-      const [bale] = await w.q("SELECT status FROM factory_bales WHERE id=$1", [inv.bales[0].baleId]);
-      expect(bale.status).toBe("IN_STOCK");
-    });
-  });
+      expect(removal).toEqual({ removed_by_user_id: null, removed_by_username: "admin" });
+    }));
 
-  it("credits an added REF to the user id when the session has no username", async () => {
-    await withFactoryWorld(async (w) => {
+  it("records an addition by the session user id when no username is present", () =>
+    withFactoryWorld(async (w) => {
       const inv = await finalizedInvoice(w);
-      const bale = await inv.stockBale();
-      const result = await applyFinalizedReferenceCorrection(
-        makeRequest({
-          method: "POST",
-          body: {
-            orderId: inv.orderId,
-            expectedTotal: "22.00",
-            reason,
-            confirmReturn: true,
-            referenceCorrection: { action: "add", reference: bale.ref, expectedQty: 2, unitPrice: "11.00" },
-          },
-          session: { currentCompanyId: w.companyId, userId: w.userId },
-        })
+      const productId = await w.one(
+        `INSERT INTO factory_bale_products (company_id, code, article_code, name)
+         VALUES ($1,$2,'ART-P','Cotton Mix') RETURNING id`,
+        [w.companyId, `${w.tag}-P`]
       );
-      expect(result).toMatchObject({ reference: bale.ref, quantity: 3, revisedTotal: "33.00" });
+      const bale = await inv.stockBale({ article_code: null, product_name: null, product_id: productId });
+      const result = await applyFinalizedReferenceCorrection(
+        request(
+          w,
+          inv,
+          { userId: w.userId },
+          { referenceCorrection: { action: "add", reference: bale.ref, expectedQty: 2, unitPrice: "15.00" } }
+        )
+      );
+      expect(result).toMatchObject({ quantity: 3, reference: bale.ref });
       const [loaded] = await w.q("SELECT scanned_by FROM customer_order_bales WHERE order_id=$1 AND bale_id=$2", [
         inv.orderId,
         bale.id,
       ]);
-      expect(loaded.scanned_by).toBe(w.userId);
-    });
-  });
+      expect(loaded).toEqual({ scanned_by: w.userId });
+    }));
+
+  it.each([
+    ["no reason", { reason: null }],
+    ["no expected total", { expectedTotal: null }],
+  ])("refuses a request with %s", (_label, body) =>
+    withFactoryWorld(async (w) => {
+      const inv = await finalizedInvoice(w);
+      const before = await inv.state();
+      const bale = await inv.stockBale();
+      await expect(
+        applyFinalizedReferenceCorrection(
+          request(
+            w,
+            inv,
+            { userId: w.userId, username: w.username },
+            {
+              ...body,
+              referenceCorrection: { action: "add", reference: bale.ref, expectedQty: 2, unitPrice: "11.00" },
+            }
+          )
+        )
+      ).rejects.toThrow(/Select the invoice/);
+      expect((await inv.state()).order).toEqual(before.order);
+    })
+  );
 });

@@ -103,21 +103,8 @@ export function registerFactoryEmployeeAttendanceRoutes(app: Express) {
         if (!Array.isArray(records) || !records.length || records.length > 500) {
           return res.status(400).json({ message: "Provide 1–500 attendance records" });
         }
-        const allowedStatuses = new Set(["Present", "Absent", "Late", "Half Day", "Leave"]);
-        const seen = new Set<string>();
-        for (const record of records) {
-          if (
-            !Number.isSafeInteger(record?.employeeId) ||
-            record.employeeId <= 0 ||
-            !allowedStatuses.has(record?.status) ||
-            (record?.notes !== undefined && (typeof record.notes !== "string" || record.notes.length > 4000))
-          ) {
-            return res.status(400).json({ message: "Invalid attendance record" });
-          }
-          const key = `${record.employeeId}:${record.attendanceDate}`;
-          if (seen.has(key)) return res.status(400).json({ message: "Duplicate employee/date in attendance batch" });
-          seen.add(key);
-        }
+        const validateAttendanceStatusResult = validateAttendanceStatus(records, res);
+        if (validateAttendanceStatusResult !== undefined) return validateAttendanceStatusResult;
         const approvedBy = await requireAttendanceEditApproval(
           req,
           res,
@@ -223,4 +210,25 @@ export function registerFactoryEmployeeAttendanceRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(err) });
     }
   });
+}
+
+function validateAttendanceStatus(
+  records: { employeeId: number; attendanceDate: string; status: string; notes?: string }[],
+  res: Response
+) {
+  const allowedStatuses = new Set(["Present", "Absent", "Late", "Half Day", "Leave"]);
+  const seen = new Set<string>();
+  for (const record of records) {
+    if (
+      !Number.isSafeInteger(record?.employeeId) ||
+      record.employeeId <= 0 ||
+      !allowedStatuses.has(record?.status) ||
+      (record?.notes !== undefined && (typeof record.notes !== "string" || record.notes.length > 4000))
+    ) {
+      return res.status(400).json({ message: "Invalid attendance record" });
+    }
+    const key = `${record.employeeId}:${record.attendanceDate}`;
+    if (seen.has(key)) return res.status(400).json({ message: "Duplicate employee/date in attendance batch" });
+    seen.add(key);
+  }
 }

@@ -262,15 +262,15 @@ export async function getMonetaryFxValuation(
       baseCurrency === "USD"
         ? await resolveValuationRates(tx, companyId, businessDate, currencies)
         : { rates: new Map<string, MonetaryFxRate>(), errors: {} as Record<string, string> };
-    return buildMonetaryFxValuationResult(
+    return buildMonetaryFxValuationResult({
       companyId,
       policy,
       businessDate,
       baseCurrency,
       masters,
       movements,
-      rateResolution
-    );
+      rateResolution,
+    });
   });
 }
 

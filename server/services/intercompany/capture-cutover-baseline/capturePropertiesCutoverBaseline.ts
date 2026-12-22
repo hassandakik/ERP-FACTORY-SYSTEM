@@ -152,7 +152,7 @@ export async function freezePropertiesPhase2Review(input:Phase2FreezeInput){
 
 /** Same validator for the individual and compact full-group review paths. */
 export function freezePropertiesPhase2ReviewFromBaseline(baseline:Awaited<ReturnType<typeof capturePropertiesCutoverBaseline>>,input:Phase2FreezeInput){
-  if(baseline.digest!==input.baselineDigest||baseline.data.erpCompanyId!==input.erpCompanyId||baseline.data.propertiesCompanyId!==input.propertiesCompanyId||baseline.data.asOf!==input.asOf)throw new TradingImportError(409,"Accounting evidence changed. Capture a new baseline.");
+  verifyFreezeSource(baseline,input);
   const {data}=baseline,d=data.documents,review=data.phase2Review;
   try{
     const mappings=validateSupplierMappings(d.supplierMasters.filter(s=>s.companyId===input.erpCompanyId),d.supplierMasters.filter(s=>s.companyId===input.propertiesCompanyId),input.mappings,data.analysis.internalSupplierIds);
@@ -160,19 +160,14 @@ export function freezePropertiesPhase2ReviewFromBaseline(baseline:Awaited<Return
     const parentReviews=input.parentReviews.slice().sort((a,b)=>a.poId-b.poId);
     const creditReviews=input.creditReviews.slice().sort((a,b)=>a.companyId-b.companyId);
     if(new Set(parentReviews.map(r=>r.poId)).size!==parentReviews.length||parentReviews.length!==review.parentReview.length)throw new Error("Every historical foreign-supplier PO needs one disposition");
-    if(new Set(creditReviews.map(r=>r.companyId)).size!==creditReviews.length||creditReviews.length!==review.creditReview.length)throw new Error("Every former child needs one credit disposition");
+    verifyCreditCoverage(creditReviews,review);
     for(const r of parentReviews){
       const original=review.parentReview.find(p=>p.poId===r.poId);
       if(!original||!r.evidence.trim())throw new Error("Missing original parent review or evidence");
       if(r.action==="retain-proof"&&(original.status==="held"||r.voucherId!==original.parentVoucherId||r.receivableAccountId!==original.parentReceivableAccountId))throw new Error("Parent proof does not match unique immutable journal evidence");
       if(r.action==="hold"&&(r.voucherId!==null||r.receivableAccountId!==null))throw new Error("A held parent must not specify an accepted proof");
     }
-    for(const r of creditReviews){
-      const original=review.creditReview.find(p=>p.companyId===r.companyId);
-      if(!original||!r.evidence.trim())throw new Error("Missing original credit review or evidence");
-      if(r.action==="retain-pair"&&(original.heldReasons.length||r.receivableAccountId!==original.originalParentReceivableAccountId||r.receivableAccountId===null))throw new Error("Credit disposition does not match the original account evidence");
-      if(r.action==="hold"&&r.receivableAccountId!==null)throw new Error("A held credit pair must not specify an accepted account");
-    }
+    verifyCreditDispositions(creditReviews,review);
     const payload={version:"properties-phase2-review-v1",baselineDigest:baseline.digest,asOf:input.asOf,erpCompanyId:input.erpCompanyId,propertiesCompanyId:input.propertiesCompanyId,
       reviewerUserId:input.userId,mappings:mappings.mappings,parentReviews,creditReviews,evidenceDigests:review.evidenceDigests,
       holds:{supplierIds:mappings.heldSourceSupplierIds,parentPoIds:parentReviews.filter(r=>r.action==="hold").map(r=>r.poId),
@@ -182,4 +177,24 @@ export function freezePropertiesPhase2ReviewFromBaseline(baseline:Awaited<Return
       financialPostingAuthorized:false as const,productionActivationAuthorized:false as const,requiresCutoverRecapture:true as const};
     return {digest:auditDigest(payload),data:payload};
   }catch(error){throw new TradingImportError(400,error instanceof Error?error.message:"Invalid Phase 2 review");}
+}
+
+type Phase2Baseline = Awaited<ReturnType<typeof capturePropertiesCutoverBaseline>>;
+type CreditReviews = Phase2FreezeInput["creditReviews"];
+type ReviewEvidence = Phase2Baseline["data"]["phase2Review"];
+function verifyFreezeSource(baseline: Phase2Baseline,input: Phase2FreezeInput) {
+  if(baseline.digest!==input.baselineDigest||baseline.data.erpCompanyId!==input.erpCompanyId||baseline.data.propertiesCompanyId!==input.propertiesCompanyId||baseline.data.asOf!==input.asOf)throw new TradingImportError(409,"Accounting evidence changed. Capture a new baseline.");
+
+}
+function verifyCreditCoverage(creditReviews: CreditReviews,review: ReviewEvidence){
+    if(new Set(creditReviews.map(r=>r.companyId)).size!==creditReviews.length||creditReviews.length!==review.creditReview.length)throw new Error("Every former child needs one credit disposition");
+
+}
+function verifyCreditDispositions(creditReviews: CreditReviews,review: ReviewEvidence){
+    for(const r of creditReviews){
+      const original=review.creditReview.find(p=>p.companyId===r.companyId);
+      if(!original||!r.evidence.trim())throw new Error("Missing original credit review or evidence");
+      if(r.action==="retain-pair"&&(original.heldReasons.length||r.receivableAccountId!==original.originalParentReceivableAccountId||r.receivableAccountId===null))throw new Error("Credit disposition does not match the original account evidence");
+      if(r.action==="hold"&&r.receivableAccountId!==null)throw new Error("A held credit pair must not specify an accepted account");
+    }
 }

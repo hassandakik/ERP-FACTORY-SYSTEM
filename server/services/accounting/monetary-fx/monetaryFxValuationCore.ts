@@ -30,9 +30,18 @@ const normCode = (input: string | null | undefined) => (input ?? "").trim().toUp
 
 /** Includes system perpetual stock, production, clearing and non-monetary asset codes. */
 const NON_MONETARY_CODES = new Set([
-  "INVENTORY", "GOODS_IN_TRANSIT", "FACTORY_RAW_MATERIAL_STOCK", "FACTORY_WIP",
-  "FACTORY_FINISHED_GOODS", "CLOSING_STOCK", "OPENING_STOCK", "STOCK",
-  "STOCK_IN_HAND", "PURCHASES", "PRODUCTION_ADJUSTMENT", "CONSUMPTION_EXPENSE",
+  "INVENTORY",
+  "GOODS_IN_TRANSIT",
+  "FACTORY_RAW_MATERIAL_STOCK",
+  "FACTORY_WIP",
+  "FACTORY_FINISHED_GOODS",
+  "CLOSING_STOCK",
+  "OPENING_STOCK",
+  "STOCK",
+  "STOCK_IN_HAND",
+  "PURCHASES",
+  "PRODUCTION_ADJUSTMENT",
+  "CONSUMPTION_EXPENSE",
 ]);
 
 export function monetaryFxEligibility(
@@ -50,19 +59,15 @@ export function monetaryFxEligibility(
     NON_MONETARY_CODES.has(code) ||
     /^(INVENTORY|STOCK|PURCHASES|FACTORY_WIP|FACTORY_RAW_MATERIAL_STOCK)_/.test(code) ||
     /\b(inventory|raw material|stock on hand|stock in hand|work in progress|fixed asset)\b/.test(name)
-  ) return "excluded";
+  )
+    return "excluded";
 
   // Explicit types only: arbitrary 'Liability', 'Agent', 'Intercompany',
   // 'Supplier' and 'Asset' cannot be assumed to be a monetary loan.
   if (type === "cash" || type === "bank") return "cash_bank";
   if (type === "loan" || type === "loans") return "loan";
   if (!type && (subType === "cash" || subType === "bank")) return "cash_bank";
-  if (!type && (subType === "loan" || subType === "loans")) return "loan";
-
-  if (type === "asset" || type === "current asset" || (!type && (subType === "asset" || subType === "current asset"))) {
-    return options.approvedMonetaryAssetCodes?.has(code) ? "monetary_asset" : "needs_review";
-  }
-  return "excluded";
+  return classifyVoucher(type, subType, options, code);
 }
 
 export type MonetaryFxRateDirection = "FOREIGN_PER_USD" | "USD_PER_FOREIGN";
@@ -113,7 +118,9 @@ export function translateMonetaryFxBalance(
     }
     if (amount.isZero()) continue;
     nativeBalancesByCurrency[currency] = new Decimal(nativeBalancesByCurrency[currency] ?? 0)
-      .plus(amount).toDecimalPlaces(6).toFixed(6);
+      .plus(amount)
+      .toDecimalPlaces(6)
+      .toFixed(6);
     if (currency === "USD") {
       total = total.plus(amount);
       continue;
@@ -139,14 +146,42 @@ export function translateMonetaryFxBalance(
     else unresolvedCurrencies.push(currency);
   }
 
-  const provisional = evidenceUnresolved || unresolvedCurrencies.length > 0 || historicalBaseUsd === null ||
+  return resolveProvisionalEvidence(
+    evidenceUnresolved,
+    unresolvedCurrencies,
+    historicalBaseUsd,
+    nativeBalancesByCurrency,
+    total
+  );
+}
+
+function classifyVoucher(type: string, subType: string, options: MonetaryFxEligibilityOptions, code: string) {
+  if (!type && (subType === "loan" || subType === "loans")) return "loan";
+
+  if (type === "asset" || type === "current asset" || (!type && (subType === "asset" || subType === "current asset"))) {
+    return options.approvedMonetaryAssetCodes?.has(code) ? "monetary_asset" : "needs_review";
+  }
+  return "excluded";
+}
+
+function resolveProvisionalEvidence(
+  evidenceUnresolved: boolean,
+  unresolvedCurrencies: string[],
+  historicalBaseUsd: Decimal | null,
+  nativeBalancesByCurrency: Record<string, string>,
+  total: Decimal
+) {
+  const provisional =
+    evidenceUnresolved ||
+    unresolvedCurrencies.length > 0 ||
+    historicalBaseUsd === null ||
     !historicalBaseUsd.isFinite();
   return {
     nativeBalancesByCurrency,
     currentTranslatedUsd: provisional ? null : total.toDecimalPlaces(6).toFixed(6),
     historicalBaseUsd: historicalBaseUsd?.isFinite() ? historicalBaseUsd.toDecimalPlaces(6).toFixed(6) : null,
-    translationDifferenceUsd: provisional || historicalBaseUsd === null
-      ? null : total.minus(historicalBaseUsd).toDecimalPlaces(6).toFixed(6),
+    translationDifferenceUsd:
+      provisional || historicalBaseUsd === null ? null : total.minus(historicalBaseUsd).toDecimalPlaces(6).toFixed(6),
     unresolvedCurrencies: [...new Set(unresolvedCurrencies)],
     provisional,
   };

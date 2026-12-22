@@ -4,7 +4,6 @@ import type { Request, Response } from "express";
 import { visibleDaybookChargeSql } from "../../services/intercompany/retiredLocalChargeDaybook";
 import { pool } from "../../db";
 import { createHash } from "node:crypto";
-import { parseMoneyInput } from "../../lib/money";
 import {
   filterRoutineCorrection,
   ROUTINE_CORRECTION_VOUCHER_ID,
@@ -21,28 +20,10 @@ import {
 import { escapeDaybookLikeLiteral } from "./daybookColumnFilterSql";
 import { daybookHistoricalOtwFilter, shouldHideDaybookHistoricalOtw } from "./daybookHistoricalOtwFilter";
 import { placeholder, type DaybookQueryInput } from "../../services/voucher/runDaybookChunkQuery";
+import { type DaybookRequestFilters, type DaybookScope, queryAmount, offlineDaybookRow } from "./daybookPaginationModels";
+export { type DaybookBind, type DaybookRequestFilters, type DaybookScope } from "./daybookPaginationModels";
+
 export { type DaybookQueryInput, runDaybookChunkQuery } from "../../services/voucher/runDaybookChunkQuery";
-
-/** Appends a value to the query's parameter list and returns its `$n` placeholder. */
-export type DaybookBind = (value: unknown) => string;
-type PermissionContext = Awaited<ReturnType<typeof getActiveCompanyPermissionContext>>;
-
-export interface DaybookRequestFilters {
-  hideHistoricalOtw: boolean;
-  voucherType: string;
-  statusFilter: string;
-  search: string;
-  minAmount: number;
-  maxAmount: number;
-}
-
-export interface DaybookScope {
-  retailDocuments: boolean;
-  current: PermissionContext | null;
-  isPos: boolean;
-  ccRaw: unknown;
-  locationIds: number[];
-}
 
 /** Voucher rows every daybook view starts from: $1 company, $2..$3 date range. */
 export function daybookVoucherConditions(req: Request, companyId: number): string[] {
@@ -62,6 +43,9 @@ export function daybookVoucherConditions(req: Request, companyId: number): strin
     // This is an operational daybook projection, not the official GL.
     // Exclude only the known Oct-14 catchup batch before counting/paging.
     operationalHistoricalSupplierExclusionSql(companyId, "v"),
+    "sourceModule",
+    "gcOffloadViewId",
+    "gcSourceVoucherNumber",
   ];
 }
 
@@ -103,10 +87,6 @@ function pushAmountConditions(voucherConditions: string[], minAmount: number, ma
     voucherConditions.push(`v.total_amount::numeric <= ${placeholder(values.push(maxAmount))}`);
 }
 
-function queryAmount(value: unknown): number {
-  return parseMoneyInput(String(value ?? ""))?.toNumber() ?? NaN;
-}
-
 /** Type, status, search and amount filters from the query string; every value is bound. */
 export function applyDaybookRequestFilters(
   req: Request,
@@ -115,7 +95,7 @@ export function applyDaybookRequestFilters(
   values: unknown[]
 ): DaybookRequestFilters {
   const voucherType = queryText(req.query.voucherType);
-  if (voucherType === "Offload") voucherConditions.push("FALSE");
+  if (voucherType === "Offload") voucherConditions.push("v.voucher_type = 'Offload'");
   else pushVoucherTypeCondition(voucherConditions, voucherType, values);
   if (voucherType && voucherType !== "all" && voucherType !== "Offload") offloadConditions.push("FALSE");
   const statusFilter = typeof req.query.statusFilter === "string" ? req.query.statusFilter : "all";
@@ -215,44 +195,6 @@ export async function runDaybookPageQuery(input: DaybookQueryInput) {
 }
 
 const OFFLINE_DAYBOOK_MAX_ROWS = 5_000;
-
-function offlineDaybookRow(value: unknown): Record<string, unknown> | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const row = value as { _type?: unknown; data?: unknown };
-  if (!row.data || typeof row.data !== "object" || Array.isArray(row.data)) return null;
-  const data = row.data as Record<string, unknown>;
-  if (row._type === "voucher") {
-    return {
-      _type: "voucher",
-      data: Object.fromEntries(
-        [
-          "id",
-          "voucherNumber",
-          "voucherDate",
-          "voucherType",
-          "description",
-          "optional",
-          "totalAmount",
-          "currency",
-          "locationName",
-        ]
-          .filter((key) => data[key] !== undefined)
-          .map((key) => [key, data[key]])
-      ),
-    };
-  }
-  if (row._type === "offload") {
-    return {
-      _type: "offload",
-      data: Object.fromEntries(
-        ["id", "containerNumber", "offloadedAt", "locationName", "suspended"]
-          .filter((key) => data[key] !== undefined)
-          .map((key) => [key, data[key]])
-      ),
-    };
-  }
-  return null;
-}
 
 /**
  * One bounded, atomic Daybook capture used only by Prepare for Offline. The

@@ -16,7 +16,10 @@ import {
 import { moveUsersToTargetExact, restoreUsersToSourceExact } from "./spMigrationFinalCutoverUsers";
 import { reconcileHistoricalSalesCopy, reconcileMigrationOwnedContainers } from "./spMigrationFinalCutoverReconcile";
 import { buildFinalMigrationVerification } from "../migration-rehearsal/spMigrationFinalCutoverVerification";
-import { classifyFinalVerification, exactCutoverConfirmation } from "../migration-rehearsal/spMigrationFinalCutoverPolicy";
+import {
+  classifyFinalVerification,
+  exactCutoverConfirmation,
+} from "../migration-rehearsal/spMigrationFinalCutoverPolicy";
 import { repairSpSupplierVoucherLinks } from "../migration-rehearsal/spSupplierVoucherSync";
 import { firstRow, resultRows } from "../../../lib/queryResult";
 import { invalidatePhase4HoldCache, invokeMigrationHandler, type CutoverRow, type MigrationRunAck } from "./writeGuard";
@@ -114,12 +117,7 @@ export async function finalizeCutover(req: Request, res: Response): Promise<Resp
     return res.status(409).json({ message: "Prepare and lock this source/target pair before finalizing." });
   }
   const cutoverId = pn(live.id);
-  const claimed = await db.execute(sql`
-    UPDATE sp_migration_cutovers
-    SET finalize_started_at = now(), failure_message = NULL, updated_at = now()
-    WHERE id = ${cutoverId} AND status = 'prepared' AND finalize_started_at IS NULL
-    RETURNING id
-  `);
+  const claimed = await updateCutoverState(cutoverId);
   if (!firstRow(claimed)) {
     return res.status(409).json({ message: "Cutover finalization is already running or awaiting recovery." });
   }
@@ -153,8 +151,8 @@ export async function finalizeCutover(req: Request, res: Response): Promise<Resp
     partialDeltaSummary.stockDelta = stockDelta;
     // Wave 16 (A): the audited, company-scoped apply (closed periods left as they are).
     const supplierLinksRepaired = await repairSpSupplierVoucherLinks(pair.targetId, {
-      userId: req.session.userId ?? "unknown",
-      username: req.session.username || "unknown",
+      userId: getUserId(req),
+      username: getUsername(req),
     });
     partialDeltaSummary.supplierLinksRepaired = supplierLinksRepaired;
 
@@ -185,7 +183,7 @@ export async function finalizeCutover(req: Request, res: Response): Promise<Resp
     }
 
     const roleSummary = await moveUsersToTargetExact(cutoverId, pair.sourceId, pair.targetId, pair.targetCompany.name);
-    const rollbackWindowHours = pn(live.rollback_window_hours) || 72;
+    const rollbackWindowHours = resolveRollbackWindowHours(live);
     const activated = await db.execute(sql`
       UPDATE sp_migration_cutovers
       SET status = 'active', activated_by = ${req.session?.userId ?? null}, activated_at = now(),
@@ -198,35 +196,43 @@ export async function finalizeCutover(req: Request, res: Response): Promise<Resp
       WHERE id = ${cutoverId} AND status = 'prepared'
       RETURNING *
     `);
-    if (!firstRow(activated)) throw new Error("Cutover activation state changed before the final commit.");
-    invalidatePhase4HoldCache();
-    return res.json({
-      success: true,
-      message: "Supplier Partner cutover is active and final verification is PASS.",
-      cutover: resultRows(activated)[0],
-      deltaSummary: { salesDelta, salesRepair, containerDelta, containerRepair, stockDelta, supplierLinksRepaired },
-      roleSummary,
-      verification,
-    });
+    const verifyActivation = () => {
+      if (!firstRow(activated)) throw new Error("Cutover activation state changed before the final commit.");
+      invalidatePhase4HoldCache();
+      return res.json({
+        success: true,
+        message: "Supplier Partner cutover is active and final verification is PASS.",
+        cutover: resultRows(activated)[0],
+        deltaSummary: { salesDelta, salesRepair, containerDelta, containerRepair, stockDelta, supplierLinksRepaired },
+        roleSummary,
+        verification,
+      });
+    };
+    return verifyActivation();
   } catch (caught) {
-    const message = caught instanceof Error ? caught.message : String(caught);
-    const recovery: Record<string, unknown> = {};
-    try {
-      recovery.users = await restoreUsersToSourceExact(
-        cutoverId,
-        pair.sourceId,
-        pair.targetId,
-        pair.sourceCompany.name,
-        true
-      );
-    } catch (restoreError) {
-      recovery.userRestoreError = restoreError instanceof Error ? restoreError.message : String(restoreError);
-    }
-    try {
-      recovery.stock = await restoreExactCutoverStock(cutoverId, pair.targetId);
-    } catch (restoreError) {
-      recovery.stockRestoreError = restoreError instanceof Error ? restoreError.message : String(restoreError);
-    }
+    const getMessage = () => (caught instanceof Error ? caught.message : String(caught));
+    const message = getMessage();
+    const buildRecovery = async () => {
+      const recovery: Record<string, unknown> = {};
+      try {
+        recovery.users = await restoreUsersToSourceExact(
+          cutoverId,
+          pair.sourceId,
+          pair.targetId,
+          pair.sourceCompany.name,
+          true
+        );
+      } catch (restoreError) {
+        recovery.userRestoreError = restoreError instanceof Error ? restoreError.message : String(restoreError);
+      }
+      try {
+        recovery.stock = await restoreExactCutoverStock(cutoverId, pair.targetId);
+      } catch (restoreError) {
+        recovery.stockRestoreError = restoreError instanceof Error ? restoreError.message : String(restoreError);
+      }
+      return recovery;
+    };
+    const recovery = await buildRecovery();
     await db
       .execute(
         sql`
@@ -238,16 +244,40 @@ export async function finalizeCutover(req: Request, res: Response): Promise<Resp
     `
       )
       .catch(() => undefined);
-    invalidatePhase4HoldCache();
-    logger.error("[SP Phase 4] Cutover finalization failed and recovery was attempted", {
-      error: caught,
-      cutoverId,
-      recovery,
-    });
+    const invalidateHoldCache = () => {
+      invalidatePhase4HoldCache();
+      logger.error("[SP Phase 4] Cutover finalization failed and recovery was attempted", {
+        error: caught,
+        cutoverId,
+        recovery,
+      });
+    };
+    invalidateHoldCache();
     return res.status(500).json({
       message: `Cutover finalization failed: ${message}`,
       cutoverId,
       recovery,
     });
   }
+}
+
+function resolveRollbackWindowHours(live: Record<string, unknown>) {
+  return pn(live.rollback_window_hours) || 72;
+}
+
+function getUsername(req: Request) {
+  return req.session.username || "unknown";
+}
+
+function getUserId(req: Request) {
+  return req.session.userId ?? "unknown";
+}
+
+function updateCutoverState(cutoverId: number) {
+  return db.execute(sql`
+    UPDATE sp_migration_cutovers
+    SET finalize_started_at = now(), failure_message = NULL, updated_at = now()
+    WHERE id = ${cutoverId} AND status = 'prepared' AND finalize_started_at IS NULL
+    RETURNING id
+  `);
 }

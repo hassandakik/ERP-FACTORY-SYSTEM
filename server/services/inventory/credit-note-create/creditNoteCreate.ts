@@ -1,3 +1,4 @@
+import type { CreditNoteLineBody } from "./creditNoteCreateTypes";
 /**
  * A Credit or Debit Note on the caller's transaction: the one way the live route
  * (POST /api/credit-notes) and the replay of a note made offline on a PC
@@ -49,16 +50,7 @@ export async function createCreditNoteTx(
   }
 
   for (const item of items) {
-    if (!item.stockItemId || isNaN(Number(item.stockItemId))) {
-      throw new HttpError(400, `Invalid stockItemId: ${item.stockItemId}`);
-    }
-    if (!item.locationId || isNaN(Number(item.locationId))) {
-      throw new HttpError(400, `Invalid locationId for item ${item.stockItemId}: ${item.locationId}`);
-    }
-    const qty = toInventoryDecimal(item.quantity);
-    if (!qty.isFinite() || !qty.isPositive()) {
-      throw new HttpError(400, `Invalid quantity for item ${item.stockItemId}: ${item.quantity}`);
-    }
+    validateCreditItem(item);
   }
 
   const lockedPosCurrency = await resolveLockedZmwPosCurrency(companyId, voucherDate, currency, exchangeRate);
@@ -70,17 +62,7 @@ export async function createCreditNoteTx(
     lockedPosCurrency
   );
 
-  let totalRefundAmount = toInventoryDecimal(0);
-  let totalInventoryValue = toInventoryDecimal(0);
-  for (const item of items) {
-    const qty = toInventoryDecimal(item.quantity);
-    const refundRate = toInventoryDecimal(item.refundRate || item.rate);
-    const inventoryCost = toInventoryDecimal(item.inventoryCost || item.rate);
-    if (!qty.isPositive()) throw new HttpError(400, "Invalid quantity for item");
-    if (refundRate.isNegative()) throw new HttpError(400, "Invalid refund rate for item");
-    totalRefundAmount = addInventoryValues(totalRefundAmount, multiplyInventoryValues(qty, refundRate));
-    totalInventoryValue = addInventoryValues(totalInventoryValue, multiplyInventoryValues(qty, inventoryCost));
-  }
+  const { totalRefundAmount, totalInventoryValue } = calculateRefundTotals(items);
 
   // Phase 22 (B), PE8: the gapless number (CN-/DN-<company>-YYYY-000001).
   // The header is created first: the inventory lines are the value the
@@ -116,66 +98,69 @@ export async function createCreditNoteTx(
   let subLedgerValue = toInventoryDecimal(0);
 
   for (const item of items) {
-    const { stockItemId, locationId, quantity, refundRate: itemRefundRate, inventoryCost: itemInventoryCost } = item;
-    const qty = toInventoryDecimal(quantity);
-    const refundRateVal = toInventoryDecimal(itemRefundRate);
-    const inventoryCostVal = toInventoryDecimal(itemInventoryCost);
-    const inventoryValue = multiplyInventoryValues(qty, inventoryCostVal);
+    const prepareCreditLine = async () => {
+      const { stockItemId, locationId, quantity, refundRate: itemRefundRate, inventoryCost: itemInventoryCost } = item;
+      const qty = toInventoryDecimal(quantity);
+      const refundRateVal = toInventoryDecimal(itemRefundRate);
+      const inventoryCostVal = toInventoryDecimal(itemInventoryCost);
+      const inventoryValue = multiplyInventoryValues(qty, inventoryCostVal);
 
-    const [location] = await tx
-      .select()
-      .from(locations)
-      .where(and(eq(locations.id, locationId), eq(locations.companyId, companyId)));
-    if (!location) throw new Error(`Location ${locationId} not found`);
+      const [location] = await tx
+        .select()
+        .from(locations)
+        .where(and(eq(locations.id, locationId), eq(locations.companyId, companyId)));
+      if (!location) throw new Error(`Location ${locationId} not found`);
 
-    // Wave 11: the note's Inventory line is the value the sub-ledger moved.
-    const moved = await applyNoteLineInventoryTx(tx, {
-      companyId,
-      noteType,
-      voucherId: createdVoucher.id,
-      locationId,
-      stockItemId,
-      quantity: qty,
-      inventoryCost: inventoryCostVal,
-    });
-    subLedgerValue = subLedgerValue.plus(moved.valueMoved);
+      // Wave 11: the note's Inventory line is the value the sub-ledger moved.
+      const moved = await applyNoteLineInventoryTx(tx, {
+        companyId,
+        noteType,
+        voucherId: createdVoucher.id,
+        locationId,
+        stockItemId,
+        quantity: qty,
+        inventoryCost: inventoryCostVal,
+      });
+      subLedgerValue = subLedgerValue.plus(moved.valueMoved);
 
-    if (!qty.isZero()) {
-      await postStockMovementTx(
-        tx,
-        {
-          companyId,
-          stockItemId,
-          kind: noteType === "Credit Note" ? "receipt" : "issue",
-          quantity: inventoryQuantity(qty),
-          unitCost: inventoryUnitCost(inventoryCostVal),
-          fromLocationId: noteType === "Credit Note" ? null : locationId,
-          toLocationId: noteType === "Credit Note" ? locationId : null,
-          occurredAt: new Date().toISOString(),
-          source: {
-            sourceType: noteType === "Credit Note" ? "credit-note" : "debit-note",
-            sourceId: String(createdVoucher.id),
-            idempotencyKey: `${noteType === "Credit Note" ? "credit-note" : "debit-note"}:${createdVoucher.id}:${stockItemId}:${locationId}`,
+      if (!qty.isZero()) {
+        await postStockMovementTx(
+          tx,
+          {
+            companyId,
+            stockItemId,
+            kind: noteType === "Credit Note" ? "receipt" : "issue",
+            quantity: inventoryQuantity(qty),
+            unitCost: inventoryUnitCost(inventoryCostVal),
+            fromLocationId: noteType === "Credit Note" ? null : locationId,
+            toLocationId: noteType === "Credit Note" ? locationId : null,
+            occurredAt: new Date().toISOString(),
+            source: {
+              sourceType: noteType === "Credit Note" ? "credit-note" : "debit-note",
+              sourceId: String(createdVoucher.id),
+              idempotencyKey: `${noteType === "Credit Note" ? "credit-note" : "debit-note"}:${createdVoucher.id}:${stockItemId}:${locationId}`,
+            },
+            allowNegativeStock: true,
           },
-          allowNegativeStock: true,
-        },
-        canonicalStockMovementAdapter
-      );
-    }
+          canonicalStockMovementAdapter
+        );
+      }
 
-    documentValue = addInventoryValues(documentValue, inventoryValue);
-    entries.push(noteInventoryEntry(noteType, inventoryAccount.id, moved.valueMoved));
+      documentValue = addInventoryValues(documentValue, inventoryValue);
+      entries.push(noteInventoryEntry(noteType, inventoryAccount.id, moved.valueMoved));
 
-    await tx.insert(creditNoteItems).values({
-      voucherId: createdVoucher.id,
-      stockItemId,
-      locationId,
-      quantity: inventoryQuantity(qty),
-      rate: inventoryUnitCost(refundRateVal),
-      inventoryCost: inventoryUnitCost(inventoryCostVal),
-      totalValue: inventoryMoney(multiplyInventoryValues(qty, refundRateVal)),
-      valueMoved: inventoryMoney(moved.valueMoved),
-    });
+      await tx.insert(creditNoteItems).values({
+        voucherId: createdVoucher.id,
+        stockItemId,
+        locationId,
+        quantity: inventoryQuantity(qty),
+        rate: inventoryUnitCost(refundRateVal),
+        inventoryCost: inventoryUnitCost(inventoryCostVal),
+        totalValue: inventoryMoney(multiplyInventoryValues(qty, refundRateVal)),
+        valueMoved: inventoryMoney(moved.valueMoved),
+      });
+    };
+    await prepareCreditLine();
   }
   entries.push(
     ...(await noteClosingEntriesTx(tx, {
@@ -227,4 +212,32 @@ export async function createCreditNoteTx(
   );
 
   return createdVoucher;
+}
+
+function calculateRefundTotals(items: CreditNoteLineBody[]) {
+  let totalRefundAmount = toInventoryDecimal(0);
+  let totalInventoryValue = toInventoryDecimal(0);
+  for (const item of items) {
+    const qty = toInventoryDecimal(item.quantity);
+    const refundRate = toInventoryDecimal(item.refundRate || item.rate);
+    const inventoryCost = toInventoryDecimal(item.inventoryCost || item.rate);
+    if (!qty.isPositive()) throw new HttpError(400, "Invalid quantity for item");
+    if (refundRate.isNegative()) throw new HttpError(400, "Invalid refund rate for item");
+    totalRefundAmount = addInventoryValues(totalRefundAmount, multiplyInventoryValues(qty, refundRate));
+    totalInventoryValue = addInventoryValues(totalInventoryValue, multiplyInventoryValues(qty, inventoryCost));
+  }
+  return { totalRefundAmount, totalInventoryValue };
+}
+
+function validateCreditItem(item: CreditNoteLineBody) {
+  if (!item.stockItemId || isNaN(Number(item.stockItemId))) {
+    throw new HttpError(400, `Invalid stockItemId: ${item.stockItemId}`);
+  }
+  if (!item.locationId || isNaN(Number(item.locationId))) {
+    throw new HttpError(400, `Invalid locationId for item ${item.stockItemId}: ${item.locationId}`);
+  }
+  const qty = toInventoryDecimal(item.quantity);
+  if (!qty.isFinite() || !qty.isPositive()) {
+    throw new HttpError(400, `Invalid quantity for item ${item.stockItemId}: ${item.quantity}`);
+  }
 }

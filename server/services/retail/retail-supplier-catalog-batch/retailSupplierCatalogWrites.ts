@@ -49,20 +49,8 @@ export async function writeRetailSupplierCatalogLineTx(
   line: RetailSupplierCatalogWriteLine
 ): Promise<{ productId: number; variantId: number; newProduct: boolean; newVariant: boolean }> {
   const brandName = line.brand.trim() || "Other / No Brand";
-  const styleName = line.name.trim();
-  const variantColor = line.color.trim() || "Default";
-  const variantSize = line.size.trim() || "One Size";
-  if (!companyId || !styleName || !line.category.trim() || !line.barcode.trim()) {
-    throw new Error("Company, brand/style, category and resolved barcode are required");
-  }
-  if (!Number.isFinite(line.costPrice) || line.costPrice < 0 ||
-      !Number.isFinite(line.sellingPrice) || line.sellingPrice < 0) {
-    throw new Error("Invalid supplier unit cost or selling price");
-  }
-  if (line.imageUrls.length > 4 ||
-      !line.imageUrls.every(url => retailImageUrlSchema.safeParse(url).success)) {
-    throw new Error("Invalid retail supplier photo references (maximum 4 per variant)");
-  }
+  const { styleName, variantColor, variantSize } = readVariantFields(line, companyId);
+  validateCatalogPrice(line);
   const brand = await getOrCreateBrand(tx, companyId, brandName);
   const brandStyles = await tx.select({
     id: retailProducts.id, name: retailProducts.name, code: retailProducts.code,
@@ -77,7 +65,7 @@ export async function writeRetailSupplierCatalogLineTx(
   if (matched.length > 1) throw new Error(`Ambiguous retail style: ${brandName} / ${styleName}`);
   let product = matched[0];
   let newProduct = false;
-
+  const matchesImageUrls = () => line.imageUrls.length && !product.imageUrls.length;
   if (!product) {
     const code = internalProductCode(brandName, styleName);
     const [occupied] = await tx.select({ id: retailProducts.id })
@@ -85,23 +73,23 @@ export async function writeRetailSupplierCatalogLineTx(
         and(eq(retailProducts.companyId, companyId), eq(retailProducts.code, code))
       ).limit(1);
     if (occupied) throw new Error(`Retail style code conflict: ${code}`);
-    const [created] = await tx.insert(retailProducts).values({
+    const buildValuesInput = () => ({
       companyId, code, name: styleName, brandId: brand.id,
       category: line.category.trim(), description: line.description?.trim() || null,
       imageUrls: line.imageUrls.length ? [line.imageUrls[0]] : [],
       active: true,
-    }).returning({ id: retailProducts.id, name: retailProducts.name,
+    });
+    const [created] = await tx.insert(retailProducts).values(buildValuesInput()).returning({ id: retailProducts.id, name: retailProducts.name,
       code: retailProducts.code, category: retailProducts.category,
       imageUrls: retailProducts.imageUrls });
     product = created;
     newProduct = true;
-  } else if (line.imageUrls.length && !product.imageUrls.length) {
+  } else if (matchesImageUrls()) {
     // Preserve existing cover photos; only fill missing cover image.
     await tx.update(retailProducts).set({
       imageUrls: [line.imageUrls[0]], updatedAt: new Date(),
     }).where(and(eq(retailProducts.companyId, companyId), eq(retailProducts.id, product.id)));
   }
-
   const siblings = await tx.select({
     id: retailProductVariants.id, color: retailProductVariants.color,
     size: retailProductVariants.size, sku: retailProductVariants.sku,
@@ -114,37 +102,32 @@ export async function writeRetailSupplierCatalogLineTx(
   if (matchedVariants.length > 1) throw new Error("Ambiguous color/size variant for supplier stock");
   const existing = matchedVariants[0];
   const suppliedSku = line.sku?.trim() || null;
-
   if (suppliedSku) {
     const [skuOwner] = await tx.select({ id: retailProductVariants.id })
       .from(retailProductVariants).where(
         and(eq(retailProductVariants.companyId, companyId), sql`lower(${retailProductVariants.sku}) = ${suppliedSku.toLowerCase()}`)
       ).limit(1);
-    if (skuOwner && skuOwner.id !== existing?.id) throw new Error(`SKU already belongs to another variant: ${suppliedSku}`);
+    const hasSkuAlreadyBelongsAnother = () => skuOwner && skuOwner.id !== existing?.id;
+    if (hasSkuAlreadyBelongsAnother()) throw new Error(`SKU already belongs to another variant: ${suppliedSku}`);
   }
   const [barcodeOwner] = await tx.select({ id: retailProductVariants.id })
     .from(retailProductVariants).where(
       and(eq(retailProductVariants.companyId, companyId), sql`lower(${retailProductVariants.barcode}) = ${line.barcode.trim().toLowerCase()}`)
     ).limit(1);
-  if (barcodeOwner && barcodeOwner.id !== existing?.id) {
+  const hasBarcodeAlreadyBelongsAnother = () => barcodeOwner && barcodeOwner.id !== existing?.id;
+  if (hasBarcodeAlreadyBelongsAnother()) {
     throw new Error(`Barcode already belongs to another variant: ${line.barcode}`);
   }
   if (existing) {
-    if (existing.barcode !== line.barcode.trim()) throw new Error("Existing variant barcode cannot be changed");
-    if (suppliedSku && existing.sku && normalize(existing.sku) !== normalize(suppliedSku)) {
-      throw new Error("Existing variant SKU cannot be changed by supplier import");
-    }
-    const appended = [...existing.imageUrls];
-    for (const url of line.imageUrls) {
-      if (!appended.includes(url) && appended.length < 4) appended.push(url);
-    }
+    const appended = validateExistingVariant(existing, line, suppliedSku);
+    const resolveExistingSkuSuppliedSku = () => !existing.sku && suppliedSku ? { sku: suppliedSku } : {};
     await tx.update(retailProductVariants).set({
       imageUrls: appended,
       // The supplier's current price list refreshes future selling settings.
       // Historical sale-line prices/cost snapshots are never modified.
       sellingPrice: String(line.sellingPrice),
       cost: String(line.costPrice),
-      ...(!existing.sku && suppliedSku ? { sku: suppliedSku } : {}),
+      ...(resolveExistingSkuSuppliedSku()),
       updatedAt: new Date(),
     }).where(and(eq(retailProductVariants.companyId, companyId), eq(retailProductVariants.id, existing.id)));
     return { productId: product.id, variantId: existing.id, newProduct, newVariant: false };
@@ -156,4 +139,42 @@ export async function writeRetailSupplierCatalogLineTx(
     cost: String(line.costPrice), sellingPrice: String(line.sellingPrice), active: true,
   }).returning({ id: retailProductVariants.id });
   return { productId: product.id, variantId: created.id, newProduct, newVariant: true };
+}
+function validateExistingVariant(
+  existing: { id: number; color: string; size: string; sku: string | null; barcode: string; imageUrls: string[] },
+  line: RetailSupplierCatalogWriteLine,
+  suppliedSku: string | null
+) {
+  if (existing.barcode !== line.barcode.trim()) throw new Error("Existing variant barcode cannot be changed");
+  if (suppliedSku && existing.sku && normalize(existing.sku) !== normalize(suppliedSku)) {
+    throw new Error("Existing variant SKU cannot be changed by supplier import");
+  }
+  const appended = [...existing.imageUrls];
+  for (const url of line.imageUrls) {
+    if (!appended.includes(url) && appended.length < 4) appended.push(url);
+  }
+  return appended;
+}
+function validateCatalogPrice(line: RetailSupplierCatalogWriteLine) {
+  if (
+    !Number.isFinite(line.costPrice) ||
+    line.costPrice < 0 ||
+    !Number.isFinite(line.sellingPrice) ||
+    line.sellingPrice < 0
+  ) {
+    throw new Error("Invalid supplier unit cost or selling price");
+  }
+  if (line.imageUrls.length > 4 || !line.imageUrls.every((url) => retailImageUrlSchema.safeParse(url).success)) {
+    throw new Error("Invalid retail supplier photo references (maximum 4 per variant)");
+  }
+}
+
+function readVariantFields(line: RetailSupplierCatalogWriteLine, companyId: number) {
+  const styleName = line.name.trim();
+  const variantColor = line.color.trim() || "Default";
+  const variantSize = line.size.trim() || "One Size";
+  if (!companyId || !styleName || !line.category.trim() || !line.barcode.trim()) {
+    throw new Error("Company, brand/style, category and resolved barcode are required");
+  }
+  return { styleName, variantColor, variantSize };
 }

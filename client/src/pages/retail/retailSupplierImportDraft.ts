@@ -21,11 +21,21 @@ export interface RetailSupplierImportRow {
 
 export const RETAIL_SUPPLIER_IMPORT_LIMIT = 5000;
 export const RETAIL_SUPPLIER_TEMPLATE_COLUMNS = [
-  "Category", "Brand", "Size", "Color", "Quantity", "Cost Price", "Selling Price",
+  "Category",
+  "Brand",
+  "Size",
+  "Color",
+  "Quantity",
+  "Cost Price",
+  "Selling Price",
 ] as const;
 
 type SourceRow = { rowNumber: number; values: Record<string, unknown> };
-const normalizeHeader = (value: string) => value.trim().toLowerCase().replace(/[ _-]+/g, "");
+const normalizeHeader = (value: string) =>
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/[ _-]+/g, "");
 const normalizeIdentity = (value: string) => value.normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
 
 function field(values: Record<string, unknown>, ...aliases: string[]): unknown {
@@ -63,21 +73,16 @@ export function parseRetailSupplierImportRows(sources: SourceRow[]): RetailSuppl
     const warnings: string[] = [];
     const suppliedName = asText(field(values, "Item Name", "Name"));
     const category = asText(field(values, "Category"));
-    const brand = asText(field(values, "Brand")) || "Other / No Brand";
-    const size = asText(field(values, "Size")) || "One Size";
-    const color = asText(field(values, "Color")) || "Default";
-    // Deterministic names follow the existing retail naming convention. Retain
-    // explicit legacy names so existing named styles and barcodes still match.
-    const name = suppliedName || (category
-      ? [brand === "Other / No Brand" ? "" : brand, category, color, size]
-          .filter(Boolean).join(" ").replace(/\s+/g, " ").trim()
-      : "");
+    const { brand, size, color, name } = parseProductDetails(values, suppliedName, category);
     const qtyInput = asText(field(values, "Quantity", "Qty"));
     const costInput = field(values, "Cost Price", "Cost");
     const sellingInput = field(values, "Selling Price", "Price");
     const mainImage = asText(field(values, "Main Image", "Image", "ImageUrl", "VariantImageUrl"));
     const extraImageInput = asText(field(values, "Extra Images"));
-    const extraImages = extraImageInput.split(/[;,|]/).map(value => value.trim()).filter(Boolean);
+    const extraImages = extraImageInput
+      .split(/[;,|]/)
+      .map((value) => value.trim())
+      .filter(Boolean);
     const rawSku = field(values, "SKU", "Code");
     const rawBarcode = field(values, "Barcode");
     const sku = asText(rawSku);
@@ -87,58 +92,75 @@ export function parseRetailSupplierImportRows(sources: SourceRow[]): RetailSuppl
     const costPrice = validPrice(costInput);
     const sellingPrice = validPrice(sellingInput);
 
-    if (!category) errors.push("Category is required");
-    // Excel numeric cells silently remove leading zeroes and can round long
-    // identifiers. Require explicit text for all scanner identities.
-    if (typeof rawSku === "number") errors.push("SKU was stored as a number in Excel; format the column as Text and restore its original digits");
-    if (typeof rawBarcode === "number") errors.push("Barcode was stored as a number in Excel; format the column as Text and restore its original digits");
-    if (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > 100000) {
-      errors.push("Quantity must be an integer from 1 to 100,000");
-    }
+    validateRequiredFields(category, errors, rawSku, rawBarcode, quantity);
     if (costPrice === null) errors.push("Cost Price must be a non-negative number (up to 4 decimals)");
     if (sellingPrice === null) errors.push("Selling Price must be a non-negative number (up to 4 decimals)");
-    if (barcode && !/^[a-zA-Z0-9-]{4,191}$/.test(barcode)) {
-      errors.push("Barcode must be 4–191 letters, digits or hyphens");
-    }
-    if (sku.length > 191) errors.push("SKU must be 191 characters or fewer");
-    if (name.length > 240) errors.push("Item Name must be 240 characters or fewer (including automatically generated names)");
-    if (brand.length > 120) errors.push("Brand must be 120 characters or fewer");
+    validateBarcode(barcode, errors, sku, name, brand);
     if (category.length > 160) errors.push("Category must be 160 characters or fewer");
     if (size.length > 100 || color.length > 100) errors.push("Size and Color must be 100 characters or fewer");
     if (description.length > 5000) errors.push("Description must be 5000 characters or fewer");
 
-    const variantKey = [sku ? normalizeIdentity(sku) : normalizeIdentity(brand) + "/" + normalizeIdentity(name),
-      normalizeIdentity(color), normalizeIdentity(size)].join("|");
-    if (name) {
-      const prior = seenVariants.get(variantKey);
-      if (prior !== undefined) errors.push(`Duplicate product/size/color (also Excel row ${prior})`);
-      else seenVariants.set(variantKey, rowNumber);
-    }
+    const variantKey = [
+      sku ? normalizeIdentity(sku) : normalizeIdentity(brand) + "/" + normalizeIdentity(name),
+      normalizeIdentity(color),
+      normalizeIdentity(size),
+    ].join("|");
+
+    checkDuplicateVariant();
     if (barcode) {
       const prior = seenBarcodes.get(normalizeIdentity(barcode));
       if (prior !== undefined) errors.push(`Duplicate Barcode (also Excel row ${prior})`);
       else seenBarcodes.set(normalizeIdentity(barcode), rowNumber);
     }
-    if (sku) {
-      // SKU identifies a sellable variant; do not allow a single SKU for different variants.
-      const prior = seenSkus.get(normalizeIdentity(sku));
-      if (prior !== undefined) errors.push(`Duplicate SKU (also Excel row ${prior})`);
-      else seenSkus.set(normalizeIdentity(sku), rowNumber);
-    }
+
+    checkDuplicateSku();
     if (!barcode) warnings.push("A barcode will be assigned when the supplier purchase is confirmed");
     if (mainImage || extraImages.length) warnings.push("Image columns are ignored by supplier stock import");
 
-    return {
-      rowNumber, name, category, brand, size, color,
-      quantity: Number.isFinite(quantity) ? quantity : 0,
-      costPrice: costPrice ?? 0, sellingPrice: sellingPrice ?? 0,
-      mainImage, extraImages, sku, barcode, description, errors, warnings,
-    };
+    return buildImportRow();
+
+    function buildImportRow() {
+      return {
+        rowNumber,
+        name,
+        category,
+        brand,
+        size,
+        color,
+        quantity: Number.isFinite(quantity) ? quantity : 0,
+        costPrice: costPrice ?? 0,
+        sellingPrice: sellingPrice ?? 0,
+        mainImage,
+        extraImages,
+        sku,
+        barcode,
+        description,
+        errors,
+        warnings,
+      };
+    }
+
+    function checkDuplicateSku() {
+      if (sku) {
+        // SKU identifies a sellable variant; do not allow a single SKU for different variants.
+        const prior = seenSkus.get(normalizeIdentity(sku));
+        if (prior !== undefined) errors.push(`Duplicate SKU (also Excel row ${prior})`);
+        else seenSkus.set(normalizeIdentity(sku), rowNumber);
+      }
+    }
+
+    function checkDuplicateVariant() {
+      if (name) {
+        const prior = seenVariants.get(variantKey);
+        if (prior !== undefined) errors.push(`Duplicate product/size/color (also Excel row ${prior})`);
+        else seenVariants.set(variantKey, rowNumber);
+      }
+    }
   });
 }
 
 export function summarizeRetailSupplierImport(rows: RetailSupplierImportRow[]) {
-  const valid = rows.filter(row => row.errors.length === 0);
+  const valid = rows.filter((row) => row.errors.length === 0);
   return {
     totalRows: rows.length,
     validRows: valid.length,
@@ -147,4 +169,51 @@ export function summarizeRetailSupplierImport(rows: RetailSupplierImportRow[]) {
     totalCost: valid.reduce((total, row) => total + Math.round(row.costPrice * row.quantity * 10000) / 10000, 0),
     // Not a booking, payable, inventory valuation or posted ledger entry.
   };
+}
+
+function validateBarcode(barcode: string, errors: string[], sku: string, name: string, brand: string) {
+  if (barcode && !/^[a-zA-Z0-9-]{4,191}$/.test(barcode)) {
+    errors.push("Barcode must be 4–191 letters, digits or hyphens");
+  }
+  if (sku.length > 191) errors.push("SKU must be 191 characters or fewer");
+  if (name.length > 240)
+    errors.push("Item Name must be 240 characters or fewer (including automatically generated names)");
+  if (brand.length > 120) errors.push("Brand must be 120 characters or fewer");
+}
+
+function validateRequiredFields(
+  category: string,
+  errors: string[],
+  rawSku: unknown,
+  rawBarcode: unknown,
+  quantity: number
+) {
+  if (!category) errors.push("Category is required");
+  // Excel numeric cells silently remove leading zeroes and can round long
+  // identifiers. Require explicit text for all scanner identities.
+  if (typeof rawSku === "number")
+    errors.push("SKU was stored as a number in Excel; format the column as Text and restore its original digits");
+  if (typeof rawBarcode === "number")
+    errors.push("Barcode was stored as a number in Excel; format the column as Text and restore its original digits");
+  if (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > 100000) {
+    errors.push("Quantity must be an integer from 1 to 100,000");
+  }
+}
+
+function parseProductDetails(values: Record<string, unknown>, suppliedName: string, category: string) {
+  const brand = asText(field(values, "Brand")) || "Other / No Brand";
+  const size = asText(field(values, "Size")) || "One Size";
+  const color = asText(field(values, "Color")) || "Default";
+  // Deterministic names follow the existing retail naming convention. Retain
+  // explicit legacy names so existing named styles and barcodes still match.
+  const name =
+    suppliedName ||
+    (category
+      ? [brand === "Other / No Brand" ? "" : brand, category, color, size]
+          .filter(Boolean)
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim()
+      : "");
+  return { brand, size, color, name };
 }

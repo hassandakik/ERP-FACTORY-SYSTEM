@@ -22,6 +22,35 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
     "sales-report-groups",
     "Sales report column filters"
   );
+  const renderTableCell = () => (
+    <TableRow className="bg-muted/40 hover:bg-muted/40 font-semibold">
+      <TableCell className="py-3 text-xs uppercase tracking-wide text-muted-foreground">Total</TableCell>
+      <TableCell className="py-3 text-end font-mono text-sm hidden sm:table-cell">
+        {formatNumber(sr.totals.itemCount, 0)}
+      </TableCell>
+      <TableCell className="py-3 text-end font-mono text-sm">{formatNumber(sr.totals.totalQty, 0)}</TableCell>
+      <TableCell className="py-3 text-end font-mono text-sm">{sr.formatAmount(sr.totals.totalSales)}</TableCell>
+      <TableCell className="py-3 text-end font-mono text-sm hidden sm:table-cell">
+        {sr.formatAmount(sr.totals.totalCost)}
+      </TableCell>
+      <TableCell
+        className={`py-3 text-end font-mono text-sm hidden sm:table-cell ${sr.totals.costProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
+      >
+        {sr.totals.costProfit < 0 ? "-" : ""}
+        {sr.formatAmount(Math.abs(sr.totals.costProfit))}
+      </TableCell>
+      <TableCell className="py-3 text-end font-mono text-sm hidden sm:table-cell">
+        {sr.formatAmount(sr.totals.totalConfiguredCost)}
+      </TableCell>
+      <TableCell
+        className={`py-3 text-end font-mono text-sm hidden sm:table-cell ${sr.totals.configuredProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
+      >
+        {sr.totals.configuredProfit < 0 ? "-" : ""}
+        {sr.formatAmount(Math.abs(sr.totals.configuredProfit))}
+      </TableCell>
+      <TableCell></TableCell>
+    </TableRow>
+  );
   return (
     <div className="space-y-2">
       {rules.controls}
@@ -149,37 +178,7 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
                     </TableRow>
                   ))}
                   {/* Totals Row: the report's server totals, not the column-filtered rows */}
-                  <TableRow className="bg-muted/40 hover:bg-muted/40 font-semibold">
-                    <TableCell className="py-3 text-xs uppercase tracking-wide text-muted-foreground">Total</TableCell>
-                    <TableCell className="py-3 text-end font-mono text-sm hidden sm:table-cell">
-                      {formatNumber(sr.totals.itemCount, 0)}
-                    </TableCell>
-                    <TableCell className="py-3 text-end font-mono text-sm">
-                      {formatNumber(sr.totals.totalQty, 0)}
-                    </TableCell>
-                    <TableCell className="py-3 text-end font-mono text-sm">
-                      {sr.formatAmount(sr.totals.totalSales)}
-                    </TableCell>
-                    <TableCell className="py-3 text-end font-mono text-sm hidden sm:table-cell">
-                      {sr.formatAmount(sr.totals.totalCost)}
-                    </TableCell>
-                    <TableCell
-                      className={`py-3 text-end font-mono text-sm hidden sm:table-cell ${sr.totals.costProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
-                    >
-                      {sr.totals.costProfit < 0 ? "-" : ""}
-                      {sr.formatAmount(Math.abs(sr.totals.costProfit))}
-                    </TableCell>
-                    <TableCell className="py-3 text-end font-mono text-sm hidden sm:table-cell">
-                      {sr.formatAmount(sr.totals.totalConfiguredCost)}
-                    </TableCell>
-                    <TableCell
-                      className={`py-3 text-end font-mono text-sm hidden sm:table-cell ${sr.totals.configuredProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
-                    >
-                      {sr.totals.configuredProfit < 0 ? "-" : ""}
-                      {sr.formatAmount(Math.abs(sr.totals.configuredProfit))}
-                    </TableCell>
-                    <TableCell></TableCell>
-                  </TableRow>
+                  {renderTableCell()}
                 </>
               )}
             </TableBody>
@@ -189,7 +188,6 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
     </div>
   );
 }
-
 function renderTableHeader() {
   return (
     <TableHeader>

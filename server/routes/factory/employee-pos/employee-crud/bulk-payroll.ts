@@ -203,33 +203,37 @@ export function registerFactoryEmployeeBulkPayrollRoutes(app: Express) {
           if (replayed) return { bulkVoucher, results: [] };
 
           // Per-employee: the advances and the running balance follow the net change
-          const results = [];
-          for (const dep of validDeposits) {
-            const { empId } = dep;
-            const amount = dep.amount.toNumber();
-            const deduction = dep.deduction.toNumber();
-            const net = dep.amount.minus(dep.deduction).toNumber();
-            const emp = employeeById.get(empId);
-            if (!emp) continue;
+          const processDepartments = async () => {
+            const results = [];
+            for (const dep of validDeposits) {
+              const { empId } = dep;
+              const amount = dep.amount.toNumber();
+              const deduction = dep.deduction.toNumber();
+              const net = dep.amount.minus(dep.deduction).toNumber();
+              const emp = employeeById.get(empId);
+              if (!emp) continue;
 
-            await applyAdvanceRecoveriesTx(tx, {
-              companyId,
-              employeeId: empId,
-              date,
-              voucherNumber,
-              recoveries: plans.get(empId)?.recoveries ?? [],
-            });
+              await applyAdvanceRecoveriesTx(tx, {
+                companyId,
+                employeeId: empId,
+                date,
+                voucherNumber,
+                recoveries: plans.get(empId)?.recoveries ?? [],
+              });
 
-            // Update employee balance: net = salary - deduction (can go negative), in place.
-            await incrementEmployeePayrollTotalsTx(tx, {
-              companyId,
-              employeeId: empId,
-              deposit: dep.amount,
-              deduction: dep.deduction,
-            });
+              // Update employee balance: net = salary - deduction (can go negative), in place.
+              await incrementEmployeePayrollTotalsTx(tx, {
+                companyId,
+                employeeId: empId,
+                deposit: dep.amount,
+                deduction: dep.deduction,
+              });
 
-            results.push({ employeeId: empId, amount, deduction, net, name: `${emp.firstName} ${emp.lastName}` });
-          }
+              results.push({ employeeId: empId, amount, deduction, net, name: `${emp.firstName} ${emp.lastName}` });
+            }
+            return results;
+          };
+          const results = await processDepartments();
 
           return { bulkVoucher, results };
         });

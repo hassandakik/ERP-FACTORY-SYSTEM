@@ -1,4 +1,5 @@
 // Extracted from ./advanceAdminRoutes.ts
+import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
@@ -72,10 +73,7 @@ export function registerWorkerAdvanceBulkRoutes(app: Express) {
           // Resolve or create the "Factory Worker Advances" ledger account once
           let advancesAccountId: number | null = null;
           if (cashAccountId) {
-            let [advancesAccount] = await tx
-              .select({ id: ledgerAccounts.id })
-              .from(ledgerAccounts)
-              .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.name, "Factory Worker Advances")));
+            let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(tx, companyId, "Factory Worker Advances");
             if (!advancesAccount) {
               const maxCodeResult = await tx
                 .select({ maxCode: sql<number | null>`MAX(CAST(code AS INTEGER))` })
@@ -108,19 +106,19 @@ export function registerWorkerAdvanceBulkRoutes(app: Express) {
               .from(factoryWorkers)
               .where(and(eq(factoryWorkers.id, workerId), eq(factoryWorkers.companyId, companyId)));
             if (!worker) continue;
-
+            const buildValuesInput = () => ({
+              companyId,
+              workerId,
+              advanceDate: advDate,
+              amount: amount.toFixed(2),
+              remainingBalance: amount.toFixed(2),
+              cashAccountId,
+              notes: notes || null,
+              repaymentType,
+            });
             const [advance] = await tx
               .insert(factoryWorkerAdvances)
-              .values({
-                companyId,
-                workerId,
-                advanceDate: advDate,
-                amount: amount.toFixed(2),
-                remainingBalance: amount.toFixed(2),
-                cashAccountId,
-                notes: notes || null,
-                repaymentType,
-              })
+              .values(buildValuesInput())
               .returning();
 
             if (cashAccountId && advancesAccountId) {
@@ -141,8 +139,7 @@ export function registerWorkerAdvanceBulkRoutes(app: Express) {
                 source: { type: "worker-advance", id: advance.id },
               });
             }
-
-            await writeDaybookEntry(tx, {
+            const buildWriteDaybookEntryInput = () => ({
               companyId,
               txDate: advDate,
               txType: "ADVANCE_GIVEN",
@@ -153,6 +150,7 @@ export function registerWorkerAdvanceBulkRoutes(app: Express) {
               amountUsd: amount.toNumber(),
               createdBy: req.session.userId ?? undefined,
             });
+            await writeDaybookEntry(tx, buildWriteDaybookEntryInput());
 
             created.push({ ...advance, workerName: worker.fullName });
           }

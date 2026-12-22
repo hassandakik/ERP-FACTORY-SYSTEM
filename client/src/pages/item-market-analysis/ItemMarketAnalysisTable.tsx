@@ -31,7 +31,12 @@ function MarketTableHead({ m }: { m: ItemMarketAnalysisModel }) {
 export function ItemMarketAnalysisTable({ m }: { m: ItemMarketAnalysisModel }) {
   return (
     <div className="overflow-x-auto">
-      <ErpListTable pageKey="market-analysis" companyId={m.selectedCompany?.id} scrollLabel="Market price analysis">
+      <ErpListTable
+        pageKey="market-analysis"
+        companyId={m.selectedCompany?.id}
+        mobileLayout="cards"
+        scrollLabel="Market price analysis"
+      >
         <MarketTableHead m={m} />
         <TableBody>
           {m.isLoading &&

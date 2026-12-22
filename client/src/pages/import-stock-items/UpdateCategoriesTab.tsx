@@ -132,6 +132,38 @@ export function UpdateCategoriesTab() {
 
   const validCount = rows.filter((r) => r.status === "ok").length;
 
+  const renderAlertDescription = (activeResult: NonNullable<typeof result>) => <Alert variant={activeResult.notFound > 0 || activeResult.categoryNotFound > 0 ? "destructive" : "default"}>
+              <CheckCircle2 className="h-4 w-4" />
+              <AlertDescription className="space-y-1">
+                <p>
+                  <strong>{activeResult.updated}</strong> items updated successfully
+                </p>
+                {activeResult.notFound > 0 && (
+                  <div>
+                    <p className="text-muted-foreground">
+                      {activeResult.notFound} item code(s) not found:{" "}
+                      <span className="font-mono text-xs">
+                        {activeResult.notFoundCodes.slice(0, 8).join(", ")}
+                        {activeResult.notFoundCodes.length > 8 ? ` +${activeResult.notFoundCodes.length - 8} more` : ""}
+                      </span>
+                    </p>
+                  </div>
+                )}
+                {activeResult.categoryNotFound > 0 && (
+                  <div>
+                    <p className="text-muted-foreground">
+                      {activeResult.categoryNotFound} category name(s) not found:{" "}
+                      <span className="font-mono text-xs">
+                        {activeResult.categoryNotFoundNames.slice(0, 8).join(", ")}
+                        {activeResult.categoryNotFoundNames.length > 8
+                          ? ` +${activeResult.categoryNotFoundNames.length - 8} more`
+                          : ""}
+                      </span>
+                    </p>
+                  </div>
+                )}
+              </AlertDescription>
+            </Alert>;
   return (
     <div className="space-y-4">
       <Card>
@@ -177,40 +209,8 @@ export function UpdateCategoriesTab() {
               data-testid="input-categories-file-upload"
             />
           </div>
-
           {result && (
-            <Alert variant={result.notFound > 0 || result.categoryNotFound > 0 ? "destructive" : "default"}>
-              <CheckCircle2 className="h-4 w-4" />
-              <AlertDescription className="space-y-1">
-                <p>
-                  <strong>{result.updated}</strong> items updated successfully
-                </p>
-                {result.notFound > 0 && (
-                  <div>
-                    <p className="text-muted-foreground">
-                      {result.notFound} item code(s) not found:{" "}
-                      <span className="font-mono text-xs">
-                        {result.notFoundCodes.slice(0, 8).join(", ")}
-                        {result.notFoundCodes.length > 8 ? ` +${result.notFoundCodes.length - 8} more` : ""}
-                      </span>
-                    </p>
-                  </div>
-                )}
-                {result.categoryNotFound > 0 && (
-                  <div>
-                    <p className="text-muted-foreground">
-                      {result.categoryNotFound} category name(s) not found:{" "}
-                      <span className="font-mono text-xs">
-                        {result.categoryNotFoundNames.slice(0, 8).join(", ")}
-                        {result.categoryNotFoundNames.length > 8
-                          ? ` +${result.categoryNotFoundNames.length - 8} more`
-                          : ""}
-                      </span>
-                    </p>
-                  </div>
-                )}
-              </AlertDescription>
-            </Alert>
+            renderAlertDescription(result)
           )}
         </CardContent>
       </Card>

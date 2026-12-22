@@ -127,15 +127,15 @@ export function registerInvoiceLoadingSessionRoutes(app: Express) {
               )
             );
 
-          const loaded = Number(loadedCount?.count || 0);
+          const loaded = getLoaded(loadedCount);
           if (loaded >= invoiceBales.length) {
             return res.status(400).json({ message: FULLY_LOADED_MESSAGE });
           }
         }
 
         // Create session
-        const userId = req.user?.id ?? null;
-        const username = req.user?.username ?? "";
+        const userId = getUserId(req);
+        const username = getUsername(req);
         const { locationId, truckNo, driverName, notes } = req.body;
         if (locationId && !(await isFactorySessionLocation(req.session, locationId))) {
           return res.status(400).json({ message: "Location not found" });
@@ -145,21 +145,21 @@ export function registerInvoiceLoadingSessionRoutes(app: Express) {
         const effectiveLocationId = locationId || (locationPolicy.restricted ? locationPolicy.allowedLocationId : null);
         if (!operationalLocationAllowed(locationPolicy, effectiveLocationId))
           return res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE });
-
+        const buildValuesInput = () => ({
+          companyId,
+          invoiceId,
+          customerId: invoice.customerId,
+          locationId: effectiveLocationId ? Number(effectiveLocationId) : null,
+          status: "OPEN",
+          truckNo: truckNo || null,
+          driverName: driverName || null,
+          notes: notes || null,
+          createdBy: userId || null,
+          createdByName: username,
+        });
         const [session] = await db
           .insert(factoryInvoiceLoadingSessions)
-          .values({
-            companyId,
-            invoiceId,
-            customerId: invoice.customerId,
-            locationId: effectiveLocationId ? Number(effectiveLocationId) : null,
-            status: "OPEN",
-            truckNo: truckNo || null,
-            driverName: driverName || null,
-            notes: notes || null,
-            createdBy: userId || null,
-            createdByName: username,
-          })
+          .values(buildValuesInput())
           .returning();
 
         const summary = await buildLoadingSummary(invoiceId, companyId, session.id);
@@ -170,4 +170,16 @@ export function registerInvoiceLoadingSessionRoutes(app: Express) {
       }
     }
   );
+}
+
+function getLoaded(loadedCount: { count: number }) {
+  return Number(loadedCount?.count || 0);
+}
+
+function getUsername(req: Request) {
+  return req.user?.username ?? "";
+}
+
+function getUserId(req: Request) {
+  return req.user?.id ?? null;
 }

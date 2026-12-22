@@ -1,7 +1,7 @@
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useLocation } from "wouter";
 import { confirmAction } from "@/components/ConfirmHost";
 import { useRef, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormTextField } from "@/components/form-dialog/FormDialogFields";
@@ -19,7 +19,6 @@ type Submit = (intent: Action, auditReason: string, postingDate?: string) => voi
 
 const dateCorrectionSchema = z.object({
   date: requiredText(),
-  reason: z.string().trim().min(3, "Enter at least 3 characters."),
 });
 
 function invalidateLinkedOffloadQueries() {
@@ -41,7 +40,7 @@ function useLinkedReceiptSubmit(offload: OffloadDetailData, originalDay: string,
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const version = offload.linkedReceiptLifecycleVersion;
-  const mutation = useMutation({
+  const mutation = useRecordChangeMutation({
     mutationFn: async ({ intent, reason, postingDate }: { intent: Action; reason: string; postingDate?: string }) => {
       const response = await apiRequest("POST", `${API.offloads.root.path}/${offload.id}/toggle-optional`, {
         linkedReceipt: {
@@ -121,7 +120,7 @@ async function confirmReverseOffload(offload: OffloadDetailData, submit: Submit)
     await confirmAction({
       title: "Reverse offload and return to OTW?",
       description:
-        "This removes the original bales and landed cost from inventory and reverses the recorded local liability charges. Confirm only if the original postings were mistaken, not actual cash payments. The original purchase and supplier balance remain intact. You can offload again with corrected charges.",
+        "This removes the original bales and landed cost from inventory and reverses the recorded local liability charges. Confirm only if the original postings were mistaken, not actual cash payments. The correction is recorded on the original open accounting date. Later stock movements, the original purchase and supplier balance remain intact. You can offload again with corrected charges.",
       confirmText: "Reverse Offload",
       tone: "destructive",
       details: [
@@ -199,7 +198,7 @@ function editDateDescription(offload: OffloadDetailData) {
 
 export function LinkedReceiptCorrectionControls({ offload }: { offload: OffloadDetailData }) {
   const [dateOpen, setDateOpen] = useState(false);
-  const form = useFormDialogForm(dateCorrectionSchema, { date: "", reason: "" });
+  const form = useFormDialogForm(dateCorrectionSchema, { date: "" });
   const originalDay = String(offload.offloadedAt).slice(0, 10);
   const { pending, submit } = useLinkedReceiptSubmit(offload, originalDay, () => setDateOpen(false));
   const openDate = () => setDateOpen(true);
@@ -216,15 +215,16 @@ export function LinkedReceiptCorrectionControls({ offload }: { offload: OffloadD
         form={form}
         title="Edit Offload Date"
         description={editDateDescription(offload)}
-        resetValues={{ date: originalDay, reason: "" }}
-        onSubmit={(values) => submit("correct-date", values.reason.trim(), values.date)}
+        resetValues={{ date: originalDay }}
+        onSubmit={(values) =>
+          submit("correct-date", `Correct linked offload date from ${originalDay} to ${values.date}`, values.date)
+        }
         pending={pending}
         submitDisabled={!date || date === originalDay}
         submitLabel="Confirm"
         otherErrors="caller"
       >
         <FormTextField control={form.control} name="date" label="New offload date" inputProps={{ type: "date" }} />
-        <FormTextField control={form.control} name="reason" label="Reason" inputProps={{ maxLength: 1000 }} />
       </FormDialog>
     </>
   );

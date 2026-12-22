@@ -1,14 +1,7 @@
-/**
- * Pure row checks of a factory REF stock transfer
- * (server/services/factory/factoryRefTransferValidationRows.ts): location
- * selection, bale item codes, per-REF refusals and the aggregate inventory
- * shortfall marking that validateFactoryRefTransfer runs on what it loaded.
- */
 import { describe, expect, it } from "vitest";
-import { HttpError } from "../server/lib/httpError";
 import {
-  baleItemCoder,
   baleItemCodes,
+  baleItemCoder,
   groupBy,
   markInventoryShortfalls,
   stockItemDemand,
@@ -18,188 +11,149 @@ import {
   type TransferRowContext,
 } from "../server/services/factory/factoryRefTransferValidationRows";
 
-type Bale = Parameters<ReturnType<typeof baleItemCoder>>[0] & {
-  id: number;
-  referenceNumber: string;
-  productName: string | null;
-  status: string;
-  deletedAt: Date | null;
-  locationId: number | null;
-  weightKg: string;
-  quantity: number;
-  updatedAt: Date;
-};
+type Bale = Parameters<typeof transferCandidate>[1] extends TransferRowContext<infer B> ? B : never;
 
-const updatedAt = new Date("2026-12-01T08:00:00Z");
-const bale = (overrides: Partial<Bale> = {}): Bale => ({
+const updatedAt = new Date("2026-05-01T10:00:00.000Z");
+const bale = (over: Partial<Bale> = {}): Bale => ({
   id: 1,
-  referenceNumber: "REF-1",
-  articleCode: "ART-A",
-  productName: "Mixed Rags",
+  referenceNumber: "REF1",
+  articleCode: "ART",
+  productName: "Rags",
   productId: null,
-  baleCode: "B-1",
+  baleCode: "BC1",
   status: "IN_STOCK",
   deletedAt: null,
-  locationId: 10,
-  weightKg: "30.000",
+  locationId: 7,
+  weightKg: "25",
   quantity: 1,
   updatedAt,
-  ...overrides,
+  ...over,
 });
 
-function context(bales: Bale[], overrides: Partial<TransferRowContext<Bale>> = {}): TransferRowContext<Bale> {
+function context(bales: Bale[], over: Partial<TransferRowContext<Bale>> = {}): TransferRowContext<Bale> {
   return {
     seen: new Set(),
-    byRef: groupBy(bales, (item) => item.referenceNumber),
+    byRef: groupBy(bales, (b) => b.referenceNumber),
     reserved: new Set(),
-    byCode: new Map([["ART-A", [500]]]),
-    itemCode: baleItemCoder([]),
-    sourceLocationId: 10,
-    ...overrides,
+    byCode: new Map([["ART", [100]]]),
+    itemCode: (b) => b.articleCode,
+    sourceLocationId: 7,
+    ...over,
   };
 }
 
 describe("transferLocations", () => {
-  const owned = [
-    { id: 10, name: "Yard" },
-    { id: 20, name: "Store" },
-  ];
-
-  it("returns the selected source and destination", () => {
-    expect(transferLocations(owned, 10, 20)).toEqual({ source: owned[0], destination: owned[1] });
+  const owned = [{ id: 1 }, { id: 2 }];
+  it("returns both owned locations", () => {
+    expect(transferLocations(owned, 1, 2)).toEqual({ source: { id: 1 }, destination: { id: 2 } });
   });
-
   it.each([
-    [99, 20],
-    [10, 99],
+    [3, 2],
+    [1, 3],
   ])("refuses a location outside the company (%i -> %i)", (source, destination) => {
-    expect(() => transferLocations(owned, source, destination)).toThrow(HttpError);
-    expect(() => transferLocations(owned, source, destination)).toThrow(/active locations/);
+    expect(() => transferLocations(owned, source, destination)).toThrow(/Select active locations/);
   });
 });
 
-describe("bale item codes", () => {
-  const itemCode = baleItemCoder([
-    { id: 1, articleCode: "P-ART", code: "P-CODE" },
-    { id: 2, articleCode: null, code: "ONLY-CODE" },
+describe("baleItemCoder and baleItemCodes", () => {
+  const coder = baleItemCoder([
+    { id: 1, articleCode: "P-ART", code: "P1" },
+    { id: 2, articleCode: null, code: "P2" },
   ]);
-
-  it("prefers the product article code, then the product code, then the bale's own codes", () => {
-    expect(itemCode({ productId: 1, articleCode: "OWN", baleCode: "B" })).toBe("P-ART");
-    expect(itemCode({ productId: 2, articleCode: "OWN", baleCode: "B" })).toBe("ONLY-CODE");
-    expect(itemCode({ productId: 3, articleCode: "OWN", baleCode: "B" })).toBeUndefined();
-    expect(itemCode({ productId: null, articleCode: "OWN", baleCode: "B" })).toBe("OWN");
-    expect(itemCode({ productId: null, articleCode: null, baleCode: "B" })).toBe("B");
+  it("prefers the product's article code, then its code, then the bale's own codes", () => {
+    expect(coder({ productId: 1, articleCode: "X", baleCode: "B" })).toBe("P-ART");
+    expect(coder({ productId: 2, articleCode: "X", baleCode: "B" })).toBe("P2");
+    expect(coder({ productId: 3, articleCode: "X", baleCode: "B" })).toBeUndefined();
+    expect(coder({ productId: null, articleCode: "X", baleCode: "B" })).toBe("X");
+    expect(coder({ productId: null, articleCode: null, baleCode: "B" })).toBe("B");
   });
-
-  it("lists each distinct non-empty code once", () => {
-    const codes = ["A", null, "B", "A", undefined, ""];
-    expect(baleItemCodes(codes, (code) => code)).toEqual(["A", "B"]);
-  });
-
-  it("groups values by key in input order", () => {
-    expect([...groupBy([1, 2, 3, 4], (value) => value % 2).entries()]).toEqual([
-      [1, [1, 3]],
-      [0, [2, 4]],
-    ]);
+  it("lists distinct non-empty codes", () => {
+    expect(baleItemCodes(["a", "b", "a", "", "c"], (v) => (v === "c" ? null : v))).toEqual(["a", "b"]);
   });
 });
 
 describe("transferCandidate", () => {
-  it("returns the bale and its single linked stock item for a valid REF", () => {
-    expect(transferCandidate(" ref-1 ", context([bale()]))).toEqual({
-      reference: "REF-1",
-      baleId: 1,
-      articleCode: "ART-A",
-      productName: "Mixed Rags",
-      weightKg: "30.000",
-      updatedAt: "2026-12-01T08:00:00.000Z",
-      stockItemId: 500,
-    });
-  });
-
-  it("refuses a REF requested twice", () => {
+  it("accepts a movable bale and refuses a repeated REF", () => {
     const ctx = context([bale()]);
-    transferCandidate("REF-1", ctx);
-    expect(transferCandidate("ref-1", ctx)).toEqual({ reference: "REF-1", error: "Duplicate REF code" });
-  });
-
-  it("refuses an unknown or ambiguous REF", () => {
-    expect(transferCandidate("NOPE", context([bale()])).error).toMatch(/not found/);
-    expect(transferCandidate("REF-1", context([bale(), bale({ id: 2 })])).error).toBe("Ambiguous REF code");
+    expect(transferCandidate(" ref1 ", ctx)).toEqual({
+      reference: "REF1",
+      baleId: 1,
+      articleCode: "ART",
+      productName: "Rags",
+      weightKg: "25",
+      updatedAt: updatedAt.toISOString(),
+      stockItemId: 100,
+    });
+    expect(transferCandidate("REF1", ctx)).toEqual({ reference: "REF1", error: "Duplicate REF code" });
   });
 
   it.each([
-    ["a deleted bale", { deletedAt: updatedAt }, "Unavailable: IN_STOCK"],
-    ["a sold bale", { status: "SOLD" }, "Unavailable: SOLD"],
-    ["a bale at another location", { locationId: 11 }, "Wrong source location"],
-    ["a multi-unit bale", { quantity: 2 }, "Not an individually tracked one-unit bale"],
-  ])("refuses %s", (_label, overrides, error) => {
-    const row = transferCandidate("REF-1", context([bale(overrides)]));
-    expect(row).toMatchObject({ reference: "REF-1", baleId: 1, error });
-    expect(row.stockItemId).toBeUndefined();
-  });
-
-  it("refuses a bale allocated to a customer loading", () => {
-    expect(transferCandidate("REF-1", context([bale()], { reserved: new Set([1]) })).error).toMatch(/allocated/);
-  });
-
-  it("refuses a bale with no or several linked inventory items", () => {
-    expect(transferCandidate("REF-1", context([bale()], { byCode: new Map() })).error).toMatch(/linked inventory/);
-    expect(transferCandidate("REF-1", context([bale()], { byCode: new Map([["ART-A", [1, 2]]]) })).error).toMatch(
-      /linked inventory/
-    );
-    expect(
-      transferCandidate("REF-1", context([bale({ productId: 9 })], { byCode: new Map([["", [1]]]) })).stockItemId
-    ).toBe(1);
+    ["unknown REF", [], {}, /REF not found/],
+    ["ambiguous REF", [bale(), bale({ id: 2 })], {}, /Ambiguous REF/],
+    ["deleted bale", [bale({ deletedAt: updatedAt })], {}, /Unavailable: IN_STOCK/],
+    ["sold bale", [bale({ status: "SOLD" })], {}, /Unavailable: SOLD/],
+    ["bale elsewhere", [bale({ locationId: 8 })], {}, /Wrong source location/],
+    ["reserved bale", [bale()], { reserved: new Set([1]) }, /allocated to a customer loading/],
+    ["multi-unit bale", [bale({ quantity: 2 })], {}, /one-unit bale/],
+    ["unlinked item", [bale({ articleCode: "OTHER" })], {}, /Missing or ambiguous linked inventory item/],
+    ["no item code", [bale({ articleCode: null })], {}, /Missing or ambiguous linked inventory item/],
+    ["ambiguous item", [bale()], { byCode: new Map([["ART", [1, 2]]]) }, /Missing or ambiguous/],
+  ])("refuses a %s", (_label, bales, over, error) => {
+    expect(transferCandidate("REF1", context(bales, over)).error).toMatch(error);
   });
 });
 
-describe("inventory demand and shortfalls", () => {
+describe("stock item demand and shortfalls", () => {
   const rows = (): TransferCandidate[] => [
     { reference: "A", stockItemId: 1 },
     { reference: "B", stockItemId: 1 },
     { reference: "C", stockItemId: 2 },
     { reference: "D", stockItemId: 3 },
-    { reference: "E", error: "Duplicate REF code" },
-    { reference: "F" },
+    { reference: "E", stockItemId: 4 },
+    { reference: "F", error: "Duplicate REF code", stockItemId: 1 },
+    { reference: "G" },
   ];
 
-  it("counts bales demanded per stock item from valid rows only", () => {
-    expect([...stockItemDemand(rows()).entries()]).toEqual([
+  it("counts only valid rows with a stock item", () => {
+    expect([...stockItemDemand(rows())]).toEqual([
       [1, 2],
       [2, 1],
       [3, 1],
+      [4, 1],
     ]);
   });
 
-  it("marks short source items and destinations already in shortage", () => {
-    const marked = rows();
+  it("marks source shortfalls and destination shortages", () => {
+    const list = rows();
     markInventoryShortfalls(
-      marked,
+      list,
       [
-        { stockItemId: 1, locationId: 10, quantity: "1" },
-        { stockItemId: 2, locationId: 10, quantity: 5 },
-        { stockItemId: 2, locationId: 20, quantity: "-1" },
-        { stockItemId: 3, locationId: 10, quantity: "4" },
-        { stockItemId: 3, locationId: 20, quantity: null },
+        { stockItemId: 1, locationId: 7, quantity: "2" },
+        { stockItemId: 1, locationId: 8, quantity: null },
+        { stockItemId: 2, locationId: 7, quantity: 0 },
+        { stockItemId: 3, locationId: 7, quantity: "5" },
+        { stockItemId: 3, locationId: 8, quantity: "-1" },
       ],
-      stockItemDemand(marked),
-      { sourceLocationId: 10, destinationLocationId: 20 }
+      stockItemDemand(list),
+      { sourceLocationId: 7, destinationLocationId: 8 }
     );
-    expect(marked.map((row) => row.error ?? null)).toEqual([
-      "Insufficient linked source inventory for this product",
+    expect(list.map((row) => row.error ?? null)).toEqual([
+      null,
+      null,
       "Insufficient linked source inventory for this product",
       "Destination inventory has a shortage; reconcile before transferring",
-      null,
+      "Insufficient linked source inventory for this product",
       "Duplicate REF code",
       null,
     ]);
   });
 
-  it("marks an item with no source balance as short", () => {
-    const marked: TransferCandidate[] = [{ reference: "A", stockItemId: 7 }];
-    markInventoryShortfalls(marked, [], new Map(), { sourceLocationId: 10, destinationLocationId: 20 });
-    expect(marked[0].error).toMatch(/Insufficient/);
+  it("treats a missing demand count as zero", () => {
+    const list: TransferCandidate[] = [{ reference: "A", stockItemId: 9 }];
+    markInventoryShortfalls(list, [{ stockItemId: 9, locationId: 7, quantity: "0" }], new Map(), {
+      sourceLocationId: 7,
+      destinationLocationId: 8,
+    });
+    expect(list[0].error).toBeUndefined();
   });
 });

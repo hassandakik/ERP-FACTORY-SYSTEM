@@ -27,7 +27,6 @@ function articleMatchesFilter(article: ComparisonArticle, filter: Filter, query:
     !query || article.articleCode.toLowerCase().includes(query) || article.productName.toLowerCase().includes(query)
   );
 }
-
 export function useFactoryLoadingDispatchCompareState() {
   const { orderId: orderIdText, dispatchId: dispatchIdText } = useParams<{ orderId: string; dispatchId?: string }>();
   const orderId = Number(orderIdText);
@@ -43,8 +42,6 @@ export function useFactoryLoadingDispatchCompareState() {
   const [selectedMissing, setSelectedMissing] = useState<number[]>([]);
   const [removeOpen, setRemoveOpen] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const [removalReason, setRemovalReason] = useState("");
-  const [removeConfirmed, setRemoveConfirmed] = useState(false);
   const { toast } = useToast();
   const { data: auth } = useQuery<{
     currentCompanyId?: number | null;
@@ -65,12 +62,13 @@ export function useFactoryLoadingDispatchCompareState() {
     refetchInterval: 5000,
   });
   const reconciliationUrl = "/api/factory/customer-orders/" + orderId + "/loading-dispatches/order-reconciliation";
-  const financialReconciliation = useQuery<DispatchOrderReconciliation>({
+  const buildUseQueryInput = (): import("@tanstack/react-query").UseQueryOptions<DispatchOrderReconciliation> => ({
     queryKey: companyQueryKey(reconciliationUrl, companyId),
     queryFn: () => fetchFinancialReconciliation(reconciliationUrl),
     enabled: valid && Boolean(companyId) && dispatchId === null,
     refetchInterval: removeOpen ? false : 10000,
   });
+  const financialReconciliation = useQuery<DispatchOrderReconciliation>(buildUseQueryInput());
   const refreshAllReconciliation = () => {
     void financialReconciliation.refetch();
     void comparison.refetch();
@@ -87,14 +85,7 @@ export function useFactoryLoadingDispatchCompareState() {
     Boolean(result?.trips.length) && (result?.trips.every((trip) => trip.status !== "OPEN") ?? false);
   const isSupervisor = ["admin", "owner", "developer"].includes((auth?.currentRole ?? auth?.role ?? "").toLowerCase());
   const canReconcile =
-    !selectedId &&
-    allTripsEnded &&
-    ["LOADING", "PENDING_VERIFICATION"].includes(result?.loadingStatus ?? "") &&
-    isSupervisor &&
-    Boolean(financialReconciliation.data) &&
-    !financialReconciliation.data?.approval &&
-    financialReconciliation.data?.fingerprint !== undefined &&
-    (financialReconciliation.data?.summary.unshippedBales ?? 0) > 0 &&
+    resolveAllTripsEnded(selectedId, allTripsEnded, result, isSupervisor, financialReconciliation) &&
     financialReconciliation.data?.summary.duplicateScans === 0 &&
     financialReconciliation.data?.summary.unexpectedScans === 0;
   const selectedCurrent = selectedMissing.filter((id) => missingFromLoading.some((bale) => bale.orderBaleId === id));
@@ -111,15 +102,7 @@ export function useFactoryLoadingDispatchCompareState() {
   };
   const removeSelected = async () => {
     const fin = financialReconciliation.data;
-    if (
-      !canReconcile ||
-      removing ||
-      !fin ||
-      selectedCurrent.length === 0 ||
-      !removeConfirmed ||
-      removalReason.trim().length < 10
-    )
-      return;
+    if (!removeOpen || !canReconcile || removing || !fin || selectedCurrent.length === 0) return;
     setRemoving(true);
     try {
       // One signed, all-or-nothing database transaction. Never issue a
@@ -128,7 +111,7 @@ export function useFactoryLoadingDispatchCompareState() {
         confirm: true,
         orderBaleIds: selectedCurrent,
         expectedFingerprint: fin.fingerprint,
-        reason: removalReason.trim(),
+        reason: "Unscanned bales returned to stock via dispatch reconciliation.",
       });
       const result = (await response.json()) as { removed: number; remainingUnshipped: number };
       toast({
@@ -140,8 +123,6 @@ export function useFactoryLoadingDispatchCompareState() {
           " still unshipped.",
       });
       setSelectedMissing([]);
-      setRemovalReason("");
-      setRemoveConfirmed(false);
       setRemoveOpen(false);
       void queryClient.invalidateQueries({
         queryKey: companyQueryKey("/api/factory/customer-orders/" + orderId, companyId),
@@ -174,8 +155,6 @@ export function useFactoryLoadingDispatchCompareState() {
     navigate,
     orderId,
     refreshAllReconciliation,
-    removalReason,
-    removeConfirmed,
     removeOpen,
     removeSelected,
     removing,
@@ -188,8 +167,6 @@ export function useFactoryLoadingDispatchCompareState() {
     selectedId,
     selectedKg,
     setFilter,
-    setRemovalReason,
-    setRemoveConfirmed,
     setRemoveOpen,
     setSearch,
     setSelectedMissing,
@@ -197,4 +174,23 @@ export function useFactoryLoadingDispatchCompareState() {
     valid,
     visibleCount,
   };
+}
+
+function resolveAllTripsEnded(
+  selectedId: string | undefined,
+  allTripsEnded: boolean,
+  result: Comparison | undefined,
+  isSupervisor: boolean,
+  financialReconciliation: import("@tanstack/react-query").UseQueryResult<DispatchOrderReconciliation, Error>
+) {
+  return (
+    !selectedId &&
+    allTripsEnded &&
+    ["LOADING", "PENDING_VERIFICATION"].includes(result?.loadingStatus ?? "") &&
+    isSupervisor &&
+    Boolean(financialReconciliation.data) &&
+    !financialReconciliation.data?.approval &&
+    financialReconciliation.data?.fingerprint !== undefined &&
+    (financialReconciliation.data?.summary.unshippedBales ?? 0) > 0
+  );
 }

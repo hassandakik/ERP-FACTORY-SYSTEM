@@ -77,14 +77,21 @@ export function registerContainerDocumentsRoutes(app: Express) {
             )
           )
           .limit(2);
-        if (linked.length !== 1) {
-          return res.status(linked.length > 1 ? 409 : 404).json({
-            message:
-              linked.length > 1 ? "Container has ambiguous active linked purchase orders" : "Container not found",
-          });
-        }
-        purchaseOrders = companyPOs.filter((po) => po.id === linked[0].destinationPoId);
-        if (purchaseOrders.length !== 1) return res.status(404).json({ message: "Container not found" });
+        const checkDocumentLink = () => {
+          if (linked.length !== 1) {
+            return {
+              value: res.status(linked.length > 1 ? 409 : 404).json({
+                message:
+                  linked.length > 1 ? "Container has ambiguous active linked purchase orders" : "Container not found",
+              }),
+            };
+          }
+          purchaseOrders = companyPOs.filter((po) => po.id === linked[0].destinationPoId);
+          if (purchaseOrders.length !== 1) return { value: res.status(404).json({ message: "Container not found" }) };
+          return null;
+        };
+        const checkDocumentLinkResult = checkDocumentLink();
+        if (checkDocumentLinkResult) return checkDocumentLinkResult.value;
       }
 
       const supplier = destinationView
@@ -224,35 +231,40 @@ export function registerContainerDocumentsRoutes(app: Express) {
         }
         sheetData.push([]);
 
-        for (const po of purchaseOrders) {
-          sheetData.push(["PURCHASE ORDER: " + po.poNumber]);
-          if (includeCosts) {
-            sheetData.push(["Currency", po.currency]);
-            sheetData.push(["Items Total", po.itemsTotal]);
-            sheetData.push(["Freight", po.freight]);
-            sheetData.push(["Surcharge", po.surcharge]);
-            sheetData.push(["Fumigation", po.fumigation]);
-            sheetData.push(["Document Charges", po.documentCharges]);
-            sheetData.push(["Discount", po.discount]);
-            sheetData.push(["Other Charges", po.otherCharges]);
-          }
-          sheetData.push([]);
-
-          const lineItems = details.lineItemsByPo.get(po.id) ?? [];
-          if (lineItems.length > 0) {
-            sheetData.push(["Stock Code", "Item Name", "Quantity", ...(includeCosts ? ["Rate", "Line Total"] : [])]);
-            for (const item of lineItems) {
-              const stockItem = item.stockItemId ? details.stockItems.get(item.stockItemId) : null;
-              sheetData.push([
-                stockItem?.code || "",
-                stockItem?.name || item.itemName,
-                item.quantity,
-                ...(includeCosts ? [item.rate, item.lineTotal] : []),
-              ]);
+        const collectPurchaseOrders = () => {
+          for (const po of purchaseOrders) {
+            sheetData.push(["PURCHASE ORDER: " + po.poNumber]);
+            if (includeCosts) {
+              sheetData.push(["Currency", po.currency]);
+              sheetData.push(["Items Total", po.itemsTotal]);
+              sheetData.push(["Freight", po.freight]);
+              sheetData.push(["Surcharge", po.surcharge]);
+              sheetData.push(["Fumigation", po.fumigation]);
+              sheetData.push(["Document Charges", po.documentCharges]);
+              sheetData.push(["Discount", po.discount]);
+              sheetData.push(["Other Charges", po.otherCharges]);
             }
             sheetData.push([]);
+
+            const lineItems = details.lineItemsByPo.get(po.id) ?? [];
+            if (!lineItems.length) continue;
+            sheetData.push(["Stock Code", "Item Name", "Quantity", ...(includeCosts ? ["Rate", "Line Total"] : [])]);
+            const collectLineItems = () => {
+              for (const item of lineItems) {
+                const stockItem = item.stockItemId ? details.stockItems.get(item.stockItemId) : null;
+                sheetData.push([
+                  stockItem?.code || "",
+                  stockItem?.name || item.itemName,
+                  item.quantity,
+                  ...(includeCosts ? [item.rate, item.lineTotal] : []),
+                ]);
+              }
+            };
+            collectLineItems();
+            sheetData.push([]);
           }
-        }
+        };
+        collectPurchaseOrders();
 
         appendOffloadWorksheetRows(details, container.id, sheetData, includeCosts);
 

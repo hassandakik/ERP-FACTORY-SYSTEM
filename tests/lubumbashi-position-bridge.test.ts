@@ -24,7 +24,7 @@ const basis: LubumbashiBasis = {
   imbalance: 1,
   missingLedger: -8,
   unassigned: -1,
-  excludedGc: -3,
+  excludedGc: 0,
 };
 const snapshot = (lubumbashiBasis?: LubumbashiBasis): ErpNetPositionReconciliation => ({
   lubumbashiBasis,
@@ -58,7 +58,7 @@ function report(source: LubumbashiBasis | undefined, from?: string, extra = 0) {
     "indirect-expenses"
   );
   const data = {
-    whatWeHave: (from ? 31 : 32) + extra,
+    whatWeHave: (from ? 31 : 35) + extra,
     whatWeOwe: 3,
     assets: [
       { name: "Inventory", value: from ? 12 : 22 },
@@ -84,6 +84,7 @@ const change = differenceErpReconciliation(
 )?.lubumbashiBasis;
 it("explains the all-time balance without deducting GC or mixing twice", () => {
   const { rows } = report(basis);
+  expect(rows["GC movement excluded before Dec 9"]).toBeUndefined();
   expect(rows["Opening Balance Net Position"]).toBe(5);
   expect(rows["Stock adjustment"]).toBe(-2);
   expect(rows["Remaining difference"]).toBe(0);

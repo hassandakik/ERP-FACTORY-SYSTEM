@@ -121,7 +121,6 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
     setFilters: f.setFilters,
     resetDaybookFilters: f.resetDaybookFilters,
     hasActiveDaybookFilters: f.hasActiveDaybookFilters,
-    shiftDay: f.shiftDay,
     viewDialogOpen: f.viewDialogOpen,
     setViewDialogOpen: f.setViewDialogOpen,
     selectedVoucher: f.selectedVoucher,

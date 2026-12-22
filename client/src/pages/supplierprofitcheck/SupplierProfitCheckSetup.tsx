@@ -24,17 +24,27 @@ import {
 } from "./SupplierProfitCheckSetupOtwContainerPicker";
 import { voidAsync } from "@/lib/voidAsync";
 import { SavedProformaBanner } from "./SavedProformaBanner";
-
 export function SupplierProfitCheckSetup({ model, embedded = false }: { model: ProfitModel; embedded?: boolean }) {
-  const saveStatus = model.autosaveStatus !== "idle" && (
-    <span
-      className={`flex items-center gap-1.5 text-xs shrink-0 ${model.autosaveStatus === "saving" ? "text-muted-foreground" : model.autosaveStatus === "saved" ? "text-success-soft-foreground" : "text-destructive"}`}
-    >
-      {model.autosaveStatus === "saving" && <Loader2 className="w-3 h-3 animate-spin" />}
-      {model.autosaveStatus === "saved" && <CheckCircle className="w-3 h-3" />}
-      {model.autosaveStatus === "saving" ? "Saving…" : model.autosaveStatus === "saved" ? "Saved" : "Save failed"}
-    </span>
-  );
+  const saveStatus = renderAutosaveStatus(model);
+  const renderButton = () => model.loaded &&
+    !model.savedProforma &&
+    !(model.sourceType === "proforma" && model.proformaId) &&
+    model.canCreate("POST", "/api/supplier-profit-check/save-proforma") && (
+      <Button
+        onClick={() => {
+          if (model.itemsWithQty.length === 0) {
+            model.toast({ title: "Enter qty for at least one item", variant: "destructive" });
+            return;
+          }
+          model.setShowConfirmModal(true);
+        }}
+        disabled={model.itemsWithQty.length === 0}
+        className="bg-amber-500 text-white shrink-0"
+        data-testid="button-create-proforma"
+      >
+        <Save className="w-4 h-4 me-2" /> Create Proforma ({model.itemsWithQty.length})
+      </Button>
+    );
   const headerActions = (
     <>
       {model.supplierId && model.canCreate("POST", "/api/supplier-profit-check/add-stock-item") && (
@@ -70,25 +80,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
           <X className="w-4 h-4 me-1.5" /> Clear Import ({model.importedRows.length})
         </Button>
       )}
-      {model.loaded &&
-        !model.savedProforma &&
-        !(model.sourceType === "proforma" && model.proformaId) &&
-        model.canCreate("POST", "/api/supplier-profit-check/save-proforma") && (
-          <Button
-            onClick={() => {
-              if (model.itemsWithQty.length === 0) {
-                model.toast({ title: "Enter qty for at least one item", variant: "destructive" });
-                return;
-              }
-              model.setShowConfirmModal(true);
-            }}
-            disabled={model.itemsWithQty.length === 0}
-            className="bg-amber-500 text-white shrink-0"
-            data-testid="button-create-proforma"
-          >
-            <Save className="w-4 h-4 me-2" /> Create Proforma ({model.itemsWithQty.length})
-          </Button>
-        )}
+      {renderButton()}
       {model.loaded && model.savedProforma && (
         <>
           <Button
@@ -284,5 +276,19 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
       {model.loaded && <ProfitSummary model={model} />}
       {model.savedProforma && <SavedProformaBanner model={model} />}
     </>
+  );
+}
+
+function renderAutosaveStatus(model: { autosaveStatus: "idle" | "error" | "saving" | "saved" }) {
+  return (
+    model.autosaveStatus !== "idle" && (
+      <span
+        className={`flex items-center gap-1.5 text-xs shrink-0 ${model.autosaveStatus === "saving" ? "text-muted-foreground" : model.autosaveStatus === "saved" ? "text-success-soft-foreground" : "text-destructive"}`}
+      >
+        {model.autosaveStatus === "saving" && <Loader2 className="w-3 h-3 animate-spin" />}
+        {model.autosaveStatus === "saved" && <CheckCircle className="w-3 h-3" />}
+        {model.autosaveStatus === "saving" ? "Saving…" : model.autosaveStatus === "saved" ? "Saved" : "Save failed"}
+      </span>
+    )
   );
 }

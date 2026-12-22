@@ -141,6 +141,12 @@ export const FACTORY_HUB_TABS: PageEntry[] = [
 
 export const PROPERTIES_EXTRAS: PageEntry[] = [
   { label: "Properties Daybook", description: "Daily transaction log", path: "/properties/daybook", icon: Calendar },
+  {
+    label: "Properties All Daybook",
+    description: "Browse, filter and view vouchers and offloads",
+    path: "/properties/transaction-journal",
+    icon: Calendar,
+  },
   { label: "Properties Analytics", description: "Properties analytics", path: "/properties/analytics", icon: PieChart },
   { label: "Rental Shops", description: "Shops rented out", path: "/properties/rentals?tab=shops", icon: Users },
   {

@@ -166,27 +166,31 @@ export async function applyReadinessResolution(
     const runRef = `${Date.now().toString(36)}${crypto.randomBytes(3).toString("hex")}`;
     const recreated: Array<{ locationId: number; code: string; action: string }> = [];
     const rowsWrittenOff: RowOutcome[] = [];
-    const writeOffLines: InventoryMovementLine[] = [];
-    for (const entry of plan.orphanedLocations) {
-      if (!restoreIds.has(entry.locationId) && !writeOffIds.has(entry.locationId)) continue;
-      const code = await recreateArchivedLocationTx(tx, companyId, entry.locationId);
-      recreated.push({
-        locationId: entry.locationId,
-        code,
-        action: restoreIds.has(entry.locationId) ? "restore" : "writeOff",
-      });
-      if (!writeOffIds.has(entry.locationId)) continue;
-      for (const row of entry.rows) {
-        const zeroed = await zeroRowTx(tx, companyId, row, runRef, params.actor);
-        rowsWrittenOff.push(zeroed.outcome);
-        writeOffLines.push({
-          stockItemId: row.stockItemId,
-          locationId: row.locationId,
-          valueDelta: zeroed.valueDelta,
-          quantityDelta: zeroed.quantityDelta,
+    const collectWriteOffs = async () => {
+      const writeOffLines: InventoryMovementLine[] = [];
+      for (const entry of plan.orphanedLocations) {
+        if (!restoreIds.has(entry.locationId) && !writeOffIds.has(entry.locationId)) continue;
+        const code = await recreateArchivedLocationTx(tx, companyId, entry.locationId);
+        recreated.push({
+          locationId: entry.locationId,
+          code,
+          action: restoreIds.has(entry.locationId) ? "restore" : "writeOff",
         });
+        if (!writeOffIds.has(entry.locationId)) continue;
+        for (const row of entry.rows) {
+          const zeroed = await zeroRowTx(tx, companyId, row, runRef, params.actor);
+          rowsWrittenOff.push(zeroed.outcome);
+          writeOffLines.push({
+            stockItemId: row.stockItemId,
+            locationId: row.locationId,
+            valueDelta: zeroed.valueDelta,
+            quantityDelta: zeroed.quantityDelta,
+          });
+        }
       }
-    }
+      return writeOffLines;
+    };
+    const writeOffLines = await collectWriteOffs();
 
     const anomaliesWrittenOff: RowOutcome[] = [];
     const anomalyLines: InventoryMovementLine[] = [];

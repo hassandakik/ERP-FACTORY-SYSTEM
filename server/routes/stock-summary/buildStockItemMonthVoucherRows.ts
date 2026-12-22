@@ -109,9 +109,9 @@ export async function buildStockItemMonthVoucherRows(req: Request, res: Response
 
   for (const t of transactions) {
     // Calculate current weighted average rate BEFORE processing this transaction
-    const currentAvgRate = runningQty.gt(0) ? runningValue.div(runningQty) : ZERO;
+    const resolveCurrentAvgRate = () => runningQty.gt(0) ? runningValue.div(runningQty) : ZERO;
+    const currentAvgRate = resolveCurrentAvgRate();
     const outwardQty = toMoney(t.outwardQty);
-
     // Update running quantity
     runningQty = runningQty.plus(toMoney(t.inwardQty)).minus(outwardQty);
 
@@ -145,9 +145,8 @@ export async function buildStockItemMonthVoucherRows(req: Request, res: Response
   const inwardValueTotal = sumMoney(processedTransactions.map((t) => t.inwardValue));
   const outwardQtyTotal = sumMoney(processedTransactions.map((t) => t.outwardQty));
   const outwardValueTotal = sumMoney(processedTransactions.map((t) => t.outwardValue));
-
   // Closing totals should be the FINAL running balance (same as last row)
-  const totals = {
+  const resolveTotals = () => ({
     inwardQty: inwardQtyTotal.toNumber(),
     inwardRate: inwardQtyTotal.gt(0) ? inwardValueTotal.div(inwardQtyTotal).toNumber() : 0,
     inwardValue: inwardValueTotal.toNumber(),
@@ -157,6 +156,7 @@ export async function buildStockItemMonthVoucherRows(req: Request, res: Response
     closingQty: runningQty.toNumber(),
     closingRate: runningQty.gt(0) ? runningValue.div(runningQty).toNumber() : 0,
     closingValue: runningValue.toNumber(),
-  };
+  });
+  const totals = resolveTotals();
   return { done: false as const, month, opening, stockItem, totals, transactionsWithBalance, year };
 }

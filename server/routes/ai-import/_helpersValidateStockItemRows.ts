@@ -147,14 +147,14 @@ export async function validateStockItemRows(
     const errors: string[] = [];
     const warnings: string[] = [];
     const mapped = {} as MappedStockItem;
-
     // name
-    const name = String(raw.name ?? raw.Name ?? raw["Item Name"] ?? "").trim();
+    const resolveRawNameName = () => String(raw.name ?? raw.Name ?? raw["Item Name"] ?? "");
+    const name = resolveRawNameName().trim();
     if (!name) errors.push("name is required");
     mapped.name = name;
-
     // code
-    const code = String(raw.code ?? raw.Code ?? raw["Item Code"] ?? "").trim();
+    const resolveRawCodeCode = () => String(raw.code ?? raw.Code ?? raw["Item Code"] ?? "");
+    const code = resolveRawCodeCode().trim();
     if (!code) {
       warnings.push("code is missing — will be auto-generated on post");
     } else {
@@ -163,21 +163,13 @@ export async function validateStockItemRows(
       else if (batchCodes.has(lower)) errors.push(`code "${code}" is duplicated within this import`);
       else batchCodes.add(lower);
     }
-    mapped.code = code || null;
-
-    // sellingPrice
-    const sellingPrice =
-      parseMoneyInput(String(raw.sellingPrice ?? raw["Selling Price"] ?? raw.price ?? 0))?.toNumber() ?? NaN;
-    if (isNaN(sellingPrice) || sellingPrice < 0) errors.push("sellingPrice must be a non-negative number");
-    mapped.sellingPrice = isNaN(sellingPrice) ? "0" : sellingPrice.toFixed(2);
+    mapItemPricing(mapped, code, raw, errors);
 
     // reorderLevel
-    const reorderLevel =
-      parseMoneyInput(String(raw.reorderLevel ?? raw["Reorder Level"] ?? raw.reorder ?? 0))?.toNumber() ?? NaN;
-    mapped.reorderLevel = isNaN(reorderLevel) ? "0" : reorderLevel.toFixed(2);
-
+    mapReorderLevel(raw, mapped);
     // stockGroup — check correction memory first, then fall back to name/code match
-    const groupRef = String(raw.stockGroupCode ?? raw.stockGroup ?? raw["Stock Group"] ?? "").trim();
+    const resolveRawStockGroupCode = () => String(raw.stockGroupCode ?? raw.stockGroup ?? raw["Stock Group"] ?? "");
+    const groupRef = resolveRawStockGroupCode().trim();
     let stockGroupId: number | null = null;
     if (groupRef) {
       const corr = itemCorrMap.get(groupRef.toLowerCase());
@@ -192,9 +184,9 @@ export async function validateStockItemRows(
     }
     mapped.stockGroupId = stockGroupId;
 
+    const resolveWarningsWarningValid = () => warnings.length > 0 ? "warning" : "valid";
     const status: "valid" | "warning" | "error" =
-      errors.length > 0 ? "error" : warnings.length > 0 ? "warning" : "valid";
-
+      errors.length > 0 ? "error" : resolveWarningsWarningValid();
     return { id: row.id, status, mappedData: mapped, errors, warnings };
   });
 }
@@ -229,11 +221,36 @@ export async function validateCustomerRows(
       else batchCodes.add(lower);
     }
     mapped.code = code || null;
-    mapped.phone = String(raw.phone ?? raw.Phone ?? "").trim() || null;
-    mapped.email = String(raw.email ?? raw.Email ?? "").trim() || null;
-
-    const status: "valid" | "warning" | "error" =
-      errors.length > 0 ? "error" : warnings.length > 0 ? "warning" : "valid";
-    return { id: row.id, status, mappedData: mapped, errors, warnings };
+    return mapContactDetails(mapped, raw, errors, warnings, row);
   });
+}
+
+function mapItemPricing(mapped: MappedStockItem, code: string, raw: RawImportRow, errors: string[]) {
+  mapped.code = code || null;
+
+  // sellingPrice
+  const sellingPrice =
+    parseMoneyInput(String(raw.sellingPrice ?? raw["Selling Price"] ?? raw.price ?? 0))?.toNumber() ?? NaN;
+  if (isNaN(sellingPrice) || sellingPrice < 0) errors.push("sellingPrice must be a non-negative number");
+  mapped.sellingPrice = isNaN(sellingPrice) ? "0" : sellingPrice.toFixed(2);
+}
+
+function mapReorderLevel(raw: RawImportRow, mapped: MappedStockItem) {
+  const reorderLevel =
+    parseMoneyInput(String(raw.reorderLevel ?? raw["Reorder Level"] ?? raw.reorder ?? 0))?.toNumber() ?? NaN;
+  mapped.reorderLevel = isNaN(reorderLevel) ? "0" : reorderLevel.toFixed(2);
+}
+
+function mapContactDetails(
+  mapped: MappedCustomer,
+  raw: RawImportRow,
+  errors: string[],
+  warnings: string[],
+  row: { id: number; rowNumber: number; rawData: unknown }
+) {
+  mapped.phone = String(raw.phone ?? raw.Phone ?? "").trim() || null;
+  mapped.email = String(raw.email ?? raw.Email ?? "").trim() || null;
+
+  const status: "valid" | "warning" | "error" = errors.length > 0 ? "error" : warnings.length > 0 ? "warning" : "valid";
+  return { id: row.id, status, mappedData: mapped, errors, warnings };
 }

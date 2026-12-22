@@ -1,6 +1,7 @@
 // Extracted from ./GroupConsolidationAccounting.tsx
 import { Button } from "@/components/ui/button";
-import { PeriodFilter, type PeriodPreset } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
+import { type PeriodPreset } from "@/components/ui/period-filter";
 import { useState } from "react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -86,7 +87,8 @@ export function GroupConsolidationScopeCard({
           ))}
         </div>
         <div className="flex flex-wrap gap-3 items-end">
-          <PeriodFilter
+          <ReportPeriodFilter
+            scopeKey={JSON.stringify([chosen, tab])}
             allTimeLabel="Default period"
             value={{ fromDate: from, toDate: asOf, preset: periodPreset }}
             onChange={(value) => {

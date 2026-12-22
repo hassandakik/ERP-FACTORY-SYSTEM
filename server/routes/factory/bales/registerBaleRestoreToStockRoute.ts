@@ -1,4 +1,4 @@
-import { hasActiveBaleOrder } from "../../../services/factory/bales/hasActiveBaleOrder";
+import { verifyRestoreLocation, originalBaleDebit, currentBaleCode } from "./baleRestorationEvidence";
 import { restoreToStockInput } from "./restoreToStockInput";
 import { recoverBaleRecord } from "./recoverBaleRecord";
 // Extracted from ./balesCrudRoutes.ts
@@ -11,14 +11,11 @@ import { validateRequest } from "../../../lib/validateRequest";
 import { adjustInventory } from "../../../inventoryHelper";
 import { createDatabaseStockMovementAdapter } from "../../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
-import { baleRemovalKey, inspectBaleRemovalCyclesTx } from "../stock/baleRemovalCycles";
 import { BaleStatusChangeRefusal } from "../../../services/factory/baleStatusPolicy";
 import { restoreLegacyDeletedBaleTx } from "./restoreLegacyDeletedBaleTx";
-import { factoryBaleProducts, factoryBales, factoryPhysicalBaleDeletions, stockItems } from "@shared/schema";
+import { factoryBales, factoryPhysicalBaleDeletions, stockItems } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
 import {
-  assertNoLiveLoadingLinkOutsideLoadingStatusTx,
-  assertNotOnFinalizedOrderTx,
   baleWriteErrorResponse,
   lockPriorityScanQueueTx,
 } from "./baleStatusWriteGuards";
@@ -95,58 +92,12 @@ export function registerBaleRestoreToStockRoute(app: Express) {
             return { outcome: "restored" as const, ...restored, legacy: true };
           }
 
-          const locationId = physicalDeletion.originalLocationId;
-          if (
-            !locationId ||
-            bale.erpLocationId !== locationId ||
-            !["IN_STOCK", "RESERVED_FOR_ORDER"].includes(physicalDeletion.previousStatus)
-          ) {
-            throw new BaleStatusChangeRefusal(
-              "Original inventory location or stock status cannot be verified. Reconcile this bale before re-entry.",
-              [{ id, from: bale.status, to: "IN_STOCK" }]
-            );
-          }
-          await assertNotOnFinalizedOrderTx(tx, companyId, "IN_STOCK", [id]);
-          await assertNoLiveLoadingLinkOutsideLoadingStatusTx(tx, companyId, [id], "IN_STOCK");
-          if (await hasActiveBaleOrder(tx, id, companyId)) {
-            throw new BaleStatusChangeRefusal("Remove the bale from its active customer order before restoring it.", [
-              { id, from: bale.status, to: "IN_STOCK" },
-            ]);
-          }
-
-          const cycles = await inspectBaleRemovalCyclesTx(tx, companyId, id);
-          const expectedKey = baleRemovalKey(
-            companyId,
-            id,
-            physicalDeletions.length > 1 ? physicalDeletion.id : undefined
-          );
-          const original = cycles.open[0];
-          if (
-            !cycles.valid ||
-            cycles.open.length !== 1 ||
-            cycles.removals.length !== physicalDeletions.length ||
-            !original ||
-            original.locationId !== locationId ||
-            original.idempotencyKey !== expectedKey
-          ) {
-            throw new BaleStatusChangeRefusal(
-              "The current stock debit is missing, already reversed, or inconsistent. Reconcile inventory before restoring this bale.",
-              [{ id, from: bale.status, to: "IN_STOCK" }]
-            );
-          }
+          const locationId = await verifyRestoreLocation(tx, companyId, bale, physicalDeletion);
+          const original = await originalBaleDebit(tx, companyId, bale, physicalDeletions, locationId);
           // The original movement must be reversed against its original SKU.
           // If the bale has since been relabelled, reclassify that same unit
           // to the current catalogue SKU without adding a second physical bale.
-          const [product] = bale.productId
-            ? await tx
-                .select({ articleCode: factoryBaleProducts.articleCode, code: factoryBaleProducts.code })
-                .from(factoryBaleProducts)
-                .where(and(eq(factoryBaleProducts.companyId, companyId), eq(factoryBaleProducts.id, bale.productId)))
-                .limit(1)
-            : [];
-          const currentCode = bale.productId
-            ? product?.articleCode || product?.code
-            : bale.articleCode || bale.baleCode;
+          const currentCode = await currentBaleCode(tx, companyId, bale);
           const [originalItem] = await tx
             .select({ id: stockItems.id, code: stockItems.code })
             .from(stockItems)
@@ -159,12 +110,15 @@ export function registerBaleRestoreToStockRoute(app: Express) {
                 .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, currentCode)))
                 .limit(2)
             : [];
-          if (!originalItem || currentItems.length !== 1) {
-            throw new BaleStatusChangeRefusal(
-              "The original or current inventory item cannot be uniquely verified. Reconcile the product mapping before restoring.",
-              [{ id, from: bale.status, to: "IN_STOCK" }]
-            );
-          }
+          const validateOriginalItems = () => {
+            if (!originalItem || currentItems.length !== 1) {
+              throw new BaleStatusChangeRefusal(
+                "The original or current inventory item cannot be uniquely verified. Reconcile the product mapping before restoring.",
+                [{ id, from: bale.status, to: "IN_STOCK" }]
+              );
+            }
+          };
+          validateOriginalItems();
           const currentItem = currentItems[0];
           const reclassified = currentItem.id !== originalItem.id;
           const movementAdapter = createDatabaseStockMovementAdapter();
@@ -226,7 +180,10 @@ export function registerBaleRestoreToStockRoute(app: Express) {
                 },
                 movementAdapter
               );
-              if (correction.idempotent) throw new Error("Re-entry product correction already exists");
+              const validateCorrectionIdempotent = () => {
+                if (correction.idempotent) throw new Error("Re-entry product correction already exists");
+              };
+              validateCorrectionIdempotent();
               reentryMovementIds.push(...correction.movements.map((row) => row.id));
             }
             const receipt = await adjustInventory(

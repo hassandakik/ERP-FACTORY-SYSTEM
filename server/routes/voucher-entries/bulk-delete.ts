@@ -64,7 +64,7 @@ export function registerVoucherBulkDeleteRoutes(app: Express) {
 
         // Process each voucher deletion using the same logic as single delete
         for (const voucherId of voucherIds) {
-          const id = typeof voucherId === "string" ? parseInt(voucherId) : voucherId;
+          const id = parseVoucherId();
           if (isNaN(id)) {
             errors.push(`Invalid voucher ID: ${voucherId}`);
             continue;
@@ -203,12 +203,19 @@ export function registerVoucherBulkDeleteRoutes(app: Express) {
               });
             });
 
-            if (voucher.voucherType === "Sales" && !voucher.optional) {
-              intercompanyDatesToRecalc.add(voucher.voucherDate);
-            }
+            const validateSalesVoucher = () => {
+              if (voucher.voucherType === "Sales" && !voucher.optional) {
+                intercompanyDatesToRecalc.add(voucher.voucherDate);
+              }
+            };
+            validateSalesVoucher();
             deletedCount++;
           } catch (err: unknown) {
             errors.push(`Failed to delete voucher ${id}: ${getErrorMessage(err)}`);
+          }
+
+          function parseVoucherId() {
+            return typeof voucherId === "string" ? parseInt(voucherId) : voucherId;
           }
         }
 
@@ -218,11 +225,15 @@ export function registerVoucherBulkDeleteRoutes(app: Express) {
           await recalculateIntercompanyForDate(currentCompanyId, date);
         }
 
-        res.json({
-          message: `Deleted ${deletedCount} voucher(s)`,
-          deletedCount,
-          errors: errors.length > 0 ? errors : undefined,
-        });
+        sendDeletionResult();
+
+        function sendDeletionResult() {
+          res.json({
+            message: `Deleted ${deletedCount} voucher(s)`,
+            deletedCount,
+            errors: errors.length > 0 ? errors : undefined,
+          });
+        }
       } catch (error: unknown) {
         res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
       }

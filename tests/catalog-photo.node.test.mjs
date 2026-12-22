@@ -5,11 +5,11 @@ import { openPhoto } from "../client/public/catalog/catalog-photo.mjs";
 test("catalog photo zoom follows pinch, drag and wheel, and resets on close", (t) => {
   const elements = new Map();
   function find(id) {
-    if (!elements.has(id)) elements.set(id, new EventTarget());
+    if (!elements.has(id)) elements.set(id, new globalThis.EventTarget());
     return elements.get(id);
   }
   globalThis.document = { getElementById: find };
-  globalThis.window = new EventTarget();
+  globalThis.window = new globalThis.EventTarget();
   t.after(() => {
     delete globalThis.document;
     delete globalThis.window;

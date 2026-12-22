@@ -68,9 +68,7 @@ export function registerFactorySettingsRoutes(app: Express, requireAuth: AuthMid
 
   registerFactoryPriorityRoutes(app, requireAuth, db);
 
-  // Known DB columns — everything else goes into extraSettings JSONB
-  const KNOWN_SETTINGS_COLUMNS = new Set([
-    "companyId",
+  const featureFlags = [
     "dashboardEnabled",
     "kpisEnabled",
     "profitabilityEnabled",
@@ -86,11 +84,10 @@ export function registerFactorySettingsRoutes(app: Express, requireAuth: AuthMid
     "productionSummaryEnabled",
     "supplierReportEnabled",
     "supplierStatementEnabled",
-    "laborCostPerKg",
-    "overheadPerKg",
     "hideSellingPrice",
     "hideAvgCost",
-  ]);
+  ] as const;
+  const KNOWN_SETTINGS_COLUMNS = new Set(["companyId", "laborCostPerKg", "overheadPerKg", ...featureFlags]);
 
   app.put(
     "/api/factory/settings",
@@ -99,58 +96,20 @@ export function registerFactorySettingsRoutes(app: Express, requireAuth: AuthMid
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "automaticPriorityPrintingEnabled")) {
-          return res.status(403).json({ message: "Use the protected Automatic Priority Mode endpoint." });
-        }
-        if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "monthlyProductionRowOrder")) {
-          return res.status(403).json({ message: "Use the Monthly Production Matrix order endpoint." });
-        }
+        const denied = rejectProtectedSettings(req, res);
+        if (denied) return denied;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-        const {
-          dashboardEnabled,
-          kpisEnabled,
-          profitabilityEnabled,
-          alertsEnabled,
-          supplierScoringEnabled,
-          mixOptimizerEnabled,
-          traceabilityEnabled,
-          balePhotosEnabled,
-          wasteTrackingEnabled,
-          cashflowEnabled,
-          rolesEnabled,
-          netProfitEnabled,
-          productionSummaryEnabled,
-          supplierReportEnabled,
-          supplierStatementEnabled,
-          laborCostPerKg,
-          overheadPerKg,
-          hideSellingPrice,
-          hideAvgCost,
-        } = req.body;
-
+        const { laborCostPerKg, overheadPerKg } = req.body;
         const updateData: Partial<typeof factorySettings.$inferInsert> & { updatedAt: Date } = {
           updatedAt: new Date(),
         };
-        if (dashboardEnabled !== undefined) updateData.dashboardEnabled = dashboardEnabled;
-        if (kpisEnabled !== undefined) updateData.kpisEnabled = kpisEnabled;
-        if (profitabilityEnabled !== undefined) updateData.profitabilityEnabled = profitabilityEnabled;
-        if (alertsEnabled !== undefined) updateData.alertsEnabled = alertsEnabled;
-        if (supplierScoringEnabled !== undefined) updateData.supplierScoringEnabled = supplierScoringEnabled;
-        if (mixOptimizerEnabled !== undefined) updateData.mixOptimizerEnabled = mixOptimizerEnabled;
-        if (traceabilityEnabled !== undefined) updateData.traceabilityEnabled = traceabilityEnabled;
-        if (balePhotosEnabled !== undefined) updateData.balePhotosEnabled = balePhotosEnabled;
-        if (wasteTrackingEnabled !== undefined) updateData.wasteTrackingEnabled = wasteTrackingEnabled;
-        if (cashflowEnabled !== undefined) updateData.cashflowEnabled = cashflowEnabled;
-        if (rolesEnabled !== undefined) updateData.rolesEnabled = rolesEnabled;
-        if (netProfitEnabled !== undefined) updateData.netProfitEnabled = netProfitEnabled;
-        if (productionSummaryEnabled !== undefined) updateData.productionSummaryEnabled = productionSummaryEnabled;
-        if (supplierReportEnabled !== undefined) updateData.supplierReportEnabled = supplierReportEnabled;
-        if (supplierStatementEnabled !== undefined) updateData.supplierStatementEnabled = supplierStatementEnabled;
+        for (const key of featureFlags) {
+          const value = req.body[key];
+          if (value !== undefined) updateData[key] = value;
+        }
         if (laborCostPerKg !== undefined) updateData.laborCostPerKg = String(laborCostPerKg);
         if (overheadPerKg !== undefined) updateData.overheadPerKg = String(overheadPerKg);
-        if (hideSellingPrice !== undefined) updateData.hideSellingPrice = hideSellingPrice;
-        if (hideAvgCost !== undefined) updateData.hideAvgCost = hideAvgCost;
 
         // Collect any extra boolean/string settings into extraSettings JSONB
         const extraKeys = Object.keys(req.body).filter(
@@ -193,8 +152,17 @@ export function registerFactorySettingsRoutes(app: Express, requireAuth: AuthMid
       }
     }
   );
-
-  // ───────────────────────────────────────────────
-  // 2. Dashboard
-  // ───────────────────────────────────────────────
+}
+function rejectProtectedSettings(req: Request, res: Response) {
+  const prefix = req.body?.baleArticlePrefix;
+  if (prefix !== undefined && prefix !== "HMD" && prefix !== "H&M") {
+    return res.status(400).json({ message: "Choose HMD or H&M for bale article codes." });
+  }
+  if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "automaticPriorityPrintingEnabled")) {
+    return res.status(403).json({ message: "Use the protected Automatic Priority Mode endpoint." });
+  }
+  if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "monthlyProductionRowOrder")) {
+    return res.status(403).json({ message: "Use the Monthly Production Matrix order endpoint." });
+  }
+  return null;
 }

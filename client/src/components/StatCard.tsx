@@ -144,27 +144,7 @@ function StatCardComponent({
     event.preventDefault();
     onClick();
   };
-
-  return (
-    <Card
-      className={cn(
-        "min-w-0 max-w-full",
-        compact ? "p-3" : "p-3 sm:p-5",
-        isClickable && "cursor-pointer hover-elevate active-elevate-2",
-        className
-      )}
-      role={isClickable ? "button" : undefined}
-      tabIndex={isClickable ? 0 : undefined}
-      aria-label={
-        isClickable ? `${title}: ${typeof value === "string" || typeof value === "number" ? value : ""}` : undefined
-      }
-      onClick={onClick}
-      onKeyDown={handleKeyDown}
-      data-responsive-stat-card="true"
-      data-testid={testId ?? `card-stat-${slug}`}
-    >
-      <div className="flex min-w-0 items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+  const renderSkeleton = () => <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <span className="min-w-0 wrap-break-word text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             {title}
           </span>
@@ -186,7 +166,27 @@ function StatCardComponent({
           {buildLoading(loading, change, changeType, slug, ChangeIcon)}
           {!loading && hint && <span className="min-w-0 wrap-break-word text-xs text-muted-foreground">{hint}</span>}
           {!loading && footer ? <div className="mt-1 min-w-0 border-t pt-2 text-xs">{footer}</div> : null}
-        </div>
+        </div>;
+  return (
+    <Card
+      className={cn(
+        "min-w-0 max-w-full",
+        compact ? "p-3" : "p-3 sm:p-5",
+        isClickable && "cursor-pointer hover-elevate active-elevate-2",
+        className
+      )}
+      role={isClickable ? "button" : undefined}
+      tabIndex={isClickable ? 0 : undefined}
+      aria-label={
+        isClickable ? `${title}: ${typeof value === "string" || typeof value === "number" ? value : ""}` : undefined
+      }
+      onClick={onClick}
+      onKeyDown={handleKeyDown}
+      data-responsive-stat-card="true"
+      data-testid={testId ?? `card-stat-${slug}`}
+    >
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        {renderSkeleton()}
         {buildIconNode(iconNode, compact, t)}
       </div>
     </Card>

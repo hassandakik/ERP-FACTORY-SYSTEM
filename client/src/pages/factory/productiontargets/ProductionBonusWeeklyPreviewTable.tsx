@@ -143,22 +143,7 @@ export function ProductionBonusWeeklyPreviewTable({
                     {recorded?.amount ?? worker.proposedBonusUsd}
                   </td>
                   <td className="px-3 py-2">
-                    {recorded ? (
-                      <div>
-                        <Badge variant="secondary">
-                          {recorded.status === "approved" ? "Approved · see Payments" : "Rejected"}
-                        </Badge>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {recorded.reviewedBy} · {new Date(recorded.reviewedAt).toLocaleString()}
-                        </p>
-                      </div>
-                    ) : worker.eligible ? (
-                      <Badge>Exceeds target · proposal</Badge>
-                    ) : worker.blocked ? (
-                      <Badge variant="destructive">Blocked</Badge>
-                    ) : (
-                      <Badge variant="secondary">Target not exceeded</Badge>
-                    )}
+                    {renderWorkerReview(recorded, worker)}
                     {recordChanges.allowed &&
                       !recorded &&
                       worker.eligible &&
@@ -256,5 +241,22 @@ export function ProductionBonusWeeklyPreviewTable({
         </AlertDialogContent>
       </AlertDialog>
     </>
+  );
+}
+
+function renderWorkerReview(recorded: RecordedReview | undefined, worker: ReviewableWorker) {
+  return recorded ? (
+    <div>
+      <Badge variant="secondary">{recorded.status === "approved" ? "Approved · see Payments" : "Rejected"}</Badge>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {recorded.reviewedBy} · {new Date(recorded.reviewedAt).toLocaleString()}
+      </p>
+    </div>
+  ) : worker.eligible ? (
+    <Badge>Exceeds target · proposal</Badge>
+  ) : worker.blocked ? (
+    <Badge variant="destructive">Blocked</Badge>
+  ) : (
+    <Badge variant="secondary">Target not exceeded</Badge>
   );
 }

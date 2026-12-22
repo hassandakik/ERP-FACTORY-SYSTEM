@@ -177,14 +177,13 @@ export function registerVoucherPaymentRoutes(app: Express) {
         } = req.body;
 
         // Validate required fields
-        if (
-          !voucherType ||
+        const hasMissingRequiredFields = () => !voucherType ||
           !voucherDate ||
           !paymentAccountId ||
           !entries ||
           !Array.isArray(entries) ||
-          entries.length === 0
-        ) {
+          entries.length === 0;
+        if (hasMissingRequiredFields()) {
           return res.status(400).json({ message: "Missing required fields" });
         }
 

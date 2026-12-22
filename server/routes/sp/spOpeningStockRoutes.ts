@@ -89,10 +89,10 @@ export function registerSpOpeningStockRoutes(app: Express) {
         const stockAcct = await getSpAccount(companyId, "sp_stock");
         const costClrAcct = await getSpAccount(companyId, "sp_cost_clearing");
         const opnBalAcct = await getSpAccount(companyId, "sp_opnbal");
-        if (!stockAcct || !costClrAcct || !opnBalAcct) {
+        const hasSpAccountsConfiguredRun = () => !stockAcct || !costClrAcct || !opnBalAcct;
+        if (hasSpAccountsConfiguredRun()) {
           return res.status(400).json({ message: "SP accounts not configured. Run Setup first." });
         }
-
         let locId: number | null = locationId ? parseInt(locationId) : null;
         if (!locId) {
           const locs = await db

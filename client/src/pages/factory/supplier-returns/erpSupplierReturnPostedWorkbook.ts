@@ -67,7 +67,6 @@ export function buildPostedSupplierReturnWorkbook(
   source.getRow(1).font = { bold: true };
   source.views = [{ state: "frozen", ySplit: 1 }];
   source.autoFilter = { from: "A1", to: "O1" };
-
   let totalQuantity = new Decimal(0);
   let totalSupplier = new Decimal(0);
   let totalInventory = new Decimal(0);
@@ -82,7 +81,7 @@ export function buildPostedSupplierReturnWorkbook(
     totalQuantity = totalQuantity.plus(qty);
     totalSupplier = totalSupplier.plus(supplier);
     totalInventory = totalInventory.plus(inventory);
-    source.addRow({
+    const buildAddRowInput = () => ({
       line: item.id,
       code: safeText(item.articleCode),
       name: safeText(item.itemName),
@@ -99,6 +98,7 @@ export function buildPostedSupplierReturnWorkbook(
       voucher: safeText(item.voucherNumber),
       voucherId: item.voucherId ?? "",
     });
+    source.addRow(buildAddRowInput());
   }
   source.addRow({
     code: copy.total,
@@ -121,6 +121,39 @@ export function buildPostedSupplierReturnWorkbook(
   allocations.getRow(1).font = { bold: true };
   allocations.views = [{ state: "frozen", ySplit: 1 }];
   const requested = new Map<number, { quantity: Decimal; allocated: Decimal; article: string }>();
+  validateSourcesAllocation(sources, requested, allocations);
+  if (requested.size === 0) allocations.addRow({ code: copy.legacy });
+
+  if (
+    !totalQuantity.eq(receipt.totalQty) ||
+    !totalSupplier.eq(receipt.supplierCreditUsd) ||
+    !totalInventory.eq(receipt.inventoryReductionUsd)
+  ) {
+    throw new Error("Posted return source lines do not reconcile with batch totals");
+  }
+
+  const summary = wb.addWorksheet(copy.summarySheet);
+  summary.columns = [
+    { header: copy.field, key: "label", width: 34 },
+    { header: copy.value, key: "value", width: 44 },
+  ];
+  summary.addRow({ label: copy.batch, value: receipt.id });
+  summary.addRow({ label: copy.returnDate, value: safeText(receipt.returnDate) });
+  summary.addRow({ label: copy.file, value: safeText(receipt.fileName || copy.manual) });
+  summary.addRow({ label: copy.reason, value: safeText(receipt.reason) });
+  summary.addRow({ label: copy.sourceLines, value: sources.length });
+  summary.addRow({ label: copy.removed, value: totalQuantity.toNumber() });
+  summary.addRow({ label: "Supplier debit USD", value: totalSupplier.toNumber() });
+  summary.addRow({ label: "Inventory credit USD", value: totalInventory.toNumber() });
+  summary.addRow({ label: "Signed variance USD", value: totalInventory.minus(totalSupplier).toNumber() });
+  summary.addRow({ label: copy.note, value: copy.exactNote });
+}
+
+function validateSourcesAllocation(
+  sources: PostedSupplierReturnRow[],
+  requested: Map<number, { quantity: Decimal; allocated: Decimal; article: string }>,
+  allocations: ExcelJS.Worksheet
+) {
   for (const item of sources) {
     for (const allocation of item.requestedRows ?? []) {
       const existing = requested.get(allocation.inputRow);
@@ -152,29 +185,4 @@ export function buildPostedSupplierReturnWorkbook(
       throw new Error(`Posted allocation audit differs from original requested quantity at input row ${row}`);
     }
   }
-  if (requested.size === 0) allocations.addRow({ code: copy.legacy });
-
-  if (
-    !totalQuantity.eq(receipt.totalQty) ||
-    !totalSupplier.eq(receipt.supplierCreditUsd) ||
-    !totalInventory.eq(receipt.inventoryReductionUsd)
-  ) {
-    throw new Error("Posted return source lines do not reconcile with batch totals");
-  }
-
-  const summary = wb.addWorksheet(copy.summarySheet);
-  summary.columns = [
-    { header: copy.field, key: "label", width: 34 },
-    { header: copy.value, key: "value", width: 44 },
-  ];
-  summary.addRow({ label: copy.batch, value: receipt.id });
-  summary.addRow({ label: copy.returnDate, value: safeText(receipt.returnDate) });
-  summary.addRow({ label: copy.file, value: safeText(receipt.fileName || copy.manual) });
-  summary.addRow({ label: copy.reason, value: safeText(receipt.reason) });
-  summary.addRow({ label: copy.sourceLines, value: sources.length });
-  summary.addRow({ label: copy.removed, value: totalQuantity.toNumber() });
-  summary.addRow({ label: "Supplier debit USD", value: totalSupplier.toNumber() });
-  summary.addRow({ label: "Inventory credit USD", value: totalInventory.toNumber() });
-  summary.addRow({ label: "Signed variance USD", value: totalInventory.minus(totalSupplier).toNumber() });
-  summary.addRow({ label: copy.note, value: copy.exactNote });
 }

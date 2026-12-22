@@ -41,6 +41,29 @@ export function CompanyRow({
   const selectedChat = chats.find((c) => c.id === groupChatId);
   const isDirty = groupChatId !== company.groupChatId;
 
+  const renderLoader2 = () => <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              onLoadChats();
+              setShowGroupPicker(true);
+            }}
+            disabled={chatsLoading || !hasCredentials}
+            aria-busy={chatsLoading}
+            data-testid={`button-load-transfer-wa-chats-${company.companyId}`}
+          >
+            {chatsLoading ? (
+              <>
+                <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin me-1.5" />
+                Loading groups…
+              </>
+            ) : (
+              <>
+                <Users aria-hidden="true" className="h-3.5 w-3.5 me-1.5" />
+                {groupChatId ? "Change Group" : "Select Group"}
+              </>
+            )}
+          </Button>;
   return (
     <div className="rounded-md border p-3 space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -76,31 +99,8 @@ export function CompanyRow({
             </Button>
           </div>
         ) : null}
-
         {!showGroupPicker && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              onLoadChats();
-              setShowGroupPicker(true);
-            }}
-            disabled={chatsLoading || !hasCredentials}
-            aria-busy={chatsLoading}
-            data-testid={`button-load-transfer-wa-chats-${company.companyId}`}
-          >
-            {chatsLoading ? (
-              <>
-                <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin me-1.5" />
-                Loading groups…
-              </>
-            ) : (
-              <>
-                <Users aria-hidden="true" className="h-3.5 w-3.5 me-1.5" />
-                {groupChatId ? "Change Group" : "Select Group"}
-              </>
-            )}
-          </Button>
+          renderLoader2()
         )}
 
         {showGroupPicker && chats.length > 0 && (

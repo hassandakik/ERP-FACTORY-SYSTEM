@@ -46,8 +46,8 @@ describe("Properties unification source regression contracts", () => {
     expect(PROPERTIES_RENTAL_TABS.map((tab) => tab.value)).toEqual(["warehouses", "shops", "payments"]);
     expect(PROPERTIES_LEGACY_RENTAL_REDIRECTS["/properties/rental/shops"]).toBe("/properties/rentals?tab=shops");
     expect(PROPERTIES_LEGACY_RENTAL_REDIRECTS["/properties/rental/payments"]).toBe("/properties/rentals?tab=payments");
-    // Dashboard, Daybook, Agent Ledger, Global Ledger (#3952), Rentals and the rest of the pinned set.
-    expect(PROPERTIES_NAVIGATION.filter((entry) => entry.navigation === "pinned")).toHaveLength(8);
+    // Dashboard, Daybook, All Daybook, Agent Ledger, Global Ledger (#3952), Rentals and the rest of the pinned set.
+    expect(PROPERTIES_NAVIGATION.filter((entry) => entry.navigation === "pinned")).toHaveLength(9);
     expect(PROPERTIES_NAVIGATION.find((entry) => entry.path === "/properties/global-ledger")?.navigation).toBe(
       "pinned"
     );

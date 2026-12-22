@@ -112,14 +112,13 @@ export function ImportBalesTab() {
           }
           return raw;
         };
-
         const rows: ImportBaleRow[] = [];
         for (let i = headerRowIdx + 1; i < jsonData.length; i++) {
           const row = jsonData[i];
           if (!row || !row[nameIdx]) continue;
           const itemName = String(row[nameIdx] || "").trim();
           if (!itemName) continue;
-          rows.push({
+          const buildRowsEntry = () => ({
             itemName,
             weight: String(row[weightIdx] || "").trim(),
             barcode: String(row[barcodeIdx] || "").trim(),
@@ -127,6 +126,7 @@ export function ImportBalesTab() {
             productionDate: dateIdx >= 0 ? parseExcelDate(row[dateIdx]) : "",
             refNumber: refIdx >= 0 ? String(row[refIdx] || "").trim() : undefined,
           });
+          rows.push(buildRowsEntry());
         }
 
         if (rows.length === 0) {

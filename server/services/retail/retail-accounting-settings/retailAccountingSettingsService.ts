@@ -66,7 +66,8 @@ async function defaultRetailAccountIds(
   }
   const conflicts: RetailAccountConflict[] = [];
   const ids = new Map<string, number>();
-  for (const status of statuses) {
+  const updateConflicts = () => {
+    for (const status of statuses) {
     const expectedType = systemAccountDefinition(status.code)?.accountType ?? "";
     if (status.state === "missing") throw new Error(`Could not resolve Retail accounting account ${status.code}`);
     if (status.state === "deleted") {
@@ -104,6 +105,8 @@ async function defaultRetailAccountIds(
     }
     ids.set(status.code, status.accountId);
   }
+  };
+  updateConflicts();
   if (conflicts.length) throw new RetailAccountConflictError(conflicts);
   return Object.fromEntries(fields.map((field) => [field, ids.get(RETAIL_DEFAULT_ACCOUNTS[field])]));
 }

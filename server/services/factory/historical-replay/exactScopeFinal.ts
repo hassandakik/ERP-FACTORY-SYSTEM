@@ -51,17 +51,7 @@ export async function buildExactHistoricalReplayScopeInternalFinal(params: {
        ORDER BY frs.id`,
       [params.companyId, base.supplierIds]
     );
-    const rawStockIdToContainer = new Map<number, number>();
-    for (const row of rawRows.rows) {
-      const expected = base._canonicalRateByContainer.get(row.container_id);
-      if (expected == null) continue;
-      const stored = toMoney(row.cost_per_kg_usd).toNumber();
-      if (Math.abs(expected - stored) > 0.000001) {
-        rawStockIdToContainer.set(row.id, row.container_id);
-      }
-    }
-    base._rawStockIdToContainer = rawStockIdToContainer;
-    base.rawStockIdsToUpdate = sortNumbers([...rawStockIdToContainer.keys()]);
+    indexStockContainers(rawRows, base);
 
     if (params.lockRows && base.rawStockIdsToUpdate.length > 0) {
       await params.executor.query(
@@ -102,9 +92,9 @@ export async function buildExactHistoricalReplayScopeInternalFinal(params: {
         { code: "HISTORICAL_REPLAY_SCOPE_VIOLATION" }
       );
     }
-
     const additions: BatchCorrection[] = [];
-    for (const row of rows.rows) {
+    const updateCorrectedSourceCosts = () => {
+      for (const row of rows.rows) {
       const sources = base._sourceInfos.filter((source) => source.batchId === row.id);
       if (sources.length === 0) {
         throw Object.assign(
@@ -139,6 +129,8 @@ export async function buildExactHistoricalReplayScopeInternalFinal(params: {
         correctedSourceCosts,
       });
     }
+    };
+    updateCorrectedSourceCosts();
 
     base._batchCorrections = [...base._batchCorrections, ...additions].sort(
       (left, right) => left.batchId - right.batchId
@@ -169,4 +161,21 @@ export async function buildExactHistoricalReplayScopeInternalFinal(params: {
   }
 
   return base;
+}
+
+function indexStockContainers(
+  rawRows: { rows: { id: number; container_id: number; cost_per_kg_usd: string | null }[]; rowCount?: number | null },
+  base: ReplayScopeInternal
+) {
+  const rawStockIdToContainer = new Map<number, number>();
+  for (const row of rawRows.rows) {
+    const expected = base._canonicalRateByContainer.get(row.container_id);
+    if (expected == null) continue;
+    const stored = toMoney(row.cost_per_kg_usd).toNumber();
+    if (Math.abs(expected - stored) > 0.000001) {
+      rawStockIdToContainer.set(row.id, row.container_id);
+    }
+  }
+  base._rawStockIdToContainer = rawStockIdToContainer;
+  base.rawStockIdsToUpdate = sortNumbers([...rawStockIdToContainer.keys()]);
 }

@@ -3,6 +3,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CalendarDays, Wrench } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { format } from "date-fns";
+import type { FormerRentalStatement } from "@shared/formerRentalStatement";
 import type { Contract, LedgerRow, Payment } from "../types";
 import { MONTH_NAMES, billingDayLabel } from "../utils";
 import { useRentalDisplayMoney } from "../rentalDisplayCurrency";
@@ -24,6 +25,7 @@ function LedgerView(props: {
   unitId: number;
   onNoteUpdated?: () => void;
   readOnly?: boolean;
+  formerStatement?: FormerRentalStatement;
 }) {
   const {
     apiBase,
@@ -51,10 +53,7 @@ function LedgerView(props: {
     totalPaid,
   } = useLedgerViewState(props);
   const fmtMoneyCurrency = useRentalDisplayMoney();
-
-  return (
-    <div className="space-y-3 pt-3">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
+  const renderCalendarDays = () => <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm flex-1 min-w-0">
           <div className="bg-muted/40 rounded-sm p-2">
             <div className="text-xs text-muted-foreground">Tenant</div>
@@ -105,7 +104,10 @@ function LedgerView(props: {
           />
           <ExportButton kind="print" size="sm" onClick={handlePrint} data-testid="button-print-statement" />
         </div>
-      </div>
+      </div>;
+  return (
+    <div className="space-y-3 pt-3">
+      {renderCalendarDays()}
       <LedgerViewSection
         apiBase={apiBase}
         balance={balance}
@@ -117,6 +119,7 @@ function LedgerView(props: {
         reverseAccrual={reverseAccrual}
         totalExpected={totalExpected}
         totalPaid={totalPaid}
+        historical={!!props.formerStatement}
       />
       {/* FIX #7: separate posted payment history from scheduled payments */}
       {postedPayments.length > 0 && (
@@ -163,8 +166,7 @@ function LedgerView(props: {
             Scheduled Payments ({scheduledPayments.length})
           </summary>
           <p className="text-xs text-muted-foreground mt-1 mb-2">
-            These payments are recorded but <strong>not yet posted</strong> — the cash entry will be created on the
-            payment date.
+            {props.formerStatement ? "Historical scheduled payments are not included in posted rent totals." : <>These payments are recorded but <strong>not yet posted</strong> — the cash entry will be created on the payment date.</>}
           </p>
           <MobileCardsTable
             data-mobile-card-density="compact"

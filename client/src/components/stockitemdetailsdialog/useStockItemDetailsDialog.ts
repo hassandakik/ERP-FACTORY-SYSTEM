@@ -1,3 +1,4 @@
+import { stockItemEditPayload, stockItemRequiredTextError } from "@/lib/stockItemEditPayload";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -129,29 +130,24 @@ export function useStockItemDetailsDialog({
   };
 
   const handleSaveDetails = () => {
-    if (!editedCode || editedCode.trim() === "") {
-      toast({ title: "Validation Error", description: "Code is required", variant: "destructive" });
+    const description = stockItemRequiredTextError(editedCode, editedName, editedUom);
+    if (description) {
+      toast({ title: "Validation Error", description, variant: "destructive" });
       return;
     }
-    if (!editedName || editedName.trim() === "") {
-      toast({ title: "Validation Error", description: "Name is required", variant: "destructive" });
-      return;
-    }
-    if (!editedUom || editedUom.trim() === "") {
-      toast({ title: "Validation Error", description: "Unit of measure is required", variant: "destructive" });
-      return;
-    }
-
-    updateItemMutation.mutate({
-      code: editedCode.trim(),
-      name: editedName.trim(),
-      barcode: editedBarcode?.trim() || null,
-      uom: editedUom.trim(),
-      stockGroupId: editedStockGroupId,
-      gradeId: editedGradeId,
-      categoryId: editedCategoryId,
-      sellingPrice: editedSellingPrice || "0",
-    });
+    if (!stockItem) return;
+    updateItemMutation.mutate(
+      stockItemEditPayload(stockItem, {
+        code: editedCode.trim(),
+        name: editedName.trim(),
+        barcode: editedBarcode?.trim() || null,
+        uom: editedUom.trim(),
+        stockGroupId: editedStockGroupId,
+        gradeId: editedGradeId,
+        categoryId: editedCategoryId,
+        sellingPrice: editedSellingPrice || "0",
+      })
+    );
   };
 
   const handleEditTransaction = (transaction: Transaction) => {

@@ -87,30 +87,37 @@ export async function closeShift(
 
       // Reconcile only the drawer ledger captured at shift opening. A sale
       // paid to another Cash ledger must not inflate this drawer's expected count.
-      const drawerAccountId = shift.cashAccountId ??
+      const drawerAccountId =
+        shift.cashAccountId ??
         (await ensureRetailAccountingSettingsTx(tx, shift.companyId, shift.locationId)).cashLedgerAccountId;
       const saleIds = new Set<number>();
       let cashNet = toMoney(0);
-      for (const payment of payments) {
-        const amount = toMoney(payment.amount);
-        if (payment.paymentType === "payment") {
-          saleIds.add(payment.saleId);
-          salesTotal = salesTotal.plus(amount);
-          if (payment.method === "cash" &&
-              (payment.ledgerAccountId === drawerAccountId || payment.ledgerAccountId == null)) {
-            cashNet = cashNet.plus(amount);
-          }
-        } else if (payment.paymentType === "refund" && payment.method === "cash" &&
-                   (payment.ledgerAccountId === drawerAccountId || payment.ledgerAccountId == null)) {
-          cashNet = cashNet.minus(amount);
-        }
-      }
+
+      accumulatePayments();
       for (const movement of cashMovements) {
         const amount = toMoney(movement.amount);
         cashNet = movement.movementType === "cash_in" ? cashNet.plus(amount) : cashNet.minus(amount);
       }
       salesCount = saleIds.size;
       expectedCash = expectedCash.plus(cashNet);
+
+      function accumulatePayments() {
+        for (const payment of payments) {
+          const amount = toMoney(payment.amount);
+          if (payment.paymentType === "payment") {
+            saleIds.add(payment.saleId);
+            salesTotal = salesTotal.plus(amount);
+            if (
+              payment.method === "cash" &&
+              (payment.ledgerAccountId === drawerAccountId || payment.ledgerAccountId == null)
+            ) {
+              cashNet = cashNet.plus(amount);
+            }
+          } else if (isDrawerRefund(payment, drawerAccountId)) {
+            cashNet = cashNet.minus(amount);
+          }
+        }
+      }
     } else {
       const salesVouchers = await tx
         .select()
@@ -128,9 +135,7 @@ export async function closeShift(
       expectedCash = expectedCash.plus(salesTotal);
     }
 
-    const actualClosing = parseMoneyInput(closingCash);
-    if (!actualClosing) throw new Error("Invalid amount");
-    const variance = actualClosing.minus(expectedCash);
+    const variance = calculateDrawerVariance(closingCash, expectedCash);
 
     const [updated] = await tx
       .update(schema.posShifts)
@@ -159,4 +164,22 @@ export async function closeShift(
     }
     return updated;
   });
+}
+
+function calculateDrawerVariance(closingCash: string, expectedCash: import("decimal.js").default) {
+  const actualClosing = parseMoneyInput(closingCash);
+  if (!actualClosing) throw new Error("Invalid amount");
+  const variance = actualClosing.minus(expectedCash);
+  return variance;
+}
+
+function isDrawerRefund(
+  payment: { paymentType: string; method: string; ledgerAccountId: number | null },
+  drawerAccountId: number
+) {
+  return (
+    payment.paymentType === "refund" &&
+    payment.method === "cash" &&
+    (payment.ledgerAccountId === drawerAccountId || payment.ledgerAccountId == null)
+  );
 }

@@ -203,7 +203,6 @@ async function handlePayment(req: Request, res: Response): Promise<void> {
       await assertTransactionCompanyScope(tx, pair.goldenCoastCompanyId);
       return { replayed: false as const, pair, payment, plan, postings };
     });
-
     logger.info("Golden Coast Fresh Start payment from HADI posted", {
       companyId,
       hadiCompanyId: outcome.pair.hadiCompanyId,
@@ -212,7 +211,7 @@ async function handlePayment(req: Request, res: Response): Promise<void> {
       replayed: outcome.replayed,
       durationMs: Date.now() - startedAt,
     });
-    res.status(outcome.replayed ? 200 : 201).json({
+    const resolveOutcomeReplayed200201 = () => res.status(outcome.replayed ? 200 : 201).json({
       ok: true,
       replayed: outcome.replayed,
       amountUsd: outcome.payment.amountUsd,
@@ -230,6 +229,7 @@ async function handlePayment(req: Request, res: Response): Promise<void> {
         entries: item.entries,
       })),
     });
+    resolveOutcomeReplayed200201();
   } catch (error) {
     logger.error("Golden Coast Fresh Start payment from HADI failed", {
       error,

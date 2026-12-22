@@ -218,9 +218,13 @@ describe("bulk payroll generation", () => {
     expect(Number(lines.find((l) => l.name === "Factory Worker Advances")?.credit)).toBeCloseTo(500, 2);
 
     // Every worker gets their own named salary and bonus expense lines.
-    for (const name of ["Monthly", "Daily", "Weekly"]) {
-      expect(lines.some((l) => l.name === `Salary Expense - ${PREFIX} ${name}` && Number(l.debit) > 0)).toBe(true);
-      expect(lines.some((l) => l.name === `Bonus Expense - ${PREFIX} ${name}` && Number(l.debit) > 0)).toBe(true);
+    for (const [name, workerId] of Object.entries({ Monthly: monthlyId, Daily: dailyId, Weekly: weeklyId })) {
+      expect(
+        lines.some((l) => l.name === `Salary Expense - ${PREFIX} ${name} (#${workerId})` && Number(l.debit) > 0)
+      ).toBe(true);
+      expect(
+        lines.some((l) => l.name === `Bonus Expense - ${PREFIX} ${name} (#${workerId})` && Number(l.debit) > 0)
+      ).toBe(true);
     }
   });
 

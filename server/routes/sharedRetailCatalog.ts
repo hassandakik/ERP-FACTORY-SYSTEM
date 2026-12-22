@@ -77,10 +77,10 @@ export function registerSharedRetailCatalog(app: Express, sendCode = sendOrderPh
         return res.status(200).json(receipt);
       });
     } catch (error) {
-      if (error instanceof Error && error.message === phoneVerificationError)
-        return res.status(401).json({ code: "PHONE_VERIFICATION_REQUIRED" });
-      if (error instanceof Error && error.message === phoneRateLimitError)
-        return res.status(429).json({ code: "PHONE_VERIFICATION_RATE_LIMIT" });
+      const hasPhoneVerificationRequired = () => error instanceof Error && error.message === phoneVerificationError;
+      if (hasPhoneVerificationRequired()) return res.status(401).json({ code: "PHONE_VERIFICATION_REQUIRED" });
+      const hasPhoneVerificationRateLimit = () => error instanceof Error && error.message === phoneRateLimitError;
+      if (hasPhoneVerificationRateLimit()) return res.status(429).json({ code: "PHONE_VERIFICATION_RATE_LIMIT" });
       if (error instanceof ZodError) return res.status(400).json({ code: "INVALID_ORDER" });
       if (
         error instanceof Error &&

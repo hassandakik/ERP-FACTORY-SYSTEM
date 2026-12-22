@@ -18,7 +18,7 @@ import {
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { fmt, bonusName, bonusDate, useFactoryEmployeeBonusesTabState } from "./useFactoryEmployeeBonusesTabState";
 import { SearchField } from "@/components/ui/search-field";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { FactoryEmployeeBonusesTabSectionContent } from "./FactoryEmployeeBonusesTabSectionContent";
 
 type Row = ReturnType<typeof useFactoryEmployeeBonusesTabState>["shownBonuses"][number];
@@ -165,7 +165,7 @@ export function FactoryEmployeeBonusesTabSection(
             </div>
             <div>
               <Label className="mb-1.5 block text-xs text-muted-foreground">Period</Label>
-              <PeriodFilter
+              <ReportPeriodFilter
                 value={{
                   fromDate: props.startDate,
                   toDate: props.endDate,

@@ -152,28 +152,7 @@ export function SilentTransferValidationIssues({
   setSilentAppliedCount: Dispatch<SetStateAction<number>>;
   setSilentParseError: Dispatch<SetStateAction<string>>;
 }) {
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        <span className="inline-flex items-center gap-1 rounded-md bg-success-soft text-success-soft-foreground text-xs font-medium px-2 py-1">
-          <CheckCircle2 className="h-3 w-3" />
-          {silentValidItems.length} valid
-        </span>
-        {silentWarnItems.length > 0 && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-warning-soft text-warning-soft-foreground text-xs font-medium px-2 py-1">
-            <AlertTriangle className="h-3 w-3" />
-            {silentWarnItems.length} insufficient stock
-          </span>
-        )}
-        {silentErrorLines.length > 0 && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-destructive-soft text-destructive-soft-foreground text-xs font-medium px-2 py-1">
-            <AlertTriangle className="h-3 w-3" />
-            {silentErrorLines.length} error{silentErrorLines.length !== 1 ? "s" : ""} (excluded)
-          </span>
-        )}
-      </div>
-
-      <div className="max-h-[380px] overflow-y-auto space-y-3 pe-1">
+  const renderDataTable = () => <div className="max-h-[380px] overflow-y-auto space-y-3 pe-1">
         {silentErrorLines.length > 0 && (
           <div>
             <p className="text-xs font-semibold text-destructive mb-1">Errors — excluded from transfer</p>
@@ -243,7 +222,28 @@ export function SilentTransferValidationIssues({
         {silentValidItems.length === 0 && silentWarnItems.length === 0 && (
           <p className="text-sm text-muted-foreground text-center py-6">No transferable items found in the file.</p>
         )}
+      </div>;
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <span className="inline-flex items-center gap-1 rounded-md bg-success-soft text-success-soft-foreground text-xs font-medium px-2 py-1">
+          <CheckCircle2 className="h-3 w-3" />
+          {silentValidItems.length} valid
+        </span>
+        {silentWarnItems.length > 0 && (
+          <span className="inline-flex items-center gap-1 rounded-md bg-warning-soft text-warning-soft-foreground text-xs font-medium px-2 py-1">
+            <AlertTriangle className="h-3 w-3" />
+            {silentWarnItems.length} insufficient stock
+          </span>
+        )}
+        {silentErrorLines.length > 0 && (
+          <span className="inline-flex items-center gap-1 rounded-md bg-destructive-soft text-destructive-soft-foreground text-xs font-medium px-2 py-1">
+            <AlertTriangle className="h-3 w-3" />
+            {silentErrorLines.length} error{silentErrorLines.length !== 1 ? "s" : ""} (excluded)
+          </span>
+        )}
       </div>
+      {renderDataTable()}
 
       <DialogFooter>
         <Button variant="outline" onClick={() => setSilentStep("setup")} disabled={isSilentApplying}>

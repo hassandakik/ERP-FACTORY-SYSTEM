@@ -1,13 +1,17 @@
+import { mapContainerCharges } from "./mapContainerCharges";
 import type { Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
-import { pn, money, trackRow, linkSourceRow } from "./spMigrationRehearsalCommon";
-import { resolveSupplier, findExistingContainerLink } from "./spMigrationRehearsalCommon";
 import {
-  getContainerChargeCandidates,
-  getSourceContainerLines,
-  upsertChargeMapping,
-} from "./spMigrationRehearsalCharges";
+  pn,
+  money,
+  trackRow,
+  linkSourceRow,
+  resolveSupplier,
+  findExistingContainerLink,
+} from "./spMigrationRehearsalCommon";
+import { getContainerChargeCandidates, getSourceContainerLines } from "./spMigrationRehearsalCharges";
+
 import { resultRows, firstRow } from "../../../lib/queryResult";
 import {
   containersFail,
@@ -30,17 +34,19 @@ export async function importContainers(req: Request, res: Response): Promise<Res
     const loaded = await containersLoad(pair);
     const { stockItemMap, sourceAccounts, targetAccounts } = loaded;
     const { otwAssetAccount, otwClearingAccount, sourceContainersResult } = loaded;
-    let containersCreated = 0;
-    let containersUpgraded = 0;
-    let linesCreated = 0;
-    let linesUnresolved = 0;
-    let supplierMatched = 0;
-    let supplierUnmatched = 0;
-    let otwVouchersCreated = 0;
-    let otwVouchersReused = 0;
-    let chargeMapped = 0;
-    let chargeReview = 0;
-    let chargeUnmapped = 0;
+    const summary = {
+      containersCreated: 0,
+      containersUpgraded: 0,
+      linesCreated: 0,
+      linesUnresolved: 0,
+      supplierMatched: 0,
+      supplierUnmatched: 0,
+      otwVouchersCreated: 0,
+      otwVouchersReused: 0,
+      chargeMapped: 0,
+      chargeReview: 0,
+      chargeUnmapped: 0,
+    };
     for (const sourceContainer of resultRows<{
       id: number;
       supplier_id: number | null;
@@ -55,9 +61,12 @@ export async function importContainers(req: Request, res: Response): Promise<Res
         sourceContainer.supplier_id ? pn(sourceContainer.supplier_id) : null,
         sourceContainer.source_supplier_name ?? null
       );
-      if (supplier.supplierId) supplierMatched++;
-      else supplierUnmatched++;
-      if (supplier.warning) warnings.push(`Container ${sourceContainer.container_number}: ${supplier.warning}`);
+      const linkSupplier = () => {
+        if (supplier.supplierId) summary.supplierMatched++;
+        else summary.supplierUnmatched++;
+        if (supplier.warning) warnings.push(`Container ${sourceContainer.container_number}: ${supplier.warning}`);
+      };
+      linkSupplier();
 
       const po = await readRehearsalPurchaseOrder(sourceContainerId);
       const status = ["otw", "open"].includes(String(sourceContainer.status ?? "").toLowerCase())
@@ -68,9 +77,10 @@ export async function importContainers(req: Request, res: Response): Promise<Res
       const invoiceNumber = String(po?.po_number ?? sourceContainer.container_number ?? `GC-${sourceContainerId}`);
       const migrationNote = `Migrated from ${pair.sourceCompany.name} ERP container #${sourceContainer.container_number}; supplier match: ${supplier.method}.`;
 
-      let spContainerId = await findExistingContainerLink(pair.sourceId, pair.targetId, sourceContainerId);
-      if (!spContainerId && sourceContainer.container_number) {
-        const existingByNumber = await db.execute(sql`
+      const resolvePartnerContainer = async () => {
+        let spContainerId = await findExistingContainerLink(pair.sourceId, pair.targetId, sourceContainerId);
+        if (!spContainerId && sourceContainer.container_number) {
+          const existingByNumber = await db.execute(sql`
           SELECT id FROM sp_containers
           WHERE company_id = ${pair.targetId}
             AND container_number = ${sourceContainer.container_number}
@@ -78,14 +88,14 @@ export async function importContainers(req: Request, res: Response): Promise<Res
           ORDER BY id ASC
           LIMIT 1
         `);
-        spContainerId = pn(firstRow(existingByNumber)?.id);
-        if (spContainerId) {
-          await linkSourceRow(runId, "containers", sourceContainerId, "sp_containers", spContainerId);
+          spContainerId = pn(firstRow(existingByNumber)?.id);
+          if (spContainerId) {
+            await linkSourceRow(runId, "containers", sourceContainerId, "sp_containers", spContainerId);
+          }
         }
-      }
 
-      if (!spContainerId) {
-        const inserted = await db.execute(sql`
+        if (!spContainerId) {
+          const inserted = await db.execute(sql`
           INSERT INTO sp_containers
             (company_id, supplier_id, supplier_name, container_number, invoice_number, invoice_date,
              invoice_total_usd, freight_estimate_usd, status, notes)
@@ -95,45 +105,47 @@ export async function importContainers(req: Request, res: Response): Promise<Res
              ${migrationNote})
           RETURNING id
         `);
-        spContainerId = pn(resultRows(inserted)[0].id);
-        await trackRow(runId, "sp_containers", spContainerId);
-        await linkSourceRow(runId, "containers", sourceContainerId, "sp_containers", spContainerId);
-        rowsCreated++;
-        containersCreated++;
-      } else {
-        await updateRehearsalSupplier(supplier, migrationNote, spContainerId, pair.targetId);
-        containersUpgraded++;
-      }
-
-      if (status === "open") {
-        if (!otwAssetAccount || !otwClearingAccount) {
-          warnings.push(
-            `Container ${sourceContainer.container_number}: Goods-OTW accounts are missing; no OTW voucher was created.`
-          );
-        } else if (invoiceTotal <= 0) {
-          warnings.push(
-            `Container ${sourceContainer.container_number}: invoice total is zero; no OTW voucher was created.`
-          );
+          spContainerId = pn(resultRows(inserted)[0].id);
+          await trackRow(runId, "sp_containers", spContainerId);
+          await linkSourceRow(runId, "containers", sourceContainerId, "sp_containers", spContainerId);
+          rowsCreated++;
+          summary.containersCreated++;
         } else {
-          const deterministicNumber = `GC-OTW-${pair.targetId}-${sourceContainerId}`;
-          const linkedVoucherResult = await db.execute(sql`
+          await updateRehearsalSupplier(supplier, migrationNote, spContainerId, pair.targetId);
+          summary.containersUpgraded++;
+        }
+        return spContainerId;
+      };
+      const spContainerId = await resolvePartnerContainer();
+
+      const handleOpenContainer = async () => {
+        if (status === "open") {
+          const missingAccounts = !otwAssetAccount || !otwClearingAccount;
+          if (missingAccounts || invoiceTotal <= 0) {
+            const warningReason = () => (missingAccounts ? "Goods-OTW accounts are missing" : "invoice total is zero");
+            warnings.push(
+              `Container ${sourceContainer.container_number}: ${warningReason()}; no OTW voucher was created.`
+            );
+          } else {
+            const deterministicNumber = `GC-OTW-${pair.targetId}-${sourceContainerId}`;
+            const linkedVoucherResult = await db.execute(sql`
             SELECT goods_otw_voucher_id FROM sp_containers
             WHERE id = ${spContainerId} AND company_id = ${pair.targetId}
           `);
-          let voucherId = pn(firstRow(linkedVoucherResult)?.goods_otw_voucher_id);
-          if (!voucherId) {
-            const existingVoucher = await db.execute(sql`
+            let voucherId = pn(firstRow(linkedVoucherResult)?.goods_otw_voucher_id);
+            if (!voucherId) {
+              const existingVoucher = await db.execute(sql`
               SELECT id FROM vouchers
               WHERE company_id = ${pair.targetId} AND voucher_number = ${deterministicNumber}
               LIMIT 1
             `);
-            voucherId = pn(firstRow(existingVoucher)?.id);
-          }
+              voucherId = pn(firstRow(existingVoucher)?.id);
+            }
 
-          const pendingTracks: Array<[string, number]> = [];
-          await db.transaction(async (tx) => {
-            if (!voucherId) {
-              const insertedVoucher = await tx.execute(sql`
+            const pendingTracks: Array<[string, number]> = [];
+            await db.transaction(async (tx) => {
+              if (!voucherId) {
+                const insertedVoucher = await tx.execute(sql`
                 INSERT INTO vouchers
                   (company_id, supplier_id, voucher_number, voucher_type, voucher_date, description,
                    total_amount, currency, source_module)
@@ -144,98 +156,101 @@ export async function importContainers(req: Request, res: Response): Promise<Res
                    ${money(invoiceTotal)}, 'USD', 'SP_MIGRATION')
                 RETURNING id
               `);
-              voucherId = pn(resultRows(insertedVoucher)[0].id);
-              pendingTracks.push(["vouchers", voucherId]);
-              rowsCreated++;
-              otwVouchersCreated++;
-            } else {
-              await tx.execute(sql`
+                voucherId = pn(resultRows(insertedVoucher)[0].id);
+                pendingTracks.push(["vouchers", voucherId]);
+                rowsCreated++;
+                summary.otwVouchersCreated++;
+              } else {
+                await tx.execute(sql`
                 UPDATE vouchers
                 SET supplier_id = ${supplier.supplierId},
                     voucher_date = ${sourceContainer.import_date},
                     total_amount = ${money(invoiceTotal)}
                 WHERE id = ${voucherId} AND company_id = ${pair.targetId}
               `);
-              otwVouchersReused++;
-            }
+                summary.otwVouchersReused++;
+              }
 
-            const debitEntry = await tx.execute(sql`
+              const debitEntry = await tx.execute(sql`
               SELECT id FROM voucher_entries
               WHERE voucher_id = ${voucherId} AND ledger_account_id = ${pn(otwAssetAccount.id)}
               LIMIT 1
             `);
-            if (!firstRow(debitEntry)) {
-              const inserted = await tx.execute(sql`
+              if (!firstRow(debitEntry)) {
+                const inserted = await tx.execute(sql`
                 INSERT INTO voucher_entries (voucher_id, ledger_account_id, debit_amount, credit_amount, narration)
                 VALUES (${voucherId}, ${pn(otwAssetAccount.id)}, ${money(invoiceTotal)}, '0.0000',
                         ${`Goods OTW — container ${sourceContainer.container_number}`})
                 RETURNING id
               `);
-              pendingTracks.push(["voucher_entries", pn(resultRows(inserted)[0].id)]);
-              rowsCreated++;
-            } else {
-              await tx.execute(sql`
+                pendingTracks.push(["voucher_entries", pn(resultRows(inserted)[0].id)]);
+                rowsCreated++;
+              } else {
+                await tx.execute(sql`
                 UPDATE voucher_entries
                 SET debit_amount = ${money(invoiceTotal)}, credit_amount = '0.0000',
                     narration = ${`Goods OTW — container ${sourceContainer.container_number}`}
                 WHERE id = ${pn(resultRows(debitEntry)[0].id)}
               `);
-            }
+              }
 
-            const creditEntry = await tx.execute(sql`
+              const creditEntry = await tx.execute(sql`
               SELECT id FROM voucher_entries
               WHERE voucher_id = ${voucherId} AND ledger_account_id = ${pn(otwClearingAccount.id)}
               LIMIT 1
             `);
-            if (!firstRow(creditEntry)) {
-              const inserted = await tx.execute(sql`
+              if (!firstRow(creditEntry)) {
+                const inserted = await tx.execute(sql`
                 INSERT INTO voucher_entries
                   (voucher_id, ledger_account_id, supplier_id, debit_amount, credit_amount, narration)
                 VALUES (${voucherId}, ${pn(otwClearingAccount.id)}, ${supplier.supplierId}, '0.0000',
                         ${money(invoiceTotal)}, ${`Goods OTW clearing — container ${sourceContainer.container_number}`})
                 RETURNING id
               `);
-              pendingTracks.push(["voucher_entries", pn(resultRows(inserted)[0].id)]);
-              rowsCreated++;
-            } else {
-              await tx.execute(sql`
+                pendingTracks.push(["voucher_entries", pn(resultRows(inserted)[0].id)]);
+                rowsCreated++;
+              } else {
+                await tx.execute(sql`
                 UPDATE voucher_entries
                 SET supplier_id = ${supplier.supplierId}, debit_amount = '0.0000',
                     credit_amount = ${money(invoiceTotal)},
                     narration = ${`Goods OTW clearing — container ${sourceContainer.container_number}`}
                 WHERE id = ${pn(resultRows(creditEntry)[0].id)}
               `);
-            }
+              }
 
-            await tx.execute(sql`
+              await tx.execute(sql`
               UPDATE sp_containers
               SET goods_otw_voucher_id = ${voucherId}, supplier_id = ${supplier.supplierId}
               WHERE id = ${spContainerId} AND company_id = ${pair.targetId}
             `);
-          });
-          for (const [tableName, rowId] of pendingTracks) await trackRow(runId, tableName, rowId);
+            });
+            for (const [tableName, rowId] of pendingTracks) await trackRow(runId, tableName, rowId);
+          }
         }
-      }
+      };
+      await handleOpenContainer();
 
       const sourceLines = await getSourceContainerLines(sourceContainer, po);
-      if (sourceLines.rows.length === 0) {
-        linesUnresolved++;
-        warnings.push(
-          `Container ${sourceContainer.container_number}: no PO, offload-item, or usable container-summary line data was found.`
-        );
-      }
-      for (const sourceLine of sourceLines.rows) {
-        const sourceStockItemId = sourceLine.stock_item_id ? pn(sourceLine.stock_item_id) : null;
-        const targetStockItemId = sourceStockItemId ? (stockItemMap.get(sourceStockItemId) ?? null) : null;
-        if (sourceStockItemId && !targetStockItemId) {
+      const verifySourceLines = async () => {
+        if (sourceLines.rows.length === 0) {
+          summary.linesUnresolved++;
           warnings.push(
-            `Container ${sourceContainer.container_number}: stock item ${sourceStockItemId} has no target mapping.`
+            `Container ${sourceContainer.container_number}: no PO, offload-item, or usable container-summary line data was found.`
           );
         }
-        const articleCode = String(sourceLine.article_code ?? sourceLine.description ?? `MIG-${sourceContainerId}`);
-        const quantity = pn(sourceLine.quantity);
-        const rate = pn(sourceLine.rate);
-        const existingLine = await db.execute(sql`
+        for (const sourceLine of sourceLines.rows) {
+          const sourceStockItemId = sourceLine.stock_item_id ? pn(sourceLine.stock_item_id) : null;
+          const targetStockItemId = sourceStockItemId ? (stockItemMap.get(sourceStockItemId) ?? null) : null;
+          if (sourceStockItemId && !targetStockItemId) {
+            warnings.push(
+              `Container ${sourceContainer.container_number}: stock item ${sourceStockItemId} has no target mapping.`
+            );
+          }
+          const articleCode = String(sourceLine.article_code ?? sourceLine.description ?? `MIG-${sourceContainerId}`);
+          const quantity = pn(sourceLine.quantity);
+          const rate = pn(sourceLine.rate);
+          const existingLine = await db.execute(sql`
           SELECT id FROM sp_container_lines
           WHERE company_id = ${pair.targetId}
             AND container_id = ${spContainerId}
@@ -244,9 +259,9 @@ export async function importContainers(req: Request, res: Response): Promise<Res
             AND unit_rate_usd = ${money(rate)}
           LIMIT 1
         `);
-        if (firstRow(existingLine)) continue;
+          if (firstRow(existingLine)) continue;
 
-        const insertedLine = await db.execute(sql`
+          const insertedLine = await db.execute(sql`
           INSERT INTO sp_container_lines
             (container_id, company_id, article_code, description, qty, unit_rate_usd, stock_item_id)
           VALUES
@@ -254,42 +269,29 @@ export async function importContainers(req: Request, res: Response): Promise<Res
              ${money(quantity)}, ${money(rate)}, ${targetStockItemId})
           RETURNING id
         `);
-        await trackRow(runId, "sp_container_lines", pn(resultRows(insertedLine)[0].id));
-        rowsCreated++;
-        linesCreated++;
-      }
+          await trackRow(runId, "sp_container_lines", pn(resultRows(insertedLine)[0].id));
+          rowsCreated++;
+          summary.linesCreated++;
+        }
+      };
+      await verifySourceLines();
 
       const chargeCandidates = await getContainerChargeCandidates(sourceContainer, po);
-      for (const candidate of chargeCandidates) {
-        const result = await upsertChargeMapping({
-          runId,
-          sourceId: pair.sourceId,
-          targetId: pair.targetId,
-          sourceContainerId,
-          spContainerId,
-          candidate,
-          sourceAccounts,
-          targetAccounts,
-        });
-        if (result.inserted) rowsCreated++;
-        if (result.reviewStatus === "mapped") chargeMapped++;
-        else if (result.reviewStatus === "review") chargeReview++;
-        else chargeUnmapped++;
-      }
+      const counts = await mapContainerCharges(chargeCandidates, {
+        runId,
+        sourceId: pair.sourceId,
+        targetId: pair.targetId,
+        sourceContainerId,
+        spContainerId,
+        sourceAccounts,
+        targetAccounts,
+      });
+      rowsCreated += counts.created;
+      summary.chargeMapped += counts.mapped;
+      summary.chargeReview += counts.review;
+      summary.chargeUnmapped += counts.unmapped;
     }
-    return await containersFinish(res, runId, rowsCreated, warnings, {
-      containersCreated,
-      containersUpgraded,
-      supplierMatched,
-      supplierUnmatched,
-      linesCreated,
-      linesUnresolved,
-      otwVouchersCreated,
-      otwVouchersReused,
-      chargeMapped,
-      chargeReview,
-      chargeUnmapped,
-    });
+    return await containersFinish(res, runId, rowsCreated, warnings, summary);
   } catch (error) {
     return await containersFail(res, runId, pair, error);
   }

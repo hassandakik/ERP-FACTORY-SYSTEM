@@ -40,24 +40,7 @@ export function assembleProducts(rows: CatalogProductRow[]) {
   for (const row of rows) {
     let product = products.get(row.product_id);
     if (!product) {
-      product = {
-        id: row.product_id,
-        code: row.code,
-        name: row.name,
-        category: row.category,
-        description: row.description,
-        imageUrls: Array.isArray(row.image_urls)
-          ? row.image_urls.filter((value): value is string => typeof value === "string")
-          : [],
-        active: row.active,
-        brand: { id: row.brand_id, name: row.brand_name ?? "Other / No Brand" },
-        variants: [],
-        availableColors: [],
-        availableSizes: [],
-        totalQuantity: 0,
-        minSellingPrice: 0,
-        maxSellingPrice: 0,
-      };
+      product = buildCatalogProduct(row);
       products.set(row.product_id, product);
       variants.set(row.product_id, new Map());
     }
@@ -66,23 +49,7 @@ export function assembleProducts(rows: CatalogProductRow[]) {
     const productVariants = defined(variants.get(row.product_id), "product variant map");
     let variant = productVariants.get(row.variant_id);
     if (!variant) {
-      variant = {
-        id: row.variant_id,
-        color: row.color ?? "Default",
-        size: row.size ?? "",
-        imageUrls: Array.isArray(row.variant_image_urls)
-          ? row.variant_image_urls.filter((value): value is string => typeof value === "string")
-          : [],
-        barcode: row.barcode ?? "",
-        barcodeSource: row.barcode_source ?? "manual",
-        sku: row.sku,
-        cost: numberValue(row.cost),
-        sellingPrice: numberValue(row.selling_price),
-        lowStockThreshold: numberValue(row.low_stock_threshold),
-        active: row.variant_active !== false,
-        quantity: 0,
-        stocks: [],
-      };
+      variant = buildCatalogVariant(row, row.variant_id);
       productVariants.set(row.variant_id, variant);
       product.variants.push(variant);
     }
@@ -109,4 +76,45 @@ export function assembleProducts(rows: CatalogProductRow[]) {
   }
 
   return [...products.values()];
+}
+
+function buildCatalogProduct(row: CatalogProductRow) {
+  return {
+    id: row.product_id,
+    code: row.code,
+    name: row.name,
+    category: row.category,
+    description: row.description,
+    imageUrls: Array.isArray(row.image_urls)
+      ? row.image_urls.filter((value): value is string => typeof value === "string")
+      : [],
+    active: row.active,
+    brand: { id: row.brand_id, name: row.brand_name ?? "Other / No Brand" },
+    variants: [],
+    availableColors: [],
+    availableSizes: [],
+    totalQuantity: 0,
+    minSellingPrice: 0,
+    maxSellingPrice: 0,
+  };
+}
+
+function buildCatalogVariant(row: CatalogProductRow, variantId: number) {
+  return {
+    id: variantId,
+    color: row.color ?? "Default",
+    size: row.size ?? "",
+    imageUrls: Array.isArray(row.variant_image_urls)
+      ? row.variant_image_urls.filter((value): value is string => typeof value === "string")
+      : [],
+    barcode: row.barcode ?? "",
+    barcodeSource: row.barcode_source ?? "manual",
+    sku: row.sku,
+    cost: numberValue(row.cost),
+    sellingPrice: numberValue(row.selling_price),
+    lowStockThreshold: numberValue(row.low_stock_threshold),
+    active: row.variant_active !== false,
+    quantity: 0,
+    stocks: [],
+  };
 }

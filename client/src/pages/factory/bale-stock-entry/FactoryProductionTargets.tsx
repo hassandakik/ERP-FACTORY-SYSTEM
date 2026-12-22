@@ -158,9 +158,13 @@ export default function FactoryProductionTargets() {
       </div>
 
       <FactoryProductionTargetsSection
+        finalized={finalized}
+        referenceDate={referenceDate}
+        rows={rows}
         collapsedGroups={collapsedGroups}
         groupedVisibleRows={groupedVisibleRows}
         isLoading={isLoading}
+        period={period}
         periodType={periodType}
         setCollapsedGroups={setCollapsedGroups}
         tr={tr}
@@ -213,3 +217,4 @@ export default function FactoryProductionTargets() {
     </div>
   );
 }
+

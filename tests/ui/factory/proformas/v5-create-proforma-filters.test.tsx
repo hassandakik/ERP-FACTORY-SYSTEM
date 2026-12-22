@@ -3,9 +3,9 @@
  * price shortcuts, keyboard movement between quantities and the phone layout.
  */
 import { defined } from "@shared/defined";
-import { screen,waitFor,within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { chooseOption } from "./factoryProformasPage";
-import { openCreate,tile,typeQty } from "./v5ProformaPage";
+import { openCreate, ROWS, tile, typeQty } from "./v5ProformaPage";
 
 const shownRows = () =>
   screen
@@ -118,5 +118,43 @@ describe("V5 Create Proforma stock view", () => {
     await page.user.type(mobile.getByTestId("v5-create-mobile-price-A1"), "41");
     expect(screen.getByTestId("input-v5-price-A1")).toHaveValue("41");
     expect(page.writes()).toEqual([]);
+  });
+  it("keeps the price shortcuts when no product needs a stock filter", async () => {
+    openCreate({ rows: ROWS.filter((row) => row.freeToPromise > 0 && row.articleCode !== "W3") });
+    await screen.findByTestId("row-v5-create-A1");
+    // The toolbar waits for the catalogue, the only reason left to show it.
+    expect(await screen.findByTestId("button-v5-apply-sell-price")).toBeEnabled();
+    expect(screen.queryByTestId("button-v5-toggle-zero")).toBeNull();
+    expect(screen.queryByTestId("button-v5-hide-non-positive")).toBeNull();
+    expect(screen.queryByTestId("button-v5-show-negative-only")).toBeNull();
+  });
+
+  it("mutes a product with nothing free to promise and switches a kg line back to a bale price", async () => {
+    const page = openCreate({
+      rows: [
+        ...ROWS,
+        {
+          articleCode: "C5",
+          productName: "Committed Bales",
+          stockAvailable: 4,
+          totalLoaded: 0,
+          expectedToLoad: 4,
+          freeToPromise: 0,
+          totalKg: 0,
+          proformaDetails: [],
+        },
+      ],
+    });
+    const committed = await screen.findByTestId("row-v5-create-C5");
+    const free = within(committed)
+      .getAllByRole("cell")
+      .find((cell) => cell.textContent === "0");
+    expect(free).toHaveClass("text-muted-foreground");
+
+    await page.user.click(screen.getByTestId("button-v5-mode-kg-B2"));
+    expect(screen.queryByTestId("input-v5-price-B2")).toBeNull();
+    await page.user.click(screen.getByTestId("button-v5-mode-bale-B2"));
+    expect(screen.queryByTestId("input-v5-kgprice-B2")).toBeNull();
+    expect(screen.getByTestId("input-v5-price-B2")).toHaveValue("55");
   });
 });

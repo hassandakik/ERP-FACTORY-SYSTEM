@@ -127,11 +127,7 @@ function validateField(value: unknown, rule: UnsafeFieldRule): boolean {
 
   switch (rule.kind) {
     case "string":
-      return (
-        typeof value === "string" &&
-        (rule.minLength == null || value.trim().length >= rule.minLength) &&
-        (rule.maxLength == null || value.length <= rule.maxLength)
-      );
+      return getValidateFieldResult(value, rule);
     case "integer":
       return typeof value === "number" && Number.isSafeInteger(value);
     case "positive-integer":
@@ -212,4 +208,12 @@ export function requireMutationProvenance(input: {
   }
   if (issues.length > 0) throw new UnsafeInputError(issues);
   return Object.freeze(normalized);
+}
+
+function getValidateFieldResult(value: unknown, rule: UnsafeFieldRule) {
+  return (
+    typeof value === "string" &&
+    (rule.minLength == null || value.trim().length >= rule.minLength) &&
+    (rule.maxLength == null || value.length <= rule.maxLength)
+  );
 }

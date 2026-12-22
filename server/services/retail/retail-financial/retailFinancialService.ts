@@ -101,11 +101,11 @@ export async function postRetailRefundAccountingTx(
   ) {
     throw new Error("Cannot reverse a credit sale without its original customer");
   }
-
   const refundTotal = exactMoney(input.refundAmount, "Retail refund amount");
   const restoredCost = exactMoney(input.restoredCost, "Retail restored cost");
   const originalCostAccounts = await originalSaleCostAccountsTx(tx, originalSale.accountingVoucherId, input.saleId);
-  if (refundTotal.isZero() && (!originalCostAccounts || restoredCost.isZero())) {
+  const matchesRefundTotalZeroOriginal = () => refundTotal.isZero() && (!originalCostAccounts || restoredCost.isZero());
+  if (matchesRefundTotalZeroOriginal()) {
     return { voucherId: null, costReversed: false };
   }
   const settings = await ensureRetailAccountingSettingsTx(tx, input.companyId, input.locationId);

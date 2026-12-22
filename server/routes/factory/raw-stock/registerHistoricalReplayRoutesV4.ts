@@ -35,14 +35,8 @@ export function registerHistoricalReplayRoutesV4(app: Express): void {
     if (!Number.isInteger(undoLogId) || undoLogId <= 0) return next();
 
     try {
-      const probe = await pool.query<{ snapshot: unknown }>(
-        `SELECT snapshot
-           FROM factory_recalc_undo_log
-           WHERE id = $1 AND company_id = $2`,
-        [undoLogId, companyId]
-      );
-      if (!probe.rows[0] || !(probe.rows[0].snapshot as { kind: unknown })?.kind) return next();
-      if ((probe.rows[0].snapshot as { kind: "HISTORICAL_REPLAY_EXACT_V1" }).kind !== EXACT_UNDO_KIND) return next();
+      const probe = await readReplay(undoLogId, companyId);
+      if ((probe.rows[0]?.snapshot as { kind?: unknown } | undefined)?.kind !== EXACT_UNDO_KIND) return next();
 
       const client = await pool.connect();
       const executor: ReplayQueryExecutor = client;
@@ -65,16 +59,7 @@ export function registerHistoricalReplayRoutesV4(app: Express): void {
           throw Object.assign(new Error("This historical replay has already been undone"), { statusCode: 409 });
         }
 
-        const envelope = parseExactUndoEnvelope(lockedLog.rows[0].snapshot);
-        if (!envelope) {
-          throw Object.assign(new Error("Undo log is not an exact historical replay snapshot"), { statusCode: 409 });
-        }
-        if (envelope.algorithmVersion !== REPLAY_ALGORITHM_VERSION) {
-          throw Object.assign(
-            new Error("Undo snapshot algorithm differs from the current replay engine; manual review is required"),
-            { statusCode: 409 }
-          );
-        }
+        const envelope = requireUndoEnvelope(lockedLog.rows[0].snapshot);
 
         await lockExactReplayScopeRows(executor, companyId, envelope.scope, envelope.baleIds);
         const current = await captureExactReplaySnapshot(executor, companyId, envelope.scope, envelope.baleIds);
@@ -141,14 +126,17 @@ export function registerHistoricalReplayRoutesV4(app: Express): void {
         client.release();
       }
     } catch (error: unknown) {
-      const stale = [
-        "HISTORICAL_REPLAY_UNDO_STALE",
-        "HISTORICAL_REPLAY_UNDO_INVALID",
-        "HISTORICAL_REPLAY_UNDO_SCOPE_VIOLATION",
-        "HISTORICAL_REPLAY_INVARIANT_VIOLATION",
-      ].includes((error as { code?: string }).code ?? "");
-      return res.status((error as { statusCode?: number }).statusCode ?? (stale ? 409 : 500)).json({
-        message: getErrorMessage(error) || "Failed to undo historical replay",
+      const staleReplay = () =>
+        [
+          "HISTORICAL_REPLAY_UNDO_STALE",
+          "HISTORICAL_REPLAY_UNDO_INVALID",
+          "HISTORICAL_REPLAY_UNDO_SCOPE_VIOLATION",
+          "HISTORICAL_REPLAY_INVARIANT_VIOLATION",
+        ].includes((error as { code?: string }).code ?? "");
+      const stale = staleReplay();
+      const statusForError = () => (error as { statusCode?: number }).statusCode ?? (stale ? 409 : 500);
+      return res.status(statusForError()).json({
+        message: messageForError(error),
         code: (error as { code?: string }).code,
       });
     }
@@ -172,4 +160,31 @@ export function registerHistoricalReplayRoutesV4(app: Express): void {
   );
 
   registerHistoricalReplayV4ApplyRoute(app);
+}
+
+function messageForError(error: unknown) {
+  return getErrorMessage(error) || "Failed to undo historical replay";
+}
+
+function readReplay(undoLogId: number, companyId: number) {
+  return pool.query<{ snapshot: unknown }>(
+    `SELECT snapshot
+           FROM factory_recalc_undo_log
+           WHERE id = $1 AND company_id = $2`,
+    [undoLogId, companyId]
+  );
+}
+
+function requireUndoEnvelope(snapshot: unknown) {
+  const envelope = parseExactUndoEnvelope(snapshot);
+  if (!envelope) {
+    throw Object.assign(new Error("Undo log is not an exact historical replay snapshot"), { statusCode: 409 });
+  }
+  if (envelope.algorithmVersion !== REPLAY_ALGORITHM_VERSION) {
+    throw Object.assign(
+      new Error("Undo snapshot algorithm differs from the current replay engine; manual review is required"),
+      { statusCode: 409 }
+    );
+  }
+  return envelope;
 }

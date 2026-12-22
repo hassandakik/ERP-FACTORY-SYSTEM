@@ -55,28 +55,27 @@ const handlers = new Map([...routeChains(app)].map(([key, chain]) => [key.replac
 
 interface CallResponse {
   statusCode: number;
-  body?: unknown;
-  headers: Map<string, string>;
-  setHeader(name: string, value: string): CallResponse;
+  setHeader(name: string, value: number | string | readonly string[]): CallResponse;
   status(code: number): CallResponse;
   json(body: unknown): CallResponse;
   setHeader(name: string, value: string): CallResponse;
 }
 
 async function call<TBody = unknown>(path: string, companyId: number, query: Record<string, string>) {
+  const headers = new Map<string, string>();
+  let body: unknown;
   const res: CallResponse = {
     statusCode: 200,
-    headers: new Map(),
-    setHeader(name: string, value: string) {
-      res.headers.set(name.toLowerCase(), value);
+    setHeader(name, value) {
+      headers.set(name.toLowerCase(), String(value));
       return res;
     },
-    status(code: number) {
+    status(code) {
       res.statusCode = code;
       return res;
     },
-    json(body: unknown) {
-      res.body = body;
+    json(payload) {
+      body = payload;
       return res;
     },
     setHeader() {
@@ -90,7 +89,7 @@ async function call<TBody = unknown>(path: string, companyId: number, query: Rec
     res as Response,
     () => undefined
   );
-  return { statusCode: res.statusCode, body: res.body as TBody, headers: res.headers };
+  return { statusCode: res.statusCode, body: body as TBody, headers };
 }
 
 async function report(companyId: number, asOf?: string, valuationMode: "cost" | "selling" = "cost"): Promise<Report> {

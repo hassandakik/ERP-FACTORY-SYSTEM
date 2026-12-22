@@ -121,10 +121,7 @@ export default function FactorySupplierStatement() {
         )}
       </>
     );
-  return (
-    <div className="space-y-6">
-      <div>
-        <PageHeader title="Supplier Statement" subtitle="Multi-currency supplier account statement">
+  const renderRowsExportMenu = () => <PageHeader title="Supplier Statement" subtitle="Multi-currency supplier account statement">
           {statement && !statementLoading && (
             <RowsExportMenu
               title="Supplier Statement"
@@ -154,9 +151,12 @@ export default function FactorySupplierStatement() {
               data-testid="button-export-supplier-statement"
             />
           )}
-        </PageHeader>
+        </PageHeader>;
+  return (
+    <div className="space-y-6">
+      <div>
+        {renderRowsExportMenu()}
       </div>
-
       <FactorySupplierStatementCardSection
         companies={companies}
         companyId={companyId}

@@ -92,27 +92,32 @@ export function registerLocationInventoryListRoutes(app: Express) {
       // Normalize asOfDate to YYYY-MM-DD (supports DD/MM/YYYY too)
       let asOfDate: string | undefined = undefined;
 
-      if (rawAsOfDate) {
-        const s = rawAsOfDate.trim();
+      const applyAsOfDate = () => {
+        if (rawAsOfDate) {
+          const s = rawAsOfDate.trim();
 
-        // DD/MM/YYYY -> YYYY-MM-DD
-        if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) {
-          const [dd, mm, yyyy] = s.split("/");
-          asOfDate = `${yyyy}-${mm}-${dd}`;
-        }
-        // YYYY-MM-DD (already OK)
-        else if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
-          asOfDate = s;
-        }
-        // Try parse other formats (ISO, etc.)
-        else {
-          const d = new Date(s);
-          if (isNaN(d.getTime())) {
-            return res.status(400).json({ message: "Invalid asOfDate format. Use YYYY-MM-DD" });
+          // DD/MM/YYYY -> YYYY-MM-DD
+          if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) {
+            const [dd, mm, yyyy] = s.split("/");
+            asOfDate = `${yyyy}-${mm}-${dd}`;
           }
-          asOfDate = d.toISOString().slice(0, 10);
+          // YYYY-MM-DD (already OK)
+          else if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+            asOfDate = s;
+          }
+          // Try parse other formats (ISO, etc.)
+          else {
+            const d = new Date(s);
+            if (isNaN(d.getTime())) {
+              return { value: res.status(400).json({ message: "Invalid asOfDate format. Use YYYY-MM-DD" }) };
+            }
+            asOfDate = d.toISOString().slice(0, 10);
+          }
         }
-      }
+        return null;
+      };
+      const applyAsOfDateResult = applyAsOfDate();
+      if (applyAsOfDateResult) return applyAsOfDateResult.value;
 
       // Use the location's own companyId as source of truth (not session, which
       // may lag or differ in multi-company contexts). Access check above already

@@ -53,9 +53,10 @@ const entry = (
 
 async function subsidiaryWorld(w: FactoryWorld) {
   const subName = `${w.tag} Sub`;
-  const subId = await w.one(`INSERT INTO companies (code, name) VALUES ($1, $2) RETURNING id`, [
+  const subId = await w.one(`INSERT INTO companies (code, name, parent_company_id) VALUES ($1, $2, $3) RETURNING id`, [
     `${w.tag}SUB`,
     subName,
+    w.companyId,
   ]);
   const receivable = await w.one(
     `INSERT INTO ledger_accounts (company_id, code, name, account_type) VALUES ($1, $2, $3, 'Asset') RETURNING id`,

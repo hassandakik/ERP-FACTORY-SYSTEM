@@ -33,9 +33,9 @@ export async function validateMigrationPair(
   sourceCompany: MigrationCompanyRow;
   targetCompany: MigrationCompanyRow;
 } | null> {
-  const sourceId = Number.parseInt(String(req.body?.sourceCompanyId ?? req.query?.sourceCompanyId ?? ""), 10);
+  const resolveBodySourceCompanyId = () => String(req.body?.sourceCompanyId ?? req.query?.sourceCompanyId ?? "");
+  const sourceId = Number.parseInt(resolveBodySourceCompanyId(), 10);
   const targetId = Number.parseInt(String(req.body?.targetCompanyId ?? req.query?.targetCompanyId ?? ""), 10);
-
   if (!sourceId || !targetId) {
     res.status(400).json({ message: "sourceCompanyId and targetCompanyId are required" });
     return null;

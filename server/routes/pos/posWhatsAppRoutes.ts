@@ -95,16 +95,14 @@ export function registerPosWhatsAppRoutes(app: Express): void {
           stockLines.push(`\n*${group}*`);
           lastGroup = group;
         }
-        const flag = qty < 0 ? " ⚠️" : "";
-        const unitLabel = row.unit ? ` ${row.unit}` : "";
-        stockLines.push(`  • ${row.name}: ${qty.toLocaleString()}${unitLabel}${flag}`);
+        applyQuantityFlag(qty, row, stockLines);
       }
 
       const stockSection = stockLines.length ? stockLines.join("\n") : "  No stock data available";
-
-      const salesLine = shift
+      const resolveSalesLine = () => shift
         ? `*Sales Today:* ${shift.salesCount ?? 0} transactions | ${toMoney(shift.salesTotal).toNumber().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
         : "";
+      const salesLine = resolveSalesLine();
 
       const senderName = req.user?.username || userId;
 
@@ -119,20 +117,30 @@ export function registerPosWhatsAppRoutes(app: Express): void {
         .filter((l) => l !== undefined)
         .join("\n")
         .trim();
-
       const result = await sendWhatsAppTextToChatIdPos(location.whatsappGroupChatId, message);
       if (!result.success) {
-        return res.status(502).json({ message: result.error ?? "Failed to send WhatsApp message" });
+        const buildMessageResultFailedSendResponse = () => ({ message: result.error ?? "Failed to send WhatsApp message" });
+        return res.status(502).json(buildMessageResultFailedSendResponse());
       }
-
       res.json({ success: true, message: "Stock report sent to WhatsApp" });
     } catch (error: unknown) {
-      logger.error("[/api/pos/send-shift-report]", {
+      const buildErrorInput = () => ({
         locationId: req.body.locationId,
         chatId: (error as { chatId: unknown })?.chatId ?? undefined,
         error: getErrorMessage(error) ?? error,
       });
+      logger.error("[/api/pos/send-shift-report]", buildErrorInput());
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function applyQuantityFlag(
+  qty: number,
+  row: { name: string; unit: string; quantity: string; groupName: string | null },
+  stockLines: string[]
+) {
+  const flag = qty < 0 ? " ⚠️" : "";
+  const unitLabel = row.unit ? ` ${row.unit}` : "";
+  stockLines.push(`  • ${row.name}: ${qty.toLocaleString()}${unitLabel}${flag}`);
 }

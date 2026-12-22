@@ -1,14 +1,18 @@
+import type { Location } from "../stocktransferorder/types";
 // Extracted from ./useStockTransferOrderModel.tsx to keep that module under the source-size cap.
 import { useCallback, useEffect } from "react";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
 import type { OrderItem, StockItemData } from "../stocktransferorder/types";
-import { DRAFT_KEY } from "../stocktransferorder/utils";
 import { useMatrixRows, useSelectedLocations } from "./useMatrixDerived";
 import { useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
 import { useStockTransferOrderDraftEffects } from "./useStockTransferOrderDraftEffects";
+import { useStockTransferDraftActions } from "./useStockTransferDraftActions";
 
 export function useStockTransferOrderSelection({
-  autosaveTimer,
+  charges,
+  setCharges,
+  draftKey,
+  hasDraft,
   destinationLocationId,
   editDataLoaded,
   editVoucherId,
@@ -46,7 +50,10 @@ export function useStockTransferOrderSelection({
   transferDate,
 }: Pick<
   Awaited<ReturnType<typeof useStockTransferOrderQueries>>,
-  | "autosaveTimer"
+  | "charges"
+  | "setCharges"
+  | "draftKey"
+  | "hasDraft"
   | "destinationLocationId"
   | "editDataLoaded"
   | "editVoucherId"
@@ -84,7 +91,10 @@ export function useStockTransferOrderSelection({
   | "transferDate"
 >) {
   useStockTransferOrderDraftEffects({
-    autosaveTimer,
+    charges,
+    draftKey,
+    hasDraft,
+    selectedLocationIds,
     destinationLocationId,
     editDataLoaded,
     editVoucherId,
@@ -94,40 +104,27 @@ export function useStockTransferOrderSelection({
     locations,
     orderItems,
     setAutosaveStatus,
+    setCharges,
     setDestinationLocationId,
     setEditDataLoaded,
-    setHasDraft,
     setOrderItems,
     setSelectedLocationIds,
     stockItems,
     transferDate,
   });
 
-  const restoreDraft = async () => {
-    try {
-      const saved = localStorage.getItem(DRAFT_KEY);
-      if (!saved) return;
-      const draft = JSON.parse(saved) as {
-        destinationLocationId?: number | null;
-        orderItems?: OrderItem[];
-        transferDate?: string;
-        isOptional?: boolean;
-      };
-      if (draft.destinationLocationId) setDestinationLocationId(draft.destinationLocationId);
-      if (draft.orderItems) setOrderItems(draft.orderItems);
-      if (draft.transferDate) setTransferDate(new Date(draft.transferDate));
-      if (draft.isOptional !== undefined) setIsOptional(draft.isOptional);
-      setHasDraft(false);
-      toast({ title: "Draft restored" });
-    } catch {
-      toast({ title: "Could not restore draft", variant: "destructive" });
-    }
-  };
-
-  const discardDraft = async () => {
-    localStorage.removeItem(DRAFT_KEY);
-    setHasDraft(false);
-  };
+  const { restoreDraft, discardDraft } = useStockTransferDraftActions({
+    draftKey,
+    editVoucherId,
+    setCharges,
+    setDestinationLocationId,
+    setSelectedLocationIds,
+    setOrderItems,
+    setTransferDate,
+    setIsOptional,
+    setHasDraft,
+    toast,
+  });
 
   useEffect(() => {
     if (prevDialogOpen.current && !quantityPicker.open) {
@@ -226,10 +223,8 @@ export function useStockTransferOrderSelection({
           case " ": {
             const item = flatItems[row];
             const location = selectedLocations[col];
-            if (item && location) {
-              const quantity = item.locationData[location.id]?.quantity || 0;
-              if (quantity > 0) openQuantityPicker(item, location.id, location.name, quantity);
-            }
+
+            openLocationQuantity(item, location, openQuantityPicker);
             return current;
           }
         }
@@ -265,4 +260,15 @@ export function useStockTransferOrderSelection({
     toggleGroup,
     toggleLocation,
   };
+}
+
+function openLocationQuantity(
+  item: StockItemData,
+  location: Location,
+  openQuantityPicker: (item: StockItemData, locationId: number, locationName: string, availableQty: number) => void
+) {
+  if (item && location) {
+    const quantity = item.locationData[location.id]?.quantity || 0;
+    if (quantity > 0) openQuantityPicker(item, location.id, location.name, quantity);
+  }
 }

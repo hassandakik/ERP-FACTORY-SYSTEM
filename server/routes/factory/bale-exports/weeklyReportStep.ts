@@ -51,18 +51,17 @@ export async function weeklyReportStep({ req, res }: { req: Request; res: Respon
     const [, mm, dd] = dateStr.split("-");
     return `${dd}/${mm}`;
   }
-
   // Compute period filter boundary (inclusive start date, or null = no filter)
   const today = new Date();
   const todayStr = today.toISOString().slice(0, 10);
-  let periodStart: string | null = null;
-  if (period === "week") {
-    periodStart = mondayOfWeek(todayStr);
-  } else if (period === "month") {
-    periodStart = `${today.getUTCFullYear()}-${String(today.getUTCMonth() + 1).padStart(2, "0")}-01`;
-  } else if (period === "year") {
-    periodStart = `${today.getUTCFullYear()}-01-01`;
-  }
+  const resolvePeriodStart = (): string | null => {
+    if (period === "week") return mondayOfWeek(todayStr);
+    if (period === "month") {
+      return `${today.getUTCFullYear()}-${String(today.getUTCMonth() + 1).padStart(2, "0")}-01`;
+    }
+    return period === "year" ? `${today.getUTCFullYear()}-01-01` : null;
+  };
+  const periodStart = resolvePeriodStart();
 
   // 1. Fetch raw stock with supplier → category join (include containerId for scaling later)
   const rawStockRows = await db
@@ -130,33 +129,30 @@ export async function weeklyReportStep({ req, res }: { req: Request; res: Respon
 
   // REMOVE adjustments are collected here and merged into consumptionByDate after step 5 builds it
   const manualRemoveByDate = new Map<string, Map<CatKey, number>>();
+  const updateDm = () => {
+    for (const adj of manualAdjRows) {
+      const ck = getCatKey(adj.catId as number | null);
+      const catName = getCatName(adj.catId as number | null);
+      const kg = toMoney(adj.kg as string).toNumber();
+      if (kg <= 0) continue;
+      const isAdd = adj.type === "ADD";
 
-  for (const adj of manualAdjRows) {
-    const ck = getCatKey(adj.catId as number | null);
-    const catName = getCatName(adj.catId as number | null);
-    const kg = toMoney(adj.kg as string).toNumber();
-    if (kg <= 0) continue;
-    const isAdd = adj.type === "ADD";
+      // Keep catBalMap in sync: ADD increases free stock, REMOVE decreases it
+      applyCategoryBalance(catBalMap, ck, isAdd, kg, catName);
 
-    // Keep catBalMap in sync: ADD increases free stock, REMOVE decreases it
-    const bal = catBalMap.get(ck);
-    if (bal) {
-      bal.currentBalance += isAdd ? kg : -kg;
-    } else {
-      catBalMap.set(ck, { name: catName, currentBalance: isAdd ? kg : -kg });
+      const dateStr = _wrDateOnly(adj.date);
+      if (isAdd) {
+        // Treat manual ADD the same as receiving container stock
+        const dm = dayAmounts(stockInByDate, dateStr);
+        dm.set(ck, (dm.get(ck) || 0) + kg);
+      } else {
+        // Treat manual REMOVE as consumption on that date
+        const dm = dayAmounts(manualRemoveByDate, dateStr);
+        dm.set(ck, (dm.get(ck) || 0) + kg);
+      }
     }
-
-    const dateStr = _wrDateOnly(adj.date);
-    if (isAdd) {
-      // Treat manual ADD the same as receiving container stock
-      const dm = dayAmounts(stockInByDate, dateStr);
-      dm.set(ck, (dm.get(ck) || 0) + kg);
-    } else {
-      // Treat manual REMOVE as consumption on that date
-      const dm = dayAmounts(manualRemoveByDate, dateStr);
-      dm.set(ck, (dm.get(ck) || 0) + kg);
-    }
-  }
+  };
+  updateDm();
 
   // Build a lookup: containerId → actual usedKg (from factoryRawStock)
   // This is the ground-truth for how much raw material was consumed from each container.
@@ -201,25 +197,7 @@ export async function weeklyReportStep({ req, res }: { req: Request; res: Respon
   //    Use raw source weights (unscaled). The gap between tracked sources and actual usedKg
   //    is filled in step 5b so the total per container exactly equals factoryRawStock.usedKg.
   const consumptionByDate = new Map<string, Map<CatKey, number>>();
-  for (const r of consumptionRows) {
-    const rawWeight = toMoney(r.weightKg as string).toNumber();
-    if (rawWeight <= 0) continue;
-
-    let dateStr: string;
-    if (r.batchDate) {
-      dateStr = typeof r.batchDate === "string" ? r.batchDate : (r.batchDate as Date).toISOString().slice(0, 10);
-    } else {
-      dateStr = (r.batchCreatedAt as Date).toISOString().slice(0, 10);
-    }
-    const effectiveCatId = r.catIdViaContainer as number | null;
-    const ck = getCatKey(effectiveCatId);
-    const catName = getCatName(effectiveCatId);
-    const dm = dayAmounts(consumptionByDate, dateStr);
-    dm.set(ck, (dm.get(ck) || 0) + rawWeight);
-    if (!catBalMap.has(ck)) {
-      catBalMap.set(ck, { name: catName, currentBalance: 0 });
-    }
-  }
+  accumulateConsumption(consumptionRows, getCatKey, getCatName, consumptionByDate, catBalMap);
 
   return {
     done: false as const,
@@ -239,4 +217,53 @@ export async function weeklyReportStep({ req, res }: { req: Request; res: Respon
     sourceSumByContainer,
     consumptionByDate,
   };
+}
+
+function accumulateConsumption(
+  consumptionRows: {
+    containerId: number | null;
+    batchDate: string | null;
+    batchCreatedAt: Date;
+    catIdViaContainer: number | null;
+    weightKg: string;
+  }[],
+  getCatKey: (categoryId: number | null | undefined) => CatKey,
+  getCatName: (categoryId: number | null | undefined) => string,
+  consumptionByDate: Map<string, Map<CatKey, number>>,
+  catBalMap: Map<CatKey, { name: string; currentBalance: number }>
+) {
+  for (const r of consumptionRows) {
+    const rawWeight = toMoney(r.weightKg as string).toNumber();
+    if (rawWeight <= 0) continue;
+
+    let dateStr: string;
+    if (r.batchDate) {
+      dateStr = typeof r.batchDate === "string" ? r.batchDate : (r.batchDate as Date).toISOString().slice(0, 10);
+    } else {
+      dateStr = (r.batchCreatedAt as Date).toISOString().slice(0, 10);
+    }
+    const effectiveCatId = r.catIdViaContainer as number | null;
+    const ck = getCatKey(effectiveCatId);
+    const catName = getCatName(effectiveCatId);
+    const dm = dayAmounts(consumptionByDate, dateStr);
+    dm.set(ck, (dm.get(ck) || 0) + rawWeight);
+    if (!catBalMap.has(ck)) {
+      catBalMap.set(ck, { name: catName, currentBalance: 0 });
+    }
+  }
+}
+
+function applyCategoryBalance(
+  catBalMap: Map<CatKey, { name: string; currentBalance: number }>,
+  ck: CatKey,
+  isAdd: boolean,
+  kg: number,
+  catName: string
+) {
+  const bal = catBalMap.get(ck);
+  if (bal) {
+    bal.currentBalance += isAdd ? kg : -kg;
+  } else {
+    catBalMap.set(ck, { name: catName, currentBalance: isAdd ? kg : -kg });
+  }
 }

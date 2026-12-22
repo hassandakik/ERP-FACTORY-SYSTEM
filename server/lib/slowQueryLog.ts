@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { logger } from "./logger";
-import { getRequestRoute } from "./requestPerformanceContext";
+import { getRequestRoute, recordDatabaseStatement } from "./requestPerformanceContext";
 
 const MAX_FINGERPRINT_LENGTH = 600;
 
@@ -69,7 +69,11 @@ export function timeClientQueries<T extends object>(client: T, thresholdMillis: 
     const startedAt = performance.now();
     const result = Reflect.apply(classQuery, this, args) as unknown;
     if (result && typeof (result as PromiseLike<unknown>).then === "function") {
-      const observe = () => logSlowQuery(performance.now() - startedAt, thresholdMillis(), args[0]);
+      const observe = () => {
+        const durationMillis = performance.now() - startedAt;
+        recordDatabaseStatement(durationMillis);
+        logSlowQuery(durationMillis, thresholdMillis(), args[0]);
+      };
       (result as PromiseLike<unknown>).then(observe, observe);
     }
     return result;

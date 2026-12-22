@@ -1,3 +1,4 @@
+import { renderQuantity, renderArabicName, renderArticleCode } from "./customerLoadingCells";
 // Extracted from ./CustomerLoading.tsx
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -123,7 +124,6 @@ export function CustomerLoadingProductList({
         weightFilter={weightFilter}
         weights={weights}
       />
-
       <div className="max-h-[62vh] overflow-auto max-sm:max-h-none max-sm:overflow-visible bg-white dark:bg-[hsl(var(--factory-hue)_45%_13%)]">
         <MobileCardsTable className="w-full min-w-[1280px] border-collapse text-sm">
           <CustomerLoadingSection
@@ -138,6 +138,16 @@ export function CustomerLoadingProductList({
               const selected = selectedProductIds.has(product.id);
               const rawPrice = draftPrices[product.id] ?? product.sellingPrice ?? "0";
               const availableStock = resolveAvailableStock(product, availableStockByCode);
+              const resolveColumnVisibleProductTd = () => isColumnVisible("product") && (
+                  <td className="px-4 py-3 font-semibold text-foreground">
+                    {mhd.nameFor(product.articleCode || product.code, product.name)}
+                  </td>
+                );
+              const resolveColumnVisibleWeightTd = () => isColumnVisible("weight") && (
+                    <td className="px-4 py-3 text-end tabular-nums">
+                      {product.weightPerBaleKg ? `${formatNumber(Number(product.weightPerBaleKg), 2)} kg` : "—"}
+                    </td>
+                  );
               return (
                 <tr
                   key={product.id}
@@ -151,21 +161,9 @@ export function CustomerLoadingProductList({
                       aria-label={`Select ${product.name}`}
                     />
                   </td>
-                  {isColumnVisible("articleCode") && (
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs">
-                      {product.articleCode || product.code}
-                    </td>
-                  )}
-                  {isColumnVisible("product") && (
-                    <td className="px-4 py-3 font-semibold text-foreground">
-                      {mhd.nameFor(product.articleCode || product.code, product.name)}
-                    </td>
-                  )}
-                  {isColumnVisible("arabicName") && (
-                    <td className="px-4 py-3 text-end" dir="rtl">
-                      {product.nameAr || "—"}
-                    </td>
-                  )}
+                  {renderArticleCode(isColumnVisible, product)}
+                  {resolveColumnVisibleProductTd()}
+                  {renderArabicName(isColumnVisible, product)}
                   {isColumnVisible("category") && (
                     <td className="px-4 py-3">
                       <span className="inline-flex rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-800 dark:border-blue-400/25 dark:bg-blue-400/10 dark:text-blue-200">
@@ -173,11 +171,7 @@ export function CustomerLoadingProductList({
                       </span>
                     </td>
                   )}
-                  {isColumnVisible("weight") && (
-                    <td className="px-4 py-3 text-end tabular-nums">
-                      {product.weightPerBaleKg ? `${formatNumber(Number(product.weightPerBaleKg), 2)} kg` : "—"}
-                    </td>
-                  )}
+                  {resolveColumnVisibleWeightTd()}
                   {isColumnVisible("sellPrice") && (
                     <td className="px-4 py-2 text-end">
                       {selected ? (
@@ -193,17 +187,7 @@ export function CustomerLoadingProductList({
                       )}
                     </td>
                   )}
-                  {isColumnVisible("availableStock") && (
-                    <td
-                      className={`px-4 py-3 text-end font-medium tabular-nums ${availableStock !== null && availableStock < 0 ? "text-destructive" : ""}`}
-                    >
-                      {stockAllocationQuery.isLoading
-                        ? "…"
-                        : availableStock === null
-                          ? "—"
-                          : formatNumber(availableStock)}
-                    </td>
-                  )}
+                  {isColumnVisible("availableStock") && renderQuantity(availableStock, stockAllocationQuery)}
                   {isColumnVisible("status") && (
                     <td className="px-4 py-3">
                       <button

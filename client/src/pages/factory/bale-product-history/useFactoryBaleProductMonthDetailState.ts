@@ -49,13 +49,7 @@ export function useFactoryBaleProductMonthDetailState() {
     accessReady && myAccess?.hideAllCosts !== true
       ? (myAccess?.hiddenCostFields ?? [])
       : ["bale_history_cost_per_kg", "bale_history_total_cost"];
-
-  const {
-    data: responseData,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery<BaleDetailResponse>({
+  const buildUseQueryInput = () => ({
     queryKey: companyQueryKey(
       "/api/factory/bale-product-history",
       selectedCompany?.id,
@@ -78,6 +72,12 @@ export function useFactoryBaleProductMonthDetailState() {
       parseInt(year) > 0 &&
       parseInt(month) > 0,
   });
+  const {
+    data: responseData,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<BaleDetailResponse>(buildUseQueryInput());
 
   const data = responseData?.bales;
   const sellingPricePerBale = parseFloat(responseData?.sellingPrice || "0");

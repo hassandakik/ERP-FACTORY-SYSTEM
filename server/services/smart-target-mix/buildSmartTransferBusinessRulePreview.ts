@@ -1,3 +1,4 @@
+import type { SmartTransferBusinessRuleLine } from "./smartTransferBusinessRulesAllocateWithSharedCapsTypes";
 // Extracted from ./smartTransferBusinessRules.ts to keep that module under the source-size cap.
 import type { SmartTransferSourceTotal } from "./smartTransferAllocation";
 import { roundNumber } from "../shared/smartTransferPerformance";
@@ -123,24 +124,8 @@ export async function buildSmartTransferBusinessRulePreview(
 
   const tinyResult = removeTinyItems(allocations, itemsById, minItemQuantity);
   allocations = tinyResult.allocations;
-  if (tinyResult.removedQty > 0) {
-    allocations = allocateWithSharedCaps({
-      items: items.filter(
-        (item) =>
-          (allocations.get(item.stockItemId) ?? 0) >= minItemQuantity ||
-          item.representative.urgencyBand === "critical" ||
-          item.representative.urgencyBand === "high"
-      ),
-      requested: requestedTarget,
-      allocations,
-      categoryCaps,
-      stockGroupCaps,
-      categoryTargets: categoryTargetQty,
-      stockGroupTargets: stockGroupTargetQty,
-      relaxBucketCaps: relaxedBucketCaps,
-      relaxItemCaps: relaxedItemCaps,
-    });
-  }
+
+  removeTinyAllocations();
 
   const businessRuleTransferLines = allocateBusinessRuleTransferLines(
     {
@@ -162,17 +147,8 @@ export async function buildSmartTransferBusinessRulePreview(
   const achievedQuantity = lines.reduce((sum, line) => sum + line.suggestedQuantity, 0);
   const shortfallQuantity = Math.max(0, requestedTarget - achievedQuantity);
   const totalsMap = new Map<number, SmartTransferSourceTotal>();
-  for (const line of lines) {
-    const current = totalsMap.get(line.sourceLocationId) ?? {
-      sourceLocationId: line.sourceLocationId,
-      sourceLocationName: line.sourceLocationName,
-      suggestedQuantity: 0,
-      lineCount: 0,
-    };
-    current.suggestedQuantity += line.suggestedQuantity;
-    current.lineCount += 1;
-    totalsMap.set(line.sourceLocationId, current);
-  }
+
+  accumulateLineTotals(lines, totalsMap);
   const totalsBySource = Array.from(totalsMap.values()).sort(
     (a, b) => b.suggestedQuantity - a.suggestedQuantity || a.sourceLocationName.localeCompare(b.sourceLocationName)
   );
@@ -269,4 +245,42 @@ export async function buildSmartTransferBusinessRulePreview(
     stockGroupMix,
     summary: `Phase 3 balanced ${achievedQuantity} of ${requestedTarget} unit(s) across ${categoryMix.filter((row) => row.quantity > 0).length} category mix(es) and ${stockGroupMix.filter((row) => row.quantity > 0).length} stock-group mix(es), while preserving Phase 1 demand forecasting and Phase 2 source protection.`,
   };
+
+  function removeTinyAllocations() {
+    if (tinyResult.removedQty > 0) {
+      allocations = allocateWithSharedCaps({
+        items: items.filter(
+          (item) =>
+            (allocations.get(item.stockItemId) ?? 0) >= minItemQuantity ||
+            item.representative.urgencyBand === "critical" ||
+            item.representative.urgencyBand === "high"
+        ),
+        requested: requestedTarget,
+        allocations,
+        categoryCaps,
+        stockGroupCaps,
+        categoryTargets: categoryTargetQty,
+        stockGroupTargets: stockGroupTargetQty,
+        relaxBucketCaps: relaxedBucketCaps,
+        relaxItemCaps: relaxedItemCaps,
+      });
+    }
+  }
+}
+
+function accumulateLineTotals(
+  lines: SmartTransferBusinessRuleLine[],
+  totalsMap: Map<number, SmartTransferSourceTotal>
+) {
+  for (const line of lines) {
+    const current = totalsMap.get(line.sourceLocationId) ?? {
+      sourceLocationId: line.sourceLocationId,
+      sourceLocationName: line.sourceLocationName,
+      suggestedQuantity: 0,
+      lineCount: 0,
+    };
+    current.suggestedQuantity += line.suggestedQuantity;
+    current.lineCount += 1;
+    totalsMap.set(line.sourceLocationId, current);
+  }
 }

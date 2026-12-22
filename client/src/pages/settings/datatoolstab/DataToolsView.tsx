@@ -73,6 +73,20 @@ export function DataToolsView({
 
   const workspaceLabel = appMode === "factory" ? "Factory workspace" : "ERP workspace";
 
+  const renderLocations = () => <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3 sm:min-w-[330px]">
+    <div className="rounded-xl border border-border/60 bg-background/70 p-3">
+      <p className="text-2xl font-semibold tabular-nums">{locations.length}</p>
+      <p className="mt-1 text-xs text-muted-foreground">Locations</p>
+    </div>
+    <div className="rounded-xl border border-border/60 bg-background/70 p-3">
+      <p className="text-2xl font-semibold tabular-nums">{canManageData ? "Full" : "Standard"}</p>
+      <p className="mt-1 text-xs text-muted-foreground">Access level</p>
+    </div>
+    <div className="rounded-xl border border-border/60 bg-background/70 p-3">
+      <p className="text-2xl font-semibold tabular-nums">{appMode === "factory" ? "Factory" : "ERP"}</p>
+      <p className="mt-1 text-xs text-muted-foreground">Mode</p>
+    </div>
+  </div>;
   return (
     <div className="space-y-8">
       <header className="relative overflow-hidden rounded-2xl border border-primary/15 bg-card p-5 shadow-xs sm:p-6">
@@ -99,21 +113,7 @@ export function DataToolsView({
               Access and actions are filtered by your role.
             </div>
           </div>
-
-          <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3 sm:min-w-[330px]">
-            <div className="rounded-xl border border-border/60 bg-background/70 p-3">
-              <p className="text-2xl font-semibold tabular-nums">{locations.length}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Locations</p>
-            </div>
-            <div className="rounded-xl border border-border/60 bg-background/70 p-3">
-              <p className="text-2xl font-semibold tabular-nums">{canManageData ? "Full" : "Standard"}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Access level</p>
-            </div>
-            <div className="rounded-xl border border-border/60 bg-background/70 p-3">
-              <p className="text-2xl font-semibold tabular-nums">{appMode === "factory" ? "Factory" : "ERP"}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Mode</p>
-            </div>
-          </div>
+          {renderLocations()}
         </div>
       </header>
 

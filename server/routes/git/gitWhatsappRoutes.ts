@@ -94,57 +94,61 @@ export function registerGitWhatsappRoutes(app: Express) {
           return res.status(400).json({ message: "WhatsApp sending is disabled." });
         }
 
-        let buffer: Buffer;
-        let finalFileName: string;
-        let mimeType: string;
         const today = new Date().toISOString().substring(0, 10);
 
-        if (imageBase64) {
-          const dataUrlStr = String(imageBase64);
+        const prepareImage = async () => {
+          let buffer: Buffer;
+          let finalFileName: string;
+          let mimeType: string;
+          if (imageBase64) {
+            const dataUrlStr = String(imageBase64);
 
-          // Require a well-formed data URL with a supported image MIME type.
-          const mimeMatch = dataUrlStr.match(/^data:(image\/(?:jpeg|jpg|png));base64,([A-Za-z0-9+/=]+)$/);
-          if (!mimeMatch) {
-            return res.status(400).json({ message: INVALID_IMAGE_PAYLOAD });
+            // Require a well-formed data URL with a supported image MIME type.
+            const mimeMatch = dataUrlStr.match(/^data:(image\/(?:jpeg|jpg|png));base64,([A-Za-z0-9+/=]+)$/);
+            if (!mimeMatch) {
+              return { value: res.status(400).json({ message: INVALID_IMAGE_PAYLOAD }) };
+            }
+
+            const detectedMime = mimeMatch[1].toLowerCase();
+            const base64Data = mimeMatch[2];
+
+            if (!base64Data) {
+              return { value: res.status(400).json({ message: "Image payload is empty." }) };
+            }
+
+            const isJpeg = detectedMime === "image/jpeg" || detectedMime === "image/jpg";
+            mimeType = isJpeg ? "image/jpeg" : "image/png";
+            const ext = isJpeg ? "jpg" : "png";
+
+            buffer = Buffer.from(base64Data, "base64");
+
+            if (buffer.length === 0) {
+              return { value: res.status(400).json({ message: "Decoded image buffer is empty." }) };
+            }
+
+            // Server-side size guard: reject decoded images above 2 MB.
+            if (buffer.length > 2 * 1024 * 1024) {
+              return {
+                value: res.status(413).json({
+                  message: "WhatsApp image is too large. Maximum allowed decoded image size is 2 MB.",
+                }),
+              };
+            }
+
+            // Use caller-supplied filename if provided, normalised to the correct extension.
+            finalFileName = imageFileName(fileName, today, ext);
+          } else {
+            const { generateContainersPdf } = await import("../../helpers/generateContainersPdf");
+            const pdf = await generateContainersPdf();
+            buffer = pdf.buffer;
+            finalFileName = `Containers_${today}.pdf`;
+            mimeType = "application/pdf";
           }
-
-          const detectedMime = mimeMatch[1].toLowerCase();
-          const base64Data = mimeMatch[2];
-
-          if (!base64Data) {
-            return res.status(400).json({ message: "Image payload is empty." });
-          }
-
-          const isJpeg = detectedMime === "image/jpeg" || detectedMime === "image/jpg";
-          mimeType = isJpeg ? "image/jpeg" : "image/png";
-          const ext = isJpeg ? "jpg" : "png";
-
-          buffer = Buffer.from(base64Data, "base64");
-
-          if (buffer.length === 0) {
-            return res.status(400).json({ message: "Decoded image buffer is empty." });
-          }
-
-          // Server-side size guard: reject decoded images above 2 MB.
-          if (buffer.length > 2 * 1024 * 1024) {
-            return res.status(413).json({
-              message: "WhatsApp image is too large. Maximum allowed decoded image size is 2 MB.",
-            });
-          }
-
-          // Use caller-supplied filename if provided, normalised to the correct extension.
-          const supplied = String(fileName || "").trim();
-          finalFileName = supplied || `Containers_${today}.${ext}`;
-          if (!finalFileName.toLowerCase().endsWith(`.${ext}`)) {
-            finalFileName = finalFileName.replace(/\.[^.]+$/, "") + `.${ext}`;
-          }
-        } else {
-          const { generateContainersPdf } = await import("../../helpers/generateContainersPdf");
-          const pdf = await generateContainersPdf();
-          buffer = pdf.buffer;
-          finalFileName = `Containers_${today}.pdf`;
-          mimeType = "application/pdf";
-        }
+          return { file: { buffer, finalFileName, mimeType } };
+        };
+        const prepareImageResult = await prepareImage();
+        if ("value" in prepareImageResult) return prepareImageResult.value;
+        const { buffer, finalFileName, mimeType } = prepareImageResult.file;
 
         const caption = "";
         const result = await sendWhatsAppFileToChatId(settings.groupChatId, buffer, finalFileName, caption, mimeType);
@@ -158,4 +162,9 @@ export function registerGitWhatsappRoutes(app: Express) {
       }
     }
   );
+}
+
+function imageFileName(fileName: unknown, today: string, ext: string) {
+  const name = String(fileName || "").trim() || `Containers_${today}.${ext}`;
+  return name.toLowerCase().endsWith(`.${ext}`) ? name : name.replace(/\.[^.]+$/, "") + `.${ext}`;
 }

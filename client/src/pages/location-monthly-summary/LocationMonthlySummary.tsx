@@ -1,7 +1,7 @@
 import { MapPin, Globe, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
@@ -115,11 +115,7 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
         ]),
       ]
     : undefined;
-
-  return (
-    <div className="w-full min-w-0 max-w-full space-y-4 p-0 sm:p-6">
-      {/* Header */}
-      <PageHeader
+  const renderRowsExportMenu = () => <PageHeader
         title={isAllLocationsMode ? "Item Monthly Summary" : "Stock Movement"}
         onBack={handleBack}
         meta={
@@ -175,7 +171,12 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
           <Eye className="h-4 w-4 me-1.5" />
           {showAllMonths ? "Hide empty months" : "Show all months"}
         </Button>
-        <PeriodFilter value={periodFilter} onChange={setPeriodFilter} data-testid="period-filter" />
+        <ReportPeriodFilter
+          jumpMode="day"
+          value={periodFilter}
+          onChange={setPeriodFilter}
+          data-testid="period-filter"
+        />
         <RowsExportMenu
           title={`${data?.stockItem?.name ?? "Stock Item"} ${isAllLocationsMode ? "All Locations" : (data?.location?.name ?? "")} Monthly Summary`}
           sheetName="Monthly Summary"
@@ -185,7 +186,11 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
           resource="erp.inventory"
           period={{ from: periodFilter.fromDate, to: periodFilter.toDate }}
         />
-      </PageHeader>
+      </PageHeader>;
+  return (
+    <div className="w-full min-w-0 max-w-full space-y-4 p-0 sm:p-6">
+      {/* Header */}
+      {renderRowsExportMenu()}
 
       {/* KPI Summary Cards */}
       {data?.grandTotal && (

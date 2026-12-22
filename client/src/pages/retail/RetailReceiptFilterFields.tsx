@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { CalendarIcon } from "lucide-react";
@@ -99,16 +100,26 @@ export function RetailReceiptFilterFields({
   return (
     <div className="space-y-1">
       <div className="grid items-end gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
-        <ReceiptDatePicker
-          label={t("retail.retailReceiptFilterFields.receivedFrom")}
-          value={draft.receivedFrom}
-          onChange={(receivedFrom) => setDraft((previous) => ({ ...previous, receivedFrom }))}
-        />
-        <ReceiptDatePicker
-          label={t("retail.retailReceiptFilterFields.receivedTo")}
-          value={draft.receivedTo}
-          onChange={(receivedTo) => setDraft((previous) => ({ ...previous, receivedTo }))}
-        />
+        <BrowseRangeNavigation
+          from={draft.receivedFrom}
+          to={draft.receivedTo}
+          onChange={(receivedFrom, receivedTo) => setDraft((previous) => ({ ...previous, receivedFrom, receivedTo }))}
+          scopeKey="retail-receipt-filter"
+          className="sm:col-span-2"
+        >
+          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+            <ReceiptDatePicker
+              label={t("retail.retailReceiptFilterFields.receivedFrom")}
+              value={draft.receivedFrom}
+              onChange={(receivedFrom) => setDraft((previous) => ({ ...previous, receivedFrom }))}
+            />
+            <ReceiptDatePicker
+              label={t("retail.retailReceiptFilterFields.receivedTo")}
+              value={draft.receivedTo}
+              onChange={(receivedTo) => setDraft((previous) => ({ ...previous, receivedTo }))}
+            />
+          </div>
+        </BrowseRangeNavigation>
         <label className="space-y-1 text-xs font-medium text-muted-foreground">
           <span>{t("retail.retailReceiptFilterFields.sackReference")}</span>
           <Input

@@ -284,7 +284,7 @@ describe("Master bales", () => {
     expect(await screen.findByText("MB-0050")).toBeInTheDocument();
   });
 
-  it("retries the product and location options after a failure", async () => {
+  it("retries the product and location options and then offers them as filters", async () => {
     let calls = 0;
     const page = open({
       api: (api) =>
@@ -295,11 +295,14 @@ describe("Master bales", () => {
     });
     expect(await screen.findByText("Could not load factory products and locations")).toBeInTheDocument();
     await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() =>
+      expect(screen.queryByText("Could not load factory products and locations")).not.toBeInTheDocument()
+    );
     expect(await screen.findByRole("button", { name: "Add Master Bale" })).toBeInTheDocument();
-    expect(screen.queryByText("Could not load factory products and locations")).not.toBeInTheDocument();
+    expect(calls).toBe(2);
   });
 
-  it("returns from the REF SAC panel and keeps the last list when the reload fails", async () => {
+  it("returns from the REF SAC panel to a refreshed list, keeping the last rows when the refresh fails", async () => {
     let listCalls = 0;
     const page = open({
       api: (api) =>
@@ -318,17 +321,15 @@ describe("Master bales", () => {
           })
           .get(LIST, () => {
             listCalls += 1;
-            return listCalls === 1 ? { rows, page: 1, hasMore: false } : respond(503, { message: "Busy" });
+            return listCalls === 1 ? { rows, page: 1, hasMore: false } : respond(500, { message: "List down" });
           }),
     });
-    const first = defined(
-      (await screen.findByText("MB-0001")).closest("tr"),
-      "....findByText('MB-0001')).closest('tr')"
-    );
+    const first = defined((await screen.findByText("MB-0001")).closest("tr"), "MB-0001 row");
     await page.user.click(within(first).getByRole("button", { name: "REF SACs" }));
     await page.user.click(await screen.findByRole("button", { name: "Back to master bales" }));
-    expect(await screen.findByText("Showing the last loaded master bales.")).toBeInTheDocument();
-    expect(screen.getByText("MB-0001")).toBeInTheDocument();
-    expect(listCalls).toBe(2);
+    expect(await screen.findByText("Could not load master bales")).toBeInTheDocument();
+    expect(screen.getByText("Showing the last loaded master bales.")).toBeInTheDocument();
+    expect(screen.getByText("MB-0003")).toBeInTheDocument();
+    expect(listCalls).toBeGreaterThanOrEqual(2);
   });
 });

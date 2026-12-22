@@ -59,7 +59,7 @@ describe("Bales history selections", () => {
     expect(confirm).toBeDisabled();
     await page.user.type(within(dialog).getByPlaceholderText("Enter supervisor username..."), "sup");
     await page.user.type(within(dialog).getByPlaceholderText("Enter supervisor password..."), "pw");
-    await page.user.type(within(dialog).getByPlaceholderText("Entered by mistake, damaged, etc..."), "damaged");
+    expect(within(dialog).queryByPlaceholderText("Entered by mistake, damaged, etc...")).toBeNull();
     await page.user.click(confirm);
     expect(await within(dialog).findByText("Invalid supervisor credentials")).toBeInTheDocument();
     await page.user.type(within(dialog).getByPlaceholderText("Enter supervisor password..."), "2");
@@ -67,8 +67,18 @@ describe("Bales history selections", () => {
     await page.user.click(confirm);
     await waitFor(() =>
       expect(page.sent("POST", REMOVE)).toEqual([
-        { baleIds: [1], supervisorUsername: "sup", supervisorPassword: "pw", reason: "damaged" },
-        { baleIds: [1], supervisorUsername: "sup", supervisorPassword: "pw2", reason: "damaged" },
+        {
+          baleIds: [1],
+          supervisorUsername: "sup",
+          supervisorPassword: "pw",
+          reason: "Selected in-stock bale removal confirmed by the supervisor",
+        },
+        {
+          baleIds: [1],
+          supervisorUsername: "sup",
+          supervisorPassword: "pw2",
+          reason: "Selected in-stock bale removal confirmed by the supervisor",
+        },
       ])
     );
     expect(await screen.findByText("1 bale(s) removed from stock")).toBeInTheDocument();

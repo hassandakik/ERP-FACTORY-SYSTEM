@@ -156,3 +156,20 @@ export function useActiveTabVisibility(ref: React.RefObject<HTMLElement | null>,
     };
   }, [active, ref]);
 }
+
+/**
+ * Places the sliding highlight and marks a strip that holds a single tab: it has nothing to switch
+ * to, so phones hide it (ui-tabs.css).
+ */
+export function placeIndicatorAndMarkSingleTab(
+  shell: HTMLElement,
+  track: HTMLElement,
+  list: HTMLElement,
+  indicator: HTMLElement | null
+) {
+  const ownTabs = Array.from(list.querySelectorAll('[role="tab"]')).filter(
+    (tab) => tab.closest('[role="tablist"]') === list
+  );
+  shell.toggleAttribute("data-single-tab", ownTabs.length === 1);
+  placeIndicator(track, list, indicator);
+}

@@ -44,7 +44,7 @@ export function GuaranteeMoveToCash({
       <p className="text-xs text-muted-foreground">
         {tenantPays
           ? "Recovers guarantee returned by landlord: Dr Cash / Cr Security Deposits Paid"
-          : "Releases guarantee from Tenant Deposits: Dr Tenant Deposits / Cr Cash Account"}
+          : "Records guarantee received: Dr Cash Account / Cr Tenant Deposits"}
       </p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>

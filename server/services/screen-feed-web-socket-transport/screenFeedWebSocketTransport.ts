@@ -197,61 +197,64 @@ export async function handleScreenFeedWebSocketMessage(
   isBinary: boolean
 ): Promise<boolean> {
   if (isBinary) {
-    if (!isRemoteSupportEnabled("screenFeedEnabled")) return true;
-    if (data.byteLength > REMOTE_SUPPORT_MAX_FRAME_BYTES + 24 * 1024 + 5) {
-      recordRemoteSupportMetric("frameRejected");
-      safeSendJson(socket, {
-        type: "screen-feed:error",
-        code: "FRAME_TOO_LARGE",
-        message: "Frame payload is too large.",
-      });
-      return true;
-    }
-    const decoded = decodeRemoteSupportBinaryPacket(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
-    if (!decoded) {
-      recordRemoteSupportMetric("frameRejected");
-      safeSendJson(socket, {
-        type: "screen-feed:error",
-        code: "INVALID_FRAME_PACKET",
-        message: "Invalid screen frame packet.",
-      });
-      return true;
-    }
-    const key = screenFeedSocketKey(context.userId, decoded.header.tabId);
-    if (!producerKeysBySocket.get(socket)?.has(key)) {
-      safeSendJson(socket, {
-        type: "screen-feed:error",
-        code: "TAB_NOT_BOUND",
-        message: "Bind the ERP tab before sending frames.",
-      });
-      return true;
-    }
+    const checkRemoteSupport = () => {
+      if (!isRemoteSupportEnabled("screenFeedEnabled")) return true;
+      if (data.byteLength > REMOTE_SUPPORT_MAX_FRAME_BYTES + 24 * 1024 + 5) {
+        recordRemoteSupportMetric("frameRejected");
+        safeSendJson(socket, {
+          type: "screen-feed:error",
+          code: "FRAME_TOO_LARGE",
+          message: "Frame payload is too large.",
+        });
+        return true;
+      }
+      const decoded = decodeRemoteSupportBinaryPacket(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+      if (!decoded) {
+        recordRemoteSupportMetric("frameRejected");
+        safeSendJson(socket, {
+          type: "screen-feed:error",
+          code: "INVALID_FRAME_PACKET",
+          message: "Invalid screen frame packet.",
+        });
+        return true;
+      }
+      const key = screenFeedSocketKey(context.userId, decoded.header.tabId);
+      if (!producerKeysBySocket.get(socket)?.has(key)) {
+        safeSendJson(socket, {
+          type: "screen-feed:error",
+          code: "TAB_NOT_BOUND",
+          message: "Bind the ERP tab before sending frames.",
+        });
+        return true;
+      }
 
-    const serverReceivedAt = Date.now();
-    const capturedAt = Date.parse(decoded.header.capturedAt);
-    const capture = metadataRecord(decoded.header.metadata.capture);
-    const captureDurationMs = finiteNumber(capture?.durationMs);
+      const serverReceivedAt = Date.now();
+      const capturedAt = Date.parse(decoded.header.capturedAt);
+      const capture = metadataRecord(decoded.header.metadata.capture);
+      const captureDurationMs = finiteNumber(capture?.durationMs);
 
-    // Keep the exact received packet. No base64 conversion, JSON image copy or
-    // re-encoding occurs between producer and viewers.
-    latestFrames.set(key, { packet: data, capturedAt: serverReceivedAt });
-    recordRemoteSupportMetric("frameAccepted", decoded.payload.byteLength);
-    if (Number.isFinite(capturedAt)) {
-      recordRemoteSupportFrameReceived({
-        feedKey: key,
-        capturedAt,
-        serverReceivedAt,
-        captureDurationMs,
-      });
-    }
+      // Keep the exact received packet. No base64 conversion, JSON image copy or
+      // re-encoding occurs between producer and viewers.
+      latestFrames.set(key, { packet: data, capturedAt: serverReceivedAt });
+      recordRemoteSupportMetric("frameAccepted", decoded.payload.byteLength);
+      if (Number.isFinite(capturedAt)) {
+        recordRemoteSupportFrameReceived({
+          feedKey: key,
+          capturedAt,
+          serverReceivedAt,
+          captureDurationMs,
+        });
+      }
 
-    let delivered = 0;
-    for (const viewer of viewers.get(key) ?? []) {
-      safeSendBinary(viewer, data);
-      delivered += 1;
-    }
-    if (delivered > 0) recordRemoteSupportMetric("framePushed", delivered);
-    return true;
+      let delivered = 0;
+      for (const viewer of viewers.get(key) ?? []) {
+        safeSendBinary(viewer, data);
+        delivered += 1;
+      }
+      if (delivered > 0) recordRemoteSupportMetric("framePushed", delivered);
+      return true;
+    };
+    return checkRemoteSupport();
   }
 
   let message: Record<string, unknown>;

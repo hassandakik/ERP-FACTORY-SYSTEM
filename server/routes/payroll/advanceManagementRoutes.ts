@@ -1,3 +1,4 @@
+import { findLedgerAccountByRoleName } from "../../services/accounting/ledgerRoleIdentity";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -89,18 +90,15 @@ function registerAdvanceCashAccountRoutes(app: Express) {
                   .where(inArray(factoryWorkers.id, workerIds as number[]))
               : [];
           const workerMap = new Map<number, string>(workerRows.map((w) => [w.id, w.fullName]));
-
           // Find or create the "Factory Worker Advances" asset ledger account
-          let [advancesAccount] = await tx
-            .select({ id: ledgerAccounts.id })
-            .from(ledgerAccounts)
-            .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.name, "Factory Worker Advances")));
+          let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(tx, companyId, "Factory Worker Advances");
           if (!advancesAccount) {
             const maxCodeResult = await tx
               .select({ maxCode: sql<number | null>`MAX(CAST(code AS INTEGER))` })
               .from(ledgerAccounts)
               .where(and(eq(ledgerAccounts.companyId, companyId), sql`code ~ '^\\d+$'`));
-            const nextCode = String((maxCodeResult[0]?.maxCode ?? 0) + 1);
+            const resolveMaxCodeResult = () => maxCodeResult[0]?.maxCode ?? 0;
+            const nextCode = String((resolveMaxCodeResult()) + 1);
             [advancesAccount] = await tx
               .insert(ledgerAccounts)
               .values({
@@ -139,9 +137,9 @@ function registerAdvanceCashAccountRoutes(app: Express) {
 
           let vouchersPatched = 0;
           let vouchersCreated = 0;
-
           for (const adv of advanceRows) {
-            const workerName = workerMap.get(adv.workerId) ?? "Worker";
+            const resolveWorkerName = () => workerMap.get(adv.workerId) ?? "Worker";
+            const workerName = resolveWorkerName();
             const amount = toMoney(adv.amount);
             const advDate = adv.advanceDate ?? today;
             const narration = `Advance to ${workerName}: $${amount.toFixed(2)}`;
@@ -193,9 +191,8 @@ function registerAdvanceCashAccountRoutes(app: Express) {
               });
               vouchersCreated++;
             }
-
             // Daybook entry for every advance updated
-            await writeDaybookEntry(tx, {
+            const buildWriteDaybookEntryInput = () => ({
               companyId,
               txDate: today,
               txType: "ADVANCE_CASH_UPDATED",
@@ -206,6 +203,7 @@ function registerAdvanceCashAccountRoutes(app: Express) {
               amountUsd: amount.toNumber(),
               createdBy: req.session.userId ?? undefined,
             });
+            await writeDaybookEntry(tx, buildWriteDaybookEntryInput());
           }
 
           return { updated: advanceRows.length, vouchersPatched, vouchersCreated };

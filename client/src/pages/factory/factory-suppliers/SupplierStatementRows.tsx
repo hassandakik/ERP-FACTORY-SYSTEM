@@ -1,3 +1,5 @@
+import { amountPresentation, rowClass } from "./supplierStatementPresentation";
+
 import { useMemo } from "react";
 import { EmptyState } from "@/components/ui/page-state";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
@@ -124,6 +126,7 @@ export function SupplierStatementRows({
                   : row.type === "payment"
                     ? " DR"
                     : "";
+              const resolveBalCrDr = () => bal > 0 ? " CR" : bal < 0 ? " DR" : "";
               return {
                 date: formatDate(row.date || ""),
                 type: row.type.toUpperCase(),
@@ -134,7 +137,7 @@ export function SupplierStatementRows({
                   (!ledgerSide && row.amountIsNeg ? "−" : "") +
                   row.amount +
                   (row.optional ? " (Optional)" : ledgerSide),
-                balance: fmtCcAmt(balEntry?.cc ?? row.rowCc, bal) + (bal > 0 ? " CR" : bal < 0 ? " DR" : ""),
+                balance: fmtCcAmt(balEntry?.cc ?? row.rowCc, bal) + (resolveBalCrDr()),
               };
             }),
             ...Object.entries(currencyTotals)
@@ -163,7 +166,6 @@ export function SupplierStatementRows({
           data-testid="button-export-supplier-statement"
         />
       </div>
-
       {rules.controls}
       <div className="table-responsive">
         <Table mobileLayout="cards">
@@ -182,6 +184,18 @@ export function SupplierStatementRows({
                 const balEntry = balanceByKey[row.key];
                 const balCc = balEntry?.cc ?? row.rowCc;
                 const bal = balEntry?.bal ?? 0;
+                const renderTableCell = () => <TableCell className={`text-end text-sm tabular-nums font-medium ${rowClass(row)}`}>
+                      {amountPresentation(row)}
+                      {row.amount}
+                      {!row.optional &&
+                        (row.type === "purchase" || row.type === "freight" || row.type === "commission") && (
+                          <span className="ms-1 text-xs font-normal opacity-70">CR</span>
+                        )}
+                      {!row.optional && row.type === "payment" && (
+                        <span className="ms-1 text-xs font-normal opacity-70">DR</span>
+                      )}
+                      {row.optional && <span className="ms-1 text-xs font-normal opacity-70">(Optional)</span>}
+                    </TableCell>;
                 return (
                   <TableRow key={row.key} data-testid={`row-ledger-${row.key}`}>
                     <TableCell className="whitespace-nowrap text-sm">{formatDate(row.date || "")}</TableCell>
@@ -202,26 +216,7 @@ export function SupplierStatementRows({
                         {row.detail && <span className="text-xs text-muted-foreground font-normal">{row.detail}</span>}
                       </div>
                     </TableCell>
-                    <TableCell
-                      className={`text-end text-sm tabular-nums font-medium ${row.optional ? "text-muted-foreground line-through" : row.type === "payment" ? "text-success-soft-foreground" : row.type === "purchase" || row.type === "freight" || row.type === "commission" ? "text-destructive-soft-foreground" : row.amountIsNeg ? "text-destructive" : ""}`}
-                    >
-                      {row.type !== "payment" &&
-                      row.type !== "purchase" &&
-                      row.type !== "freight" &&
-                      row.type !== "commission" &&
-                      row.amountIsNeg
-                        ? "−"
-                        : ""}
-                      {row.amount}
-                      {!row.optional &&
-                        (row.type === "purchase" || row.type === "freight" || row.type === "commission") && (
-                          <span className="ms-1 text-xs font-normal opacity-70">CR</span>
-                        )}
-                      {!row.optional && row.type === "payment" && (
-                        <span className="ms-1 text-xs font-normal opacity-70">DR</span>
-                      )}
-                      {row.optional && <span className="ms-1 text-xs font-normal opacity-70">(Optional)</span>}
-                    </TableCell>
+                    {renderTableCell()}
                     <TableCell
                       className={`text-end text-sm tabular-nums font-medium ${bal > 0 ? "text-destructive-soft-foreground" : bal < 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}
                     >

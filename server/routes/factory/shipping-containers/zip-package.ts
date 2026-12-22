@@ -1,3 +1,5 @@
+import { type ShippingZipEntry, buildShippingZipBuffer } from "./shippingZipBuffer";
+export { buildShippingZipBuffer } from "./shippingZipBuffer";
 /**
  * factoryShippingContainerRoutes: ShippingZipPackage endpoints.
  *
@@ -5,8 +7,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { Writable } from "stream";
-import { finished } from "stream/promises";
+
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
@@ -21,80 +22,8 @@ import {
 import { eq, and, inArray } from "drizzle-orm";
 import path from "path";
 import fs from "fs";
-import { ZipArchive } from "archiver";
 
 import { fetchInternalBuffer, getCompanyId } from "./_helpers";
-
-type ShippingZipEntry = { name: string; data: Buffer };
-
-/**
- * Concatenate ZIP chunks without Buffer.concat(). The process-wide export
- * bridge intentionally replaces large application-owned Buffer.concat() calls
- * on ZIP/PDF download routes with zero-length deferred marker buffers. That is
- * correct for final HTTP delivery, but this route must inspect the completed
- * archive before it sets response headers, so a deferred marker looks like a
- * broken 0-byte ZIP. Copying into the final buffer directly keeps ZIP assembly
- * local and lets the response bridge handle only the finished response.
- */
-function concatShippingZipChunks(chunks: Buffer[]): Buffer {
-  const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
-  if (totalLength === 0) return Buffer.alloc(0);
-
-  const combined = Buffer.allocUnsafe(totalLength);
-  let offset = 0;
-  for (const chunk of chunks) {
-    chunk.copy(combined, offset);
-    offset += chunk.length;
-  }
-  return combined;
-}
-
-/**
- * Build the entire archive before touching the HTTP response.
- *
- * Use a write-only sink rather than a PassThrough/readable collector. The ZIP
- * bytes are captured in the Writable's write callback, which is the exact path
- * Archiver pipes through and cannot race readable-side flow/end events.
- */
-export async function buildShippingZipBuffer(entries: ShippingZipEntry[]): Promise<Buffer> {
-  if (entries.length === 0) {
-    throw new Error("Download failed");
-  }
-
-  const archive = new ZipArchive({ zlib: { level: 6 } });
-  const chunks: Buffer[] = [];
-  const output = new Writable({
-    write(chunk: Buffer, _encoding, callback) {
-      chunks.push(Buffer.from(chunk));
-      callback();
-    },
-  });
-
-  archive.on("warning", (warning) => {
-    logger.warn("Warning while generating shipping ZIP package", { warning });
-  });
-  archive.on("error", (archiveError) => output.destroy(archiveError));
-  archive.pipe(output);
-
-  for (const entry of entries) {
-    archive.append(entry.data, { name: entry.name });
-  }
-
-  const outputFinished = finished(output);
-  const finalizePromise = archive.finalize();
-  await Promise.all([finalizePromise, outputFinished]);
-
-  const zipBuffer = concatShippingZipChunks(chunks);
-  if (zipBuffer.length === 0) {
-    logger.error("shipping_zip_zero_bytes", {
-      entryCount: entries.length,
-      archivePointer: archive.pointer(),
-    });
-    throw new Error("Download failed");
-  }
-
-  return zipBuffer;
-}
 
 export function registerShippingZipPackageRoutes(app: Express) {
   // ── GET download ZIP package ──────────────────────────────────────────────────
@@ -106,10 +35,7 @@ export function registerShippingZipPackageRoutes(app: Express) {
       const id = parseInt(req.params.id);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
 
-      const fileIds: string[] = ((req.query.fileIds as string) || "")
-        .split(",")
-        .map((s: string) => s.trim())
-        .filter(Boolean);
+      const fileIds: string[] = getFileIds(req);
       if (fileIds.length === 0) return res.status(400).json({ message: "No files selected" });
 
       const [row] = await db
@@ -167,58 +93,37 @@ export function registerShippingZipPackageRoutes(app: Express) {
         fileIds.includes("statement_pdf") && row.customerId
           ? fetchInternalBuffer(req, `/api/factory/customers/${row.customerId}/statement/export-pdf`)
           : Promise.resolve(null),
-        docIdNumbers.length > 0
-          ? db
-              .select({
-                id: factoryShippingContainerDocuments.id,
-                fileName: factoryShippingContainerDocuments.fileName,
-                originalName: factoryShippingContainerDocuments.originalName,
-                displayName: factoryShippingContainerDocuments.displayName,
-                fileData: factoryShippingContainerDocuments.fileData,
-              })
-              .from(factoryShippingContainerDocuments)
-              .where(
-                and(
-                  inArray(factoryShippingContainerDocuments.id, docIdNumbers),
-                  eq(factoryShippingContainerDocuments.scrId, id),
-                  eq(factoryShippingContainerDocuments.companyId, companyId)
-                )
-              )
-          : Promise.resolve(
-              [] as Array<{
-                id: number;
-                fileName: string | null;
-                originalName: string | null;
-                displayName: string | null;
-                fileData: string | null;
-              }>
-            ),
+        documentNumbers(docIdNumbers, id, companyId),
       ]);
 
-      const missingFiles: string[] = [];
-      const entries: ShippingZipEntry[] = [];
+      const collectPackageEntries = () => {
+        const missingFiles: string[] = [];
+        const entries: ShippingZipEntry[] = [];
 
-      if (fileIds.includes("invoice_excel")) {
-        if (excelBuf && excelBuf.length > 0) {
-          entries.push({
-            name: buildZipFilename([row.containerNumber, row.clientName, row.destination], "xlsx"),
-            data: excelBuf,
-          });
-        } else {
-          missingFiles.push("Commercial Invoice");
+        if (fileIds.includes("invoice_excel")) {
+          if (excelBuf && excelBuf.length > 0) {
+            entries.push({
+              name: buildZipFilename([row.containerNumber, row.clientName, row.destination], "xlsx"),
+              data: excelBuf,
+            });
+          } else {
+            missingFiles.push("Commercial Invoice");
+          }
         }
-      }
 
-      if (fileIds.includes("statement_pdf")) {
-        if (pdfBuf && pdfBuf.length > 0) {
-          entries.push({
-            name: buildZipFilename([row.clientName || "client", getClientDate(req)], "pdf"),
-            data: pdfBuf,
-          });
-        } else {
-          missingFiles.push("Customer Statement");
+        if (fileIds.includes("statement_pdf")) {
+          if (pdfBuf && pdfBuf.length > 0) {
+            entries.push({
+              name: buildZipFilename([row.clientName || "client", getClientDate(req)], "pdf"),
+              data: pdfBuf,
+            });
+          } else {
+            missingFiles.push("Customer Statement");
+          }
         }
-      }
+        return { missingFiles, entries };
+      };
+      const { missingFiles, entries } = collectPackageEntries();
 
       const docsById = new Map(docs.map((doc) => [doc.id, doc]));
       for (const docId of docIdNumbers) {
@@ -228,26 +133,32 @@ export function registerShippingZipPackageRoutes(app: Express) {
           continue;
         }
 
-        const entryName = safeZipEntryName(
-          doc.originalName?.trim() || doc.displayName?.trim() || doc.fileName?.trim(),
-          `document_${doc.id}`
-        );
+        const getEntryName = () =>
+          safeZipEntryName(
+            doc.originalName?.trim() || doc.displayName?.trim() || doc.fileName?.trim(),
+            `document_${doc.id}`
+          );
+        const entryName = getEntryName();
 
-        let fileBuffer: Buffer | null = null;
-        if (doc.fileData?.trim()) {
-          const decoded = Buffer.from(doc.fileData, "base64");
-          if (decoded.length > 0) fileBuffer = decoded;
-        }
-
-        // Disk is only a cache in production, but keeping this fallback lets
-        // older rows still download if their cache happens to be present.
-        if (!fileBuffer && doc.fileName?.trim()) {
-          const diskPath = path.join(process.cwd(), "uploads", "shipping-container-docs", doc.fileName);
-          if (fs.existsSync(diskPath)) {
-            const diskBuffer = fs.readFileSync(diskPath);
-            if (diskBuffer.length > 0) fileBuffer = diskBuffer;
+        const loadArchive = () => {
+          let fileBuffer: Buffer | null = null;
+          if (doc.fileData?.trim()) {
+            const decoded = Buffer.from(doc.fileData, "base64");
+            if (decoded.length > 0) fileBuffer = decoded;
           }
-        }
+
+          // Disk is only a cache in production, but keeping this fallback lets
+          // older rows still download if their cache happens to be present.
+          if (!fileBuffer && doc.fileName?.trim()) {
+            const diskPath = path.join(process.cwd(), "uploads", "shipping-container-docs", doc.fileName);
+            if (fs.existsSync(diskPath)) {
+              const diskBuffer = fs.readFileSync(diskPath);
+              if (diskBuffer.length > 0) fileBuffer = diskBuffer;
+            }
+          }
+          return fileBuffer;
+        };
+        const fileBuffer = loadArchive();
 
         if (!fileBuffer) {
           missingFiles.push(entryName);
@@ -274,8 +185,47 @@ export function registerShippingZipPackageRoutes(app: Express) {
       res.setHeader("Content-Length", zipBuffer.length);
       res.end(zipBuffer);
     } catch (error: unknown) {
-      logger.error("Error generating ZIP package:", { error: error });
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+      const logPackageFailure = () => {
+        logger.error("Error generating ZIP package:", { error: error });
+        if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+      };
+      logPackageFailure();
     }
   });
+}
+
+function documentNumbers(docIdNumbers: number[], id: number, companyId: number) {
+  return docIdNumbers.length > 0
+    ? db
+        .select({
+          id: factoryShippingContainerDocuments.id,
+          fileName: factoryShippingContainerDocuments.fileName,
+          originalName: factoryShippingContainerDocuments.originalName,
+          displayName: factoryShippingContainerDocuments.displayName,
+          fileData: factoryShippingContainerDocuments.fileData,
+        })
+        .from(factoryShippingContainerDocuments)
+        .where(
+          and(
+            inArray(factoryShippingContainerDocuments.id, docIdNumbers),
+            eq(factoryShippingContainerDocuments.scrId, id),
+            eq(factoryShippingContainerDocuments.companyId, companyId)
+          )
+        )
+    : Promise.resolve(
+        [] as Array<{
+          id: number;
+          fileName: string | null;
+          originalName: string | null;
+          displayName: string | null;
+          fileData: string | null;
+        }>
+      );
+}
+
+function getFileIds(req: Request) {
+  return ((req.query.fileIds as string) || "")
+    .split(",")
+    .map((s: string) => s.trim())
+    .filter(Boolean);
 }

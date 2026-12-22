@@ -109,27 +109,7 @@ export async function unifiedReleaseReadinessTx(tx: DbTransaction, companyId: nu
   const date = await companyBusinessDate(companyId, tx);
   const sha = deployedUnifiedReleaseSha();
   const [tableRows, companyRows, trial, policy, reviews, historicalFx] = await Promise.all([
-    tx.execute(sql`
-   SELECT names.name,
-    (c.oid IS NOT NULL) AS exists,
-    COALESCE(c.relrowsecurity,false) AS rls,
-    COALESCE(c.relforcerowsecurity,false) AS forced,
-    EXISTS(
-      SELECT 1 FROM pg_policies p
-      WHERE p.schemaname=current_schema() AND p.tablename=names.name
-    ) AS "hasPolicy"
-   FROM UNNEST(ARRAY[
-    'accounting_open_item_matches','accounting_cash_bank_statements',
-    'accounting_cash_bank_matches','accounting_fx_realizations',
-    'accounting_rental_expense_links',
-    'accounting_fiscal_review_signoffs','accounting_fiscal_reviewed_closures',
-    'accounting_fiscal_review_policy','accounting_unified_release_reviews',
-    'accounting_unified_rollout_policy',
-    'cost_centers','cost_center_allocations','cost_center_monthly_budgets'
-   ]::text[]) AS names(name)
-   LEFT JOIN pg_class c ON c.relname=names.name AND
-    c.relnamespace=(SELECT oid FROM pg_namespace WHERE nspname=current_schema())
-  `),
+    readProtectionState(tx),
     tx.execute(sql`SELECT id,base_currency,active FROM companies WHERE id=${companyId}`),
     buildTrialBalance(companyId, date, tx),
     unifiedReleasePolicyTx(tx, companyId),
@@ -140,23 +120,27 @@ export async function unifiedReleaseReadinessTx(tx: DbTransaction, companyId: nu
   const company = resultRows<{ id: number; base_currency: string | null; active: boolean } & Record<string, unknown>>(
     companyRows
   )[0];
-  const byName = new Map(tables.map((x) => [x.name, x]));
-  const missing = requiredTables.filter((t) => !byName.get(t)?.exists);
-  const unprotected = protectedTables.filter(
-    (t) => !!byName.get(t)?.exists && (!byName.get(t)?.rls || !byName.get(t)?.forced || !byName.get(t)?.hasPolicy)
-  );
-  const blockers: string[] = [];
-  if (!sha)
-    blockers.push(
-      "Deployed full source SHA unavailable: set UNIFIED_ACCOUNTING_RELEASE_SHA or use Render full commit SHA before certification"
+  const gatherReleaseBlockers = () => {
+    const byName = new Map(tables.map((x) => [x.name, x]));
+    const missing = requiredTables.filter((t) => !byName.get(t)?.exists);
+    const unprotected = protectedTables.filter(
+      (t) => !!byName.get(t)?.exists && (!byName.get(t)?.rls || !byName.get(t)?.forced || !byName.get(t)?.hasPolicy)
     );
-  if (!company || !company.active) blockers.push("Selected company is inactive or missing");
-  if (
-    String(company?.base_currency ?? "USD")
-      .trim()
-      .toUpperCase() !== "USD"
-  )
-    blockers.push("Non-USD functional-base financial translation requires certified policy");
+    const blockers: string[] = [];
+    if (!sha)
+      blockers.push(
+        "Deployed full source SHA unavailable: set UNIFIED_ACCOUNTING_RELEASE_SHA or use Render full commit SHA before certification"
+      );
+    if (!company || !company.active) blockers.push("Selected company is inactive or missing");
+    if (
+      String(company?.base_currency ?? "USD")
+        .trim()
+        .toUpperCase() !== "USD"
+    )
+      blockers.push("Non-USD functional-base financial translation requires certified policy");
+    return { blockers, missing, unprotected };
+  };
+  const { blockers, missing, unprotected } = gatherReleaseBlockers();
   if (!trial.balanced)
     blockers.push(`Unresolved canonical trial balance difference: USD ${trial.unexplainedDifference}`);
   if (!historicalFx.ready)
@@ -189,6 +173,14 @@ export async function unifiedReleaseReadinessTx(tx: DbTransaction, companyId: nu
     notes: v.notes,
     revoked: !!v.revoked_at,
   }));
+  const resolvePilotOperational = () => METADATA_ENTRY_REFERENCES_COMPATIBLE &&
+    blockers.length === 0 &&
+    policy.releaseMode === "METADATA_PILOT" &&
+    !!sha &&
+    policy.releaseSha === sha &&
+    !!technical &&
+    technical.reviewer_id !== policy.updatedBy &&
+    ["TECHNICAL", "SECURITY", "FINANCE"].every((k) => seen.has(k as ReviewKind));
   return {
     companyId,
     businessDate: date,
@@ -230,15 +222,31 @@ export async function unifiedReleaseReadinessTx(tx: DbTransaction, companyId: nu
     warnings,
     eligibleForExternalReview: !blockers.length,
     pilotOperational:
-      METADATA_ENTRY_REFERENCES_COMPATIBLE &&
-      blockers.length === 0 &&
-      policy.releaseMode === "METADATA_PILOT" &&
-      !!sha &&
-      policy.releaseSha === sha &&
-      !!technical &&
-      technical.reviewer_id !== policy.updatedBy &&
-      ["TECHNICAL", "SECURITY", "FINANCE"].every((k) => seen.has(k as ReviewKind)),
+      resolvePilotOperational(),
     certified: false as const,
     status: "PROVISIONAL_NOT_CERTIFIED" as const,
   };
+}
+function readProtectionState(tx: DbTransaction) {
+  return tx.execute(sql`
+   SELECT names.name,
+    (c.oid IS NOT NULL) AS exists,
+    COALESCE(c.relrowsecurity,false) AS rls,
+    COALESCE(c.relforcerowsecurity,false) AS forced,
+    EXISTS(
+      SELECT 1 FROM pg_policies p
+      WHERE p.schemaname=current_schema() AND p.tablename=names.name
+    ) AS "hasPolicy"
+   FROM UNNEST(ARRAY[
+    'accounting_open_item_matches','accounting_cash_bank_statements',
+    'accounting_cash_bank_matches','accounting_fx_realizations',
+    'accounting_rental_expense_links',
+    'accounting_fiscal_review_signoffs','accounting_fiscal_reviewed_closures',
+    'accounting_fiscal_review_policy','accounting_unified_release_reviews',
+    'accounting_unified_rollout_policy',
+    'cost_centers','cost_center_allocations','cost_center_monthly_budgets'
+   ]::text[]) AS names(name)
+   LEFT JOIN pg_class c ON c.relname=names.name AND
+    c.relnamespace=(SELECT oid FROM pg_namespace WHERE nspname=current_schema())
+  `);
 }

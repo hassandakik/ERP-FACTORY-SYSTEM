@@ -45,7 +45,7 @@ export async function factoryProductionAccountingAuditTx(
   }
 ): Promise<FactoryProductionAccountingAudit> {
   const companyId = input.companyId;
-  if (!Number.isSafeInteger(companyId) || companyId <= 0) throw new Error("FACTORY_ACCOUNTING_INVALID_COMPANY");
+  validateCompanyId(companyId);
   await assertTransactionCompanyScope(tx, companyId);
   const now = await companyBusinessDate(companyId, tx);
   const day = fxDay(input.asOfDate ?? now);
@@ -67,10 +67,7 @@ export async function factoryProductionAccountingAuditTx(
   const accounts: Record<string, { amount: string; difference: Money }> = {};
   for (const [code, target] of targets) {
     const got = ledger.get(code);
-    accounts[code] = {
-      amount: got === undefined ? "Not available" : money(got),
-      difference: got === undefined ? null : money(got.minus(target)),
-    };
+    accounts[code] = formatComparison(got, target);
   }
   const name = factoryStockJournalNumber(companyId, day);
   const journal = resultRows<JournalRow>(
@@ -90,12 +87,7 @@ export async function factoryProductionAccountingAuditTx(
       "Factory costs, order statuses and voucher lifecycle are current, NOT reconstructed as of the selected date. Financial discrepancies and historical GL-to-cost comparison are withheld."
     );
   if (!cut) warnings.push("Perpetual inventory cutover is not applied. Factory daily stock journal not required.");
-  if (!PERPETUAL_INVENTORY_POSTING_READY)
-    warnings.push("Perpetual inventory posting gate is disabled; no opening or daily journals were activated.");
-  if (partner)
-    warnings.push(
-      "Supplier Partner inventory is accounted for separately; Factory journal comparison is not applicable."
-    );
+  collectPostingWarnings(warnings, partner);
   if (invoices.some((i) => i.status !== "FINALIZED"))
     warnings.push("Unfinalized/verified/loading orders remain operational and do not create customer receivables.");
   if (containers.some((c) => c.receiptCount === 0 && value(c.rawReceivedKg).gt(0)))
@@ -122,7 +114,7 @@ export async function factoryProductionAccountingAuditTx(
       soldNotInvoiced: val.soldNotInvoiced,
       unvalued: val.unvalued,
       ledger: accounts,
-      journal: { number: name, id: journal?.id ?? null, date: journal?.date ?? null },
+      journal: describeJournal(name, journal),
     },
     containers,
     invoices,
@@ -164,4 +156,28 @@ export async function factoryProductionAccountingAuditTx(
         "Historical Factory raw/mix/bale cost reconstruction cannot be inferred from current overwritten cost rows.",
     },
   };
+}
+
+function collectPostingWarnings(warnings: string[], partner: boolean) {
+  if (!PERPETUAL_INVENTORY_POSTING_READY)
+    warnings.push("Perpetual inventory posting gate is disabled; no opening or daily journals were activated.");
+  if (partner)
+    warnings.push(
+      "Supplier Partner inventory is accounted for separately; Factory journal comparison is not applicable."
+    );
+}
+
+function validateCompanyId(companyId: number) {
+  if (!Number.isSafeInteger(companyId) || companyId <= 0) throw new Error("FACTORY_ACCOUNTING_INVALID_COMPANY");
+}
+
+function formatComparison(got: Decimal | undefined, target: Decimal) {
+  return {
+    amount: got === undefined ? "Not available" : money(got),
+    difference: got === undefined ? null : money(got.minus(target)),
+  };
+}
+
+function describeJournal(name: string, journal: JournalRow) {
+  return { number: name, id: journal?.id ?? null, date: journal?.date ?? null };
 }

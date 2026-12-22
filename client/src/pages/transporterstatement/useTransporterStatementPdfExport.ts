@@ -78,16 +78,16 @@ export function useTransporterStatementPdfExport({
     });
 
     // Closing balance row
+    const resolveClosingBalB45309059669 = () => closingBal > 0 ? "#b45309" : closingBal < 0 ? "#059669" : "#374151";
     rowsHtml += `<tr style="background:#e6f7f3">
       <td style="${td()};color:#6b7280;font-style:italic"></td>
       <td style="${td("left", "#374151", true)}">Closing Balance</td>
       <td style="${td()}"></td>
       <td style="${td("right", "#dc2626", true)}">${fmt(String(stats?.totalDebit ?? 0))}</td>
       <td style="${td("right", "#059669", true)}">${fmt(String(stats?.totalCredit ?? 0))}</td>
-      <td style="${td("right", closingBal > 0 ? "#b45309" : closingBal < 0 ? "#059669" : "#374151", true)}">${fmt(statement.closingBalance)}${closingSide}</td>
+      <td style="${td("right", resolveClosingBalB45309059669(), true)}">${fmt(statement.closingBalance)}${closingSide}</td>
       <td style="${td()}"></td><td style="${td()}"></td>
     </tr>`;
-
     const W = 1060;
     const el = document.createElement("div");
     el.style.cssText =

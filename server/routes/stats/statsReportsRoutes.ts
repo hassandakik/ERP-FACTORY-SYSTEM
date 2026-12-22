@@ -191,16 +191,20 @@ function registerOfflineOpeningStockRoute(app: Express) {
       }
       try {
         const context = await getActiveCompanyPermissionContext(req);
-        let locationIds = await resolveStockInSalesLocationIds({
-          companyId: context.companyId,
-          userId: context.userId,
-          role: context.role,
-          currentLocationId: context.assignedLocationId,
-          requestedLocationIds: parts.map(Number),
-        });
-        if (parts.length === 0) {
-          locationIds = await activeOpeningStockLocationIds(context.companyId, locationIds);
-        }
+        const resolveLocations = async () => {
+          let locationIds = await resolveStockInSalesLocationIds({
+            companyId: context.companyId,
+            userId: context.userId,
+            role: context.role,
+            currentLocationId: context.assignedLocationId,
+            requestedLocationIds: parts.map(Number),
+          });
+          if (parts.length === 0) {
+            locationIds = await activeOpeningStockLocationIds(context.companyId, locationIds);
+          }
+          return locationIds;
+        };
+        const locationIds = await resolveLocations();
         res.setHeader("Cache-Control", "private, no-store");
         return res.json(
           await readOfflineOpeningStock(
@@ -213,11 +217,16 @@ function registerOfflineOpeningStockRoute(app: Express) {
           return res.status(error.statusCode).json({ message: error.message });
         }
         const message = getErrorMessage(error);
-        if (message === "OFFLINE_OPENING_STOCK_LOCATION_SCOPE_INVALID") {
-          return res.status(403).json({ message: "Opening stock location scope is not available" });
-        }
-        if (message === "OFFLINE_OPENING_STOCK_SCOPE_INVALID") return res.status(400).json({ message });
-        if (message === "OFFLINE_OPENING_STOCK_SCOPE_TOO_LARGE") return res.status(413).json({ message });
+        const handleReportError = () => {
+          if (message === "OFFLINE_OPENING_STOCK_LOCATION_SCOPE_INVALID") {
+            return { value: res.status(403).json({ message: "Opening stock location scope is not available" }) };
+          }
+          if (message === "OFFLINE_OPENING_STOCK_SCOPE_INVALID") return { value: res.status(400).json({ message }) };
+          if (message === "OFFLINE_OPENING_STOCK_SCOPE_TOO_LARGE") return { value: res.status(413).json({ message }) };
+          return null;
+        };
+        const handleReportErrorResult = handleReportError();
+        if (handleReportErrorResult) return handleReportErrorResult.value;
         return res.status(500).json({ message: "Failed to prepare opening stock" });
       }
     }

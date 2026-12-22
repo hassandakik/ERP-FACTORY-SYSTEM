@@ -58,17 +58,13 @@ export function useCurrencyProviderState() {
     company?.displayCurrency && company.displayCurrency !== "none"
       ? normalizeAccountingCurrencyAlias(company.displayCurrency)
       : null;
-  const displayCurrency = configuredDisplay && configuredDisplay !== baseCurrency ? configuredDisplay : null;
+  const displayCurrency = getDisplayCurrency(configuredDisplay, baseCurrency);
   const isMultiCurrency = !!displayCurrency;
   const companyCurrency = (value: string): value is Currency => isSupportedAccountingCurrency(value);
-  const defaultCurrency: Currency =
-    displayCurrency === "USD" && baseCurrency !== "USD" ? "USD" : companyCurrency(baseCurrency) ? baseCurrency : "USD";
+  const defaultCurrency: Currency = getDefaultCurrency(displayCurrency, baseCurrency, companyCurrency);
 
   const authenticatedId = authenticatedUser?.id;
-  const scope =
-    companyId && authenticatedId !== undefined && authenticatedId !== null
-      ? currencyPreferenceScope(companyId, String(authenticatedId))
-      : null;
+  const scope = getScope(companyId, authenticatedId);
   const [choice, setChoice] = useState<{ scope: string; currency: Currency } | null>(null);
   const activeChoiceScope = scope ?? (companyId ? "unpersisted-company:" + companyId : null);
 
@@ -82,15 +78,15 @@ export function useCurrencyProviderState() {
     displayCurrency === "CFA" || baseCurrency === "CFA"
       ? legacyCfaCurrencyPreference(userPrefs?.preferredCurrency)
       : null;
+  const resolveSelectedCurrency = () => activeChoiceScope && choice?.scope === activeChoiceScope && allowed(choice.currency)
+    ? choice.currency
+    : allowed(savedChoice)
+      ? savedChoice
+      : allowed(legacyPreference)
+        ? legacyPreference
+        : defaultCurrency;
   const selectedCurrency: Currency =
-    activeChoiceScope && choice?.scope === activeChoiceScope && allowed(choice.currency)
-      ? choice.currency
-      : allowed(savedChoice)
-        ? savedChoice
-        : allowed(legacyPreference)
-          ? legacyPreference
-          : defaultCurrency;
-
+    resolveSelectedCurrency();
   // A change in another browser tab updates this tab without changing the
   // active company or cross-loading stale preferences into the next company.
   const [storageRevision, setStorageRevision] = useState(0);
@@ -126,7 +122,7 @@ export function useCurrencyProviderState() {
     refetchOnWindowFocus: true,
   });
   const parsedRate = Number(rateData?.rate);
-  const exchangeRate = displayCurrency && rateData && Number.isFinite(parsedRate) && parsedRate > 0 ? parsedRate : null;
+  const exchangeRate = getExchangeRate(displayCurrency, rateData, parsedRate);
   const hasExchangeRate = !displayCurrency || exchangeRate !== null;
 
   useEffect(() => {
@@ -172,4 +168,34 @@ export function useCurrencyProviderState() {
     hasExchangeRate,
     setCurrency,
   };
+}
+
+function getExchangeRate(
+  displayCurrency: string | null,
+  rateData: { rate: string | number } | null | undefined,
+  parsedRate: number
+) {
+  return displayCurrency && rateData && Number.isFinite(parsedRate) && parsedRate > 0 ? parsedRate : null;
+}
+
+function getScope(companyId: number | null, authenticatedId: string | number | undefined) {
+  return companyId && authenticatedId !== undefined && authenticatedId !== null
+    ? currencyPreferenceScope(companyId, String(authenticatedId))
+    : null;
+}
+
+function getDefaultCurrency(
+  displayCurrency: string | null,
+  baseCurrency: string,
+  companyCurrency: (value: string) => value is Currency
+) {
+  return displayCurrency === "USD" && baseCurrency !== "USD"
+    ? "USD"
+    : companyCurrency(baseCurrency)
+      ? baseCurrency
+      : "USD";
+}
+
+function getDisplayCurrency(configuredDisplay: string | null, baseCurrency: string) {
+  return configuredDisplay && configuredDisplay !== baseCurrency ? configuredDisplay : null;
 }

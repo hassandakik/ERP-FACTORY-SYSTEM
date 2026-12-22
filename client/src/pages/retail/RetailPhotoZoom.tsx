@@ -118,15 +118,15 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
   const endPointer = (event: PointerEvent<HTMLDivElement>) => {
     pointers.current.delete(event.pointerId);
   };
-
   const handleKeys = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!ready || event.altKey || event.ctrlKey || event.metaKey) return;
+    const matchesReadyEventAltKey = () => !ready || event.altKey || event.ctrlKey || event.metaKey;
+    if (matchesReadyEventAltKey()) return;
+    const step = panSteps.get(event.key);
     if (event.key === "+" || event.key === "=") stepZoom(0.5);
     else if (event.key === "-") stepZoom(-0.5);
     else if (event.key === "0") setView(FIT_PHOTO);
-    else if (zoomed && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
-      const dx = event.key === "ArrowLeft" ? 64 : event.key === "ArrowRight" ? -64 : 0;
-      const dy = event.key === "ArrowUp" ? 64 : event.key === "ArrowDown" ? -64 : 0;
+    else if (zoomed && step) {
+      const [dx, dy] = step;
       setView((current) => boundPhotoView({ ...current, x: current.x + dx, y: current.y + dy }, viewport, fitted));
     } else return;
     event.preventDefault();
@@ -142,6 +142,7 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
         <div
           className="flex items-center gap-1.5"
           role="group"
+          data-date-navigation-ignore=""
           aria-label={t("retail.retailPhotoZoom.photoZoomControls")}
         >
           <Button
@@ -189,6 +190,7 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
         <div
           ref={viewportRef}
           role="group"
+          data-date-navigation-ignore=""
           tabIndex={0}
           aria-label={t("retail.retailPhotoZoom.photoViewerUsePlusAndMinus")}
           className={cn(
@@ -240,3 +242,10 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
     </>
   );
 }
+
+const panSteps = new Map<string, [number, number]>([
+  ["ArrowLeft", [64, 0]],
+  ["ArrowRight", [-64, 0]],
+  ["ArrowUp", [0, 64]],
+  ["ArrowDown", [0, -64]],
+]);

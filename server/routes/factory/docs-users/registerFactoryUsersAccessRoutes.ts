@@ -1,3 +1,4 @@
+import { effectiveCustomFactoryPages } from "../../../services/security/customFactoryPageAccess";
 // Extracted from ./usersAccessRoutes.ts to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
@@ -249,23 +250,15 @@ export function registerFactoryUsersAccessRoutes(app: Express) {
       // are canonicalized here; unknown Factory keys stay fail-closed.
       const factoryPageKeys = normalizePersistedFactoryPageKeysFailClosed(access.map((entry) => entry.pageKey));
 
-      res.set("Cache-Control", "private, max-age=120");
-      if (factoryPageKeys.length === 0) {
-        return res.json({
-          fullAccess: true,
-          pageKeys: [],
-          hasErpAccess,
-          hasFactoryAccess,
-          hiddenCostFields,
-          hideAllCosts,
-          companyId,
-          companyName,
-        });
-      }
-
+      const { cacheControl, ...effective } = await effectiveCustomFactoryPages(
+        companyId,
+        userId,
+        role,
+        factoryPageKeys
+      );
+      res.set("Cache-Control", cacheControl);
       res.json({
-        fullAccess: false,
-        pageKeys: factoryPageKeys,
+        ...effective,
         hasErpAccess,
         hasFactoryAccess,
         hiddenCostFields,

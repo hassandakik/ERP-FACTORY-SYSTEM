@@ -110,14 +110,14 @@ export async function loadProductionTargetBonusHistory({
   const seen = new Set<string>();
   const rows: ProductionTargetBonusHistoryRow[] = [];
   let pendingId = Number.MAX_SAFE_INTEGER;
-
   function add(current: TargetBonusRow): void {
     if (workerId !== null && current.workerId !== workerId) return;
     const key = current.date + ":" + current.workerId;
     if (seen.has(key)) return;
     seen.add(key);
     const saved = byKey.get(key);
-    if (saved?.paymentStatus === "POSTED" && (!saved.verifiedVoucherId || !saved.accountName || !saved.postedAt))
+    const hasPostedBonusLacksMatching = () => saved?.paymentStatus === "POSTED" && (!saved.verifiedVoucherId || !saved.accountName || !saved.postedAt);
+    if (hasPostedBonusLacksMatching())
       throw new Error("Posted bonus lacks matching voucher/account evidence");
     const status = bonusStatus(saved, current);
     rows.push({

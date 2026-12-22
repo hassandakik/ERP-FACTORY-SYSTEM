@@ -59,7 +59,33 @@ export function assertUsdPair(a: { baseCurrency: string | null }, b: { baseCurre
 }
 
 export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: IntercompanyImportTxContext) {
-  const { sourceCompanyId, userId, username, preview, input, ids, destinations, plans, policies } = ctx;
+  const { sourceCompanyId, userId, preview, input, plans, policies } = ctx;
+  await lockImport(tx, ctx);
+  const { source, external, mappedAccounts } = await importParties(tx, ctx);
+  const state = await importStockPlan(tx, ctx, external);
+  const { priorPos, previewStock, stockInput } = state;
+  await createSourceItems(tx, ctx, state);
+  const plannedStock = previewStock.sourceCreations.length ? planDestinationStockMapping(stockInput) : previewStock;
+  assert(!plannedStock.sourceCreations.length, "Properties stock identity was not materialized");
+  const createdStockItemIds = await createDestinationItems(tx, ctx, plannedStock);
+  return {
+    plans,
+    policies,
+    preview,
+    input,
+    sourceCompanyId,
+    userId,
+    source,
+    external,
+    mappedAccounts,
+    priorPos,
+    plannedStock,
+    createdStockItemIds,
+  };
+}
+
+async function lockImport(tx: DbTransaction, ctx: IntercompanyImportTxContext) {
+  const { sourceCompanyId, policies, preview, plans, ids } = ctx;
   await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK}, ${sourceCompanyId})`);
   // Partner settings may have changed while the request awaited the source lock.
   // Never post under a stale account map or a now-disabled relationship.
@@ -97,11 +123,15 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
     .limit(1);
   if (collisions.length)
     throw new TradingImportError(409, "Container already exists: " + collisions[0].containerNumber);
+}
 
+async function importParties(tx: DbTransaction, ctx: IntercompanyImportTxContext) {
+  const { sourceCompanyId, destinations, input, preview, policies } = ctx;
   const [source] = await tx.select().from(companies).where(eq(companies.id, sourceCompanyId));
   const otherCompanies = await tx.select().from(companies).where(inArray(companies.id, destinations));
+  const resolveSourceCompanyPropertiesActive = () => source?.companyType === "properties" && source.active && otherCompanies.length === destinations.length;
   assert(
-    source?.companyType === "properties" && source.active && otherCompanies.length === destinations.length,
+    resolveSourceCompanyPropertiesActive(),
     "Configured companies are not active"
   );
   for (const dest of otherCompanies) assertUsdPair(source, dest);
@@ -147,6 +177,15 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
     );
   }
 
+  return { source, external, mappedAccounts };
+}
+
+async function importStockPlan(
+  tx: DbTransaction,
+  ctx: IntercompanyImportTxContext,
+  external: Awaited<ReturnType<typeof importParties>>["external"]
+) {
+  const { sourceCompanyId, destinations, plans, policies } = ctx;
   const scopeIds = [sourceCompanyId, ...destinations];
   const [stock, aliases, priorPos] = await Promise.all([
     tx.select().from(stockItems).where(inArray(stockItems.companyId, scopeIds)),
@@ -187,6 +226,22 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
   const historicalStockProofs = await loadKinshasaHistoricalStockProofs(tx, verifiedGroupId, catalogInput);
   const stockInput = { ...catalogInput, historicalStockProofs };
   const previewStock = planDestinationStockMapping(stockInput);
+  if (ctx.requireExistingStockMappings) {
+    assert(
+      previewStock.sourceCreations.length === 0 && previewStock.creations.length === 0,
+      "This import requires existing source and destination stock mappings"
+    );
+  }
+  return { stock, aliases, priorPos, previewStock, stockInput };
+}
+
+async function createSourceItems(
+  tx: DbTransaction,
+  ctx: IntercompanyImportTxContext,
+  state: Awaited<ReturnType<typeof importStockPlan>>
+) {
+  const { sourceCompanyId, userId, username } = ctx;
+  const { previewStock, stock, aliases } = state;
   for (const seed of previewStock.sourceCreations) {
     const [item] = await tx
       .insert(stockItems)
@@ -235,8 +290,14 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
       tx
     );
   }
-  const plannedStock = previewStock.sourceCreations.length ? planDestinationStockMapping(stockInput) : previewStock;
-  assert(!plannedStock.sourceCreations.length, "Properties stock identity was not materialized");
+}
+
+async function createDestinationItems(
+  tx: DbTransaction,
+  ctx: IntercompanyImportTxContext,
+  plannedStock: ReturnType<typeof planDestinationStockMapping>
+) {
+  const { userId, username } = ctx;
 
   // The source-level advisory lock already serializes intercompany imports.
   // All newly-created items, the paired POs, GIT journals and audit records
@@ -280,18 +341,5 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
       tx
     );
   }
-  return {
-    plans,
-    policies,
-    preview,
-    input,
-    sourceCompanyId,
-    userId,
-    source,
-    external,
-    mappedAccounts,
-    priorPos,
-    plannedStock,
-    createdStockItemIds,
-  };
+  return createdStockItemIds;
 }

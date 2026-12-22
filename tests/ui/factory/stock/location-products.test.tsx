@@ -4,10 +4,10 @@
  * zero-stock filters, the column choice, exports and the location list states.
  */
 import { defined } from "@shared/defined";
-import { screen,waitFor,within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { respond } from "../../pageHarness";
-import { INV_URL,openLocations,openMain,productRow } from "./locationFixtures";
+import { INV_URL, INVENTORY, openLocations, openMain, productRow } from "./locationFixtures";
 
 const downloadFromUrl = vi.hoisted(() => vi.fn<(url: string, options: { fileName: string }) => Promise<string>>());
 vi.mock("@/lib/exportFile", async (importOriginal) => ({
@@ -93,6 +93,25 @@ describe("Location inventory products", () => {
     expect(productRow(9)).toEqual(["JacketsJK-1", "Tops", "0", "0", "$ 20", "$ 0", "0", ""]);
     await page.user.click(screen.getByTestId("button-show-zero-stock"));
     expect(screen.queryByTestId("row-product-9")).not.toBeInTheDocument();
+  });
+
+  it("marks an inactive product and one with no category or selling price", async () => {
+    const rags = {
+      productId: 40,
+      productName: "Mixed Rags",
+      articleCode: "MR-1",
+      categoryId: null,
+      category: null,
+      isInactive: true,
+      baleCount: 2,
+      loadingCount: 0,
+      totalWeight: 80,
+      totalCost: 4,
+      productionPrice: 2,
+      sellingPrice: null,
+    };
+    await openMain({ api: (api) => api.get(INV_URL, [...INVENTORY, rags]) });
+    expect(productRow(40)).toEqual(["Mixed RagsInactiveMR-1", "Uncategorized", "2", "40", "$ 0", "$ 0", "80", ""]);
   });
 
   it("filters the zero-stock view once the whole catalog has loaded", async () => {

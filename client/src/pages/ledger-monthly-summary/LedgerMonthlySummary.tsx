@@ -15,8 +15,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/page-state";
-import { PeriodFilter, PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period-filter";
-import { useDateJump } from "@/hooks/use-date-jump";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
+import { PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { LedgerMonthlySummaryTable, type LedgerMonthlySummaryData } from "./LedgerMonthlySummaryTable";
 
@@ -61,7 +61,6 @@ export default function LedgerMonthlySummary() {
   const accountId = useLedgerAccountIdParam();
 
   const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>(getDefaultPeriodValue("this_year"));
-  useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
 
   useEscapeToParent();
 
@@ -97,12 +96,12 @@ export default function LedgerMonthlySummary() {
       </div>
     );
   }
-
-  return (
-    <div className="min-h-dvh bg-background">
-      {/* Header */}
-      <div className="sm:px-4 sm:pt-4">
-        <PageHeader
+  const renderTrendingDown = (activeData: NonNullable<typeof data>) => activeData.grandTotal.closingBalance >= 0 ? (
+      <TrendingUp className="h-4 w-4 text-success-soft-foreground" />
+    ) : (
+      <TrendingDown className="h-4 w-4 text-destructive-soft-foreground" />
+    );
+  const renderPeriodFilter = () => <PageHeader
           title={data?.account?.name || "Loading..."}
           onBack={handleBack}
           meta={
@@ -112,8 +111,13 @@ export default function LedgerMonthlySummary() {
             </>
           }
         >
-          <PeriodFilter value={periodFilter} onChange={setPeriodFilter} data-testid="period-filter" />
-        </PageHeader>
+          <ReportPeriodFilter jumpMode="day" value={periodFilter} onChange={setPeriodFilter} data-testid="period-filter" />
+        </PageHeader>;
+  return (
+    <div className="min-h-dvh bg-background">
+      {/* Header */}
+      <div className="sm:px-4 sm:pt-4">
+        {renderPeriodFilter()}
       </div>
 
       <div className="space-y-6 sm:p-4">
@@ -177,16 +181,11 @@ export default function LedgerMonthlySummary() {
                 </CardContent>
               </Card>
             ) : null}
-
             {/* Bar Chart */}
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-2">
-                  {data.grandTotal.closingBalance >= 0 ? (
-                    <TrendingUp className="h-4 w-4 text-success-soft-foreground" />
-                  ) : (
-                    <TrendingDown className="h-4 w-4 text-destructive-soft-foreground" />
-                  )}
+                  {renderTrendingDown(data)}
                   Monthly Transactions
                 </CardTitle>
               </CardHeader>

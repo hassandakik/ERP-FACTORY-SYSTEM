@@ -122,16 +122,15 @@ export function RetailReturnDialog({
           ]
         : [];
     }) ?? [];
-
   const estimatedRefund =
     sale?.items.reduce((sum, line) => {
       const quantity = lines[line.id]?.quantity ?? 0;
       return sum + (line.grossUnitPrice ?? line.unitPrice) * quantity;
     }, 0) ?? 0;
-
   const submit = async () => {
     if (!sale || !locationId || !returned.length) return;
-    if (destination === "account" && (!refundAccount || !accounts)) {
+    const matchesRefundAccount = () => destination === "account" && (!refundAccount || !accounts);
+    if (matchesRefundAccount()) {
       toast({ title: t("pos.retailReturnDialog.selectTheCashOrBankAccount"), variant: "destructive" });
       return;
     }
@@ -139,7 +138,8 @@ export function RetailReturnDialog({
       toast({ title: t("pos.retailReturnDialog.accountCreditRequiresACustomerOn"), variant: "destructive" });
       return;
     }
-    if (returned.some((line) => !line.restock) && !reason.trim()) {
+    const missingDamageReason = () => returned.some((line) => !line.restock) && !reason.trim();
+    if (missingDamageReason()) {
       toast({ title: t("pos.retailReturnDialog.explainWhyDamagedOrNonSellable"), variant: "destructive" });
       return;
     }
@@ -159,23 +159,19 @@ export function RetailReturnDialog({
     try {
       const chosenAccount =
         destination === "account" && accounts ? paymentFromAccount(refundAccount, 1, accounts) : null;
-      const response = await apiRequest("POST", `/api/pos/retail/sales/${sale.id}/returns`, {
+      const buildApiRequestInput = (activeAttemptCurrent: NonNullable<typeof attempt.current>) => ({
         locationId,
         shiftId: shiftId ?? undefined,
-        idempotencyKey: attempt.current.key,
+        idempotencyKey: activeAttemptCurrent.key,
         items: returned,
         refundDestination: destination,
         refundLedgerAccountId: chosenAccount?.ledgerAccountId,
         refundBankAccountId: chosenAccount?.bankAccountId,
         notes: reason.trim() || undefined,
       });
+      const response = await apiRequest("POST", `/api/pos/retail/sales/${sale.id}/returns`, buildApiRequestInput(attempt.current));
       const data = (await response.json()) as { replayed: boolean; refundAmount: number; sale: RetailSale };
-      const outcome =
-        destination === "customer_credit"
-          ? "Credited to customer account"
-          : destination === "account"
-            ? "Refunded through selected account"
-            : "Reversed / refunded against original tenders";
+      const outcome = getOutcome(destination);
       toast({
         title: data.replayed ? "Return already recorded" : "Return completed",
         description: `${outcome}: ${money(data.refundAmount)}`,
@@ -193,7 +189,6 @@ export function RetailReturnDialog({
       setSubmitting(false);
     }
   };
-
   return (
     <Dialog
       open={open}
@@ -232,4 +227,12 @@ export function RetailReturnDialog({
       />
     </Dialog>
   );
+}
+
+function getOutcome(destination: Destination) {
+  return destination === "customer_credit"
+    ? "Credited to customer account"
+    : destination === "account"
+      ? "Refunded through selected account"
+      : "Reversed / refunded against original tenders";
 }

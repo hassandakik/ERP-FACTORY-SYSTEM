@@ -76,6 +76,33 @@ describe("labelMobileCardCells", () => {
     expect(table.tBodies[0].rows[1].cells[0].dataset.mobileCell).toBe("full");
   });
 
+  it("reads labels without screen-reader-only filter text", () => {
+    const table = buildTable(`
+      <table>
+        <thead><tr><th>Container</th><th><button><span class="sr-only">Filter</span> Supplier<span class="sr-only">sorted ascending</span><svg aria-hidden="true"></svg></button></th></tr></thead>
+        <tbody><tr><td>MSCU-1</td><td>GLOBAL</td></tr></tbody>
+      </table>`);
+
+    expect(mobileCardColumnLabels(table)).toEqual(["Container", "Supplier"]);
+  });
+
+  it("leaves dash-only fields out of the card but keeps zeros and icon-only fields", () => {
+    const table = buildTable(`
+      <table>
+        <thead><tr><th>Container</th><th>ETA</th><th>Truck</th><th>Docs</th><th>Qty</th><th>Verified</th></tr></thead>
+        <tbody><tr><td>MSCU-1</td><td>—</td><td> - </td><td>N/A</td><td>0</td><td><svg></svg></td></tr></tbody>
+      </table>`);
+
+    labelMobileCardCells(table);
+    const [, eta, truck, docs, qty, verified] = Array.from(table.tBodies[0].rows[0].cells);
+
+    expect(eta.dataset.mobileCell).toBe("empty");
+    expect(truck.dataset.mobileCell).toBe("empty");
+    expect(docs.dataset.mobileCell).toBe("empty");
+    expect(qty.dataset.mobileCell).toBe("field");
+    expect(verified.dataset.mobileCell).toBe("field");
+  });
+
   it("skips ordinals and icon-only status cells when choosing the title", () => {
     const table = buildTable(`
       <table>

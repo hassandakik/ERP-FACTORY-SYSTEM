@@ -134,12 +134,12 @@ export async function rawMaterialReconciliationStep({ companyId }: { companyId: 
   for (const oc of nonUsdCharges) {
     const { looksSet } = resolveStoredFxRate(oc.currencyCode, oc.fxRateToUsd, oc.fxRateConfirmed);
     const container = allContainersById.get(oc.containerId);
-    const supplierId = oc.supplierId ?? container?.supplierId ?? null;
+    const resolveSupplierId = () => oc.supplierId ?? container?.supplierId ?? null;
+    const supplierId = resolveSupplierId();
     // The currency_code <> 'USD' filter above also excludes NULL currencies,
     // so every row here carries a currency code.
     bumpExposure(supplierId, defined(oc.currencyCode, "non-USD charge currency"), amountOf(oc.amount), looksSet);
   }
-
   const nonUsdCommissions = await db
     .select()
     .from(factoryContainerCommissions)

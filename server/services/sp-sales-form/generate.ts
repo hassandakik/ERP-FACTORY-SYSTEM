@@ -92,76 +92,82 @@ async function generateSpSalesFormExcelStep4({
   //   (d) Item name column in Sales (col C = S_NAME_COL) matches ENTRY col C (E_NAME_COL).
   //   (e) ENTRY BM formula sample references "Sales!" — confirm the sheet is not renamed.
   if (salesWs) {
-    const mismatches: string[] = [];
+    const collectMismatches = () => {
+      const mismatches: string[] = [];
 
-    // (a) Column offset
-    if (S_DATE_START !== 6) {
-      mismatches.push(`S_DATE_START=${S_DATE_START} expected 6 (col F); ENTRY BM uses Sales!$1:$1 starting F`);
-    }
+      // (a) Column offset
+      if (S_DATE_START !== 6) {
+        mismatches.push(`S_DATE_START=${S_DATE_START} expected 6 (col F); ENTRY BM uses Sales!$1:$1 starting F`);
+      }
 
-    // (b) Capacity
-    const salesCapacity = salesWs.columnCount - S_DATE_START + 1;
-    if (dayCount > salesCapacity) {
-      mismatches.push(`capacity: export=${dayCount} days, Sales only has ${salesCapacity} date columns (F1 onward)`);
-    }
+      // (b) Capacity
+      const salesCapacity = salesWs.columnCount - S_DATE_START + 1;
+      if (dayCount > salesCapacity) {
+        mismatches.push(`capacity: export=${dayCount} days, Sales only has ${salesCapacity} date columns (F1 onward)`);
+      }
 
-    // (c) First date cell in Sales row 1 vs fromDate
-    const firstDateCell = salesWs.getRow(S_DATE_ROW).getCell(S_DATE_START);
-    const firstDateVal = firstDateCell.value;
-    const firstDateWritten =
-      firstDateVal instanceof Date
-        ? firstDateVal.toISOString().slice(0, 10)
-        : typeof firstDateVal === "string"
-          ? firstDateVal.slice(0, 10)
-          : null;
-    if (firstDateWritten && firstDateWritten !== fromDate) {
-      mismatches.push(
-        `Sales!F1 date="${firstDateWritten}" does not match fromDate="${fromDate}"; ` +
-          `SUMIFS date range will be offset`
-      );
-    }
+      // (c) First date cell in Sales row 1 vs fromDate
+      const firstDateCell = salesWs.getRow(S_DATE_ROW).getCell(S_DATE_START);
+      const firstDateVal = firstDateCell.value;
+      const firstDateWritten =
+        firstDateVal instanceof Date
+          ? firstDateVal.toISOString().slice(0, 10)
+          : typeof firstDateVal === "string"
+            ? firstDateVal.slice(0, 10)
+            : null;
+      if (firstDateWritten && firstDateWritten !== fromDate) {
+        mismatches.push(
+          `Sales!F1 date="${firstDateWritten}" does not match fromDate="${fromDate}"; ` +
+            `SUMIFS date range will be offset`
+        );
+      }
 
-    // (d) Name column alignment
-    if (S_NAME_COL !== E_NAME_COL) {
-      mismatches.push(
-        `name column mismatch: Sales uses col ${S_NAME_COL}, ENTRY uses col ${E_NAME_COL}; ` +
-          `item lookup by row reference may fail`
-      );
-    }
+      // (d) Name column alignment
+      if (S_NAME_COL !== E_NAME_COL) {
+        mismatches.push(
+          `name column mismatch: Sales uses col ${S_NAME_COL}, ENTRY uses col ${E_NAME_COL}; ` +
+            `item lookup by row reference may fail`
+        );
+      }
 
-    // (e) Verify a sample ENTRY BM formula actually references "Sales!"
-    const bmColIdx = 65; // BM = column 65
-    let bmFormulaChecked = false;
-    for (let r = E_DATA_START; r <= Math.min(E_DATA_START + 5, E_DATA_END); r++) {
-      const bmCell = entryWs.getRow(r).getCell(bmColIdx);
-      const fmla = cellFormula(bmCell.value);
-      if (fmla) {
-        if (!fmla.includes("Sales!")) {
+      // (e) Verify a sample ENTRY BM formula actually references "Sales!"
+      const bmColIdx = 65; // BM = column 65
+      let bmFormulaChecked = false;
+      const processExportRows = () => {
+        for (let r = E_DATA_START; r <= Math.min(E_DATA_START + 5, E_DATA_END); r++) {
+          const bmCell = entryWs.getRow(r).getCell(bmColIdx);
+          const fmla = cellFormula(bmCell.value);
+          if (fmla) {
+            if (!fmla.includes("Sales!")) {
+              mismatches.push(
+                `ENTRY!BM${r} formula "${fmla}" does not reference "Sales!" — ` +
+                  `sheet may have been renamed or formula structure changed`
+              );
+            }
+            bmFormulaChecked = true;
+            break;
+          }
+        }
+        if (!bmFormulaChecked) {
           mismatches.push(
-            `ENTRY!BM${r} formula "${fmla}" does not reference "Sales!" — ` +
-              `sheet may have been renamed or formula structure changed`
+            `No BM formula found in ENTRY rows ${E_DATA_START}–${E_DATA_START + 5}; template may be missing Avg Monthly Sales column`
           );
         }
-        bmFormulaChecked = true;
-        break;
-      }
-    }
-    if (!bmFormulaChecked) {
-      mismatches.push(
-        `No BM formula found in ENTRY rows ${E_DATA_START}–${E_DATA_START + 5}; template may be missing Avg Monthly Sales column`
-      );
-    }
 
-    if (mismatches.length > 0) {
-      logger.warn(
-        `[spSalesFormExport] Sales alignment issues (${mismatches.length}):\n` +
-          mismatches.map((m, i) => `  ${i + 1}. ${m}`).join("\n")
-      );
-    } else {
-      logger.info(
-        `[spSalesFormExport] Sales alignment OK — ${dayCount} day(s), F1=${firstDateWritten ?? fromDate}, BM formula references Sales!`
-      );
-    }
+        if (mismatches.length > 0) {
+          logger.warn(
+            `[spSalesFormExport] Sales alignment issues (${mismatches.length}):\n` +
+              mismatches.map((m, i) => `  ${i + 1}. ${m}`).join("\n")
+          );
+        } else {
+          logger.info(
+            `[spSalesFormExport] Sales alignment OK — ${dayCount} day(s), F1=${firstDateWritten ?? fromDate}, BM formula references Sales!`
+          );
+        }
+      };
+      processExportRows();
+    };
+    collectMismatches();
   }
 
   // ── 7. Output ─────────────────────────────────────────────────────────────

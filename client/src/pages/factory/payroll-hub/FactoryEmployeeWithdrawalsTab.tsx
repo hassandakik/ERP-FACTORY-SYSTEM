@@ -74,6 +74,14 @@ export default function FactoryEmployeeWithdrawalsTab() {
   );
   const shown = ready ? rules.filteredRows : employees;
 
+  const renderLoader2 = () => <Button
+    onClick={() => wrapAdminAction(() => bulkMutation.mutate(), "Record Bulk Withdrawal")}
+    disabled={bulkMutation.isPending || !bulkForm.cashAccountId || bulkTotal <= 0}
+    data-testid="button-confirm-bulk-withdraw"
+  >
+    {bulkMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
+    Record {fmt(bulkTotal)} Withdrawal
+  </Button>;
   return (
     <div className="space-y-4">
       {/* Employees hub "Withdrawals" tab: the Payroll hub PageHeader titles the page; keep the actions only. */}
@@ -177,7 +185,6 @@ export default function FactoryEmployeeWithdrawalsTab() {
         singleOpen={singleOpen}
         wrapAdminAction={wrapAdminAction}
       />
-
       {/* Bulk Withdrawal Dialog */}
       <Dialog
         open={bulkOpen}
@@ -253,14 +260,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
             <Button variant="outline" onClick={() => setBulkOpen(false)}>
               Cancel
             </Button>
-            <Button
-              onClick={() => wrapAdminAction(() => bulkMutation.mutate(), "Record Bulk Withdrawal")}
-              disabled={bulkMutation.isPending || !bulkForm.cashAccountId || bulkTotal <= 0}
-              data-testid="button-confirm-bulk-withdraw"
-            >
-              {bulkMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
-              Record {fmt(bulkTotal)} Withdrawal
-            </Button>
+            {renderLoader2()}
           </DialogFooter>
         </DialogContent>
       </Dialog>

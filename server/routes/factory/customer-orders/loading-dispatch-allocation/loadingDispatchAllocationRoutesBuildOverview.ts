@@ -25,25 +25,8 @@ export function buildOverview(s: Source, dispatchId: number, orderId: number) {
       priorityRank: number;
     }
   >();
-  for (const b of s.loaded) {
-    const a = articles.get(b.articleCode) ?? {
-      articleCode: b.articleCode,
-      productName: b.productName,
-      loadedQty: 0,
-      loadedWeightKg: 0,
-      reservedOtherQty: 0,
-      reservedHereQty: 0,
-      scannedHereQty: 0,
-      availableQty: 0,
-      expectedQty: 0,
-      priorityRank: s.queueRanks.get(b.articleCode) ?? 999999,
-    };
-    a.loadedQty++;
-    a.loadedWeightKg += b.weightKg;
-    if (ownedIds.has(b.baleId)) a.reservedHereQty++;
-    if (scannedBySelf.has(b.baleId)) a.scannedHereQty++;
-    articles.set(b.articleCode, a);
-  }
+
+  aggregateLoadedArticles();
   for (const plan of targetRows) {
     const key = code(plan.articleCode);
     const a = articles.get(key);
@@ -69,16 +52,10 @@ export function buildOverview(s: Source, dispatchId: number, orderId: number) {
     if (str(p.dispatchId) !== id) {
       accumulate(str(p.dispatchId), code(p.articleCode)).planned += num(p.expectedQty);
     }
-  for (const p of s.existingBales)
-    if (str(p.dispatchId) !== id) {
-      const bale = baleMap.get(num(p.baleId));
-      if (bale) accumulate(str(p.dispatchId), bale.articleCode).exact.add(bale.baleId);
-    }
-  for (const p of s.scans)
-    if (str(p.dispatchId) !== id) {
-      const bale = baleMap.get(num(p.baleId));
-      if (bale) accumulate(str(p.dispatchId), bale.articleCode).scanned.add(bale.baleId);
-    }
+
+  indexExistingBales();
+
+  aggregateDispatchScans();
   for (const trip of otherByTrip.values())
     for (const [article, r] of trip) {
       const a = articles.get(article);
@@ -145,4 +122,42 @@ export function buildOverview(s: Source, dispatchId: number, orderId: number) {
       })),
     })),
   };
+
+  function aggregateDispatchScans() {
+    for (const p of s.scans)
+      if (str(p.dispatchId) !== id) {
+        const bale = baleMap.get(num(p.baleId));
+        if (bale) accumulate(str(p.dispatchId), bale.articleCode).scanned.add(bale.baleId);
+      }
+  }
+
+  function indexExistingBales() {
+    for (const p of s.existingBales)
+      if (str(p.dispatchId) !== id) {
+        const bale = baleMap.get(num(p.baleId));
+        if (bale) accumulate(str(p.dispatchId), bale.articleCode).exact.add(bale.baleId);
+      }
+  }
+
+  function aggregateLoadedArticles() {
+    for (const b of s.loaded) {
+      const a = articles.get(b.articleCode) ?? {
+        articleCode: b.articleCode,
+        productName: b.productName,
+        loadedQty: 0,
+        loadedWeightKg: 0,
+        reservedOtherQty: 0,
+        reservedHereQty: 0,
+        scannedHereQty: 0,
+        availableQty: 0,
+        expectedQty: 0,
+        priorityRank: s.queueRanks.get(b.articleCode) ?? 999999,
+      };
+      a.loadedQty++;
+      a.loadedWeightKg += b.weightKg;
+      if (ownedIds.has(b.baleId)) a.reservedHereQty++;
+      if (scannedBySelf.has(b.baleId)) a.scannedHereQty++;
+      articles.set(b.articleCode, a);
+    }
+  }
 }

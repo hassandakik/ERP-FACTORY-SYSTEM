@@ -163,15 +163,14 @@ export function registerRentalPaymentRoutes(
         }
         if (!contract) return res.status(404).json({ message: "Contract not found" });
         // A Properties reference must not create a second receipt or payment for Factory rent.
-        if (module === "PROPERTIES" && isSharedPayment && contract.module === "FACTORY" && contract.isInternal) {
+        const hasRecordInternalFactoryLease = () => module === "PROPERTIES" && isSharedPayment && contract.module === "FACTORY" && contract.isInternal;
+        if (hasRecordInternalFactoryLease()) {
           return res.status(403).json({ message: "Record internal Factory lease payments in Factory Rentals." });
         }
         const contractCompanyId = isSharedPayment ? contract.companyId : companyId;
-
         const [unit] = await db.select().from(propertyUnits).where(eq(propertyUnits.id, contract.unitId));
         const clientDate = getClientDate(req);
-
-        const result = await createRentalPaymentGroup({
+        const buildCreateRentalPaymentGroupInput = () => ({
           companyId,
           contractCompanyId,
           module,
@@ -191,6 +190,7 @@ export function registerRentalPaymentRoutes(
           isSharedPayment,
           audit: { actor: requestActor(req), trigger: "route" },
         });
+        const result = await createRentalPaymentGroup(buildCreateRentalPaymentGroupInput());
 
         if (result.scheduled) {
           return res.json({

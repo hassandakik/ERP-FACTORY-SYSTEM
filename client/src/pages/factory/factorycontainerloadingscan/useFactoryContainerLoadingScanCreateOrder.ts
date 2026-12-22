@@ -1,5 +1,5 @@
 // Extracted from ./useFactoryContainerLoadingScanMutations.ts
-import { useMutation } from "@tanstack/react-query";
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import type { CreateLoadingOrderResponse } from "./types";
 import { useFactoryContainerLoadingScanData } from "./useFactoryContainerLoadingScanData";
 
@@ -233,7 +233,7 @@ export function useFactoryContainerLoadingScanCreateOrder(
     | "tr"
   >["scannerRef"]
 ) {
-  const createOrderMutation = useMutation({
+  const createOrderMutation = useRecordChangeMutation({
     mutationFn: async (data: {
       customerId: number;
       proformaIdUsed: number | null;

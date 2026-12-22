@@ -137,9 +137,12 @@ describe("Shipping containers board", () => {
 
     await page.user.click(screen.getByTestId("cell-shipping-2"));
     await page.user.keyboard("Ignored{Escape}");
+    await page.user.click(screen.getByTestId("cell-shipping-1"));
+    await page.user.clear(screen.getByRole("textbox", { name: "Enter company" }));
+    await page.user.keyboard("MAERSK{Enter}");
 
     expect(page.sent("PATCH", `${LIST}/2/sync-order`)).toEqual([{ containerNumber: "MSCU-202" }]);
-    expect(page.sent("PATCH", `${LIST}/1/sync-order`)).toEqual([{ destination: null }]);
+    expect(page.sent("PATCH", `${LIST}/1/sync-order`)).toEqual([{ destination: null }, { shippingCompany: "MAERSK" }]);
     expect(page.sent("PATCH", `${LIST}/1`)).toEqual([{ note: "Call the agent" }, { ciNumber: "CI-77" }]);
     expect(page.sent("PATCH", `${LIST}/2`)).toEqual([{ anything: null }, { eta: "2026-12-15" }]);
   });

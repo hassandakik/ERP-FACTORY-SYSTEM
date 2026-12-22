@@ -356,6 +356,13 @@ describe("SP offload posting", () => {
         `INSERT INTO agent_accounts (company_id, account_name, account_type, account_id) VALUES ($1, 'Agent One', 'ledger', $2)`,
         [parent, `ledger-${agentLedger}`]
       );
+      // Parent agents may also refer to bank or customer accounts. Those are
+      // not ledger accounts and must never be cast to integer.
+      await w.q(
+        `INSERT INTO agent_accounts (company_id, account_name, account_type, account_id)
+         VALUES ($1, 'Bank agent', 'bank', 'bank-123')`,
+        [parent]
+      );
       const res = await w.agent.get("/api/sp/parent-agents");
       expect(res.status).toBe(200);
       expect(res.body).toEqual([

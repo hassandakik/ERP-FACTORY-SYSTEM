@@ -33,6 +33,55 @@ export function SalesReportItemsView({
   configuredProfit,
   formatAmount,
 }: SalesReportItemsViewProps) {
+  function renderItemTotals() {
+    return (
+      <TableFooter className="sticky bottom-0 bg-background border-t">
+        <TableRow className="font-semibold">
+          <TableCell></TableCell>
+          <TableCell>
+            Total ({itemGroups.length} item{itemGroups.length !== 1 ? "s" : ""}
+            {filterSaleLines(plFilter)})
+          </TableCell>
+          {col("qty") && <TableCell className="text-end font-mono">{formatNumber(totalQty)}</TableCell>}
+          {col("costPrice") && (
+            <TableCell className="text-end font-mono text-muted-foreground">
+              {totalQty > 0 ? formatAmount(totalCost / totalQty) : "—"}
+            </TableCell>
+          )}
+          {col("pricePerBale") && (
+            <TableCell className="text-end font-mono">
+              {totalQty > 0 ? formatAmount(totalSales / totalQty) : "—"}
+            </TableCell>
+          )}
+          {col("costProfitBale") && (
+            <TableCell className={`text-end font-mono ${profitColor(costProfit)}`}>
+              {formatAbsoluteQuantity(totalQty, formatAmount, costProfit)}
+            </TableCell>
+          )}
+          {col("hassanPrice") && (
+            <TableCell className="text-end font-mono text-muted-foreground">
+              {renderConfiguredCost(totalQty, formatAmount, totalConfiguredCost)}
+            </TableCell>
+          )}
+          {col("hassanProfitBale") && (
+            <TableCell className={`text-end font-mono ${profitColor(configuredProfit)}`}>
+              {formatQuantity(totalQty, formatAmount, configuredProfit)}
+            </TableCell>
+          )}
+          {col("hassanProfitTotal") && (
+            <TableCell className={`text-end font-mono ${profitColor(configuredProfit)}`}>
+              {formatAmount(Math.abs(configuredProfit))}
+            </TableCell>
+          )}
+          {col("costProfitTotal") && (
+            <TableCell className={`text-end font-mono ${profitColor(costProfit)}`}>
+              {formatAmount(Math.abs(costProfit))}
+            </TableCell>
+          )}
+        </TableRow>
+      </TableFooter>
+    );
+  }
   return (
     <>
       <div className="hidden md:block">
@@ -62,53 +111,37 @@ export function SalesReportItemsView({
             toggleItem={toggleItem}
             toggleLocation={toggleLocation}
           />
-          <TableFooter className="sticky bottom-0 bg-background border-t">
-            <TableRow className="font-semibold">
-              <TableCell></TableCell>
-              <TableCell>
-                Total ({itemGroups.length} item{itemGroups.length !== 1 ? "s" : ""}
-                {plFilter !== "all" ? `, ${plFilter === "gain" ? "gaining" : "losing"} only` : ""})
-              </TableCell>
-              {col("qty") && <TableCell className="text-end font-mono">{formatNumber(totalQty)}</TableCell>}
-              {col("costPrice") && (
-                <TableCell className="text-end font-mono text-muted-foreground">
-                  {totalQty > 0 ? formatAmount(totalCost / totalQty) : "—"}
-                </TableCell>
-              )}
-              {col("pricePerBale") && (
-                <TableCell className="text-end font-mono">
-                  {totalQty > 0 ? formatAmount(totalSales / totalQty) : "—"}
-                </TableCell>
-              )}
-              {col("costProfitBale") && (
-                <TableCell className={`text-end font-mono ${profitColor(costProfit)}`}>
-                  {totalQty > 0 ? formatAmount(Math.abs(costProfit) / totalQty) : "—"}
-                </TableCell>
-              )}
-              {col("hassanPrice") && (
-                <TableCell className="text-end font-mono text-muted-foreground">
-                  {totalQty > 0 ? formatAmount(totalConfiguredCost / totalQty) : "—"}
-                </TableCell>
-              )}
-              {col("hassanProfitBale") && (
-                <TableCell className={`text-end font-mono ${profitColor(configuredProfit)}`}>
-                  {totalQty > 0 ? formatAmount(Math.abs(configuredProfit) / totalQty) : "—"}
-                </TableCell>
-              )}
-              {col("hassanProfitTotal") && (
-                <TableCell className={`text-end font-mono ${profitColor(configuredProfit)}`}>
-                  {formatAmount(Math.abs(configuredProfit))}
-                </TableCell>
-              )}
-              {col("costProfitTotal") && (
-                <TableCell className={`text-end font-mono ${profitColor(costProfit)}`}>
-                  {formatAmount(Math.abs(costProfit))}
-                </TableCell>
-              )}
-            </TableRow>
-          </TableFooter>
+          {renderItemTotals()}
         </Table>
       </div>
     </>
   );
+}
+
+function filterSaleLines(plFilter: "all" | "gain" | "loss") {
+  return plFilter !== "all" ? `, ${plFilter === "gain" ? "gaining" : "losing"} only` : "";
+}
+
+function formatQuantity(
+  totalQty: number,
+  formatAmount: (amount: number | string | null | undefined) => string,
+  configuredProfit: number
+) {
+  return totalQty > 0 ? formatAmount(Math.abs(configuredProfit) / totalQty) : "—";
+}
+
+function formatAbsoluteQuantity(
+  totalQty: number,
+  formatAmount: (amount: number | string | null | undefined) => string,
+  costProfit: number
+) {
+  return totalQty > 0 ? formatAmount(Math.abs(costProfit) / totalQty) : "—";
+}
+
+function renderConfiguredCost(
+  totalQty: number,
+  formatAmount: (amount: number | string | null | undefined) => string,
+  totalConfiguredCost: number
+) {
+  return totalQty > 0 ? formatAmount(totalConfiguredCost / totalQty) : "—";
 }

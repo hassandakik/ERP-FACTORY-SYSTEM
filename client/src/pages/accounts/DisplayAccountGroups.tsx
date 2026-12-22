@@ -56,12 +56,11 @@ export default function DisplayAccountGroups() {
     const account = item.type === "ledger" ? accountMap.get(item.key) : undefined;
     const isGroup = item.type === "group";
     const displayName = isGroup ? groupName(item) : account?.name || item.key;
-    if (
-      !isGroup &&
+    const matchesGroupSearchDisplayName = () => !isGroup &&
       search &&
       !displayName.toLowerCase().includes(search.toLowerCase()) &&
-      !account?.code?.toLowerCase().includes(search.toLowerCase())
-    )
+      !account?.code?.toLowerCase().includes(search.toLowerCase());
+    if (matchesGroupSearchDisplayName())
       return null;
     return (
       <div

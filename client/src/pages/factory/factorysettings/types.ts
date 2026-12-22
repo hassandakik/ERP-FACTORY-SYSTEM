@@ -1,3 +1,4 @@
+import type { useFactorySettingsMaintenanceTools } from "./useFactorySettingsMaintenanceTools";
 /**
  * Types for the FactorySettings page.
  *
@@ -10,6 +11,7 @@ export interface Location {
 }
 
 export interface FactorySettingsData {
+  baleArticlePrefix?: "HMD" | "H&M";
   dashboardEnabled: boolean;
   kpisEnabled: boolean;
   profitabilityEnabled: boolean;
@@ -66,3 +68,28 @@ export interface WaChat {
   name: string;
   type: string;
 }
+
+export type PersistenceOptions = Pick<
+  Awaited<ReturnType<typeof useFactorySettingsMaintenanceTools>>,
+  | "attendanceWaPickerOpen"
+  | "attendanceWaSearch"
+  | "prodWaPickerOpen"
+  | "prodWaSearch"
+  | "selectedCompany"
+  | "setAttendanceWaGroupId"
+  | "setAttendanceWaPickerOpen"
+  | "setAttendanceWaSearch"
+  | "setCodePrefix"
+  | "setFindStr"
+  | "setProdWaGroupId"
+  | "setProdWaPickerOpen"
+  | "setRenamePreview"
+  | "setReplaceStr"
+  | "setSettings"
+  | "setWeeklyWaGroupId"
+  | "setWeeklyWaPickerOpen"
+  | "settings"
+  | "toast"
+  | "weeklyWaPickerOpen"
+  | "weeklyWaSearch"
+>;

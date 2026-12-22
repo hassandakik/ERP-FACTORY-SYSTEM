@@ -59,6 +59,49 @@ export async function readPhase9OperationStatus(queryable, scope) {
   const row = rows[0];
   if (!row) return readPhase9PressingOperationStatus(queryable, scope);
   // A mismatched or impossible receipt is a conflict, NEVER proof of apply.
+  return operationStatusFromRow(row, scope);
+}
+
+/**
+ * Same projection for the Phase 9 pressing event stream. A cloud
+ * "rejected-conflict" receipt is shown as a conflict with an explicit
+ * operator resolution; it is never reported as applied.
+ */
+async function readPhase9PressingOperationStatus(queryable, scope) {
+  let result;
+  try {
+    result = await queryable.query(
+      [
+        "SELECT o.sequence::text AS sequence, o.operation_id::text AS operation_id, o.company_id,",
+        "o.local_confirmation_id, btrim(o.payload_sha256) AS payload_sha256,",
+        "o.payload->>'productionDate' AS business_date,",
+        "s.operation_id::text AS stage_operation_id, btrim(s.payload_sha256) AS stage_payload_sha256,",
+        "s.state AS stage_state,",
+        "a.operation_id::text AS applied_operation_id, btrim(a.payload_sha256) AS applied_payload_sha256,",
+        "a.company_id AS applied_company_id, a.local_ref AS applied_local_ref,",
+        "a.business_date::text AS applied_business_date, a.cloud_ref, a.outcome AS applied_outcome",
+        "FROM factory_edge_pressing_outbox o",
+        "LEFT JOIN factory_edge_event_stage_receipts s",
+        "ON s.site_id=o.site_id AND s.stream='pressing' AND s.sequence=o.sequence",
+        "LEFT JOIN factory_edge_event_applied_receipts a",
+        "ON a.site_id=o.site_id AND a.stream='pressing' AND a.sequence=o.sequence",
+        "WHERE o.site_id=$1::uuid AND o.operation_id=$2::uuid",
+        "AND o.company_id=$3 AND o.actor_user_id=$4",
+        "LIMIT 1",
+      ].join("\n"),
+      [scope.siteId, scope.operationId, scope.companyId, scope.actorUserId]
+    );
+  } catch (error) {
+    // The pressing capture schema is a separate, DBA-installed step.
+    if (error && typeof error === "object" && error.code === "42P01") return null;
+    throw error;
+  }
+  const row = result.rows[0];
+  if (!row) return null;
+  return pressingStatusFromRow(row, scope);
+}
+
+function operationStatusFromRow(row, scope) {
   const originalValid =
     String(row.operation_id).toLowerCase() === scope.operationId.toLowerCase() &&
     Number(row.company_id) === scope.companyId &&
@@ -109,42 +152,7 @@ export async function readPhase9OperationStatus(queryable, scope) {
   };
 }
 
-/**
- * Same projection for the Phase 9 pressing event stream. A cloud
- * "rejected-conflict" receipt is shown as a conflict with an explicit
- * operator resolution; it is never reported as applied.
- */
-async function readPhase9PressingOperationStatus(queryable, scope) {
-  let result;
-  try {
-    result = await queryable.query(
-      [
-        "SELECT o.sequence::text AS sequence, o.operation_id::text AS operation_id, o.company_id,",
-        "o.local_confirmation_id, btrim(o.payload_sha256) AS payload_sha256,",
-        "o.payload->>'productionDate' AS business_date,",
-        "s.operation_id::text AS stage_operation_id, btrim(s.payload_sha256) AS stage_payload_sha256,",
-        "s.state AS stage_state,",
-        "a.operation_id::text AS applied_operation_id, btrim(a.payload_sha256) AS applied_payload_sha256,",
-        "a.company_id AS applied_company_id, a.local_ref AS applied_local_ref,",
-        "a.business_date::text AS applied_business_date, a.cloud_ref, a.outcome AS applied_outcome",
-        "FROM factory_edge_pressing_outbox o",
-        "LEFT JOIN factory_edge_event_stage_receipts s",
-        "ON s.site_id=o.site_id AND s.stream='pressing' AND s.sequence=o.sequence",
-        "LEFT JOIN factory_edge_event_applied_receipts a",
-        "ON a.site_id=o.site_id AND a.stream='pressing' AND a.sequence=o.sequence",
-        "WHERE o.site_id=$1::uuid AND o.operation_id=$2::uuid",
-        "AND o.company_id=$3 AND o.actor_user_id=$4",
-        "LIMIT 1",
-      ].join("\n"),
-      [scope.siteId, scope.operationId, scope.companyId, scope.actorUserId]
-    );
-  } catch (error) {
-    // The pressing capture schema is a separate, DBA-installed step.
-    if (error && typeof error === "object" && error.code === "42P01") return null;
-    throw error;
-  }
-  const row = result.rows[0];
-  if (!row) return null;
+function pressingStatusFromRow(row, scope) {
   const sameOperation = (value) => String(value).toLowerCase() === scope.operationId.toLowerCase();
   const originalValid =
     sameOperation(row.operation_id) &&

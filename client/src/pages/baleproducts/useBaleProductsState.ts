@@ -1,3 +1,4 @@
+import { germanGoodsBaleBannerForCompany } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./useBaleProductsModel.tsx to keep that module under the source-size cap.
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -64,6 +65,9 @@ export function useBaleProductsState(catalogView?: CatalogView) {
 
   useEffect(() => {
     if (editingProduct) {
+      const resolveProductionPrice = () => editingProduct.productionPrice && parseFloat(editingProduct.productionPrice) > 0
+        ? String(parseFloat(editingProduct.productionPrice))
+        : "";
       setEditForm({
         name: editingProduct.name || "",
         articleCode: editingProduct.articleCode || "",
@@ -73,9 +77,7 @@ export function useBaleProductsState(catalogView?: CatalogView) {
         description: editingProduct.description || "",
         grade: "",
         productionPrice:
-          editingProduct.productionPrice && parseFloat(editingProduct.productionPrice) > 0
-            ? String(parseFloat(editingProduct.productionPrice))
-            : "",
+          resolveProductionPrice(),
         sellingPrice:
           editingProduct.sellingPrice && parseFloat(editingProduct.sellingPrice) > 0
             ? String(parseFloat(editingProduct.sellingPrice))
@@ -84,7 +86,6 @@ export function useBaleProductsState(catalogView?: CatalogView) {
       });
     }
   }, [editingProduct]);
-
   const { data: currentUser } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const isAdmin = ["Admin", "Owner", "Developer"].includes(currentUser?.currentRole ?? currentUser?.role ?? "");
 
@@ -130,13 +131,15 @@ export function useBaleProductsState(catalogView?: CatalogView) {
   categories?.forEach((c) => categoryMap.set(c.id, c.name));
 
   const allActiveProducts = visibleCatalog?.filter((p) => p.active !== false);
-  const noColorCount = allActiveProducts?.filter((p) => !p.labelDesignColor).length ?? 0;
+  const hasLabelColor = (product: FactoryBaleProduct) =>
+    Boolean(germanGoodsBaleBannerForCompany(product.articleCode, selectedCompany?.name) || product.labelDesignColor);
+  const noColorCount = allActiveProducts?.filter((product) => !hasLabelColor(product)).length ?? 0;
   const distinctWeights = Array.from(
     new Set((allActiveProducts ?? []).map((p) => p.weightPerBaleKg).filter(Boolean) as string[])
   ).sort((a, b) => parseFloat(a) - parseFloat(b));
   const activeProducts = allActiveProducts
     ?.filter((p) => hideSellingPriceBP || !showZeroPrice || parseFloat(p.sellingPrice || "0") === 0)
-    ?.filter((p) => !showNoColor || !p.labelDesignColor)
+    ?.filter((p) => !showNoColor || !hasLabelColor(p))
     ?.filter((p) => filterCategoryId === null || p.categoryId === filterCategoryId)
     ?.filter((p) => filterSource === null || (p.source?.trim().toLowerCase() ?? "") === filterSource)
     ?.filter((p) => filterWeight === null || String(p.weightPerBaleKg) === filterWeight)

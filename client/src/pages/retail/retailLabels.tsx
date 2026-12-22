@@ -1,3 +1,4 @@
+import { printLabel, isPrintDisabled } from "./retailPrintStatus";
 import { useEffect, useState } from "react";
 import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -137,6 +138,19 @@ export function RetailLabelPrintDialog({
     }
   };
 
+  const renderNode = () => <div className="min-w-0 shrink-0 space-y-1">
+    {!receiptMode && standardPending > totalLabels && (
+      <p className="text-sm text-muted-foreground">
+        {tNode("retail.retailLabels.labelsRemainingInTheNextBatch", { standardPending, totalLabels })}
+      </p>
+    )}
+    {printError && (
+      <p role="alert" className="break-words text-sm text-destructive">
+        {printError}
+      </p>
+    )}
+    {ready && <p className="text-sm">{t("retail.retailLabels.labelsReadyIfThePrintDialog")}</p>}
+  </div>;
   return (
     <>
       {portal}
@@ -229,26 +243,13 @@ export function RetailLabelPrintDialog({
                 ))}
               </div>
             </div>
-
             <p className="text-xs text-muted-foreground" data-i18n-ui>
               {receiptMode
                 ? "Labels show the brand, category, color, size and stored barcode without any prices. Browser print cancellation cannot be detected; reopen this receipt to prepare reprints if needed."
                 : "Reprinting uses the same barcode. Labels scan straight into the Retail POS."}
             </p>
           </DialogBody>
-          <div className="min-w-0 shrink-0 space-y-1">
-            {!receiptMode && standardPending > totalLabels && (
-              <p className="text-sm text-muted-foreground">
-                {tNode("retail.retailLabels.labelsRemainingInTheNextBatch", { standardPending, totalLabels })}
-              </p>
-            )}
-            {printError && (
-              <p role="alert" className="break-words text-sm text-destructive">
-                {printError}
-              </p>
-            )}
-            {ready && <p className="text-sm">{t("retail.retailLabels.labelsReadyIfThePrintDialog")}</p>}
-          </div>
+          {renderNode()}
           <DialogFooter
             className="min-w-0 shrink-0 border-t pt-3 sm:border-t sm:pt-3"
             data-testid="retail-label-actions"
@@ -269,18 +270,10 @@ export function RetailLabelPrintDialog({
               type="button"
               className="min-w-0 whitespace-normal"
               onClick={() => (ready ? printPrepared() : void submit())}
-              disabled={busy || (!ready && (printing || !totalLabels || (receiptMode && !selectedPending)))}
+              disabled={busy || isPrintDisabled(ready, printing, totalLabels, receiptMode, selectedPending)}
             >
               <Printer className="me-2 h-4 w-4" />
-              {ready
-                ? "Print now"
-                : busy || printing
-                  ? "Preparing…"
-                  : receiptMode
-                    ? totalLabels
-                      ? `Print next batch (${totalLabels})`
-                      : "Select labels"
-                    : `Print labels (${totalLabels})`}
+              {printLabel(ready, busy, printing, receiptMode, totalLabels)}
             </Button>
           </DialogFooter>
         </DialogContent>

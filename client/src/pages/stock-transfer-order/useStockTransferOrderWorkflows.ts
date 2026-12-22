@@ -58,15 +58,7 @@ export function useStockTransferOrderWorkflows({
 
       if (!row.stockItemId || row.newQty <= 0 || !row.sourceLocationId) continue;
       const stockItem = stockItems.find((item) => item.id === row.stockItemId);
-      let availableQty = 0;
-
-      if (summaryData) {
-        for (const group of summaryData.stockGroups) {
-          const summaryItem = group.items.find((item) => item.id === row.stockItemId);
-          const locationData = summaryItem?.locationData[row.sourceLocationId];
-          if (locationData) availableQty = locationData.quantity;
-        }
-      }
+      const availableQty = availableImportedStock(summaryData, row.stockItemId, row.sourceLocationId);
 
       updated.push({
         stockItemId: row.stockItemId,
@@ -242,4 +234,18 @@ export function useStockTransferOrderWorkflows({
     handleSaveAsRevision,
     confirmSaveAsRevision,
   };
+}
+
+function availableImportedStock(
+  summaryData: UseStockTransferOrderWorkflowsInput["summaryData"],
+  stockItemId: number,
+  sourceLocationId: number
+) {
+  let availableQty = 0;
+  for (const group of summaryData?.stockGroups ?? []) {
+    const summaryItem = group.items.find((item) => item.id === stockItemId);
+    const locationData = summaryItem?.locationData[sourceLocationId];
+    if (locationData) availableQty = locationData.quantity;
+  }
+  return availableQty;
 }

@@ -47,11 +47,11 @@ export function registerRawStockSupplierRateRoutes(app: Express) {
     requireRole(...ADMIN_ROLES),
     validateRequest(supplierRateRecomputeInput),
     async (req: Request, res: Response) => {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveCompanyId();
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const { supplierId, dryRun } = req.body;
       const isDryRun = dryRun === true;
-
       // DEFECT 13 FIX: The non-dryRun apply path is deprecated. Use Historical Replay.
       if (!isDryRun) {
         res.setHeader(
@@ -110,14 +110,16 @@ export function registerRawStockSupplierRateRoutes(app: Express) {
             .from(factorySuppliers)
             .where(and(eq(factorySuppliers.id, sid), eq(factorySuppliers.companyId, companyId)));
           if (!existing) continue;
-
           const oldRate = toMoney(existing.currentRawMaterialCostPerKgUsd as string).toNumber();
-          const supplierName = existing.name || `Supplier #${sid}`;
+          const resolveSupplierName = () => existing.name || `Supplier #${sid}`;
+          const supplierName = resolveSupplierName();
           const { costPerKgUsd, totalReceivedKg, rows, unvaluedRowIds } = await db.transaction(async (tx) => {
             return getStableSupplierCost(tx, companyId, sid);
           });
-
           if (costPerKgUsd <= 0) {
+            const resolveSkipped = () => unvaluedRowIds.length > 0
+                  ? `Raw-stock rows without a USD cost: ${unvaluedRowIds.join(", ")}`
+                  : "No usable raw-stock rows";
             results.push({
               supplierId: sid,
               supplierName,
@@ -127,9 +129,7 @@ export function registerRawStockSupplierRateRoutes(app: Express) {
               totalReceivedKg: 0,
               // Wave 11: a row costed only in its native currency is never read as USD.
               skipped:
-                unvaluedRowIds.length > 0
-                  ? `Raw-stock rows without a USD cost: ${unvaluedRowIds.join(", ")}`
-                  : "No usable raw-stock rows",
+                resolveSkipped(),
             });
             continue;
           }
@@ -153,7 +153,6 @@ export function registerRawStockSupplierRateRoutes(app: Express) {
                 .update(factorySuppliers)
                 .set({ currentRawMaterialCostPerKgUsd: String(costPerKgUsd), updatedAt: new Date() })
                 .where(and(eq(factorySuppliers.id, sid), eq(factorySuppliers.companyId, companyId)));
-
               await logAudit(
                 {
                   userId: requireSessionUserId(req),
@@ -178,17 +177,18 @@ export function registerRawStockSupplierRateRoutes(app: Express) {
             totalReceivedKg,
           });
         }
-
-        res.json({
+        const buildDryRunDryUpdatedResponse = () => ({
           dryRun: isDryRun,
           updated: isDryRun ? 0 : results.filter((r) => !r.skipped).length,
           wouldUpdate: results.filter((r) => !r.skipped).length,
           skipped: results.filter((r) => !!r.skipped).length,
           results,
         });
+        res.json(buildDryRunDryUpdatedResponse());
       } catch (err: unknown) {
         logger.error("[supplier-rate/recompute] error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) || "Failed to recompute supplier rate" });
+        const buildMessageMessageErrFailedResponse = () => ({ message: getErrorMessage(err) || "Failed to recompute supplier rate" });
+        res.status(500).json(buildMessageMessageErrFailedResponse());
       }
     }
   );

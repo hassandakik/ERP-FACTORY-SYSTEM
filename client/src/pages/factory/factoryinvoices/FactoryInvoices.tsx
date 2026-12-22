@@ -16,7 +16,7 @@ import { getEstimatedKg, getEstimatedPrice, getRemainingBales } from "./invoiceC
 import { ShippingAvailabilityTable } from "../factoryshippingcontainers/components/ShippingAvailabilityTable";
 import { ScheduledContainersTable } from "../factoryshippingcontainers/components/ScheduledContainersTable";
 import { FactoryInvoicesSection, useFactoryInvoicesState } from "./FactoryInvoicesSection";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { FactoryInvoicesFilterTabs } from "./FactoryInvoicesFilterTabs";
 import { FactoryInvoicesSearchToolbar } from "./FactoryInvoicesSearchToolbar";
 import { useInvoiceDirectoryColumnRules } from "./useInvoiceDirectoryColumnRules";
@@ -76,6 +76,7 @@ export default function FactoryInvoices() {
     !isLoading && !isError
   );
 
+  const resolveValue = () => ({ fromDate, toDate, preset: fromDate || toDate ? "custom" as const : "all_time" as const });
   return (
     <div className="flex min-w-0 flex-col gap-3 p-3 sm:p-4" data-testid="invoicing-modern-dashboard">
       <Dialog
@@ -130,7 +131,6 @@ export default function FactoryInvoices() {
           setCustomerFilter={setCustomerFilter}
           customers={customers}
         />
-
         {/* Search and column controls retain all existing invoice actions. */}
         <FactoryInvoicesSearchToolbar
           searchTerm={searchTerm}
@@ -151,8 +151,8 @@ export default function FactoryInvoices() {
           <div className="flex flex-wrap items-end gap-3 border-b border-border/60 bg-muted/20 px-3 py-3">
             <div className="flex flex-col gap-1 text-xs text-muted-foreground">
               <span>Period</span>
-              <PeriodFilter
-                value={{ fromDate, toDate, preset: fromDate || toDate ? "custom" : "all_time" }}
+              <ReportPeriodFilter
+                value={resolveValue()}
                 onChange={(v) => {
                   setFromDate(v.fromDate);
                   setToDate(v.toDate);

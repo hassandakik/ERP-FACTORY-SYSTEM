@@ -36,9 +36,7 @@ export async function createReimportedBalesTx(
   let totalWeight = 0;
 
   for (const row of rows) {
-    let product =
-      (row.articleCode ? productByArticle.get(row.articleCode.toLowerCase()) : null) ||
-      productByName.get(row.productName.toLowerCase());
+    let product = resolveProduct();
     if (!product) {
       const autoCode =
         row.articleCode ||
@@ -50,55 +48,69 @@ export async function createReimportedBalesTx(
           "-" +
           Date.now().toString(36).slice(-4).toUpperCase();
       const categoryObj = row.category ? categoryByName.get(row.category.toLowerCase()) : null;
-      const [newProduct] = await tx
-        .insert(factoryBaleProducts)
-        .values({
-          companyId,
-          code: autoCode,
-          articleCode: row.articleCode || autoCode,
-          name: row.productName,
-          active: true,
-          ...(categoryObj ? { categoryId: categoryObj.id } : {}),
-        })
-        .returning();
+      const insertProduct = () =>
+        tx
+          .insert(factoryBaleProducts)
+          .values({
+            companyId,
+            code: autoCode,
+            articleCode: row.articleCode || autoCode,
+            name: row.productName,
+            active: true,
+            ...(categoryObj ? { categoryId: categoryObj.id } : {}),
+          })
+          .returning();
+      const [newProduct] = await insertProduct();
       product = newProduct;
       productByName.set(row.productName.toLowerCase(), product);
       if (row.articleCode) productByArticle.set(row.articleCode.toLowerCase(), product);
     }
 
-    let finalizedAt: Date | null = null;
-    if (row.finalizedAt) {
-      const parsed = new Date(row.finalizedAt);
-      if (!isNaN(parsed.getTime())) finalizedAt = parsed;
-    }
-    if (!finalizedAt) finalizedAt = new Date();
+    const finalizedAt = resolveFinalizationDate();
 
     const originalStatus = row.status || "IN_STOCK";
 
-    const [bale] = await tx
-      .insert(factoryBales)
-      .values({
-        companyId,
-        productId: product.id,
-        erpLocationId: row.erpLocationId,
-        baleCode: row.baleCode || product.code,
-        referenceNumber: row.referenceNumber,
-        articleCode: row.articleCode || product.articleCode,
-        productName: row.productName,
-        category: row.category || null,
-        grade: row.grade || null,
-        weightKg: row.weightKg,
-        costPerKg: row.costPerKg,
-        totalCost: row.totalCost,
-        status: originalStatus,
-        mixBatchId: row.mixBatchId != null && costedMixIds.has(row.mixBatchId) ? row.mixBatchId : null,
-        finalizedAt,
-        importBatchId: batch.id,
-      })
-      .returning();
+    const insertBale = () =>
+      tx
+        .insert(factoryBales)
+        .values({
+          companyId,
+          productId: product.id,
+          erpLocationId: row.erpLocationId,
+          baleCode: row.baleCode || product.code,
+          referenceNumber: row.referenceNumber,
+          articleCode: row.articleCode || product.articleCode,
+          productName: row.productName,
+          category: row.category || null,
+          grade: row.grade || null,
+          weightKg: row.weightKg,
+          costPerKg: row.costPerKg,
+          totalCost: row.totalCost,
+          status: originalStatus,
+          mixBatchId: row.mixBatchId != null && costedMixIds.has(row.mixBatchId) ? row.mixBatchId : null,
+          finalizedAt,
+          importBatchId: batch.id,
+        })
+        .returning();
+    const [bale] = await insertBale();
 
     createdBales.push({ ...bale, _product: product });
     totalWeight = plusMoney(totalWeight, row.weightKg);
+
+    function resolveProduct() {
+      return (
+        (row.articleCode ? productByArticle.get(row.articleCode.toLowerCase()) : null) ||
+        productByName.get(row.productName.toLowerCase())
+      );
+    }
+
+    function resolveFinalizationDate() {
+      if (row.finalizedAt) {
+        const parsed = new Date(row.finalizedAt);
+        if (!isNaN(parsed.getTime())) return parsed;
+      }
+      return new Date();
+    }
   }
 
   return { createdBales, totalWeight };

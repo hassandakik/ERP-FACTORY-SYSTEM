@@ -22,7 +22,7 @@ const screenFeedCaptureEngine = read("client/src/hooks/screen-feed-capture-engin
 const presence = read("client/src/hooks/use-presence.ts");
 const stockInSalesSummaryModel = read("client/src/pages/stock-in-sales-report/StockInSalesReportSummaryModel.ts");
 const stockInSalesDetailModel = read("client/src/pages/stock-in-sales-report/StockInSalesReportDetailModel.ts");
-const labelAssetPlugin = read("build/viteLabelAssetExtractionPlugin.ts");
+const labelHtml = read("client/src/lib/labelHtml.ts");
 const viteConfig = read("vite.config.ts");
 const bandwidthDebug = read("server/middleware/bandwidthDebug.ts");
 const operationalEvents = read("server/lib/operationalEvents.ts");
@@ -39,7 +39,7 @@ const supplierBatcher = read("server/routes/performance/supplierVoucherEntryBatc
 const supplierBalanceHelpers = read("server/routes/helpers/supplierBalanceHelpers.ts");
 
 requireText(serviceWorker, "HASHED_ASSET_RE", "Hashed production assets must be identified.");
-requireText(serviceWorker, "cacheFirstHashedAsset(request)", "Hashed assets must use cache-first loading.");
+requireText(serviceWorker, "cacheFirstHashedAsset(request, event)", "Hashed assets must use cache-first loading.");
 requireText(serviceWorker, "if (cached) return cached;", "Cached hashed assets must be returned before network access.");
 rejectText(main, 'url.searchParams.set("_sw"', "Service-worker activation must not auto-reload every tab.");
 requireText(
@@ -287,16 +287,12 @@ rejectText(
 );
 
 // Phase 4: static assets, image extraction, and production build budgets.
-requireText(viteConfig, "labelAssetExtractionPlugin()", "The label asset extraction plugin must remain enabled.");
+rejectText(labelHtml, "HMD_LOGO_BASE64", "Factory labels must not reintroduce the retired embedded logo.");
 requireText(viteConfig, "cssColorMixPlugin()", "CSS color-mix() must be resolved at build time so capture can skip the style walk.");
 requireText(viteConfig, 'name: "label-printing"', "Label printing code must remain isolated from core bundles.");
-requireText(labelAssetPlugin, "EMBEDDED_LABEL_LOGO_RE", "The embedded label logo must be replaced during builds.");
-requireText(labelAssetPlugin, "createHash", "The extracted label logo must use a content-derived filename.");
-requireText(labelAssetPlugin, "this.emitFile", "The extracted label logo must be emitted as a build asset.");
-requireText(labelAssetPlugin, 'Cache-Control", "public, max-age=31536000, immutable"', "The dev label asset must mirror immutable production caching.");
 requireText(serviceWorker, "networkOnlyApi(request)", "The service worker must not persist large API payloads.");
 rejectText(serviceWorker, "async function networkFirstApi", "The service worker must not restore API Cache Storage writes.");
-requireText(serviceWorker, "MAX_STATIC_CACHE_ENTRIES = 200", "Static Cache Storage must remain entry-bounded.");
+requireText(serviceWorker, "MAX_STATIC_CACHE_ENTRIES = 600", "Static Cache Storage must remain entry-bounded.");
 requireText(serviceWorker, "putBounded", "Every service-worker static write must enforce the cache bound.");
 requireText(serviceWorker, "Full-resolution banners are database-backed", "Mutable label banners must be revalidated from the network.");
 requireText(serviceWorker, 'url.searchParams.get("banner") === "v3"', "Only database-only banner URLs may use the offline cache.");
@@ -311,8 +307,8 @@ if (fs.existsSync(distAssets)) {
   if (labelChunks.length !== 1) {
     failures.push(`Expected exactly one label-printing chunk, found ${labelChunks.length}.`);
   }
-  if (labelLogos.length !== 1) {
-    failures.push(`Expected exactly one hashed HMD label logo, found ${labelLogos.length}.`);
+  if (labelLogos.length !== 0) {
+    failures.push(`No obsolete hashed HMD label logo should ship; found ${labelLogos.length}.`);
   }
 
   const embeddedLogoSignature = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABQAAAANV";

@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./AccountStatementView.tsx to keep that module under the source-size cap.
 import {
   ChevronRight,
@@ -12,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { PropertiesWhatsAppStatement } from "./PropertiesWhatsAppStatement";
 import { FxAgentNativeBalance } from "./FxAgentNativeBalance";
 import { drCrClass } from "@/lib/formatNumber";
@@ -62,6 +63,7 @@ export function AccountStatementViewSection({
   sendWaStatementMutation,
   setPdfLang,
   setPeriodFilter,
+  onPeriodNavigate,
   setShowBulkDeleteConfirm,
   setShowDeletedVouchers,
   showDeletedVouchers,
@@ -92,6 +94,7 @@ export function AccountStatementViewSection({
   | "sendWaStatementMutation"
   | "setPdfLang"
   | "setPeriodFilter"
+  | "onPeriodNavigate"
   | "setShowBulkDeleteConfirm"
   | "setShowDeletedVouchers"
   | "showDeletedVouchers"
@@ -99,6 +102,35 @@ export function AccountStatementViewSection({
   | "showWhatsApp"
   | "waRule"
 >) {
+  const renderMessageCircle = () => showWhatsApp && (
+            <>
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={openWaRuleDialog}
+                title="Configure WhatsApp rule"
+                data-testid="button-wa-rule"
+              >
+                <MessageCircle className={`h-4 w-4 ${waRule?.enabled ? "text-success-soft-foreground" : ""}`} />
+              </Button>
+              {!isEurTab && waRule?.enabled && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  disabled={sendWaStatementMutation.isPending}
+                  onClick={sendWaStatement}
+                  title="Send statement via WhatsApp"
+                  data-testid="button-wa-send"
+                >
+                  {sendWaStatementMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4 text-success-soft-foreground" />
+                  )}
+                </Button>
+              )}
+            </>
+          );
   return (
     <div className="account-ledger-desktop-header">
       <nav className="account-ledger-breadcrumb" aria-label="Breadcrumb">
@@ -130,35 +162,7 @@ export function AccountStatementViewSection({
           )}
         </div>
         <div className="flex items-center gap-1 shrink-0">
-          {showWhatsApp && (
-            <>
-              <Button
-                size="icon"
-                variant="ghost"
-                onClick={openWaRuleDialog}
-                title="Configure WhatsApp rule"
-                data-testid="button-wa-rule"
-              >
-                <MessageCircle className={`h-4 w-4 ${waRule?.enabled ? "text-success-soft-foreground" : ""}`} />
-              </Button>
-              {!isEurTab && waRule?.enabled && (
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  disabled={sendWaStatementMutation.isPending}
-                  onClick={sendWaStatement}
-                  title="Send statement via WhatsApp"
-                  data-testid="button-wa-send"
-                >
-                  {sendWaStatementMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Send className="h-4 w-4 text-success-soft-foreground" />
-                  )}
-                </Button>
-              )}
-            </>
-          )}
+          {renderMessageCircle()}
           {appMode === "properties" && selectedAccount.type === "ledger" && canChangeExistingRecords && !isEurTab && (
             <PropertiesWhatsAppStatement
               key={selectedAccount.accountId}
@@ -169,18 +173,8 @@ export function AccountStatementViewSection({
             />
           )}
           {selectedAccount &&
-            ["ledger", "bank-account", "bank", "supplier", "employee"].includes(selectedAccount.type) && (
-              <Button
-                size="icon"
-                variant="ghost"
-                title={isEurTab ? "Export EUR Excel Statement" : "Export Excel Statement"}
-                aria-label={isEurTab ? "Export Excel (EUR)" : "Export Excel"}
-                data-testid="button-export-excel"
-                onClick={exportExcel}
-              >
-                <FileSpreadsheet className="h-4 w-4 text-success-soft-foreground" />
-              </Button>
-            )}
+            ["ledger", "bank-account", "bank", "supplier", "employee"].includes(selectedAccount.type) &&
+            renderExportButton(isEurTab, exportExcel)}
           {/* Language selection applies to the historical USD PDF only. */}
           {!isEurTab && (
             <div className="flex items-center rounded-sm border text-[11px] font-semibold overflow-hidden">
@@ -212,7 +206,6 @@ export function AccountStatementViewSection({
           </Button>
         </div>
       </div>
-
       {/* Ledger heading + filters */}
       <div className="account-ledger-heading-row">
         <div className="account-ledger-heading-title">
@@ -235,21 +228,52 @@ export function AccountStatementViewSection({
               <Trash2 className="h-4 w-4 me-1" /> Delete Selected ({selectedVoucherIds.size})
             </Button>
           )}
-          <PeriodFilter value={periodFilter} onChange={setPeriodFilter} />
+          <ReportPeriodFilter
+            jumpMode="day"
+            scopeKey={`${selectedAccount.type}:${selectedAccount.accountId}:${isEurTab}`}
+            onNavigate={onPeriodNavigate}
+            value={periodFilter}
+            onChange={setPeriodFilter}
+          />
           {destinationSelect}
-          {!isEurTab && (
-            <Button
-              variant={showDeletedVouchers ? "secondary" : "outline"}
-              size="sm"
-              onClick={() => setShowDeletedVouchers((p: boolean) => !p)}
-              data-testid="button-show-deleted"
-            >
-              <Clock className="h-4 w-4 me-1" />
-              {showDeletedVouchers ? "Hide Deleted" : "Show Deleted"}
-            </Button>
-          )}
+          {renderDeletedToggle(isEurTab, showDeletedVouchers, setShowDeletedVouchers)}
         </div>
       </div>
     </div>
+  );
+}
+
+function renderDeletedToggle(
+  isEurTab: boolean,
+  showDeletedVouchers: boolean,
+  setShowDeletedVouchers: Dispatch<SetStateAction<boolean>>
+) {
+  return (
+    !isEurTab && (
+      <Button
+        variant={showDeletedVouchers ? "secondary" : "outline"}
+        size="sm"
+        onClick={() => setShowDeletedVouchers((p: boolean) => !p)}
+        data-testid="button-show-deleted"
+      >
+        <Clock className="h-4 w-4 me-1" />
+        {showDeletedVouchers ? "Hide Deleted" : "Show Deleted"}
+      </Button>
+    )
+  );
+}
+
+function renderExportButton(isEurTab: boolean, exportExcel: () => void) {
+  return (
+    <Button
+      size="icon"
+      variant="ghost"
+      title={isEurTab ? "Export EUR Excel Statement" : "Export Excel Statement"}
+      aria-label={isEurTab ? "Export Excel (EUR)" : "Export Excel"}
+      data-testid="button-export-excel"
+      onClick={exportExcel}
+    >
+      <FileSpreadsheet className="h-4 w-4 text-success-soft-foreground" />
+    </Button>
   );
 }

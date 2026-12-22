@@ -123,28 +123,30 @@ export function registerPayrollPreviewRoutes(app: Express) {
           list.push(att);
           attendanceByWorker.set(att.workerId, list);
         }
-
         const [allAdvances, allPendingDeductions] = await loadPendingAdjustments(companyId, workerIds);
         // Separate salary-deduction advances (auto-deducted from pay) from loans (informational only)
         const advanceByWorker: Record<number, Decimal> = {};
         const advanceListByWorker: Record<number, typeof allAdvances> = {};
         const loanListByWorker: Record<number, typeof allAdvances> = {};
         const loanBalByWorker: Record<number, Decimal> = {};
-        for (const adv of allAdvances) {
-          if (adv.repaymentType === "salary_deduction") {
-            advanceByWorker[adv.workerId] = (advanceByWorker[adv.workerId] ?? new MoneyDecimal(0)).plus(
-              toMoney(adv.remainingBalance)
-            );
-            if (!advanceListByWorker[adv.workerId]) advanceListByWorker[adv.workerId] = [];
-            advanceListByWorker[adv.workerId].push(adv);
-          } else {
-            loanBalByWorker[adv.workerId] = (loanBalByWorker[adv.workerId] ?? new MoneyDecimal(0)).plus(
-              toMoney(adv.remainingBalance)
-            );
-            if (!loanListByWorker[adv.workerId]) loanListByWorker[adv.workerId] = [];
-            loanListByWorker[adv.workerId].push(adv);
+        const processAllAdvances = () => {
+          for (const adv of allAdvances) {
+            if (adv.repaymentType === "salary_deduction") {
+              advanceByWorker[adv.workerId] = (advanceByWorker[adv.workerId] ?? new MoneyDecimal(0)).plus(
+                toMoney(adv.remainingBalance)
+              );
+              if (!advanceListByWorker[adv.workerId]) advanceListByWorker[adv.workerId] = [];
+              advanceListByWorker[adv.workerId].push(adv);
+            } else {
+              loanBalByWorker[adv.workerId] = (loanBalByWorker[adv.workerId] ?? new MoneyDecimal(0)).plus(
+                toMoney(adv.remainingBalance)
+              );
+              if (!loanListByWorker[adv.workerId]) loanListByWorker[adv.workerId] = [];
+              loanListByWorker[adv.workerId].push(adv);
+            }
           }
-        }
+        };
+        processAllAdvances();
 
         // Pending one-time salary deductions (factoryWorkerDeductions table)
         const pendingDeductionByWorker: Record<number, Decimal> = {};
@@ -153,16 +155,7 @@ export function registerPayrollPreviewRoutes(app: Express) {
           { id: number; amount: string; reason: string | null; deductionDate: string }[]
         > = {};
         for (const ded of allPendingDeductions) {
-          pendingDeductionByWorker[ded.workerId] = (pendingDeductionByWorker[ded.workerId] ?? new MoneyDecimal(0)).plus(
-            toMoney(ded.amount)
-          );
-          if (!pendingDeductionRecordsByWorker[ded.workerId]) pendingDeductionRecordsByWorker[ded.workerId] = [];
-          pendingDeductionRecordsByWorker[ded.workerId].push({
-            id: ded.id,
-            amount: ded.amount,
-            reason: ded.reason,
-            deductionDate: ded.deductionDate,
-          });
+          accumulatePendingDeduction(pendingDeductionByWorker, ded, pendingDeductionRecordsByWorker);
         }
 
         // Transport denominator = total days in the MONTH of periodStart.
@@ -179,21 +172,23 @@ export function registerPayrollPreviewRoutes(app: Express) {
           const presentDates: { date: string; status: string }[] = [];
           const absentDates: { date: string; status: string }[] = [];
           const halfDayDates: { date: string; status: string }[] = [];
-
-          for (const att of workerAttRecs) {
-            const entry = { date: att.attendanceDate, status: att.status };
-            if (att.status === "Present" || att.status === "Late" || att.status === "Leave") {
-              presentDays += 1;
-              presentDates.push(entry);
-            } else if (att.status === "Half Day") {
-              presentDays += 0.5;
-              absentDays += 0.5;
-              halfDayDates.push(entry);
-            } else if (att.status === "Absent") {
-              absentDays += 1;
-              absentDates.push(entry);
+          const updatePresentDates = () => {
+            for (const att of workerAttRecs) {
+              const entry = { date: att.attendanceDate, status: att.status };
+              if (att.status === "Present" || att.status === "Late" || att.status === "Leave") {
+                presentDays += 1;
+                presentDates.push(entry);
+              } else if (att.status === "Half Day") {
+                presentDays += 0.5;
+                absentDays += 0.5;
+                halfDayDates.push(entry);
+              } else if (att.status === "Absent") {
+                absentDays += 1;
+                absentDates.push(entry);
+              }
             }
-          }
+          };
+          updatePresentDates();
 
           presentDates.sort((a, b) => a.date.localeCompare(b.date));
           absentDates.sort((a, b) => a.date.localeCompare(b.date));
@@ -264,4 +259,24 @@ export function registerPayrollPreviewRoutes(app: Express) {
     }
   );
   registerPayrollPreviewExcelRoutes(app);
+}
+
+function accumulatePendingDeduction(
+  pendingDeductionByWorker: Record<number, Decimal>,
+  ded: { workerId: number; amount: string; id: number; reason: string | null; deductionDate: string },
+  pendingDeductionRecordsByWorker: Record<
+    number,
+    { id: number; amount: string; reason: string | null; deductionDate: string }[]
+  >
+) {
+  pendingDeductionByWorker[ded.workerId] = (pendingDeductionByWorker[ded.workerId] ?? new MoneyDecimal(0)).plus(
+    toMoney(ded.amount)
+  );
+  if (!pendingDeductionRecordsByWorker[ded.workerId]) pendingDeductionRecordsByWorker[ded.workerId] = [];
+  pendingDeductionRecordsByWorker[ded.workerId].push({
+    id: ded.id,
+    amount: ded.amount,
+    reason: ded.reason,
+    deductionDate: ded.deductionDate,
+  });
 }

@@ -119,36 +119,7 @@ export function registerPosPriceListRoutes(app: Express) {
       }
 
       // Attach cost data for privileged users
-      const dubaiMap = new Map<number, string>();
-      const offloadMap = new Map<number, string>();
-      if (isPrivileged && items.length > 0) {
-        const [dubaiCostRes, offloadCostRes] = await Promise.all([
-          db.execute(sql`
-            SELECT DISTINCT ON (pli.stock_item_id)
-              pli.stock_item_id AS "stockItemId",
-              pli.rate AS "costDubai"
-            FROM po_line_items pli
-            JOIN purchase_orders po ON pli.po_id = po.id
-            JOIN containers c ON po.container_id = c.id
-            WHERE po.company_id = ${companyId}
-            ORDER BY pli.stock_item_id, pli.id DESC
-          `),
-          db.execute(sql`
-            SELECT DISTINCT ON (pli.stock_item_id)
-              pli.stock_item_id AS "stockItemId",
-              co.additional_cost_per_bale AS "offloadingCost"
-            FROM container_offloads co
-            JOIN containers c ON co.container_id = c.id
-            JOIN purchase_orders po ON po.container_id = c.id
-            JOIN po_line_items pli ON pli.po_id = po.id
-            WHERE c.company_id = ${companyId}
-            ORDER BY pli.stock_item_id, co.offloaded_at DESC
-          `),
-        ]);
-        for (const r of dubaiCostRes.rows) dubaiMap.set(Number(r.stockItemId), String(r.costDubai ?? "0"));
-        for (const r of offloadCostRes.rows) offloadMap.set(Number(r.stockItemId), String(r.offloadingCost ?? "0"));
-      }
-
+      const { dubaiMap, offloadMap } = await loadPriceListCosts(companyId, isPrivileged, items.length);
       const result = items.map((item) => {
         const itemPrices: Record<number, string> = {};
         for (const mloc of masterLocations) {
@@ -182,4 +153,37 @@ export function registerPosPriceListRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+async function loadPriceListCosts(companyId: number, isPrivileged: boolean, itemCount: number) {
+  const dubaiMap = new Map<number, string>();
+  const offloadMap = new Map<number, string>();
+  if (isPrivileged && itemCount > 0) {
+    const [dubaiCostRes, offloadCostRes] = await Promise.all([
+      db.execute(sql`
+        SELECT DISTINCT ON (pli.stock_item_id)
+          pli.stock_item_id AS "stockItemId",
+          pli.rate AS "costDubai"
+        FROM po_line_items pli
+        JOIN purchase_orders po ON pli.po_id = po.id
+        JOIN containers c ON po.container_id = c.id
+        WHERE po.company_id = ${companyId}
+        ORDER BY pli.stock_item_id, pli.id DESC
+      `),
+      db.execute(sql`
+        SELECT DISTINCT ON (pli.stock_item_id)
+          pli.stock_item_id AS "stockItemId",
+          co.additional_cost_per_bale AS "offloadingCost"
+        FROM container_offloads co
+        JOIN containers c ON co.container_id = c.id
+        JOIN purchase_orders po ON po.container_id = c.id
+        JOIN po_line_items pli ON pli.po_id = po.id
+        WHERE c.company_id = ${companyId}
+        ORDER BY pli.stock_item_id, co.offloaded_at DESC
+      `),
+    ]);
+    for (const r of dubaiCostRes.rows) dubaiMap.set(Number(r.stockItemId), String(r.costDubai ?? "0"));
+    for (const r of offloadCostRes.rows) offloadMap.set(Number(r.stockItemId), String(r.offloadingCost ?? "0"));
+  }
+  return { dubaiMap, offloadMap };
 }

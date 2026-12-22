@@ -1,0 +1,67 @@
+Application file,Score before,Score after,Lines before,Lines after,Longest function before,Longest function after,Peak cyclomatic before,Peak cyclomatic after,Peak cognitive estimate before,Peak cognitive estimate after,Maximum nesting before,Maximum nesting after,Remaining signals,Next phase
+client/src/lib/offline/offlinePreparationSelections.ts,14,9,273,262,153,61,108,19,107,18,1,1,cyclomatic | cognitive-estimate | parameters,5
+client/src/pages/accounts/AccountsLegacy.tsx,14,10,222,243,182,158,19,15,19,15,2,2,large-function | cyclomatic | naming-review,5
+client/src/pages/daybook/appendDaybookExpandedEntries.tsx,14,8,217,228,203,68,18,18,17,17,3,3,cyclomatic | cognitive-estimate,5
+client/src/pages/factory/productiontargets/weeklyBonusPaymentsExcel.ts,14,13,270,266,141,133,11,11,17,17,4,4,large-function | cyclomatic | cognitive-estimate,4
+client/src/pages/pos/hooks/submitPosSale.ts,14,13,273,285,128,128,20,20,25,25,3,3,large-function | cyclomatic | cognitive-estimate,4
+client/src/pages/sales-report/SalesReportLegacy.tsx,14,6,211,213,196,186,12,8,18,10,2,2,large-function | naming-review,5
+client/src/pages/settings/useExportAccountsSectionState.ts,14,13,257,267,225,216,14,14,17,17,3,3,large-function | cyclomatic | cognitive-estimate,4
+server/helpers/drawInvoicePdfItemRows.ts,14,13,281,297,233,226,17,17,25,25,2,2,large-function | cyclomatic | cognitive-estimate,4
+server/helpers/generateStockPdf.ts,14,6,285,288,252,252,17,10,33,14,4,3,large-function | parameters,5
+server/inventoryHelperHelpers.ts,14,1,130,127,84,69,14,6,20,5,4,1,parameters,5
+server/middleware/posOperationalPermissionScope.ts,14,13,262,277,104,99,16,16,20,20,2,2,large-function | cyclomatic | cognitive-estimate,4
+server/offline/pcLocal/localReadOnlyGuard.ts,14,13,278,282,135,133,19,19,25,25,4,4,large-function | cyclomatic | cognitive-estimate,4
+server/routes/balance-repair/repairOrphanedTransferSides.ts,14,13,219,223,171,167,18,18,26,26,4,4,large-function | cyclomatic | cognitive-estimate,4
+server/routes/container-loaded-items/summary.ts,14,13,242,238,229,214,11,11,17,17,4,4,large-function | cyclomatic | cognitive-estimate,4
+server/routes/containers/rebuildPurchaseOrderVoucherEntries.ts,14,13,272,284,258,86,13,13,18,18,4,4,large-function | cyclomatic | cognitive-estimate,4
+server/routes/containers/resolveIntercoParentVoucher.ts,14,13,215,232,177,177,16,16,33,33,4,4,large-function | cyclomatic | cognitive-estimate,4
+server/routes/containers/validateContainerOffloadRequest.ts,14,13,158,168,118,118,17,17,19,19,2,2,large-function | cyclomatic | cognitive-estimate,4
+server/routes/cost-center-reporting/costCenterReportingRoutesSummaryData.ts,14,10,292,285,226,219,15,13,19,15,2,2,large-function | cyclomatic | parameters,5
+server/routes/debug/postSupplierReturnCommit.ts,14,13,265,266,197,190,20,20,29,29,4,4,large-function | cyclomatic | cognitive-estimate,4
+server/routes/factory-reports/_helpers.ts,14,10,283,291,247,217,20,12,32,15,3,2,large-function | cyclomatic | parameters,5
+server/routes/factory-reports/_helpersGeneratePdf.ts,14,6,201,198,135,93,16,9,24,11,3,2,large-function | parameters,5
+server/routes/factory/docs-users/importCompanyMasterDataTx.ts,14,13,280,265,173,151,20,11,41,16,4,3,large-function | cyclomatic | cognitive-estimate,4
+server/routes/factory/fx-agent-wallet/fxAgentWalletStatementRoutesHelpers.ts,14,13,139,148,105,104,11,11,16,16,2,2,large-function | cyclomatic | cognitive-estimate,4
+server/routes/factory/mix-batches/reverseMixBatchSourcesTx.ts,14,8,148,159,83,70,15,15,22,22,4,4,cyclomatic | cognitive-estimate,5
+server/routes/factory/raw-stock/openingBalanceAssignmentRoutesV5.ts,14,10,270,279,235,222,20,15,21,15,2,2,large-function | cyclomatic | naming-review,5
+server/routes/factory/raw-stock/registerHistoricalReplayRoutesV4.ts,14,10,186,190,146,136,19,15,18,14,1,1,large-function | cyclomatic | naming-review,5
+server/routes/factory/recordPressingConfirmationTx.ts,14,13,212,216,193,189,19,19,22,22,3,3,large-function | cyclomatic | cognitive-estimate,4
+server/routes/factory/staff-tracking/productionBonusCheckoutRoutesCalculateOffers.ts,14,5,116,124,79,75,15,11,19,14,2,2,cyclomatic | parameters,5
+server/routes/factory/status-builder-sheets/registerStatusBuilderSheetRoutes.ts,14,13,241,249,132,131,18,18,23,23,3,3,large-function | cyclomatic | cognitive-estimate,4
+server/routes/inventory-movement/fetchStockMovementRows.ts,14,10,208,208,181,181,18,11,22,12,3,2,large-function | cyclomatic | parameters,5
+server/routes/net-profit-excel-sheets/netProfitExcelSheets.ts,14,10,225,233,208,187,15,9,24,17,3,3,large-function | cognitive-estimate | parameters,5
+server/routes/net-profit-excel-sheets/netProfitExcelSheetsWriteSheet.ts,14,6,259,263,251,232,15,8,19,12,2,2,large-function | parameters,5
+server/routes/rental/registerRentalBulkPaymentRoutes.ts,14,13,115,119,96,92,14,14,18,18,3,3,large-function | cyclomatic | cognitive-estimate,4
+server/routes/rental/shared/ledger.ts,14,5,114,127,77,73,14,11,16,13,3,3,cyclomatic | parameters,5
+server/routes/sp/full-reconciliation/collectFullReconciliationChecks.ts,14,13,255,282,213,215,20,20,20,20,2,2,large-function | cyclomatic | cognitive-estimate,4
+server/routes/whatsapp-fast-send/whatsappFastSendRoutesSendBufferFast.ts,14,10,188,192,128,97,16,13,20,13,3,2,large-function | cyclomatic | parameters,5
+server/runChatWithProviders.ts,14,13,181,192,162,162,18,18,17,17,1,1,large-function | cyclomatic | cognitive-estimate,4
+server/security/access/companyScopeStage.ts,14,13,272,272,158,152,20,20,26,26,3,3,large-function | cyclomatic | cognitive-estimate,4
+server/services/accounting/convergence/convergenceReconciliation.ts,14,5,294,300,88,64,12,12,18,12,3,3,cyclomatic | parameters,5
+server/services/accounting/monetary-fx/monetaryFxValuationServiceResult.ts,14,13,184,194,125,125,19,19,32,32,4,4,large-function | cyclomatic | cognitive-estimate,4
+server/services/accounting/voucher-pathto6-boundary/voucherPathto6Boundary.ts,14,10,293,294,91,91,12,12,22,15,4,4,large-function | cyclomatic | parameters,5
+server/services/container-tracking/parcels-app-api.ts,14,10,176,170,153,147,20,16,20,15,2,2,large-function | cyclomatic | parameters,5
+server/services/container-tracking/parcels-app-helpers.ts,14,13,93,102,83,83,19,19,27,27,3,3,large-function | cyclomatic | cognitive-estimate,4
+server/services/container-tracking/parcels-app.ts,14,9,284,287,133,73,19,12,29,19,4,4,cyclomatic | cognitive-estimate | parameters,5
+server/services/container-tracking/trackViaHttpScraper.ts,14,13,132,142,119,119,19,19,26,26,3,3,large-function | cyclomatic | cognitive-estimate,4
+server/services/container-tracking/trackViaMaerskProviders.ts,14,13,237,241,224,219,52,52,93,93,4,4,large-function | cyclomatic | cognitive-estimate,4
+server/services/containers/offload-lifecycle/executeContainerOffloadLifecycleTxDownstreamGuard.ts,14,13,213,217,197,124,12,12,17,17,4,4,large-function | cyclomatic | cognitive-estimate,4
+server/services/factory-container-tracking/parcels-app-fallback.ts,14,10,119,129,102,83,20,11,25,15,3,3,large-function | cyclomatic | parameters,5
+server/services/factory-container-tracking/trackViaScrapersAndParcelsApi.ts,14,10,207,229,174,130,20,11,27,14,3,3,large-function | cyclomatic | parameters,5
+server/services/factory/historical-replay/exactScopeV6.ts,14,10,249,272,227,166,20,11,33,12,3,2,large-function | cyclomatic | naming-review,5
+server/services/factory/historical-replay/lockExactHistoricalCostReplayV6Scope.ts,14,13,192,212,159,158,14,14,17,17,2,2,large-function | cyclomatic | cognitive-estimate,4
+server/services/factory/mix-batch-edit-review/mixBatchEditReview.ts,14,13,250,254,193,188,20,20,28,28,3,3,large-function | cyclomatic | cognitive-estimate,4
+server/services/factory/mix-integrity-monitor/buildMixMonitorSnapshot.ts,14,5,274,282,98,59,15,10,26,19,4,4,cognitive-estimate | parameters,5
+server/services/intercompany/historical-linked-trade-edit/historicalPoCostAdjustment.ts,14,13,269,273,95,91,20,20,20,20,2,2,large-function | cyclomatic | cognitive-estimate,4
+server/services/intercompany/payment-core/historicalOtwStockMapping.ts,14,10,293,293,85,78,20,14,24,15,3,3,large-function | cyclomatic | parameters,5
+server/services/intercompany/payment-core/historicalPeriodicPurchaseEvidence.ts,14,10,272,292,101,95,20,14,21,13,2,2,large-function | cyclomatic | parameters,5
+server/services/intercompany/paymentSync.ts,14,13,248,252,149,145,47,47,60,60,4,4,large-function | cyclomatic | cognitive-estimate,4
+server/services/rental/rentalDueScheduledPaymentService.ts,14,13,172,181,109,109,15,15,23,23,3,3,large-function | cyclomatic | cognitive-estimate,4
+server/services/rental/rentalPaymentPostingServicePostScheduledGroup.ts,14,10,300,293,266,231,20,13,23,14,2,2,large-function | cyclomatic | parameters,5
+server/services/shared/stockTransferOrderApprovedWorkbookSnapshot.ts,14,13,159,204,80,76,19,19,18,18,1,1,large-function | cyclomatic | cognitive-estimate,4
+server/services/stock-transfer-analysis/buildStockTransferSuggestionContext.ts,14,10,244,249,205,194,20,11,30,10,3,1,large-function | cyclomatic | parameters,5
+server/storage/accounting/fiscal-periods.ts,14,10,300,294,200,148,20,11,25,10,2,2,large-function | cyclomatic | parameters,5
+server/storage/containers-store/recordOffloadStockAndCharges.ts,14,13,167,184,158,148,13,13,17,17,3,3,large-function | cyclomatic | cognitive-estimate,4
+server/storage/stock-ops/createStockAdjustmentTx.ts,14,13,205,209,153,147,20,20,34,34,3,3,large-function | cyclomatic | cognitive-estimate,4
+server/storage/stock-ops/replaceStockAdjustmentItems.ts,14,13,225,229,209,197,13,13,26,26,4,4,large-function | cyclomatic | cognitive-estimate,4
+server/storage/stock-ops/updateStockAdjustment.ts,14,10,298,297,184,171,16,10,29,16,3,3,large-function | cognitive-estimate | parameters,5

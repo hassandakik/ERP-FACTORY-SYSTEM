@@ -157,16 +157,20 @@ export async function collectCutoverDocuments(
   const parentVoucherIds = relevantMarkers.map((marker) => marker.voucherId);
   if (parentVoucherIds.length > 20000) throw new Error("Parent voucher audit requires partitioned evidence");
 
-  const creditAccountIds = new Set<number>();
-  for (const l of links) { creditAccountIds.add(l.sourceLedgerAccountId); creditAccountIds.add(l.destLedgerAccountId); }
-  for (const l of posConfigs) { creditAccountIds.add(l.sourceIntercoAccountId); creditAccountIds.add(l.destIntercoAccountId); }
-  for (const l of transfers) { creditAccountIds.add(l.fromLedgerAccountId); creditAccountIds.add(l.toLedgerAccountId); }
-  for (const s of settings) if (s.parentCreditAccountId !== null) creditAccountIds.add(s.parentCreditAccountId);
-  for (const l of ledgerMasters) {
-    // Name is discovery evidence only; never identifies a verified account mapping.
-    if (/intercompany|credit/i.test(l.accountType + " " + l.name)) creditAccountIds.add(l.id);
-  }
-  for (const p of policies) for (const id of [p.sourceReceivableAccountId, p.destinationPayableAccountId]) if (id) creditAccountIds.add(id);
+  const collectCreditAccounts = () => {
+    const creditAccountIds = new Set<number>();
+    for (const l of links) { creditAccountIds.add(l.sourceLedgerAccountId); creditAccountIds.add(l.destLedgerAccountId); }
+    for (const l of posConfigs) { creditAccountIds.add(l.sourceIntercoAccountId); creditAccountIds.add(l.destIntercoAccountId); }
+    for (const l of transfers) { creditAccountIds.add(l.fromLedgerAccountId); creditAccountIds.add(l.toLedgerAccountId); }
+    for (const s of settings) if (s.parentCreditAccountId !== null) creditAccountIds.add(s.parentCreditAccountId);
+    for (const l of ledgerMasters) {
+      // Name is discovery evidence only; never identifies a verified account mapping.
+      if (/intercompany|credit/i.test(l.accountType + " " + l.name)) creditAccountIds.add(l.id);
+    }
+    for (const p of policies) for (const id of [p.sourceReceivableAccountId, p.destinationPayableAccountId]) if (id) creditAccountIds.add(id);
+    return creditAccountIds;
+  };
+  const creditAccountIds = collectCreditAccounts();
   if (creditAccountIds.size > 10000) throw new Error("Credit account audit requires partitioned evidence");
   const ids = [...creditAccountIds].sort((a, b) => a - b);
   const taggedVoucherIds = tx.select({ id: voucherEntries.voucherId }).from(voucherEntries)

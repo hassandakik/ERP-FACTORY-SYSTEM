@@ -34,19 +34,19 @@ export function registerBaleImportBatchRoutes(app: Express) {
         const result = await db.transaction(async (tx) => {
           await assertStockImportAllowedTx(tx, companyId);
           // Create import batch record upfront
+          const buildValuesInput = () => ({
+            companyId,
+            fileName: fileName || "unknown.xlsx",
+            baleCount: 0,
+            errorCount: 0,
+            totalWeightKg: "0",
+            importedByUserId: String(req.session?.userId || ""),
+            importedByName: req.session?.username || null,
+          });
           const [batch] = await tx
             .insert(factoryBaleImportBatches)
-            .values({
-              companyId,
-              fileName: fileName || "unknown.xlsx",
-              baleCount: 0,
-              errorCount: 0,
-              totalWeightKg: "0",
-              importedByUserId: String(req.session?.userId || ""),
-              importedByName: req.session?.username || null,
-            })
+            .values(buildValuesInput())
             .returning();
-
           const maxRef = await tx
             .select({ maxRef: sql<number>`MAX(CAST(SUBSTRING(reference_number FROM 4) AS INTEGER))` })
             .from(factoryBales)
@@ -130,9 +130,7 @@ export function registerBaleImportBatchRoutes(app: Express) {
               nextNumber: nextRef,
             });
           }
-
-          await writeAuditEvent(
-            {
+          const buildWriteAuditEventInput = (): Parameters<typeof writeAuditEvent>[0] => ({
               userId: req.session.userId ?? "unknown",
               username: req.session.username || "unknown",
               companyId,
@@ -147,7 +145,9 @@ export function registerBaleImportBatchRoutes(app: Express) {
                 errors: errors.length,
                 totalCost: totalCostUsd.toFixed(2),
               },
-            },
+            });
+          await writeAuditEvent(
+            buildWriteAuditEventInput(),
             tx
           );
 

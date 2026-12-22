@@ -152,33 +152,11 @@ export function buildContainerOptimizationPlan(input: {
   //    stock actually exists; the rest is reported as a shortfall rather than
   //    silently promised.
   for (const customer of sortedDemandByCustomer(input.demand ?? [])) {
-    const servable: SuggestedLine[] = [];
-    for (const line of customer.lines) {
-      const stock = available.get(line.articleCode);
-      const take = Math.min(line.qty, stock?.qty ?? 0);
-      if (take > 0 && stock) {
-        servable.push({ articleCode: line.articleCode, productName: line.productName, qty: take });
-        available.set(line.articleCode, {
-          productName: stock.productName,
-          qty: stock.qty - take,
-        });
-      }
-      if (take < line.qty) {
-        unservedDemand.push({
-          customerId: customer.customerId,
-          customerName: customer.customerName,
-          articleCode: line.articleCode,
-          productName: line.productName,
-          shortfallQty: line.qty - take,
-        });
-      }
-    }
-
+    const servable = reserveDemand(customer, available, unservedDemand);
     if (servable.length === 0) continue;
     plannedFromDemand += totalOf(servable);
 
-    const packs = packLinesIntoContainers(servable, capacity);
-    for (const pack of packs) {
+    for (const pack of packLinesIntoContainers(servable, capacity)) {
       const packTotal = totalOf(pack);
       // A partial customer container is held back and merged with other
       // leftovers, so a half-empty container never leaves the factory.
@@ -200,52 +178,10 @@ export function buildContainerOptimizationPlan(input: {
     }
   }
 
-  // 2. Stock nobody has ordered: one product per container while it still fills
-  //    one, which is the easiest kind of container to sell and to load.
-  const freeRows = Array.from(available.entries())
-    .map(([articleCode, entry]) => ({ articleCode, productName: entry.productName, qty: entry.qty }))
-    .filter((row) => row.qty > 0)
-    .sort((a, b) => b.qty - a.qty || a.productName.localeCompare(b.productName));
-
-  let plannedFromFreeStock = 0;
-  for (const row of freeRows) {
-    const fullContainers = Math.floor(row.qty / capacity);
-    for (let index = 0; index < fullContainers; index += 1) {
-      containers.push({
-        index: containers.length,
-        label: `Container ${containers.length + 1}`,
-        kind: "SINGLE_PRODUCT",
-        customerId: null,
-        customerName: null,
-        totalBales: capacity,
-        fillPercent: 100,
-        isFull: true,
-        lines: [{ articleCode: row.articleCode, productName: row.productName, qty: capacity }],
-      });
-    }
-    plannedFromFreeStock += row.qty;
-    const remainder = row.qty - fullContainers * capacity;
-    if (remainder > 0) {
-      tails.push({ articleCode: row.articleCode, productName: row.productName, qty: remainder });
-    }
-  }
-
+  const plannedFromFreeStock = packAvailableStock(available, capacity, containers, tails);
   // 3. Everything left over, from both sources, merged into as few mixed
   //    containers as the arithmetic allows.
-  const mergedTails = new Map<string, SuggestedLine>();
-  for (const line of tails) {
-    const existing = mergedTails.get(line.articleCode);
-    if (existing) {
-      existing.qty += line.qty;
-    } else {
-      mergedTails.set(line.articleCode, { ...line });
-    }
-  }
-  const tailLines = Array.from(mergedTails.values()).sort(
-    (a, b) => b.qty - a.qty || a.productName.localeCompare(b.productName)
-  );
-
-  for (const pack of packLinesIntoContainers(tailLines, capacity)) {
+  for (const pack of packLinesIntoContainers(mergeTails(tails), capacity)) {
     const packTotal = totalOf(pack);
     containers.push({
       index: containers.length,
@@ -286,4 +222,78 @@ export function buildContainerOptimizationPlan(input: {
     ),
     containers,
   };
+}
+
+function reserveDemand(
+  customer: ReturnType<typeof sortedDemandByCustomer>[number],
+  available: ReturnType<typeof freeStockByArticle>,
+  unservedDemand: UnservedDemandRow[]
+) {
+  const servable: SuggestedLine[] = [];
+  for (const line of customer.lines) {
+    const stock = available.get(line.articleCode);
+    const take = Math.min(line.qty, stock?.qty ?? 0);
+    if (take > 0 && stock) {
+      servable.push({ articleCode: line.articleCode, productName: line.productName, qty: take });
+      available.set(line.articleCode, { productName: stock.productName, qty: stock.qty - take });
+    }
+    if (take < line.qty) {
+      unservedDemand.push({
+        customerId: customer.customerId,
+        customerName: customer.customerName,
+        articleCode: line.articleCode,
+        productName: line.productName,
+        shortfallQty: line.qty - take,
+      });
+    }
+  }
+  return servable;
+}
+
+function packAvailableStock(
+  available: ReturnType<typeof freeStockByArticle>, capacity: number,
+  containers: SuggestedContainer[], tails: SuggestedLine[]
+) {
+  // 2. Stock nobody has ordered: one product per container while it still fills
+  //    one, which is the easiest kind of container to sell and to load.
+  const freeRows = Array.from(available.entries())
+    .map(([articleCode, entry]) => ({ articleCode, productName: entry.productName, qty: entry.qty }))
+    .filter((row) => row.qty > 0)
+    .sort((a, b) => b.qty - a.qty || a.productName.localeCompare(b.productName));
+
+  let plannedFromFreeStock = 0;
+  for (const row of freeRows) {
+    const fullContainers = Math.floor(row.qty / capacity);
+    for (let index = 0; index < fullContainers; index += 1) {
+      containers.push({
+        index: containers.length,
+        label: `Container ${containers.length + 1}`,
+        kind: "SINGLE_PRODUCT",
+        customerId: null,
+        customerName: null,
+        totalBales: capacity,
+        fillPercent: 100,
+        isFull: true,
+        lines: [{ articleCode: row.articleCode, productName: row.productName, qty: capacity }],
+      });
+    }
+    plannedFromFreeStock += row.qty;
+    const remainder = row.qty - fullContainers * capacity;
+    if (remainder > 0) {
+      tails.push({ articleCode: row.articleCode, productName: row.productName, qty: remainder });
+    }
+  }
+  return plannedFromFreeStock;
+}
+
+function mergeTails(tails: SuggestedLine[]) {
+  const mergedTails = new Map<string, SuggestedLine>();
+  for (const line of tails) {
+    const existing = mergedTails.get(line.articleCode);
+    if (existing) existing.qty += line.qty;
+    else mergedTails.set(line.articleCode, { ...line });
+  }
+  return Array.from(mergedTails.values()).sort(
+    (a, b) => b.qty - a.qty || a.productName.localeCompare(b.productName)
+  );
 }

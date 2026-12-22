@@ -152,11 +152,10 @@ export async function createImmutableStockTransferRevision(
         .set({ supersededByRevisionId: revisionId })
         .where(and(inArray(stockTransferRevisions.id, previousIds), eq(stockTransferRevisions.status, "superseded")));
     }
-
     const distinctSources = Array.from(
       new Set(savedItems.map((item) => item.sourceLocationName).filter((name): name is string => Boolean(name)))
     );
-    return finish({
+    const buildFinishInput = () => ({
       revisionId,
       transferId,
       revisionNumber,
@@ -176,6 +175,7 @@ export async function createImmutableStockTransferRevision(
       destinationLocationName: String(transfer.destination_location_name || "Unknown"),
       items: savedItems,
     });
+    return finish(buildFinishInput());
   };
   return existingTx ? run(existingTx) : db.transaction(run);
 }

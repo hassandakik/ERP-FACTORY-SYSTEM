@@ -84,11 +84,7 @@ export function registerFactoryPressingConfirmRoutes(app: Express): void {
 
           const confirmationRecord = await recordPressingConfirmationTx(
             { machine, assignment, bale, operator },
-            parsed,
-            tx,
-            companyId,
-            userId,
-            reference
+            { parsed, tx, companyId, userId, reference }
           );
           if (confirmationRecord.done) return confirmationRecord.value;
           const { created } = confirmationRecord;

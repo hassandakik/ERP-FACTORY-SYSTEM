@@ -16,19 +16,8 @@ import type { DateRange } from "react-day-picker";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 
-export type PeriodPreset =
-  | "all_time"
-  | "today"
-  | "yesterday"
-  | "this_week"
-  | "last_7_days"
-  | "this_month"
-  | "last_1_month"
-  | "last_6_months"
-  | "this_year"
-  | "custom";
-
-export type PeriodShortcut = Exclude<PeriodPreset, "all_time" | "custom">;
+import type { PeriodPreset, PeriodShortcut } from "@/lib/period-filter-types";
+export type { PeriodPreset, PeriodShortcut } from "@/lib/period-filter-types";
 
 const DEFAULT_SHORTCUTS = [
   "today",

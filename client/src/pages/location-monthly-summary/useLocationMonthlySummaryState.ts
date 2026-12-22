@@ -8,7 +8,6 @@ import { hasAnyOpenDialog } from "@/hooks/use-escape-back";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
-import { useDateJump } from "@/hooks/use-date-jump";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCursorNav } from "@/contexts/CursorNavContext";
 import type { AuthMe } from "@shared/apiTypes";
@@ -76,7 +75,6 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
   const isAllLocationsMode = locationId === 0;
 
   const [periodFilter, setPeriodFilter] = useView("periodFilter", () => getDefaultPeriodValue("this_year"));
-  useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
   const [selectedRowIndex, setSelectedRowIndex] = useView<number>("selectedRowIndex", -1);
   const [showAllMonths, setShowAllMonths] = useView("showAllMonths", true);
   const [movementHeaders, setMovementHeaders] = useState("");
@@ -212,17 +210,11 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") return;
-      if (hasAnyOpenDialog()) return;
-      if (!tableRows.length) return;
+      if (e.key === "Escape" || hasAnyOpenDialog() || !tableRows.length) return;
 
-      if (e.key === "ArrowUp") {
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
         e.preventDefault();
-        setSelectedRowIndex((prev) => Math.max(-1, prev - 1));
-      } else if (e.key === "ArrowDown") {
-        e.preventDefault();
-        if (selectedRowIndex === -1) setSelectedRowIndex(0);
-        else if (selectedRowIndex < tableRows.length - 1) setSelectedRowIndex((prev) => prev + 1);
+        moveMonthSelection(e.key, selectedRowIndex, tableRows.length, setSelectedRowIndex);
       } else if (e.key === "Enter") {
         e.preventDefault();
         if (!isAllLocationsMode && selectedRowIndex >= 0) {
@@ -291,4 +283,15 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
     movementHeaders,
     setMovementHeaders,
   };
+}
+
+function moveMonthSelection(
+  key: "ArrowUp" | "ArrowDown",
+  selected: number,
+  count: number,
+  select: React.Dispatch<React.SetStateAction<number>>
+) {
+  if (key === "ArrowUp") select((prev) => Math.max(-1, prev - 1));
+  else if (selected === -1) select(0);
+  else if (selected < count - 1) select((prev) => prev + 1);
 }

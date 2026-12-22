@@ -79,10 +79,12 @@ export async function serveCompactLocationSummaryProfile(
     res.status(400).json({ message: "Company ID is required" });
     return { done: true as const, value: true satisfies Awaited<Promise<boolean>> };
   }
-
   if (locationIds.length === 0) {
-    if (profile === "group") res.json({ groupId: null, items: [] });
-    else res.json({ stockGroups: [], grandTotals: {}, asOfDate: responseAsOfDate(req) });
+    const applyProfileGroup = () => {
+      if (profile === "group") res.json({ groupId: null, items: [] });
+      else res.json({ stockGroups: [], grandTotals: {}, asOfDate: responseAsOfDate(req) });
+    };
+    applyProfileGroup();
     return { done: true as const, value: true satisfies Awaited<Promise<boolean>> };
   }
 
@@ -126,45 +128,7 @@ export async function serveCompactLocationSummaryProfile(
       .groupBy(inventory.locationId, stockGroups.id, stockGroups.code, stockGroups.name)
       .orderBy(sql`CASE WHEN ${stockGroups.id} IS NULL THEN 1 ELSE 0 END`, stockGroups.name);
 
-    const groups = new Map<number, CompactGroup>();
-    const grandTotals: Record<number, LocationCell> = {};
-
-    for (const row of rows) {
-      const locationId = Number(row.locationId);
-      const quantity = numeric(row.quantity);
-      const value = numeric(row.value);
-      const groupId = Number(row.groupId);
-
-      let group = groups.get(groupId);
-      if (!group) {
-        group = {
-          id: groupId,
-          code: row.groupCode || (groupId === 0 ? "UNGROUPED" : ""),
-          name: row.groupName || (groupId === 0 ? "Ungrouped Items" : ""),
-          locationData: {},
-          items: [],
-        };
-        groups.set(groupId, group);
-      }
-
-      group.locationData[locationId] = finalizeCell({ quantity, value, rate: 0 });
-
-      const grand = grandTotals[locationId] ?? emptyCell();
-      addCell(grand, quantity, value);
-      grandTotals[locationId] = grand;
-    }
-
-    for (const locationId of Object.keys(grandTotals)) {
-      const id = Number(locationId);
-      grandTotals[id] = finalizeCell(grandTotals[id]);
-    }
-
-    res.setHeader("X-ERP-Payload-Profile", "location-summary-groups");
-    res.json({
-      stockGroups: Array.from(groups.values()),
-      grandTotals,
-      asOfDate: responseAsOfDate(req),
-    });
+    groupRows(rows, res, req);
     return { done: true as const, value: true satisfies Awaited<Promise<boolean>> };
   }
 
@@ -217,35 +181,90 @@ export async function serveCompactLocationSummaryProfile(
         )
       )
       .orderBy(stockItems.name, stockItems.id);
-
     const items = new Map<number, CompactItem>();
-    for (const row of itemRows) {
-      const itemId = Number(row.id);
-      let item = items.get(itemId);
-      if (!item) {
-        item = {
-          id: itemId,
-          code: row.code,
-          name: row.name,
-          uom: row.uom,
-          locationData: {},
-        };
-        items.set(itemId, item);
-      }
+    const updateItems = () => {
+      for (const row of itemRows) {
+        const itemId = Number(row.id);
+        let item = items.get(itemId);
+        if (!item) {
+          item = {
+            id: itemId,
+            code: row.code,
+            name: row.name,
+            uom: row.uom,
+            locationData: {},
+          };
+          items.set(itemId, item);
+        }
 
-      const quantity = numeric(row.quantity);
-      const rate = numeric(row.averageRate);
-      item.locationData[Number(row.locationId)] = {
-        quantity,
-        rate,
-        // The stored value (wave 11), not quantity × the rounded rate.
-        value: numeric(row.totalValue),
-      };
-    }
+        const quantity = numeric(row.quantity);
+        const rate = numeric(row.averageRate);
+        item.locationData[Number(row.locationId)] = {
+          quantity,
+          rate,
+          // The stored value (wave 11), not quantity × the rounded rate.
+          value: numeric(row.totalValue),
+        };
+      }
+    };
+    updateItems();
 
     res.setHeader("X-ERP-Payload-Profile", "location-summary-group-items");
     res.json({ groupId, items: Array.from(items.values()) });
     return { done: true as const, value: true satisfies Awaited<Promise<boolean>> };
   }
   return { done: false as const, companyId, locationIds };
+}
+
+function groupRows(
+  rows: {
+    locationId: number;
+    groupId: number;
+    groupCode: string;
+    groupName: string;
+    quantity: string;
+    value: string;
+  }[],
+  res: Response,
+  req: Request
+) {
+  const groups = new Map<number, CompactGroup>();
+  const grandTotals: Record<number, LocationCell> = {};
+
+  for (const row of rows) {
+    const locationId = Number(row.locationId);
+    const quantity = numeric(row.quantity);
+    const value = numeric(row.value);
+    const groupId = Number(row.groupId);
+
+    let group = groups.get(groupId);
+    if (!group) {
+      group = {
+        id: groupId,
+        code: row.groupCode || (groupId === 0 ? "UNGROUPED" : ""),
+        name: row.groupName || (groupId === 0 ? "Ungrouped Items" : ""),
+        locationData: {},
+        items: [],
+      };
+      groups.set(groupId, group);
+    }
+
+    group.locationData[locationId] = finalizeCell({ quantity, value, rate: 0 });
+
+    const grand = grandTotals[locationId] ?? emptyCell();
+    addCell(grand, quantity, value);
+    grandTotals[locationId] = grand;
+  }
+
+  for (const locationId of Object.keys(grandTotals)) {
+    const id = Number(locationId);
+    grandTotals[id] = finalizeCell(grandTotals[id]);
+  }
+
+  res.setHeader("X-ERP-Payload-Profile", "location-summary-groups");
+  res.json({
+    stockGroups: Array.from(groups.values()),
+    grandTotals,
+    asOfDate: responseAsOfDate(req),
+  });
 }

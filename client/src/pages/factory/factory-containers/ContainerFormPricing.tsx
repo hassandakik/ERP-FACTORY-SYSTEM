@@ -106,53 +106,15 @@ export function ContainerFormPricing({
           </div>
         );
       })()}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <Label>Currency</Label>
-          <Select value={currency} onValueChange={setCurrency}>
-            <SelectTrigger aria-label="Currency" data-testid="select-container-currency">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {["USD", "EUR", "AUD", "LBP", "GBP"].map((c) => (
-                <SelectItem key={c} value={c}>
-                  {c}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <Label>
-              FX Rate{" "}
-              {currency !== "USD"
-                ? fxRateSource === "auto"
-                  ? `(Auto${fxEffectiveDate ? ` — ${fxEffectiveDate}` : ""})`
-                  : "(Manual)"
-                : ""}
-            </Label>
-            {currency !== "USD" && (
-              <button
-                type="button"
-                className="text-xs text-muted-foreground underline"
-                onClick={() => setFxRateSource(fxRateSource === "auto" ? "manual" : "auto")}
-                data-testid="button-toggle-fx-source"
-              >
-                {fxRateSource === "auto" ? "Switch to Manual" : "Switch to Auto"}
-              </button>
-            )}
-          </div>
-          <NumericInput
-            value={fxRate}
-            onChange={(e) => setFxRate(e.target.value)}
-            disabled={currency === "USD" || fxRateSource === "auto"}
-            readOnly={currency !== "USD" && fxRateSource === "auto"}
-            placeholder="1"
-            data-testid="input-container-fx-rate"
-          />
-        </div>
-      </div>
+      {renderCurrencyFields({
+        currency,
+        setCurrency,
+        fxRateSource,
+        fxEffectiveDate,
+        setFxRateSource,
+        fxRate,
+        setFxRate,
+      })}
       {currency !== "USD" && fxRateSource === "auto" && fxIsSuggestion && (
         <p className="text-xs text-warning-soft-foreground" data-testid="container-auto-fx-suggestion">
           This is a suggested dated FX quote, not yet a recorded rate. Create/Update will confirm and audit the rate
@@ -220,6 +182,69 @@ export function ContainerFormPricing({
         <p className="text-xs text-muted-foreground mt-1">
           Commission flows into the broker's balance automatically via the "Broker / Commission To" field above.
         </p>
+      </div>
+    </div>
+  );
+}
+
+function renderCurrencyFields({
+  currency,
+  setCurrency,
+  fxRateSource,
+  fxEffectiveDate,
+  setFxRateSource,
+  fxRate,
+  setFxRate,
+}: Pick<
+  Parameters<typeof ContainerFormPricing>[0],
+  "currency" | "setCurrency" | "fxRateSource" | "fxEffectiveDate" | "setFxRateSource" | "fxRate" | "setFxRate"
+>) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <Label>Currency</Label>
+        <Select value={currency} onValueChange={setCurrency}>
+          <SelectTrigger aria-label="Currency" data-testid="select-container-currency">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {["USD", "EUR", "AUD", "LBP", "GBP"].map((c) => (
+              <SelectItem key={c} value={c}>
+                {c}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div>
+        <div className="flex items-center justify-between mb-1">
+          <Label>
+            FX Rate{" "}
+            {currency !== "USD"
+              ? fxRateSource === "auto"
+                ? `(Auto${fxEffectiveDate ? ` — ${fxEffectiveDate}` : ""})`
+                : "(Manual)"
+              : ""}
+          </Label>
+          {currency !== "USD" && (
+            <button
+              type="button"
+              className="text-xs text-muted-foreground underline"
+              onClick={() => setFxRateSource(fxRateSource === "auto" ? "manual" : "auto")}
+              data-testid="button-toggle-fx-source"
+            >
+              {fxRateSource === "auto" ? "Switch to Manual" : "Switch to Auto"}
+            </button>
+          )}
+        </div>
+        <NumericInput
+          value={fxRate}
+          onChange={(e) => setFxRate(e.target.value)}
+          disabled={currency === "USD" || fxRateSource === "auto"}
+          readOnly={currency !== "USD" && fxRateSource === "auto"}
+          placeholder="1"
+          data-testid="input-container-fx-rate"
+        />
       </div>
     </div>
   );

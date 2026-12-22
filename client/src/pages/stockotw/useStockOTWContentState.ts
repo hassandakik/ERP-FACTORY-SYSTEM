@@ -1,3 +1,4 @@
+import { hasStockOtwFilters, sourceFailed } from "./stockOtwDisplayState";
 import { useOtwItems } from "./useOtwItems";
 import { useOtwContainers } from "./useOtwContainers";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
@@ -5,7 +6,6 @@ import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 import { searchAny } from "@shared/searchNormalization";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { isAbortError } from "@/lib/abortError";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import type { Container } from "@shared/schema";
@@ -90,10 +90,10 @@ export function useStockOTWContentState({
   }, [otwContainers, spContainers]);
   const otwContainerCount = otwContainers.length + spOtwContainers.length;
   const isLoading = loadingContainers || loadingOtwItems || (isSupplierPartner && loadingSpContainers);
-  const containersFailed = Boolean(containersError && !isAbortError(containersError));
-  const otwItemsFailed = Boolean(otwItemsError && !isAbortError(otwItemsError));
-  const spContainersFailed = Boolean(isSupplierPartner && spContainersError && !isAbortError(spContainersError));
-  const hasErrors = containersFailed || otwItemsFailed || spContainersFailed;
+  const containersFailed = sourceFailed(containersError);
+  const otwItemsFailed = sourceFailed(otwItemsError);
+  const spContainersFailed = sourceFailed(spContainersError, isSupplierPartner);
+  const hasErrors = [containersFailed, otwItemsFailed, spContainersFailed].some(Boolean);
   const hasLoadedSources =
     loadedContainers !== undefined &&
     loadedOtwItems !== undefined &&
@@ -199,20 +199,19 @@ export function useStockOTWContentState({
   const totalQuantity = filteredItems.reduce((sum, item) => sum + item.totalQuantity, 0);
   const totalValue = filteredItems.reduce((sum, item) => sum + item.totalCost, 0);
   const uniqueItemCount = filteredItems.length;
-
   const containerGrandTotal =
     otwContainers.reduce((sum, c) => sum + parseFloat(c.grandTotal || "0"), 0) +
     spOtwContainers.reduce((sum, c) => sum + parseFloat(c.invoiceTotalUsd || "0"), 0);
-  const isFiltered =
-    columnRules.active ||
+  const resolveIsFiltered = () => columnRules.active ||
     searchTerm.trim() !== "" ||
     selectedGrade !== "all" ||
     selectedCategory.length > 0 ||
     selectedSupplier.length > 0;
+  const isFiltered =
+    resolveIsFiltered();
   const displayTotal = isFiltered ? totalValue : containerGrandTotal;
 
-  const hasActiveFilters =
-    searchTerm !== "" || selectedGrade !== "all" || selectedCategory.length > 0 || selectedSupplier.length > 0;
+  const hasActiveFilters = hasStockOtwFilters(searchTerm, selectedGrade, selectedCategory, selectedSupplier);
 
   const clearFilters = () => {
     setSearchTerm("");

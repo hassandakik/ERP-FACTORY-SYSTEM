@@ -79,20 +79,7 @@ export async function sendTransferWhatsApp(opts: SendTransferWAOptions): Promise
   logger.info(`[TransferWA] recipientLocation=${JSON.stringify(recipientLocation)}`);
 
   // 1. Per-location transfer WA group (takes priority — location-specific group)
-  if (recipientLocation?.transferWaGroupChatId) {
-    logger.info(`[TransferWA] location.transferWaGroupChatId=${recipientLocation.transferWaGroupChatId}`);
-    chatIds.add(recipientLocation.transferWaGroupChatId);
-  } else if (recipientLocation?.companyId) {
-    // 2. Fall back to per-company transfer WA group from Settings
-    const [company] = await db
-      .select({ transferWaGroupChatId: companies.transferWaGroupChatId })
-      .from(companies)
-      .where(eq(companies.id, recipientLocation.companyId));
-    logger.info(`[TransferWA] company.transferWaGroupChatId=${company?.transferWaGroupChatId}`);
-    if (company?.transferWaGroupChatId) {
-      chatIds.add(company.transferWaGroupChatId);
-    }
-  }
+  await addLocationOrCompanyGroup(recipientLocation, chatIds);
 
   if (chatIds.size === 0) {
     logger.info(`[TransferWA] No WA groups configured for transfer ${voucherNumber} — skipping`);
@@ -164,19 +151,7 @@ export async function sendTransferWhatsApp(opts: SendTransferWAOptions): Promise
   for (const chatId of chatIds) {
     if (pngBuffer) {
       const result = await sendWhatsAppFileToChatIdPos(chatId, pngBuffer, fileName, "", "image/png");
-      if (result.success) {
-        logger.info(`[TransferWA] Sent ${voucherNumber} image to group ${chatId}`);
-      } else {
-        logger.warn(
-          `[TransferWA] Image send failed for ${voucherNumber} → ${chatId}: ${result.error} — trying text fallback`
-        );
-        const textResult = await sendWhatsAppTextToChatIdPos(chatId, caption);
-        if (textResult.success) {
-          logger.info(`[TransferWA] Text fallback sent for ${voucherNumber} → ${chatId}`);
-        } else {
-          logger.warn(`[TransferWA] Text fallback also failed for ${voucherNumber} → ${chatId}: ${textResult.error}`);
-        }
-      }
+      await handleTransferImageResult(result, voucherNumber, chatId, caption);
     } else {
       const textResult = await sendWhatsAppTextToChatIdPos(chatId, caption);
       if (textResult.success) {
@@ -184,6 +159,47 @@ export async function sendTransferWhatsApp(opts: SendTransferWAOptions): Promise
       } else {
         logger.warn(`[TransferWA] Text send failed for ${voucherNumber} → ${chatId}: ${textResult.error}`);
       }
+    }
+  }
+}
+
+async function addLocationOrCompanyGroup(
+  recipientLocation: { companyId: number; transferWaGroupChatId: string | null },
+  chatIds: Set<string>
+) {
+  if (recipientLocation?.transferWaGroupChatId) {
+    logger.info(`[TransferWA] location.transferWaGroupChatId=${recipientLocation.transferWaGroupChatId}`);
+    chatIds.add(recipientLocation.transferWaGroupChatId);
+  } else if (recipientLocation?.companyId) {
+    // 2. Fall back to per-company transfer WA group from Settings
+    const [company] = await db
+      .select({ transferWaGroupChatId: companies.transferWaGroupChatId })
+      .from(companies)
+      .where(eq(companies.id, recipientLocation.companyId));
+    logger.info(`[TransferWA] company.transferWaGroupChatId=${company?.transferWaGroupChatId}`);
+    if (company?.transferWaGroupChatId) {
+      chatIds.add(company.transferWaGroupChatId);
+    }
+  }
+}
+
+async function handleTransferImageResult(
+  result: { success: boolean; error?: string },
+  voucherNumber: string,
+  chatId: string,
+  caption: string
+) {
+  if (result.success) {
+    logger.info(`[TransferWA] Sent ${voucherNumber} image to group ${chatId}`);
+  } else {
+    logger.warn(
+      `[TransferWA] Image send failed for ${voucherNumber} → ${chatId}: ${result.error} — trying text fallback`
+    );
+    const textResult = await sendWhatsAppTextToChatIdPos(chatId, caption);
+    if (textResult.success) {
+      logger.info(`[TransferWA] Text fallback sent for ${voucherNumber} → ${chatId}`);
+    } else {
+      logger.warn(`[TransferWA] Text fallback also failed for ${voucherNumber} → ${chatId}: ${textResult.error}`);
     }
   }
 }

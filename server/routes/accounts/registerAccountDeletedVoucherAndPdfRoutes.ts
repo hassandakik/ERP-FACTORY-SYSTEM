@@ -110,42 +110,7 @@ export function registerAccountStatementPdfRoutes(app: Express) {
       const pdfBuf = await generateAccountStatementPdf({ accountType, accountId, companyId, startDate, endDate, lang });
       assertValidPdfBuffer(pdfBuf);
 
-      let resolvedName = `${accountType}_${accountId}`;
-      try {
-        if (accountType === "ledger") {
-          const [r] = await db
-            .select({ name: ledgerAccounts.name })
-            .from(ledgerAccounts)
-            .where(eq(ledgerAccounts.id, accountId));
-          resolvedName = r?.name ?? resolvedName;
-        } else if (accountType === "bank") {
-          const [r] = await db
-            .select({ name: bankAccounts.name })
-            .from(bankAccounts)
-            .where(eq(bankAccounts.id, accountId));
-          resolvedName = r?.name ?? resolvedName;
-        } else if (accountType === "fixed-asset") {
-          const [r] = await db
-            .select({ name: fixedAssets.name })
-            .from(fixedAssets)
-            .where(eq(fixedAssets.id, accountId));
-          resolvedName = r?.name ?? resolvedName;
-        } else if (accountType === "supplier") {
-          const [r] = await db.select({ name: suppliers.legalName }).from(suppliers).where(eq(suppliers.id, accountId));
-          resolvedName = r?.name ?? resolvedName;
-        } else if (accountType === "customer") {
-          const [r] = await db.select({ name: customers.legalName }).from(customers).where(eq(customers.id, accountId));
-          resolvedName = r?.name ?? resolvedName;
-        } else if (accountType === "employee") {
-          const [r] = await db
-            .select({ firstName: employees.firstName, lastName: employees.lastName })
-            .from(employees)
-            .where(eq(employees.id, accountId));
-          if (r) resolvedName = `${r.firstName} ${r.lastName}`.trim();
-        }
-      } catch {
-        // filename fallback is non-fatal
-      }
+      const resolvedName = await resolveStatementName(accountType, accountId);
       const safeAccName = resolvedName.replace(/[^\w\s.()-]/g, "_").replace(/\s+/g, "_");
       res.setHeader("Content-Type", "application/pdf");
       res.setHeader("Content-Disposition", `attachment; filename=statement_${safeAccName}.pdf`);
@@ -162,4 +127,47 @@ export function registerAccountStatementPdfRoutes(app: Express) {
       if (!res.headersSent) res.status(500).json({ message: getErrorMessage(err) });
     }
   });
+}
+
+async function resolveStatementName(accountType: string, accountId: number) {
+  const resolvedName = `${accountType}_${accountId}`;
+  try {
+    if (accountType === "ledger") {
+      const [r] = await db
+        .select({ name: ledgerAccounts.name })
+        .from(ledgerAccounts)
+        .where(eq(ledgerAccounts.id, accountId));
+      return statementNameOrDefault(r, resolvedName);
+    }
+    if (accountType === "bank") {
+      const [r] = await db.select({ name: bankAccounts.name }).from(bankAccounts).where(eq(bankAccounts.id, accountId));
+      return statementNameOrDefault(r, resolvedName);
+    }
+    if (accountType === "fixed-asset") {
+      const [r] = await db.select({ name: fixedAssets.name }).from(fixedAssets).where(eq(fixedAssets.id, accountId));
+      return statementNameOrDefault(r, resolvedName);
+    }
+    if (accountType === "supplier") {
+      const [r] = await db.select({ name: suppliers.legalName }).from(suppliers).where(eq(suppliers.id, accountId));
+      return statementNameOrDefault(r, resolvedName);
+    }
+    if (accountType === "customer") {
+      const [r] = await db.select({ name: customers.legalName }).from(customers).where(eq(customers.id, accountId));
+      return statementNameOrDefault(r, resolvedName);
+    }
+    if (accountType === "employee") {
+      const [r] = await db
+        .select({ firstName: employees.firstName, lastName: employees.lastName })
+        .from(employees)
+        .where(eq(employees.id, accountId));
+      if (r) return `${r.firstName} ${r.lastName}`.trim();
+    }
+  } catch {
+    // filename fallback is non-fatal
+  }
+
+  return resolvedName;
+}
+function statementNameOrDefault(row: { name: string | null } | undefined, fallback: string) {
+  return row?.name ?? fallback;
 }

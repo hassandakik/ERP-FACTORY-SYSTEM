@@ -1,3 +1,4 @@
+import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { useState } from "react";
@@ -87,14 +88,21 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
             <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
               <CalendarDays className="h-3.5 w-3.5" /> As of date
             </label>
-            <Input
-              type="date"
+            <BrowseDateNavigation
               value={asOfDate}
+              onChange={setAsOfDate}
+              scopeKey="group-net-position"
               max={todayStr()}
-              onChange={(event) => setAsOfDate(event.target.value || todayStr())}
-              className="w-full sm:w-[170px]"
-              data-testid="input-group-net-position-date"
-            />
+            >
+              <Input
+                type="date"
+                value={asOfDate}
+                max={todayStr()}
+                onChange={(event) => setAsOfDate(event.target.value || todayStr())}
+                className="w-full sm:w-[170px]"
+                data-testid="input-group-net-position-date"
+              />
+            </BrowseDateNavigation>
           </div>
           <Button variant="outline" onClick={() => setRefreshGeneration((value) => value + 1)} disabled={isFetching}>
             <RefreshCw className={`h-4 w-4 me-2 ${isFetching ? "animate-spin" : ""}`} /> Refresh

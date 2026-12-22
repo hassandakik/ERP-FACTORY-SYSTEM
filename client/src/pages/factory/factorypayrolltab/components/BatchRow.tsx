@@ -82,32 +82,7 @@ export function BatchRow({
   );
   const allGroupSelected = groupPayable.length > 0 && groupPayable.every((payroll) => selectedIds.has(payroll.id));
   const bonusPayroll = group.records.find((payroll) => payroll.id === bonusPayrollId) ?? null;
-
-  return (
-    <div>
-      <div
-        className={`group flex cursor-pointer items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40 ${isExpanded ? "bg-muted/20" : ""}`}
-        {...activationProps(() => toggleGroup(group.key), { role: null })}
-        data-testid={`group-${group.key}`}
-      >
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted/70 text-muted-foreground transition-colors group-hover:bg-blue-500/10 group-hover:text-blue-600 dark:group-hover:text-blue-400">
-            {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
-          </span>
-          <div className="min-w-0">
-            <p
-              className={`flex flex-wrap items-center gap-2 font-semibold tracking-tight ${condensed ? "text-xs" : "text-sm"}`}
-            >
-              <CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground" />
-              {fmtDate(group.periodStart, formatDisplayDate)} – {fmtDate(group.periodEnd, formatDisplayDate)}
-            </p>
-            <p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-              <Users className="h-3.5 w-3.5" />
-              {group.records.length} worker{group.records.length !== 1 ? "s" : ""}
-            </p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+  const renderCheckbox = () => <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <div className="text-end">
             <p className={`font-mono font-bold tabular-nums ${condensed ? "text-xs" : "text-sm"}`}>
               <ViewUsd value={total} />
@@ -150,7 +125,32 @@ export function BatchRow({
               <Trash2 className="h-4 w-4" />
             </Button>
           )}
+        </div>;
+  return (
+    <div>
+      <div
+        className={`group flex cursor-pointer items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40 ${isExpanded ? "bg-muted/20" : ""}`}
+        {...activationProps(() => toggleGroup(group.key), { role: null })}
+        data-testid={`group-${group.key}`}
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted/70 text-muted-foreground transition-colors group-hover:bg-blue-500/10 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+            {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
+          </span>
+          <div className="min-w-0">
+            <p
+              className={`flex flex-wrap items-center gap-2 font-semibold tracking-tight ${condensed ? "text-xs" : "text-sm"}`}
+            >
+              <CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground" />
+              {fmtDate(group.periodStart, formatDisplayDate)} – {fmtDate(group.periodEnd, formatDisplayDate)}
+            </p>
+            <p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+              <Users className="h-3.5 w-3.5" />
+              {group.records.length} worker{group.records.length !== 1 ? "s" : ""}
+            </p>
+          </div>
         </div>
+        {renderCheckbox()}
       </div>
 
       {isExpanded && (

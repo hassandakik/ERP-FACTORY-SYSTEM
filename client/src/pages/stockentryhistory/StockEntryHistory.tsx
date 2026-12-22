@@ -16,6 +16,13 @@ import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 export default function StockEntryHistory({ onActiveDateChange }: StockEntryHistoryProps = {}) {
   const seh = useStockEntryHistoryModel({ onActiveDateChange });
 
+  const resolveSehLoadingHistoryPages = () => !seh.isLoading && !(seh.isError && !seh.historyPages) && seh.workerGroups.length === 0 && (
+      <tr>
+        <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
+          No stock entry records found for the selected filters.
+        </td>
+      </tr>
+    );
   return (
     <div className="p-4 space-y-3">
       <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -102,20 +109,13 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
                   </td>
                 </tr>
               )}
-              {!seh.isLoading && !(seh.isError && !seh.historyPages) && seh.workerGroups.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
-                    No stock entry records found for the selected filters.
-                  </td>
-                </tr>
-              )}
+              {resolveSehLoadingHistoryPages()}
               {seh.workerGroups.map((workerGroup) => {
                 const workerExpanded = seh.expandedKeys.has(workerGroup.workerKey);
                 const targetInfo = workerGroup.workerId != null ? seh.workerTargets[workerGroup.workerId] : undefined;
                 const target = targetInfo?.targetBales ?? 0;
                 const workerCount = targetInfo?.workerCount ?? 0;
                 const diff = (targetInfo?.producedBales ?? 0) - target;
-
                 return [
                   <tr
                     key={workerGroup.workerKey}

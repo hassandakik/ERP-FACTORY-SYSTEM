@@ -6,7 +6,7 @@
  * conversion, and only when the business operation explicitly calls for it.
  */
 import { getCurrencyDisplayMetadata, normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
-import { formatNumber } from "@/lib/format/numbers";
+import { formatNumber, numberFormatter } from "@/lib/format/numbers";
 
 export interface MoneyDisplayOptions {
   currency: string;
@@ -45,7 +45,7 @@ export function formatMoneyDisplay(
   // text to Intl directly and retain the existing rounding for extra decimals.
   const exact = text === undefined ? null : /^-?\d+(?:\.(\d+))?$/.exec(text);
   const displayValue = exact && (exact[1]?.length ?? 0) <= decimals ? (exact[0] as Intl.StringNumericLiteral) : numeric;
-  const formatted = new Intl.NumberFormat(locale, {
+  const formatted = numberFormatter(locale, {
     minimumFractionDigits: minimum,
     maximumFractionDigits: decimals,
   }).format(displayValue);

@@ -38,6 +38,13 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
     />
   );
 
+  const resolveDescription = () => m.voucherToDelete?.retailTransferId
+    ? "Delete this stock transfer and return all of its items to the original source? Linked accounting entries will be reversed. This cannot be undone."
+    : m.voucherToDelete && m.linkedVoucherIds.has(m.voucherToDelete.id)
+      ? "This is an intercompany import voucher. Deleting it removes every original PO and import voucher in BOTH companies and their linked container. No reversal voucher is created. Received stock, payments, revised charges or other dependencies will block deletion."
+      : m.voucherToDelete?.optional && m.voucherToDelete.voucherType === "Payment" && m.voucherToDelete.sourceModule === "INTERCOMPANY_CONTAINER"
+        ? "Remove this payment from Daybook only if its offload was permanently reversed? Accounting records will be preserved."
+        : "This action cannot be undone.";
   return (
     <DaybookPage className="p-3 md:p-6">
       <DaybookHeader
@@ -82,8 +89,6 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
           setFilters={m.setFilters}
           hasActiveFilters={m.hasActiveDaybookFilters}
           onResetFilters={m.resetDaybookFilters}
-          onPrevDay={() => m.shiftDay(-1)}
-          onNextDay={() => m.shiftDay(1)}
         />
 
         <DaybookResults
@@ -107,17 +112,29 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
                 </Button>
               )}
               <ToggleGroup aria-label="Transaction layout">
-                <ToggleGroupItem pressed={m.viewMode === "detailed"} onClick={() => {
+                <ToggleGroupItem
+                  pressed={m.viewMode === "detailed"}
+                  onClick={() => {
                     m.setViewMode("detailed");
                     saveDaybookState({ viewMode: "detailed" });
-                  }} data-testid="button-view-detailed" data-remote-control-safe="true" data-remote-control-action="toggle-view">
+                  }}
+                  data-testid="button-view-detailed"
+                  data-remote-control-safe="true"
+                  data-remote-control-action="toggle-view"
+                >
                   <LayoutList className="w-4 h-4" />
                   Detailed
                 </ToggleGroupItem>
-                <ToggleGroupItem pressed={m.viewMode === "condensed"} onClick={() => {
+                <ToggleGroupItem
+                  pressed={m.viewMode === "condensed"}
+                  onClick={() => {
                     m.setViewMode("condensed");
                     saveDaybookState({ viewMode: "condensed" });
-                  }} data-testid="button-view-condensed" data-remote-control-safe="true" data-remote-control-action="toggle-view">
+                  }}
+                  data-testid="button-view-condensed"
+                  data-remote-control-safe="true"
+                  data-remote-control-action="toggle-view"
+                >
                   <Layers className="w-4 h-4" />
                   Condensed
                 </ToggleGroupItem>
@@ -260,20 +277,13 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
           formatAmount={m.formatAmount}
         />
       </DaybookTabs>
-
       <ConfirmDialog
         returnFocusOnCancel
         open={m.deleteDialogOpen}
         onOpenChange={m.setDeleteDialogOpen}
         title={m.voucherToDelete?.retailTransferId ? "Delete stock transfer?" : "Delete voucher?"}
         description={
-          m.voucherToDelete?.retailTransferId
-            ? "Delete this stock transfer and return all of its items to the original source? Linked accounting entries will be reversed. This cannot be undone."
-            : m.voucherToDelete && m.linkedVoucherIds.has(m.voucherToDelete.id)
-              ? "This is an intercompany import voucher. Deleting it removes every original PO and import voucher in BOTH companies and their linked container. No reversal voucher is created. Received stock, payments, revised charges or other dependencies will block deletion."
-              : m.voucherToDelete?.optional && m.voucherToDelete.voucherType === "Payment" && m.voucherToDelete.sourceModule === "INTERCOMPANY_CONTAINER"
-                ? "Remove this payment from Daybook only if its offload was permanently reversed? Accounting records will be preserved."
-                : "This action cannot be undone."
+          resolveDescription()
         }
         tone="destructive"
         confirmText="Delete"

@@ -134,7 +134,6 @@ export function registerHistoricalCurrencyRepairCenterRoutes(app: Express) {
       }
     }
   );
-
   app.post(
     "/api/accounts/multi-currency/repair-center/apply",
     requireAuth,
@@ -177,7 +176,8 @@ export function registerHistoricalCurrencyRepairCenterRoutes(app: Express) {
           return res.status(503).json({ message: getErrorMessage(error) });
         }
         const message = getErrorMessage(error);
-        const status = /changed after preview|stale/i.test(message) ? 409 : 400;
+        const resolveStatus = () => /changed after preview|stale/i.test(message) ? 409 : 400;
+        const status = resolveStatus();
         logger.error("Historical currency repair-center apply failed", {
           error,
           companyId: req.session.currentCompanyId,

@@ -144,11 +144,7 @@ export async function resolvePriorityAllocationBaleTx(
       ) as { priority: number; color: string } | undefined;
       if (!configured)
         return { done: true as const, value: null satisfies Awaited<Promise<AutomaticPriorityAllocation | null>> }; // Ordinary non-priority container.
-      if (!configured.color || !/^#[0-9a-fA-F]{6}$/.test(configured.color.trim())) {
-        throw new Error(
-          `Bale ${bale.referenceNumber} is on priority loading ${linked.orderId} but its configured color is invalid.`
-        );
-      }
+      validateAllocationColor(configured.color, linked.orderId);
       return {
         done: true as const,
         value: {
@@ -161,6 +157,14 @@ export async function resolvePriorityAllocationBaleTx(
           existing: true,
         } satisfies Awaited<Promise<AutomaticPriorityAllocation | null>>,
       };
+
+      function validateAllocationColor(color: string | null | undefined, orderId: number | string) {
+        if (!color || !/^#[0-9a-fA-F]{6}$/.test(color.trim())) {
+          throw new Error(
+            `Bale ${bale.referenceNumber} is on priority loading ${orderId} but its configured color is invalid.`
+          );
+        }
+      }
     }
     return {
       done: true as const,

@@ -40,77 +40,77 @@ export function StockGroupsView(props: StockGroupsViewProps) {
     totalValue,
     whatsappTitle,
   } = useStockGroupsViewState(props);
-
   // Phones: compact title with one Actions menu, a two-column summary and a card per stock group.
   if (isPhone) {
+    const renderErpMobileActionsMenu = () => <div className="flex items-start gap-2">
+      <div className="min-w-0 flex-1">
+        <h2 className="wrap-break-word text-xl font-bold leading-snug">{selectedLocationLocal.name}</h2>
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Stock Groups</p>
+      </div>
+      <ErpMobileActionsMenu
+        data-testid="button-stock-groups-actions"
+        actions={[
+          {
+            label: "View All Stock Items",
+            icon: List,
+            onSelect: () => {
+              setViewAllItems(true);
+              setItemSearchTerm("");
+            },
+            testId: "button-view-all-items",
+          },
+          {
+            label: showZeroStock ? "Hide zero stock" : "Show zero stock",
+            icon: Eye,
+            onSelect: () => setShowZeroStock(!showZeroStock),
+            testId: "button-show-zero",
+          },
+          {
+            label: "Export Excel",
+            icon: FileSpreadsheet,
+            onSelect: handleExportInventory,
+            separated: true,
+            testId: "menu-export-excel",
+          },
+          canViewCost && {
+            label: "Export PDF (with cost)",
+            icon: Printer,
+            onSelect: () => handlePrintWithOption(true),
+            testId: "menu-export-pdf-cost",
+          },
+          {
+            label: "Export PDF (without cost)",
+            icon: Printer,
+            onSelect: () => handlePrintWithOption(false),
+            testId: "menu-export-pdf-nocost",
+          },
+          canManageLocation && {
+            label: "Edit / Rename location",
+            icon: Pencil,
+            onSelect: () => openRenameDialog(selectedLocationLocal),
+            separated: true,
+            testId: "button-rename-location",
+          },
+          canManageLocation &&
+            canManageWhatsapp && {
+              label: "WhatsApp Stock Reports",
+              icon: MessageCircle,
+              onSelect: () => openWaGroupDialog(selectedLocationLocal),
+              testId: "button-wa-location",
+            },
+          canManageLocation && {
+            label: "Delete Location",
+            icon: Trash2,
+            destructive: true,
+            onSelect: () => setDeleteDialogOpen(true),
+            testId: "menu-delete-location",
+          },
+        ]}
+      />
+    </div>;
     return (
       <div className="space-y-3" data-testid="stock-groups-phone">
-        <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1">
-            <h2 className="wrap-break-word text-xl font-bold leading-snug">{selectedLocationLocal.name}</h2>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Stock Groups</p>
-          </div>
-          <ErpMobileActionsMenu
-            data-testid="button-stock-groups-actions"
-            actions={[
-              {
-                label: "View All Stock Items",
-                icon: List,
-                onSelect: () => {
-                  setViewAllItems(true);
-                  setItemSearchTerm("");
-                },
-                testId: "button-view-all-items",
-              },
-              {
-                label: showZeroStock ? "Hide zero stock" : "Show zero stock",
-                icon: Eye,
-                onSelect: () => setShowZeroStock(!showZeroStock),
-                testId: "button-show-zero",
-              },
-              {
-                label: "Export Excel",
-                icon: FileSpreadsheet,
-                onSelect: handleExportInventory,
-                separated: true,
-                testId: "menu-export-excel",
-              },
-              canViewCost && {
-                label: "Export PDF (with cost)",
-                icon: Printer,
-                onSelect: () => handlePrintWithOption(true),
-                testId: "menu-export-pdf-cost",
-              },
-              {
-                label: "Export PDF (without cost)",
-                icon: Printer,
-                onSelect: () => handlePrintWithOption(false),
-                testId: "menu-export-pdf-nocost",
-              },
-              canManageLocation && {
-                label: "Edit / Rename location",
-                icon: Pencil,
-                onSelect: () => openRenameDialog(selectedLocationLocal),
-                separated: true,
-                testId: "button-rename-location",
-              },
-              canManageLocation &&
-                canManageWhatsapp && {
-                  label: "WhatsApp Stock Reports",
-                  icon: MessageCircle,
-                  onSelect: () => openWaGroupDialog(selectedLocationLocal),
-                  testId: "button-wa-location",
-                },
-              canManageLocation && {
-                label: "Delete Location",
-                icon: Trash2,
-                destructive: true,
-                onSelect: () => setDeleteDialogOpen(true),
-                testId: "menu-delete-location",
-              },
-            ]}
-          />
-        </div>
+        {renderErpMobileActionsMenu()}
 
         {!activeInventoryLoading && (
           <ErpMobileSummaryGrid

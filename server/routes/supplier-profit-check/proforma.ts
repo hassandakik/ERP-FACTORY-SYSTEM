@@ -199,10 +199,10 @@ export function registerSupplierProfitProformaRoutes(app: Express, requireAuth: 
     async (req: Request, res: Response) => {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-
       const { supplierId: rawSupplierId, reference, notes, items } = req.body;
       const supplierId = Number(rawSupplierId);
-      if (!Number.isInteger(supplierId) || supplierId <= 0 || !Array.isArray(items) || items.length === 0) {
+      const hasSupplierIdItemsRequired = () => !Number.isInteger(supplierId) || supplierId <= 0 || !Array.isArray(items) || items.length === 0;
+      if (hasSupplierIdItemsRequired()) {
         return res.status(400).json({ message: "supplierId and items required" });
       }
       if (!(await getProfitCheckSupplierScope(supplierId, companyId))) {

@@ -200,7 +200,6 @@ export async function reconcileStockTransferOrderWaDelivery(
       [companyId, batchId, recipientKind, row.status]
     );
     if (updated.rowCount !== 1) return reject(409, "Delivery was reconciled concurrently. Refresh the status.");
-
     await client.query(
       "INSERT INTO stock_transfer_order_approval_events" +
         "(company_id,batch_id,event_type,whatsapp_instance_id,details) " +
@@ -213,10 +212,10 @@ export async function reconcileStockTransferOrderWaDelivery(
         JSON.stringify(detail),
       ]
     );
-
     // A destination and group may point to one physical WhatsApp chat. Do
     // not enqueue a duplicate file or show conflicting delivery conclusions.
-    if (sameChat && recipientKind === "approval_group" && ["pending", "failed", "uncertain"].includes(other.status)) {
+    const matchesSameChatRecipientKind = () => sameChat && recipientKind === "approval_group" && ["pending", "failed", "uncertain"].includes(other.status);
+    if (matchesSameChatRecipientKind()) {
       const alias = await client.query(
         next === "verified"
           ? "UPDATE stock_transfer_order_approval_deliveries " +
@@ -232,6 +231,7 @@ export async function reconcileStockTransferOrderWaDelivery(
         [companyId, batchId]
       );
       if (alias.rowCount) {
+        const resolveNextVerifiedDeliveryManually = () => next === "verified" ? "delivery_manually_verified" : "delivery_manual_retry";
         await client.query(
           "INSERT INTO stock_transfer_order_approval_events" +
             "(company_id,batch_id,event_type,whatsapp_instance_id,details) " +
@@ -239,7 +239,7 @@ export async function reconcileStockTransferOrderWaDelivery(
           [
             companyId,
             batchId,
-            next === "verified" ? "delivery_manually_verified" : "delivery_manual_retry",
+            resolveNextVerifiedDeliveryManually(),
             header.whatsapp_instance_id,
             JSON.stringify({
               ...detail,

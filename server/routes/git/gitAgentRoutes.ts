@@ -149,10 +149,10 @@ export function registerGitAgentRoutes(app: Express) {
             message: `Container ${oldC.container_number} is not currently designated as prepaid for this agent.`,
           });
         }
-
         // Both duty fees must be real amounts: a missing one would make the
         // mismatch check below compare NaN (never "different") and log NaN.
-        const oldAmount = parseMoneyInput(oldC.duty_fee ?? "")?.toNumber() ?? NaN;
+        const resolveOldAmount = () => parseMoneyInput(oldC.duty_fee ?? "")?.toNumber() ?? NaN;
+        const oldAmount = resolveOldAmount();
         const newAmount = parseMoneyInput(newC.duty_fee ?? "")?.toNumber() ?? NaN;
         if (!Number.isFinite(oldAmount)) {
           return res.status(400).json({ message: `Container ${oldC.container_number} has no valid duty fee.` });

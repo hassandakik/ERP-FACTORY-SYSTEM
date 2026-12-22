@@ -1,3 +1,4 @@
+import { fixedRenderIntegrationValue } from "../../config/fixedRenderIntegrationDefaults";
 // Extracted from ./trainingMediaRoutes.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request } from "express";
@@ -119,7 +120,7 @@ export async function authenticatedVercelTrainingObjectRequest(
   // grant instead of a gateway round trip (about a second) for every one.
   const cached = key === TRAINING_MANIFEST_KEY ? undefined : grantCache.get(key);
   if (cached && Date.now() < cached.expiresAt) return { url: cached.url, headers: range ? { range } : {} };
-  const gatewayUrl = process.env.TRAINING_MEDIA_GATEWAY_URL || "";
+  const gatewayUrl = fixedRenderIntegrationValue("TRAINING_MEDIA_GATEWAY_URL") || "";
   const secret = process.env.TRAINING_GATEWAY_READ_SECRET || "";
   const approvedGateway = "https://erp-training-storage-access.vercel.app";
   if (
@@ -144,14 +145,7 @@ export async function authenticatedVercelTrainingObjectRequest(
     const body = (await grant.json()) as { url?: unknown };
     if (typeof body.url !== "string" || body.url.length > 8000) return null;
     const url = new URL(body.url);
-    if (
-      url.protocol !== "https:" ||
-      url.host !== "txyfgtsysrceqhoj.private.blob.vercel-storage.com" ||
-      url.pathname !== "/" + key ||
-      !url.searchParams.has("vercel-blob-delegation") ||
-      !url.searchParams.has("vercel-blob-signature")
-    )
-      return null;
+    if (invalidStorageUrl(url, key) || !url.searchParams.has("vercel-blob-signature")) return null;
     if (key !== TRAINING_MANIFEST_KEY) {
       if (grantCache.size > 200) grantCache.clear();
       grantCache.set(key, { url: url.toString(), expiresAt: Date.now() + GRANT_REUSE_MS });
@@ -185,11 +179,7 @@ function storageConfig() {
     return null;
   }
   if (
-    url.protocol !== "https:" ||
-    url.username ||
-    url.password ||
-    url.pathname !== "/" ||
-    url.search ||
+    unsafeMediaUrl(url) ||
     url.hash ||
     !/^[a-z0-9.-]+$/i.test(url.hostname) ||
     !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucket) ||
@@ -236,4 +226,17 @@ export function signedTrainingObjectRequest(
   };
   if (range) headers.range = range;
   return { url: cfg.url.protocol + "//" + host + canonicalPath, headers };
+}
+
+function invalidStorageUrl(url: URL, key: string) {
+  return (
+    url.protocol !== "https:" ||
+    url.host !== "txyfgtsysrceqhoj.private.blob.vercel-storage.com" ||
+    url.pathname !== "/" + key ||
+    !url.searchParams.has("vercel-blob-delegation")
+  );
+}
+
+function unsafeMediaUrl(url: URL) {
+  return url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" || url.search;
 }

@@ -264,7 +264,7 @@ describe("intercompany purchase order accounting", () => {
     expect(netOf(subsidiaryEntries)).toBeCloseTo(0, 2);
     // The subsidiary's credit is to the parent, not to the supplier.
     expect(subsidiaryEntries.some((row) => row.supplier_id === supplierId)).toBe(false);
-    const parentCredit = subsidiaryEntries.find((row) => row.code?.endsWith("_CREDIT"));
+    const parentCredit = subsidiaryEntries.find((row) => row.code === `PO-IC-AP-${parentCtx.companyId}`);
     expect(Number(parentCredit?.credit_amount)).toBeCloseTo(300, 2);
 
     const parentEntries = await entriesForCompany(parentCtx.companyId, poNumber);
@@ -314,7 +314,7 @@ describe("intercompany purchase order accounting", () => {
 
     // The subsidiary still owes the parent the whole 450.
     const subsidiaryEntries = await entriesForCompany(ctx.companyId, poNumber);
-    const parentCredit = subsidiaryEntries.find((row) => row.code?.endsWith("_CREDIT"));
+    const parentCredit = subsidiaryEntries.find((row) => row.code === `PO-IC-AP-${parentCtx.companyId}`);
     expect(Number(parentCredit?.credit_amount)).toBeCloseTo(450, 2);
   }, 180_000);
 

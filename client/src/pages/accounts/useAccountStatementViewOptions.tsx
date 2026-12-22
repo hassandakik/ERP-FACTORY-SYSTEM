@@ -48,14 +48,14 @@ export function useAccountStatementViewOptions({
   const fxWalletId = nativeWallet?.wallet?.id;
   const [fxTabChoice, setFxTabChoice] = useState<{ accountId: number; tab: "eur" | "usd" } | null>(null);
   const hasFxTabs = selectedAccount.type === "ledger" && !!fxWalletId;
+  const resolveNativeWalletStateEur = () => Number(nativeWallet?.state.eur || 0) > 0
+    ? "eur"
+    : "usd";
   const activeFxTab =
     fxTabChoice?.accountId === selectedAccount.accountId
       ? fxTabChoice.tab
-      : Number(nativeWallet?.state.eur || 0) > 0
-        ? "eur"
-        : "usd";
+      : resolveNativeWalletStateEur();
   const isEurTab = hasFxTabs && activeFxTab === "eur";
-
   const statementMetadata = queryClient.getQueryData<AccountStatementPageMetadata>([
     "account-statement",
     selectedCompany?.id,
@@ -126,25 +126,13 @@ export function useAccountStatementViewOptions({
   // Golden Coast Fresh Start is intentionally projected to Net Position in AccountsLegacy.
   // Every other paginated account uses the explicit server period aggregate carried by the
   // same React Query response, so financial totals no longer depend on the global pagination snapshot.
-  const displayClosingBalance =
-    !isGoldenCoastFreshStart && hasServerClosing
-      ? signedStoredOpening +
-        Number(statementMetadata?.closingNetBalance) +
-        (Number(
-          (
-            statementMetadata as AccountStatementPageMetadata & {
-              notInLedger?: { total?: string; prePeriodTotal?: string };
-            }
-          )?.notInLedger?.total ?? 0
-        ) || 0) +
-        (Number(
-          (
-            statementMetadata as AccountStatementPageMetadata & {
-              notInLedger?: { total?: string; prePeriodTotal?: string };
-            }
-          )?.notInLedger?.prePeriodTotal ?? 0
-        ) || 0)
-      : closingBalance;
+  const displayClosingBalance = getDisplayClosingBalance(
+    isGoldenCoastFreshStart,
+    hasServerClosing,
+    signedStoredOpening,
+    statementMetadata,
+    closingBalance
+  );
 
   const pdfTypeMap: Record<string, string> = {
     ledger: "ledger",
@@ -204,4 +192,31 @@ export function useAccountStatementViewOptions({
     canExportExcel,
     downloadStatementExcel,
   };
+}
+
+function getDisplayClosingBalance(
+  isGoldenCoastFreshStart: boolean,
+  hasServerClosing: boolean,
+  signedStoredOpening: number,
+  statementMetadata: AccountStatementPageMetadata | undefined,
+  closingBalance: number
+) {
+  return !isGoldenCoastFreshStart && hasServerClosing
+    ? signedStoredOpening +
+        Number(statementMetadata?.closingNetBalance) +
+        (Number(
+          (
+            statementMetadata as AccountStatementPageMetadata & {
+              notInLedger?: { total?: string; prePeriodTotal?: string };
+            }
+          )?.notInLedger?.total ?? 0
+        ) || 0) +
+        (Number(
+          (
+            statementMetadata as AccountStatementPageMetadata & {
+              notInLedger?: { total?: string; prePeriodTotal?: string };
+            }
+          )?.notInLedger?.prePeriodTotal ?? 0
+        ) || 0)
+    : closingBalance;
 }

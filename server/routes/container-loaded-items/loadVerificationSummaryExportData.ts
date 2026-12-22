@@ -68,9 +68,9 @@ export async function loadVerificationSummaryExportData(req: Request, res: Respo
     stockItemNames,
   });
 
-  const overloaded = [];
-  const lessLoaded = [];
-  const notRequested = [];
+  const overloaded: { itemName: (typeof comparison)[number]["itemName"]; qty: number }[] = [];
+  const lessLoaded: { itemName: (typeof comparison)[number]["itemName"]; qty: number }[] = [];
+  const notRequested: { itemName: (typeof comparison)[number]["itemName"]; qty: number }[] = [];
   const priceDiffs = [];
   const fullComparison = [];
 
@@ -104,17 +104,21 @@ export async function loadVerificationSummaryExportData(req: Request, res: Respo
       status,
     });
 
-    if (expectedQty === 0 && loadedQty > 0) {
-      notRequested.push({ itemName, qty: loadedQty });
-    } else if (loadedQty > expectedQty) {
-      overloaded.push({ itemName, qty: loadedQty });
-    } else if (loadedQty < expectedQty) {
-      lessLoaded.push({ itemName, qty: -(expectedQty - loadedQty) });
-    }
+    classifyLoad();
     if (row.priceStatus === "PRICE_DIFF") {
       const kgDiff =
         expWeight && loadWeight && Math.abs(loadWeight - expWeight) >= 0.001 ? loadWeight - expWeight : null;
       priceDiffs.push({ itemName, kgDiff, itemPriceDiff: row.priceDiffPerBale });
+    }
+
+    function classifyLoad() {
+      if (expectedQty === 0 && loadedQty > 0) {
+        notRequested.push({ itemName, qty: loadedQty });
+      } else if (loadedQty > expectedQty) {
+        overloaded.push({ itemName, qty: loadedQty });
+      } else if (loadedQty < expectedQty) {
+        lessLoaded.push({ itemName, qty: -(expectedQty - loadedQty) });
+      }
     }
   }
   return {

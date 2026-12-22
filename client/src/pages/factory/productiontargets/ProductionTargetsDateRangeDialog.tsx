@@ -23,9 +23,9 @@ interface ProductionTargetsDateRangeDialogProps {
   onApply: (range: ProductionTargetsDateRange) => void;
 }
 
-const MAX_RANGE_DAYS = 31;
+export const MAX_RANGE_DAYS = 31;
 
-function inclusiveDays(start: string, end: string): number {
+export function inclusiveDays(start: string, end: string): number {
   const startDate = parseLocalDate(start);
   const endDate = parseLocalDate(end);
   return (

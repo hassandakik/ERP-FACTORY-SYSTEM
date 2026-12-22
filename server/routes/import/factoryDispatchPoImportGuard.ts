@@ -113,15 +113,7 @@ export async function validateFactoryDispatchPoImport(
   const errors = [...parsed.errors];
   const resolvedItems: FactoryTripPoValidation["resolvedItems"] = [];
   if (!parsed.identity) return { identity: null, errors, resolvedItems, goodsTotal: null, supplierTotal: null };
-  const supplierCode = String(container.supplierCode ?? "").trim();
-  if (!supplier || !supplier.active || supplier.deletedAt || !supplierCode || supplier.code !== supplierCode) {
-    errors.push(
-      `ERP selected supplier must exactly match the file Supplier_Code "${supplierCode || "(missing)"}" and be active.`
-    );
-  }
-  if (container.items.length === 0) errors.push("Factory dispatch PO has no article lines.");
-  if (container.itemsCount !== container.items.length)
-    errors.push("Factory PO item count does not match the signed file.");
+  const supplierCode = readSupplierCode(container, supplier, errors);
   const seen = new Set<string>();
   const values: Decimal[] = [];
   for (const [index, item] of container.items.entries()) {
@@ -140,22 +132,12 @@ export async function validateFactoryDispatchPoImport(
       );
       continue;
     }
-    seen.add(code.toUpperCase());
-    if (item.currency?.trim().toUpperCase() !== "USD") {
-      errors.push(`ERP PO article ${code}: Factory dispatch export is USD-only.`);
-    }
-    if (!nonNegativeQuantity(item)) {
-      errors.push(`ERP PO article ${code}: quantity must be a positive whole number of scanned bales.`);
-    }
-    const rate = numericMoney(item.rate);
-    const lineTotal = roundedSourceAmount(item.lineTotal);
-    if (!rate || !rate.gt(0) || !lineTotal || !rate.times(item.quantity).toDecimalPlaces(2).eq(lineTotal)) {
-      errors.push(`ERP PO article ${code}: a positive two-decimal purchase rate and matching line total are required.`);
-    } else values.push(lineTotal);
+    trackDuplicates(seen, code, item, errors, values);
     // Code/alias lookup is company-scoped and intentionally exact-case, just
     // like the ERP importer. No risky name fallback for these trip files.
     const resolved = await storage.getStockItemByCodeOrAlias(code, companyId);
-    if (!resolved || resolved.deletedAt || !allStockItems.some((a) => a.id === resolved.id)) {
+    const updateErrors = () => {
+      if (!resolved || resolved.deletedAt || !allStockItems.some((a) => a.id === resolved.id)) {
       const caseSuggestion = allStockItems.find((a) => a.code.toUpperCase() === code.toUpperCase());
       errors.push(
         `ERP article "${code}" has no exact company-owned stock code/alias${caseSuggestion ? `; exact code is "${caseSuggestion.code}"` : ""}. Create the matching ERP code or alias; product-name fallback is disabled.`
@@ -163,39 +145,82 @@ export async function validateFactoryDispatchPoImport(
     } else {
       resolvedItems.push({ index, stockItemId: resolved.id, itemName: resolved.name });
     }
+    };
+    updateErrors();
   }
   const amounts = container.charges;
   const chargeFields = ["freight", "surcharge", "fumigation", "discount", "documentCharges"] as const;
   const checked: Record<string, Decimal> = {};
-  for (const key of chargeFields) {
-    const value = roundedSourceAmount(amounts[key] ?? 0);
-    if (!value) errors.push(`ERP invoice ${key} must be a nonnegative two-decimal USD amount.`);
-    else checked[key] = value;
-  }
-  const itemTotal = sumMoney(values);
-  // Round totals from the existing importer to cents without mistaking
-  // harmless IEEE-754 summing artifacts for altered supplier amounts.
-  const declaredGoods = roundedSourceAmount(container.itemsTotal);
-  const declaredCharges = roundedSourceAmount(container.chargesTotal, true);
-  const declaredTotal = roundedSourceAmount(container.grandTotal);
-  const chargesTotal = netChargesTotal(checked);
-  // chargesTotal can legitimately be negative for supplier discounts. It is
-  // never the cost of a single article, just a container-level net adjustment.
-  const declaredNetCharges = declaredCharges;
-  const computed = chargesTotal ? itemTotal.plus(chargesTotal) : null;
-  if (!declaredGoods || !itemTotal.eq(declaredGoods))
-    errors.push("ERP PO item total does not match article quantities and purchase rates.");
-  if (!chargesTotal || !declaredNetCharges || !chargesTotal.eq(declaredNetCharges))
-    errors.push("ERP PO invoice charges do not reconcile.");
-  if (!declaredTotal || !computed || !computed.eq(declaredTotal) || !computed.gt(0)) {
-    errors.push("ERP supplier invoice grand total is invalid or inconsistent.");
-  }
-  if ((amounts.otherCharges ?? 0) !== 0) errors.push("Factory dispatch PO files do not support Other Charges.");
-  return {
-    identity: parsed.identity,
-    errors,
-    resolvedItems,
-    goodsTotal: errors.length ? null : itemTotal.toFixed(2),
-    supplierTotal: errors.length || !computed ? null : computed.toFixed(2),
+  const summarizeInvoiceTotals = () => {
+    for (const key of chargeFields) {
+      const value = roundedSourceAmount(amounts[key] ?? 0);
+      if (!value) errors.push(`ERP invoice ${key} must be a nonnegative two-decimal USD amount.`);
+      else checked[key] = value;
+    }
+    const itemTotal = sumMoney(values);
+    // Round totals from the existing importer to cents without mistaking
+    // harmless IEEE-754 summing artifacts for altered supplier amounts.
+    const declaredGoods = roundedSourceAmount(container.itemsTotal);
+    const declaredCharges = roundedSourceAmount(container.chargesTotal, true);
+    const declaredTotal = roundedSourceAmount(container.grandTotal);
+    const chargesTotal = netChargesTotal(checked);
+    // chargesTotal can legitimately be negative for supplier discounts. It is
+    // never the cost of a single article, just a container-level net adjustment.
+    const declaredNetCharges = declaredCharges;
+    const computed = chargesTotal ? itemTotal.plus(chargesTotal) : null;
+    if (!declaredGoods || !itemTotal.eq(declaredGoods))
+      errors.push("ERP PO item total does not match article quantities and purchase rates.");
+    if (!chargesTotal || !declaredNetCharges || !chargesTotal.eq(declaredNetCharges))
+      errors.push("ERP PO invoice charges do not reconcile.");
+    return { declaredTotal, computed, itemTotal };
   };
+  const { declaredTotal, computed, itemTotal } = summarizeInvoiceTotals();
+  const validateDeclaredTotal = () => {
+    if (!declaredTotal || !computed || !computed.eq(declaredTotal) || !computed.gt(0)) {
+      errors.push("ERP supplier invoice grand total is invalid or inconsistent.");
+    }
+    if ((amounts.otherCharges ?? 0) !== 0) errors.push("Factory dispatch PO files do not support Other Charges.");
+    return {
+      identity: parsed.identity,
+      errors,
+      resolvedItems,
+      goodsTotal: errors.length ? null : itemTotal.toFixed(2),
+      supplierTotal: errors.length || !computed ? null : computed.toFixed(2),
+    };
+  };
+  return validateDeclaredTotal();
+}
+
+function readSupplierCode(container: PoImportPreviewContainer, supplier: Supplier | undefined, errors: string[]) {
+  const supplierCode = String(container.supplierCode ?? "").trim();
+  if (!supplier || !supplier.active || supplier.deletedAt || !supplierCode || supplier.code !== supplierCode) {
+    errors.push(
+      `ERP selected supplier must exactly match the file Supplier_Code "${supplierCode || "(missing)"}" and be active.`
+    );
+  }
+  if (container.items.length === 0) errors.push("Factory dispatch PO has no article lines.");
+  if (container.itemsCount !== container.items.length)
+    errors.push("Factory PO item count does not match the signed file.");
+  return supplierCode;
+}
+
+function trackDuplicates(
+  seen: Set<string>,
+  code: string,
+  item: PoImportPreviewItem,
+  errors: string[],
+  values: Decimal[]
+) {
+  seen.add(code.toUpperCase());
+  if (item.currency?.trim().toUpperCase() !== "USD") {
+    errors.push(`ERP PO article ${code}: Factory dispatch export is USD-only.`);
+  }
+  if (!nonNegativeQuantity(item)) {
+    errors.push(`ERP PO article ${code}: quantity must be a positive whole number of scanned bales.`);
+  }
+  const rate = numericMoney(item.rate);
+  const lineTotal = roundedSourceAmount(item.lineTotal);
+  if (!rate || !rate.gt(0) || !lineTotal || !rate.times(item.quantity).toDecimalPlaces(2).eq(lineTotal)) {
+    errors.push(`ERP PO article ${code}: a positive two-decimal purchase rate and matching line total are required.`);
+  } else values.push(lineTotal);
 }

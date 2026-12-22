@@ -6,7 +6,9 @@
  * fixture company and opens /retail/pos at phone, tablet and desktop sizes.
  * Measured, not read from class names:
  *   - below the xl breakpoint (1280px) the sale panel and the item picker share
- *     one column, the picker stacked under the sale panel;
+ *     one column: on phones (under 640px) the picker comes first, so scanning and
+ *     search are on screen without scrolling past the checkout; on tablets the
+ *     picker is stacked under the sale panel;
  *   - from xl up they sit side by side in two columns, the picker at least
  *     360px wide and level with the sale panel;
  *   - no viewport scrolls horizontally.
@@ -158,7 +160,9 @@ function check(viewport, state) {
   if (!state.saleHoldsCheckout) fail("the checkout is not inside the first (sale) column");
   if (viewport.width < XL) {
     if (state.tracks !== 1) fail(`expected one column below ${XL}px, found ${state.tracks}`);
-    if (state.picker.top < state.sale.bottom - 1) fail("the item picker is not stacked under the sale panel");
+    if (viewport.width < 640) {
+      if (state.picker.bottom > state.sale.top + 1) fail("the item picker is not above the sale panel on a phone");
+    } else if (state.picker.top < state.sale.bottom - 1) fail("the item picker is not stacked under the sale panel");
   } else {
     if (state.tracks !== 2) fail(`expected two columns from ${XL}px, found ${state.tracks}`);
     if (state.picker.left < state.sale.right - 1) fail("the item picker is not beside the sale panel");

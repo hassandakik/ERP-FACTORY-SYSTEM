@@ -94,22 +94,7 @@ export async function syncEmployeeBalancesFromEntries(
     });
   };
 
-  for (const entry of entries) {
-    const debit = toMoney(entry.debitAmount);
-    const credit = toMoney(entry.creditAmount);
-
-    if (entry.employeeId) {
-      accumulate(employeeChangesById, entry.employeeId, debit, credit);
-      continue;
-    }
-
-    if (entry.ledgerAccountId) {
-      const employeeAccount = employeeAccountMap.get(entry.ledgerAccountId);
-      if (employeeAccount) {
-        accumulate(employeeChangesByCode, employeeAccount.employeeCode, debit, credit);
-      }
-    }
-  }
+  totalEntryDebits();
 
   // Lookups are scoped to the voucher's company so an entry can never move
   // another tenant's employee balance (employee codes are only unique per company).
@@ -131,5 +116,24 @@ export async function syncEmployeeBalancesFromEntries(
       .where(and(eq(employees.code, employeeCode), eq(employees.companyId, companyId)));
     if (!employee) continue;
     await applyEmployeeBalanceChanges(executor, employee, changes);
+  }
+
+  function totalEntryDebits() {
+    for (const entry of entries) {
+      const debit = toMoney(entry.debitAmount);
+      const credit = toMoney(entry.creditAmount);
+
+      if (entry.employeeId) {
+        accumulate(employeeChangesById, entry.employeeId, debit, credit);
+        continue;
+      }
+
+      if (entry.ledgerAccountId) {
+        const employeeAccount = employeeAccountMap.get(entry.ledgerAccountId);
+        if (employeeAccount) {
+          accumulate(employeeChangesByCode, employeeAccount.employeeCode, debit, credit);
+        }
+      }
+    }
   }
 }

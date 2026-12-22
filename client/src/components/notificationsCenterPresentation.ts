@@ -133,57 +133,48 @@ export const EVENT_META: Record<string, { label: string; className: string }> = 
   },
 };
 
+const notificationRoutes = new Map<string, string>([
+  ["ERP_VOUCHER_UPDATED", "/daybook"],
+  ["ERP_VOUCHER_DELETED", "/daybook"],
+  ["ERP_PAYMENT_POSTED", "/daybook"],
+  ["ERP_RECEIPT_POSTED", "/daybook"],
+  ["ERP_INVOICE_OVERDUE", "/daybook"],
+  ["ERP_RECONCILIATION_ISSUE", "/daybook"],
+  ["ERP_FX_REVALUATION_POSTED", "/daybook"],
+  ["ERP_INTERCOMPANY_PAYMENT_POSTED", "/daybook"],
+  ["ERP_VOUCHER_CREATED", "/daybook"],
+  ["ERP_VOUCHER_POSTED", "/daybook"],
+  ["ERP_CREDIT_NOTE_CREATED", "/daybook"],
+  ["ERP_CREDIT_NOTE_UPDATED", "/daybook"],
+  ["ERP_STOCK_ADJUSTMENT_CREATED", "/daybook"],
+  ["ERP_STOCK_ADJUSTMENT_UPDATED", "/daybook"],
+  ["ERP_PURCHASE_ORDER_UPDATED", "/daybook"],
+  ["ERP_PURCHASE_ORDER_DELETED", "/daybook"],
+  ["ERP_PURCHASE_ORDER_IMPORTED", "/daybook"],
+  ["FACTORY_PAYROLL_GENERATED", "/factory/worker-payroll"],
+  ["FACTORY_CONTAINER_OFFLOADED", "/factory/raw-stock"],
+  ["FACTORY_BALES_FINALIZED", "/factory/raw-stock"],
+  ["FACTORY_MIX_BATCH_CREATED", "/factory/raw-stock"],
+  ["FACTORY_MIX_BATCH_COMPLETED", "/factory/raw-stock"],
+  ["FACTORY_DISPATCH_TRIP_CREATED", "/factory/invoicing"],
+  ["FACTORY_DISPATCH_TRIP_CLOSED", "/factory/invoicing"],
+  ["FACTORY_DISPATCH_TRIP_REOPENED", "/factory/invoicing"],
+  ["FACTORY_DISPATCH_TRIP_POSTED", "/factory/invoicing"],
+  ["FACTORY_DISPATCH_TRIP_REVERSED", "/factory/invoicing"],
+  ["FACTORY_ATTENDANCE_UPDATED", "/factory/workers"],
+  ["LOADING_STARTED", "/factory/sales/loadings"],
+  ["LOADING_FINALIZED", "/factory/invoicing"],
+  ["INVOICE_PENDING", "/factory/invoicing"],
+  ["INVOICE_FINALIZED", "/factory/invoicing"],
+]);
 export function getNavPath(item: NotificationItem, isFactory: boolean): string | null {
   if (hasSupportTicketTarget(item)) {
     return `${isFactory ? "/factory/tickets" : "/tickets"}?ticketId=${item.entityId}`;
   }
-  switch (item.eventType) {
-    case "ERP_VOUCHER_UPDATED":
-    case "ERP_VOUCHER_DELETED":
-    case "ERP_PAYMENT_POSTED":
-    case "ERP_RECEIPT_POSTED":
-    case "ERP_INVOICE_OVERDUE":
-    case "ERP_RECONCILIATION_ISSUE":
-    case "ERP_FX_REVALUATION_POSTED":
-    case "ERP_INTERCOMPANY_PAYMENT_POSTED":
-    case "ERP_VOUCHER_CREATED":
-    case "ERP_VOUCHER_POSTED":
-    case "ERP_CREDIT_NOTE_CREATED":
-    case "ERP_CREDIT_NOTE_UPDATED":
-    case "ERP_STOCK_ADJUSTMENT_CREATED":
-    case "ERP_STOCK_ADJUSTMENT_UPDATED":
-    case "ERP_PURCHASE_ORDER_UPDATED":
-    case "ERP_PURCHASE_ORDER_DELETED":
-    case "ERP_PURCHASE_ORDER_IMPORTED":
-      return "/daybook";
-    case "FACTORY_PAYROLL_GENERATED":
-      return "/factory/worker-payroll";
-    case "FACTORY_CONTAINER_OFFLOADED":
-    case "FACTORY_BALES_FINALIZED":
-    case "FACTORY_MIX_BATCH_CREATED":
-    case "FACTORY_MIX_BATCH_COMPLETED":
-      return "/factory/raw-stock";
-    case "FACTORY_DISPATCH_TRIP_CREATED":
-    case "FACTORY_DISPATCH_TRIP_CLOSED":
-    case "FACTORY_DISPATCH_TRIP_REOPENED":
-    case "FACTORY_DISPATCH_TRIP_POSTED":
-    case "FACTORY_DISPATCH_TRIP_REVERSED":
-      return "/factory/invoicing";
-    case "FACTORY_ATTENDANCE_UPDATED":
-      return "/factory/workers";
-    case "FACTORY_IGNORE_PROFORMA_APPROVAL":
-      return item.entityId ? `/factory/sales/loading/new?orderId=${item.entityId}` : "/factory/sales/loadings";
-    case "LOADING_STARTED":
-      return "/factory/sales/loadings";
-    case "LOADING_FINALIZED":
-      return "/factory/invoicing";
-    case "INVOICE_PENDING":
-      return "/factory/invoicing";
-    case "INVOICE_FINALIZED":
-      return "/factory/invoicing";
-    default:
-      return null;
+  if (item.eventType === "FACTORY_IGNORE_PROFORMA_APPROVAL") {
+    return item.entityId ? `/factory/sales/loading/new?orderId=${item.entityId}` : "/factory/sales/loadings";
   }
+  return notificationRoutes.get(item.eventType) ?? null;
 }
 
 function hasSupportTicketTarget(item: NotificationItem) {

@@ -232,14 +232,11 @@ export async function fetchGreenApiRecipientDirectory(instanceId: string, apiTok
         const row = raw as Record<string, unknown>;
         // GREEN API also returns private WhatsApp linked identifiers (@lid).
         // Keep these as opaque chat IDs; never reinterpret the digits as a phone number.
-        if (
-          typeof row.id !== "string" ||
-          !/^(?:[0-9]+(?:-[0-9]+)?@(c[.]us|g[.]us)|[0-9]+@lid)$/.test(row.id)
-        ) continue;
+        if (typeof row.id !== "string" || !/^(?:[0-9]+(?:-[0-9]+)?@(c[.]us|g[.]us)|[0-9]+@lid)$/.test(row.id)) continue;
         const id = row.id;
         const existing = byId.get(id);
-        const name = typeof row.name === "string" ? row.name.trim() : "";
-        const contactName = typeof row.contactName === "string" ? row.contactName.trim() : "";
+        const name = recipientName(row.name);
+        const contactName = recipientName(row.contactName);
         const savedName = contactName || existing?.contactName;
         byId.set(id, {
           id,
@@ -249,13 +246,14 @@ export async function fetchGreenApiRecipientDirectory(instanceId: string, apiTok
         });
       }
     }
-    if (readable && results.some((r) => r.status === "rejected" || !r.value.rows)) {
+    const partialFailure = results.some((r) => r.status === "rejected" || !r.value.rows);
+    if (readable && partialFailure) {
       // Do not log contact names, provider payloads, or token-bearing URLs.
       logger.warn("[WhatsApp] Recipient directory partially unavailable");
     }
     // An empty successful chat list must not mask a failed contact lookup.
     // Otherwise a provider outage looks like there are no saved contacts.
-    if (byId.size === 0 && results.some((r) => r.status === "rejected" || !r.value.rows)) {
+    if (byId.size === 0 && partialFailure) {
       readable = false;
     }
     return { readable, unauthorized, chats: [...byId.values()] };
@@ -267,6 +265,11 @@ export async function fetchGreenApiRecipientDirectory(instanceId: string, apiTok
     const alternate = await getGreenApiAuthFallback(primary);
     if (alternate) directory = await readDirectory(alternate);
   }
-  if (!directory.readable) throw new Error("Unable to load WhatsApp recipient directory. Check the WhatsApp connection.");
+  if (!directory.readable)
+    throw new Error("Unable to load WhatsApp recipient directory. Check the WhatsApp connection.");
   return directory.chats;
+}
+
+function recipientName(value: unknown) {
+  return typeof value === "string" ? value.trim() : "";
 }

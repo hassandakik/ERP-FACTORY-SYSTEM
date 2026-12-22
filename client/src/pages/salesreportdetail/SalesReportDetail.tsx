@@ -16,6 +16,12 @@ export default function SalesReportDetail({ stockQueryEnabled = true }: { stockQ
 
   const hasVisibleSales = model.viewMode === "items" ? model.itemGroups.length > 0 : model.voucherGroups.length > 0;
 
+  const emptyTitle = () =>
+    model.items.length === 0
+      ? "No sales data found for this period."
+      : model.lineRules.noMatches
+        ? "No sales match the column filters."
+        : "No sales match the selected filters.";
   return (
     <div className="flex flex-col gap-4 p-3 sm:p-6 w-full min-w-0">
       <SalesReportDetailHeader
@@ -59,17 +65,7 @@ export default function SalesReportDetail({ stockQueryEnabled = true }: { stockQ
       ) : model.isPending ? (
         <LoadingState title="Loading sales details…" />
       ) : !hasVisibleSales ? (
-        !model.isError && (
-          <EmptyState
-            title={
-              model.items.length === 0
-                ? "No sales data found for this period."
-                : model.lineRules.noMatches
-                  ? "No sales match the column filters."
-                  : "No sales match the selected filters."
-            }
-          />
-        )
+        !model.isError && <EmptyState title={emptyTitle()} />
       ) : (
         <div className="space-y-4">
           {model.hasUnverifiedZmw && (

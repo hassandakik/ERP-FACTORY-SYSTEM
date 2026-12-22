@@ -48,14 +48,6 @@ export function registerSupplierBrokerVisualStatementRoutes(app: Express) {
       } = brokerVisualStatement;
 
       // Voucher payments (non-optional only)
-      type VoucherPaymentRow = VoucherEntryCurrencyRow & {
-        id: number;
-        supplierId: number | null;
-        voucherDate: string;
-        description: string | null;
-        voucherNumber: string;
-        optional: boolean;
-      };
       let vpayRows: VoucherPaymentRow[] = [];
       if (allSupplierIds.length > 0) {
         vpayRows = await db
@@ -94,21 +86,10 @@ export function registerSupplierBrokerVisualStatementRoutes(app: Express) {
       }
 
       // Build payment rows (unified format)
-      type PayRow = {
-        id: string;
-        date: string | null;
-        type: "payment" | "fx_in" | "fx_out" | "voucher";
-        fromCurrency: string;
-        fromAmount: number;
-        fxRate: number | null;
-        usdAmount: number;
-        notes: string | null;
-        supplierName?: string;
-      };
 
       const paymentRows: PayRow[] = [];
-
-      for (const p of payments) {
+      const updatePaymentRows = () => {
+        for (const p of payments) {
         const amt = toMoney(p.amount).toNumber();
         const cc = p.currencyCode || "USD";
         // factory_supplier_payments has no fxRateConfirmed column yet — legacy heuristic stopgap.
@@ -128,96 +109,86 @@ export function registerSupplierBrokerVisualStatementRoutes(app: Express) {
           supplierName: nameMap[p.supplierId],
         });
       }
+      };
+      updatePaymentRows();
 
-      for (const v of vpayRows) {
-        // Native amount in its own currency; the USD figure is the stored base
-        // of a normalized entry, and the raw amount (as before) of a legacy one.
-        const native = entryNativeAmounts(v);
-        const amt = native.debit.toNumber();
-        const stored = entryStoredUsdAmounts(v);
-        paymentRows.push({
-          id: `vpay-${v.id}`,
-          date: v.voucherDate ? String(v.voucherDate) : null,
-          type: "voucher",
-          fromCurrency: native.currency,
-          fromAmount: amt,
-          fxRate: null,
-          usdAmount: stored ? stored.debit.toNumber() : toMoney(v.debitAmount).toNumber(),
-          notes: v.voucherNumber || v.description || null,
-          supplierName: v.supplierId === null ? undefined : nameMap[v.supplierId],
-        });
-      }
-
-      const seenFx = new Set<number>();
+      const seenFx = indexExchangePayments(vpayRows, paymentRows, nameMap);
       for (const t of fxTransfers) {
         if (seenFx.has(t.id)) continue;
         seenFx.add(t.id);
-        const fromCc = t.fromCurrencyCode || "USD";
-        const fromAmount = toMoney(t.fromAmount);
-        const fromAmt = fromAmount.toNumber();
-        const toUsd = toMoney(t.toAmountUsd).toNumber();
-        const rate = fromAmount.gt(0) ? toMoney(t.toAmountUsd).div(fromAmount) : new MoneyDecimal(1);
-        const dateVal = t.date ? String(t.date) : null;
+        const appendTransferPayment = () => {
+          const fromCc = t.fromCurrencyCode || "USD";
+          const fromAmount = toMoney(t.fromAmount);
+          const fromAmt = fromAmount.toNumber();
+          const toUsd = toMoney(t.toAmountUsd).toNumber();
+          const rate = fromAmount.gt(0) ? toMoney(t.toAmountUsd).div(fromAmount) : new MoneyDecimal(1);
+          const dateVal = t.date ? String(t.date) : null;
 
-        if (t.toSupplierId === brokerId) {
-          // FX In to broker
-          paymentRows.push({
-            id: `fx-in-${t.id}`,
-            date: dateVal,
-            type: "fx_in",
-            fromCurrency: fromCc,
-            fromAmount: fromAmt,
-            fxRate: fromCc !== "USD" ? rate.toDecimalPlaces(6).toNumber() : null,
-            usdAmount: toUsd,
-            notes: t.notes || null,
-            supplierName: nameMap[t.fromSupplierId],
-          });
-        }
+          if (t.toSupplierId === brokerId) {
+            // FX In to broker
+            paymentRows.push({
+              id: `fx-in-${t.id}`,
+              date: dateVal,
+              type: "fx_in",
+              fromCurrency: fromCc,
+              fromAmount: fromAmt,
+              fxRate: fromCc !== "USD" ? rate.toDecimalPlaces(6).toNumber() : null,
+              usdAmount: toUsd,
+              notes: t.notes || null,
+              supplierName: nameMap[t.fromSupplierId],
+            });
+          }
 
-        if (t.fromSupplierId === brokerId && fromCc === "USD") {
-          // FX Out from broker (USD redistribution)
-          paymentRows.push({
-            id: `fx-out-${t.id}`,
-            date: dateVal,
-            type: "fx_out",
-            fromCurrency: "USD",
-            fromAmount: -fromAmt,
-            fxRate: null,
-            usdAmount: -fromAmt,
-            notes: t.notes || null,
-            supplierName: nameMap[t.toSupplierId],
-          });
-        }
+          if (t.fromSupplierId === brokerId && fromCc === "USD") {
+            // FX Out from broker (USD redistribution)
+            paymentRows.push({
+              id: `fx-out-${t.id}`,
+              date: dateVal,
+              type: "fx_out",
+              fromCurrency: "USD",
+              fromAmount: -fromAmt,
+              fxRate: null,
+              usdAmount: -fromAmt,
+              notes: t.notes || null,
+              supplierName: nameMap[t.toSupplierId],
+            });
+          }
+        };
+        appendTransferPayment();
       }
 
       // Sort payment rows by date
-      paymentRows.sort((a, b) => {
-        if (!a.date && !b.date) return 0;
-        if (!a.date) return -1;
-        if (!b.date) return 1;
-        return a.date.localeCompare(b.date);
-      });
+      const summarizeStatement = () => {
+        paymentRows.sort((a, b) => {
+          if (!a.date && !b.date) return 0;
+          if (!a.date) return -1;
+          if (!b.date) return 1;
+          return a.date.localeCompare(b.date);
+        });
 
-      // Summary: credit (containers owed) and paid, per currency
-      // Summed exactly per currency, reported as numbers.
-      const exactTotals = (totals: Record<string, Decimal>) =>
-        Object.fromEntries(Object.entries(totals).map(([cc, total]) => [cc, total.toNumber()]));
-      const credits: Record<string, Decimal> = {};
-      const addCredit = (cc: string, amt: number) => {
-        credits[cc] = (credits[cc] ?? new MoneyDecimal(0)).plus(amt);
+        // Summary: credit (containers owed) and paid, per currency
+        // Summed exactly per currency, reported as numbers.
+        const exactTotals = (totals: Record<string, Decimal>) =>
+          Object.fromEntries(Object.entries(totals).map(([cc, total]) => [cc, total.toNumber()]));
+        const credits: Record<string, Decimal> = {};
+        const addCredit = (cc: string, amt: number) => {
+          credits[cc] = (credits[cc] ?? new MoneyDecimal(0)).plus(amt);
+        };
+        for (const c of containerRows) {
+          if (c.goodsAmount > 0) addCredit(c.goodsCurrency, c.goodsAmount);
+          if (c.freightAmount > 0) addCredit(c.freightCurrency, c.freightAmount);
+          if (c.commissionAmount > 0) addCredit(c.commissionCurrency, c.commissionAmount);
+        }
+        const paid: Record<string, Decimal> = {};
+        const addPaid = (cc: string, amt: number) => {
+          paid[cc] = (paid[cc] ?? new MoneyDecimal(0)).plus(amt);
+        };
+        for (const p of paymentRows) {
+          addPaid(p.fromCurrency, p.fromAmount);
+        }
+        return { exactTotals, credits, paid };
       };
-      for (const c of containerRows) {
-        if (c.goodsAmount > 0) addCredit(c.goodsCurrency, c.goodsAmount);
-        if (c.freightAmount > 0) addCredit(c.freightCurrency, c.freightAmount);
-        if (c.commissionAmount > 0) addCredit(c.commissionCurrency, c.commissionAmount);
-      }
-      const paid: Record<string, Decimal> = {};
-      const addPaid = (cc: string, amt: number) => {
-        paid[cc] = (paid[cc] ?? new MoneyDecimal(0)).plus(amt);
-      };
-      for (const p of paymentRows) {
-        addPaid(p.fromCurrency, p.fromAmount);
-      }
+      const { exactTotals, credits, paid } = summarizeStatement();
 
       // Ledger balances (wave 13, owner decision 3) as of `to`; the container
       // and payment figures above are the operational view (memo).
@@ -244,3 +215,48 @@ export function registerSupplierBrokerVisualStatementRoutes(app: Express) {
     }
   });
 }
+
+function indexExchangePayments(vpayRows: VoucherPaymentRow[], paymentRows: PayRow[], nameMap: Record<number, string>) {
+  for (const v of vpayRows) {
+    // Native amount in its own currency; the USD figure is the stored base
+    // of a normalized entry, and the raw amount (as before) of a legacy one.
+    const native = entryNativeAmounts(v);
+    const amt = native.debit.toNumber();
+    const stored = entryStoredUsdAmounts(v);
+    paymentRows.push({
+      id: `vpay-${v.id}`,
+      date: v.voucherDate ? String(v.voucherDate) : null,
+      type: "voucher",
+      fromCurrency: native.currency,
+      fromAmount: amt,
+      fxRate: null,
+      usdAmount: stored ? stored.debit.toNumber() : toMoney(v.debitAmount).toNumber(),
+      notes: v.voucherNumber || v.description || null,
+      supplierName: v.supplierId === null ? undefined : nameMap[v.supplierId],
+    });
+  }
+
+  const seenFx = new Set<number>();
+  return seenFx;
+}
+
+type VoucherPaymentRow = VoucherEntryCurrencyRow & {
+  id: number;
+  supplierId: number | null;
+  voucherDate: string;
+  description: string | null;
+  voucherNumber: string;
+  optional: boolean;
+};
+
+type PayRow = {
+  id: string;
+  date: string | null;
+  type: "payment" | "fx_in" | "fx_out" | "voucher";
+  fromCurrency: string;
+  fromAmount: number;
+  fxRate: number | null;
+  usdAmount: number;
+  notes: string | null;
+  supplierName?: string;
+};

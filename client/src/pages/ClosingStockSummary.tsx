@@ -20,8 +20,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
-import { PeriodFilter, type PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period-filter";
-import { useDateJump } from "@/hooks/use-date-jump";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
+import { type PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { ErpPage, formatErpFixedQuantity } from "@/erp-core";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { erpCompanyDataKey, erpRequestUrl, invalidateErpDataFamilies } from "@/erp-core/erpData";
@@ -57,7 +57,6 @@ export default function ClosingStockSummary() {
   // View Only and Create Only cannot carry stock forward as opening stock.
   const { allowed: canChangeExistingRecords } = useExistingRecordChangeAccess();
   const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>(getDefaultPeriodValue("today"));
-  useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
 
   const closingQueryUrl = erpRequestUrl("/api/reports/closing-stock-summary", {
     fromDate: periodFilter.fromDate,
@@ -98,7 +97,12 @@ export default function ClosingStockSummary() {
       icon={<Package className="h-5 w-5" />}
       headerActions={
         <PageActions>
-          <PeriodFilter value={periodFilter} onChange={setPeriodFilter} data-testid="period-filter-closing-stock" />
+          <ReportPeriodFilter
+            jumpMode="day"
+            value={periodFilter}
+            onChange={setPeriodFilter}
+            data-testid="period-filter-closing-stock"
+          />
           <RowsExportMenu
             title={t("stock.closing.closingStockSummary")}
             rows={data?.stockGroups ?? []}
@@ -261,15 +265,27 @@ function renderClosingStockSummaryDiv() {
   return (
     <div className="bg-primary text-primary-foreground">
       <div className="grid grid-cols-2 p-2 text-xs font-semibold sm:grid-cols-4 phone-land:grid-cols-2 sm:p-3 sm:text-sm">
-        <div><StockSummaryMessage k="stock.closing.particulars" /></div>
-        <div className="hidden border-s border-primary-foreground/30 text-center sm:col-span-3 sm:block"><StockSummaryMessage k="stock.closing.closingBalance" /></div>
-        <div className="border-s border-primary-foreground/30 ps-2 text-end sm:hidden phone-land:block"><StockSummaryMessage k="stock.closing.quantity" /></div>
+        <div>
+          <StockSummaryMessage k="stock.closing.particulars" />
+        </div>
+        <div className="hidden border-s border-primary-foreground/30 text-center sm:col-span-3 sm:block">
+          <StockSummaryMessage k="stock.closing.closingBalance" />
+        </div>
+        <div className="border-s border-primary-foreground/30 ps-2 text-end sm:hidden phone-land:block">
+          <StockSummaryMessage k="stock.closing.quantity" />
+        </div>
       </div>
       <div className="grid grid-cols-2 px-2 pb-2 text-xs sm:grid-cols-4 phone-land:grid-cols-2 sm:px-3">
         <div />
-        <div className="hidden border-s border-primary-foreground/30 ps-2 text-end sm:block"><StockSummaryMessage k="stock.closing.quantity" /></div>
-        <div className="hidden text-end sm:block"><StockSummaryMessage k="stock.closing.rate" /></div>
-        <div className="hidden text-end sm:block"><StockSummaryMessage k="stock.closing.value" /></div>
+        <div className="hidden border-s border-primary-foreground/30 ps-2 text-end sm:block">
+          <StockSummaryMessage k="stock.closing.quantity" />
+        </div>
+        <div className="hidden text-end sm:block">
+          <StockSummaryMessage k="stock.closing.rate" />
+        </div>
+        <div className="hidden text-end sm:block">
+          <StockSummaryMessage k="stock.closing.value" />
+        </div>
       </div>
     </div>
   );

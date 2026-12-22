@@ -65,28 +65,15 @@ export async function readPreparedOfflineResponse(method: string, url: string): 
       return null;
     let body = row.body;
     if (grant.protection) {
-      if (
-        grant.protection !== OFFLINE_VAULT_SCHEME ||
-        !grant.vaultSalt ||
-        !unlockedVault ||
-        unlockedVault.userId !== actor.userId ||
-        unlockedVault.companyId !== actor.companyId ||
-        unlockedVault.vault.salt !== grant.vaultSalt
-      )
-        return null;
-      body = await openOfflineVaultBody(body, unlockedVault.vault, row);
+      const vault = matchingVault(actor, grant);
+      if (!vault) return null;
+      body = await openOfflineVaultBody(body, vault, row);
     } else if (isSealedOfflineVaultBody(body)) {
       // A sealed row without a matching grant must never downgrade to plaintext.
       return null;
     }
     // Sign-out/company-switch may happen while IndexedDB or WebCrypto awaits.
-    const finalActor = getVerifiedOfflineReadScope();
-    if (
-      verificationVersion !== requestVersion ||
-      finalActor?.companyId !== actor.companyId ||
-      finalActor?.userId !== actor.userId
-    )
-      return null;
+    if (!scopeStillCurrent(actor, requestVersion)) return null;
     return new Response(body, {
       status: 200,
       headers: {
@@ -127,4 +114,26 @@ export function readColdStartIdentityResponse(method: string, url: string): Resp
     status: 200,
     headers: { "Content-Type": "application/json", "X-ERP-Offline-Snapshot": "1", "X-ERP-Offline-Read-Only": "1" },
   });
+}
+
+function matchingVault(actor: OfflineReadActor, grant: NonNullable<Awaited<ReturnType<typeof getOfflineReadGrant>>>) {
+  if (
+    grant.protection !== OFFLINE_VAULT_SCHEME ||
+    !grant.vaultSalt ||
+    !unlockedVault ||
+    unlockedVault.userId !== actor.userId ||
+    unlockedVault.companyId !== actor.companyId ||
+    unlockedVault.vault.salt !== grant.vaultSalt
+  )
+    return null;
+  return unlockedVault.vault;
+}
+
+function scopeStillCurrent(actor: OfflineReadActor, requestVersion: typeof verificationVersion) {
+  const finalActor = getVerifiedOfflineReadScope();
+  return (
+    verificationVersion === requestVersion &&
+    finalActor?.companyId === actor.companyId &&
+    finalActor?.userId === actor.userId
+  );
 }

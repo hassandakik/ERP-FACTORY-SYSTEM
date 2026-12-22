@@ -20,7 +20,6 @@ import {
   type Reconciliation,
   type Split,
 } from "./CostCenterHistoricalTypes";
-
 export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: string; centers: CostCenter[] }) {
   const { selectedCompany } = useCompany();
   const isFactory = useAppMode() === "factory";
@@ -35,7 +34,6 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
   const [splits, setSplits] = useState<Split[]>([{ costCenterId: "", percent: "100" }]);
   const [reason, setReason] = useState("Historical expense cost center assignment");
   const [preview, setPreview] = useState<Preview | null>(null);
-  const [confirmation, setConfirmation] = useState("");
   const [applied, setApplied] = useState<{ sourceCount: number; allocatedUsdTotal: string } | null>(null);
   const [showBatchHistory, setShowBatchHistory] = useState(false);
   const validWindow = from.length === 10 && to.length === 10 && from <= to;
@@ -86,18 +84,9 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
     new Set(splits.map((s) => s.costCenterId)).size === splits.length &&
     pctTotal.gt(0) &&
     pctTotal.lte(100);
-  const valid =
-    canWrite &&
-    validWindow &&
-    validSplits &&
-    Number.isInteger(Number(limit)) &&
-    Number(limit) > 0 &&
-    Number(limit) <= MAX_BATCH &&
-    reason.trim().length >= 5 &&
-    reason.trim().length <= 500;
+  const valid = isBatchRequestValid(canWrite, validWindow, validSplits, limit, reason);
   function invalidatePreview() {
     setPreview(null);
-    setConfirmation("");
     setApplied(null);
   }
   function changeSplit(index: number, patch: Partial<Split>) {
@@ -120,7 +109,6 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
       }),
     onSuccess: (result) => {
       setPreview(result);
-      setConfirmation("");
       setApplied(null);
       toast({
         title: "Dry-run preview saved",
@@ -132,7 +120,7 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
   });
   const applyWrite = useMutation({
     mutationFn: () => {
-      if (!preview) throw new Error("Create a new dry-run preview first");
+      if (!canWrite || !preview || !preview.candidateCount) throw new Error("Create a new dry-run preview first");
       return writeCostCenterApi<{ sourceCount: number; allocatedUsdTotal: string }>(
         "POST",
         baseUrl + "/historical/" + preview.batchId + "/apply",
@@ -142,7 +130,6 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
     onSuccess: async (result) => {
       setApplied(result);
       setPreview(null);
-      setConfirmation("");
       await queryClient.invalidateQueries({ queryKey: [baseUrl, companyId] });
       toast({
         title: "Historical allocation applied",
@@ -153,7 +140,6 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
       void refreshHistory();
     },
     onError: (e) => {
-      setConfirmation("");
       toast({ title: "Batch rejected — nothing applied", description: err(e), variant: "destructive" });
     },
   });
@@ -165,7 +151,6 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
     canWrite,
     centers,
     changeSplit,
-    confirmation,
     from,
     history,
     invalidatePreview,
@@ -184,7 +169,6 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
     refreshRecon,
     samePreview,
     selectedAccounts,
-    setConfirmation,
     setFrom,
     setKind,
     setLimit,
@@ -199,4 +183,23 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
     to,
     valid,
   };
+}
+
+function isBatchRequestValid(
+  canWrite: boolean,
+  validWindow: boolean,
+  validSplits: boolean,
+  limit: string,
+  reason: string
+) {
+  return (
+    canWrite &&
+    validWindow &&
+    validSplits &&
+    Number.isInteger(Number(limit)) &&
+    Number(limit) > 0 &&
+    Number(limit) <= MAX_BATCH &&
+    reason.trim().length >= 5 &&
+    reason.trim().length <= 500
+  );
 }

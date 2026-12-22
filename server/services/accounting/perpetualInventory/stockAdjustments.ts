@@ -157,10 +157,10 @@ export async function syncStockAdjustmentInventoryTx(
     `)
   ).rows as { debit: string; credit: string }[];
   // The inventory line takes the side the other lines leave open.
-  const net = toMoney(totals?.credit ?? 0)
-    .minus(toMoney(totals?.debit ?? 0))
+  const resolveMoneyTotalsCreditMinus = () => toMoney(totals?.credit ?? 0)
+    .minus(toMoney(totals?.debit ?? 0));
+  const net = resolveMoneyTotalsCreditMinus()
     .toDecimalPlaces(2);
-
   // What the sub-ledger moved, when every line recorded it, and (wave 15) the
   // part of the difference that is a receipt's shortage settlement: a
   // production line is received at its document value (total_amount) and the
@@ -198,8 +198,8 @@ export async function syncStockAdjustmentInventoryTx(
   // Debit positive, like `difference`: a receipt that moved less than its
   // document value (settlement > 0) debits COGS.
   const difference = net.minus(inventory).minus(settlement);
-  if (inventory.isZero() && difference.isZero() && settlement.isZero()) return null;
-
+  const matchesIsZero = () => inventory.isZero() && difference.isZero() && settlement.isZero();
+  if (matchesIsZero()) return null;
   const { id: inventoryAccountId } = await getOrCreateInventoryControlAccount(tx, companyId);
   const entries: Array<typeof voucherEntries.$inferInsert> = [];
   if (!inventory.isZero()) {

@@ -1,3 +1,5 @@
+import type { Worksheet } from "exceljs";
+import type { SheetConfig } from "@fortune-sheet/core";
 import type { Sheet as FortuneSheet } from "@fortune-sheet/core";
 import { asRecord } from "@shared/typeGuards";
 import { applyFortuneStyleToCell, type SyncedFortuneCell } from "./excelSyncHelpers";
@@ -54,16 +56,20 @@ function iterateFortuneCells(sheet: FortuneSheet, cb: (r: number, c: number, v: 
     for (const { r, c, v } of s.celldata) {
       if (v !== null && v !== undefined) cb(r, c, v);
     }
-  } else if (Array.isArray(s.data)) {
-    for (let r = 0; r < s.data.length; r++) {
-      const row = s.data[r];
+    return;
+  }
+  if (!Array.isArray(s.data)) return;
+  const visitDataCells = (cells: NonNullable<typeof s.data>) => {
+    for (let r = 0; r < cells.length; r++) {
+      const row = cells[r];
       if (!Array.isArray(row)) continue;
       for (let c = 0; c < row.length; c++) {
         const v = row[c];
         if (v !== null && v !== undefined) cb(r, c, v);
       }
     }
-  }
+  };
+  visitDataCells(s.data);
 }
 
 // ─── Main export ──────────────────────────────────────────────────────────────
@@ -98,11 +104,11 @@ export async function syncFortuneToXlsx(rawXlsx: string, sheets: FortuneSheet[])
       if (r > maxFsR) maxFsR = r;
       if (c > maxFsC) maxFsC = c;
     });
-
     // Determine bounding range from ExcelJS dimensions
     let maxExcelR = 0;
     let maxExcelC = 0;
-    try {
+    const resolveTryExcelJsTypes = () => {
+      try {
       // ExcelJS types `dimensions` as a Range, whose bottom/right are the
       // 1-based last used row and column.
       const dim = ws.dimensions;
@@ -113,12 +119,14 @@ export async function syncFortuneToXlsx(rawXlsx: string, sheets: FortuneSheet[])
     } catch {
       // ignore
     }
+    };
+    resolveTryExcelJsTypes();
 
     const boundR = Math.max(maxFsR, maxExcelR);
     const boundC = Math.max(maxFsC, maxExcelC);
-
     // Apply cell values and styles over the full bounding range
-    for (let r = 0; r <= boundR; r++) {
+    const resolveBoundKeyExcelCell = () => {
+      for (let r = 0; r <= boundR; r++) {
       for (let c = 0; c <= boundC; c++) {
         const key = `${r}_${c}`;
         const excelCell = ws.getCell(r + 1, c + 1);
@@ -132,6 +140,8 @@ export async function syncFortuneToXlsx(rawXlsx: string, sheets: FortuneSheet[])
         }
       }
     }
+    };
+    resolveBoundKeyExcelCell();
 
     // ── Merged cells: unmerge all, then re-apply Fortune Sheet merges ─────
     // Collect existing merge addresses before modifying
@@ -144,41 +154,25 @@ export async function syncFortuneToXlsx(rawXlsx: string, sheets: FortuneSheet[])
       }
     }
     const cfg = fsSheet.config || {};
-    if (cfg.merge) {
-      for (const m of Object.values(cfg.merge)) {
-        try {
-          ws.mergeCells(m.r + 1, m.c + 1, m.r + m.rs, m.c + m.cs);
-        } catch {
-          // ignore merge errors
+    applyWorksheetLayout(cfg, ws);
+    // ── Column widths / hidden ────────────────────────────────────────────
+    const applyCfgColumnlen = () => {
+      if (cfg.columnlen) {
+        for (const [ci, wpx] of Object.entries(cfg.columnlen)) {
+          const col = ws.getColumn(Number(ci) + 1);
+          col.width = Math.round((Number(wpx) / 7) * 100) / 100;
         }
       }
-    }
-
-    // ── Row heights / hidden ──────────────────────────────────────────────
-    if (cfg.rowlen) {
-      for (const [ri, hpx] of Object.entries(cfg.rowlen)) {
-        const row = ws.getRow(Number(ri) + 1);
-        row.height = Math.round(Number(hpx) / 1.333);
+    };
+    applyCfgColumnlen();
+    const applyCfgColhidden = () => {
+      if (cfg.colhidden) {
+        for (const ci of Object.keys(cfg.colhidden)) {
+          ws.getColumn(Number(ci) + 1).hidden = true;
+        }
       }
-    }
-    if (cfg.rowhidden) {
-      for (const ri of Object.keys(cfg.rowhidden)) {
-        ws.getRow(Number(ri) + 1).hidden = true;
-      }
-    }
-
-    // ── Column widths / hidden ────────────────────────────────────────────
-    if (cfg.columnlen) {
-      for (const [ci, wpx] of Object.entries(cfg.columnlen)) {
-        const col = ws.getColumn(Number(ci) + 1);
-        col.width = Math.round((Number(wpx) / 7) * 100) / 100;
-      }
-    }
-    if (cfg.colhidden) {
-      for (const ci of Object.keys(cfg.colhidden)) {
-        ws.getColumn(Number(ci) + 1).hidden = true;
-      }
-    }
+    };
+    applyCfgColhidden();
 
     // ── Advanced features are NOT touched ────────────────────────────────
     // ExcelJS preserves tables, conditionalFormattings, dataValidations,
@@ -186,4 +180,29 @@ export async function syncFortuneToXlsx(rawXlsx: string, sheets: FortuneSheet[])
   }
 
   return (await wb.xlsx.writeBuffer()) as ArrayBuffer;
+}
+
+function applyWorksheetLayout(cfg: SheetConfig, ws: Worksheet) {
+  if (cfg.merge) {
+    for (const m of Object.values(cfg.merge)) {
+      try {
+        ws.mergeCells(m.r + 1, m.c + 1, m.r + m.rs, m.c + m.cs);
+      } catch {
+        // ignore merge errors
+      }
+    }
+  }
+
+  // ── Row heights / hidden ──────────────────────────────────────────────
+  if (cfg.rowlen) {
+    for (const [ri, hpx] of Object.entries(cfg.rowlen)) {
+      const row = ws.getRow(Number(ri) + 1);
+      row.height = Math.round(Number(hpx) / 1.333);
+    }
+  }
+  if (cfg.rowhidden) {
+    for (const ri of Object.keys(cfg.rowhidden)) {
+      ws.getRow(Number(ri) + 1).hidden = true;
+    }
+  }
 }

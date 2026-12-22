@@ -1,22 +1,14 @@
+import { applySearchFilters } from "./retailSaleItemFilters";
 // Extracted from ./retailCustomerRoutes.ts
 import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
-import { and, asc, count, desc, eq, exists, gte, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import {
   normalizeRetailReceiptNumber,
   parseRetailSaleSearchDate,
   retailSaleSearchSchema,
 } from "./retailSaleSearchParsing";
-import {
-  customers,
-  locations,
-  retailBrands,
-  retailPosSaleItems,
-  retailPosSales,
-  retailProductVariants,
-  retailProducts,
-  retailStockOperations,
-} from "@shared/schema";
+import { customers, locations, retailPosSales, retailStockOperations } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -29,7 +21,7 @@ import {
   historyHeaderOrder,
   validHistoryTimeZone,
 } from "./retailSalesHistoryHeaderQuery";
-import { retailItemSearchCondition } from "./retailItemSearchCondition";
+
 import { loadCustomerReturns, searchSalesByItem } from "../../services/pos/loadCustomerReturns";
 
 export function registerRetailCustomerHistoryRoutes(app: Express) {
@@ -144,10 +136,14 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
       if (!scope) return;
       if (query.locationId) await ensureCompanyLocation(companyId, query.locationId);
 
-      const conditions = [eq(retailPosSales.companyId, companyId)];
-      if (scope.locations) conditions.push(inArray(retailPosSales.locationId, scope.locations));
-      if (query.customerId) conditions.push(eq(retailPosSales.customerId, query.customerId));
-      if (query.locationId) conditions.push(eq(retailPosSales.locationId, query.locationId));
+      const buildHistoryFilters = () => {
+        const conditions = [eq(retailPosSales.companyId, companyId)];
+        if (scope.locations) conditions.push(inArray(retailPosSales.locationId, scope.locations));
+        if (query.customerId) conditions.push(eq(retailPosSales.customerId, query.customerId));
+        if (query.locationId) conditions.push(eq(retailPosSales.locationId, query.locationId));
+        return conditions;
+      };
+      const conditions = buildHistoryFilters();
       const from = parseRetailSaleSearchDate(query.dateFrom, false);
       const to = parseRetailSaleSearchDate(query.dateTo, true);
       if (from) conditions.push(gte(retailPosSales.createdAt, from));
@@ -205,69 +201,64 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
       const timeZone = validHistoryTimeZone(req.query.timeZone);
       if (!timeZone) return res.status(400).json({ message: "Invalid time zone" });
 
-      const conditions = [eq(retailPosSales.companyId, companyId), lte(retailPosSales.createdAt, new Date())];
-      if (scope.locations) conditions.push(inArray(retailPosSales.locationId, scope.locations));
-      if (query.customerId) conditions.push(eq(retailPosSales.customerId, query.customerId));
-      if (query.locationId) conditions.push(eq(retailPosSales.locationId, query.locationId));
+      const buildRetailFilters = () => {
+        const conditions = [eq(retailPosSales.companyId, companyId), lte(retailPosSales.createdAt, new Date())];
+        if (scope.locations) conditions.push(inArray(retailPosSales.locationId, scope.locations));
+        if (query.customerId) conditions.push(eq(retailPosSales.customerId, query.customerId));
+        if (query.locationId) conditions.push(eq(retailPosSales.locationId, query.locationId));
+        return conditions;
+      };
+      const conditions = buildRetailFilters();
       const from = parseRetailSaleSearchDate(query.dateFrom, false);
       const to = parseRetailSaleSearchDate(query.dateTo, true);
-      if (from) conditions.push(gte(retailPosSales.createdAt, from));
-      if (to) conditions.push(lte(retailPosSales.createdAt, to));
-      if (query.receipt) {
-        const receiptId = normalizeRetailReceiptNumber(query.receipt);
-        if (!receiptId) return res.json({ items: [], total: 0, page: 1, pageSize, totalPages: 0 });
-        conditions.push(eq(retailPosSales.id, receiptId));
-      }
-      if (query.barcode || query.search) {
-        const itemConditions = [
-          eq(retailPosSaleItems.companyId, companyId),
-          eq(retailPosSaleItems.saleId, retailPosSales.id),
-        ];
-        if (query.barcode) itemConditions.push(eq(retailProductVariants.barcode, query.barcode));
-        if (query.search) itemConditions.push(retailItemSearchCondition(query.search));
-        conditions.push(
-          exists(
-            db
-              .select({ id: retailPosSaleItems.id })
-              .from(retailPosSaleItems)
-              .innerJoin(retailProductVariants, eq(retailProductVariants.id, retailPosSaleItems.variantId))
-              .innerJoin(retailProducts, eq(retailProducts.id, retailProductVariants.productId))
-              .leftJoin(retailBrands, eq(retailBrands.id, retailProducts.brandId))
-              .where(and(...itemConditions))
-          )
-        );
-      }
+      const applyDateRange = () => {
+        if (from) conditions.push(gte(retailPosSales.createdAt, from));
+        if (to) conditions.push(lte(retailPosSales.createdAt, to));
+        if (query.receipt) {
+          const receiptId = normalizeRetailReceiptNumber(query.receipt);
+          if (!receiptId) return { value: res.json({ items: [], total: 0, page: 1, pageSize, totalPages: 0 }) };
+          conditions.push(eq(retailPosSales.id, receiptId));
+        }
+        return null;
+      };
+      const applyDateRangeResult = applyDateRange();
+      if (applyDateRangeResult) return applyDateRangeResult.value;
+      applySearchFilters(conditions, companyId, query);
+
       const customerJoin = and(eq(customers.id, retailPosSales.customerId), eq(customers.companyId, companyId));
       if (req.query.headerField !== undefined) {
-        if (
-          !retailSalesHistoryHeaderContract.isField(req.query.headerField) ||
-          typeof req.query.headerSearch !== "string" ||
-          req.query.headerSearch.length > 500 ||
-          !/^\d+$/.test(String(req.query.headerOffset ?? "0"))
-        )
-          return res.status(400).json({ message: "Invalid column facet request" });
-        const field = req.query.headerField;
-        const expression = historyHeaderExpression(field, timeZone);
-        const search = req.query.headerSearch.trim().toLowerCase();
-        const facetWhere = and(
-          ...conditions,
-          historyHeaderPredicate(headers, timeZone, field),
-          search ? sql`POSITION(${search} IN LOWER(COALESCE((${expression})::text, '(Blanks)'))) > 0` : undefined
-        );
-        const offset = Math.min(Number(req.query.headerOffset ?? 0), 10000);
-        const rows = await db
-          .select({ value: expression })
-          .from(retailPosSales)
-          .leftJoin(customers, customerJoin)
-          .where(facetWhere)
-          .groupBy(expression)
-          .orderBy(asc(expression))
-          .limit(76)
-          .offset(offset);
-        return res.json({
-          values: rows.slice(0, 75).map((row) => (row.value === null ? null : String(row.value))),
-          nextOffset: rows.length > 75 ? offset + 75 : null,
-        });
+        const checkHistoryAccess = async () => {
+          if (
+            !retailSalesHistoryHeaderContract.isField(req.query.headerField) ||
+            typeof req.query.headerSearch !== "string" ||
+            req.query.headerSearch.length > 500 ||
+            !/^\d+$/.test(String(req.query.headerOffset ?? "0"))
+          )
+            return res.status(400).json({ message: "Invalid column facet request" });
+          const field = req.query.headerField;
+          const expression = historyHeaderExpression(field, timeZone);
+          const search = req.query.headerSearch.trim().toLowerCase();
+          const facetWhere = and(
+            ...conditions,
+            historyHeaderPredicate(headers, timeZone, field),
+            search ? sql`POSITION(${search} IN LOWER(COALESCE((${expression})::text, '(Blanks)'))) > 0` : undefined
+          );
+          const offset = Math.min(Number(req.query.headerOffset ?? 0), 10000);
+          const rows = await db
+            .select({ value: expression })
+            .from(retailPosSales)
+            .leftJoin(customers, customerJoin)
+            .where(facetWhere)
+            .groupBy(expression)
+            .orderBy(asc(expression))
+            .limit(76)
+            .offset(offset);
+          return res.json({
+            values: rows.slice(0, 75).map((row) => (row.value === null ? null : String(row.value))),
+            nextOffset: rows.length > 75 ? offset + 75 : null,
+          });
+        };
+        return await checkHistoryAccess();
       }
       const where = and(...conditions, historyHeaderPredicate(headers, timeZone));
       const [totalRow] = await db

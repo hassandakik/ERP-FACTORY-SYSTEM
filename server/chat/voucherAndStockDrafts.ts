@@ -21,7 +21,6 @@ export async function buildVoucherAndStockDrafts(params: {
   // Ask the AI to extract a voucher draft if the message contains creation intent.
   // We do a lightweight structured extraction call only when keywords are found.
   let voucherDraft = undefined;
-
   // Gate on the classified intent, not the raw regex — RE_VOUCHER's generic
   // "transfer ... <digit>" heuristic can match stock-transfer requests too
   // (e.g. "optional stock transfer draft for 410 bales..."). classifyChatIntent
@@ -31,7 +30,8 @@ export async function buildVoucherAndStockDrafts(params: {
   // as create_voucher. Running it unconditionally let a stray voucher
   // extraction call hijack stock-transfer requests before the deterministic
   // multi-source stock-transfer hard-route further down ever got a chance.
-  if (intent === "create_voucher" && RE_VOUCHER.test(userMessage)) {
+  const hasUserMessage = () => intent === "create_voucher" && RE_VOUCHER.test(userMessage);
+  if (hasUserMessage()) {
     try {
       const accts = await db
         .select({
@@ -78,26 +78,7 @@ If the intent is unclear or amounts/accounts are too ambiguous to resolve, respo
         .trim()
         .replace(/```json\n?|```/g, "")
         .trim();
-      if (raw !== "null" && raw.startsWith("{")) {
-        const parsed = JSON.parse(raw);
-        if (parsed && parsed.type && parsed.entries && parsed.entries.length >= 2) {
-          // Enrich entries with balanceBefore by fetching current account balances
-          try {
-            const balanceByAccount = await loadChatDraftAccountBalances(
-              companyId,
-              parsed.entries.map((entry: { accountId?: number }) => entry.accountId)
-            );
-            for (const entry of parsed.entries) {
-              if (entry.accountId) {
-                entry.balanceBefore = draftAmountFor(balanceByAccount, entry.accountId);
-              }
-            }
-          } catch (_) {
-            // Failure here is non-fatal and the surrounding flow continues deliberately.
-          }
-          voucherDraft = parsed;
-        }
-      }
+      voucherDraft = await readVoucherDraft(raw, companyId);
     } catch (_) {
       // Extraction failed silently — no voucherDraft
     }
@@ -144,7 +125,6 @@ Respond with ONLY valid JSON (no markdown):
 {"date":"YYYY-MM-DD","locationId":NUMBER,"locationName":"...","locationCandidates":[{"id":NUMBER,"name":"..."}],"notes":"...","optional":false,"items":[{"type":"PRODUCE"|"CONSUME","stockItemId":NUMBER,"stockItemName":"...","quantity":NUMBER,"rate":0,"candidates":[{"id":NUMBER,"name":"...","code":"..."}]}]}
 
 If intent is unclear, respond with exactly: null`;
-
       const adjResult = await callAIWithFallback(
         selectedProvider,
         adjPrompt,
@@ -155,9 +135,11 @@ If intent is unclear, respond with exactly: null`;
         .trim()
         .replace(/```json\n?|```/g, "")
         .trim();
-      if (rawAdj !== "null" && rawAdj.startsWith("{")) {
+      const matchesRawAdjStarts = () => rawAdj !== "null" && rawAdj.startsWith("{");
+      if (matchesRawAdjStarts()) {
         const parsedAdj = JSON.parse(rawAdj);
-        if (parsedAdj && parsedAdj.locationId && parsedAdj.items && parsedAdj.items.length > 0) {
+        const matchesParsedAdjLocationId = () => parsedAdj && parsedAdj.locationId && parsedAdj.items && parsedAdj.items.length > 0;
+        if (matchesParsedAdjLocationId()) {
           // Auto-fill rates from inventory averageRate
           const itemIds = parsedAdj.items.map((i: { stockItemId?: number }) => i.stockItemId).filter(Boolean);
           if (itemIds.length > 0) {
@@ -173,26 +155,7 @@ If intent is unclear, respond with exactly: null`;
               rate: rateMap.get(item.stockItemId) ?? 0,
             }));
           }
-          // Enrich items with currentStock and projectedStock
-          try {
-            if (parsedAdj.locationId) {
-              const stockByItem = await loadChatDraftStockQuantities(
-                companyId,
-                parsedAdj.locationId,
-                parsedAdj.items.map((item: { stockItemId?: number }) => item.stockItemId)
-              );
-              for (const item of parsedAdj.items) {
-                if (item.stockItemId) {
-                  const currentStock = requireDraftAmount(stockByItem, item.stockItemId);
-                  item.currentStock = toMoney(currentStock.toFixed(3)).toNumber();
-                  const delta = item.type === "PRODUCE" ? item.quantity : -item.quantity;
-                  item.projectedStock = toMoney((currentStock + delta).toFixed(3)).toNumber();
-                }
-              }
-            }
-          } catch (_) {
-            // Failure here is non-fatal and the surrounding flow continues deliberately.
-          }
+          await addStockProjection(parsedAdj, companyId);
           stockAdjustmentDraft = parsedAdj;
         }
       }
@@ -200,6 +163,61 @@ If intent is unclear, respond with exactly: null`;
       // Extraction failed silently
     }
   }
-
   return { voucherDraft, stockAdjustmentDraft };
+}
+
+async function readVoucherDraft(raw: string, companyId: number) {
+  if (!raw.startsWith("{")) return;
+  const parsed = JSON.parse(raw);
+  if (!(parsed && parsed.type && parsed.entries && parsed.entries.length >= 2)) return;
+  // Enrich entries with balanceBefore by fetching current account balances
+  try {
+    const balanceByAccount = await loadChatDraftAccountBalances(
+      companyId,
+      parsed.entries.map((entry: { accountId?: number }) => entry.accountId)
+    );
+    for (const entry of parsed.entries) {
+      if (entry.accountId) {
+        entry.balanceBefore = draftAmountFor(balanceByAccount, entry.accountId);
+      }
+    }
+  } catch (_) {
+    // Failure here is non-fatal and the surrounding flow continues deliberately.
+  }
+  return parsed;
+}
+
+async function addStockProjection(
+  parsedAdj: {
+    locationId: number;
+    items: Array<{
+      stockItemId?: number;
+      currentStock?: number;
+      projectedStock?: number;
+      type: string;
+      quantity: number;
+    }>;
+  },
+  companyId: number
+) {
+  // Enrich items with currentStock and projectedStock
+  try {
+    if (parsedAdj.locationId) {
+      const stockByItem = await loadChatDraftStockQuantities(
+        companyId,
+        parsedAdj.locationId,
+        parsedAdj.items.map((item: { stockItemId?: number }) => item.stockItemId)
+      );
+      for (const item of parsedAdj.items) {
+        if (item.stockItemId) {
+          const currentStock = requireDraftAmount(stockByItem, item.stockItemId);
+          item.currentStock = toMoney(currentStock.toFixed(3)).toNumber();
+          const delta = item.type === "PRODUCE" ? item.quantity : -item.quantity;
+          item.projectedStock = toMoney((currentStock + delta).toFixed(3)).toNumber();
+        }
+      }
+    }
+  } catch (_) {
+    // Failure here is non-fatal and the surrounding flow continues deliberately.
+  }
 }

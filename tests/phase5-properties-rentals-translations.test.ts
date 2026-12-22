@@ -7,8 +7,8 @@ import {
 
 describe("Phase 5 Properties and Rentals translations", () => {
   it("covers every reviewed user-facing phrase exactly once", () => {
-    expect(propertiesRentalsPhase5Translations).toHaveLength(226);
-    expect(new Set(propertiesRentalsPhase5Translations.map((entry) => entry.en)).size).toBe(226);
+    expect(propertiesRentalsPhase5Translations).toHaveLength(237);
+    expect(new Set(propertiesRentalsPhase5Translations.map((entry) => entry.en)).size).toBe(237);
 
     for (const entry of propertiesRentalsPhase5Translations) {
       expect(entry.en.trim()).not.toBe("");

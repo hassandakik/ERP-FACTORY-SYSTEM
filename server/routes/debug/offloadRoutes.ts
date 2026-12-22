@@ -100,7 +100,7 @@ function registerOffloadDetailRoutes(app: Express) {
         };
         const rows = resultRows<OffloadChargeRow>(chargesRes);
 
-        for (const row of rows) {
+        const postChargeRow = async (row: (typeof rows)[number]) => {
           scanned++;
           try {
             const chargeId: number = row.id;
@@ -110,13 +110,15 @@ function registerOffloadDetailRoutes(app: Express) {
             const description: string = row.description || "Post-offload charge";
             const amount = toMoney(row.amount);
             const chargeCcy: string = row.currency_code || "USD";
-            const voucherDate: string = row.created_at
-              ? new Date(row.created_at).toISOString().slice(0, 10)
-              : new Date().toISOString().slice(0, 10);
+            const formatCreationDate = () =>
+              row.created_at
+                ? new Date(row.created_at).toISOString().slice(0, 10)
+                : new Date().toISOString().slice(0, 10);
+            const voucherDate: string = formatCreationDate();
 
             if (amount.lessThanOrEqualTo(0)) {
               skippedExisting++;
-              continue;
+              return;
             }
 
             // Resolve the ledger account's company
@@ -124,10 +126,11 @@ function registerOffloadDetailRoutes(app: Express) {
               .select({ companyId: ledgerAccounts.companyId })
               .from(ledgerAccounts)
               .where(eq(ledgerAccounts.id, ledgerAccountId));
-            if (!acctRow || Number(acctRow.companyId) !== Number(selectedCompanyId)) {
+            const isInvalidAccount = () => !acctRow || Number(acctRow.companyId) !== Number(selectedCompanyId);
+            if (isInvalidAccount()) {
               errors++;
               errorDetails.push(`chargeId=${chargeId}: ledger account missing or belongs to another company`);
-              continue;
+              return;
             }
             const voucherCompanyId = acctRow.companyId;
 
@@ -149,7 +152,7 @@ function registerOffloadDetailRoutes(app: Express) {
             const existingRows = resultRows(existingCheck);
             if (existingRows.length > 0) {
               skippedExisting++;
-              continue;
+              return;
             }
 
             // Wave 17 (D): a non-USD charge is posted normalized at its own confirmed
@@ -166,11 +169,12 @@ function registerOffloadDetailRoutes(app: Express) {
               ).rate;
             } catch (rateError) {
               if (!(rateError instanceof FactoryFxRateRequiredError)) throw rateError;
+
               refusedNoRate++;
               errorDetails.push(
                 `chargeId=${chargeId}: ${rateError.code} (${rateError.currency} on ${rateError.documentDate})`
               );
-              continue;
+              return;
             }
 
             // Get or create FACTORY_CHARGES_PAYABLE in the ledger account's company
@@ -224,7 +228,8 @@ function registerOffloadDetailRoutes(app: Express) {
             errorDetails.push(`chargeId=${row.id}: ${getErrorMessage(err)}`);
             logger.error(`[POC backfill] error on chargeId=${row.id}:`, { error: err });
           }
-        }
+        };
+        for (const row of rows) await postChargeRow(row);
 
         res.json({ scanned, created, skippedExisting, errors, refusedNoRate, errorDetails });
       } catch (error: unknown) {

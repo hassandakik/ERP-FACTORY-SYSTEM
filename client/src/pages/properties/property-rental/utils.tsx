@@ -80,8 +80,15 @@ function buildPaymentAllocations(
   }
 
   // Find earliest outstanding past/current month — mirrors server findEarliestOutstandingMonth
-  let ay: number, am: number;
-  if (ledger && ledger.length > 0) {
+  const firstOutstanding = findOutstandingMonth();
+  const payment = new Date(paymentDate + "T00:00:00Z");
+  let { year: ay, month: am } = clampPaymentAllocationPeriod(
+    firstOutstanding?.year ?? payment.getUTCFullYear(),
+    firstOutstanding?.month ?? payment.getUTCMonth() + 1,
+    contractStartDate
+  );
+  function findOutstandingMonth() {
+    if (!ledger?.length) return undefined;
     const sorted = [...ledger].sort((a, b) => (a.year !== b.year ? a.year - b.year : a.month - b.month));
     const earliest = sorted.find((r) => {
       const clamped = clampPaymentAllocationPeriod(r.year, r.month, contractStartDate);
@@ -90,23 +97,8 @@ function buildPaymentAllocations(
       if (!isPastOrCurrent) return false;
       return Math.max(0, parseFloat(r.expectedAmount) - parseFloat(r.paidAmount)) > 0.005;
     });
-    if (earliest) {
-      ay = earliest.year;
-      am = earliest.month;
-    } else {
-      const pd = new Date(paymentDate + "T00:00:00Z");
-      ay = pd.getUTCFullYear();
-      am = pd.getUTCMonth() + 1;
-    }
-  } else {
-    const pd = new Date(paymentDate + "T00:00:00Z");
-    ay = pd.getUTCFullYear();
-    am = pd.getUTCMonth() + 1;
+    return earliest;
   }
-
-  const clampedStart = clampPaymentAllocationPeriod(ay, am, contractStartDate);
-  ay = clampedStart.year;
-  am = clampedStart.month;
 
   const allocations: Array<{ year: number; month: number; chunk: number }> = [];
   let remaining = totalAmount;
@@ -115,11 +107,7 @@ function buildPaymentAllocations(
     const key = `${ay}-${am}`;
     const existing = ledgerMap.get(key);
     const isFuture = ay > nowYear || (ay === nowYear && am > nowMonth);
-    const alreadyPaid = existing
-      ? isFuture
-        ? existing.paid >= rentalAmount
-        : existing.paid >= existing.expected
-      : false;
+    const alreadyPaid = existing && existing.paid >= (isFuture ? rentalAmount : existing.expected);
     if (alreadyPaid) {
       am++;
       if (am > 12) {

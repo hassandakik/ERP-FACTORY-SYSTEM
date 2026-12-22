@@ -93,20 +93,7 @@ if (typeof window !== "undefined" && !window.__erpAccountStatementPaginationInst
       const payload = (await response.clone().json()) as StatementPage;
       assertCompanyReadSnapshot(scope);
       if (!payload || !Array.isArray(payload.transactions) || payload.total === undefined) return response;
-      updateStatementSnapshot({
-        key: baseKey(url),
-        total: Number(payload.total || 0),
-        page: Number(payload.page || 1) || 1,
-        limit: Number(payload.limit || LEGACY_LIMIT) || LEGACY_LIMIT,
-        totalPages: Number(payload.totalPages || 0),
-        periodDebitTotal: Number.isFinite(Number(payload.periodDebitTotal)) ? Number(payload.periodDebitTotal) : null,
-        periodCreditTotal: Number.isFinite(Number(payload.periodCreditTotal))
-          ? Number(payload.periodCreditTotal)
-          : null,
-        closingNetBalance: Number.isFinite(Number(payload.closingNetBalance))
-          ? Number(payload.closingNetBalance)
-          : null,
-      });
+      recordStatementPage(baseKey, url, payload);
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") throw error;
       // Preserve the original response when a legacy payload cannot be inspected.
@@ -116,5 +103,18 @@ if (typeof window !== "undefined" && !window.__erpAccountStatementPaginationInst
 
   window.addEventListener("popstate", () => {
     if (!onAccountsRoute()) updateStatementSnapshot(null);
+  });
+}
+
+function recordStatementPage(baseKey: (url: URL) => string, url: URL, payload: StatementPage) {
+  updateStatementSnapshot({
+    key: baseKey(url),
+    total: Number(payload.total || 0),
+    page: Number(payload.page || 1) || 1,
+    limit: Number(payload.limit || LEGACY_LIMIT) || LEGACY_LIMIT,
+    totalPages: Number(payload.totalPages || 0),
+    periodDebitTotal: Number.isFinite(Number(payload.periodDebitTotal)) ? Number(payload.periodDebitTotal) : null,
+    periodCreditTotal: Number.isFinite(Number(payload.periodCreditTotal)) ? Number(payload.periodCreditTotal) : null,
+    closingNetBalance: Number.isFinite(Number(payload.closingNetBalance)) ? Number(payload.closingNetBalance) : null,
   });
 }

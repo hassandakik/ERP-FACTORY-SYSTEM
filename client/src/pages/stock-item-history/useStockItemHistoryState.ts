@@ -7,7 +7,6 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useState } from "react";
 import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
-import { useDateJump } from "@/hooks/use-date-jump";
 import type { StockItemSummary } from "./StockItemHistoryTypes";
 
 export function useStockItemHistoryState() {
@@ -21,7 +20,6 @@ export function useStockItemHistoryState() {
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState(currentYear.toString());
   const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("this_year"));
-  useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
   useEscapeToParent("/stock-items");
 
   const { data, isLoading, isError, refetch } = useQuery<StockItemSummary>({

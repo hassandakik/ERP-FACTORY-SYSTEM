@@ -34,6 +34,45 @@ export function FactoryPriorityScanSection({
   | "setScanInput"
   | "tr"
 >) {
+  const renderMobileBarcodeScanner = () => <div className="relative mt-5 flex gap-2">
+    <div className="relative min-w-0 flex-1">
+      <ScanLine className="pointer-events-none absolute start-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-blue-600/70 dark:text-sky-300" />
+      <Input
+        ref={inputRef}
+        value={scanInput}
+        onChange={(event) => setScanInput(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            void handleScan();
+          }
+        }}
+        {...placeholderLabel(tr("scanPlaceholder"))}
+        autoComplete="off"
+        className="h-12 rounded-xl border-blue-300 bg-white ps-11 font-mono text-base text-foreground shadow-inner shadow-blue-100/60 focus-visible:ring-blue-500 dark:border-blue-400/55 dark:bg-[hsl(var(--factory-hue)_75%_11%)] dark:text-white dark:shadow-blue-900/30 dark:placeholder:text-slate-400"
+        disabled={scanning || !recordChanges.allowed}
+        title={recordChanges.reason ?? undefined}
+        data-testid="input-priority-scan"
+      />
+    </div>
+    <MobileBarcodeScanner
+      onScan={(code) => void handleScan(code)}
+      feedback={feedback}
+      disabled={scanning || !recordChanges.allowed}
+      className="h-12 w-12 shrink-0 rounded-xl border-blue-300 dark:border-blue-400/55"
+    />
+    <Button
+      type="button"
+      className="h-12 shrink-0 rounded-xl bg-blue-600 px-4 font-semibold text-white shadow-md shadow-blue-600/20 hover:bg-blue-500 dark:bg-blue-600 dark:hover:bg-blue-500 sm:px-6"
+      onClick={() => void handleScan()}
+      disabled={scanning || !scanInput.trim() || !recordChanges.allowed}
+      title={recordChanges.reason ?? undefined}
+      data-testid="button-priority-scan"
+    >
+      <ScanLine className="me-2 h-4 w-4" />
+      {scanning ? tr("checking") : tr("scan")}
+    </Button>
+  </div>;
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.9fr)_minmax(290px,0.9fr)]">
       <section className="relative overflow-hidden rounded-2xl border border-blue-200/80 bg-white p-4 shadow-md shadow-blue-950/5 dark:border-blue-400/35 dark:bg-[hsl(var(--factory-hue)_65%_19%)] dark:shadow-blue-950/25 sm:p-5">
@@ -52,46 +91,7 @@ export function FactoryPriorityScanSection({
             {tr(activeQueue.length === 1 ? "activePriority" : "activePriorities", { count: activeQueue.length })}
           </Badge>
         </div>
-
-        <div className="relative mt-5 flex gap-2">
-          <div className="relative min-w-0 flex-1">
-            <ScanLine className="pointer-events-none absolute start-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-blue-600/70 dark:text-sky-300" />
-            <Input
-              ref={inputRef}
-              value={scanInput}
-              onChange={(event) => setScanInput(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  void handleScan();
-                }
-              }}
-              {...placeholderLabel(tr("scanPlaceholder"))}
-              autoComplete="off"
-              className="h-12 rounded-xl border-blue-300 bg-white ps-11 font-mono text-base text-foreground shadow-inner shadow-blue-100/60 focus-visible:ring-blue-500 dark:border-blue-400/55 dark:bg-[hsl(var(--factory-hue)_75%_11%)] dark:text-white dark:shadow-blue-900/30 dark:placeholder:text-slate-400"
-              disabled={scanning || !recordChanges.allowed}
-              title={recordChanges.reason ?? undefined}
-              data-testid="input-priority-scan"
-            />
-          </div>
-          <MobileBarcodeScanner
-            onScan={(code) => void handleScan(code)}
-            feedback={feedback}
-            disabled={scanning || !recordChanges.allowed}
-            className="h-12 w-12 shrink-0 rounded-xl border-blue-300 dark:border-blue-400/55"
-          />
-          <Button
-            type="button"
-            className="h-12 shrink-0 rounded-xl bg-blue-600 px-4 font-semibold text-white shadow-md shadow-blue-600/20 hover:bg-blue-500 dark:bg-blue-600 dark:hover:bg-blue-500 sm:px-6"
-            onClick={() => void handleScan()}
-            disabled={scanning || !scanInput.trim() || !recordChanges.allowed}
-            title={recordChanges.reason ?? undefined}
-            data-testid="button-priority-scan"
-          >
-            <ScanLine className="me-2 h-4 w-4" />
-            {scanning ? tr("checking") : tr("scan")}
-          </Button>
-        </div>
+        {renderMobileBarcodeScanner()}
 
         <div className="relative mt-4 flex gap-2 rounded-xl border border-blue-200/70 bg-blue-100/50 p-3 text-xs leading-relaxed text-muted-foreground dark:border-blue-400/20 dark:bg-blue-950/35 dark:text-blue-100/75">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-sky-300" />

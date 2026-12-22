@@ -1,8 +1,9 @@
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { confirmAction } from "@/components/ConfirmHost";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFinalizedSaleReturnImportState } from "./useFinalizedSaleReturnImportState";
@@ -13,6 +14,7 @@ type ImportState = ReturnType<typeof useFinalizedSaleReturnImportState>;
 type ImportPreviewTableProps = Pick<ImportState, "copy"> & { preview: NonNullable<ImportState["preview"]> };
 
 export default function FinalizedSaleReturnImport() {
+  const confirmingImport = useRef(false);
   const {
     copy,
     setFileName,
@@ -27,10 +29,6 @@ export default function FinalizedSaleReturnImport() {
     preview,
     setSelectedOrders,
     selectedOrders,
-    reason,
-    setReason,
-    setConfirmed,
-    confirmed,
     reading,
     posting,
     setOutcomes,
@@ -43,52 +41,51 @@ export default function FinalizedSaleReturnImport() {
     downloadTemplate,
     applyAll,
   } = useFinalizedSaleReturnImportState();
-
+  const renderSelectTrigger = () => <div className="space-y-2">
+    <Label htmlFor="finalized-return-customer">{copy.importCustomerLabel}</Label>
+    <Select
+      value={customerId == null ? "__none__" : String(customerId)}
+      disabled={reading || posting || customersLoading}
+      onValueChange={(v) => {
+        const next = v === "__none__" ? null : Number(v) || null;
+        setCustomerId(next);
+        setPreview(null);
+        setSelectedOrders([]);
+        setOutcomes({});
+        setFileName("");
+      }}
+    >
+      <SelectTrigger
+        id="finalized-return-customer"
+        data-testid="finalized-return-customer"
+        className="h-10 w-full max-w-lg"
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="__none__">
+          {customersLoading ? copy.importCustomerLoading : copy.importCustomerPlaceholder}
+        </SelectItem>
+        {customers.map((customer) => (
+          <SelectItem key={customer.id} value={String(customer.id)}>
+            {customer.legalName}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+    {customersError && (
+      <p role="alert" className="text-sm text-destructive">
+        {copy.importCustomerLoadFailed}
+      </p>
+    )}
+  </div>;
   return (
     <section className="space-y-4 rounded-lg border p-4" data-testid="finalized-return-excel-import">
       <div>
         <h3 className="font-semibold">{copy.importTitle}</h3>
         <p className="text-sm text-muted-foreground">{copy.importDescription}</p>
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="finalized-return-customer">{copy.importCustomerLabel}</Label>
-        <Select
-          value={customerId == null ? "__none__" : String(customerId)}
-          disabled={reading || posting || customersLoading}
-          onValueChange={(v) => {
-            const next = v === "__none__" ? null : Number(v) || null;
-            setCustomerId(next);
-            setPreview(null);
-            setSelectedOrders([]);
-            setConfirmed(false);
-            setOutcomes({});
-            setFileName("");
-          }}
-        >
-          <SelectTrigger
-            id="finalized-return-customer"
-            data-testid="finalized-return-customer"
-            className="h-10 w-full max-w-lg"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="__none__">
-              {customersLoading ? copy.importCustomerLoading : copy.importCustomerPlaceholder}
-            </SelectItem>
-            {customers.map((customer) => (
-              <SelectItem key={customer.id} value={String(customer.id)}>
-                {customer.legalName}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {customersError && (
-          <p role="alert" className="text-sm text-destructive">
-            {copy.importCustomerLoadFailed}
-          </p>
-        )}
-      </div>
+      {renderSelectTrigger()}
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-64 flex-1 space-y-2">
           <Label htmlFor="finalized-returns-excel">{copy.importFile}</Label>
@@ -166,26 +163,27 @@ export default function FinalizedSaleReturnImport() {
             </div>
           )}
           <p className="text-sm text-muted-foreground">{copy.importCaution}</p>
-          <div className="space-y-2">
-            <Label htmlFor="finalized-return-import-reason">{copy.reason}</Label>
-            <Textarea
-              id="finalized-return-import-reason"
-              rows={2}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              disabled={posting || Object.keys(outcomes).length > 0}
-              placeholder={copy.reasonPlaceholder}
-            />
-          </div>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox
-              checked={confirmed}
-              disabled={posting || Object.keys(outcomes).length > 0 || preview.issues > 0}
-              onCheckedChange={(checked) => setConfirmed(checked === true)}
-            />
-            {copy.importConfirm}
-          </label>
-          <Button type="button" onClick={voidAsync(applyAll)} disabled={!canPost}>
+          <Button
+            type="button"
+            onClick={voidAsync(async () => {
+              if (confirmingImport.current || !canPost) return;
+              confirmingImport.current = true;
+              try {
+                if (
+                  await confirmAction({
+                    title: copy.importApply,
+                    description: copy.importConfirm,
+                    details: [{ label: copy.bales, value: totalSelected }],
+                    tone: "warning",
+                  })
+                )
+                  await applyAll();
+              } finally {
+                confirmingImport.current = false;
+              }
+            })}
+            disabled={!canPost}
+          >
             {posting ? copy.importPosting : copy.importApply + " (" + totalSelected + " " + copy.bales + ")"}
           </Button>
         </div>

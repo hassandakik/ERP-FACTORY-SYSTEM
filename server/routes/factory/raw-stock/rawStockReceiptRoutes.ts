@@ -89,34 +89,26 @@ function registerRawStockReceiptCostRoutes(app: Express) {
         // Allow over-use: no guard here — deduction can drive remaining stock negative
 
         // Deduct from rows newest-first; allow received to go below used (negative stock)
-        let remaining: Decimal = deductKgExact;
-        const updates: { id: number; newReceived: Decimal }[] = [];
-        for (const row of rows) {
-          if (remaining.lte(0)) break;
-          const received = toMoney(row.receivedKg);
-          // Allow over-use: deduct from received up to its full amount (may leave usedKg > receivedKg)
-          const take = MoneyDecimal.min(remaining, received);
-          if (take.gt(0)) {
-            updates.push({ id: row.id, newReceived: received.minus(take) });
-            remaining = remaining.minus(take);
-          }
-        }
-
-        // Any remaining kg after row deductions → create a REMOVE adjustment
-        const adjDeductKg = remaining.gt("0.001") ? remaining : ZERO;
+        const { updates, adjDeductKg } = buildReceiptChanges(deductKgExact, rows);
 
         // Phase 19 C (M3): a non-USD daybook value takes the recorded factory rate
         // on or before the deduction date, or the deduction is refused (409). It
         // used to take a fetched rate, or 1 when the fetch failed.
         let fxRate = 1;
-        if (ccy !== "USD" && costPerKgExact.gt(0)) {
-          try {
-            fxRate = toMoney((await factoryDocumentRate(db, companyId, ccy, today)).rate).toNumber();
-          } catch (rateError) {
-            if (rateError instanceof FactoryFxRateRequiredError) return res.status(409).json(rateError.body);
-            throw rateError;
+        const validateCurrency = async () => {
+          if (ccy !== "USD" && costPerKgExact.gt(0)) {
+            try {
+              fxRate = toMoney((await factoryDocumentRate(db, companyId, ccy, today)).rate).toNumber();
+            } catch (rateError) {
+              if (rateError instanceof FactoryFxRateRequiredError)
+                return { value: res.status(409).json(rateError.body) };
+              throw rateError;
+            }
           }
-        }
+          return null;
+        };
+        const validateCurrencyResult = await validateCurrency();
+        if (validateCurrencyResult) return validateCurrencyResult.value;
 
         // Wave 11: the kg taken off received stock leave the factory raw-material
         // valuation; the daily factory stock journal posts that change as a
@@ -139,62 +131,65 @@ function registerRawStockReceiptCostRoutes(app: Express) {
               // 1b. Record a DEDUCT history entry for the amount taken from container rows
               // DEDUCT type is skipped in all balance calculations — it only exists for history visibility.
               const rowDeductKg = deductKgExact.minus(adjDeductKg);
-              if (rowDeductKg.gt("0.001")) {
-                await tx.insert(factoryRawMaterialAdjustments).values({
-                  companyId,
-                  date: today,
-                  type: "DEDUCT",
-                  kg: rowDeductKg.toFixed(3),
-                  costPerKg: costPerKgNum > 0 ? String(costPerKgNum) : "0",
-                  currencyCode: ccy,
-                  supplierId: Number(supplierId),
-                  notes: notes || null,
-                  reference: reference || null,
-                });
-              }
-
-              // 2. REMOVE adjustment for any overflow (from adjustment-sourced free)
-              if (adjDeductKg.gt(0)) {
-                await tx
-                  .insert(factoryRawMaterialAdjustments)
-                  .values({
+              const applyDeduction = async () => {
+                if (rowDeductKg.gt("0.001")) {
+                  await tx.insert(factoryRawMaterialAdjustments).values({
                     companyId,
                     date: today,
-                    type: "REMOVE",
-                    kg: adjDeductKg.toFixed(3),
+                    type: "DEDUCT",
+                    kg: rowDeductKg.toFixed(3),
                     costPerKg: costPerKgNum > 0 ? String(costPerKgNum) : "0",
                     currencyCode: ccy,
                     supplierId: Number(supplierId),
-                    notes: notes ? `${notes} (auto-adj)` : "Deduct from received (auto-adj)",
+                    notes: notes || null,
                     reference: reference || null,
-                  })
-                  .returning();
-              }
+                  });
+                }
 
-              // 3. Write daybook entry for the balance update (if costPerKg provided)
-              if (costPerKgExact.gt(0)) {
-                const totalValue = deductKgExact.times(costPerKgExact);
-                const totalValueUsd = totalValue.times(fxRate);
+                // 2. REMOVE adjustment for any overflow (from adjustment-sourced free)
+                if (adjDeductKg.gt(0)) {
+                  await tx
+                    .insert(factoryRawMaterialAdjustments)
+                    .values({
+                      companyId,
+                      date: today,
+                      type: "REMOVE",
+                      kg: adjDeductKg.toFixed(3),
+                      costPerKg: costPerKgNum > 0 ? String(costPerKgNum) : "0",
+                      currencyCode: ccy,
+                      supplierId: Number(supplierId),
+                      notes: notes ? `${notes} (auto-adj)` : "Deduct from received (auto-adj)",
+                      reference: reference || null,
+                    })
+                    .returning();
+                }
 
-                const [sup] = await tx
-                  .select({ name: factorySuppliers.name })
-                  .from(factorySuppliers)
-                  .where(and(eq(factorySuppliers.id, Number(supplierId)), eq(factorySuppliers.companyId, companyId)))
-                  .limit(1);
-                const supplierName = sup?.name || `Supplier #${supplierId}`;
+                // 3. Write daybook entry for the balance update (if costPerKg provided)
+                if (costPerKgExact.gt(0)) {
+                  const totalValue = deductKgExact.times(costPerKgExact);
+                  const totalValueUsd = totalValue.times(fxRate);
 
-                await writeDaybookEntry(tx, {
-                  companyId,
-                  txDate: today,
-                  txType: "RAW_DEDUCT_RECEIVED",
-                  referenceId: Number(supplierId),
-                  description: `Deduct from received: ${deductKg} kg @ ${costPerKgNum} ${ccy} — ${supplierName}${notes ? ` (${notes})` : ""}`,
-                  currencyCode: ccy,
-                  amountCurrency: totalValue.negated().toNumber(),
-                  fxRateToUsd: fxRate,
-                  amountUsd: totalValueUsd.negated().toNumber(),
-                });
-              }
+                  const [sup] = await tx
+                    .select({ name: factorySuppliers.name })
+                    .from(factorySuppliers)
+                    .where(and(eq(factorySuppliers.id, Number(supplierId)), eq(factorySuppliers.companyId, companyId)))
+                    .limit(1);
+                  const supplierName = sup?.name || `Supplier #${supplierId}`;
+
+                  await writeDaybookEntry(tx, {
+                    companyId,
+                    txDate: today,
+                    txType: "RAW_DEDUCT_RECEIVED",
+                    referenceId: Number(supplierId),
+                    description: `Deduct from received: ${deductKg} kg @ ${costPerKgNum} ${ccy} — ${supplierName}${notes ? ` (${notes})` : ""}`,
+                    currencyCode: ccy,
+                    amountCurrency: totalValue.negated().toNumber(),
+                    fxRateToUsd: fxRate,
+                    amountUsd: totalValueUsd.negated().toNumber(),
+                  });
+                }
+              };
+              await applyDeduction();
             }
           )
         );
@@ -206,4 +201,23 @@ function registerRawStockReceiptCostRoutes(app: Express) {
       }
     }
   );
+}
+
+function buildReceiptChanges(deductKgExact: Decimal, rows: { id: number; receivedKg: string; usedKg: string }[]) {
+  let remaining: Decimal = deductKgExact;
+  const updates: { id: number; newReceived: Decimal }[] = [];
+  for (const row of rows) {
+    if (remaining.lte(0)) break;
+    const received = toMoney(row.receivedKg);
+    // Allow over-use: deduct from received up to its full amount (may leave usedKg > receivedKg)
+    const take = MoneyDecimal.min(remaining, received);
+    if (take.gt(0)) {
+      updates.push({ id: row.id, newReceived: received.minus(take) });
+      remaining = remaining.minus(take);
+    }
+  }
+
+  // Any remaining kg after row deductions → create a REMOVE adjustment
+  const adjDeductKg = remaining.gt("0.001") ? remaining : ZERO;
+  return { updates, adjDeductKg };
 }

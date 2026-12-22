@@ -1,10 +1,10 @@
 // Extracted from ./FactorySheetsAndSacks.tsx to keep that module under the source-size cap.
-import { Button } from "@/components/ui/button";
+import { renderStockActions } from "./sheetStockActions";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
-import { Layers, MinusCircle, Pencil, PlusCircle, Trash2 } from "lucide-react";
+import { Layers } from "lucide-react";
 import { fmtInt } from "./utils";
 import { useFactorySheetsAndSacksState } from "./useFactorySheetsAndSacksState";
 import { formatUsd } from "@/lib/moneyDisplay";
@@ -48,29 +48,33 @@ export function FactorySheetsAndSacksCardSection({
   | "toggleVisibleSelection"
   | "typeBadge"
 >) {
+  const renderItemsError = () =>
+    itemsQuery.isError && (
+      <ErrorState
+        title="Could not load sheets and sacks"
+        description={items.length > 0 ? "Showing the last loaded stock." : itemsQuery.error?.message}
+        actionLabel="Retry"
+        onAction={() => void itemsQuery.refetch()}
+        actionPending={itemsQuery.isFetching}
+      />
+    );
+  const renderItems = () =>
+    itemsQuery.isSuccess && (
+      <EmptyState
+        icon={Layers}
+        title={items.length === 0 ? "No items yet. Add your first sheet or sack." : "No items match your search."}
+        actionLabel={items.length === 0 && canEdit ? "Add Item" : undefined}
+        onAction={() => setShowAddDialog(true)}
+      />
+    );
   return (
     <Card className="rounded-none border-0 bg-transparent shadow-none">
       <CardContent className="p-0">
-        {itemsQuery.isError && (
-          <ErrorState
-            title="Could not load sheets and sacks"
-            description={items.length > 0 ? "Showing the last loaded stock." : itemsQuery.error?.message}
-            actionLabel="Retry"
-            onAction={() => void itemsQuery.refetch()}
-            actionPending={itemsQuery.isFetching}
-          />
-        )}
+        {renderItemsError()}
         {itemsQuery.isLoading ? (
           <LoadingState title="Loading sheets and sacks…" />
         ) : filtered.length === 0 ? (
-          itemsQuery.isSuccess && (
-            <EmptyState
-              icon={Layers}
-              title={items.length === 0 ? "No items yet. Add your first sheet or sack." : "No items match your search."}
-              actionLabel={items.length === 0 && canEdit ? "Add Item" : undefined}
-              onAction={() => setShowAddDialog(true)}
-            />
-          )
+          renderItems()
         ) : (
           <div className="overflow-x-auto">
             <Table
@@ -80,52 +84,37 @@ export function FactorySheetsAndSacksCardSection({
               wrapperClassName="rounded-none border-0"
               className="text-sm"
             >
-              <TableHeader className="bg-muted dark:bg-muted">
-                <TableRow className="border-border bg-muted hover:bg-muted dark:bg-muted dark:hover:bg-muted">
-                  <TableHead className="w-9 px-3">
-                    <Checkbox
-                      aria-label="Select all visible stock rows"
-                      checked={allVisibleSelected ? true : someVisibleSelected ? "indeterminate" : false}
-                      onCheckedChange={(checked) => toggleVisibleSelection(checked === true)}
-                    />
-                  </TableHead>
-                  <ActionsTableHead className="w-7 px-1" label="Row Color" />
-                  <TableHead className="min-w-40 text-xs font-bold uppercase tracking-wide">Name</TableHead>
-                  {columnVisible("type") && (
-                    <TableHead className="text-xs font-bold uppercase tracking-wide">Type</TableHead>
-                  )}
-                  {columnVisible("size") && (
-                    <TableHead className="text-xs font-bold uppercase tracking-wide">Size / Weight</TableHead>
-                  )}
-                  {columnVisible("packs") && (
-                    <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Qty (packs)</TableHead>
-                  )}
-                  {columnVisible("perPack") && (
-                    <TableHead className="text-end text-xs font-bold uppercase tracking-wide"># / Pack</TableHead>
-                  )}
-                  {columnVisible("pieces") && (
-                    <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Total Pcs</TableHead>
-                  )}
-                  {columnVisible("price") && (
-                    <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Price / Pc</TableHead>
-                  )}
-                  {columnVisible("value") && (
-                    <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Total Value</TableHead>
-                  )}
-                  {columnVisible("notes") && (
-                    <TableHead className="text-xs font-bold uppercase tracking-wide">Notes</TableHead>
-                  )}
-                  {canEdit && (
-                    <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Actions</TableHead>
-                  )}
-                </TableRow>
-              </TableHeader>
+              {renderStockHeader({
+                allVisibleSelected,
+                someVisibleSelected,
+                toggleVisibleSelection,
+                columnVisible,
+                canEdit,
+              })}
               <TableBody>
                 {filtered.map((item) => {
                   const totalPcs = parseFloat(item.quantity || "0");
                   const totalVal = totalPcs * parseFloat(item.unitPrice || "0");
                   const bg = item.rowColor ? `${item.rowColor}18` : undefined;
                   const selected = selectedIds.includes(item.id);
+                  function renderPieceCount() {
+                    return (
+                      columnVisible("pieces") && (
+                        <TableCell className="text-end font-mono font-semibold">
+                          {totalPcs > 0 ? totalPcs.toLocaleString("en-US") : "0"}
+                        </TableCell>
+                      )
+                    );
+                  }
+                  function renderUnitPrice() {
+                    return (
+                      columnVisible("price") && (
+                        <TableCell className="text-end font-mono">
+                          {formatUsd(parseFloat(String(item.unitPrice) || "0"), 2)}
+                        </TableCell>
+                      )
+                    );
+                  }
                   return (
                     <TableRow
                       key={item.id}
@@ -161,16 +150,8 @@ export function FactorySheetsAndSacksCardSection({
                       {columnVisible("perPack") && (
                         <TableCell className="text-end font-mono">{fmtInt(item.pcsPerPack)}</TableCell>
                       )}
-                      {columnVisible("pieces") && (
-                        <TableCell className="text-end font-mono font-semibold">
-                          {totalPcs > 0 ? totalPcs.toLocaleString("en-US") : "0"}
-                        </TableCell>
-                      )}
-                      {columnVisible("price") && (
-                        <TableCell className="text-end font-mono">
-                          {formatUsd(parseFloat(String(item.unitPrice) || "0"), 2)}
-                        </TableCell>
-                      )}
+                      {renderPieceCount()}
+                      {renderUnitPrice()}
                       {columnVisible("value") && (
                         <TableCell className="text-end font-mono font-semibold">{formatUsd(totalVal, 2)}</TableCell>
                       )}
@@ -179,52 +160,7 @@ export function FactorySheetsAndSacksCardSection({
                           {item.notes || "—"}
                         </TableCell>
                       )}
-                      {canEdit && (
-                        <TableCell className="text-end">
-                          <div className="flex items-center justify-end gap-0.5">
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => setRestockItem(item)}
-                              title="Add Stock"
-                              aria-label={`Add Stock ${item.name}`}
-                              className="h-8 w-8 rounded-lg hover:bg-success-soft"
-                            >
-                              <PlusCircle className="h-4 w-4 text-success-soft-foreground" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => setDeductItem(item)}
-                              title="Deduct"
-                              aria-label={`Deduct ${item.name}`}
-                              className="h-8 w-8 rounded-lg hover:bg-warning-soft"
-                            >
-                              <MinusCircle className="h-4 w-4 text-warning-soft-foreground" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => setEditItem(item)}
-                              title="Edit"
-                              aria-label={`Edit ${item.name}`}
-                              className="h-8 w-8 rounded-lg hover:bg-blue-500/10"
-                            >
-                              <Pencil className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => setDeleteItem(item)}
-                              title="Delete"
-                              aria-label={`Delete ${item.name}`}
-                              className="h-8 w-8 rounded-lg hover:bg-destructive-soft"
-                            >
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      )}
+                      {renderStockActions({ canEdit, setRestockItem, item, setDeductItem, setEditItem, setDeleteItem })}
                     </TableRow>
                   );
                 })}
@@ -239,9 +175,7 @@ export function FactorySheetsAndSacksCardSection({
                   {columnVisible("type") && <td className="px-4 py-3" />}
                   {columnVisible("size") && <td className="px-4 py-3" />}
                   {columnVisible("packs") && (
-                    <td className="px-4 py-3 text-end font-mono text-sm">
-                      {colTotals.packQty > 0 ? colTotals.packQty.toLocaleString("en-US") : "—"}
-                    </td>
+                    <td className="px-4 py-3 text-end font-mono text-sm">{renderPackTotals(colTotals)}</td>
                   )}
                   {columnVisible("perPack") && <td className="px-4 py-3" />}
                   {columnVisible("pieces") && (
@@ -252,7 +186,7 @@ export function FactorySheetsAndSacksCardSection({
                     <td className="px-4 py-3 text-end font-mono text-sm font-bold">{formatUsd(colTotals.value, 2)}</td>
                   )}
                   {columnVisible("notes") && <td className="px-4 py-3" />}
-                  {canEdit && <td className="px-4 py-3" />}
+                  {cellClass(canEdit)}
                 </tr>
               </tfoot>
             </Table>
@@ -260,5 +194,69 @@ export function FactorySheetsAndSacksCardSection({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function renderSelectionState(allVisibleSelected: boolean, someVisibleSelected: boolean) {
+  return allVisibleSelected ? true : someVisibleSelected ? "indeterminate" : false;
+}
+
+function renderEditHeader(canEdit: boolean) {
+  return canEdit && <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Actions</TableHead>;
+}
+
+function renderPackTotals(colTotals: { packQty: number; pcs: number; value: number }) {
+  return colTotals.packQty > 0 ? colTotals.packQty.toLocaleString("en-US") : "—";
+}
+
+function cellClass(canEdit: boolean) {
+  return canEdit && <td className="px-4 py-3" />;
+}
+
+function renderStockHeader({
+  allVisibleSelected,
+  someVisibleSelected,
+  toggleVisibleSelection,
+  columnVisible,
+  canEdit,
+}: Pick<
+  Parameters<typeof FactorySheetsAndSacksCardSection>[0],
+  "allVisibleSelected" | "someVisibleSelected" | "toggleVisibleSelection" | "columnVisible" | "canEdit"
+>) {
+  return (
+    <TableHeader className="bg-muted dark:bg-muted">
+      <TableRow className="border-border bg-muted hover:bg-muted dark:bg-muted dark:hover:bg-muted">
+        <TableHead className="w-9 px-3">
+          <Checkbox
+            aria-label="Select all visible stock rows"
+            checked={renderSelectionState(allVisibleSelected, someVisibleSelected)}
+            onCheckedChange={(checked) => toggleVisibleSelection(checked === true)}
+          />
+        </TableHead>
+        <ActionsTableHead className="w-7 px-1" label="Row Color" />
+        <TableHead className="min-w-40 text-xs font-bold uppercase tracking-wide">Name</TableHead>
+        {columnVisible("type") && <TableHead className="text-xs font-bold uppercase tracking-wide">Type</TableHead>}
+        {columnVisible("size") && (
+          <TableHead className="text-xs font-bold uppercase tracking-wide">Size / Weight</TableHead>
+        )}
+        {columnVisible("packs") && (
+          <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Qty (packs)</TableHead>
+        )}
+        {columnVisible("perPack") && (
+          <TableHead className="text-end text-xs font-bold uppercase tracking-wide"># / Pack</TableHead>
+        )}
+        {columnVisible("pieces") && (
+          <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Total Pcs</TableHead>
+        )}
+        {columnVisible("price") && (
+          <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Price / Pc</TableHead>
+        )}
+        {columnVisible("value") && (
+          <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Total Value</TableHead>
+        )}
+        {columnVisible("notes") && <TableHead className="text-xs font-bold uppercase tracking-wide">Notes</TableHead>}
+        {renderEditHeader(canEdit)}
+      </TableRow>
+    </TableHeader>
   );
 }

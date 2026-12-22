@@ -9,6 +9,74 @@ export function FactoryStockAllocationV5Toolbar({
 }: {
   model: ReturnType<typeof useFactoryStockAllocationV5Model>;
 }) {
+  const renderButtonV5ToggleZero = () => <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium xl:w-auto">
+    <button
+      type="button"
+      onClick={() => model.setHideZero((v) => !v)}
+      data-testid="button-v5-toggle-zero"
+      aria-pressed={!model.hideZero}
+      className="flex items-center gap-2 text-foreground hover:text-violet-500"
+    >
+      <span
+        className={cn(
+          "relative h-5 w-9 shrink-0 rounded-full transition-colors",
+          !model.hideZero ? "bg-violet-600" : "bg-muted-foreground/30"
+        )}
+      >
+        <span
+          className={cn(
+            "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all",
+            !model.hideZero ? "start-[18px]" : "start-0.5"
+          )}
+        />
+      </span>
+      Show Zero Rows
+    </button>
+    <button
+      type="button"
+      onClick={() => model.setShowNegativeOnly((v) => !v)}
+      data-testid="button-v5-toggle-negative-only"
+      aria-pressed={model.showNegativeOnly}
+      className="flex items-center gap-2 text-foreground hover:text-violet-500"
+    >
+      <span
+        className={cn(
+          "relative h-5 w-9 shrink-0 rounded-full transition-colors",
+          model.showNegativeOnly ? "bg-violet-600" : "bg-muted-foreground/30"
+        )}
+      >
+        <span
+          className={cn(
+            "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all",
+            model.showNegativeOnly ? "start-[18px]" : "start-0.5"
+          )}
+        />
+      </span>
+      Negative Only
+    </button>
+    <button
+      type="button"
+      onClick={() => model.setShowGarbageWipers((v) => !v)}
+      data-testid="button-v5-toggle-garbage-wipers"
+      aria-pressed={model.showGarbageWipers}
+      className="flex items-center gap-2 text-foreground hover:text-violet-500"
+    >
+      <span
+        className={cn(
+          "relative h-5 w-9 shrink-0 rounded-full transition-colors",
+          model.showGarbageWipers ? "bg-violet-600" : "bg-muted-foreground/30"
+        )}
+      >
+        <span
+          className={cn(
+            "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all",
+            model.showGarbageWipers ? "start-[18px]" : "start-0.5"
+          )}
+        />
+      </span>
+      Show Garbage/Wipers
+    </button>
+  </div>;
   return (
     <div className="mx-3 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-t-xl border bg-card/70 p-3 shadow-sm sm:mx-5">
       {/* Left: search + category */}
@@ -102,76 +170,8 @@ export function FactoryStockAllocationV5Toolbar({
           </div>
         )}
       </div>
-
       {/* Compact, accessible filter switches. No duplicate export/refresh buttons. */}
-      <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium xl:w-auto">
-        <button
-          type="button"
-          onClick={() => model.setHideZero((v) => !v)}
-          data-testid="button-v5-toggle-zero"
-          aria-pressed={!model.hideZero}
-          className="flex items-center gap-2 text-foreground hover:text-violet-500"
-        >
-          <span
-            className={cn(
-              "relative h-5 w-9 shrink-0 rounded-full transition-colors",
-              !model.hideZero ? "bg-violet-600" : "bg-muted-foreground/30"
-            )}
-          >
-            <span
-              className={cn(
-                "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all",
-                !model.hideZero ? "start-[18px]" : "start-0.5"
-              )}
-            />
-          </span>
-          Show Zero Rows
-        </button>
-        <button
-          type="button"
-          onClick={() => model.setShowNegativeOnly((v) => !v)}
-          data-testid="button-v5-toggle-negative-only"
-          aria-pressed={model.showNegativeOnly}
-          className="flex items-center gap-2 text-foreground hover:text-violet-500"
-        >
-          <span
-            className={cn(
-              "relative h-5 w-9 shrink-0 rounded-full transition-colors",
-              model.showNegativeOnly ? "bg-violet-600" : "bg-muted-foreground/30"
-            )}
-          >
-            <span
-              className={cn(
-                "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all",
-                model.showNegativeOnly ? "start-[18px]" : "start-0.5"
-              )}
-            />
-          </span>
-          Negative Only
-        </button>
-        <button
-          type="button"
-          onClick={() => model.setShowGarbageWipers((v) => !v)}
-          data-testid="button-v5-toggle-garbage-wipers"
-          aria-pressed={model.showGarbageWipers}
-          className="flex items-center gap-2 text-foreground hover:text-violet-500"
-        >
-          <span
-            className={cn(
-              "relative h-5 w-9 shrink-0 rounded-full transition-colors",
-              model.showGarbageWipers ? "bg-violet-600" : "bg-muted-foreground/30"
-            )}
-          >
-            <span
-              className={cn(
-                "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all",
-                model.showGarbageWipers ? "start-[18px]" : "start-0.5"
-              )}
-            />
-          </span>
-          Show Garbage/Wipers
-        </button>
-      </div>
+      {renderButtonV5ToggleZero()}
     </div>
   );
 }

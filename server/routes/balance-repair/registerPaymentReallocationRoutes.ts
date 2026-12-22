@@ -44,9 +44,23 @@ export function registerPaymentReallocationRoutes(app: Express) {
           .where(and(eq(propertyContracts.id, contractId), eq(propertyContracts.companyId, companyId)));
         if (!contract) return res.status(404).json({ message: "Contract not found" });
 
-        const [inherited] = await db.select({ id: propertyPayments.id }).from(propertyPayments)
-          .where(and(eq(propertyPayments.contractId, contractId), eq(propertyPayments.companyId, companyId), eq(propertyPayments.postingStatus, "HISTORICAL"))).limit(1);
-        if (inherited || (companyId === 13 && contract.linkedCompanyId === null && HADI_UNLINK_CONTRACT_IDS.some(id => id === contractId))) {
+        const [inherited] = await db
+          .select({ id: propertyPayments.id })
+          .from(propertyPayments)
+          .where(
+            and(
+              eq(propertyPayments.contractId, contractId),
+              eq(propertyPayments.companyId, companyId),
+              eq(propertyPayments.postingStatus, "HISTORICAL")
+            )
+          )
+          .limit(1);
+        if (
+          inherited ||
+          (companyId === 13 &&
+            contract.linkedCompanyId === null &&
+            HADI_UNLINK_CONTRACT_IDS.some((id) => id === contractId))
+        ) {
           return res.status(409).json({ message: "Detached rental history cannot be reallocated." });
         }
         // ── Phase A: SQL sync — ALWAYS runs first ────────────────────────────
@@ -81,7 +95,7 @@ export function registerPaymentReallocationRoutes(app: Express) {
         // ── Phase B: JS re-allocation ────────────────────────────────────────
         // Load all payments that are NOT guarantee-to-cash releases.
         // Guarantee-to-cash payments are identified by notes containing
-        // "[Guarantee release]" or "[Guarantee applied]" — those must never
+        // "[Guarantee release]", "[Guarantee Received]" or "[Guarantee applied]" — those must never
         // be treated as rent payments.  Regular rent payments that have
         // ledgerRowId = null (orphaned) are included so they get properly linked.
         const payments = await db
@@ -91,7 +105,7 @@ export function registerPaymentReallocationRoutes(app: Express) {
             and(
               eq(propertyPayments.contractId, contractId),
               eq(propertyPayments.companyId, companyId),
-              sql`(${propertyPayments.notes} IS NULL OR (${propertyPayments.notes} NOT LIKE '%[Guarantee release]%' AND ${propertyPayments.notes} NOT LIKE '%[Guarantee applied]%'))`
+              sql`(${propertyPayments.notes} IS NULL OR (${propertyPayments.notes} NOT LIKE '%[Guarantee release]%' AND ${propertyPayments.notes} NOT LIKE '%[Guarantee Received]%' AND ${propertyPayments.notes} NOT LIKE '%[Guarantee applied]%'))`
             )
           )
           .orderBy(propertyPayments.paymentDate, propertyPayments.id);
@@ -126,37 +140,41 @@ export function registerPaymentReallocationRoutes(app: Express) {
           let remaining = parseNum(payment.amount);
           let firstAlloc = true;
 
-          while (remaining > 0.005) {
-            let target: {
-              key: string;
-              year: number;
-              month: number;
-              id: number;
-              expected: number;
-              paid: number;
-            } | null = null;
-            for (const [key, row] of ledgerMap) {
-              const [y, m] = key.split("-").map(Number);
-              if (row.expected - row.paid > 0.005) {
-                target = { key, year: y, month: m, ...row };
-                break;
+          allocateRemainingPayment();
+
+          function allocateRemainingPayment() {
+            while (remaining > 0.005) {
+              let target: {
+                key: string;
+                year: number;
+                month: number;
+                id: number;
+                expected: number;
+                paid: number;
+              } | null = null;
+              for (const [key, row] of ledgerMap) {
+                const [y, m] = key.split("-").map(Number);
+                if (row.expected - row.paid > 0.005) {
+                  target = { key, year: y, month: m, ...row };
+                  break;
+                }
               }
-            }
-            if (!target) break;
+              if (!target) break;
 
-            const chunk = Math.min(remaining, target.expected - target.paid);
-            target.paid += chunk;
-            remaining = Math.round((remaining - chunk) * 100) / 100;
-            ledgerMap.set(target.key, target);
+              const chunk = Math.min(remaining, target.expected - target.paid);
+              target.paid += chunk;
+              remaining = Math.round((remaining - chunk) * 100) / 100;
+              ledgerMap.set(target.key, target);
 
-            if (firstAlloc) {
-              paymentUpdates.push({
-                id: payment.id,
-                forYear: target.year,
-                forMonth: target.month,
-                ledgerRowId: target.id,
-              });
-              firstAlloc = false;
+              if (firstAlloc) {
+                paymentUpdates.push({
+                  id: payment.id,
+                  forYear: target.year,
+                  forMonth: target.month,
+                  ledgerRowId: target.id,
+                });
+                firstAlloc = false;
+              }
             }
           }
         }

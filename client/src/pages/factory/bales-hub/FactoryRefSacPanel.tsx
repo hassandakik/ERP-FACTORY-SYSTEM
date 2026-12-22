@@ -1,5 +1,6 @@
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -54,7 +55,7 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
     setMessageIsError(false);
     setMessage(value);
   };
-  const generate = useMutation({
+  const generate = useRecordChangeMutation({
     mutationFn: async (body: RefSacGenerate) => (await apiRequest("POST", url, body)).json() as Promise<RefSacReceipt>,
     onSuccess: async (receipt) => {
       printing.clear();
@@ -68,7 +69,7 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
       await refresh();
     },
   });
-  const price = useMutation({
+  const price = useRecordChangeMutation({
     mutationFn: async ({ id, body }: { id: number; body: RefSacPrice }) => apiRequest("PATCH", url + "/" + id, body),
     onSuccess: async () => {
       printing.clear();
@@ -80,7 +81,7 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
       await refresh();
     },
   });
-  const voidSack = useMutation({
+  const voidSack = useRecordChangeMutation({
     mutationFn: async ({ id, body }: { id: number; body: RefSacVoid }) =>
       apiRequest("POST", url + "/" + id + "/void", body),
     onSuccess: async (_result, variables) => {
@@ -101,12 +102,27 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
   const pending = generate.isPending || price.isPending || voidSack.isPending || printing.pending;
   const controlsPending = pending || query.isPlaceholderData;
   const data = query.data;
-  const mayManage = canManage && data?.canManage === true;
-  const visibleRefs =
-    data?.rows.filter((row) => !row.voidedAt && row.soldSaleId == null).map((row) => row.referenceNumber) ?? [];
-  const toggleRef = (reference: string, checked: boolean) =>
-    setSelectedRefs((old) => (checked ? [...new Set([...old, reference])] : old.filter((ref) => ref !== reference)));
+  const { mayManage, visibleRefs, toggleRef } = resolveRefActions(canManage, data, setSelectedRefs);
 
+  const renderActions = (report: NonNullable<typeof data>) => <div className="flex items-center justify-between gap-2">
+    <Button
+      variant="outline"
+      className="min-h-11"
+      disabled={page === 1 || query.isFetching || pending}
+      onClick={() => setPage((old) => old - 1)}
+    >
+      Previous
+    </Button>
+    <span className="text-sm">Page {page}</span>
+    <Button
+      variant="outline"
+      className="min-h-11"
+      disabled={!report.hasMore || query.isFetching || pending}
+      onClick={() => setPage((old) => old + 1)}
+    >
+      Next
+    </Button>
+  </div>;
   return (
     <section className="space-y-4 p-4 sm:p-6" data-testid="factory-ref-sac-panel">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -130,43 +146,13 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
           </Button>
         </div>
       </div>
-      {message && (
-        <p role={messageIsError ? "alert" : "status"} className="break-words rounded-md border p-3 text-sm">
-          {message}
-        </p>
-      )}
+      {renderRoleStatus(message, messageIsError)}
       {query.isError && <p role="alert">Unable to load REF SACs. Use Refresh to try again.</p>}
       {!data && query.isPending && <p role="status">Loading REF SACs…</p>}
       {data && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-live="polite">
-            {[
-              ["Original weight", formatKg(data.master.originalWeightKg, 3, 3)],
-              ["Allocated weight", formatKg(data.allocatedWeightKg, 3, 3)],
-              ["Remaining weight", formatKg(data.remainingWeightKg, 3, 3)],
-              ["Available sacks", formatCount(data.availableCount)],
-              ["Sold sacks", formatCount(data.soldCount)],
-              [
-                "Available selling value",
-                data.availableValue.length
-                  ? data.availableValue
-                      .map((v) =>
-                        formatMoneyDisplay(v.sellingValue, {
-                          currency: v.currencyCode,
-                          showCurrencyCode: v.currencyCode !== "USD",
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })
-                      )
-                      .join(" / ")
-                  : formatUsd(0),
-              ],
-            ].map(([label, value]) => (
-              <div key={label} className="min-w-0 rounded-lg border bg-card p-3">
-                <p className="text-xs text-muted-foreground">{label}</p>
-                <p className="break-words text-lg font-semibold tabular-nums">{value}</p>
-              </div>
-            ))}
+            {originalWeight(data)}
           </div>
           {mayManage && (
             <RefSacGenerationForm
@@ -213,27 +199,61 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
               await voidSack.mutateAsync({ id, body });
             }}
           />
-          <div className="flex items-center justify-between gap-2">
-            <Button
-              variant="outline"
-              className="min-h-11"
-              disabled={page === 1 || query.isFetching || pending}
-              onClick={() => setPage((old) => old - 1)}
-            >
-              Previous
-            </Button>
-            <span className="text-sm">Page {page}</span>
-            <Button
-              variant="outline"
-              className="min-h-11"
-              disabled={!data.hasMore || query.isFetching || pending}
-              onClick={() => setPage((old) => old + 1)}
-            >
-              Next
-            </Button>
-          </div>
+          {renderActions(data)}
         </>
       )}
     </section>
+  );
+}
+function originalWeight(data: RefSacPage) {
+  return [
+    ["Original weight", formatKg(data.master.originalWeightKg, 3, 3)],
+    ["Allocated weight", formatKg(data.allocatedWeightKg, 3, 3)],
+    ["Remaining weight", formatKg(data.remainingWeightKg, 3, 3)],
+    ["Available sacks", formatCount(data.availableCount)],
+    ["Sold sacks", formatCount(data.soldCount)],
+    [
+      "Available selling value",
+      data.availableValue.length
+        ? data.availableValue
+            .map((v) =>
+              formatMoneyDisplay(v.sellingValue, {
+                currency: v.currencyCode,
+                showCurrencyCode: v.currencyCode !== "USD",
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })
+            )
+            .join(" / ")
+        : formatUsd(0),
+    ],
+  ].map(([label, value]) => (
+    <div key={label} className="min-w-0 rounded-lg border bg-card p-3">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="break-words text-lg font-semibold tabular-nums">{value}</p>
+    </div>
+  ));
+}
+
+function resolveRefActions(
+  canManage: boolean,
+  data: RefSacPage | undefined,
+  setSelectedRefs: React.Dispatch<React.SetStateAction<string[]>>
+) {
+  const mayManage = canManage && data?.canManage === true;
+  const visibleRefs =
+    data?.rows.filter((row) => !row.voidedAt && row.soldSaleId == null).map((row) => row.referenceNumber) ?? [];
+  const toggleRef = (reference: string, checked: boolean) =>
+    setSelectedRefs((old) => (checked ? [...new Set([...old, reference])] : old.filter((ref) => ref !== reference)));
+  return { mayManage, visibleRefs, toggleRef };
+}
+
+function renderRoleStatus(message: string, messageIsError: boolean) {
+  return (
+    message && (
+      <p role={messageIsError ? "alert" : "status"} className="break-words rounded-md border p-3 text-sm">
+        {message}
+      </p>
+    )
   );
 }

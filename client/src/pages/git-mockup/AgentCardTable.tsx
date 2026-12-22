@@ -205,19 +205,19 @@ export function AgentCardTable(props: AgentCardTableProps) {
                   );
                 const adjAbs = Math.abs(adjustedBalance);
                 const adjLabel = adjustedBalance >= 0 ? "Dr" : "Cr";
+                const resolveAdjRowCls = () => isMismatch && !allBudgetDesignated
+                  ? "bg-destructive text-white font-bold"
+                  : adjustedBalance > 0
+                    ? "bg-green-600 text-white font-bold"
+                    : adjustedBalance < 0
+                      ? "bg-destructive text-white font-bold"
+                      : "bg-slate-500 text-white font-bold";
                 const adjRowCls =
-                  isMismatch && !allBudgetDesignated
-                    ? "bg-destructive text-white font-bold"
-                    : adjustedBalance > 0
-                      ? "bg-green-600 text-white font-bold"
-                      : adjustedBalance < 0
-                        ? "bg-destructive text-white font-bold"
-                        : "bg-slate-500 text-white font-bold";
+                  resolveAdjRowCls();
                 return <AgentBalanceRow className={adjRowCls} amount={adjAbs} side={adjLabel} mergedTrailingCells />;
               }
               return <AgentBalanceRow className={baseCls} amount={Math.abs(rawBal)} side={balLabel} />;
             })()}
-
           {(clearedRows.length > 0 || (isReconciled && openAndPartial.length > 0)) && (
             <AgentCardTableContent
               clearedRows={clearedRows}

@@ -7,21 +7,22 @@ import { receiveOffloadedStockAndDuties } from "./receiveOffloadedStockAndDuties
 import type { DbTransaction } from "../../db";
 import type { prepareContainerOffload } from "./prepareContainerOffload";
 
-export async function recordOffloadStockAndCharges(
-  { off1, container }: Pick<Awaited<ReturnType<typeof prepareContainerOffload>>, "off1" | "container">,
-  inventoryCostCorrections: Array<{ stockItemId: number; correctRate: number }>,
-  tx: DbTransaction,
-  locationId: number,
-  offloadDate: string | undefined,
-  duties: string,
-  containerId: number,
-  dutiesAccountId: number | null | undefined,
-  officeChargesAccountId: number | null | undefined,
-  officeChargesCashAccountId: number | null | undefined,
-  officeCharges: string,
-  transportFees: string,
-  transportAccountId: number | null | undefined
-) {
+export async function recordOffloadStockAndCharges({
+  off1,
+  container,
+  inventoryCostCorrections,
+  tx,
+  locationId,
+  offloadDate,
+  duties,
+  containerId,
+  dutiesAccountId,
+  officeChargesAccountId,
+  officeChargesCashAccountId,
+  officeCharges,
+  transportFees,
+  transportAccountId,
+}: OffloadPostingInput) {
   const off2 = await receiveOffloadedStockAndDuties({
     off1,
     inventoryCostCorrections,
@@ -33,29 +34,20 @@ export async function recordOffloadStockAndCharges(
     dutiesAccountId,
   });
   const { location, voucherDate, findOrCreateExpenseAccount, importChargesParentId } = off2;
-
   if (officeChargesAccountId && officeChargesCashAccountId && toInventoryDecimal(officeCharges).isPositive()) {
     const [officeChargesAccount] = await tx
       .select({ accountType: schema.ledgerAccounts.accountType, name: schema.ledgerAccounts.name })
       .from(schema.ledgerAccounts)
       .where(and(eq(schema.ledgerAccounts.id, officeChargesAccountId), isNull(schema.ledgerAccounts.deletedAt)))
       .limit(1);
-    const invalidTypes = [
-      "Expense",
-      "Direct Expense",
-      "Indirect Expense",
-      "Income",
-      "Liability",
-      "Current Liability",
-      "Profit",
-      "Government Taxes",
-      "COGS",
-    ];
-    if (!officeChargesAccount || invalidTypes.includes(officeChargesAccount.accountType)) {
+    const validateOfficeChargesAccountInvalid = () => {
+      if (!officeChargesAccount || invalidTypes.includes(officeChargesAccount.accountType)) {
       throw new Error(
         `Office charges account "${officeChargesAccount?.name || `ID ${officeChargesAccountId}`}" has type "${officeChargesAccount?.accountType ?? "deleted/not found"}" which is invalid. It must be an Asset-type account.`
       );
     }
+    };
+    validateOfficeChargesAccountInvalid();
     const amount = inventoryMoney(officeCharges);
     await postFactoryVoucherTx(tx, {
       companyId: location.companyId,
@@ -165,3 +157,30 @@ export async function recordOffloadStockAndCharges(
   }
   return { location, voucherDate, findOrCreateExpenseAccount, importChargesParentId };
 }
+
+type OffloadPostingInput = Pick<Awaited<ReturnType<typeof prepareContainerOffload>>, "off1" | "container"> & {
+  inventoryCostCorrections: Array<{ stockItemId: number; correctRate: number }>;
+  tx: DbTransaction;
+  locationId: number;
+  offloadDate: string | undefined;
+  duties: string;
+  containerId: number;
+  dutiesAccountId: number | null | undefined;
+  officeChargesAccountId: number | null | undefined;
+  officeChargesCashAccountId: number | null | undefined;
+  officeCharges: string;
+  transportFees: string;
+  transportAccountId: number | null | undefined;
+};
+
+const invalidTypes = [
+  "Expense",
+  "Direct Expense",
+  "Indirect Expense",
+  "Income",
+  "Liability",
+  "Current Liability",
+  "Profit",
+  "Government Taxes",
+  "COGS",
+];

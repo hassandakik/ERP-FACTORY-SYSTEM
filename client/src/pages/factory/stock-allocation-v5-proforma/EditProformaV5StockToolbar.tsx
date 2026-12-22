@@ -1,15 +1,25 @@
 // Extracted from ./EditProformaV5Drawer.tsx
 import { Button } from "@/components/ui/button";
-import { CheckCircle2,BookmarkCheck } from "lucide-react";
+import { CheckCircle2, BookmarkCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { useEditProformaV5DrawerModel } from "./EditProformaV5DrawerModel";
 
 export function EditProformaV5StockToolbar({ m }: { m: ReturnType<typeof useEditProformaV5DrawerModel> }) {
-  return (
-    <div className="mx-3 flex flex-wrap items-center gap-2 border-x border-b bg-card/70 px-3.5 py-3 sm:mx-5 sm:px-4">
-      {m.zeroItemCount > 0 && (
-        <div className="">
-          <Button
+  const renderCheckCircle2 = () => <Button
+    size="sm"
+    variant={m.appliedPrice === "sell" ? "secondary" : "outline"}
+    onClick={m.applyCatalogSellingPrice}
+    disabled={!m.productsQuery.data}
+    data-testid="button-edit-v5-apply-sell-price"
+    className={cn(
+      "h-9 rounded-full px-4 text-xs font-semibold",
+      m.appliedPrice === "sell" && "ring-2 ring-violet-500/40"
+    )}
+  >
+    {m.appliedPrice === "sell" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
+    Apply Sell Price
+  </Button>;
+  const renderButton = () => <Button
             size="default"
             variant={m.showZeroItems ? "secondary" : "outline"}
             onClick={() => m.setShowZeroItems((v) => !v)}
@@ -17,25 +27,15 @@ export function EditProformaV5StockToolbar({ m }: { m: ReturnType<typeof useEdit
             className="h-9 rounded-full px-4 text-xs font-semibold"
           >
             {m.showZeroItems ? `Hide 0-stock (${m.zeroItemCount})` : `Show 0-stock (${m.zeroItemCount})`}
-          </Button>
-        </div>
-      )}
-
-      {m.nonPositiveCount > 0 && (
+          </Button>;
+  return (
+    <div className="mx-3 flex flex-wrap items-center gap-2 border-x border-b bg-card/70 px-3.5 py-3 sm:mx-5 sm:px-4">
+      {m.zeroItemCount > 0 && (
         <div className="">
-          <Button
-            size="default"
-            variant={m.hideNonPositive ? "default" : "outline"}
-            onClick={() => m.setHideNonPositive((v) => !v)}
-            data-testid="button-edit-v5-hide-non-positive"
-            className="h-9 rounded-full px-4 text-xs font-semibold"
-          >
-            {m.hideNonPositive
-              ? `Show all (${m.nonPositiveCount} hidden)`
-              : `Hide 0 & negative (${m.nonPositiveCount})`}
-          </Button>
+          {renderButton()}
         </div>
       )}
+      {renderNonPositiveWarning(m)}
 
       {m.garbageWipersCount > 0 && (
         <div>
@@ -52,22 +52,8 @@ export function EditProformaV5StockToolbar({ m }: { m: ReturnType<typeof useEdit
           </Button>
         </div>
       )}
-
       <div className="ms-auto flex flex-wrap items-center gap-2">
-        <Button
-          size="sm"
-          variant={m.appliedPrice === "sell" ? "secondary" : "outline"}
-          onClick={m.applyCatalogSellingPrice}
-          disabled={!m.productsQuery.data}
-          data-testid="button-edit-v5-apply-sell-price"
-          className={cn(
-            "h-9 rounded-full px-4 text-xs font-semibold",
-            m.appliedPrice === "sell" && "ring-2 ring-violet-500/40"
-          )}
-        >
-          {m.appliedPrice === "sell" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
-          Apply Sell Price
-        </Button>
+        {renderCheckCircle2()}
 
         <Button
           size="sm"
@@ -101,5 +87,27 @@ export function EditProformaV5StockToolbar({ m }: { m: ReturnType<typeof useEdit
         </Button>
       </div>
     </div>
+  );
+}
+
+function renderNonPositiveWarning(m: {
+  nonPositiveCount: number;
+  hideNonPositive: boolean;
+  setHideNonPositive: React.Dispatch<React.SetStateAction<boolean>>;
+}) {
+  return (
+    m.nonPositiveCount > 0 && (
+      <div className="">
+        <Button
+          size="default"
+          variant={m.hideNonPositive ? "default" : "outline"}
+          onClick={() => m.setHideNonPositive((v) => !v)}
+          data-testid="button-edit-v5-hide-non-positive"
+          className="h-9 rounded-full px-4 text-xs font-semibold"
+        >
+          {m.hideNonPositive ? `Show all (${m.nonPositiveCount} hidden)` : `Hide 0 & negative (${m.nonPositiveCount})`}
+        </Button>
+      </div>
+    )
   );
 }

@@ -1,3 +1,16 @@
+import { resolveFactoryStockGroup } from "../bales/resolveFactoryStockGroup";
+import {
+  currentUser,
+  shouldAllocate,
+  addQuantity,
+  optionalGroup,
+  shouldSetGroup,
+  rememberGroup,
+  resolveGroupCode,
+  groupCacheKey,
+  verifyWeight,
+} from "./stockEntryValues";
+
 // Extracted from ./registerStockEntryRoute.ts
 import type { Request } from "express";
 import { allocateAutomaticPriorityBaleTx } from "../customer-orders/priority-auto-allocation/priorityAutoAllocation";
@@ -5,7 +18,7 @@ import { recordAutomaticDailyScansTx } from "../daily-scan/factoryDailyScanPolic
 import { adjustInventory } from "../../../inventoryHelper";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
 import { writeDaybookEntry } from "../helpers/_helpers";
-import { factoryMixBatches, stockGroups, stockItems } from "@shared/schema";
+import { factoryMixBatches, stockItems } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { sumMoney, toMoney } from "../../../lib/money";
 import { canonicalStockMovementAdapter } from "./canonicalStockMovementAdapter";
@@ -85,11 +98,7 @@ export async function postStockEntryInventoryTx(
 
   if (mixBatch) {
     const mixRemaining = toMoney(mixBatch.totalWeightKg).minus(toMoney(mixBatch.usedKg));
-    if (totalWeight.gt(mixRemaining.plus(0.001))) {
-      throw new Error(
-        `Not enough mix batch remaining. Need ${totalWeight.toFixed(3)} kg but only ${mixRemaining.toFixed(3)} kg available`
-      );
-    }
+    verifyWeight(totalWeight, mixRemaining);
 
     await tx
       .update(factoryMixBatches)
@@ -102,95 +111,74 @@ export async function postStockEntryInventoryTx(
   // Accumulate inventory adjustments per stockItemId instead of per bale.
   // The ERP mirror of factory bales is quantity only (wave 11): the factory
   // values its bales, so the mirror receives at rate 0.
-  const inventoryAdjMap = new Map<number, { qty: number }>();
+  const buildAdjustments = async () => {
+    const inventoryAdjMap = new Map<number, { qty: number }>();
 
-  for (const bale of bales) {
-    const factoryProduct = productMap.get(bale.productId as number);
-    if (!factoryProduct) continue;
+    for (const bale of bales) {
+      const factoryProduct = productMap.get(bale.productId as number);
+      if (!factoryProduct) continue;
 
-    const itemCode: string = factoryProduct.articleCode || factoryProduct.code;
-    if (!itemCode) continue;
+      const itemCode: string = factoryProduct.articleCode || factoryProduct.code;
+      if (!itemCode) continue;
 
-    let stockGroupId: number | null = null;
-    if (factoryProduct.categoryId) {
-      const cat = categoryMap.get(factoryProduct.categoryId);
-      if (cat) {
-        const catName = cat.name as string;
-        const catId = cat.id as number;
-        const cacheKey = String(catId || catName);
-        const cached = stockGroupCache.get(cacheKey);
-        if (cached) {
-          stockGroupId = cached;
-        } else {
-          const [existingGroup] = await tx
-            .select({ id: stockGroups.id })
-            .from(stockGroups)
-            .where(and(eq(stockGroups.companyId, companyId), eq(stockGroups.name, catName)));
-
-          if (existingGroup) {
-            stockGroupId = existingGroup.id;
-          } else {
-            const groupCode = catId
-              ? `FCAT-${catId}`
-              : "F-" +
-                catName
-                  .replace(/[^A-Z0-9]/gi, "")
-                  .substring(0, 10)
-                  .toUpperCase();
-            const [created] = await tx
-              .insert(stockGroups)
-              .values({ companyId, name: catName, code: groupCode })
-              .onConflictDoNothing()
-              .returning({ id: stockGroups.id });
-            if (created) {
-              stockGroupId = created.id;
+      const resolveStockGroup = async () => {
+        let stockGroupId: number | null = null;
+        if (factoryProduct.categoryId) {
+          const cat = categoryMap.get(factoryProduct.categoryId);
+          if (cat) {
+            const catName = cat.name as string;
+            const catId = cat.id as number;
+            const { cacheKey, cached } = groupCacheKey(catId, catName, stockGroupCache);
+            if (cached) {
+              stockGroupId = cached;
             } else {
-              const [byCode] = await tx
-                .select({ id: stockGroups.id })
-                .from(stockGroups)
-                .where(and(eq(stockGroups.companyId, companyId), eq(stockGroups.code, groupCode)));
-              stockGroupId = byCode?.id;
+              stockGroupId = await resolveFactoryStockGroup(tx, companyId, catName, () =>
+                resolveGroupCode(catId, catName)
+              );
+              rememberGroup(stockGroupId, stockGroupCache, cacheKey);
             }
           }
-          if (stockGroupId) stockGroupCache.set(cacheKey, stockGroupId);
         }
-      }
-    }
+        return stockGroupId;
+      };
+      const stockGroupId = await resolveStockGroup();
 
-    let erpStockItemId: number | undefined = stockItemCache.get(itemCode);
+      let erpStockItemId: number | undefined = stockItemCache.get(itemCode);
 
-    if (!erpStockItemId) {
-      const [existing] = await tx
-        .select({ id: stockItems.id, stockGroupId: stockItems.stockGroupId })
-        .from(stockItems)
-        .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, itemCode)));
+      if (!erpStockItemId) {
+        const [existing] = await tx
+          .select({ id: stockItems.id, stockGroupId: stockItems.stockGroupId })
+          .from(stockItems)
+          .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, itemCode)));
 
-      if (existing) {
-        erpStockItemId = existing.id;
-        if (stockGroupId && !existing.stockGroupId) {
-          await tx.update(stockItems).set({ stockGroupId }).where(eq(stockItems.id, existing.id));
+        if (existing) {
+          erpStockItemId = existing.id;
+          if (shouldSetGroup(stockGroupId, existing)) {
+            await tx.update(stockItems).set({ stockGroupId }).where(eq(stockItems.id, existing.id));
+          }
+        } else {
+          const [created] = await tx
+            .insert(stockItems)
+            .values({
+              companyId,
+              code: itemCode,
+              name: factoryProduct.name as string,
+              uom: "BALE",
+              active: true,
+              ...optionalGroup(stockGroupId),
+            })
+            .returning({ id: stockItems.id });
+          erpStockItemId = created.id;
         }
-      } else {
-        const [created] = await tx
-          .insert(stockItems)
-          .values({
-            companyId,
-            code: itemCode,
-            name: factoryProduct.name as string,
-            uom: "BALE",
-            active: true,
-            ...(stockGroupId ? { stockGroupId } : {}),
-          })
-          .returning({ id: stockItems.id });
-        erpStockItemId = created.id;
+        stockItemCache.set(itemCode, erpStockItemId);
       }
-      stockItemCache.set(itemCode, erpStockItemId);
-    }
 
-    // Accumulate instead of calling adjustInventory per bale
-    const prev = inventoryAdjMap.get(erpStockItemId) ?? { qty: 0 };
-    inventoryAdjMap.set(erpStockItemId, { qty: prev.qty + 1 });
-  }
+      // Accumulate instead of calling adjustInventory per bale
+      addQuantity(inventoryAdjMap, erpStockItemId);
+    }
+    return inventoryAdjMap;
+  };
+  const inventoryAdjMap = await buildAdjustments();
 
   // A stock entry has no header row of its own — it writes a batch of
   // bales — so the canonical journal keys its evidence on the smallest
@@ -207,7 +195,7 @@ export async function postStockEntryInventoryTx(
 
     // Canonical evidence for the stock this entry received, on the same
     // transaction that applied it, at the rate the mirror received (0).
-    if (canonicalBatchKey && qty > 0) {
+    if (shouldAllocate(canonicalBatchKey, qty)) {
       await postStockMovementTx(
         tx,
         {
@@ -239,19 +227,23 @@ export async function postStockEntryInventoryTx(
     tx,
     companyId,
     insertedBales.map((bale) => bale.id),
-    req.session.userId == null ? null : String(req.session.userId)
+    currentUser(req)
   );
 
   const autoPriorityAllocations = [];
   if (automaticMode) {
     for (const bale of insertedBales) {
-      const allocation = await allocateAutomaticPriorityBaleTx(tx, {
-        companyId,
-        baleId: bale.id,
-        userId: req.session.userId == null ? null : String(req.session.userId),
-        username: String(req.session.username || req.session.userId || "automatic"),
-        source: "stock-entry",
-      });
+      function allocationInput() {
+        return {
+          companyId,
+          baleId: bale.id,
+          userId: req.session.userId == null ? null : String(req.session.userId),
+          username: String(req.session.username || req.session.userId || "automatic"),
+          source: "stock-entry" as const,
+        };
+      }
+
+      const allocation = await allocateAutomaticPriorityBaleTx(tx, allocationInput());
       if (allocation) autoPriorityAllocations.push(allocation);
     }
   }

@@ -74,6 +74,15 @@ export default function MixBatches() {
     );
   }
 
+  const renderButton = () => canCreateBatch && (statusFilter === "all" || statusFilter === "ACTIVE") ? (
+      <Button onClick={() => setCreateDialogOpen(true)}>
+        <Plus className="h-4 w-4 me-2" />
+        Create First Batch
+      </Button>
+    ) : undefined;
+  const resolveDescription = () => statusFilter === "all" || statusFilter === "ACTIVE"
+                  ? "Create your first mix batch to get started"
+                  : `No batches with status: ${statusFilter}`;
   return (
     <div className="w-full min-w-0 max-w-full p-6 space-y-6">
       <MixBatchesHeader
@@ -228,26 +237,17 @@ export default function MixBatches() {
               icon={Package}
               title="No batches found"
               description={
-                statusFilter === "all" || statusFilter === "ACTIVE"
-                  ? "Create your first mix batch to get started"
-                  : `No batches with status: ${statusFilter}`
+                resolveDescription()
               }
               action={
-                canCreateBatch && (statusFilter === "all" || statusFilter === "ACTIVE") ? (
-                  <Button onClick={() => setCreateDialogOpen(true)}>
-                    <Plus className="h-4 w-4 me-2" />
-                    Create First Batch
-                  </Button>
-                ) : undefined
+                renderButton()
               }
               className="py-12"
             />
           )}
         </CardContent>
       </Card>
-
       <CreateMixBatchDialog open={createDialogOpen} onOpenChange={setCreateDialogOpen} />
-
       <EditMixBatchDialog
         batch={editBatch}
         open={!!editBatch}

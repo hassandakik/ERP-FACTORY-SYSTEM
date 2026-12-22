@@ -187,26 +187,30 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
     ...localSteps,
   ].sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
   let receiptDoc: Awaited<ReturnType<typeof linkedJournalTx>> = null;
-  const localDocs = new Map<number, NonNullable<Awaited<ReturnType<typeof linkedJournalTx>>>>();
-  for (const step of steps) {
-    const match = suspension?.journals.find((row) => row.originalVoucherId === step.id);
-    if (
-      suspension &&
-      step.id !== null &&
-      (!match ||
-        !Number.isSafeInteger(match.compensationVoucherId) ||
-        match.compensationVoucherId < 1 ||
-        match.replacementVoucherId !== null)
-    )
-      throw new Error("Missing suspension journal chain");
-    const doc = await linkedJournalTx(tx, companyId, step.id, step.source, {
-      date: receipt.date,
-      sourceId: step.sourceId,
-      allowedCompensationId: match?.compensationVoucherId ?? null,
-    });
-    if (step.key === "receipt") receiptDoc = doc;
-    else if (doc) localDocs.set(step.position, doc);
-  }
+  const indexLocalDocuments = async () => {
+    const localDocs = new Map<number, NonNullable<Awaited<ReturnType<typeof linkedJournalTx>>>>();
+    for (const step of steps) {
+      const match = suspension?.journals.find((row) => row.originalVoucherId === step.id);
+      if (
+        suspension &&
+        step.id !== null &&
+        (!match ||
+          !Number.isSafeInteger(match.compensationVoucherId) ||
+          match.compensationVoucherId < 1 ||
+          match.replacementVoucherId !== null)
+      )
+        throw new Error("Missing suspension journal chain");
+      const doc = await linkedJournalTx(tx, companyId, step.id, step.source, {
+        date: receipt.date,
+        sourceId: step.sourceId,
+        allowedCompensationId: match?.compensationVoucherId ?? null,
+      });
+      if (step.key === "receipt") receiptDoc = doc;
+      else if (doc) localDocs.set(step.position, doc);
+    }
+    return localDocs;
+  };
+  const localDocs = await indexLocalDocuments();
   const local = localSteps
     .map((step) => localDocs.get(step.position))
     .filter((doc): doc is NonNullable<typeof doc> => !!doc);
@@ -248,7 +252,7 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
         sourceId: `${original.id}:${request.receiptId}:2`,
         allowedCompensationId: null,
       });
-      if (
+      const getCompensationApproved = () =>
         !compensation ||
         approved.has(id) ||
         compensation.available !== true ||
@@ -259,8 +263,8 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
         compensation.total !== original.total ||
         compensation.lines.some((line) => line.ledgerOnly !== true || line.active !== true) ||
         JSON.stringify(compensation.lines.map((line) => signature(line, false)).sort()) !==
-          JSON.stringify(original.lines.map((line) => signature(line, true)).sort())
-      ) {
+          JSON.stringify(original.lines.map((line) => signature(line, true)).sort());
+      if (getCompensationApproved()) {
         throw new Error("Suspension journals no longer match the original accounting");
       }
     }

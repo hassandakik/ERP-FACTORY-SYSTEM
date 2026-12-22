@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./SpReports.tsx to keep that module under the source-size cap.
@@ -31,7 +32,6 @@ export function SpReportsTabsSection({
   recordChanges,
   selectedCompany,
   setCorrectedProfit,
-  setCorrectionConfirmation,
   setCorrectionReason,
   setEditProfitOpen,
   setEndDate,
@@ -66,7 +66,6 @@ export function SpReportsTabsSection({
   | "recordChanges"
   | "selectedCompany"
   | "setCorrectedProfit"
-  | "setCorrectionConfirmation"
   | "setCorrectionReason"
   | "setEditProfitOpen"
   | "setEndDate"
@@ -83,11 +82,7 @@ export function SpReportsTabsSection({
 >) {
   return (
     <Tabs value={tab} onValueChange={(value) => setTab(value as ReportTab)}>
-      <TabsList
-        data-testid="tabs-sp-reports"
-
-        aria-label="Supplier Partner reports"
-      >
+      <TabsList data-testid="tabs-sp-reports" aria-label="Supplier Partner reports">
         <TabsTrigger value="profit" data-testid="tab-sp-profit">
           <BarChart3 className="h-3.5 w-3.5 me-1.5" /> Profit & Loss
         </TabsTrigger>
@@ -106,7 +101,6 @@ export function SpReportsTabsSection({
         recordChanges={recordChanges}
         selectedCompany={selectedCompany}
         setCorrectedProfit={setCorrectedProfit}
-        setCorrectionConfirmation={setCorrectionConfirmation}
         setCorrectionReason={setCorrectionReason}
         setEditProfitOpen={setEditProfitOpen}
         setEndDate={setEndDate}
@@ -127,26 +121,38 @@ export function SpReportsTabsSection({
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-end gap-3 flex-wrap">
-              <div>
-                <label className="text-xs text-muted-foreground">{uiLabel("from")}</label>
-                <Input
-                  type="date"
-                  value={exportFrom}
-                  onChange={(e) => setExportFrom(e.target.value)}
-                  className="mt-1 w-36"
-                  data-testid="input-sp-export-from"
-                />
-              </div>
-              <div>
-                <label className="text-xs text-muted-foreground">{uiLabel("to")}</label>
-                <Input
-                  type="date"
-                  value={exportTo}
-                  onChange={(e) => setExportTo(e.target.value)}
-                  className="mt-1 w-36"
-                  data-testid="input-sp-export-to"
-                />
-              </div>
+              <BrowseRangeNavigation
+                from={exportFrom}
+                to={exportTo}
+                onChange={(from, to) => {
+                  setExportFrom(from);
+                  setExportTo(to);
+                }}
+                scopeKey="sp-export"
+              >
+                <div className="flex min-w-0 flex-wrap items-end gap-2">
+                  <div>
+                    <label className="text-xs text-muted-foreground">{uiLabel("from")}</label>
+                    <Input
+                      type="date"
+                      value={exportFrom}
+                      onChange={(e) => setExportFrom(e.target.value)}
+                      className="mt-1 w-36"
+                      data-testid="input-sp-export-from"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">{uiLabel("to")}</label>
+                    <Input
+                      type="date"
+                      value={exportTo}
+                      onChange={(e) => setExportTo(e.target.value)}
+                      className="mt-1 w-36"
+                      data-testid="input-sp-export-to"
+                    />
+                  </div>
+                </div>
+              </BrowseRangeNavigation>
               <div className="min-w-40">
                 <label className="text-xs text-muted-foreground">Location (optional)</label>
                 <Select

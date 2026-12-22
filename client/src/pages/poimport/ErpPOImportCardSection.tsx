@@ -68,6 +68,79 @@ export function ErpPOImportCardSection({
   | "suppliersError"
   | "suppliersLoading"
 >) {
+  const renderSupplierCombobox = () => <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div className="space-y-2">
+      <Label htmlFor="supplier">Supplier *</Label>
+      <SupplierCombobox
+        value={selectedSupplier}
+        onValueChange={(supplierId) => {
+          setSelectedSupplier(supplierId);
+          setValidationResult(null);
+        }}
+        suppliers={suppliers}
+        placeholder="Select supplier"
+        testId="select-supplier"
+        isLoading={suppliersLoading}
+        hasError={suppliersError}
+      />
+      {suppliersError && (
+        <p className="text-sm text-destructive">Suppliers could not be loaded for the active company.</p>
+      )}
+    </div>
+    <div className="space-y-2">
+      <Label htmlFor="container-number">Container Number *</Label>
+      <Input
+        id="container-number"
+        value={containerNumber}
+        onChange={(e) => {
+          setContainerNumber(e.target.value);
+          setImportCurrency("");
+          setValidationResult(null);
+        }}
+        placeholder="CNTR-001"
+        data-testid="input-container-number"
+      />
+    </div>
+    <div className="space-y-2">
+      <Label htmlFor="import-date">Import Date</Label>
+      <Input
+        id="import-date"
+        type="date"
+        value={importDate}
+        onChange={(e) => {
+          setImportDate(e.target.value);
+          setValidationResult(null);
+        }}
+        data-testid="input-import-date"
+      />
+    </div>
+    {requiresImportCurrency && (
+      <div className="space-y-2">
+        <Label htmlFor="import-currency">Invoice Currency *</Label>
+        <Select
+          value={importCurrency}
+          onValueChange={(value) => {
+            setImportCurrency(value === "ZMW" ? "ZMW" : "USD");
+            setValidationResult(null);
+          }}
+        >
+          <SelectTrigger id="import-currency" data-testid="select-import-currency">
+            <SelectValue placeholder="Select USD or ZMW" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="USD">USD — invoice prices in dollars</SelectItem>
+            <SelectItem value="ZMW">ZMW — invoice prices in Kwacha (K)</SelectItem>
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground">
+          {getSheetImportCurrency(selectedContainer?.items ?? []) === importCurrency && importCurrency
+            ? "Invoice currency detected from the spreadsheet."
+            : "Applies to every line of this import. The spreadsheet must not state a different currency."}
+        </p>
+      </div>
+    )}
+    {renderZmwOptions(isNativeZmw, rateLoading, lockedRate)}
+  </div>;
   return (
     <Card>
       <CardHeader>
@@ -101,7 +174,6 @@ export function ErpPOImportCardSection({
           </div>
           {file && <p className="text-sm text-muted-foreground">Selected: {file.name}</p>}
         </div>
-
         {preview && (
           <div className="space-y-4">
             {selectedContainer &&
@@ -131,89 +203,7 @@ export function ErpPOImportCardSection({
                 </div>
               )}
             <Label>Step 2: Configure Import Details</Label>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="supplier">Supplier *</Label>
-                <SupplierCombobox
-                  value={selectedSupplier}
-                  onValueChange={(supplierId) => {
-                    setSelectedSupplier(supplierId);
-                    setValidationResult(null);
-                  }}
-                  suppliers={suppliers}
-                  placeholder="Select supplier"
-                  testId="select-supplier"
-                  isLoading={suppliersLoading}
-                  hasError={suppliersError}
-                />
-                {suppliersError && (
-                  <p className="text-sm text-destructive">Suppliers could not be loaded for the active company.</p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="container-number">Container Number *</Label>
-                <Input
-                  id="container-number"
-                  value={containerNumber}
-                  onChange={(e) => {
-                    setContainerNumber(e.target.value);
-                    setImportCurrency("");
-                    setValidationResult(null);
-                  }}
-                  placeholder="CNTR-001"
-                  data-testid="input-container-number"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="import-date">Import Date</Label>
-                <Input
-                  id="import-date"
-                  type="date"
-                  value={importDate}
-                  onChange={(e) => {
-                    setImportDate(e.target.value);
-                    setValidationResult(null);
-                  }}
-                  data-testid="input-import-date"
-                />
-              </div>
-              {requiresImportCurrency && (
-                <div className="space-y-2">
-                  <Label htmlFor="import-currency">Invoice Currency *</Label>
-                  <Select
-                    value={importCurrency}
-                    onValueChange={(value) => {
-                      setImportCurrency(value === "ZMW" ? "ZMW" : "USD");
-                      setValidationResult(null);
-                    }}
-                  >
-                    <SelectTrigger id="import-currency" data-testid="select-import-currency">
-                      <SelectValue placeholder="Select USD or ZMW" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="USD">USD — invoice prices in dollars</SelectItem>
-                      <SelectItem value="ZMW">ZMW — invoice prices in Kwacha (K)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">
-                    {getSheetImportCurrency(selectedContainer?.items ?? []) === importCurrency && importCurrency
-                      ? "Invoice currency detected from the spreadsheet."
-                      : "Applies to every line of this import. The spreadsheet must not state a different currency."}
-                  </p>
-                </div>
-              )}
-              {isNativeZmw && (
-                <div className="space-y-2">
-                  <Label>Historical USD/ZMW rate (ZMW per USD)</Label>
-                  <Input readOnly value={rateLoading ? "Loading approved rate..." : lockedRate || "No approved rate"} />
-                  <p className="text-xs text-muted-foreground">
-                    Original invoice prices remain ZMW; inventory, freight, goods-in-transit and parent postings use the
-                    locked USD base.
-                    {!lockedRate && !rateLoading ? " An approved company rate for the import date is required." : ""}
-                  </p>
-                </div>
-              )}
-            </div>
+            {renderSupplierCombobox()}
 
             {Number(selectedContainer?.charges?.freight || 0) > 0 && parentFreightAccounts.length > 0 && (
               <div className="space-y-3 pt-1">
@@ -262,5 +252,21 @@ export function ErpPOImportCardSection({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function renderZmwOptions(isNativeZmw: boolean, rateLoading: boolean, lockedRate: string | undefined) {
+  return (
+    isNativeZmw && (
+      <div className="space-y-2">
+        <Label>Historical USD/ZMW rate (ZMW per USD)</Label>
+        <Input readOnly value={rateLoading ? "Loading approved rate..." : lockedRate || "No approved rate"} />
+        <p className="text-xs text-muted-foreground">
+          Original invoice prices remain ZMW; inventory, freight, goods-in-transit and parent postings use the locked
+          USD base.
+          {!lockedRate && !rateLoading ? " An approved company rate for the import date is required." : ""}
+        </p>
+      </div>
+    )
   );
 }

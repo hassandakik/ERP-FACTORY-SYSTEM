@@ -148,7 +148,6 @@ export function registerVoucherJournalCreateRoutes(app: Express) {
         } catch (dbErr) {
           logger.error("Factory daybook write failed (non-fatal):", { error: dbErr });
         }
-
         // WhatsApp rule check — prompt the frontend instead of auto-sending
         // Resolve main account: prefer explicitly passed mainAccountId,
         // fallback to first ledger-type DR entry in entries array.
@@ -156,7 +155,7 @@ export function registerVoucherJournalCreateRoutes(app: Express) {
           prompt: false,
         };
         try {
-          waJournalResult = await checkVoucherWhatsAppPrompt({
+          const buildCheckVoucherWhatsAppPromptInput = (): Parameters<typeof checkVoucherWhatsAppPrompt>[0] => ({
             companyId,
             voucherType: "Journal",
             voucherDate,
@@ -165,10 +164,10 @@ export function registerVoucherJournalCreateRoutes(app: Express) {
               : undefined,
             entries,
           });
+          waJournalResult = await checkVoucherWhatsAppPrompt(buildCheckVoucherWhatsAppPromptInput());
         } catch (waErr: unknown) {
           logger.error("WhatsApp rule check error (non-fatal):", { error: waErr });
         }
-
         logger.info("journal voucher create succeeded", {
           module: "vouchers",
           action: "createJournal",
@@ -178,7 +177,7 @@ export function registerVoucherJournalCreateRoutes(app: Express) {
           durationMs: Date.now() - _t,
         });
         if (!replayed) {
-          notifyErpCommitted(
+          const resolveNotifyErpCommittedResult = () => notifyErpCommitted(
             result.voucher.optional ? "ERP_VOUCHER_CREATED" : "ERP_VOUCHER_POSTED",
             _cid,
             "voucher",
@@ -187,6 +186,7 @@ export function registerVoucherJournalCreateRoutes(app: Express) {
             result.voucher.voucherNumber,
             result.voucher.optional ? "ERP voucher created" : "ERP voucher posted"
           );
+          resolveNotifyErpCommittedResult();
         }
         res.json({ ...result, whatsapp: waJournalResult });
       } catch (error: unknown) {

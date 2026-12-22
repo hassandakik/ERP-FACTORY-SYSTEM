@@ -108,40 +108,40 @@ export function RecurringJournalCard({
   });
 
   const busy = update.isPending || refreshTemplate.isPending;
+  const renderLoader2 = () => <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+    <div className="space-y-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="font-semibold">{recurring.name}</h3>
+        <Badge variant={recurring.active ? "secondary" : "outline"}>{recurring.active ? "Active" : "Paused"}</Badge>
+        <Badge variant="outline">{recurring.currency}</Badge>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        Source voucher: <span className="font-mono text-foreground">{recurring.sourceVoucherNumber}</span>
+      </p>
+      {recurring.sourceVoucherDescription && recurring.sourceVoucherDescription !== recurring.name && (
+        <p className="text-xs text-muted-foreground">{recurring.sourceVoucherDescription}</p>
+      )}
+    </div>
 
+    <Button
+      size="sm"
+      variant={recurring.active ? "outline" : "default"}
+      disabled={busy}
+      onClick={() => update.mutate({ active: !recurring.active })}
+    >
+      {update.isPending ? (
+        <Loader2 className="h-4 w-4 me-2 animate-spin" />
+      ) : recurring.active ? (
+        <Pause className="h-4 w-4 me-2" />
+      ) : (
+        <Play className="h-4 w-4 me-2" />
+      )}
+      {recurring.active ? "Pause" : "Resume"}
+    </Button>
+  </div>;
   return (
     <div className="rounded-xl border bg-card p-4 space-y-4" data-testid={`recurring-journal-${recurring.id}`}>
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-semibold">{recurring.name}</h3>
-            <Badge variant={recurring.active ? "secondary" : "outline"}>{recurring.active ? "Active" : "Paused"}</Badge>
-            <Badge variant="outline">{recurring.currency}</Badge>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Source voucher: <span className="font-mono text-foreground">{recurring.sourceVoucherNumber}</span>
-          </p>
-          {recurring.sourceVoucherDescription && recurring.sourceVoucherDescription !== recurring.name && (
-            <p className="text-xs text-muted-foreground">{recurring.sourceVoucherDescription}</p>
-          )}
-        </div>
-
-        <Button
-          size="sm"
-          variant={recurring.active ? "outline" : "default"}
-          disabled={busy}
-          onClick={() => update.mutate({ active: !recurring.active })}
-        >
-          {update.isPending ? (
-            <Loader2 className="h-4 w-4 me-2 animate-spin" />
-          ) : recurring.active ? (
-            <Pause className="h-4 w-4 me-2" />
-          ) : (
-            <Play className="h-4 w-4 me-2" />
-          )}
-          {recurring.active ? "Pause" : "Resume"}
-        </Button>
-      </div>
+      {renderLoader2()}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-lg bg-muted/35 px-3 py-2">

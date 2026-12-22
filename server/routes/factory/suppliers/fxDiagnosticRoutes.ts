@@ -91,13 +91,13 @@ export function registerFactoryFxDiagnosticRoutes(app: Express) {
     validateRequest(fxRepairInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveCompanyId();
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-        const { source, id, fxRateToUsd, confirm, confirmationToken } = req.body || {};
+        const resolveSourceidfxRateToUsdconfirmconfir = () => req.body || {};
+        const { source, id, fxRateToUsd, confirm, confirmationToken } = resolveSourceidfxRateToUsdconfirmconfir();
         const parsedId = parseInt(id);
         const parsedRate = toMoney(fxRateToUsd).toNumber();
-
         if (!VALID_SOURCES.includes(source)) {
           return res.status(400).json({ message: `source must be one of: ${VALID_SOURCES.join(", ")}` });
         }
@@ -148,13 +148,12 @@ export function registerFactoryFxDiagnosticRoutes(app: Express) {
 
         // Bind the token to THIS exact request: same company, source, row, requested
         // rate, and requesting user as when it was issued.
-        if (
-          tokenPayload.companyId !== companyId ||
+        const hasInvalidToken = () => tokenPayload.companyId !== companyId ||
           tokenPayload.source !== source ||
           tokenPayload.id !== parsedId ||
           Math.abs(tokenPayload.newFxRateToUsd - parsedRate) > 1e-9 ||
-          tokenPayload.userId !== req.session.userId
-        ) {
+          tokenPayload.userId !== req.session.userId;
+        if (hasInvalidToken()) {
           return res.status(400).json({
             code: "INVALID_TOKEN",
             message: "confirmationToken does not match this exact repair request — re-run the dry-run preview first.",
@@ -172,25 +171,29 @@ export function registerFactoryFxDiagnosticRoutes(app: Express) {
         // that someone else confirmed at a DIFFERENT rate is caught separately as
         // ALREADY_CONFIRMED below, before the staleness check ever runs.
         const freshPlan = await planFxResolutionRepair(source, parsedId, companyId, parsedRate);
-        if (!freshPlan) return res.status(404).json({ message: `${source} #${parsedId} not found` });
-        if (freshPlan.alreadyConfirmedDifferentRate) {
-          return res.status(409).json({
-            code: "ALREADY_CONFIRMED",
-            message: `${source} #${parsedId} already has a confirmed rate (${freshPlan.oldFxRateToUsd}) different from the requested rate (${parsedRate}). This repair only resolves a first-time unconfirmed rate.`,
-            plan: freshPlan,
-          });
-        }
-        if (
-          !freshPlan.alreadyResolved &&
-          (freshPlan.oldFxRateToUsd !== tokenPayload.oldFxRateToUsd ||
-            freshPlan.oldFxRateConfirmed !== tokenPayload.oldFxRateConfirmed ||
-            freshPlan.versionTag !== tokenPayload.versionTag)
-        ) {
-          return res.status(400).json({
-            code: "STALE_TOKEN",
-            message: "This row changed since the dry-run preview was issued — re-run the preview and try again.",
-          });
-        }
+        const resolvePlan = () => {
+          if (!freshPlan) return res.status(404).json({ message: `${source} #${parsedId} not found` });
+          if (freshPlan.alreadyConfirmedDifferentRate) {
+            return res.status(409).json({
+              code: "ALREADY_CONFIRMED",
+              message: `${source} #${parsedId} already has a confirmed rate (${freshPlan.oldFxRateToUsd}) different from the requested rate (${parsedRate}). This repair only resolves a first-time unconfirmed rate.`,
+              plan: freshPlan,
+            });
+          }
+          if (
+            !freshPlan.alreadyResolved &&
+            (freshPlan.oldFxRateToUsd !== tokenPayload.oldFxRateToUsd ||
+              freshPlan.oldFxRateConfirmed !== tokenPayload.oldFxRateConfirmed ||
+              freshPlan.versionTag !== tokenPayload.versionTag)
+          ) {
+            return res.status(400).json({
+              code: "STALE_TOKEN",
+              message: "This row changed since the dry-run preview was issued — re-run the preview and try again.",
+            });
+          }
+        };
+        const resolvePlanResult = resolvePlan();
+        if (resolvePlanResult !== undefined) return resolvePlanResult;
 
         const result = await applyFxResolutionRepair(source, parsedId, companyId, parsedRate, {
           onAudit: async (tx, applyResult: FxResolutionApplyResult) => {
@@ -220,21 +223,26 @@ export function registerFactoryFxDiagnosticRoutes(app: Express) {
 
         res.json({ dryRun: false, result });
       } catch (error: unknown) {
-        if (error instanceof ManualReviewRequiredError) {
-          return res.status(409).json({ message: error.message, code: "MANUAL_REVIEW_REQUIRED" });
-        }
-        if (error instanceof AlreadyConfirmedError) {
-          return res.status(409).json({ message: error.message, code: "ALREADY_CONFIRMED" });
-        }
-        if (error instanceof RepairTokenConfigurationError) {
-          logger.error("Repair token configuration error (SESSION_SECRET missing/fallback in production):", {
-            error: error.message,
-          });
-          return res.status(500).json({ message: error.message, code: "REPAIR_TOKEN_MISCONFIGURED" });
-        }
+        const handleReviewErrorResult = handleReviewError(error, res);
+        if (handleReviewErrorResult !== undefined) return handleReviewErrorResult;
         logger.error("Error applying FX resolution repair:", { error: error });
         res.status(500).json({ message: getErrorMessage(error) });
       }
     }
   );
+}
+
+function handleReviewError(error: unknown, res: Response) {
+  if (error instanceof ManualReviewRequiredError) {
+    return res.status(409).json({ message: error.message, code: "MANUAL_REVIEW_REQUIRED" });
+  }
+  if (error instanceof AlreadyConfirmedError) {
+    return res.status(409).json({ message: error.message, code: "ALREADY_CONFIRMED" });
+  }
+  if (error instanceof RepairTokenConfigurationError) {
+    logger.error("Repair token configuration error (SESSION_SECRET missing/fallback in production):", {
+      error: error.message,
+    });
+    return res.status(500).json({ message: error.message, code: "REPAIR_TOKEN_MISCONFIGURED" });
+  }
 }

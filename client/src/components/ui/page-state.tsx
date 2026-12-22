@@ -44,8 +44,6 @@ const PageState = React.forwardRef<HTMLDivElement, PageStateProps>(
     ref
   ) => {
     const Icon = icon === undefined ? (layout === "legacy" ? null : Inbox) : icon;
-    const hasPrimaryAction = Boolean(actionLabel && onAction);
-    const hasSecondaryAction = Boolean(secondaryActionLabel && onSecondaryAction);
 
     return (
       <div
@@ -82,29 +80,16 @@ const PageState = React.forwardRef<HTMLDivElement, PageStateProps>(
             {description}
           </p>
         ) : null}
-        {action ? (
-          <div className="mt-2">{action}</div>
-        ) : hasPrimaryAction || hasSecondaryAction ? (
-          <WorkspaceActions className="mt-4 w-full justify-center sm:w-auto">
-            {hasSecondaryAction ? (
-              <Button type="button" variant="ghost" onClick={onSecondaryAction} disabled={actionPending}>
-                {secondaryActionLabel}
-              </Button>
-            ) : null}
-            {hasPrimaryAction ? (
-              <Button
-                type="button"
-                variant={actionVariant}
-                onClick={onAction}
-                disabled={actionDisabled || actionPending}
-                aria-busy={actionPending}
-              >
-                {actionPending ? <Loader2 className="me-2 h-4 w-4 animate-spin motion-reduce:animate-none" /> : null}
-                {actionLabel}
-              </Button>
-            ) : null}
-          </WorkspaceActions>
-        ) : null}
+        <PageStateActions
+          action={action}
+          actionLabel={actionLabel}
+          onAction={onAction}
+          actionVariant={actionVariant}
+          actionDisabled={actionDisabled}
+          actionPending={actionPending}
+          secondaryActionLabel={secondaryActionLabel}
+          onSecondaryAction={onSecondaryAction}
+        />
       </div>
     );
   }
@@ -162,3 +147,40 @@ export function SuccessState({
 
 export { PageState };
 export type { PageStateProps };
+
+function PageStateActions({
+  action,
+  actionLabel,
+  onAction,
+  actionVariant,
+  actionDisabled,
+  actionPending,
+  secondaryActionLabel,
+  onSecondaryAction,
+}: Omit<PageStateProps, "title">) {
+  if (action) return <div className="mt-2">{action}</div>;
+  const hasPrimaryAction = Boolean(actionLabel && onAction);
+  const hasSecondaryAction = Boolean(secondaryActionLabel && onSecondaryAction);
+  if (!hasPrimaryAction && !hasSecondaryAction) return null;
+  return (
+    <WorkspaceActions className="mt-4 w-full justify-center sm:w-auto">
+      {hasSecondaryAction ? (
+        <Button type="button" variant="ghost" onClick={onSecondaryAction} disabled={actionPending}>
+          {secondaryActionLabel}
+        </Button>
+      ) : null}
+      {hasPrimaryAction ? (
+        <Button
+          type="button"
+          variant={actionVariant}
+          onClick={onAction}
+          disabled={actionDisabled || actionPending}
+          aria-busy={actionPending}
+        >
+          {actionPending ? <Loader2 className="me-2 h-4 w-4 animate-spin motion-reduce:animate-none" /> : null}
+          {actionLabel}
+        </Button>
+      ) : null}
+    </WorkspaceActions>
+  );
+}

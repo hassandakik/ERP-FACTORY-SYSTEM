@@ -1,18 +1,11 @@
 // Extracted from ./usePropertyRentalPageState.tsx
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest, getAppDate } from "@/lib/queryClient";
-import { visibleTabInterval } from "@/lib/queryPolicies";
-import { API } from "@/lib/api/endpoints";
+import { usePropertiesRentalBalanceSummary } from "@/hooks/rental/usePropertiesRentalBalanceSummary";
 import type { Props } from "./property-rental/types";
 import { useGroupedRentalUnits, useRentalOverview } from "@/hooks/rental/useRentalOverview";
 import { hasSingleUsdBasis, rentalReportingFigure } from "@/pages/properties/config/rentalReportingPresentation";
 import type { usePropertyRentalPageUiState } from "./usePropertyRentalPageUiState";
-
-/** One cache entry per company for the warehouse rent and cash balance card. */
-const currentBalanceKey = (companyId?: number) => [
-  API.properties.rentalPayments.path,
-  { companyId, view: "warehouse-balance-summary" },
-];
 
 type UiState = ReturnType<typeof usePropertyRentalPageUiState>;
 
@@ -93,18 +86,16 @@ export function usePropertyRentalOverview(
     Number.isFinite(rentExpenseSummary.grandTotal.closingBalance)
       ? -rentExpenseSummary.grandTotal.closingBalance
       : null;
-
   // Contracts carry their own recorded currency. Never label an unconverted
   // mixture as USD merely because the historical summary defaulted to dollars.
-  const { currentBalance, scopedSnapshot, contractTotalsAreUsd } = useRentalBalance(
-    units,
-    showHistoricalPaid,
-    historyReconciliation,
-    selectedCompany
+  const contractTotalsAreUsd = hasSingleUsdBasis(
+    units
+      .filter((unit) => unit.contract && !unit.isInternalLeaseProjection)
+      .map((unit) => ({ currency: unit.contract?.currency }))
   );
-  const currentRentAndCashBalance = currentBalance.isError ? null : (currentBalance.data?.rentAndCashBalance ?? null);
+  const { rentAndCashBalance: currentRentAndCashBalance, depositBalance: guaranteeBalance } =
+    usePropertiesRentalBalanceSummary(selectedCompany?.id, showHistoricalPaid);
   const rentAndCashReady = currentRentAndCashBalance !== null;
-  const guaranteeBalance = scopedSnapshot?.depositBalance ?? null;
   const guaranteeReady = guaranteeBalance !== null;
   const reconciledAccountTotalsReady = reconciliationTotalsReady({
     showHistoricalPaid,
@@ -114,21 +105,21 @@ export function usePropertyRentalOverview(
     companyId: selectedCompany?.id,
   });
   // The live warehouse KPI is separate from the fixed historical reconciliation.
-  // Dedicated ledger movements plus other posted rental receipts, net of transfers.
-  const summaryPaid = showHistoricalPaid
-    ? currentRentAndCashBalance !== null
-      ? currentRentAndCashBalance / 100
-      : 0
-    : usesRentExpensePaidBasis
-      ? (postedRentExpensePaid ?? 0)
-      : totals.totalPaid;
+  // The live card uses the all-time Rental Income ledger balance.
+  const summaryPaid = getSummaryPaid(
+    showHistoricalPaid,
+    currentRentAndCashBalance,
+    usesRentExpensePaidBasis,
+    postedRentExpensePaid,
+    totals
+  );
   const summaryGuarantee = showHistoricalPaid
     ? guaranteeBalance !== null
       ? guaranteeBalance / 100
       : 0
     : totals.totalGuarantee;
   const paidLabel = showHistoricalPaid ? "RENT + CASH BALANCES" : "TOTAL PAID";
-  const paidFigure = rentalReportingFigure(
+  const resolvePaidFigure = () => rentalReportingFigure(
     showHistoricalPaid
       ? rentAndCashReady
         ? summaryPaid
@@ -139,12 +130,13 @@ export function usePropertyRentalOverview(
           ? summaryPaid
           : null,
     showHistoricalPaid
-      ? "reconciled-account-balances"
+      ? "posted-ledger-income"
       : usesRentExpensePaidBasis
         ? "posted-ledger-expense"
         : "contract-paid",
     usesRentExpensePaidBasis ? rentalBusinessDay : null
   );
+  const paidFigure = resolvePaidFigure();
   return {
     grouped,
     totals,
@@ -159,35 +151,25 @@ export function usePropertyRentalOverview(
   };
 }
 
-function useRentalBalance(
-  units: import("./property-rental/types").Unit[],
-  showHistoricalPaid: boolean,
-  historyReconciliation: import("./property-rental/components/PaymentsReconciliation").ReconciliationSnapshot | null,
-  selectedCompany: import("../../contexts/useCompanySelectionState").Company | null
-) {
-  const contractTotalsAreUsd = hasSingleUsdBasis(
-    units
-      .filter((unit) => unit.contract && !unit.isInternalLeaseProjection)
-      .map((unit) => ({ currency: unit.contract?.currency }))
-  );
 
-  // The two ledger-backed cards are independently usable even if payment-history
-  // reconciliation fails. The full reconciliation remains gated below.
-  const scopedSnapshot =
-    showHistoricalPaid && historyReconciliation?.companyId === selectedCompany?.id ? historyReconciliation : null;
-  const currentBalance = useQuery<{ rentAndCashBalance: number | null }>({
-    queryKey: currentBalanceKey(selectedCompany?.id),
-    enabled: showHistoricalPaid && !!selectedCompany?.id,
-    queryFn: async () => {
-      const response = await apiRequest("GET", API.properties.rentalBalanceSummary.path);
-      return response.json();
-    },
-    staleTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
-    refetchInterval: visibleTabInterval(30000),
-    refetchIntervalInBackground: false,
-  });
-  return { currentBalance, scopedSnapshot, contractTotalsAreUsd };
+function getSummaryPaid(
+  showHistoricalPaid: boolean,
+  currentRentAndCashBalance: number | null,
+  usesRentExpensePaidBasis: boolean,
+  postedRentExpensePaid: number | null,
+  totals: {
+    totalGuarantee: number;
+    totalOwed: number;
+    totalCredit: number;
+    totalPaid: number;
+    totalMonthlyRent: number;
+  }
+) {
+  return showHistoricalPaid
+    ? currentRentAndCashBalance !== null
+      ? currentRentAndCashBalance / 100
+      : 0
+    : usesRentExpensePaidBasis
+      ? (postedRentExpensePaid ?? 0)
+      : totals.totalPaid;
 }

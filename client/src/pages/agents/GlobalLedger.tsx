@@ -8,7 +8,6 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
-import { useDateJump } from "@/hooks/use-date-jump";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
@@ -71,7 +70,6 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
   const mutableCompanies = access.companies.filter((company) => company.canManage);
   const [companyId, setCompanyId] = useState(() => pickCompany(mutableCompanies, activeCompanyId));
   const pickerCompanyId = pickCompany(mutableCompanies, companyId);
-  useDateJump((date) => setPeriod({ fromDate: date, toDate: date, preset: "custom" }));
   useEscapeBack(selectedId ? () => setSelectedId(null) : null, { priority: "layer" });
   const ledger = useGlobalLedger(activeCompanyId, access, pickerCompanyId, addOpen, selectedId, period);
   const effectiveGroupFilter = effectiveGroupFilterFor(groupFilter, ledger.groups);
@@ -93,35 +91,8 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
     onManageGroups: () => setGroupsOpen(true),
     onOpenAddDialog: () => setAddOpen(true),
   };
-  const list = (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-      <GlobalLedgerListPanel
-        agentAccounts={visibleGlobalAccounts(ledger.pinned, effectiveGroupFilter, search, formatAmount)}
-        hasAnyAgents={ledger.pins.length > 0}
-        loading={ledger.loading}
-        loadError={
-          ledger.loadError ? (
-            <ErrorState title="Unable to load some accounts" actionLabel="Retry" onAction={ledger.retry} />
-          ) : undefined
-        }
-        {...accountSelection}
-        onRemove={(id) => actions.changePin(id, false)}
-        onMove={actions.moveAccount}
-        canManage={ledger.canManage}
-        canAdd={ledger.canManage && mutableCompanies.length > 0}
-        busy={busy}
-        legacyCount={ledger.legacyCount}
-        onImport={actions.importPreviousSelections}
-        formatAmount={formatAmount}
-        phone={phone}
-      />
-      {!ledger.loading && ledger.unavailableCount > 0 && (
-        <p className="text-xs text-muted-foreground px-2">
-          Some saved accounts are unavailable or no longer permitted.
-        </p>
-      )}
-    </div>
-  );
+
+  const list = renderLedgerList();
   const detail = selected ? (
     <Suspense fallback={<LoadingState title="Opening account statement…" />}>
       <AgentStatementPanel
@@ -177,6 +148,38 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
       {groupsDialog}
     </>
   );
+
+  function renderLedgerList() {
+    return (
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+        <GlobalLedgerListPanel
+          agentAccounts={visibleGlobalAccounts(ledger.pinned, effectiveGroupFilter, search, formatAmount)}
+          hasAnyAgents={ledger.pins.length > 0}
+          loading={ledger.loading}
+          loadError={
+            ledger.loadError ? (
+              <ErrorState title="Unable to load some accounts" actionLabel="Retry" onAction={ledger.retry} />
+            ) : undefined
+          }
+          {...accountSelection}
+          onRemove={(id) => actions.changePin(id, false)}
+          onMove={actions.moveAccount}
+          canManage={ledger.canManage}
+          canAdd={ledger.canManage && mutableCompanies.length > 0}
+          busy={busy}
+          legacyCount={ledger.legacyCount}
+          onImport={actions.importPreviousSelections}
+          formatAmount={formatAmount}
+          phone={phone}
+        />
+        {!ledger.loading && ledger.unavailableCount > 0 && (
+          <p className="text-xs text-muted-foreground px-2">
+            Some saved accounts are unavailable or no longer permitted.
+          </p>
+        )}
+      </div>
+    );
+  }
 }
 
 function renderGlobalLedgerSplitPane(

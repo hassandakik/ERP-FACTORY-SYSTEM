@@ -192,14 +192,7 @@ export async function getHadiLinkedRentControl(companyId: number, asOf: string):
         eq(propertyPayments.postingStatus, "HISTORICAL"), isNull(propertyPayments.voucherId),
         isNull(propertyPayments.cashAccountId), inArray(propertyPayments.ledgerRowId, dueIds), lte(propertyPayments.paymentDate, asOf))) : [];
 
-    const postedByMonth = new Map<number, Decimal>();
-    for (const p of [...posted, ...inherited]) {
-      if (p.ledgerRowId === null) continue;
-      postedByMonth.set(
-        p.ledgerRowId,
-        (postedByMonth.get(p.ledgerRowId) ?? new MoneyDecimal(0)).plus(toMoney(p.amount))
-      );
-    }
+    const postedByMonth = indexPostedRent(posted, inherited);
 
     const byContract = new Map<number, { expected: Decimal; paid: Decimal; due: Decimal }>();
     let linkedOutstanding = new MoneyDecimal(0);
@@ -224,7 +217,6 @@ export async function getHadiLinkedRentControl(companyId: number, asOf: string):
     const [control] = await db
       .select({
         id: ledgerAccounts.id,
-        name: ledgerAccounts.name,
         accountType: ledgerAccounts.accountType,
         openingBalance: ledgerAccounts.openingBalance,
         openingBalanceSide: ledgerAccounts.openingBalanceSide,
@@ -233,13 +225,11 @@ export async function getHadiLinkedRentControl(companyId: number, asOf: string):
       })
       .from(ledgerAccounts)
       .where(and(eq(ledgerAccounts.id, HADI_LINKED_RENT.payableLedgerId), eq(ledgerAccounts.companyId, companyId)));
-    if (
-      !control ||
-      control.name !== "Accrued Rent Payable" ||
+    const hasHadiRentPayableControl = () => !control ||
       control.accountType !== "Liability" ||
       !control.active ||
-      control.deletedAt
-    ) {
+      control.deletedAt;
+    if (hasHadiRentPayableControl()) {
       throw new Error("HADI_RENT_PAYABLE_CONTROL_CHANGED");
     }
 
@@ -288,4 +278,16 @@ export async function getHadiLinkedRentControl(companyId: number, asOf: string):
       })),
     };
   });
+}
+
+function indexPostedRent(
+  posted: { ledgerRowId: number | null; companyId: number; amount: string }[],
+  inherited: { ledgerRowId: number | null; companyId: number; amount: string }[]
+) {
+  const postedByMonth = new Map<number, Decimal>();
+  for (const p of [...posted, ...inherited]) {
+    if (p.ledgerRowId === null) continue;
+    postedByMonth.set(p.ledgerRowId, (postedByMonth.get(p.ledgerRowId) ?? new MoneyDecimal(0)).plus(toMoney(p.amount)));
+  }
+  return postedByMonth;
 }

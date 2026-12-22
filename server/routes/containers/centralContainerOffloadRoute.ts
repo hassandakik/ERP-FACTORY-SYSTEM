@@ -61,9 +61,8 @@ async function runCentralOffload(req: Request, res: Response, mode: ContainerOff
 
   const data = validation.data;
   const offloadDate = data.offloadDate || getClientDate(req);
-
   try {
-    const input = {
+    const resolveInput = () => ({
       companyId,
       containerId,
       mode,
@@ -82,7 +81,8 @@ async function runCentralOffload(req: Request, res: Response, mode: ContainerOff
       agentChargeLines: data.agentChargeLines ?? [],
       // Wave 15 (M10): cost corrections need Admin/Owner.
       actorRole: req.session.currentRole ?? null,
-    };
+    });
+    const input = resolveInput();
     const result = await executeContainerOffloadLifecycle(
       input,
       offlineReceivingCapture(

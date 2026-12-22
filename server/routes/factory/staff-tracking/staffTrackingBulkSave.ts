@@ -119,6 +119,8 @@ async function assertProductionDayOpen(tx: DbTransaction, bulk: StaffTrackingBul
     // (84023). An in-flight live bonus decision cannot race the immutable
     // finalized source at the same company.
     await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);
+  }
+  if (finalize || bulk.notesOnly) {
     // Recheck inside the serialized close transaction, not just before
     // calculating the daily matrix; conflicting closes must roll back.
     await tx.execute(sql`SELECT pg_advisory_xact_lock(7643, ${companyId})`);
@@ -151,7 +153,19 @@ async function removeDroppedProductionWorkers(tx: DbTransaction, bulk: StaffTrac
   }
 }
 
-async function upsertTrackingEntries(tx: DbTransaction, values: EntryValues) {
+async function upsertTrackingEntries(tx: DbTransaction, values: EntryValues, notesOnly: boolean) {
+  // Target edits and close-day snapshots must never overwrite a concurrent note.
+  const changes = notesOnly
+    ? sql`notes = EXCLUDED.notes`
+    : sql`group_name = EXCLUDED.group_name,
+            category = EXCLUDED.category,
+            category_overridden = EXCLUDED.category_overridden,
+            target_bales = EXCLUDED.target_bales,
+            target_overridden = EXCLUDED.target_overridden,
+            produced_bales = EXCLUDED.produced_bales,
+            status = EXCLUDED.status,
+            notes = CASE WHEN EXCLUDED.page_type = 'production' AND EXCLUDED.period_type = 'daily'
+              THEN factory_staff_tracking_entries.notes ELSE EXCLUDED.notes END`;
   await tx.execute(sql`
           INSERT INTO factory_staff_tracking_entries (
             company_id, page_type, period_type, period_start, period_end,
@@ -159,16 +173,7 @@ async function upsertTrackingEntries(tx: DbTransaction, values: EntryValues) {
             target_bales, target_overridden, produced_bales, status, notes, created_by, updated_at
           ) VALUES ${sql.join(values, sql`, `)}
           ON CONFLICT (company_id, page_type, period_type, period_start, period_end, person_type, person_id)
-          DO UPDATE SET
-            group_name = EXCLUDED.group_name,
-            category = EXCLUDED.category,
-            category_overridden = EXCLUDED.category_overridden,
-            target_bales = EXCLUDED.target_bales,
-            target_overridden = EXCLUDED.target_overridden,
-            produced_bales = EXCLUDED.produced_bales,
-            status = EXCLUDED.status,
-            notes = EXCLUDED.notes,
-            updated_at = now()
+          DO UPDATE SET ${changes}, updated_at = now()
         `);
 }
 
@@ -204,8 +209,8 @@ export async function saveStaffTrackingBulk(bulk: StaffTrackingBulk, req: Reques
   await db.transaction(async (tx) => {
     await auditAttendanceApproval(tx, bulk, req);
     await assertProductionDayOpen(tx, bulk);
-    await removeDroppedProductionWorkers(tx, bulk);
-    await upsertTrackingEntries(tx, values);
+    if (!bulk.notesOnly) await removeDroppedProductionWorkers(tx, bulk);
+    await upsertTrackingEntries(tx, values, bulk.notesOnly);
     await closeProductionDay(tx, bulk, req, state);
   });
 }

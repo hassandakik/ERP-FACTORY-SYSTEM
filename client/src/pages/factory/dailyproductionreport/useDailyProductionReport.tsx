@@ -1,7 +1,6 @@
 import { buildPresets } from "./buildPresets";
-import { useState,useMemo,useCallback,useEffect } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useSearch } from "wouter";
-import { addDays,format } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -9,17 +8,17 @@ import { canUseFactorySurface } from "@/lib/factoryClientAccess";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 
-import type { Preset,ProductionValuationMode,ReportData } from "./types";
+import type { Preset, ProductionValuationMode, ReportData } from "./types";
 import {
-computeWorkerExpectedSalary,
-lastMonthRange,
-monthEnd,
-monthStart,
-todayStr,
-weekEnd,
-weekStart,
-yearStart,
-yesterdayStr,
+  computeWorkerExpectedSalary,
+  lastMonthRange,
+  monthEnd,
+  monthStart,
+  todayStr,
+  weekEnd,
+  weekStart,
+  yearStart,
+  yesterdayStr,
 } from "./utils";
 import { API } from "@/lib/api/endpoints";
 
@@ -81,21 +80,7 @@ export function useDailyProductionReport(loadProductionData = true) {
     return { from: customFrom, to: customTo };
   }, [preset, customFrom, customTo]);
 
-  const stepDates = useCallback(
-    (n: number) => {
-      const fmt = "yyyy-MM-dd";
-      const baseFrom = from || todayStr();
-      const baseTo = to || todayStr();
-      setCustomFrom(format(addDays(new Date(baseFrom + "T00:00:00"), n), fmt));
-      setCustomTo(format(addDays(new Date(baseTo + "T00:00:00"), n), fmt));
-      setPreset("custom");
-    },
-    [from, to]
-  );
-
-  useDateShortcuts(stepDates);
-
-  const { data, isLoading } = useQuery<ReportData>({
+  const buildUseQueryInput = (): import("@tanstack/react-query").UseQueryOptions<ReportData> => ({
     queryKey: companyQueryKey(
       "/api/factory/production-value-report",
       selectedCompany?.id,
@@ -125,6 +110,7 @@ export function useDailyProductionReport(loadProductionData = true) {
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
   });
+  const { data, isLoading } = useQuery<ReportData>(buildUseQueryInput());
 
   const { data: attendanceData } = useQuery<{
     dates: { date: string; isWeekend: boolean }[];
@@ -232,7 +218,8 @@ export function useDailyProductionReport(loadProductionData = true) {
     setEmpPayrollOpen,
     from,
     to,
-    stepDates,
+    companyId: selectedCompany?.id,
+    navigationActive: loadProductionData,
     data,
     isLoading,
     attendanceData,
@@ -247,22 +234,3 @@ export function useDailyProductionReport(loadProductionData = true) {
 }
 
 export type DailyProductionReportState = ReturnType<typeof useDailyProductionReport>;
-function useDateShortcuts(stepDates: (direction: 1 | -1) => void) {
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select") return;
-      const isBack = e.key === "-" || e.code === "Minus";
-      const isForward = (e.key === "+" && e.shiftKey) || (e.code === "Equal" && e.shiftKey) || e.key === "=";
-      if (isBack) {
-        e.preventDefault();
-        stepDates(-1);
-      } else if (isForward) {
-        e.preventDefault();
-        stepDates(1);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [stepDates]);
-}

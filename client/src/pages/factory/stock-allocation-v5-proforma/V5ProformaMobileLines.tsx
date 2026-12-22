@@ -60,29 +60,12 @@ export function V5ProformaMobileLines(props: Props) {
         const quantity = Math.max(0, Number.parseInt(raw, 10) || 0);
         const short = quantity > 0 ? props.shortageCount(row, quantity) : 0;
         const weight = props.weightPerBale(row.articleCode);
-        const totalWeight = quantity > 0 && weight > 0 ? quantity * weight : 0;
+        const totalWeight = getTotalWeight(quantity, weight);
         const requested = quantity * multiplier;
         const mode = props.pricingModes[row.articleCode] ?? "per_bale";
         const error = props.errors?.[`qty_${row.articleCode}`];
         const existing = props.existingCodes?.has(row.articleCode) && quantity > 0;
-        return (
-          <article
-            key={row.articleCode}
-            className={cn(
-              "min-w-0 rounded-xl border bg-background p-3 shadow-sm",
-              quantity > 0 && "border-violet-500/40 bg-violet-500/[0.04]"
-            )}
-            data-testid={`v5-${props.variant}-mobile-line-${row.articleCode}`}
-          >
-            <div className="flex min-w-0 items-start justify-between gap-2">
-              <div className="min-w-0 flex-1">
-                <h3 className="break-words text-sm font-semibold">{row.productName}</h3>
-                <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{row.articleCode}</p>
-                {row.categoryName ? <p className="mt-1 text-xs text-muted-foreground">{row.categoryName}</p> : null}
-              </div>
-              {existing && onClear ? renderClearLine(row, props.variant, onClear, tx("removeLine")) : null}
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2 text-xs">
+        const renderVariant = () => <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2 text-xs">
               {props.variant === "create" && (
                 <div>
                   <span className="block text-muted-foreground">{tx("currentStock")}</span>
@@ -106,7 +89,25 @@ export function V5ProformaMobileLines(props: Props) {
                   </strong>
                 </div>
               ) : null}
+            </div>;
+        return (
+          <article
+            key={row.articleCode}
+            className={cn(
+              "min-w-0 rounded-xl border bg-background p-3 shadow-sm",
+              quantity > 0 && "border-violet-500/40 bg-violet-500/[0.04]"
+            )}
+            data-testid={`v5-${props.variant}-mobile-line-${row.articleCode}`}
+          >
+            <div className="flex min-w-0 items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <h3 className="break-words text-sm font-semibold">{row.productName}</h3>
+                <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{row.articleCode}</p>
+                {row.categoryName ? <p className="mt-1 text-xs text-muted-foreground">{row.categoryName}</p> : null}
+              </div>
+              {existing && onClear ? renderClearLine(row, props.variant, onClear, tx("removeLine")) : null}
             </div>
+            {renderVariant()}
             <div className="mt-3 grid grid-cols-1 gap-3">
               <label className="block min-w-0 text-sm font-medium">
                 {tx("quantityPerContainer")}
@@ -139,11 +140,7 @@ export function V5ProformaMobileLines(props: Props) {
                     inputMode="decimal"
                     min={0}
                     step={mode === "per_kg" ? "0.001" : "0.01"}
-                    value={
-                      mode === "per_kg"
-                        ? (props.kgPrices[row.articleCode] ?? "")
-                        : (props.prices[row.articleCode] ?? "")
-                    }
+                    value={isPerKg(mode, props, row)}
                     onChange={(event) =>
                       mode === "per_kg"
                         ? props.onKgPriceChange(row.articleCode, event.target.value)
@@ -245,4 +242,12 @@ function renderClearLine(
       <Trash2 className="h-4 w-4" />
     </Button>
   );
+}
+
+function getTotalWeight(quantity: number, weight: number) {
+  return quantity > 0 && weight > 0 ? quantity * weight : 0;
+}
+
+function isPerKg(mode: PricingMode, props: Props, row: MobileProformaRow) {
+  return mode === "per_kg" ? (props.kgPrices[row.articleCode] ?? "") : (props.prices[row.articleCode] ?? "");
 }

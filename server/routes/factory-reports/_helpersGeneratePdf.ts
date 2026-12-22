@@ -152,50 +152,47 @@ export async function generatePdf(
   }
 
   if (baleBreakdown.length > 0) {
-    doc.addPage();
-    y = 40;
-
-    doc.fontSize(12).font("Helvetica-Bold").text("Mixing Breakdown per Bale", startX, y, { underline: true });
-    y += 25;
-
-    const baleHeaders = ["Bale ID", "Bale Code", "Materials", "KG Each", "Total Weight", "Date"];
-    const baleColWidths = [60, 80, 220, 130, 90, 100];
-
-    doc.fontSize(8).font("Helvetica-Bold");
-    x = startX;
-    for (let i = 0; i < baleHeaders.length; i++) {
-      doc.text(baleHeaders[i], x, y, { width: baleColWidths[i] });
-      x += baleColWidths[i];
-    }
-    y += 15;
-
-    doc.font("Helvetica").fontSize(7);
-
-    for (const bale of baleBreakdown) {
-      if (y > 520) {
-        doc.addPage();
-        y = 40;
-      }
-
-      const materialsStr = bale.materials.map((m) => m.containerNumber).join(", ") || "N/A";
-      const kgEachStr = bale.materials.map((m) => m.weightKg.toFixed(3)).join(", ") || "N/A";
-
-      x = startX;
-      const baleRow = [
-        String(bale.baleId),
-        bale.baleCode,
-        materialsStr,
-        kgEachStr,
-        bale.weightKg.toFixed(3),
-        bale.date,
-      ];
-      for (let i = 0; i < baleRow.length; i++) {
-        doc.text(baleRow[i] ?? "", x, y, { width: baleColWidths[i] });
-        x += baleColWidths[i];
-      }
-      y += 13;
-    }
+    drawBaleBreakdown(doc, startX, baleBreakdown);
   }
 
   doc.end();
+}
+
+function drawBaleBreakdown(doc: PDFKit.PDFDocument, startX: number, baleBreakdown: SupplierUsageBaleRow[]) {
+  doc.addPage();
+  let y = 40;
+
+  doc.fontSize(12).font("Helvetica-Bold").text("Mixing Breakdown per Bale", startX, y, { underline: true });
+  y += 25;
+
+  const baleHeaders = ["Bale ID", "Bale Code", "Materials", "KG Each", "Total Weight", "Date"];
+  const baleColWidths = [60, 80, 220, 130, 90, 100];
+
+  doc.fontSize(8).font("Helvetica-Bold");
+  let x = startX;
+  for (let i = 0; i < baleHeaders.length; i++) {
+    doc.text(baleHeaders[i], x, y, { width: baleColWidths[i] });
+    x += baleColWidths[i];
+  }
+  y += 15;
+
+  doc.font("Helvetica").fontSize(7);
+
+  for (const bale of baleBreakdown) {
+    if (y > 520) {
+      doc.addPage();
+      y = 40;
+    }
+
+    const materialsStr = bale.materials.map((m) => m.containerNumber).join(", ") || "N/A";
+    const kgEachStr = bale.materials.map((m) => m.weightKg.toFixed(3)).join(", ") || "N/A";
+
+    x = startX;
+    const baleRow = [String(bale.baleId), bale.baleCode, materialsStr, kgEachStr, bale.weightKg.toFixed(3), bale.date];
+    for (let i = 0; i < baleRow.length; i++) {
+      doc.text(baleRow[i] ?? "", x, y, { width: baleColWidths[i] });
+      x += baleColWidths[i];
+    }
+    y += 13;
+  }
 }

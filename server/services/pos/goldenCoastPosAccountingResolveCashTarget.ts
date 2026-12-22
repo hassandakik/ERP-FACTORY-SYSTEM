@@ -1,7 +1,7 @@
 // Extracted from ./goldenCoastPosAccounting.ts to keep that module under the source-size cap.
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
-import { and, asc, eq, ilike, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { bankAccounts, companies, ledgerAccounts, locations, voucherEntries, vouchers } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import type { CentralPostingResult } from "../accounting/centralPostingEngine";
@@ -20,7 +20,7 @@ export type PersistedPostingResult = CentralPostingResult<
   typeof voucherEntries.$inferSelect
 >;
 
-type CashTarget = { kind: "ledger" | "bank"; id: number; name: string };
+export type CashTarget = { kind: "ledger" | "bank"; id: number; name: string };
 
 type SettlementRole = "payable_reclass" | "gc_cash_transfer" | "hadi_cash_receipt";
 
@@ -124,42 +124,46 @@ export async function resolveCashTarget(
   return { kind: "ledger", id: Number(row.id), name: String(row.name) };
 }
 
+export async function cashTargetNames(tx: DbTransaction, companyId: number, account: CashTarget): Promise<string[]> {
+  const table = account.kind === "ledger" ? "ledger_accounts" : "bank_accounts";
+  const result = await tx.execute<{ old_name: string } & Record<string, unknown>>(sql`
+    SELECT DISTINCT changes->'name'->>'old' AS old_name FROM audit_log
+    WHERE company_id = ${companyId} AND table_name = ${table} AND record_id = ${account.id}
+      AND action = 'update' AND NULLIF(changes->'name'->>'old', '') IS NOT NULL
+  `);
+  return [...new Set([account.name, ...result.rows.map((row) => row.old_name)])];
+}
+
 export async function findMatchingHadiCashTarget(
   tx: DbTransaction,
   companyId: number,
-  name: string
+  names: string | readonly string[]
 ): Promise<CashTarget> {
-  const [ledger] = await tx
+  const aliases = [...new Set((typeof names === "string" ? [names] : names).map((name) => name.toLowerCase()))];
+  const nameList = sql.join(aliases.map((name) => sql`${name}`), sql`, `);
+  const ledgers = await tx
     .select({ id: ledgerAccounts.id, name: ledgerAccounts.name })
     .from(ledgerAccounts)
-    .where(
-      and(
-        eq(ledgerAccounts.companyId, companyId),
-        ilike(ledgerAccounts.name, name),
-        eq(ledgerAccounts.active, true),
-        isNull(ledgerAccounts.deletedAt),
-        inArray(ledgerAccounts.accountType, ["Cash", "Bank"])
-      )
-    )
-    .orderBy(asc(ledgerAccounts.id))
-    .limit(1);
-  if (ledger) return { kind: "ledger", id: Number(ledger.id), name: String(ledger.name) };
+    .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.active, true), isNull(ledgerAccounts.deletedAt),
+      inArray(ledgerAccounts.accountType, ["Cash", "Bank"]),
+      sql`(lower(${ledgerAccounts.name}) IN (${nameList}) OR EXISTS (
+        SELECT 1 FROM audit_log a WHERE a.company_id = ${companyId}
+          AND a.table_name = 'ledger_accounts' AND a.record_id = ${ledgerAccounts.id} AND a.action = 'update'
+          AND lower(a.changes->'name'->>'old') IN (${nameList})))`
+    )).limit(2);
+  if (ledgers.length > 1) throw new Error("HADI cash ledger mapping is ambiguous; configure the correct account");
+  if (ledgers[0]) return { kind: "ledger", id: Number(ledgers[0].id), name: String(ledgers[0].name) };
 
-  const [bank] = await tx
-    .select({ id: bankAccounts.id, name: bankAccounts.name })
-    .from(bankAccounts)
-    .where(
-      and(
-        eq(bankAccounts.companyId, companyId),
-        ilike(bankAccounts.name, name),
-        eq(bankAccounts.active, true),
-        isNull(bankAccounts.deletedAt)
-      )
-    )
-    .orderBy(asc(bankAccounts.id))
-    .limit(1);
-  if (bank) return { kind: "bank", id: Number(bank.id), name: String(bank.name) };
-  throw new Error(`HADI has no active Cash/Bank account named "${name}" to receive Golden Coast POS cash`);
+  const banks = await tx.select({ id: bankAccounts.id, name: bankAccounts.name }).from(bankAccounts)
+    .where(and(eq(bankAccounts.companyId, companyId), eq(bankAccounts.active, true), isNull(bankAccounts.deletedAt),
+      sql`(lower(${bankAccounts.name}) IN (${nameList}) OR EXISTS (
+        SELECT 1 FROM audit_log a WHERE a.company_id = ${companyId}
+          AND a.table_name = 'bank_accounts' AND a.record_id = ${bankAccounts.id} AND a.action = 'update'
+          AND lower(a.changes->'name'->>'old') IN (${nameList})))`
+    )).limit(2);
+  if (banks.length > 1) throw new Error("HADI bank account mapping is ambiguous; configure the correct account");
+  if (banks[0]) return { kind: "bank", id: Number(banks[0].id), name: String(banks[0].name) };
+  throw new Error("No active HADI Cash/Bank account matches the payment account or its audited rename history");
 }
 
 export async function findHadiPostingLocation(tx: DbTransaction, companyId: number): Promise<number> {

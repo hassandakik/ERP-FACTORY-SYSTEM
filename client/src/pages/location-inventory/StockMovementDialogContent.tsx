@@ -66,6 +66,36 @@ export function StockMovementDialogContent({
   | "stockMovementItem"
   | "stockMovementLoading"
 >) {
+  function renderMonthlyView() {
+    return stockMovementLoading ? (
+      <div className="space-y-3 p-6">
+        {[1, 2, 3, 4, 5, 6].map((i) => (
+          <Skeleton key={i} className="h-12 w-full rounded-lg" />
+        ))}
+      </div>
+    ) : stockMovementError && !stockMovementData ? (
+      <ErrorState
+        onAction={() => void refetchStockMovement()}
+        actionLabel="Try again"
+        className="rounded-none border-0 p-6"
+      />
+    ) : (
+      <StockMovementMonthlyTable
+        closingNumberCell={closingNumberCell}
+        fmtA={fmtA}
+        fmtN={fmtN}
+        formatAmount={formatAmount}
+        inNumberCell={inNumberCell}
+        isAllTime={isAllTime}
+        mobileCardsSecondary={mobileCardsSecondary}
+        mutedNumberCell={mutedNumberCell}
+        outNumberCell={outNumberCell}
+        setDrillMonth={setDrillMonth}
+        smRowsWithYear={smRowsWithYear}
+        stockMovementData={stockMovementData}
+      />
+    );
+  }
   return (
     <div className="h-full overflow-auto rounded-xl border border-border/60 bg-background shadow-xs scrollbar-thin">
       {drillMonth ? (
@@ -112,27 +142,7 @@ export function StockMovementDialogContent({
                 )}
 
                 {smDrillRows.map((txn, idx: number) => {
-                  const editUrl = (() => {
-                    if (txn.isOpeningBalance) return null;
-                    const vt = (txn.vchType || "").toLowerCase();
-                    if (vt === "purchase import") return txn.poId ? `/purchase-orders/${txn.poId}/edit` : null;
-                    if (vt === "production" || vt === "consumption")
-                      return txn.voucherId
-                        ? voucherEditPath({
-                            id: txn.voucherId,
-                            voucherType: vt === "production" ? "Production" : "Consumption",
-                          })
-                        : null;
-                    if (vt.startsWith("pos") || vt.includes("pos"))
-                      return txn.voucherId ? `/pos/edit/${txn.voucherId}` : null;
-                    if (vt.startsWith("stock transfer"))
-                      return txn.voucherId
-                        ? voucherEditPath({ id: txn.voucherId, voucherType: "Stock Transfer" })
-                        : null;
-                    if (vt === "sales")
-                      return txn.voucherId ? voucherEditPath({ id: txn.voucherId, voucherType: "Sales" }) : null;
-                    return null;
-                  })();
+                  const editUrl = movementEditUrl(txn);
 
                   const dispDate = (() => {
                     if (txn.isOpeningBalance) return "";
@@ -210,33 +220,8 @@ export function StockMovementDialogContent({
             </MobileCardsTable>
           </div>
         )
-      ) : stockMovementLoading ? (
-        <div className="space-y-3 p-6">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Skeleton key={i} className="h-12 w-full rounded-lg" />
-          ))}
-        </div>
-      ) : stockMovementError && !stockMovementData ? (
-        <ErrorState
-          onAction={() => void refetchStockMovement()}
-          actionLabel="Try again"
-          className="rounded-none border-0 p-6"
-        />
       ) : (
-        <StockMovementMonthlyTable
-          closingNumberCell={closingNumberCell}
-          fmtA={fmtA}
-          fmtN={fmtN}
-          formatAmount={formatAmount}
-          inNumberCell={inNumberCell}
-          isAllTime={isAllTime}
-          mobileCardsSecondary={mobileCardsSecondary}
-          mutedNumberCell={mutedNumberCell}
-          outNumberCell={outNumberCell}
-          setDrillMonth={setDrillMonth}
-          smRowsWithYear={smRowsWithYear}
-          stockMovementData={stockMovementData}
-        />
+        renderMonthlyView()
       )}
     </div>
   );
@@ -280,4 +265,17 @@ function MovementParticulars({
       )}
     </td>
   );
+}
+
+function movementEditUrl(txn: StockMovementDrillTx) {
+  if (txn.isOpeningBalance) return null;
+  const type = (txn.vchType || "").toLowerCase();
+  if (type === "purchase import") return txn.poId ? `/purchase-orders/${txn.poId}/edit` : null;
+  if (!txn.voucherId) return null;
+  if (type.includes("pos")) return `/pos/edit/${txn.voucherId}`;
+  if (type.startsWith("stock transfer")) return voucherEditPath({ id: txn.voucherId, voucherType: "Stock Transfer" });
+  if (type === "sales") return voucherEditPath({ id: txn.voucherId, voucherType: "Sales" });
+  if (type === "production" || type === "consumption")
+    return voucherEditPath({ id: txn.voucherId, voucherType: type === "production" ? "Production" : "Consumption" });
+  return null;
 }

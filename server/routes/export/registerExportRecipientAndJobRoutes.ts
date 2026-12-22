@@ -116,21 +116,21 @@ export function registerExportRecipientRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(err) });
     }
   });
-
   app.put("/api/export/settings", guard, validateRequest(updateSettingsInput), async (req: Request, res: Response) => {
     const { gmailUser, gmailAppPassword, scheduleEnabled, scheduleHour, scheduleTimezone } = req.body;
     try {
       const existing = await pool.query(`SELECT id FROM export_settings WHERE id = 1`);
       if (!existing.rows || existing.rows.length === 0) {
+        const resolveGmailUserAppPassword = () => [
+          gmailUser || "",
+          gmailAppPassword || "",
+          scheduleEnabled ?? false,
+          scheduleHour ?? 18,
+          scheduleTimezone || "America/New_York",
+        ];
         await pool.query(
           `INSERT INTO export_settings (id, gmail_user, gmail_app_password, schedule_enabled, schedule_hour, schedule_timezone) VALUES (1, $1, $2, $3, $4, $5)`,
-          [
-            gmailUser || "",
-            gmailAppPassword || "",
-            scheduleEnabled ?? false,
-            scheduleHour ?? 18,
-            scheduleTimezone || "America/New_York",
-          ]
+          resolveGmailUserAppPassword()
         );
       } else {
         const setParts: string[] = [];

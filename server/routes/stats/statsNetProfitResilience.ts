@@ -142,12 +142,15 @@ const netProfitResilienceMiddleware: RequestHandler = async (req, res, next) => 
     res.setHeader("Cache-Control", "private, no-store");
     res.once("finish", release);
     res.once("close", release);
-    try {
-      next();
-    } catch (error: unknown) {
-      release();
-      next(error);
-    }
+    const runCalculation = () => {
+      try {
+        next();
+      } catch (error: unknown) {
+        release();
+        next(error);
+      }
+    };
+    runCalculation();
     return;
   }
 
@@ -158,22 +161,27 @@ const netProfitResilienceMiddleware: RequestHandler = async (req, res, next) => 
   }
 
   const existingCalculation = inFlightCalculations.get(cacheKey);
-  if (existingCalculation) {
-    try {
-      const payload = await existingCalculation;
-      const cached = getCached(cacheKey, STALE_TTL_MS) ?? { payload, storedAt: Date.now() };
-      sendCachedPayload(res, cached, "cached");
-      return;
-    } catch {
-      const stale = getCached(cacheKey, STALE_TTL_MS);
-      if (stale) {
-        sendCachedPayload(res, stale, "stale");
-        return;
+  const handleCachedCalculation = async () => {
+    if (existingCalculation) {
+      try {
+        const payload = await existingCalculation;
+        const cached = getCached(cacheKey, STALE_TTL_MS) ?? { payload, storedAt: Date.now() };
+        sendCachedPayload(res, cached, "cached");
+        return { value: undefined };
+      } catch {
+        const stale = getCached(cacheKey, STALE_TTL_MS);
+        if (stale) {
+          sendCachedPayload(res, stale, "stale");
+          return { value: undefined };
+        }
+        // The leading request failed without a last-known-good result. Continue
+        // into the real handler once more rather than returning fabricated zeros.
       }
-      // The leading request failed without a last-known-good result. Continue
-      // into the real handler once more rather than returning fabricated zeros.
     }
-  }
+    return null;
+  };
+  const handleCachedCalculationResult = await handleCachedCalculation();
+  if (handleCachedCalculationResult) return handleCachedCalculationResult.value;
 
   const releaseSlot = await acquireCalculationSlot();
 

@@ -1,3 +1,11 @@
+import {
+  invalidDraftRate,
+  missingPaymentInput,
+  actionAvailability,
+  paymentLabels,
+  requiresEuroAccount,
+} from "./paymentReceiptControls";
+
 // Extracted from ./PaymentReceiptTab.tsx: state, queries and handlers for PaymentReceiptTab.
 import { useState, useMemo, useEffect } from "react";
 import { ArrowUpCircle, ArrowDownCircle } from "lucide-react";
@@ -116,29 +124,28 @@ export function usePaymentReceiptTabModel({
     if (isFxPayment && !directEurPayment && form.getValues("optional")) form.setValue("optional", false);
   }, [isFxPayment, directEurPayment, form]);
   const fxRateValue = Number(fxPaymentRate);
-  const fxEurRequired =
-    isFxPayment && total > 0 ? (directEurPayment ? total : fxRateValue > 0 ? total / fxRateValue : 0) : 0;
-  const fxUnsupportedEntries =
-    isFxPayment &&
-    (entries.length !== 1 ||
-      !["ledger", "factorySupplier"].includes(entries[0]?.accountType || "") ||
-      (entries[0]?.accountType === "ledger" && entries[0]?.accountId === fxWallet?.wallet.ledgerAccountId) ||
-      (directEurPayment && entries[0]?.accountType !== "factorySupplier"));
+  const fxEurRequired = requiresEuroAccount(isFxPayment, total, directEurPayment, fxRateValue);
+  function findUnsupportedEntries() {
+    const fxUnsupportedEntries =
+      isFxPayment &&
+      (entries.length !== 1 ||
+        !["ledger", "factorySupplier"].includes(entries[0]?.accountType || "") ||
+        (entries[0]?.accountType === "ledger" && entries[0]?.accountId === fxWallet?.wallet.ledgerAccountId) ||
+        (directEurPayment && entries[0]?.accountType !== "factorySupplier"));
 
-  // Tab-specific styling / labels
-  const Icon = isPayment ? ArrowUpCircle : ArrowDownCircle;
-  const accentColor: "#f59e0b" | "#10b981" = isPayment ? "#f59e0b" : "#10b981";
+    // Tab-specific styling / labels
+    const Icon = isPayment ? ArrowUpCircle : ArrowDownCircle;
+    const accentColor: "#f59e0b" | "#10b981" = isPayment ? "#f59e0b" : "#10b981";
+    return { fxUnsupportedEntries, Icon, accentColor };
+  }
+
+  const { fxUnsupportedEntries, Icon, accentColor } = findUnsupportedEntries();
   const title: "Payment Voucher" | "Receipt Voucher" = isPayment ? "Payment Voucher" : "Receipt Voucher";
-  const accountLabel: "Pay From" | "Receive Into" = isPayment ? "Pay From" : "Receive Into";
-  const accountPlaceholder: "Pay from..." | "Receive into..." = isPayment ? "Pay from..." : "Receive into...";
-  const accountTestId: "input-pay-from" | "input-receive-in" = isPayment ? "input-pay-from" : "input-receive-in";
-
-  // Active target label shown in the account sidebar / drawer
-  const activeTargetLabel: string | undefined = payFromActive
-    ? accountLabel
-    : activeRowIndex !== null
-      ? `Row ${activeRowIndex + 1}`
-      : undefined;
+  const { accountLabel, accountPlaceholder, accountTestId, activeTargetLabel } = paymentLabels(
+    isPayment,
+    payFromActive,
+    activeRowIndex
+  );
 
   // Wrap handleSidebarAccountSelect to also close the mobile drawer
   const handleAccountSelect = (account: Account) => {
@@ -149,14 +156,12 @@ export function usePaymentReceiptTabModel({
   // Action guards
   const hasExport = Boolean(handleExportVoucher);
   const hasAnyEntry = entries.some((e) => (e?.accountId ?? 0) > 0);
-  const canRunActions = paymentAccountId !== 0;
-  const canPrint = canRunActions && hasAnyEntry;
-  const canExport = canRunActions && hasAnyEntry && hasExport;
-
-  // Tooltip reason for disabled print/export
-  const printDisabledReason = !canRunActions
-    ? `Select ${accountLabel} account first`
-    : "Add at least one entry with an amount";
+  const { canPrint, canExport, printDisabledReason } = actionAvailability(
+    paymentAccountId,
+    hasAnyEntry,
+    hasExport,
+    accountLabel
+  );
 
   // Validation state for summary warnings
   const validEntryCount = entries.filter((e) => (e?.accountId ?? 0) > 0 && parseFloat(e?.amount || "0") > 0).length;
@@ -169,38 +174,36 @@ export function usePaymentReceiptTabModel({
     : total === 0
       ? "Add at least one line with an amount"
       : null;
-
+  function unavailableWallet() {
+    return (
+      !fxWallet?.synchronized ||
+      fxSupplierBalanceLoading ||
+      (!directEurPayment && fxRateValue <= 0) ||
+      (directEurPayment &&
+        (fxSupplierEurBalance === null || (fxSupplierEurBasis !== "native-ledger" && total > fxSupplierEurBalance))) ||
+      !Number.isFinite(fxEurRequired) ||
+      fxEurRequired > Number(fxWallet?.state.eur)
+    );
+  }
   // Same conditions as before the shared action bar; only where they are evaluated moved.
+  const resolveSaveDisabled = () => missingPaymentInput(paymentAccountId, total, fxWalletsLoading, isFxPayment, fxUnsupportedEntries) ||
+    invalidDraftRate(fxOptionalDraft, fxWallet) ||
+    (isFxPayment && !fxOptionalDraft && unavailableWallet());
   const saveDisabled =
-    paymentAccountId === 0 ||
-    total === 0 ||
-    !!fxWalletsLoading ||
-    (isFxPayment && fxUnsupportedEntries) ||
-    (fxOptionalDraft &&
-      (!fxWallet?.synchronized || Number(fxWallet.state.eur) <= 0 || Number(fxWallet.state.totalBookUsd) <= 0)) ||
-    (isFxPayment &&
-      !fxOptionalDraft &&
-      (!fxWallet?.synchronized ||
-        fxSupplierBalanceLoading ||
-        (!directEurPayment && fxRateValue <= 0) ||
-        (directEurPayment &&
-          (fxSupplierEurBalance === null ||
-            (fxSupplierEurBasis !== "native-ledger" && total > fxSupplierEurBalance))) ||
-        !Number.isFinite(fxEurRequired) ||
-        fxEurRequired > Number(fxWallet?.state.eur)));
+    resolveSaveDisabled();
   // An FX wallet payment pays out in the payout currency, so its total says which one.
   const totalLabel = total > 0 ? (isFxPayment ? `${fxPayoutCurrency} ${total.toFixed(2)}` : formatAmount(total)) : "—";
-
   // Projected balance after save.
   // Payment edit: undo the original deduction, apply the new one.
   // Receipt edit: undo the original addition, apply the new one.
-  const projected = isPayment
+  const resolveProjected = () => isPayment
     ? isEditMode
       ? accountBalance + originalTotal - total
       : accountBalance - total
     : isEditMode
       ? accountBalance - originalTotal + total
       : accountBalance + total;
+  const projected = resolveProjected();
 
   // How much of the source account this voucher consumes, purely as a visual cue.
   // Capped at 100% so a voucher larger than the balance simply fills the bar.

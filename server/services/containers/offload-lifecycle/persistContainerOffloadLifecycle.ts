@@ -64,15 +64,14 @@ export async function persistContainerOffloadLifecycle(
   tx: DbTransaction,
   input: ContainerOffloadLifecycleInput & OffloadCostCorrectionApprover
 ) {
-  await executeContainerOffloadLifecycleTxDownstreamGuard(
-    existingOffload,
+  await executeContainerOffloadLifecycleTxDownstreamGuard(existingOffload, {
     tx,
     entries,
     additionalCostPerBale,
     roundingDifference,
     requestsCorrection,
-    input
-  );
+    input,
+  });
 
   let reversalDelta: Decimal = new MoneyDecimal(0);
   if (existingOffload) {
@@ -180,7 +179,6 @@ export async function persistContainerOffloadLifecycle(
     narration: "Stock cost corrected at offload",
     locationId: input.locationId,
   });
-
   await postSupplierPartnerJournals(tx, container, purchaseOrders, input);
   // Perpetual inventory (wave 8.2): the received stock moves to the ledger.
   await syncContainerStockInTx(tx, input.companyId, input.containerId);
@@ -191,13 +189,14 @@ export async function persistContainerOffloadLifecycle(
     // reversal of the old receipt is.
     const newBeforeCutover = await isPreCutoverOffloadChangeTx(tx, input.companyId, input.offloadDate);
     const received = storedItems.reduce<Decimal>((sum, item) => sum.plus(item.valueMoved), new MoneyDecimal(0));
+    const resolveValueDelta = () => newBeforeCutover ? reversalDelta.plus(received) : reversalDelta;
     await postPreCutoverOffloadMovementTx(tx, {
       companyId: input.companyId,
       containerId: input.containerId,
       containerNumber: container.containerNumber,
       offloadDate: previousOffloadDate,
       locationId: input.locationId,
-      valueDelta: newBeforeCutover ? reversalDelta.plus(received) : reversalDelta,
+      valueDelta: resolveValueDelta(),
       mode: "inPlace",
       reason: "Offload edited",
     });

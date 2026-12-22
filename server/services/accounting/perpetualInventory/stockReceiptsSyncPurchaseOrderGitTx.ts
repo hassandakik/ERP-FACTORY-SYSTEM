@@ -180,18 +180,24 @@ export async function stockInLinesTx(
   let inTransit: Decimal = movedToTransit.balance;
   for (const po of pos) {
     if (!po.voucherDate) continue;
-    const carriedByOpening =
-      cutover !== null &&
-      po.voucherDate < cutover.effectiveFrom &&
-      (openingTransit !== null
-        ? openingTransit.has(po.purchaseOrderId)
-        : containerOffloadDate !== null && containerOffloadDate >= cutover.effectiveFrom && !movedToTransit.exists);
+
+    const carriedByOpening = determineCutoverTreatment(po.voucherDate);
     const [git] = await rows<{ id: number }>(
       tx,
       sql`SELECT id FROM vouchers WHERE company_id = ${companyId}
            AND voucher_number = ${purchaseOrderGitVoucherNumber(po.purchaseOrderId)}`
     );
     if (git || carriedByOpening) inTransit = inTransit.plus(po.purchases);
+
+    function determineCutoverTreatment(voucherDate: string) {
+      return (
+        cutover !== null &&
+        voucherDate < cutover.effectiveFrom &&
+        (openingTransit !== null
+          ? openingTransit.has(po.purchaseOrderId)
+          : containerOffloadDate !== null && containerOffloadDate >= cutover.effectiveFrom && !movedToTransit.exists)
+      );
+    }
   }
   const [ordered] = await rows<{ quantity: string }>(
     tx,

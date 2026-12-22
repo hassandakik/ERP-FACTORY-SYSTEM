@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { ArrowUpDown, ArrowRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,28 +33,40 @@ export function LocationInventoryMovementFilter({
         <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">MOVEMENT</span>
       </div>
       <span className="text-xs text-muted-foreground max-sm:hidden">From</span>
-      <div className="relative">
-        <Input
-          type="date"
-          value={fromDate}
-          onChange={(e) => setFromDate(e.target.value)}
-          className="h-9 w-full rounded-xl border-violet-200/80 bg-background/90 text-sm shadow-sm dark:border-violet-500/20 dark:bg-slate-950/40 sm:w-40"
-          aria-label="Movement from"
-          data-testid="input-from-date"
-        />
-      </div>
-      <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 max-sm:hidden rtl:-scale-x-100" />
-      <span className="text-xs text-muted-foreground max-sm:hidden">To</span>
-      <div className="relative">
-        <Input
-          type="date"
-          value={asOfDate}
-          onChange={(e) => setAsOfDate(e.target.value)}
-          className="h-9 w-full rounded-xl border-violet-200/80 bg-background/90 text-sm shadow-sm dark:border-violet-500/20 dark:bg-slate-950/40 sm:w-40"
-          aria-label="Movement to"
-          data-testid="input-to-date"
-        />
-      </div>
+      <BrowseRangeNavigation
+        from={fromDate}
+        to={asOfDate}
+        onChange={(from, to) => {
+          setFromDate(from);
+          setAsOfDate(to);
+        }}
+        scopeKey="location-inventory-movement"
+      >
+        <div className="flex min-w-0 flex-wrap items-end gap-2">
+          <div className="relative">
+            <Input
+              type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              className="h-9 w-full rounded-xl border-violet-200/80 bg-background/90 text-sm shadow-sm dark:border-violet-500/20 dark:bg-slate-950/40 sm:w-40"
+              aria-label="Movement from"
+              data-testid="input-from-date"
+            />
+          </div>
+          <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 max-sm:hidden rtl:-scale-x-100" />
+          <span className="text-xs text-muted-foreground max-sm:hidden">To</span>
+          <div className="relative">
+            <Input
+              type="date"
+              value={asOfDate}
+              onChange={(e) => setAsOfDate(e.target.value)}
+              className="h-9 w-full rounded-xl border-violet-200/80 bg-background/90 text-sm shadow-sm dark:border-violet-500/20 dark:bg-slate-950/40 sm:w-40"
+              aria-label="Movement to"
+              data-testid="input-to-date"
+            />
+          </div>
+        </div>
+      </BrowseRangeNavigation>
       {(fromDate || asOfDate) && (
         <Button
           variant="ghost"

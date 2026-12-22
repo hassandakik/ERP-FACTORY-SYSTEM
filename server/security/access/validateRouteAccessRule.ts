@@ -1,3 +1,4 @@
+import { validateCompanyBinding } from "./routeAccessChecks";
 // Extracted from ./routeAccessManifest.ts to keep that module under the source-size cap.
 import { PERMISSION_BY_KEY } from "@shared/permissionConfig";
 
@@ -174,53 +175,14 @@ export function validateRouteAccessRule(rule: unknown): string[] {
   const problems: string[] = [];
   if (!rule || typeof rule !== "object" || Array.isArray(rule)) return ["rule must be an object"];
   const record = rule as Record<string, unknown>;
-  const id = typeof record.id === "string" ? record.id : "<missing id>";
-  const where = id;
-
-  if (typeof record.id !== "string" || !parseRuleId(record.id)) problems.push(`${where}: id must be "METHOD /path#n"`);
-  if (typeof record.guards !== "string" || record.guards.length === 0) problems.push(`${where}: guards is required`);
-  for (const key of Object.keys(record)) {
-    if (!RULE_KEYS.has(key)) problems.push(`${where}: unknown field "${key}"`);
-  }
-
-  if (!(ROUTE_AUTH_MODES as readonly unknown[]).includes(record.auth)) {
-    problems.push(`${where}: auth must be one of ${ROUTE_AUTH_MODES.join(", ")}`);
-  }
-  if (!(COMPANY_SCOPES as readonly unknown[]).includes(record.companyScope)) {
-    problems.push(`${where}: companyScope must be one of ${COMPANY_SCOPES.join(", ")}`);
-  }
+  const where = validateRuleIdentity(record, problems);
 
   if (record.crossCompany !== undefined) {
-    if (!isStringArray(record.crossCompany) || record.crossCompany.length === 0) {
-      problems.push(`${where}: crossCompany must be a non-empty list`);
-    } else {
-      for (const scope of record.crossCompany) {
-        if (!(CROSS_COMPANY_SCOPES as readonly string[]).includes(scope)) {
-          problems.push(`${where}: unknown crossCompany scope "${scope}"`);
-        }
-      }
-      if (record.companyScope === "none" || record.companyScope === "context-optional") {
-        problems.push(`${where}: crossCompany needs a company-bound companyScope`);
-      }
-    }
+    validateCrossCompanyAccess(record, problems, where);
   }
 
   if (record.roles !== "any") {
-    if (!record.roles || typeof record.roles !== "object" || Array.isArray(record.roles)) {
-      problems.push(`${where}: roles must be "any" or a role declaration`);
-    } else {
-      const { session, company, ...rest } = record.roles as Record<string, unknown>;
-      if (Object.keys(rest).length) problems.push(`${where}: unknown roles field ${Object.keys(rest).join(", ")}`);
-      if (session === undefined && company === undefined) problems.push(`${where}: roles needs session or company`);
-      if (session !== undefined) checkRoleRule(session, `${where} roles.session`, problems);
-      if (company !== undefined) {
-        checkRoleRule(company, `${where} roles.company`, problems);
-        const reason = (company as Record<string, unknown> | null)?.reason;
-        if (!(COMPANY_ROLE_REASONS as readonly unknown[]).includes(reason)) {
-          problems.push(`${where}: roles.company.reason must be one of ${COMPANY_ROLE_REASONS.join(", ")}`);
-        }
-      }
-    }
+    validateRoleConfiguration(record, problems, where);
   }
 
   if (record.permission !== "none") {
@@ -239,21 +201,7 @@ export function validateRouteAccessRule(rule: unknown): string[] {
           problems.push(`${where}: permission entries must be a key or { key, bypassRoles }`);
           continue;
         }
-        if (!PERMISSION_BY_KEY[key]) problems.push(`${where}: unknown permission key "${key}"`);
-        if (seen.has(key)) problems.push(`${where}: permission key "${key}" listed twice`);
-        seen.add(key);
-        if (typeof entry === "object") {
-          const { bypassRoles, ...rest } = entry as Record<string, unknown>;
-          const extra = Object.keys(rest).filter((field) => field !== "key");
-          if (extra.length) problems.push(`${where}: unknown permission field ${extra.join(", ")}`);
-          if (!isStringArray(bypassRoles) || bypassRoles.length === 0) {
-            problems.push(`${where}: bypassRoles must be a non-empty list of roles`);
-          } else {
-            for (const role of bypassRoles) {
-              if (!(KNOWN_ROLES as readonly string[]).includes(role)) problems.push(`${where}: unknown role "${role}"`);
-            }
-          }
-        }
+        validatePermissionKey(key, problems, where, seen, entry);
       }
     }
   }
@@ -272,17 +220,77 @@ export function validateRouteAccessRule(rule: unknown): string[] {
     }
   }
 
-  const companyBound = record.companyScope !== "none" && record.companyScope !== "context-optional";
-  if (!companyBound) {
-    if (record.permission !== "none") problems.push(`${where}: permission needs a company-bound companyScope`);
-    if (record.policies !== undefined) problems.push(`${where}: policies need a company-bound companyScope`);
-    if (record.roles !== "any" && (record.roles as RouteRoles | undefined)?.company) {
-      problems.push(`${where}: roles.company needs a company-bound companyScope`);
-    }
-  }
-  if (record.auth === "service-token" && record.companyScope !== "none") {
-    problems.push(`${where}: a service-token route must not use a session company scope`);
-  }
+  validateCompanyBinding(record, problems, where);
 
   return problems;
+}
+
+function validatePermissionKey(key: string, problems: string[], where: string, seen: Set<string>, entry: unknown) {
+  if (!PERMISSION_BY_KEY[key]) problems.push(`${where}: unknown permission key "${key}"`);
+  if (seen.has(key)) problems.push(`${where}: permission key "${key}" listed twice`);
+  seen.add(key);
+  if (typeof entry === "object") {
+    const { bypassRoles, ...rest } = entry as Record<string, unknown>;
+    const extra = Object.keys(rest).filter((field) => field !== "key");
+    if (extra.length) problems.push(`${where}: unknown permission field ${extra.join(", ")}`);
+    if (!isStringArray(bypassRoles) || bypassRoles.length === 0) {
+      problems.push(`${where}: bypassRoles must be a non-empty list of roles`);
+    } else {
+      for (const role of bypassRoles) {
+        if (!(KNOWN_ROLES as readonly string[]).includes(role)) problems.push(`${where}: unknown role "${role}"`);
+      }
+    }
+  }
+}
+
+function validateRoleConfiguration(record: Record<string, unknown>, problems: string[], where: string) {
+  if (!record.roles || typeof record.roles !== "object" || Array.isArray(record.roles)) {
+    problems.push(`${where}: roles must be "any" or a role declaration`);
+  } else {
+    const { session, company, ...rest } = record.roles as Record<string, unknown>;
+    if (Object.keys(rest).length) problems.push(`${where}: unknown roles field ${Object.keys(rest).join(", ")}`);
+    if (session === undefined && company === undefined) problems.push(`${where}: roles needs session or company`);
+    if (session !== undefined) checkRoleRule(session, `${where} roles.session`, problems);
+    if (company !== undefined) {
+      checkRoleRule(company, `${where} roles.company`, problems);
+      const reason = (company as Record<string, unknown> | null)?.reason;
+      if (!(COMPANY_ROLE_REASONS as readonly unknown[]).includes(reason)) {
+        problems.push(`${where}: roles.company.reason must be one of ${COMPANY_ROLE_REASONS.join(", ")}`);
+      }
+    }
+  }
+}
+
+function validateCrossCompanyAccess(record: Record<string, unknown>, problems: string[], where: string) {
+  if (!isStringArray(record.crossCompany) || record.crossCompany.length === 0) {
+    problems.push(`${where}: crossCompany must be a non-empty list`);
+  } else {
+    for (const scope of record.crossCompany) {
+      if (!(CROSS_COMPANY_SCOPES as readonly string[]).includes(scope)) {
+        problems.push(`${where}: unknown crossCompany scope "${scope}"`);
+      }
+    }
+    if (record.companyScope === "none" || record.companyScope === "context-optional") {
+      problems.push(`${where}: crossCompany needs a company-bound companyScope`);
+    }
+  }
+}
+
+function validateRuleIdentity(record: Record<string, unknown>, problems: string[]) {
+  const id = typeof record.id === "string" ? record.id : "<missing id>";
+  const where = id;
+
+  if (typeof record.id !== "string" || !parseRuleId(record.id)) problems.push(`${where}: id must be "METHOD /path#n"`);
+  if (typeof record.guards !== "string" || record.guards.length === 0) problems.push(`${where}: guards is required`);
+  for (const key of Object.keys(record)) {
+    if (!RULE_KEYS.has(key)) problems.push(`${where}: unknown field "${key}"`);
+  }
+
+  if (!(ROUTE_AUTH_MODES as readonly unknown[]).includes(record.auth)) {
+    problems.push(`${where}: auth must be one of ${ROUTE_AUTH_MODES.join(", ")}`);
+  }
+  if (!(COMPANY_SCOPES as readonly unknown[]).includes(record.companyScope)) {
+    problems.push(`${where}: companyScope must be one of ${COMPANY_SCOPES.join(", ")}`);
+  }
+  return where;
 }

@@ -147,6 +147,48 @@ describe("Dispatch batch ride scanner", () => {
     expect(screen.getByTestId("input-scan-barcode")).toHaveValue("");
   });
 
+  it("counts a scan without a weight or amount as zero and keeps the first total per article", async () => {
+    const detail = batchDetail();
+    detail.articleTotals.push({
+      articleCode: "KIDS",
+      productName: "Kids wear",
+      scannedQty: 1,
+      scannedWeightKg: "30",
+      scannedAmount: "30",
+    });
+    detail.articleTotals.push({
+      articleCode: "KIDS",
+      productName: "Kids wear",
+      scannedQty: 3,
+      scannedWeightKg: "90",
+      scannedAmount: "90",
+    });
+    openScanner({ detail, api: (api) => api.get(AUDIT, [scanRow({ weightKg: "", amount: "" })]) });
+    await screen.findByTestId("row-scan-1");
+    expect(screen.getByTestId("text-scan-weight")).toHaveTextContent("0");
+    expect(screen.getByTestId("text-scan-value")).toHaveTextContent("USD 0");
+    expect(screen.getByTestId("sidebar-progress-KIDS")).toHaveTextContent("2 remaining");
+  });
+
+  it("shows the latest scan's feedback, with an unreadable weight as 0 kg", async () => {
+    const page = openScanner({
+      api: (api) => api.post(SCAN, { overageWarning: true, message: "KIDS is over the proforma by 1" }),
+    });
+    await scan(page, "BL-0011");
+    expect(await screen.findByTestId("scan-feedback-warn")).toBeInTheDocument();
+    page.api.post(SCAN, { bale: { referenceNumber: "BL-0012", articleCode: "KIDS", weightKg: "n/a" } });
+    await scan(page, "BL-0012");
+    expect(await screen.findByTestId("scan-feedback-success")).toHaveTextContent("✓ BL-0012 — KIDS — 0 kg");
+    expect(screen.queryByTestId("scan-feedback-warn")).toBeNull();
+  });
+
+  it("shows the ride without scans when its scan list cannot be loaded", async () => {
+    const page = openScanner({ api: (api) => api.get(AUDIT, respond(500, { message: "Audit offline" })) });
+    expect(await screen.findByText("Ride #2")).toBeInTheDocument();
+    await waitFor(() => expect(page.api.callsTo("GET", AUDIT).length).toBeGreaterThan(0));
+    expect(await screen.findByText("No bales scanned yet")).toBeInTheDocument();
+  });
+
   it("ignores Enter on an empty scan box", async () => {
     const page = openScanner();
     await scan(page, "   ");

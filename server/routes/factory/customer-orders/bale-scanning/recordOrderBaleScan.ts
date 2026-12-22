@@ -1,3 +1,4 @@
+import type { ScannedLoadingBale } from "./orderBaleScanTypes";
 // Extracted from ./scan.ts to keep that module under the source-size cap.
 import type { Request } from "express";
 import { db } from "../../../../db";
@@ -88,8 +89,7 @@ export async function recordOrderBaleScan(
     if (pricedBale.done) return pricedBale.value;
     const { priceUsed } = pricedBale;
 
-    const resolvedBaleName =
-      bale.canonicalProductName || bale.productName || bale.articleCode || bale.baleCode || "Bale";
+    const resolvedBaleName = resolveScannedBale(bale);
 
     const [insertedOrderBale] = await tx
       .insert(customerOrderBales)
@@ -143,6 +143,7 @@ export async function recordOrderBaleScan(
     // scan views can never disagree after a successful allocation. The
     // unique constraint makes rescans/idempotent retries harmless.
     if (isPriorityScan && bale.stockEntryDate) {
+      const resolveSessionUserId = () => req.session.userId == null ? null : String(req.session.userId);
       await tx.execute(sql`
             INSERT INTO factory_daily_bale_scans
               (company_id, scan_date, reference_number, article_code, product_name, weight_kg, scanned_by_user_id)
@@ -153,12 +154,11 @@ export async function recordOrderBaleScan(
               ${bale.articleCode},
               ${bale.productName},
               ${bale.weightKg},
-              ${req.session.userId == null ? null : String(req.session.userId)}
+              ${resolveSessionUserId()}
             )
             ON CONFLICT (company_id, scan_date, reference_number) DO NOTHING
           `);
     }
-
     const recalculated = await recalculateOrderTotalsForScannedArticle(
       tx,
       orderId,
@@ -172,4 +172,9 @@ export async function recordOrderBaleScan(
     };
   });
   return { result };
+}
+
+function resolveScannedBale(bale: ScannedLoadingBale) {
+  const resolvedBaleName = bale.canonicalProductName || bale.productName || bale.articleCode || bale.baleCode || "Bale";
+  return resolvedBaleName;
 }

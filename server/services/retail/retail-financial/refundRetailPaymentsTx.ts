@@ -70,10 +70,7 @@ export async function refundRetailPaymentsTx(
       .where(and(eq(retailPosSales.companyId, input.companyId), eq(retailPosSales.id, input.saleId)))
       .limit(1);
     if (!sale) throw new Error("Retail sale not found");
-    const legacyTotal = toMoney(sale.totalAmount);
-    if (legacyTotal.lessThan(remaining)) {
-      throw new Error("Original Retail sale does not have enough paid value to refund");
-    }
+    const legacyTotal = calculateLegacyTotal(sale, remaining);
     const settings = await ensureRetailAccountingSettingsTx(tx, input.companyId, input.locationId);
     const legacyKey = `retail-legacy-payment:${input.saleId}`;
     await tx
@@ -111,90 +108,110 @@ export async function refundRetailPaymentsTx(
   // Reverse unpaid receivables before returning any real cash/bank tender.
   // An item returned on a partly paid invoice must never pay out more cash
   // while an uncollected credit portion still exists on that sale.
-  payments = [...payments].sort((a, b) => Number(b.method === "credit") - Number(a.method === "credit") || a.id - b.id);
-
-  const refunds = await tx
-    .select()
-    .from(retailPosPayments)
-    .where(
-      and(
-        eq(retailPosPayments.companyId, input.companyId),
-        eq(retailPosPayments.saleId, input.saleId),
-        eq(retailPosPayments.paymentType, "refund")
-      )
+  const sortPayments = async () => {
+    payments = [...payments].sort(
+      (a, b) => Number(b.method === "credit") - Number(a.method === "credit") || a.id - b.id
     );
-  const refundedByPayment = new Map<number, Decimal>();
-  for (const row of refunds) {
-    if (!row.relatedPaymentId) continue;
-    refundedByPayment.set(
-      row.relatedPaymentId,
-      (refundedByPayment.get(row.relatedPaymentId) ?? new MoneyDecimal(0)).plus(toMoney(row.amount))
-    );
-  }
 
-  const created: RetailResolvedPayment[] = [];
-  for (const original of payments) {
-    if (remaining.lessThanOrEqualTo(EPSILON)) break;
-    const available = MoneyDecimal.max(0, toMoney(original.amount).minus(refundedByPayment.get(original.id) ?? 0));
-    if (available.isZero()) continue;
-    const amount = MoneyDecimal.min(available, remaining);
-    const key = deriveRetailIdempotencyKey(input.idempotencyKey, `refund:${original.id}`);
-    // Credit-original = cancellation of an unpaid receivable. For collected
-    // tenders customer_credit records a fresh credit to the party, not a payout.
-    const refundMethod =
-      input.destination === "customer_credit" && original.method !== "credit"
-        ? "store_credit"
-        : input.destination === "account" && original.method !== "credit"
-          ? defined(refundTarget, "refund target account").method
-          : original.method;
-    const [inserted] = await tx
-      .insert(retailPosPayments)
-      .values({
-        companyId: input.companyId,
-        saleId: input.saleId,
-        locationId: input.locationId,
-        // Only the validated current shift; a closed historical shift must not absorb later cash.
-        shiftId: input.shiftId ?? null,
-        paymentType: "refund",
-        method: refundMethod,
-        amount: money(amount),
-        tenderedAmount: null,
-        changeAmount: "0",
-        reference:
-          refundMethod === "store_credit"
-            ? `Customer credit from payment #${original.id}`
-            : `Refund for payment #${original.id}`,
-        ledgerAccountId:
-          refundMethod === "store_credit"
-            ? null
-            : original.method === "credit"
-              ? null
-              : (refundTarget?.ledgerAccountId ?? original.ledgerAccountId),
-        bankAccountId:
-          refundMethod === "store_credit"
-            ? null
-            : original.method === "credit"
-              ? null
-              : (refundTarget?.bankAccountId ?? original.bankAccountId),
-        relatedPaymentId: original.id,
-        idempotencyKey: key,
-        createdBy: input.userId,
-      })
-      .onConflictDoNothing()
-      .returning();
-    const row =
-      inserted ??
-      (
-        await tx
-          .select()
-          .from(retailPosPayments)
-          .where(and(eq(retailPosPayments.companyId, input.companyId), eq(retailPosPayments.idempotencyKey, key)))
-          .limit(1)
-      )[0];
-    if (!row) throw new Error("Retail refund payment could not be persisted");
-    created.push(resolvedPayment(row));
-    remaining = remaining.minus(amount);
+    const refunds = await tx
+      .select()
+      .from(retailPosPayments)
+      .where(
+        and(
+          eq(retailPosPayments.companyId, input.companyId),
+          eq(retailPosPayments.saleId, input.saleId),
+          eq(retailPosPayments.paymentType, "refund")
+        )
+      );
+    const refundedByPayment = new Map<number, Decimal>();
+    for (const row of refunds) {
+      if (!row.relatedPaymentId) continue;
+      refundedByPayment.set(
+        row.relatedPaymentId,
+        (refundedByPayment.get(row.relatedPaymentId) ?? new MoneyDecimal(0)).plus(toMoney(row.amount))
+      );
+    }
+
+    const created: RetailResolvedPayment[] = [];
+    for (const original of payments) {
+      if (remaining.lessThanOrEqualTo(EPSILON)) break;
+      const available = MoneyDecimal.max(0, toMoney(original.amount).minus(refundedByPayment.get(original.id) ?? 0));
+      if (available.isZero()) continue;
+      const amount = MoneyDecimal.min(available, remaining);
+      const key = deriveRetailIdempotencyKey(input.idempotencyKey, `refund:${original.id}`);
+      // Credit-original = cancellation of an unpaid receivable. For collected
+      // tenders customer_credit records a fresh credit to the party, not a payout.
+      const getRefundMethod = () =>
+        input.destination === "customer_credit" && original.method !== "credit"
+          ? "store_credit"
+          : input.destination === "account" && original.method !== "credit"
+            ? defined(refundTarget, "refund target account").method
+            : original.method;
+      const refundMethod = getRefundMethod();
+      const insertRefundPayment = () =>
+        tx
+          .insert(retailPosPayments)
+          .values({
+            companyId: input.companyId,
+            saleId: input.saleId,
+            locationId: input.locationId,
+            // Only the validated current shift; a closed historical shift must not absorb later cash.
+            shiftId: input.shiftId ?? null,
+            paymentType: "refund",
+            method: refundMethod,
+            amount: money(amount),
+            tenderedAmount: null,
+            changeAmount: "0",
+            reference:
+              refundMethod === "store_credit"
+                ? `Customer credit from payment #${original.id}`
+                : `Refund for payment #${original.id}`,
+            ledgerAccountId:
+              refundMethod === "store_credit"
+                ? null
+                : original.method === "credit"
+                  ? null
+                  : (refundTarget?.ledgerAccountId ?? original.ledgerAccountId),
+            bankAccountId:
+              refundMethod === "store_credit"
+                ? null
+                : original.method === "credit"
+                  ? null
+                  : (refundTarget?.bankAccountId ?? original.bankAccountId),
+            relatedPaymentId: original.id,
+            idempotencyKey: key,
+            createdBy: input.userId,
+          })
+          .onConflictDoNothing()
+          .returning();
+      const [inserted] = await insertRefundPayment();
+      const row =
+        inserted ??
+        (
+          await tx
+            .select()
+            .from(retailPosPayments)
+            .where(and(eq(retailPosPayments.companyId, input.companyId), eq(retailPosPayments.idempotencyKey, key)))
+            .limit(1)
+        )[0];
+      if (!row) throw new Error("Retail refund payment could not be persisted");
+      created.push(resolvedPayment(row));
+      remaining = remaining.minus(amount);
+    }
+    return checkRefundRemainder(remaining, created);
+  };
+  return await sortPayments();
+}
+
+function calculateLegacyTotal(sale: { totalAmount: string }, remaining: Decimal) {
+  const legacyTotal = toMoney(sale.totalAmount);
+  if (legacyTotal.lessThan(remaining)) {
+    throw new Error("Original Retail sale does not have enough paid value to refund");
   }
+  return legacyTotal;
+}
+
+function checkRefundRemainder(remaining: Decimal, created: RetailResolvedPayment[]) {
   if (remaining.greaterThan(EPSILON)) {
     throw new Error(`Refund exceeds the remaining paid amount by ${remaining.toFixed(2)}`);
   }

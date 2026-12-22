@@ -15,19 +15,13 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { API } from "@/lib/api/endpoints";
 
-type Currency = "USD" | "ZMW";
-type CashAccount = {
-  accountKind: "ledger" | "bank";
-  id: number;
-  name: string;
-  code: string;
-  nativeBalancesByCurrency: Record<string, string>;
-  totalsProvisional: boolean;
-};
-type CashSummary = { accounts: CashAccount[]; currentZmwPerUsd: string | null };
-type RateRow = { rate: string } | null;
-
-const keyForAccount = (account: CashAccount) => account.accountKind + ":" + account.id;
+import {
+  keyForAccount,
+  validateZambiaTransfer,
+  type Currency,
+  type CashSummary,
+  type RateRow,
+} from "./zambiaTransferValidation";
 
 export function ZambiaCashCurrencyTransfer() {
   const { selectedCompany } = useCompany();
@@ -96,32 +90,19 @@ export function ZambiaCashCurrencyTransfer() {
   });
 
   const accounts = summary?.accounts ?? [];
-  const fromAccount = accounts.find((account) => keyForAccount(account) === source);
-  const toAccount = accounts.find((account) => keyForAccount(account) === destination);
-  const rate = Number(historicalRate?.rate);
-  const numberAmount = Number(amount);
-  const validAmount = /^\d{1,12}(?:\.\d{1,2})?$/.test(amount) && numberAmount > 0;
-  const toAmount =
-    validAmount && Number.isFinite(rate) && rate > 0
-      ? (fromCurrency === "USD" ? numberAmount * rate : numberAmount / rate).toFixed(2)
-      : null;
-  const available = fromAccount ? Number(fromAccount.nativeBalancesByCurrency[fromCurrency] ?? "0") : 0;
-  const valid =
-    canPost &&
-    enabled &&
-    source !== destination &&
-    !!fromAccount &&
-    !!toAccount &&
-    validAmount &&
-    !rateLoading &&
-    Number.isFinite(rate) &&
-    rate > 0 &&
-    !!toAmount &&
-    Number(toAmount) > 0 &&
-    !!transferDate &&
-    (!daily?.today || transferDate <= daily.today) &&
-    !fromAccount.totalsProvisional &&
-    available >= numberAmount;
+  const { fromAccount, toAccount, numberAmount, validAmount, toAmount, available, valid } = validateZambiaTransfer({
+    accounts,
+    source,
+    destination,
+    amount,
+    fromCurrency,
+    historicalRate,
+    rateLoading,
+    transferDate,
+    daily,
+    canPost,
+    enabled,
+  });
 
   const mutate = useMutation({
     mutationFn: async () => {
@@ -162,6 +143,13 @@ export function ZambiaCashCurrencyTransfer() {
   });
 
   if (!enabled || !canPost) return null;
+  const renderButton = () => <Button
+    disabled={!valid || mutate.isPending}
+    onClick={() => mutate.mutate()}
+    data-testid="button-post-zambia-cash-transfer"
+  >
+    {mutate.isPending ? "Posting transfer…" : "Post Currency Transfer"}
+  </Button>;
   return (
     <Card data-testid="zambia-cash-currency-transfer">
       <CardHeader>
@@ -187,8 +175,7 @@ export function ZambiaCashCurrencyTransfer() {
             />
             {source && (
               <p className="text-xs text-muted-foreground" data-testid="zambia-transfer-source-balance">
-                Available {fromCurrency}:{" "}
-                {accounts.find((a) => keyForAccount(a) === source)?.nativeBalancesByCurrency[fromCurrency] ?? "0"}
+                Available {fromCurrency}: {fromAccount?.nativeBalancesByCurrency[fromCurrency] ?? "0"}
               </p>
             )}
           </div>
@@ -253,11 +240,7 @@ export function ZambiaCashCurrencyTransfer() {
           </div>
         </div>
         <p className="text-sm" data-testid="zambia-transfer-preview">
-          {rateLoading
-            ? "Loading approved rate…"
-            : historicalRate?.rate
-              ? `1 USD = ${historicalRate.rate} ZMW · Destination receives ${toAmount ?? "—"} ${toCurrency}`
-              : "No approved USD/ZMW rate for the selected date. Transfer is blocked."}
+          {transferPreview(rateLoading, historicalRate, toAmount, toCurrency)}
         </p>
         {fromAccount?.totalsProvisional && (
           <p className="text-sm text-destructive">
@@ -267,18 +250,11 @@ export function ZambiaCashCurrencyTransfer() {
         {validAmount && available < numberAmount && (
           <p className="text-sm text-destructive">Insufficient native {fromCurrency} funds in the source account.</p>
         )}
-        <Button
-          disabled={!valid || mutate.isPending}
-          onClick={() => mutate.mutate()}
-          data-testid="button-post-zambia-cash-transfer"
-        >
-          {mutate.isPending ? "Posting transfer…" : "Post Currency Transfer"}
-        </Button>
+        {renderButton()}
       </CardContent>
     </Card>
   );
 }
-
 function SourceCurrencySelect({ value, onChange }: { value: Currency; onChange: (v: Currency) => void }) {
   return (
     <div className="space-y-1">
@@ -294,4 +270,17 @@ function SourceCurrencySelect({ value, onChange }: { value: Currency; onChange: 
       </Select>
     </div>
   );
+}
+
+function transferPreview(
+  rateLoading: boolean,
+  historicalRate: RateRow | undefined,
+  toAmount: string | null,
+  toCurrency: Currency
+) {
+  return rateLoading
+    ? "Loading approved rate…"
+    : historicalRate?.rate
+      ? `1 USD = ${historicalRate.rate} ZMW · Destination receives ${toAmount ?? "—"} ${toCurrency}`
+      : "No approved USD/ZMW rate for the selected date. Transfer is blocked.";
 }

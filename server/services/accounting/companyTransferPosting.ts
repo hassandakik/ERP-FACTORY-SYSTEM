@@ -166,11 +166,7 @@ export function buildCompanyTransferPostingRequest(
         }
       : {}),
   });
-
-  return {
-    clientRequestId,
-    amount,
-    request: {
+  const resolveRequest = () => ({
       voucher: {
         companyId: input.companyId,
         voucherNumber: input.voucherNumber,
@@ -193,6 +189,10 @@ export function buildCompanyTransferPostingRequest(
           : `${input.sourceType}:${clientRequestId}:${input.sourceSide}:${payloadFingerprint.slice(0, 32)}`,
       },
       actor: input.actor,
-    },
+    });
+  return {
+    clientRequestId,
+    amount,
+    request: resolveRequest(),
   };
 }

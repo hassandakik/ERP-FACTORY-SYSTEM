@@ -35,7 +35,7 @@ export function registerPosTransferDetailRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const rawId = req.query.voucherId;
-      const voucherId = typeof rawId === "string" && /^[1-9]\d*$/.test(rawId) ? Number(rawId) : null;
+      const voucherId = getVoucherId(rawId);
       if (!voucherId || !Number.isSafeInteger(voucherId)) {
         return res.status(400).json({ message: posDaybookTransferText.invalidId });
       }
@@ -81,55 +81,38 @@ export function registerPosTransferDetailRoutes(app: Express) {
         .where(and(eq(locations.companyId, companyId), inArray(locations.id, Array.from(requiredLocationIds))));
       const locationMap = new Map(transferLocationRows.map((location) => [location.id, location.name]));
 
-      const transferLocationsAreScoped =
+      const hasScopedLocations = () =>
         locationMap.has(transferRow.destinationLocationId) &&
         (!transferRow.sourceLocationId || locationMap.has(transferRow.sourceLocationId)) &&
         (!requestedPosLocationId || locationMap.has(requestedPosLocationId));
+      const transferLocationsAreScoped = hasScopedLocations();
       if (!transferLocationsAreScoped) {
         return sendTransferNotFound(res);
       }
 
-      const itemRows = await db
-        .select({
-          id: stockTransferItems.id,
-          transferId: stockTransferItems.transferId,
-          stockItemId: stockTransferItems.stockItemId,
-          sourceLocationId: stockTransferItems.sourceLocationId,
-          quantity: stockTransferItems.quantity,
-          rate: stockTransferItems.rate,
-          totalAmount: stockTransferItems.totalAmount,
-          createdAt: stockTransferItems.createdAt,
-          stockItemName: stockItems.name,
-          sourceLocationName: locations.name,
-        })
-        .from(stockTransferItems)
-        .innerJoin(
-          stockItems,
-          and(eq(stockTransferItems.stockItemId, stockItems.id), eq(stockItems.companyId, companyId))
+      const itemRows = await loadTransferItems(companyId).where(
+        and(
+          eq(stockTransferItems.transferId, transferRow.id),
+          or(isNull(stockTransferItems.sourceLocationId), isNotNull(locations.id))
         )
-        .leftJoin(
-          locations,
-          and(eq(stockTransferItems.sourceLocationId, locations.id), eq(locations.companyId, companyId))
-        )
-        .where(
-          and(
-            eq(stockTransferItems.transferId, transferRow.id),
-            or(isNull(stockTransferItems.sourceLocationId), isNotNull(locations.id))
-          )
-        );
+      );
 
-      for (const item of itemRows) {
-        if (item.sourceLocationId && item.sourceLocationName) {
-          locationMap.set(item.sourceLocationId, item.sourceLocationName);
+      const resolveLocationRole = () => {
+        for (const item of itemRows) {
+          if (item.sourceLocationId && item.sourceLocationName) {
+            locationMap.set(item.sourceLocationId, item.sourceLocationName);
+          }
         }
-      }
 
-      // Destination-side POS users see all items (they receive everything).
-      // Source-side POS users see only items assigned to their specific location:
-      //   - Items with item-level sourceLocationId matching their location
-      //   - Items with no item-level sourceLocationId AND voucher-level source matches (true single-source)
-      const posLocationId = requestedPosLocationId;
-      const isDestinationUser = posScope?.isDestination ?? false;
+        // Destination-side POS users see all items (they receive everything).
+        // Source-side POS users see only items assigned to their specific location:
+        //   - Items with item-level sourceLocationId matching their location
+        //   - Items with no item-level sourceLocationId AND voucher-level source matches (true single-source)
+        const posLocationId = requestedPosLocationId;
+        const isDestinationUser = posScope?.isDestination ?? false;
+        return { isDestinationUser, posLocationId };
+      };
+      const { isDestinationUser, posLocationId } = resolveLocationRole();
       const transferItems = posScope ? posTransferVisibleItems(itemRows, posScope) : itemRows;
 
       const revisionRows = await db
@@ -185,8 +168,17 @@ export function registerPosTransferDetailRoutes(app: Express) {
             sourceLocationName: scopedSourceLocationName ?? storedSourceLocationName,
           })),
       }));
-
-      res.json({
+      const resolveSourceLocationName = () =>
+        isDestinationUser
+          ? transferRow.sourceLocationId
+            ? (locationMap.get(transferRow.sourceLocationId) ?? "Unknown")
+            : "Multi-source"
+          : posLocationId
+            ? (locationMap.get(posLocationId) ?? "Unknown")
+            : transferRow.sourceLocationId
+              ? (locationMap.get(transferRow.sourceLocationId) ?? "Unknown")
+              : "Multi-source";
+      const buildTransferIdIdVoucherResponse = () => ({
         transferId: transferRow.id,
         voucherId,
         voucherNumber: transferRow.voucherNumber,
@@ -196,15 +188,7 @@ export function registerPosTransferDetailRoutes(app: Express) {
         sourceLocationId: isDestinationUser
           ? transferRow.sourceLocationId
           : (posLocationId ?? transferRow.sourceLocationId),
-        sourceLocationName: isDestinationUser
-          ? transferRow.sourceLocationId
-            ? (locationMap.get(transferRow.sourceLocationId) ?? "Unknown")
-            : "Multi-source"
-          : posLocationId
-            ? (locationMap.get(posLocationId) ?? "Unknown")
-            : transferRow.sourceLocationId
-              ? (locationMap.get(transferRow.sourceLocationId) ?? "Unknown")
-              : "Multi-source",
+        sourceLocationName: resolveSourceLocationName(),
         destinationLocationId: transferRow.destinationLocationId,
         destinationLocationName: locationMap.get(transferRow.destinationLocationId) ?? "Unknown",
         notes: transferRow.notes,
@@ -220,8 +204,35 @@ export function registerPosTransferDetailRoutes(app: Express) {
           : transferItems,
         revisions,
       });
+      res.json(buildTransferIdIdVoucherResponse());
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function loadTransferItems(companyId: number) {
+  return db
+    .select({
+      id: stockTransferItems.id,
+      transferId: stockTransferItems.transferId,
+      stockItemId: stockTransferItems.stockItemId,
+      sourceLocationId: stockTransferItems.sourceLocationId,
+      quantity: stockTransferItems.quantity,
+      rate: stockTransferItems.rate,
+      totalAmount: stockTransferItems.totalAmount,
+      createdAt: stockTransferItems.createdAt,
+      stockItemName: stockItems.name,
+      sourceLocationName: locations.name,
+    })
+    .from(stockTransferItems)
+    .innerJoin(stockItems, and(eq(stockTransferItems.stockItemId, stockItems.id), eq(stockItems.companyId, companyId)))
+    .leftJoin(
+      locations,
+      and(eq(stockTransferItems.sourceLocationId, locations.id), eq(locations.companyId, companyId))
+    );
+}
+
+function getVoucherId(rawId: string | import("qs").ParsedQs | (string | import("qs").ParsedQs)[] | undefined) {
+  return typeof rawId === "string" && /^[1-9]\d*$/.test(rawId) ? Number(rawId) : null;
 }

@@ -1,3 +1,14 @@
+import {
+  pressingTab,
+  dailyScanTab,
+  groundScanTab,
+  historyTab,
+  tabHeading,
+  isVisibleTab,
+  fallbackTab,
+  resolveScopedAccess,
+} from "./baleEntryTabs";
+
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ScanLine, CalendarDays, Factory, Target, Cog } from "lucide-react";
@@ -5,9 +16,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FactoryMobileHeader, FactoryMobileHeaderActions, FactoryMobilePage } from "@/components/ui/factory-mobile";
 import { LabelPrintSettings } from "@/components/LabelPrintSettings";
 
-import StockEntryHistory from "../../stockentryhistory/StockEntryHistory";
-import GroundScan from "./GroundScan";
-import DailyScan from "./DailyScan";
 import PressingMachineManagement from "./PressingMachineManagement";
 import FactoryProductionTargets from "./FactoryProductionTargets";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
@@ -61,16 +69,7 @@ export default function BaleStockEntry() {
     staleTime: 5 * 60000,
   });
   const { data: session } = useQuery<AuthMe>({ queryKey: [API.auth.me.path], staleTime: 60000 });
-  const scopedAccess =
-    myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true ? myAccess : undefined;
-  const hiddenTabs = scopedAccess?.hiddenCostFields ?? [
-    "hide_tab_stockentry_entry",
-    "hide_tab_stockentry_history",
-    "hide_tab_stockentry_ground_scan",
-    "hide_tab_stockentry_daily_scan",
-    "hide_tab_stockentry_pressing_machines",
-    "hide_tab_stockentry_production_targets",
-  ];
+  const { scopedAccess, hiddenTabs } = resolveScopedAccess(myAccess, selectedCompany);
 
   const showEntry = settings?.stockEntryTabEntryEnabled !== false && !hiddenTabs.includes("hide_tab_stockentry_entry");
   const showHistory =
@@ -82,38 +81,32 @@ export default function BaleStockEntry() {
   const canReadProductionSession = canUseFactorySurface(scopedAccess, "factory/stock-entry", [
     "hide_tab_stockentry_production_targets",
   ]);
+  function resolveSessionAccess() {
+    const role = session?.currentRole ?? session?.role;
+    const isPressingOnlyWorker =
+      !!session &&
+      !["Admin", "Owner", "Developer"].includes(role || "") &&
+      showPressingMachines &&
+      !showEntry &&
+      !showHistory &&
+      !showGroundScan &&
+      !showDailyScan &&
+      !showProductionTargets;
+    return isPressingOnlyWorker;
+  }
+
   // With pressing as the only granted Stock Entry section, workers should
   // enter directly into the two-button scanner instead of stock KPI/print UI.
-  const role = session?.currentRole ?? session?.role;
-  const isPressingOnlyWorker =
-    !!session &&
-    !["Admin", "Owner", "Developer"].includes(role || "") &&
-    showPressingMachines &&
-    !showEntry &&
-    !showHistory &&
-    !showGroundScan &&
-    !showDailyScan &&
-    !showProductionTargets;
+  const isPressingOnlyWorker = resolveSessionAccess();
 
   const defaultTab = showEntry
     ? "entry"
     : showHistory
       ? "history"
-      : showGroundScan
-        ? "ground-scan"
-        : showDailyScan
-          ? "daily-scan"
-          : showPressingMachines
-            ? "pressing-machines"
-            : showProductionTargets
-              ? "production-targets"
-              : "entry";
+      : fallbackTab(showGroundScan, showDailyScan, showPressingMachines, showProductionTargets);
 
   const activeTabVisible =
-    (activeTab === "entry" && showEntry) ||
-    (activeTab === "history" && showHistory) ||
-    (activeTab === "ground-scan" && showGroundScan) ||
-    (activeTab === "daily-scan" && showDailyScan) ||
+    isVisibleTab(activeTab, showEntry, showHistory, showGroundScan, showDailyScan) ||
     (activeTab === "pressing-machines" && showPressingMachines) ||
     (activeTab === "production-targets" && showProductionTargets);
 
@@ -143,6 +136,69 @@ export default function BaleStockEntry() {
     );
   }
 
+  const renderFactoryProductionTargets = () => <Tabs
+    value={activeTab}
+    onValueChange={(tab) => {
+      setActiveTab(tab);
+      handleTabChange(tab);
+    }}
+    className="min-w-0"
+  >
+    <TabsList aria-label="Bale stock entry sections" className="bale-stock-entry-tabs">
+      {showEntry && (
+        <TabsTrigger value="entry" data-testid="tab-stock-entry">
+          <ScanLine className="me-1 h-4 w-4" />
+          Stock Entry
+        </TabsTrigger>
+      )}
+      {showGroundScan && (
+        <TabsTrigger value="ground-scan" data-testid="tab-ground-scan">
+          <ScanLine className="me-1 h-4 w-4" />
+          Ground Scan
+        </TabsTrigger>
+      )}
+      {showDailyScan && (
+        <TabsTrigger value="daily-scan" data-testid="tab-daily-scan">
+          <CalendarDays className="me-1 h-4 w-4" />
+          Daily Scan
+        </TabsTrigger>
+      )}
+      {showPressingMachines && (
+        <TabsTrigger value="pressing-machines" data-testid="tab-pressing-machines">
+          <Cog className="me-1 h-4 w-4" />
+          Pressing Machines
+        </TabsTrigger>
+      )}
+      {showProductionTargets && (
+        <TabsTrigger value="production-targets" data-testid="tab-production-targets">
+          <Target className="me-1 h-4 w-4" />
+          {tr("productionTargets")}
+        </TabsTrigger>
+      )}
+    </TabsList>
+    {showEntry && (
+      <TabsContent value="entry" className="mt-4 min-w-0">
+        <StockEntryTab
+          showHistory={showHistory}
+          onOpenHistory={() => {
+            setActiveTab("history");
+            handleTabChange("history");
+          }}
+        />
+      </TabsContent>
+    )}
+    {historyTab(showHistory, mountedTabs)}
+    {groundScanTab(showGroundScan, mountedTabs)}
+    {dailyScanTab(showDailyScan, mountedTabs)}
+    {pressingTab(showPressingMachines, mountedTabs, activeTab)}
+    {showProductionTargets && (
+      <TabsContent value="production-targets" className="mt-0 min-w-0 p-0">
+        <div className="factory-tracking-modern factory-tracking-production">
+          <FactoryProductionTargets />
+        </div>
+      </TabsContent>
+    )}
+  </Tabs>;
   return (
     <FactoryMobilePage className="bale-entry-refresh bale-stock-entry-modern">
       <FactoryMobileHeader className="bale-entry-header bale-stock-entry-hero">
@@ -154,11 +210,7 @@ export default function BaleStockEntry() {
             <h1 className="wrap-break-word text-lg font-bold leading-tight sm:text-xl">
               {activeTab === "pressing-machines" ? "Pressing Machines" : "Bale Stock Entry"}
             </h1>
-            <p className="mt-0.5 wrap-break-word text-sm leading-snug text-muted-foreground">
-              {activeTab === "pressing-machines"
-                ? "Scan and record bale production from pressing machines"
-                : "Scan and record bale production"}
-            </p>
+            <p className="mt-0.5 wrap-break-word text-sm leading-snug text-muted-foreground">{tabHeading(activeTab)}</p>
           </div>
         </div>
         <FactoryMobileHeaderActions>
@@ -177,88 +229,7 @@ export default function BaleStockEntry() {
       </FactoryMobileHeader>
 
       <DailyStockSummary date={summaryDate} />
-
-      <Tabs
-        value={activeTab}
-        onValueChange={(tab) => {
-          setActiveTab(tab);
-          handleTabChange(tab);
-        }}
-        className="min-w-0"
-      >
-        <TabsList aria-label="Bale stock entry sections" className="bale-stock-entry-tabs">
-          {showEntry && (
-            <TabsTrigger value="entry" data-testid="tab-stock-entry">
-              <ScanLine className="me-1 h-4 w-4" />
-              Stock Entry
-            </TabsTrigger>
-          )}
-          {showGroundScan && (
-            <TabsTrigger value="ground-scan" data-testid="tab-ground-scan">
-              <ScanLine className="me-1 h-4 w-4" />
-              Ground Scan
-            </TabsTrigger>
-          )}
-          {showDailyScan && (
-            <TabsTrigger value="daily-scan" data-testid="tab-daily-scan">
-              <CalendarDays className="me-1 h-4 w-4" />
-              Daily Scan
-            </TabsTrigger>
-          )}
-          {showPressingMachines && (
-            <TabsTrigger value="pressing-machines" data-testid="tab-pressing-machines">
-              <Cog className="me-1 h-4 w-4" />
-              Pressing Machines
-            </TabsTrigger>
-          )}
-          {showProductionTargets && (
-            <TabsTrigger value="production-targets" data-testid="tab-production-targets">
-              <Target className="me-1 h-4 w-4" />
-              {tr("productionTargets")}
-            </TabsTrigger>
-          )}
-        </TabsList>
-        {showEntry && (
-          <TabsContent value="entry" className="mt-4 min-w-0">
-            <StockEntryTab
-              showHistory={showHistory}
-              onOpenHistory={() => {
-                setActiveTab("history");
-                handleTabChange("history");
-              }}
-            />
-          </TabsContent>
-        )}
-        {showHistory && (
-          <TabsContent value="history" className="mt-0 min-w-0 p-0">
-            {mountedTabs.has("history") && <StockEntryHistory />}
-          </TabsContent>
-        )}
-        {showGroundScan && (
-          <TabsContent value="ground-scan" className="mt-0 min-w-0 p-0">
-            {mountedTabs.has("ground-scan") && <GroundScan />}
-          </TabsContent>
-        )}
-        {showDailyScan && (
-          <TabsContent value="daily-scan" className="mt-0 min-w-0 p-0">
-            {mountedTabs.has("daily-scan") && <DailyScan />}
-          </TabsContent>
-        )}
-        {showPressingMachines && (
-          <TabsContent value="pressing-machines" className="mt-4 min-w-0">
-            {mountedTabs.has("pressing-machines") && (
-              <PressingMachineManagement active={activeTab === "pressing-machines"} />
-            )}
-          </TabsContent>
-        )}
-        {showProductionTargets && (
-          <TabsContent value="production-targets" className="mt-0 min-w-0 p-0">
-            <div className="factory-tracking-modern factory-tracking-production">
-              <FactoryProductionTargets />
-            </div>
-          </TabsContent>
-        )}
-      </Tabs>
+      {renderFactoryProductionTargets()}
     </FactoryMobilePage>
   );
 }

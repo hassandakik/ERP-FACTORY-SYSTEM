@@ -1,3 +1,9 @@
+import {
+  describePaymentPeriod,
+  checkScheduledAllocations,
+  validateSelectedMonths,
+  isSharedReceipt,
+} from "./rentalPostingChecks";
 // Extracted from ./rentalPaymentPostingService.ts to keep that module under the source-size cap.
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -5,13 +11,13 @@ import { logger } from "../../lib/logger";
 import { writeAuditEvent } from "../audit";
 import { propertyPayments, propertyContracts } from "@shared/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import Decimal from "decimal.js";
+
 import { sumMoney, toMoney } from "../../lib/money";
 import { maybeRunAutoTransfer, type RentalModule } from "../../routes/rental/shared";
 import { approvedLegacyNonCashBillingAdjustment } from "./rentalPaymentAllocationService";
-import { approvedDetachedHadiSourcePayment, inheritedRentalStatementPayment, HADI_UNLINK_CONTRACT_IDS } from "./hadiRentalUnlinkPolicy";
+import { approvedDetachedHadiSourcePayment, inheritedRentalStatementPayment } from "./hadiRentalUnlinkPolicy";
 import { shouldRunRentalAutoTransfer } from "./rentalCashboxPolicy";
-import { appendRentalTenantName } from "./rentalVoucherTenantDescription";
+
 import { isValidRentalBusinessDate } from "./rentalPaymentClassification";
 import {
   hashGroupId,
@@ -63,10 +69,19 @@ export async function postScheduledGroup(
       sql`SELECT pg_advisory_xact_lock(hashtext(${`rental-contract:${contractCompanyId}:${contract.id}`}))`
     );
     await tx.execute(sql`SELECT pg_advisory_xact_lock(${lockKey})`);
-    if (isSharedPayment && companyId === 1 && contractCompanyId === 13 && HADI_UNLINK_CONTRACT_IDS.some(id => id === contract.id)) {
-      const [current] = await tx.select({ linkedCompanyId: propertyContracts.linkedCompanyId })
-        .from(propertyContracts).where(and(eq(propertyContracts.id, contract.id), eq(propertyContracts.companyId, 13), eq(propertyContracts.status, "ACTIVE")));
-      if (current?.linkedCompanyId !== 1) throw Object.assign(new Error("This rental has been unlinked. Refresh the Shops page."), { status: 409 });
+    if (isSharedReceipt(isSharedPayment, companyId, contractCompanyId, contract)) {
+      const [current] = await tx
+        .select({ linkedCompanyId: propertyContracts.linkedCompanyId })
+        .from(propertyContracts)
+        .where(
+          and(
+            eq(propertyContracts.id, contract.id),
+            eq(propertyContracts.companyId, 13),
+            eq(propertyContracts.status, "ACTIVE")
+          )
+        );
+      if (current?.linkedCompanyId !== 1)
+        throw Object.assign(new Error("This rental has been unlinked. Refresh the Shops page."), { status: 409 });
     }
 
     // Lock the WHOLE group, not just rows still marked SCHEDULED. A mixed
@@ -89,38 +104,14 @@ export async function postScheduledGroup(
       groupRows = [];
       return;
     }
-    if (
-      groupRows.some(
-        (r) =>
-          r.postingStatus !== "SCHEDULED" ||
-          r.voucherId !== null ||
-          r.contractId !== contract.id ||
-          r.paymentDate !== paymentDate ||
-          r.cashAccountId !== cashAccountId ||
-          String(r.currency ?? "USD").toUpperCase() !== String(currency ?? "USD").toUpperCase() ||
-          r.ledgerRowId === null
-      )
-    ) {
-      const error: RentalPostingError = new Error("RENTAL_PAYMENT_GROUP_CHANGED_OR_PARTIALLY_POSTED");
-      error.status = 409;
-      throw error;
-    }
-    if (paymentDate > asOfDate) {
-      const error: RentalPostingError = new Error("RENTAL_SCHEDULED_PAYMENT_NOT_YET_DUE");
-      error.status = 409;
-      throw error;
-    }
+    validateScheduledGroup(groupRows, contract, { paymentDate, asOfDate, cashAccountId, currency });
 
     // Scheduled allocations were planned on their creation date. Another
     // payment can settle the same period before its posting date arrives.
     // Re-evaluate CURRENT live posted vouchers under locked month rows.
     // Reject stale scheduled groups without touching cash, vouchers or flags.
     const monthIds = groupRows.map((r) => r.ledgerRowId as number);
-    if (new Set(monthIds).size !== monthIds.length) {
-      const error: RentalPostingError = new Error("RENTAL_SCHEDULED_PAYMENT_DUPLICATE_MONTH");
-      error.status = 409;
-      throw error;
-    }
+    validateSelectedMonths(monthIds);
     const lockedMonths = (
       await tx.execute(sql`
       SELECT ml.id,ml.year,ml.month,ml.expected_amount
@@ -135,9 +126,7 @@ export async function postScheduledGroup(
     `)
     ).rows as Array<{ id: number; year: number; month: number; expected_amount: string }>;
     if (lockedMonths.length !== monthIds.length) {
-      const error: RentalPostingError = new Error("RENTAL_SCHEDULED_PAYMENT_MONTH_MISSING");
-      error.status = 409;
-      throw error;
+      throw scheduledConflict("RENTAL_SCHEDULED_PAYMENT_MONTH_MISSING");
     }
     const lockedById = new Map(lockedMonths.map((row) => [Number(row.id), row]));
     const bookedAmounts = (
@@ -158,23 +147,7 @@ export async function postScheduledGroup(
     `)
     ).rows as Array<{ ledger_row_id: number; paid: string }>;
     const paidByMonth = new Map(bookedAmounts.map((row) => [Number(row.ledger_row_id), toMoney(row.paid)]));
-    for (const row of groupRows) {
-      const locked = lockedById.get(row.ledgerRowId as number);
-      if (!locked || locked.year !== row.forYear || locked.month !== row.forMonth) {
-        const error: RentalPostingError = new Error("RENTAL_SCHEDULED_PAYMENT_MONTH_CHANGED");
-        error.status = 409;
-        throw error;
-      }
-      const expected = toMoney(locked.expected_amount).gt(0)
-        ? toMoney(locked.expected_amount)
-        : toMoney(contract.rentalAmount);
-      const prior = paidByMonth.get(locked.id) ?? new Decimal(0);
-      if (prior.plus(toMoney(row.amount)).gt(expected.plus("0.005"))) {
-        const error: RentalPostingError = new Error("RENTAL_SCHEDULED_PAYMENT_ALLOCATION_STALE");
-        error.status = 409;
-        throw error;
-      }
-    }
+    checkScheduledAllocations(groupRows, lockedById, contract, paidByMonth);
 
     const totalAmountStr = sumMoney(groupRows.map((r) => r.amount as string)).toFixed(2);
 
@@ -186,15 +159,7 @@ export async function postScheduledGroup(
     }));
 
     const unitLabel = unit ? `${unit.locationGroup}/${unit.unitNumber}` : `Unit#${groupRows[0].unitId}`;
-    const monthSpan =
-      allocs.length > 1
-        ? `${String(allocs[0].forMonth).padStart(2, "0")}/${allocs[0].forYear}–${String(allocs[allocs.length - 1].forMonth).padStart(2, "0")}/${allocs[allocs.length - 1].forYear}`
-        : `${String(allocs[0].forMonth).padStart(2, "0")}/${allocs[0].forYear}`;
-    const baseNarration = `Rent paid - ${unitLabel} - ${monthSpan}`;
-    const narration =
-      module === "PROPERTIES"
-        ? (appendRentalTenantName(baseNarration, contract.tenantName) ?? baseNarration)
-        : baseNarration;
+    const narration = describePaymentPeriod(allocs, unitLabel, module, contract);
 
     // Phase 19 (B), PE2: the caller resolved the recorded dated rate.
     const groupExchangeRate = exchangeRate;
@@ -297,4 +262,32 @@ export async function postScheduledGroup(
   }
 
   return true;
+}
+function scheduledConflict(message: string) {
+  return Object.assign(new Error(message), { status: 409 });
+}
+
+function validateScheduledGroup(
+  groupRows: (typeof propertyPayments.$inferSelect)[],
+  contract: RentalContractRef,
+  context: { paymentDate: string; asOfDate: string; cashAccountId: number | null; currency: string }
+) {
+  const { paymentDate, asOfDate, cashAccountId, currency } = context;
+  if (
+    groupRows.some(
+      (r) =>
+        r.postingStatus !== "SCHEDULED" ||
+        r.voucherId !== null ||
+        r.contractId !== contract.id ||
+        r.paymentDate !== paymentDate ||
+        r.cashAccountId !== cashAccountId ||
+        String(r.currency ?? "USD").toUpperCase() !== String(currency ?? "USD").toUpperCase() ||
+        r.ledgerRowId === null
+    )
+  ) {
+    throw scheduledConflict("RENTAL_PAYMENT_GROUP_CHANGED_OR_PARTIALLY_POSTED");
+  }
+  if (paymentDate > asOfDate) {
+    throw scheduledConflict("RENTAL_SCHEDULED_PAYMENT_NOT_YET_DUE");
+  }
 }

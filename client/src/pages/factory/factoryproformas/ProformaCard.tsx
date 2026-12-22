@@ -108,17 +108,68 @@ export function ProformaCard(props: ProformaCardProps) {
   } = props;
 
   const recordChangeReason = recordChanges.reason ?? undefined;
-  const displayLines = detailProforma?.lines ?? [];
-  const totalQty = detailProforma ? displayLines.reduce((s, l) => s + l.quantity, 0) : Number(proforma.totalQty || 0);
-  const totalWeight = detailProforma
-    ? displayLines.reduce((s, l) => s + l.quantity * parseFloat(l.weightPerBaleKg || "0"), 0)
-    : Number(proforma.totalWeightKg || 0);
-  const totalAmount = detailProforma
-    ? displayLines.reduce((s, l) => s + l.quantity * effectivePricePerBale(l), 0)
-    : Number(proforma.totalAmount || 0);
+  const { displayLines, totalQty, totalWeight, totalAmount } = summarizeProforma(detailProforma, proforma);
   const lineCount = detailProforma ? displayLines.length : Number(proforma.lineCount || 0);
   const d = formatProformaDate(proforma.createdAt, proforma.updatedAt);
 
+  const renderFactoryDocumentCompareButton = () => <div className="ms-auto flex shrink-0 items-center gap-0.5">
+          {!hideProformaPrice && <FactoryDocumentCompareButton kind="proforma" id={proforma.id} />}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 rounded-lg hover:bg-warning-soft"
+            onClick={() => toggleActiveMutation.mutate({ id: proforma.id, isActive: !proforma.isActive })}
+            disabled={toggleActiveMutation.isPending || !recordChanges.allowed}
+            data-testid={`button-toggle-active-proforma-${proforma.id}`}
+            title={recordChanges.reason ?? (proforma.isActive ? "Deactivate" : "Set active")}
+          >
+            <Star
+              className={
+                proforma.isActive
+                  ? "h-4 w-4 fill-yellow-400 text-warning-soft-foreground"
+                  : "h-4 w-4 text-muted-foreground"
+              }
+            />
+          </Button>
+          {canEdit && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  {...ghostIcon("Actions")}
+                  className="h-8 w-8 rounded-lg hover:bg-violet-500/10"
+                  data-testid={`button-proforma-menu-${proforma.id}`}
+                >
+                  <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onClick={() => renameProforma(proforma, proforma.name)}
+                  data-testid={`button-rename-proforma-${proforma.id}`}
+                >
+                  <Pencil className="h-3.5 w-3.5 me-2" />
+                  Rename
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => transferProforma(proforma)}
+                  data-testid={`button-transfer-proforma-${proforma.id}`}
+                >
+                  <ArrowRightLeft className="h-3.5 w-3.5 me-2" />
+                  Transfer customer
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  className="text-destructive focus:text-destructive"
+                  onClick={() => setPendingDelete(() => () => deleteProformaMutation.mutate(proforma.id))}
+                  data-testid={`button-delete-proforma-${proforma.id}`}
+                >
+                  <Trash2 className="h-3.5 w-3.5 me-2" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>;
   return (
     <div
       data-testid={`card-proforma-${proforma.id}`}
@@ -176,66 +227,8 @@ export function ProformaCard(props: ProformaCardProps) {
             </span>
           )}
         </div>
-
         {/* Action buttons */}
-        <div className="ms-auto flex shrink-0 items-center gap-0.5">
-          {!hideProformaPrice && <FactoryDocumentCompareButton kind="proforma" id={proforma.id} />}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 rounded-lg hover:bg-warning-soft"
-            onClick={() => toggleActiveMutation.mutate({ id: proforma.id, isActive: !proforma.isActive })}
-            disabled={toggleActiveMutation.isPending || !recordChanges.allowed}
-            data-testid={`button-toggle-active-proforma-${proforma.id}`}
-            title={recordChanges.reason ?? (proforma.isActive ? "Deactivate" : "Set active")}
-          >
-            <Star
-              className={
-                proforma.isActive
-                  ? "h-4 w-4 fill-yellow-400 text-warning-soft-foreground"
-                  : "h-4 w-4 text-muted-foreground"
-              }
-            />
-          </Button>
-          {canEdit && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  {...ghostIcon("Actions")}
-                  className="h-8 w-8 rounded-lg hover:bg-violet-500/10"
-                  data-testid={`button-proforma-menu-${proforma.id}`}
-                >
-                  <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onClick={() => renameProforma(proforma, proforma.name)}
-                  data-testid={`button-rename-proforma-${proforma.id}`}
-                >
-                  <Pencil className="h-3.5 w-3.5 me-2" />
-                  Rename
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => transferProforma(proforma)}
-                  data-testid={`button-transfer-proforma-${proforma.id}`}
-                >
-                  <ArrowRightLeft className="h-3.5 w-3.5 me-2" />
-                  Transfer customer
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  className="text-destructive focus:text-destructive"
-                  onClick={() => setPendingDelete(() => () => deleteProformaMutation.mutate(proforma.id))}
-                  data-testid={`button-delete-proforma-${proforma.id}`}
-                >
-                  <Trash2 className="h-3.5 w-3.5 me-2" />
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
+        {renderFactoryDocumentCompareButton()}
       </div>
 
       {/* Expanded content */}
@@ -284,4 +277,16 @@ function renderBadge(proforma: Proforma) {
       {proforma.destination ? `Destination: ${proforma.destination}` : "Destination not linked"}
     </Badge>
   );
+}
+
+function summarizeProforma(detailProforma: { lines: ProformaLine[] } | undefined, proforma: Proforma) {
+  const displayLines = detailProforma?.lines ?? [];
+  const totalQty = detailProforma ? displayLines.reduce((s, l) => s + l.quantity, 0) : Number(proforma.totalQty || 0);
+  const totalWeight = detailProforma
+    ? displayLines.reduce((s, l) => s + l.quantity * parseFloat(l.weightPerBaleKg || "0"), 0)
+    : Number(proforma.totalWeightKg || 0);
+  const totalAmount = detailProforma
+    ? displayLines.reduce((s, l) => s + l.quantity * effectivePricePerBale(l), 0)
+    : Number(proforma.totalAmount || 0);
+  return { displayLines, totalQty, totalWeight, totalAmount };
 }

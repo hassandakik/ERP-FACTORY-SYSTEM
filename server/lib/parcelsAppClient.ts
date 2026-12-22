@@ -179,10 +179,10 @@ export async function trackContainer(
   try {
     const initiated = await initiateWithRetry();
     rawResponse = initiated;
-
     if (initiated.done) {
+      const resolveShipment = () => initiated.shipments.find((s) => s.trackingId === containerNumber) ?? initiated.shipments[0] ?? null;
       const shipment =
-        initiated.shipments.find((s) => s.trackingId === containerNumber) ?? initiated.shipments[0] ?? null;
+        resolveShipment();
       return {
         success: true,
         shipment,
@@ -199,10 +199,10 @@ export async function trackContainer(
       try {
         const polled = await pollTracking(initiated.uuid);
         rawResponse = polled;
-
         // Keep the richest shipment seen across all polls
         const candidate = polled.shipments.find((s) => s.trackingId === containerNumber) ?? polled.shipments[0] ?? null;
-        if (candidate && (candidate.states?.length ?? 0) >= (bestShipment?.states?.length ?? 0)) {
+        const matchesBestShipment = () => candidate && (candidate.states?.length ?? 0) >= (bestShipment?.states?.length ?? 0);
+        if (matchesBestShipment()) {
           bestShipment = candidate;
         }
 

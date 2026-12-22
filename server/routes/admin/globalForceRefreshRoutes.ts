@@ -3,6 +3,8 @@ import { requireAuth, requireRole } from "../../auth";
 import { logger } from "../../lib/logger";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { issueGlobalForceRefresh, type ForceRefreshTarget } from "../../services/globalForceRefresh";
+import { broadcast } from "../../wsServer";
+import { BUILD_INFO_CHECK_MESSAGE_TYPE } from "../../../shared/realtimeInvalidation";
 
 const ROUTES: ReadonlyArray<{ path: string; target: ForceRefreshTarget }> = [
   // The regular audience includes Developer; Admin and Owner have a separate signal.
@@ -37,6 +39,9 @@ export function registerGlobalForceRefreshRoutes(app: Express): void {
             target,
             issuedAt: issued.issuedAt,
           });
+          // Carries no token or data: each tab still reads its own role-scoped
+          // token from /api/build-info, so only the targeted group reloads.
+          broadcast({ type: BUILD_INFO_CHECK_MESSAGE_TYPE });
           return res.json({ ok: true, target, token: issued.token, issuedAt: issued.issuedAt });
         } catch (error) {
           logger.error("[GlobalForceRefresh] Could not issue reload", { error, target });

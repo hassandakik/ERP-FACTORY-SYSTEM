@@ -142,18 +142,7 @@ export function buildContainerPlanReconciliation(
     sourceByArticle.set(row.articleCode, row);
   }
 
-  for (const container of containers) {
-    for (const line of container.lines) {
-      const qty = asNonNegativeInteger(line.plannedQty);
-      if (qty <= 0 || !line.articleCode) continue;
-      const existing = plannedByArticle.get(line.articleCode);
-      plannedByArticle.set(line.articleCode, {
-        productName: line.productName || existing?.productName || line.articleCode,
-        plannedQty: (existing?.plannedQty ?? 0) + qty,
-        lockedQty: (existing?.lockedQty ?? 0) + (container.isLocked ? qty : 0),
-      });
-    }
-  }
+  collectContainerLines(containers, plannedByArticle);
 
   const articleCodes = new Set<string>([...sourceByArticle.keys(), ...plannedByArticle.keys()]);
   const products: ContainerPlannerReconciliationProduct[] = [];
@@ -164,12 +153,12 @@ export function buildContainerPlanReconciliation(
   let currentPlannableTotal = 0;
   let stockShortageTotal = 0;
   let excludedCurrentFreeTotal = 0;
-
   for (const row of rows) {
     currentStockTotal += asNonNegativeInteger(row.stockAvailable);
     currentCommittedTotal += asNonNegativeInteger(row.expectedToLoad);
     currentLoadingTotal += asNonNegativeInteger(row.totalLoaded);
-    if (Number.isFinite(row.freeToPromise) && row.freeToPromise < 0) {
+    const matchesFiniteFreePromise = () => Number.isFinite(row.freeToPromise) && row.freeToPromise < 0;
+    if (matchesFiniteFreePromise()) {
       stockShortageTotal += Math.abs(Math.trunc(row.freeToPromise));
     }
     const freeQty = asNonNegativeInteger(row.freeToPromise);
@@ -179,22 +168,21 @@ export function buildContainerPlanReconciliation(
       currentPlannableTotal += freeQty;
     }
   }
-
   for (const articleCode of articleCodes) {
     const source = sourceByArticle.get(articleCode);
     const planned = plannedByArticle.get(articleCode);
     const excluded = !includeGarbageWipers && source?.isGarbageOrWipers === true;
-    const currentPlannableQty = excluded ? 0 : asNonNegativeInteger(source?.freeToPromise ?? 0);
+    const resolveCurrentPlannableQty = () => excluded ? 0 : asNonNegativeInteger(source?.freeToPromise ?? 0);
+    const currentPlannableQty = resolveCurrentPlannableQty();
     const plannedQty = planned?.plannedQty ?? 0;
     const lockedQty = planned?.lockedQty ?? 0;
     const deltaQty = currentPlannableQty - plannedQty;
     const unplannedQty = Math.max(deltaQty, 0);
     const overplannedQty = Math.max(-deltaQty, 0);
     const lockedConflictQty = Math.max(lockedQty - currentPlannableQty, 0);
-
-    if (plannedQty === 0 && currentPlannableQty === 0 && lockedConflictQty === 0) continue;
-
-    products.push({
+    const matchesPlannedQtyPlannableLocked = () => plannedQty === 0 && currentPlannableQty === 0 && lockedConflictQty === 0;
+    if (matchesPlannedQtyPlannableLocked()) continue;
+    const buildProductsEntry = () => ({
       articleCode,
       productName: source?.productName || planned?.productName || articleCode,
       plannedQty,
@@ -205,6 +193,7 @@ export function buildContainerPlanReconciliation(
       overplannedQty,
       lockedConflictQty,
     });
+    products.push(buildProductsEntry());
   }
 
   products.sort((a, b) => a.productName.localeCompare(b.productName) || a.articleCode.localeCompare(b.articleCode));
@@ -215,8 +204,7 @@ export function buildContainerPlanReconciliation(
   const lockedConflictTotal = products.reduce((sum, product) => sum + product.lockedConflictQty, 0);
 
   return {
-    status:
-      lockedConflictTotal > 0 ? "LOCKED_CONFLICT" : unplannedTotal > 0 || overplannedTotal > 0 ? "DRIFT" : "IN_SYNC",
+    status: plannerStatus(lockedConflictTotal, unplannedTotal, overplannedTotal),
     currentStockTotal,
     currentCommittedTotal,
     currentLoadingTotal,
@@ -229,4 +217,26 @@ export function buildContainerPlanReconciliation(
     lockedConflictTotal,
     products,
   };
+}
+
+function collectContainerLines(
+  containers: SavedPlannerContainer[],
+  plannedByArticle: Map<string, { productName: string; plannedQty: number; lockedQty: number }>
+) {
+  for (const container of containers) {
+    for (const line of container.lines) {
+      const qty = asNonNegativeInteger(line.plannedQty);
+      if (qty <= 0 || !line.articleCode) continue;
+      const existing = plannedByArticle.get(line.articleCode);
+      plannedByArticle.set(line.articleCode, {
+        productName: line.productName || existing?.productName || line.articleCode,
+        plannedQty: (existing?.plannedQty ?? 0) + qty,
+        lockedQty: (existing?.lockedQty ?? 0) + (container.isLocked ? qty : 0),
+      });
+    }
+  }
+}
+
+function plannerStatus(lockedConflictTotal: number, unplannedTotal: number, overplannedTotal: number) {
+  return lockedConflictTotal > 0 ? "LOCKED_CONFLICT" : unplannedTotal > 0 || overplannedTotal > 0 ? "DRIFT" : "IN_SYNC";
 }

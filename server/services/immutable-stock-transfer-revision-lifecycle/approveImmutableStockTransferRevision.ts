@@ -50,57 +50,7 @@ export async function approveImmutableStockTransferRevision(
       changes,
     } = stockTransferRevisionApproval;
 
-    if (inventoryApplied) {
-      for (const change of changes) {
-        if (change.delta > 0) {
-          const sourceInventory = firstRow(
-            await tx.execute(sql`
-              SELECT quantity
-              FROM inventory
-              WHERE company_id = ${companyId}
-                AND location_id = ${change.sourceLocationId}
-                AND stock_item_id = ${change.stockItemId}
-              FOR UPDATE
-            `)
-          );
-          const available = Number(sourceInventory?.quantity ?? 0);
-          if (available + 1e-9 < change.delta) {
-            const error: LifecycleError = lifecycleError(
-              `Insufficient stock for revision item ${change.stockItemId}: required ${change.delta}, available ${available}`,
-              "STOCK_TRANSFER_INSUFFICIENT_STOCK"
-            );
-            error.stockItemId = change.stockItemId;
-            error.sourceLocationId = change.sourceLocationId;
-            error.requiredQuantity = change.delta;
-            error.availableQuantity = available;
-            throw error;
-          }
-        } else if (change.delta < 0) {
-          const destinationInventory = firstRow(
-            await tx.execute(sql`
-              SELECT quantity
-              FROM inventory
-              WHERE company_id = ${companyId}
-                AND location_id = ${destinationLocationId}
-                AND stock_item_id = ${change.stockItemId}
-              FOR UPDATE
-            `)
-          );
-          const required = Math.abs(change.delta);
-          const available = Number(destinationInventory?.quantity ?? 0);
-          if (available + 1e-9 < required) {
-            const error: LifecycleError = lifecycleError(
-              `Destination stock is too low to reduce transfer item ${change.stockItemId}: required ${required}, available ${available}`,
-              "STOCK_TRANSFER_DESTINATION_STOCK_CONFLICT"
-            );
-            error.stockItemId = change.stockItemId;
-            error.requiredQuantity = required;
-            error.availableQuantity = available;
-            throw error;
-          }
-        }
-      }
-    }
+    await checkRevisionStock(tx, companyId, stockTransferRevisionApproval);
 
     const canonicalRevision = await nextStockTransferRevision(tx, companyId, transferId);
     if (inventoryApplied) {
@@ -112,14 +62,13 @@ export async function approveImmutableStockTransferRevision(
         "stock-transfer-revision"
       );
     }
-
     // Wave 15: the revision moves value conserved and each line keeps its
     // value_moved (see applyTransferRevisionDeltaTx).
     const deltas: Decimal[] = [];
     for (const change of changes) {
       let valueMoved: string | null | undefined = change.existing?.valueMoved;
       if (inventoryApplied && Math.abs(change.delta) >= 0.0005) {
-        const applied = await applyTransferRevisionDeltaTx(tx, {
+        const buildApplyTransferRevisionDeltaTxInput = (): Parameters<typeof applyTransferRevisionDeltaTx>[1] => ({
           companyId,
           sourceLocationId: change.sourceLocationId,
           destinationLocationId,
@@ -133,41 +82,19 @@ export async function approveImmutableStockTransferRevision(
           sourceVoucherType: "Stock Transfer",
           sourceVoucherId: voucherId,
         });
+        const applied = await applyTransferRevisionDeltaTx(tx, buildApplyTransferRevisionDeltaTxInput());
         deltas.push(...applied.deltas);
         valueMoved = applied.valueMoved.toFixed(2);
       }
-      if (change.existing) {
-        if (change.newQuantity <= 0) {
-          await tx.delete(stockTransferItems).where(eq(stockTransferItems.id, change.existing.id));
-        } else {
-          await tx
-            .update(stockTransferItems)
-            .set({
-              quantity: toMoney(change.newQuantity).toFixed(3),
-              totalAmount: lineAmount(change.newQuantity, change.rate).toFixed(2),
-              valueMoved: valueMoved ?? null,
-            })
-            .where(eq(stockTransferItems.id, change.existing.id));
-        }
-      } else if (change.newQuantity > 0) {
-        await tx.insert(stockTransferItems).values({
-          transferId,
-          stockItemId: change.stockItemId,
-          sourceLocationId: change.sourceLocationId,
-          quantity: toMoney(change.newQuantity).toFixed(3),
-          rate: toMoney(change.rate).toFixed(2),
-          totalAmount: lineAmount(change.newQuantity, change.rate).toFixed(2),
-          valueMoved: valueMoved ?? null,
-        });
-      }
 
+      await saveRevisionLine(tx, transferId, change, valueMoved);
       if (inventoryApplied && Math.abs(change.delta) >= 0.0005) {
         // A revision applies a delta, not a whole quantity: positive moves more
         // stock out to the destination, negative brings some of it back. The
         // journal records the direction the stock actually travelled, so the
         // legs are swapped for a negative delta rather than logged as a
         // negative issue nobody would read correctly.
-        await journalStockTransferLeg(tx, {
+        const buildJournalStockTransferLegInput = (): Parameters<typeof journalStockTransferLeg>[1] => ({
           companyId,
           transferId,
           revision: canonicalRevision,
@@ -176,6 +103,7 @@ export async function approveImmutableStockTransferRevision(
           toLocationId: change.delta > 0 ? destinationLocationId : change.sourceLocationId,
           leg: { stockItemId: change.stockItemId, quantity: change.delta, rate: change.rate },
         });
+        await journalStockTransferLeg(tx, buildJournalStockTransferLegInput());
       }
     }
 
@@ -252,4 +180,101 @@ export async function approveImmutableStockTransferRevision(
   // Batch callers share one parent transaction so either every transfer is
   // approved or none of their inventory, voucher, or audit changes commit.
   return existingTx ? executeApproval(existingTx) : db.transaction(executeApproval);
+}
+
+type Approval = Extract<Awaited<ReturnType<typeof prepareStockTransferRevisionApproval>>, { done: false }>;
+type Transaction = Parameters<typeof prepareStockTransferRevisionApproval>[0];
+async function checkRevisionStock(
+  tx: Transaction,
+  companyId: number,
+  { inventoryApplied, changes, destinationLocationId }: Approval
+) {
+  if (!inventoryApplied) return;
+  for (const change of changes) {
+    if (change.delta > 0) {
+      const sourceInventory = firstRow(
+        await tx.execute(sql`
+              SELECT quantity
+              FROM inventory
+              WHERE company_id = ${companyId}
+                AND location_id = ${change.sourceLocationId}
+                AND stock_item_id = ${change.stockItemId}
+              FOR UPDATE
+            `)
+      );
+      const available = Number(sourceInventory?.quantity ?? 0);
+      assertSourceStock(change, available);
+    } else if (change.delta < 0) {
+      const destinationInventory = firstRow(
+        await tx.execute(sql`
+              SELECT quantity
+              FROM inventory
+              WHERE company_id = ${companyId}
+                AND location_id = ${destinationLocationId}
+                AND stock_item_id = ${change.stockItemId}
+              FOR UPDATE
+            `)
+      );
+      const required = Math.abs(change.delta);
+      const available = Number(destinationInventory?.quantity ?? 0);
+      assertDestinationStock(change, required, available);
+    }
+  }
+}
+async function saveRevisionLine(
+  tx: Transaction,
+  transferId: number,
+  change: Approval["changes"][number],
+  valueMoved: string | null | undefined
+) {
+  if (change.existing) {
+    if (change.newQuantity <= 0) {
+      await tx.delete(stockTransferItems).where(eq(stockTransferItems.id, change.existing.id));
+    } else {
+      await tx
+        .update(stockTransferItems)
+        .set({
+          quantity: toMoney(change.newQuantity).toFixed(3),
+          totalAmount: lineAmount(change.newQuantity, change.rate).toFixed(2),
+          valueMoved: valueMoved ?? null,
+        })
+        .where(eq(stockTransferItems.id, change.existing.id));
+    }
+  } else if (change.newQuantity > 0) {
+    await tx.insert(stockTransferItems).values({
+      transferId,
+      stockItemId: change.stockItemId,
+      sourceLocationId: change.sourceLocationId,
+      quantity: toMoney(change.newQuantity).toFixed(3),
+      rate: toMoney(change.rate).toFixed(2),
+      totalAmount: lineAmount(change.newQuantity, change.rate).toFixed(2),
+      valueMoved: valueMoved ?? null,
+    });
+  }
+}
+
+function assertSourceStock(change: Approval["changes"][number], available: number) {
+  if (available + 1e-9 < change.delta) {
+    const error: LifecycleError = lifecycleError(
+      `Insufficient stock for revision item ${change.stockItemId}: required ${change.delta}, available ${available}`,
+      "STOCK_TRANSFER_INSUFFICIENT_STOCK"
+    );
+    error.stockItemId = change.stockItemId;
+    error.sourceLocationId = change.sourceLocationId;
+    error.requiredQuantity = change.delta;
+    error.availableQuantity = available;
+    throw error;
+  }
+}
+function assertDestinationStock(change: Approval["changes"][number], required: number, available: number) {
+  if (available + 1e-9 < required) {
+    const error: LifecycleError = lifecycleError(
+      `Destination stock is too low to reduce transfer item ${change.stockItemId}: required ${required}, available ${available}`,
+      "STOCK_TRANSFER_DESTINATION_STOCK_CONFLICT"
+    );
+    error.stockItemId = change.stockItemId;
+    error.requiredQuantity = required;
+    error.availableQuantity = available;
+    throw error;
+  }
 }

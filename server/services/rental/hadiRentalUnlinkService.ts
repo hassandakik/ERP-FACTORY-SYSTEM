@@ -95,18 +95,21 @@ async function loadRentalEvidenceTx(tx: DbTransaction, lock: boolean) {
 function verifyRentalEvidence(evidence: Awaited<ReturnType<typeof loadRentalEvidenceTx>>) {
   const { asOf, source, months, payments, proof, cashOwner, accrualIds, accrualEntries, destinationUnits } = evidence;
   for (const { contract, unit } of source) {
-    check(
-      unit.companyId === 13 &&
-        unit.module === "PROPERTIES" &&
-        unit.active &&
-        unit.unitType === "WAREHOUSE" &&
-        !contract.isInternal &&
-        contract.currency === "USD" &&
-        toMoney(contract.guaranteeAmount).isZero() &&
-        toMoney(contract.guaranteePostedAmount ?? 0).isZero() &&
-        !contract.guaranteePostedToStatement,
-      "Lease type, currency or guarantee changed. Review required."
-    );
+    const checkUnit = () => {
+      check(
+        unit.companyId === 13 &&
+          unit.module === "PROPERTIES" &&
+          unit.active &&
+          unit.unitType === "WAREHOUSE" &&
+          !contract.isInternal &&
+          contract.currency === "USD" &&
+          toMoney(contract.guaranteeAmount).isZero() &&
+          toMoney(contract.guaranteePostedAmount ?? 0).isZero() &&
+          !contract.guaranteePostedToStatement,
+        "Lease type, currency or guarantee changed. Review required."
+      );
+    };
+    checkUnit();
     check(
       !destinationUnits.some((u) => normalizeUnit(u.unitNumber) === normalizeUnit(unit.unitNumber)),
       "A destination shop already has this unit number: " + unit.unitNumber
@@ -120,62 +123,78 @@ function verifyRentalEvidence(evidence: Awaited<ReturnType<typeof loadRentalEvid
       "Missing or future rental months for " + unit.unitNumber + ". Run the normal rental reconciliation first."
     );
     for (const p of pmt) {
-      const v = p.voucherId === null ? undefined : proof.get(p.voucherId);
-      check(
-        p.companyId === 13 &&
-          p.unitId === unit.id &&
-          p.postingStatus === "POSTED" &&
-          p.paymentDate <= asOf &&
-          p.currency === "USD" &&
-          toMoney(p.exchangeRate).eq(1) &&
-          toMoney(p.amount).gt(0) &&
-          p.ledgerRowId !== null &&
-          !p.notes?.includes("[Guarantee") &&
-          rows.some((m) => m.id === p.ledgerRowId && m.year === p.forYear && m.month === p.forMonth),
-        "Unsupported scheduled, guarantee, future or unallocated payment on " + unit.unitNumber
-      );
-      check(
-        v &&
-          !v.deletedAt &&
-          !v.optional &&
-          p.cashAccountId !== null &&
-          cashOwner.get(p.cashAccountId) === v.companyId &&
-          ((p.module === "PROPERTIES" && v.companyId === 13) || (v.companyId === 1 && isReviewedHadiLegacyPayment(p))),
-        "Original payment voucher evidence changed: payment " + p.id
-      );
+      const resolveVoucher = () => {
+        const v = p.voucherId === null ? undefined : proof.get(p.voucherId);
+        const checkPayment = () => {
+          check(
+            p.companyId === 13 &&
+              p.unitId === unit.id &&
+              p.postingStatus === "POSTED" &&
+              p.paymentDate <= asOf &&
+              p.currency === "USD" &&
+              toMoney(p.exchangeRate).eq(1) &&
+              toMoney(p.amount).gt(0) &&
+              p.ledgerRowId !== null &&
+              !p.notes?.includes("[Guarantee") &&
+              rows.some((m) => m.id === p.ledgerRowId && m.year === p.forYear && m.month === p.forMonth),
+            "Unsupported scheduled, guarantee, future or unallocated payment on " + unit.unitNumber
+          );
+        };
+        checkPayment();
+        check(
+          v &&
+            !v.deletedAt &&
+            !v.optional &&
+            p.cashAccountId !== null &&
+            cashOwner.get(p.cashAccountId) === v.companyId &&
+            ((p.module === "PROPERTIES" && v.companyId === 13) ||
+              (v.companyId === 1 && isReviewedHadiLegacyPayment(p))),
+          "Original payment voucher evidence changed: payment " + p.id
+        );
+      };
+      resolveVoucher();
     }
     for (const m of rows) {
-      const paid = sum(pmt.filter((p) => p.ledgerRowId === m.id).map((p) => p.amount));
-      const expected = toMoney(m.expectedAmount);
-      check(
-        m.companyId === 13 &&
-          m.module === "PROPERTIES" &&
-          m.unitId === unit.id &&
-          !m.usedAdvanceAccount &&
-          !m.usedPrepaidAccount &&
-          expected.gt(0) &&
-          paid.eq(toMoney(m.paidAmount)) &&
-          (paid.isZero() || paid.eq(expected)),
-        "Unsupported partial/prepaid or unreconciled month on " + unit.unitNumber
-      );
-      const v = m.accrualVoucherId === null ? undefined : proof.get(m.accrualVoucherId);
-      check(
-        v &&
-          v.companyId === 1 &&
-          !v.optional &&
-          (!v.deletedAt || (paid.eq(expected) && v.id === 8565 && m.year * 100 + m.month <= 202606)),
-        "Original tenant accrual evidence changed for " + unit.unitNumber
-      );
-      if (paid.isZero()) {
-        const lines = accrualEntries.filter((e) => e.voucherId === m.accrualVoucherId);
-        const narration = "Rent accrual - " + unit.unitNumber + " - " + String(m.month).padStart(2, "0") + "/" + m.year;
-        const expense = sum(lines.filter((e) => e.accountId === 1007 && e.narration === narration).map((e) => e.debit));
-        const payable = sum(lines.filter((e) => e.accountId === 1021).map((e) => e.credit));
+      const calculatePaid = () => {
+        const paid = sum(pmt.filter((p) => p.ledgerRowId === m.id).map((p) => p.amount));
+        const expected = toMoney(m.expectedAmount);
         check(
-          v?.voucherType === "Journal" && expense.eq(expected) && payable.gte(expected),
-          "The unpaid month lacks its original HADI payable evidence: " + unit.unitNumber
+          m.companyId === 13 &&
+            m.module === "PROPERTIES" &&
+            m.unitId === unit.id &&
+            !m.usedAdvanceAccount &&
+            !m.usedPrepaidAccount &&
+            expected.gt(0) &&
+            paid.eq(toMoney(m.paidAmount)) &&
+            (paid.isZero() || paid.eq(expected)),
+          "Unsupported partial/prepaid or unreconciled month on " + unit.unitNumber
         );
-      }
+        const v = m.accrualVoucherId === null ? undefined : proof.get(m.accrualVoucherId);
+        check(
+          v &&
+            v.companyId === 1 &&
+            !v.optional &&
+            (!v.deletedAt || (paid.eq(expected) && v.id === 8565 && m.year * 100 + m.month <= 202606)),
+          "Original tenant accrual evidence changed for " + unit.unitNumber
+        );
+        const handleUnpaid = () => {
+          if (paid.isZero()) {
+            const lines = accrualEntries.filter((e) => e.voucherId === m.accrualVoucherId);
+            const narration =
+              "Rent accrual - " + unit.unitNumber + " - " + String(m.month).padStart(2, "0") + "/" + m.year;
+            const expense = sum(
+              lines.filter((e) => e.accountId === 1007 && e.narration === narration).map((e) => e.debit)
+            );
+            const payable = sum(lines.filter((e) => e.accountId === 1021).map((e) => e.credit));
+            check(
+              v?.voucherType === "Journal" && expense.eq(expected) && payable.gte(expected),
+              "The unpaid month lacks its original HADI payable evidence: " + unit.unitNumber
+            );
+          }
+        };
+        handleUnpaid();
+      };
+      calculatePaid();
     }
   }
   for (const id of accrualIds) {

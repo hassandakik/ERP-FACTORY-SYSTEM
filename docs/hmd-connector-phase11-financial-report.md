@@ -1,0 +1,11 @@
+# HMD Connector Phase 11: canonical account-period XLSX
+
+The development-only adapter in `server/services/hmdConnector/accountPeriodReportBinding.ts` closes one bounded financial reporting path. It does not turn the fourteen existing current-state Report Builder source bindings into financial reports, and it does not reinterpret the earlier report-history binding as generated-output coverage.
+
+The binding is fixed to one reviewed published template, owner company, ledger account, USD period, template-definition digest and UTC reporting date. Every request must repeat that named `ledger_account_period` scope exactly. The adapter rechecks the actor's current company membership and `reports.builder.use` permission, constructs the canonical Report Builder API grant, verifies the published template and definition digest, and reads the canonical `account-balances` source in its independent read-only repeatable-read transaction.
+
+It then calls the existing `generateReport` service in manual mode. That service captures its own PostgreSQL snapshot, runs the existing worksheet planner, renderer and mandatory quality gate, stores the immutable XLSX in the encrypted private Report Builder store, and records the run, provenance, validation and artifact rows. The adapter downloads only through `downloadGeneratedReport`, which rechecks run, artifact and current permissions before and after reading the exact bytes. The connector verifies the metadata and copies those bytes into its short-lived actor/company-scoped private vault; no public URL or external delivery is created.
+
+The PostgreSQL acceptance fixture is wholly synthetic: a 100.25 opening debit, 40.10 period debit and 15.05 period credit produce a 125.30 closing balance for February 2026. The test invokes the public Phase 11 connector operation, reconciles the result independently to voucher entries, opens the returned XLSX and proves cell parity, denies another company, then revokes `reports.builder.use` and proves both a new run and the already-issued connector file reference fail closed.
+
+This is one named USD ledger-account report, not general financial/period BI coverage. Other account kinds, currencies, arbitrary dates, dynamic template selection, consolidated companies, CSV/PDF, scheduled or external delivery, production installation and production data remain unavailable.

@@ -111,6 +111,24 @@ describe("POS container detail", () => {
     expect(sheet.getRow(5).getCell(3).value).toBe("Sugar 50kg");
   });
 
+  it("opens a Supplier Partner row by its signed tracking identifier and downloads a no-cost file", async () => {
+    const partner = { ...DETAIL, container: { ...DETAIL.container, id: -13, containerNumber: "SP-13" } };
+    const page = openDetail({
+      route: "/pos-containers/-13",
+      api: (api) => api.get("/api/pos/containers-otw/-13", partner),
+    });
+    expect(await screen.findByRole("heading", { name: "Container SP-13" })).toBeInTheDocument();
+    expect(page.api.callsTo("GET", "/api/pos/containers-otw/-13")).toHaveLength(1);
+    await page.user.click(screen.getByTestId("button-pos-container-no-cost-export"));
+    await waitFor(() => expect(downloads).toHaveLength(1));
+    const { ExcelJS } = await import("@/lib/excelHelper");
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(await downloads[0].blob.arrayBuffer());
+    const sheet = defined(workbook.getWorksheet("Container Items"), "supplier partner export");
+    expect(sheet.getRow(3).values).toEqual([undefined, "NO", "BARCODE", "DESCRIPTION", "Q'TY"]);
+    expect(sheet.getRow(4).values).toEqual([undefined, 1, "C1", "Rice 25kg", 120]);
+  });
+
   it("says when a container has no items", async () => {
     openDetail({ api: (api) => api.get("/api/pos/containers-otw/:id", { ...DETAIL, items: [], totalQty: 0 }) });
     expect(await screen.findByText("No items found in this container")).toBeInTheDocument();

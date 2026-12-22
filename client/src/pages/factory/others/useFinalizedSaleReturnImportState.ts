@@ -60,8 +60,6 @@ export function useFinalizedSaleReturnImportState() {
   });
   const [preview, setPreview] = useState<Preview | null>(null);
   const [selectedOrders, setSelectedOrders] = useState<number[]>([]);
-  const [reason, setReason] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
   const [reading, setReading] = useState(false);
   const [posting, setPosting] = useState(false);
   const [outcomes, setOutcomes] = useState<Record<number, Outcome>>({});
@@ -71,8 +69,6 @@ export function useFinalizedSaleReturnImportState() {
     setSelectedOrders([]);
     setFileName("");
     setCustomerId(null);
-    setReason("");
-    setConfirmed(false);
     setOutcomes({});
   }, [selectedCompany?.id]);
 
@@ -86,9 +82,6 @@ export function useFinalizedSaleReturnImportState() {
     preview.customerId === customerId &&
     preview.issues === 0 &&
     totalSelected > 0 &&
-    reason.trim().length >= 5 &&
-    reason.trim().length <= 500 &&
-    confirmed &&
     !posting &&
     !reading &&
     Object.keys(outcomes).length === 0;
@@ -105,7 +98,6 @@ export function useFinalizedSaleReturnImportState() {
     setPreview(null);
     setFileName(file.name);
     setSelectedOrders([]);
-    setConfirmed(false);
     setOutcomes({});
     try {
       const references = await readFinalizedReturnImport(file, selectedCompany?.role);
@@ -185,7 +177,7 @@ export function useFinalizedSaleReturnImportState() {
             orderId: group.orderId,
             baleIds: batch.map((row) => row.baleId),
             expectedTotal,
-            reason: reason.trim(),
+            reason: "Selected finalized sale return import confirmed by the operator",
             confirmReturn: true,
           });
           completed += result.quantity;
@@ -227,7 +219,6 @@ export function useFinalizedSaleReturnImportState() {
       variant: failures ? "destructive" : "default",
     });
     setPosting(false);
-    setConfirmed(false);
   };
   return {
     copy,
@@ -243,10 +234,6 @@ export function useFinalizedSaleReturnImportState() {
     preview,
     setSelectedOrders,
     selectedOrders,
-    reason,
-    setReason,
-    setConfirmed,
-    confirmed,
     reading,
     posting,
     setOutcomes,

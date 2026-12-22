@@ -1,3 +1,4 @@
+import type { Workbook, Worksheet } from "exceljs";
 import { toArrayBuffer } from "../../../../lib/bufferCompatibility";
 /**
  * orderPdfExportRoutes: OrderPendingExport endpoints.
@@ -56,27 +57,7 @@ export function registerOrderPendingExportRoutes(app: Express) {
       const sheet = workbook.addWorksheet("Loading");
 
       const NUM_COLS_LOADING = 6;
-      sheet.columns = [
-        { key: "seq", width: 6 },
-        { key: "refCode", width: 20 },
-        { key: "articleCode", width: 16 },
-        { key: "name", width: 32 },
-        { key: "weight", width: 14 },
-        { key: "totalWeight", width: 18 },
-      ];
-
-      // Logo header rows
-      try {
-        const ldLogoPath = path.join(process.cwd(), "server", "hmd-logo.png");
-        if (fs.existsSync(ldLogoPath)) {
-          const ldId = workbook.addImage({ buffer: toArrayBuffer(fs.readFileSync(ldLogoPath)), extension: "jpeg" });
-          const ldRow = sheet.addRow([]);
-          ldRow.height = 90;
-          sheet.addImage(ldId, { tl: { col: 2.4, row: 0 }, ext: { width: 300, height: 90 } });
-        }
-      } catch {
-        // Failure here is non-fatal and the surrounding flow continues deliberately.
-      }
+      configurePendingColumns(sheet, workbook);
       const ldTitle = sheet.addRow([`Loading List — ${customerName}`]);
       ldTitle.getCell(1).font = { bold: true, size: 13 };
       ldTitle.getCell(1).alignment = { horizontal: "center" };
@@ -88,14 +69,13 @@ export function registerOrderPendingExportRoutes(app: Express) {
         cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };
       });
-
       let runningTotal = 0;
       for (let i = 0; i < baleLinks.length; i++) {
         const link = baleLinks[i];
         const bale = baleMap.get(link.baleId);
         const weight = toMoney(link.weight || bale?.weightKg).toNumber();
         runningTotal += weight;
-        const row = sheet.addRow({
+        const buildAddRowInput = () => ({
           seq: i + 1,
           refCode: link.baleReference || bale?.referenceNumber || bale?.baleCode || "",
           articleCode: link.articleCode || bale?.articleCode || "",
@@ -103,6 +83,7 @@ export function registerOrderPendingExportRoutes(app: Express) {
           weight: Math.round(weight * 100) / 100,
           totalWeight: Math.round(runningTotal * 100) / 100,
         });
+        const row = sheet.addRow(buildAddRowInput());
         row.getCell("weight").numFmt = "#,##0.00";
         row.getCell("totalWeight").numFmt = "#,##0.00";
       }
@@ -134,4 +115,28 @@ export function registerOrderPendingExportRoutes(app: Express) {
   // ───────────────────────────────────────────────
   // INVOICE EXPORT (PDF as HTML)
   // ───────────────────────────────────────────────
+}
+
+function configurePendingColumns(sheet: Worksheet, workbook: Workbook) {
+  sheet.columns = [
+    { key: "seq", width: 6 },
+    { key: "refCode", width: 20 },
+    { key: "articleCode", width: 16 },
+    { key: "name", width: 32 },
+    { key: "weight", width: 14 },
+    { key: "totalWeight", width: 18 },
+  ];
+
+  // Logo header rows
+  try {
+    const ldLogoPath = path.join(process.cwd(), "server", "hmd-logo.png");
+    if (fs.existsSync(ldLogoPath)) {
+      const ldId = workbook.addImage({ buffer: toArrayBuffer(fs.readFileSync(ldLogoPath)), extension: "jpeg" });
+      const ldRow = sheet.addRow([]);
+      ldRow.height = 90;
+      sheet.addImage(ldId, { tl: { col: 2.4, row: 0 }, ext: { width: 300, height: 90 } });
+    }
+  } catch {
+    // Failure here is non-fatal and the surrounding flow continues deliberately.
+  }
 }

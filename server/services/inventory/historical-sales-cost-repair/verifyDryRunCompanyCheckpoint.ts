@@ -100,34 +100,38 @@ export function verifyDryRunCompanyCheckpoint(
       proposalsBySaleId.set(proposal.salesItemId, proposal);
     }
 
-    const mergedSourceIds = new Set(historicalMerges.map((merge) => Number(merge.source_item_id)));
-    const unavailableKeys = new Set<string>();
-    for (const key of targetKeys) {
-      if (checkpointStates.has(key) || mergedRecovery.recoveredKeys.has(key)) continue;
-      const [, locationIdText, stockItemIdText] = key.split(":");
-      const locationId = Number(locationIdText);
-      const stockItemId = Number(stockItemIdText);
-      unavailableKeys.add(key);
-      const alreadyBlocked = checks.some(
-        (check) =>
-          check.status === "block" &&
-          check.companyId === companyId &&
-          check.stockItemId === stockItemId &&
-          (check.locationId === null || check.locationId === locationId)
-      );
-      if (!alreadyBlocked) {
-        checks.push({
-          companyId,
-          locationId,
-          stockItemId,
-          code: mergedSourceIds.has(stockItemId) ? "MERGED_ITEM_RECOVERY_FAILED" : "VALUATION_CHECKPOINT_KEY_MISSING",
-          status: "block",
-          detail: mergedSourceIds.has(stockItemId)
-            ? "Historical merged item could not be reconstructed uniquely"
-            : "Legacy sale item/location has no row in the immutable Phase 3 valuation checkpoint",
-        });
+    const identifyUnavailableTargets = () => {
+      const mergedSourceIds = new Set(historicalMerges.map((merge) => Number(merge.source_item_id)));
+      const unavailableKeys = new Set<string>();
+      for (const key of targetKeys) {
+        if (checkpointStates.has(key) || mergedRecovery.recoveredKeys.has(key)) continue;
+        const [, locationIdText, stockItemIdText] = key.split(":");
+        const locationId = Number(locationIdText);
+        const stockItemId = Number(stockItemIdText);
+        unavailableKeys.add(key);
+        const alreadyBlocked = checks.some(
+          (check) =>
+            check.status === "block" &&
+            check.companyId === companyId &&
+            check.stockItemId === stockItemId &&
+            (check.locationId === null || check.locationId === locationId)
+        );
+        if (!alreadyBlocked) {
+          checks.push({
+            companyId,
+            locationId,
+            stockItemId,
+            code: mergedSourceIds.has(stockItemId) ? "MERGED_ITEM_RECOVERY_FAILED" : "VALUATION_CHECKPOINT_KEY_MISSING",
+            status: "block",
+            detail: mergedSourceIds.has(stockItemId)
+              ? "Historical merged item could not be reconstructed uniquely"
+              : "Legacy sale item/location has no row in the immutable Phase 3 valuation checkpoint",
+          });
+        }
       }
-    }
+      return unavailableKeys;
+    };
+    const unavailableKeys = identifyUnavailableTargets();
     const checkpointTargetKeys = new Set(
       [...targetKeys].filter((key) => checkpointStates.has(key) && !unavailableKeys.has(key))
     );

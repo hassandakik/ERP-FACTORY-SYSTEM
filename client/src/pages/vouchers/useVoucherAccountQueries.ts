@@ -106,12 +106,12 @@ export function useVoucherAccountQueries({
     ],
     enabled: loadVoucherAccountData && !!selectedCompany?.id,
   });
-
-  const { data: suppliers = [], isFetched: suppliersFetched } = useQuery<Supplier[]>({
+  const buildUseQueryInput = () => ({
     queryKey: [API.suppliers.list.path, selectedCompany?.id],
     enabled: loadVoucherAccountData && accountPickersNeeded && !!selectedCompany && !isPropertiesCompany,
     staleTime: 5 * 60 * 1000,
   });
+  const { data: suppliers = [], isFetched: suppliersFetched } = useQuery<Supplier[]>(buildUseQueryInput());
 
   const { data: factorySuppliersList = [] } = useQuery<FactorySupplierBasic[]>({
     queryKey: [API.factory.suppliers.path, selectedCompany?.id],

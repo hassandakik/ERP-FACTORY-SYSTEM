@@ -166,30 +166,7 @@ export function ProductionWorkerLinkControl({
       </>
     );
   }
-
-  return (
-    <div className="space-y-1.5">
-      {selectedPartners.length > 0 && (
-        <div className="flex flex-wrap gap-1" data-testid={`selected-link-partners-${row.personId}`}>
-          {selectedPartners.map((partner) => (
-            <Badge key={partner.personId} variant="secondary" className="gap-1 pe-1 text-[11px] font-normal">
-              <span dir="auto">{partner.name}</span>
-              <button
-                type="button"
-                className="rounded-xs p-0.5 hover:bg-muted"
-                disabled={disabled || busy}
-                onClick={() =>
-                  setSelectedPartnerIds((current) => current.filter((workerId) => workerId !== partner.personId))
-                }
-                aria-label={`${tr("unlink")} ${partner.name}`}
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </Badge>
-          ))}
-        </div>
-      )}
-      <div className="flex flex-wrap items-center gap-1.5">
+  const renderSelectTrigger = () => <div className="flex flex-wrap items-center gap-1.5">
         <Select
           value={partnerSelectValue}
           onValueChange={(value) => {
@@ -234,7 +211,30 @@ export function ProductionWorkerLinkControl({
         >
           {tr("cancel")}
         </Button>
-      </div>
+      </div>;
+  return (
+    <div className="space-y-1.5">
+      {selectedPartners.length > 0 && (
+        <div className="flex flex-wrap gap-1" data-testid={`selected-link-partners-${row.personId}`}>
+          {selectedPartners.map((partner) => (
+            <Badge key={partner.personId} variant="secondary" className="gap-1 pe-1 text-[11px] font-normal">
+              <span dir="auto">{partner.name}</span>
+              <button
+                type="button"
+                className="rounded-xs p-0.5 hover:bg-muted"
+                disabled={disabled || busy}
+                onClick={() =>
+                  setSelectedPartnerIds((current) => current.filter((workerId) => workerId !== partner.personId))
+                }
+                aria-label={`${tr("unlink")} ${partner.name}`}
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </Badge>
+          ))}
+        </div>
+      )}
+      {renderSelectTrigger()}
     </div>
   );
 }

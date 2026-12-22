@@ -99,7 +99,6 @@ export async function readLinkedOffloadCharges(input: LinkedOffloadChargeInput) 
     data.localChargeVoucherId === localVoucherId
       ? bookedLinkedLocalCharges(data.localCharges, bookedLocalTotal)
       : null;
-
   const live = await loadLive(localVoucherId, companyId, tradeId, booked, containerNumber);
   const duties = sumMoney((booked ?? []).filter((row) => row.kind === "duties").map((row) => row.amount));
   const transportFees = sumMoney((booked ?? []).filter((row) => row.kind === "transport").map((row) => row.amount));
@@ -121,7 +120,7 @@ export async function readLinkedOffloadCharges(input: LinkedOffloadChargeInput) 
           },
         ];
   const total = (live?.total ?? toMoney(bookedLocalTotal)).plus(importTotal);
-  return {
+  const buildLinkedOffloadChargesResult = () => ({
     duties: duties.toFixed(2),
     transportFees: transportFees.toFixed(2),
     totalCharges: bookedLocalTotal,
@@ -155,7 +154,8 @@ export async function readLinkedOffloadCharges(input: LinkedOffloadChargeInput) 
       otherCharges: toMoney(po?.otherCharges).toNumber(),
       total: importTotal.toNumber(),
     },
-  };
+  });
+  return buildLinkedOffloadChargesResult();
 }
 
 async function loadLive(

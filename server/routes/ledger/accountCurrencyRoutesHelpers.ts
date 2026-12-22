@@ -74,25 +74,7 @@ export function normalizedOpeningPayload(
   // base value is unchanged. If an old form changes it without currency details,
   // make it unresolved rather than pretending the edited number is USD or CFA.
   if (existing && existingIsResolved && !hasExplicitCurrencyPayload) {
-    const submittedLegacyAmount = hasOwn(body, "openingBalance")
-      ? new Decimal(body.openingBalance || 0)
-      : new Decimal(existing.openingBalanceBaseAmount || existing.openingBalance || 0);
-    const existingBase = new Decimal(existing.openingBalanceBaseAmount || existing.openingBalance || 0);
-
-    if (!submittedLegacyAmount.isFinite() || submittedLegacyAmount.lt(0)) {
-      throw new Error("Opening balance must be a finite non-negative amount.");
-    }
-    if (submittedLegacyAmount.eq(existingBase)) {
-      return {
-        ...body,
-        openingBalance: existingBase.toFixed(),
-        openingBalanceNativeAmount: existing.openingBalanceNativeAmount,
-        openingBalanceCurrency: existing.openingBalanceCurrency,
-        openingBalanceHistoricalRate: existing.openingBalanceHistoricalRate,
-        openingBalanceBaseAmount: existing.openingBalanceBaseAmount,
-      };
-    }
-    return unresolvedOpeningPayload(body, submittedLegacyAmount);
+    return resolveLegacyAmount(body, existing);
   }
 
   const nativeOpeningBalance =
@@ -147,7 +129,61 @@ export async function getHistoricalLedgerBalance(companyId: number, ledgerAccoun
     .limit(1);
   if (!account) return null;
 
-  const result = await pool.query<{
+  const result = await readSubmittedAmounts(asOf, ledgerAccountId, companyId);
+
+  let historicalBalance = new Decimal(result.rows[0]?.historical_net || 0);
+  // The engine's one sideless-opening rule (wave 17 A): a sideless opening
+  // takes its account type's usual side (it was read as Dr).
+  const openingIsCr = openingSideOf("ledger", account.accountType, account.openingBalanceSide).side === "Cr";
+  const openingBase = new Decimal(account.openingBalanceBaseAmount || account.openingBalance || 0);
+  const openingNative = new Decimal(account.openingBalanceNativeAmount || 0);
+  const hasNonZeroOpening = !openingBase.isZero() || !openingNative.isZero();
+  const openingBalanceCurrencyUnresolved =
+    hasNonZeroOpening &&
+    (!account.openingBalanceCurrency || !account.openingBalanceBaseAmount || !account.openingBalanceNativeAmount);
+  if (!openingBalanceCurrencyUnresolved && !openingBase.isZero()) {
+    historicalBalance = historicalBalance.plus(openingIsCr ? openingBase.neg() : openingBase);
+  }
+
+  return {
+    account,
+    historicalBaseBalance: historicalBalance.toDecimalPlaces(6).toFixed(6),
+    unresolvedLegacyEntryCount: Number.parseInt(result.rows[0]?.unresolved_count || "0", 10) || 0,
+    unresolvedLegacyNetRaw: new Decimal(result.rows[0]?.unresolved_raw_net || 0).toDecimalPlaces(6).toFixed(6),
+    openingBalanceCurrencyUnresolved,
+    unresolvedOpeningBalanceRaw: openingBalanceCurrencyUnresolved
+      ? new Decimal(account.openingBalance || 0)
+          .times(openingIsCr ? -1 : 1)
+          .toDecimalPlaces(6)
+          .toFixed(6)
+      : null,
+  };
+}
+
+function resolveLegacyAmount(body: AccountPayload, existing: ExistingAccount) {
+  const submittedLegacyAmount = hasOwn(body, "openingBalance")
+    ? new Decimal(body.openingBalance || 0)
+    : new Decimal(existing.openingBalanceBaseAmount || existing.openingBalance || 0);
+  const existingBase = new Decimal(existing.openingBalanceBaseAmount || existing.openingBalance || 0);
+
+  if (!submittedLegacyAmount.isFinite() || submittedLegacyAmount.lt(0)) {
+    throw new Error("Opening balance must be a finite non-negative amount.");
+  }
+  if (submittedLegacyAmount.eq(existingBase)) {
+    return {
+      ...body,
+      openingBalance: existingBase.toFixed(),
+      openingBalanceNativeAmount: existing.openingBalanceNativeAmount,
+      openingBalanceCurrency: existing.openingBalanceCurrency,
+      openingBalanceHistoricalRate: existing.openingBalanceHistoricalRate,
+      openingBalanceBaseAmount: existing.openingBalanceBaseAmount,
+    };
+  }
+  return unresolvedOpeningPayload(body, submittedLegacyAmount);
+}
+
+function readSubmittedAmounts(asOf: string | undefined, ledgerAccountId: number, companyId: number) {
+  return pool.query<{
     historical_net: string;
     unresolved_count: string;
     unresolved_raw_net: string;
@@ -182,32 +218,4 @@ export async function getHistoricalLedgerBalance(companyId: number, ledgerAccoun
        ${asOf ? "AND COALESCE(v.effective_date, v.voucher_date) <= $3::date" : ""}`,
     asOf ? [ledgerAccountId, companyId, asOf] : [ledgerAccountId, companyId]
   );
-
-  let historicalBalance = new Decimal(result.rows[0]?.historical_net || 0);
-  // The engine's one sideless-opening rule (wave 17 A): a sideless opening
-  // takes its account type's usual side (it was read as Dr).
-  const openingIsCr = openingSideOf("ledger", account.accountType, account.openingBalanceSide).side === "Cr";
-  const openingBase = new Decimal(account.openingBalanceBaseAmount || account.openingBalance || 0);
-  const openingNative = new Decimal(account.openingBalanceNativeAmount || 0);
-  const hasNonZeroOpening = !openingBase.isZero() || !openingNative.isZero();
-  const openingBalanceCurrencyUnresolved =
-    hasNonZeroOpening &&
-    (!account.openingBalanceCurrency || !account.openingBalanceBaseAmount || !account.openingBalanceNativeAmount);
-  if (!openingBalanceCurrencyUnresolved && !openingBase.isZero()) {
-    historicalBalance = historicalBalance.plus(openingIsCr ? openingBase.neg() : openingBase);
-  }
-
-  return {
-    account,
-    historicalBaseBalance: historicalBalance.toDecimalPlaces(6).toFixed(6),
-    unresolvedLegacyEntryCount: Number.parseInt(result.rows[0]?.unresolved_count || "0", 10) || 0,
-    unresolvedLegacyNetRaw: new Decimal(result.rows[0]?.unresolved_raw_net || 0).toDecimalPlaces(6).toFixed(6),
-    openingBalanceCurrencyUnresolved,
-    unresolvedOpeningBalanceRaw: openingBalanceCurrencyUnresolved
-      ? new Decimal(account.openingBalance || 0)
-          .times(openingIsCr ? -1 : 1)
-          .toDecimalPlaces(6)
-          .toFixed(6)
-      : null,
-  };
 }

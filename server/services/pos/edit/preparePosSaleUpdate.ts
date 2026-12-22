@@ -113,59 +113,57 @@ export async function preparePosSaleUpdate(
       return {
         done: true as const,
         value: {
-          error: {
-            status: 409,
-            body: {
-              code: "POS_ZMW_REDATE_REQUIRES_REVERSAL",
-              message: "Reverse and rebook a Kwacha sale to change its date and rate.",
-            },
-          },
+          error: getSaleError(),
         } satisfies Awaited<Promise<PosSaleUpdateTransactionResult>>,
       };
     }
-    const requestedCurrency = (body as { currency?: unknown }).currency;
-    if (requestedCurrency !== undefined && requestedCurrency !== "ZMW") {
-      return {
-        done: true as const,
-        value: {
-          error: {
-            status: 409,
-            body: {
-              code: "POS_ZMW_CURRENCY_LOCKED",
-              message: "The original ZMW sale currency cannot be changed during an edit.",
+    const resolveRequestedCurrency = () => {
+      const requestedCurrency = (body as { currency?: unknown }).currency;
+      if (requestedCurrency !== undefined && requestedCurrency !== "ZMW") {
+        return {
+          done: true as const,
+          value: {
+            error: {
+              status: 409,
+              body: {
+                code: "POS_ZMW_CURRENCY_LOCKED",
+                message: "The original ZMW sale currency cannot be changed during an edit.",
+              },
             },
-          },
-        } satisfies Awaited<Promise<PosSaleUpdateTransactionResult>>,
-      };
-    }
-    // Edited Kwacha lines are re-priced in USD by the client at the voucher's
-    // LOCKED rate; every original Kwacha price supplied must agree with it.
-    const editedLines = posZmwEditUsdRows(items as PosEditSaleItemInput[]);
-    if (
-      editedLines.some(
-        (line) =>
-          line.originalCurrencyRate !== undefined &&
-          line.originalCurrencyRate !== null &&
-          line.originalCurrencyRate !== ""
-      )
-    ) {
-      try {
-        assertZmwImportPrices(editedLines, {
-          currency: "ZMW",
-          exchangeRate: lockedVoucher.exchangeRate ? String(lockedVoucher.exchangeRate) : null,
-        });
-      } catch (error) {
-        if (error instanceof PosZmwRateError) {
-          return {
-            done: true as const,
-            value: {
-              error: { status: error.statusCode, body: { code: error.code, message: error.message } },
-            } satisfies Awaited<Promise<PosSaleUpdateTransactionResult>>,
-          };
-        }
-        throw error;
+          } satisfies Awaited<Promise<PosSaleUpdateTransactionResult>>,
+        };
       }
-    }
+      // Edited Kwacha lines are re-priced in USD by the client at the voucher's
+      // LOCKED rate; every original Kwacha price supplied must agree with it.
+      const editedLines = posZmwEditUsdRows(items as PosEditSaleItemInput[]);
+      if (
+        editedLines.some(
+          (line) =>
+            line.originalCurrencyRate !== undefined &&
+            line.originalCurrencyRate !== null &&
+            line.originalCurrencyRate !== ""
+        )
+      ) {
+        try {
+          assertZmwImportPrices(editedLines, {
+            currency: "ZMW",
+            exchangeRate: lockedVoucher.exchangeRate ? String(lockedVoucher.exchangeRate) : null,
+          });
+        } catch (error) {
+          if (error instanceof PosZmwRateError) {
+            return {
+              done: true as const,
+              value: {
+                error: { status: error.statusCode, body: { code: error.code, message: error.message } },
+              } satisfies Awaited<Promise<PosSaleUpdateTransactionResult>>,
+            };
+          }
+          throw error;
+        }
+      }
+    };
+    const resolveRequestedCurrencyResult = resolveRequestedCurrency();
+    if (resolveRequestedCurrencyResult !== undefined) return resolveRequestedCurrencyResult;
   }
   if (lockedVoucher.voucherType !== "Sales") {
     return {
@@ -178,88 +176,108 @@ export async function preparePosSaleUpdate(
       } satisfies Awaited<Promise<PosSaleUpdateTransactionResult>>,
     };
   }
-  const blockedVoucherReason = voucherMutationBlockReason(lockedVoucher);
-  if (blockedVoucherReason) {
-    return {
-      done: true as const,
-      value: { error: { status: 403, body: { message: blockedVoucherReason } } } satisfies Awaited<
-        Promise<PosSaleUpdateTransactionResult>
-      >,
-    };
-  }
-
-  const restrictionResult = applyPosRoleRestrictions(userRole, newLocationId, lockedVoucher.locationId);
-  if ("error" in restrictionResult)
-    return { done: true as const, value: restrictionResult satisfies Awaited<Promise<PosSaleUpdateTransactionResult>> };
-
-  // Phase 22 (B), PE9/G4: the correction policy — an open-period edit is audited
-  // below in this transaction; a sale dated (or re-dated) in a closed period is
-  // refused with 409 VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD (reverse it instead).
-  let editContext: VoucherEditContext;
-  try {
-    editContext = await assertVoucherEditableTx(tx, voucherId, {
-      companyId: currentCompanyId,
-      newVoucherDate: typeof voucherDate === "string" ? voucherDate : null,
-    });
-  } catch (error: unknown) {
-    if (error instanceof VoucherCorrectionError) {
+  const resolveVoucherBlock = async () => {
+    const blockedVoucherReason = voucherMutationBlockReason(lockedVoucher);
+    if (blockedVoucherReason) {
       return {
         done: true as const,
-        value: { error: { status: error.statusCode, body: error.body() } } satisfies Awaited<
+        value: { error: { status: 403, body: { message: blockedVoucherReason } } } satisfies Awaited<
           Promise<PosSaleUpdateTransactionResult>
         >,
       };
     }
-    throw error;
-  }
 
-  if (!lockedVoucher.locationId) {
-    return {
-      done: true as const,
-      value: { error: { status: 400, body: { message: "Existing sale is missing a location" } } } satisfies Awaited<
-        Promise<PosSaleUpdateTransactionResult>
-      >,
-    };
-  }
-
-  const { targetLocationId, oldLocationId, locationChanged } = resolveEditLocations(
-    lockedVoucher.locationId,
-    newLocationId
-  );
-
-  if (locationChanged) {
-    const newLocationResult = await validateNewLocationBelongsToCompany(
-      targetLocationId,
-      oldLocationId,
-      currentCompanyId,
-      tx
-    );
-    if ("error" in newLocationResult)
+    const restrictionResult = applyPosRoleRestrictions(userRole, newLocationId, lockedVoucher.locationId);
+    if ("error" in restrictionResult)
       return {
         done: true as const,
-        value: newLocationResult satisfies Awaited<Promise<PosSaleUpdateTransactionResult>>,
+        value: restrictionResult satisfies Awaited<Promise<PosSaleUpdateTransactionResult>>,
       };
-  }
-  return {
-    done: false as const,
-    voucherId,
-    currentCompanyId,
-    userId,
-    username,
-    canSellNegativeStock,
-    isSpCompanyEdit,
-    editSpPayableAccountId,
-    editSpDeductionClrAccountId,
-    description,
-    items,
-    rawPaymentAccountType,
-    rawPaymentAccountId,
-    isCreditSale,
-    voucherDate,
-    lockedVoucher,
-    editContext,
-    targetLocationId,
-    oldLocationId,
-    locationChanged,
+
+    // Phase 22 (B), PE9/G4: the correction policy — an open-period edit is audited
+    // below in this transaction; a sale dated (or re-dated) in a closed period is
+    // refused with 409 VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD (reverse it instead).
+    let editContext: VoucherEditContext;
+    try {
+      editContext = await assertVoucherEditableTx(tx, voucherId, {
+        companyId: currentCompanyId,
+        newVoucherDate: resolveNewVoucherDate(voucherDate),
+      });
+    } catch (error: unknown) {
+      if (error instanceof VoucherCorrectionError) {
+        return {
+          done: true as const,
+          value: { error: { status: error.statusCode, body: error.body() } } satisfies Awaited<
+            Promise<PosSaleUpdateTransactionResult>
+          >,
+        };
+      }
+      throw error;
+    }
+
+    if (!lockedVoucher.locationId) {
+      return {
+        done: true as const,
+        value: { error: { status: 400, body: { message: "Existing sale is missing a location" } } } satisfies Awaited<
+          Promise<PosSaleUpdateTransactionResult>
+        >,
+      };
+    }
+
+    const { targetLocationId, oldLocationId, locationChanged } = resolveEditLocations(
+      lockedVoucher.locationId,
+      newLocationId
+    );
+
+    if (locationChanged) {
+      const newLocationResult = await validateNewLocationBelongsToCompany(
+        targetLocationId,
+        oldLocationId,
+        currentCompanyId,
+        tx
+      );
+      if ("error" in newLocationResult)
+        return {
+          done: true as const,
+          value: newLocationResult satisfies Awaited<Promise<PosSaleUpdateTransactionResult>>,
+        };
+    }
+    return {
+      done: false as const,
+      voucherId,
+      currentCompanyId,
+      userId,
+      username,
+      canSellNegativeStock,
+      isSpCompanyEdit,
+      editSpPayableAccountId,
+      editSpDeductionClrAccountId,
+      description,
+      items,
+      rawPaymentAccountType,
+      rawPaymentAccountId,
+      isCreditSale,
+      voucherDate,
+      lockedVoucher,
+      editContext,
+      targetLocationId,
+      oldLocationId,
+      locationChanged,
+    };
   };
+  return await resolveVoucherBlock();
+}
+
+function getSaleError() {
+  return {
+    status: 409,
+    body: {
+      code: "POS_ZMW_REDATE_REQUIRES_REVERSAL",
+      message: "Reverse and rebook a Kwacha sale to change its date and rate.",
+    },
+  };
+}
+
+function resolveNewVoucherDate(voucherDate: unknown) {
+  return typeof voucherDate === "string" ? voucherDate : null;
 }

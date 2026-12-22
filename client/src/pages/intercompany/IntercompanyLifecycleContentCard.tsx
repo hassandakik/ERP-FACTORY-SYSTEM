@@ -18,7 +18,6 @@ export function IntercompanyLifecycleContentCard({
   setEvidence,
   setGoodsNotReceived,
   setLocationId,
-  setReason,
   setReceiptKey,
   setRedistributed,
   setSelectedTradeId,
@@ -34,7 +33,6 @@ export function IntercompanyLifecycleContentCard({
   | "setEvidence"
   | "setGoodsNotReceived"
   | "setLocationId"
-  | "setReason"
   | "setReceiptKey"
   | "setRedistributed"
   | "setSelectedTradeId"
@@ -95,7 +93,6 @@ export function IntercompanyLifecycleContentCard({
                         setSelectedTradeId(row.tradeId);
                         setLocationId("");
                         setEvidence("");
-                        setReason("");
                         setArrivalVerified(false);
                         setCostVerified(false);
                         setGoodsNotReceived(false);

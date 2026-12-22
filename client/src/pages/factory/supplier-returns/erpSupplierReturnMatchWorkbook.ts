@@ -73,39 +73,7 @@ export function buildErpSupplierReturnMatchWorkbook(wb: ExcelJS.Workbook, data: 
     sheet.views = [{ state: "frozen", ySplit: 1 }];
     sheet.autoFilter = { from: "A1", to: "W1" };
     for (const line of rows) {
-      const item = line.candidate;
-      const qty = line.valid ? new Decimal(line.quantity) : new Decimal(0);
-      const requestedQty = new Decimal(line.requestedQuantity ?? line.quantity);
-      const estInventory =
-        item?.averageCost != null && line.valid ? qty.mul(item.averageCost).toDecimalPlaces(2) : null;
-      const estCredit = item && line.valid ? qty.mul(item.unitPurchaseCost).toDecimalPlaces(2) : null;
-      sheet.addRow({
-        // ERP tracks bulk article quantities rather than unique physical bale references.
-        // Use the real offload record identifier as the reference, never invent a bale number.
-        ref: item ? "OFFLOAD-" + item.offloadId : "",
-        article: excelText(item?.code || line.code),
-        name: excelText(item?.name),
-        qty: qty.toNumber(),
-        container: excelText(item?.containerNumber),
-        supplier: excelText(item?.supplierName),
-        offload: item?.offloadId || "",
-        original: item ? Number(item.originalQty) : "",
-        returned: item ? Number(item.returnedQty) : "",
-        remaining: item ? Number(item.remainingQty) : "",
-        stock: item ? Number(item.availableQty) : "",
-        purchase: item ? Number(item.unitPurchaseCost) : "",
-        landed: item ? Number(item.unitLandedCost) : "",
-        credit: estCredit?.toNumber() ?? 0,
-        status: line.valid ? "matched" : line.status,
-        inputRow: line.row,
-        requested: requestedQty.toNumber(),
-        allocated: qty.toNumber(),
-        unallocated: "", // See row summary: a request may span several containers.
-        average: item?.averageCost == null ? "" : Number(item.averageCost),
-        inventoryEstimate: estInventory?.toNumber() ?? "",
-        varianceEstimate: estInventory && estCredit ? estInventory.minus(estCredit).toNumber() : "",
-        offloadItem: item?.offloadItemId ?? "",
-      });
+      sheet.addRow(matchRow(line));
     }
   };
 
@@ -120,23 +88,7 @@ export function buildErpSupplierReturnMatchWorkbook(wb: ExcelJS.Workbook, data: 
   ];
   requests.getRow(1).font = { bold: true };
   requests.views = [{ state: "frozen", ySplit: 1 }];
-  const inputRows = new Map<number, { code: string; requested: Decimal; allocated: Decimal; status: string }>();
-  for (const entry of data.entries) {
-    const existing = inputRows.get(entry.row);
-    const requested = new Decimal(entry.requestedQuantity ?? entry.quantity);
-    const allocated = entry.valid ? new Decimal(entry.quantity) : new Decimal(0);
-    if (existing) {
-      existing.allocated = existing.allocated.plus(allocated);
-      if (!entry.valid) existing.status = "review";
-    } else {
-      inputRows.set(entry.row, {
-        code: excelText(entry.code),
-        requested,
-        allocated,
-        status: entry.valid ? "matched" : "review",
-      });
-    }
-  }
+  const inputRows = groupRequests(data.entries);
   for (const [row, item] of [...inputRows].sort(([a], [b]) => a - b)) {
     const remaining = Decimal.max(item.requested.minus(item.allocated), 0);
     requests.addRow({
@@ -199,4 +151,72 @@ export function buildErpSupplierReturnMatchWorkbook(wb: ExcelJS.Workbook, data: 
   const sumQty = ordered.reduce((amount, row) => amount.add(row.qty), new Decimal(0));
   const sumCredit = ordered.reduce((amount, row) => amount.add(row.credit), new Decimal(0));
   summary.addRow(["TOTAL", "", "", sumQty.toNumber(), sumCredit.toDecimalPlaces(2).toNumber()]).font = { bold: true };
+}
+
+function getEstInventory(item: ReturnMatchCandidate | undefined, line: ReturnMatchEntry, qty: Decimal) {
+  return item?.averageCost != null && line.valid ? qty.mul(item.averageCost).toDecimalPlaces(2) : null;
+}
+
+function getEstCredit(item: ReturnMatchCandidate | undefined, line: ReturnMatchEntry, qty: Decimal) {
+  return item && line.valid ? qty.mul(item.unitPurchaseCost).toDecimalPlaces(2) : null;
+}
+
+function groupRequests(entries: ReturnMatchEntry[]) {
+  const inputRows = new Map<number, { code: string; requested: Decimal; allocated: Decimal; status: string }>();
+  for (const entry of entries) {
+    const existing = inputRows.get(entry.row);
+    const requested = new Decimal(entry.requestedQuantity ?? entry.quantity);
+    const allocated = entry.valid ? new Decimal(entry.quantity) : new Decimal(0);
+    if (existing) {
+      existing.allocated = existing.allocated.plus(allocated);
+      if (!entry.valid) existing.status = "review";
+    } else {
+      inputRows.set(entry.row, {
+        code: excelText(entry.code),
+        requested,
+        allocated,
+        status: entry.valid ? "matched" : "review",
+      });
+    }
+  }
+  return inputRows;
+}
+function candidateQuantities(item: ReturnMatchCandidate | undefined) {
+  return {
+    original: item ? Number(item.originalQty) : "",
+    returned: item ? Number(item.returnedQty) : "",
+    remaining: item ? Number(item.remainingQty) : "",
+    stock: item ? Number(item.availableQty) : "",
+    purchase: item ? Number(item.unitPurchaseCost) : "",
+    landed: item ? Number(item.unitLandedCost) : "",
+  };
+}
+function matchRow(line: ReturnMatchEntry) {
+  const item = line.candidate;
+  const qty = line.valid ? new Decimal(line.quantity) : new Decimal(0);
+  const requestedQty = new Decimal(line.requestedQuantity ?? line.quantity);
+  const estInventory = getEstInventory(item, line, qty);
+  const estCredit = getEstCredit(item, line, qty);
+  return {
+    // ERP tracks bulk article quantities rather than unique physical bale references.
+    // Use the real offload record identifier as the reference, never invent a bale number.
+    ref: item ? "OFFLOAD-" + item.offloadId : "",
+    article: excelText(item?.code || line.code),
+    name: excelText(item?.name),
+    qty: qty.toNumber(),
+    container: excelText(item?.containerNumber),
+    supplier: excelText(item?.supplierName),
+    offload: item?.offloadId || "",
+    ...candidateQuantities(item),
+    credit: estCredit?.toNumber() ?? 0,
+    status: line.valid ? "matched" : line.status,
+    inputRow: line.row,
+    requested: requestedQty.toNumber(),
+    allocated: qty.toNumber(),
+    unallocated: "", // See row summary: a request may span several containers.
+    average: item?.averageCost == null ? "" : Number(item.averageCost),
+    inventoryEstimate: estInventory?.toNumber() ?? "",
+    varianceEstimate: estInventory && estCredit ? estInventory.minus(estCredit).toNumber() : "",
+    offloadItem: item?.offloadItemId ?? "",
+  };
 }
