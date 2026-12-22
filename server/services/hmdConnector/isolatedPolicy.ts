@@ -164,9 +164,8 @@ async function destinationAllowed(
     return false;
   return true;
 }
-async function permitsDestination(identity: ReturnType<typeof isolatedIdentity>, scope: Scope) {
-  const { client, intent, access, rule } = scope;
-  const request = rule.risk === "sensitive" ? field(field(intent.input, "plan"), "request") : intent.input;
+async function permitsPurchaseExtensions(scope: Scope, request: Json) {
+  const { client, access, rule } = scope;
   if (rule.resource === "erp.linked_purchase_orders" && field(request, "parentPayment")) {
     if (
       !access.grant.operations.includes("phase8.accounting.payment_post.preview") ||
@@ -193,6 +192,12 @@ async function permitsDestination(identity: ReturnType<typeof isolatedIdentity>,
     if (field(request, "newItems") && !access.can("erp.stock_items", "create")) return false;
     if (field(request, "newAliases") && !access.can("erp.stock_items", "edit")) return false;
   }
+  return true;
+}
+async function permitsDestination(identity: ReturnType<typeof isolatedIdentity>, scope: Scope) {
+  const { client, intent, access, rule } = scope;
+  const request = rule.risk === "sensitive" ? field(field(intent.input, "plan"), "request") : intent.input;
+  if (!(await permitsPurchaseExtensions(scope, request))) return false;
   if (access.locationId !== null && field(request, "locationId") !== access.locationId) return false;
   if (rule.resource === "erp.linked_receipts" || rule.resource === "erp.linked_purchase_orders") {
     if (access.companyType !== "properties") return false;
