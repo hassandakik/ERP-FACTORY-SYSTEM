@@ -206,6 +206,8 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [code-file-line-policy-phase1.md](engineering/code-file-line-policy-phase1.md) | ERP + Factory 300-line warning and 500-line source-code cap |
 | [contributing.md](engineering/contributing.md) | Project layout and how to work in it |
 | [account-rename-resilience.md](engineering/account-rename-resilience.md) | Account rename resilience |
+| [factory-zkteco-attendance.md](engineering/factory-zkteco-attendance.md) | ZKTeco attendance terminals: device registration, PIN mapping, scan intake and reviewed attendance |
+| [factory-machine-attendance-rollout.md](factory-machine-attendance-rollout.md) | Rolling out machine attendance and the checks before payroll uses it |
 | [fresh-start-po-revisions.md](operations/fresh-start-po-revisions.md) | Fresh start po revisions |
 | [confirmation-audit-contracts-1.md](engineering/confirmation-audit-contracts-1.md) | Confirmation audit contracts 1 |
 | [confirmation-audit-contracts-2.md](engineering/confirmation-audit-contracts-2.md) | Confirmation audit contracts 2 |

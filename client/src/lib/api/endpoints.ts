@@ -280,6 +280,7 @@ export const API = {
   factory: {
     dailyBaleScans: resource("/api/factory/daily-bale-scans"),
     advanceRepayments: resource("/api/factory/advance-repayments"),
+    attendance: resource("/api/factory/attendance"),
     baleProducts: list("/api/factory/bale-products"),
     bales: resource("/api/factory/bales"),
     categories: list("/api/factory/categories"),
@@ -289,6 +290,7 @@ export const API = {
     customerProformaLines: resource("/api/factory/customer-proforma-lines"),
     customers: list("/api/factory/customers"),
     daybook: resource("/api/factory/daybook"),
+    employeeAttendance: resource("/api/factory/employee-attendance"),
     employees: list("/api/factory/employees"),
     fxAgentWallets: resource("/api/factory/fx-agent-wallets"),
     fxRates: resource("/api/factory/fx-rates"),
@@ -296,6 +298,7 @@ export const API = {
     monthlyProductionMatrix: resource("/api/factory/monthly-production-matrix"),
     monthlyProductionMatrixBales: resource("/api/factory/monthly-production-matrix/bales"),
     myAccess: endpoint<FactoryMyAccess>()("/api/factory/my-access"),
+    payrolls: resource("/api/factory/payrolls"),
     posSales: resource("/api/factory/pos/sales"),
     productionTargetBonusCategoryRates: resource("/api/factory/production-target-bonuses/category-rates"),
     productionTargetBonusCategoryPreview: resource("/api/factory/production-target-bonuses/category-preview"),

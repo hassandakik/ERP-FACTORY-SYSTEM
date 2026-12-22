@@ -175,7 +175,8 @@ describe("payroll preview Excel export", () => {
       expect(values(8).slice(0, 3)).toEqual(["—", "Bilal", "—"]);
       const totals = values(10);
       expect(totals[1]).toBe("TOTAL");
-      expect(totals.slice(6)).toEqual([200, 10, 120, 40, 6, 4, 200]);
+      // Base, bonus, overtime (none on these rows), transport, transport paid, deductions, net.
+      expect(totals.slice(6)).toEqual([200, 10, 0, 120, 40, 6, 4, 200]);
       expect(values(11)[0]).toBe("2 workers");
 
       const single = await w.agent
