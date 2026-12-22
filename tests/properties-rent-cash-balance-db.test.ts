@@ -88,7 +88,8 @@ describe("live Properties rent + cash KPI", () => {
       const policy = { incomeId: income, withdrawalId, aliCashId, depositId, cutoff: "2026-10-26" };
       const read = () =>
         runInCompanyPostingScope(w.companyId, () => readPropertiesRentCashBalance(w.companyId, policy));
-      expect(await read()).toEqual({
+      expect(await read()).toMatchObject({
+        cashReconciliation: { receivedCents: 1201000, accountedCents: 1101000, differenceCents: 100000, moneyUsedCents: 0 },
         tracked: 1055000,
         otherReceipts: 81000,
         transferOffset: -35000,
@@ -96,13 +97,18 @@ describe("live Properties rent + cash KPI", () => {
         depositBalance: 6000,
       });
       await voucher(withdrawalId, otherCash, 100);
-      expect((await read()).rentAndCashBalance).toBe(1195000);
+      expect(await read()).toMatchObject({ cashReconciliation: { differenceCents: 100000, moneyUsedCents: 0 } });
+      await voucher(aliCashId, withdrawalId, 100); // internal cash transfer never counts as money used
+      expect(await read()).toMatchObject({ cashReconciliation: { differenceCents: 100000, moneyUsedCents: 0 } });
       const land = await account("LAND", "Asset");
       await voucher(land, withdrawalId, 16500);
       await voucher(aliCashId, depositId, 1400);
-      expect(await read()).toMatchObject({ rentAndCashBalance: 1195000, depositBalance: 146000 });
+      expect(await read()).toMatchObject({ rentAndCashBalance: 1195000, depositBalance: 146000, cashReconciliation: { differenceCents: 100000, moneyUsedCents: 1650000 } });
       await voucher(depositId, aliCashId, 100);
-      expect(await read()).toMatchObject({ rentAndCashBalance: 1195000, depositBalance: 136000 });
+      expect(await read()).toMatchObject({ rentAndCashBalance: 1195000, depositBalance: 136000, cashReconciliation: { differenceCents: 100000, moneyUsedCents: 1650000 } });
+      // A real posted correction changes the difference; the display is not forced to zero.
+      await voucher(withdrawalId, otherLiability, 1000, "2026-10-20");
+      expect(await read()).toMatchObject({ cashReconciliation: { differenceCents: 0 } });
 
       // Renaming accounts or allocating a receipt across multiple months
       // must not change the income total. Only posted income movements do.
@@ -116,6 +122,7 @@ describe("live Properties rent + cash KPI", () => {
         readPropertiesRentCashBalance(w.companyId, { ...policy, incomeId: depositId })
       );
       expect(missing.rentAndCashBalance).toBeNull();
+      expect(missing.cashReconciliation).toBeNull();
     });
   });
 });
