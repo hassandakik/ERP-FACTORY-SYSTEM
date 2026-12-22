@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { ErpReportExportMenu, ErpReportPrintFooter } from "@/erp-core";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { ErpMobileFilters } from "@/components/ui/erp-mobile-filters";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber } from "@/lib/formatNumber";
@@ -100,7 +100,7 @@ function StockInSalesReportSummary() {
         label="Stock in and sales filters"
         className="print:hidden"
         primary={
-          <PeriodFilter
+          <ReportPeriodFilter
             value={m.periodFilter}
             onChange={m.setPeriodFilter}
             data-testid="period-filter-stock-in-sales-report"
@@ -134,7 +134,7 @@ function StockInSalesReportSummary() {
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2 print:hidden">
-              <PeriodFilter
+              <ReportPeriodFilter
                 value={m.periodFilter}
                 onChange={m.setPeriodFilter}
                 data-testid="period-filter-stock-in-sales-report"

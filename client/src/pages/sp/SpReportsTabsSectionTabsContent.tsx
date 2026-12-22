@@ -6,7 +6,7 @@ import { TabsContent } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
 import { QuickMonthlyClose } from "./golden-coast/QuickMonthlyClose";
 import { useSpReportsState } from "./useSpReportsState";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 
 export function SpReportsTabsSectionTabsContent({
   completeMonth,
@@ -150,7 +150,7 @@ export function SpReportsTabsSectionTabsContent({
   return (
     <TabsContent value="profit" className="mt-4 space-y-4">
       <div className="flex items-center gap-3 flex-wrap">
-        <PeriodFilter
+        <ReportPeriodFilter
           value={{ fromDate: startDate, toDate: endDate, preset: startDate || endDate ? "custom" : "all_time" }}
           onChange={(v) => {
             setStartDate(v.fromDate);

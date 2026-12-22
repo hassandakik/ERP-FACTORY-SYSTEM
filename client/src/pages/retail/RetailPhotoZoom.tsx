@@ -142,6 +142,7 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
         <div
           className="flex items-center gap-1.5"
           role="group"
+          data-date-navigation-ignore=""
           aria-label={t("retail.retailPhotoZoom.photoZoomControls")}
         >
           <Button
@@ -189,6 +190,7 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
         <div
           ref={viewportRef}
           role="group"
+          data-date-navigation-ignore=""
           tabIndex={0}
           aria-label={t("retail.retailPhotoZoom.photoViewerUsePlusAndMinus")}
           className={cn(

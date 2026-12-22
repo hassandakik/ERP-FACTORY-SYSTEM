@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { PropertiesWhatsAppStatement } from "./PropertiesWhatsAppStatement";
 import { FxAgentNativeBalance } from "./FxAgentNativeBalance";
 import { drCrClass } from "@/lib/formatNumber";
@@ -63,6 +63,7 @@ export function AccountStatementViewSection({
   sendWaStatementMutation,
   setPdfLang,
   setPeriodFilter,
+  onPeriodNavigate,
   setShowBulkDeleteConfirm,
   setShowDeletedVouchers,
   showDeletedVouchers,
@@ -93,6 +94,7 @@ export function AccountStatementViewSection({
   | "sendWaStatementMutation"
   | "setPdfLang"
   | "setPeriodFilter"
+  | "onPeriodNavigate"
   | "setShowBulkDeleteConfirm"
   | "setShowDeletedVouchers"
   | "showDeletedVouchers"
@@ -226,7 +228,13 @@ export function AccountStatementViewSection({
               <Trash2 className="h-4 w-4 me-1" /> Delete Selected ({selectedVoucherIds.size})
             </Button>
           )}
-          <PeriodFilter value={periodFilter} onChange={setPeriodFilter} />
+          <ReportPeriodFilter
+            jumpMode="day"
+            scopeKey={`${selectedAccount.type}:${selectedAccount.accountId}:${isEurTab}`}
+            onNavigate={onPeriodNavigate}
+            value={periodFilter}
+            onChange={setPeriodFilter}
+          />
           {destinationSelect}
           {renderDeletedToggle(isEurTab, showDeletedVouchers, setShowDeletedVouchers)}
         </div>

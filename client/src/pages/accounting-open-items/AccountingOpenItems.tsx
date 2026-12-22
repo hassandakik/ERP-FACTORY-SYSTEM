@@ -1,3 +1,4 @@
+import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -173,7 +174,15 @@ export default function AccountingOpenItems() {
           </div>
           <div className="space-y-1">
             <Label htmlFor="open-item-date">As of date (optional)</Label>
-            <Input id="open-item-date" type="date" value={asOfDate} onChange={(e) => setAsOfDate(e.target.value)} />
+            <BrowseDateNavigation
+              value={asOfDate}
+              onChange={setAsOfDate}
+              scopeKey={`open-items:${domain}:${partyId}:${rentalModule}`}
+              active={!chargeId && !settlementId && !amount && !reason && !apply.isPending && !unmatch.isPending}
+              navigationLabel="Open items as-of date"
+            >
+              <Input id="open-item-date" type="date" value={asOfDate} onChange={(e) => setAsOfDate(e.target.value)} />
+            </BrowseDateNavigation>
           </div>
           <div className="flex items-end">
             <Button

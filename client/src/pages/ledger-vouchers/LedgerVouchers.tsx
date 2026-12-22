@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { ErpListTable } from "@/erp-core";
 import { FileText } from "lucide-react";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -74,7 +74,13 @@ export default function LedgerVouchers() {
           onBack={() => navigate(`${routePrefix}/ledger-monthly/${accountId}`)}
           meta={<span>Ledger Vouchers</span>}
         >
-          <PeriodFilter value={periodFilter} onChange={setPeriodFilter} data-testid="ledger-vouchers-period-filter" />
+          <ReportPeriodFilter
+            jumpMode="day"
+            initialUnit="month"
+            value={periodFilter}
+            onChange={setPeriodFilter}
+            data-testid="ledger-vouchers-period-filter"
+          />
           <RowsExportMenu
             title={`${data?.account?.name ?? "Ledger"} Vouchers`}
             sheetName="Ledger Vouchers"

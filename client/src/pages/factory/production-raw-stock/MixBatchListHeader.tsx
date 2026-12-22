@@ -1,3 +1,4 @@
+import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 // Extracted from ./MixBatchListMixBatchList.tsx
 import { labelled } from "../shared/factoryA11yProps";
 import { MixIntegrityAuditControls } from "./MixIntegrityAuditControls";
@@ -68,13 +69,15 @@ export function MixBatchListHeader({
       </div>
 
       <div className="grid w-full grid-cols-1 gap-2 rounded-xl border border-border/70 bg-muted/30 p-2 shadow-sm min-[420px]:grid-cols-[minmax(0,1fr)_auto] sm:w-auto sm:p-1.5">
-        <input
-          type="date"
-          value={mixBatchDate}
-          onChange={(e) => setMixBatchDate(e.target.value)}
-          className="min-h-11 min-w-0 w-full rounded-lg border border-input bg-background px-3 py-1 text-base font-semibold outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9 sm:w-auto sm:text-sm"
-          {...labelled("Report date", "input-mix-batch-date")}
-        />
+        <BrowseDateNavigation value={mixBatchDate} onChange={setMixBatchDate} scopeKey="mix-batch-report">
+          <input
+            type="date"
+            value={mixBatchDate}
+            onChange={(e) => setMixBatchDate(e.target.value)}
+            className="min-h-11 min-w-0 w-full rounded-lg border border-input bg-background px-3 py-1 text-base font-semibold outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9 sm:w-auto sm:text-sm"
+            {...labelled("Report date", "input-mix-batch-date")}
+          />
+        </BrowseDateNavigation>
         <Button
           variant="outline"
           size="sm"
@@ -108,14 +111,22 @@ export function MixBatchListHeader({
             </SelectContent>
           </Select>
           {exportPeriod === "month" && (
-            <input
-              type="month"
+            <BrowseDateNavigation
               value={exportMonth}
-              onChange={(event) => setExportMonth(event.target.value)}
-              aria-label="Excel dashboard month"
-              className="h-10 min-w-0 rounded-xl border border-input bg-background px-3 text-sm font-semibold shadow-sm sm:w-40"
-              data-testid="input-mix-batch-export-month"
-            />
+              onChange={setExportMonth}
+              scopeKey="mix-batch-export"
+              unit="month"
+              primary={false}
+            >
+              <input
+                type="month"
+                value={exportMonth}
+                onChange={(event) => setExportMonth(event.target.value)}
+                aria-label="Excel dashboard month"
+                className="h-10 min-w-0 rounded-xl border border-input bg-background px-3 text-sm font-semibold shadow-sm sm:w-40"
+                data-testid="input-mix-batch-export-month"
+              />
+            </BrowseDateNavigation>
           )}
           <Button
             variant="outline"

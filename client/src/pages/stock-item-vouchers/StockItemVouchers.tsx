@@ -5,7 +5,7 @@ import { stockVoucherExportColumns, stockVoucherExportFooter } from "@/pages/sto
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { useStockItemVouchersState } from "./useStockItemVouchersState";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
@@ -150,7 +150,7 @@ export default function StockItemVouchers() {
           )
         }
       >
-        <PeriodFilter value={periodFilter} onChange={setPeriodFilter} data-testid="period-filter" />
+        <ReportPeriodFilter jumpMode="day" initialUnit="month" value={periodFilter} onChange={setPeriodFilter} data-testid="period-filter" />
         <RowsExportMenu
           title={`${data?.stockItem.name ?? "Stock Item"} Vouchers`}
           sheetName="Stock Item Vouchers"

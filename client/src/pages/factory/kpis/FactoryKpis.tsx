@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
@@ -171,7 +171,7 @@ export default function FactoryKpis() {
           <PageHeader title="Factory KPIs" subtitle="Production metrics and performance analysis" />
         </div>
         <div className="flex items-center gap-3 flex-wrap">
-          <PeriodFilter value={period} onChange={setPeriod} requireBoundedRange />
+          <ReportPeriodFilter value={period} onChange={setPeriod} requireBoundedRange />
           {exportSheet && (
             <RowsExportMenu
               title={`Factory KPIs ${exportSheet.name}`}

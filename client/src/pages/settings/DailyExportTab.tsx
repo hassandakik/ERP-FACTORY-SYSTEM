@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -170,32 +171,45 @@ export function DailyExportTab({
               <p className="text-xs text-muted-foreground">Leave both fields blank to include all history.</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">From date</Label>
-                <div className="relative">
-                  <Calendar className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    type="date"
-                    value={fromDate}
-                    onChange={(e) => setFromDate(e.target.value)}
-                    className="ps-9"
-                    data-testid="input-daily-from"
-                  />
+              <BrowseRangeNavigation
+                from={fromDate}
+                to={toDate}
+                onChange={(from, to) => {
+                  setFromDate(from);
+                  setToDate(to);
+                }}
+                scopeKey="daily-export"
+                className="sm:col-span-2"
+              >
+                <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-muted-foreground">From date</Label>
+                    <div className="relative">
+                      <Calendar className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        type="date"
+                        value={fromDate}
+                        onChange={(e) => setFromDate(e.target.value)}
+                        className="ps-9"
+                        data-testid="input-daily-from"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-muted-foreground">To date</Label>
+                    <div className="relative">
+                      <Calendar className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        type="date"
+                        value={toDate}
+                        onChange={(e) => setToDate(e.target.value)}
+                        className="ps-9"
+                        data-testid="input-daily-to"
+                      />
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">To date</Label>
-                <div className="relative">
-                  <Calendar className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    type="date"
-                    value={toDate}
-                    onChange={(e) => setToDate(e.target.value)}
-                    className="ps-9"
-                    data-testid="input-daily-to"
-                  />
-                </div>
-              </div>
+              </BrowseRangeNavigation>
             </div>
             {(fromDate || toDate) && (
               <button

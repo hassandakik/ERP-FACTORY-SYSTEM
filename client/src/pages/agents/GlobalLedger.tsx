@@ -8,7 +8,6 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
-import { useDateJump } from "@/hooks/use-date-jump";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
@@ -71,7 +70,6 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
   const mutableCompanies = access.companies.filter((company) => company.canManage);
   const [companyId, setCompanyId] = useState(() => pickCompany(mutableCompanies, activeCompanyId));
   const pickerCompanyId = pickCompany(mutableCompanies, companyId);
-  useDateJump((date) => setPeriod({ fromDate: date, toDate: date, preset: "custom" }));
   useEscapeBack(selectedId ? () => setSelectedId(null) : null, { priority: "layer" });
   const ledger = useGlobalLedger(activeCompanyId, access, pickerCompanyId, addOpen, selectedId, period);
   const effectiveGroupFilter = effectiveGroupFilterFor(groupFilter, ledger.groups);

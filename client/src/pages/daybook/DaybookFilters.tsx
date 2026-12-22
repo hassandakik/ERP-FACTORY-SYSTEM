@@ -21,8 +21,6 @@ interface DaybookFiltersProps {
   setFilters: (v: FilterStateAction<DaybookFiltersState["filters"]>) => void;
   hasActiveFilters?: boolean;
   onResetFilters?: () => void;
-  onPrevDay?: () => void;
-  onNextDay?: () => void;
 }
 
 export function DaybookFilters({
@@ -32,8 +30,6 @@ export function DaybookFilters({
   setFilters,
   hasActiveFilters,
   onResetFilters,
-  onPrevDay,
-  onNextDay,
 }: DaybookFiltersProps) {
   const { selectedCompany } = useCompany();
   // The cost-center filter reveals allocations, so it follows the same ERP
@@ -122,8 +118,7 @@ export function DaybookFilters({
     <DaybookFilterBar
       period={periodFilter}
       onPeriodChange={setPeriodFilter}
-      onPrevDay={onPrevDay}
-      onNextDay={onNextDay}
+      scopeKey={`daybook:${selectedCompany?.id}:${selectedCompany?.companyType}`}
       search={filters.searchQuery}
       onSearchChange={(value) => setFilters({ ...filters, searchQuery: value })}
       searchPlaceholder="Voucher # or description..."

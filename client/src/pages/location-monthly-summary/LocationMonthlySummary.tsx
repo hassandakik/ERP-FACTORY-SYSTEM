@@ -1,7 +1,7 @@
 import { MapPin, Globe, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
@@ -171,7 +171,12 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
           <Eye className="h-4 w-4 me-1.5" />
           {showAllMonths ? "Hide empty months" : "Show all months"}
         </Button>
-        <PeriodFilter value={periodFilter} onChange={setPeriodFilter} data-testid="period-filter" />
+        <ReportPeriodFilter
+          jumpMode="day"
+          value={periodFilter}
+          onChange={setPeriodFilter}
+          data-testid="period-filter"
+        />
         <RowsExportMenu
           title={`${data?.stockItem?.name ?? "Stock Item"} ${isAllLocationsMode ? "All Locations" : (data?.location?.name ?? "")} Monthly Summary`}
           sheetName="Monthly Summary"

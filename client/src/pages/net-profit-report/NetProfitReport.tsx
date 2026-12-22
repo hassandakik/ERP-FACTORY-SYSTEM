@@ -1,6 +1,6 @@
 import { ErpMobileFilters } from "@/components/ui/erp-mobile-filters";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { PageHeader } from "@/components/PageHeader";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { ErrorState } from "@/components/ui/page-state";
@@ -115,7 +115,7 @@ export default function NetProfitReport() {
                 </>
               )}
               {period === "custom_range" && (
-                <PeriodFilter
+                <ReportPeriodFilter
                   value={{ fromDate: customFromDate, toDate: customToDate, preset: "custom" }}
                   onChange={(v) => {
                     setCustomFromDate(v.fromDate);

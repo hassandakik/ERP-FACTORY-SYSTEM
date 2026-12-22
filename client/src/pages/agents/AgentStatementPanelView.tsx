@@ -2,7 +2,7 @@
 import { useMemo, useRef } from "react";
 import { ArrowDownRight, ArrowUpRight, Flag, Layers3 } from "lucide-react";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { drCrClass } from "@/lib/formatNumber";
 import { useReactToPrint } from "react-to-print";
 import { balanceSideLabel } from "./agentStatementMath";
@@ -74,7 +74,7 @@ export function AgentStatementPanel({
       {fxWallet && <AgentNativeFxWallet fxWallet={fxWallet} />}
 
       {/* Period filter */}
-      <PeriodFilter value={periodFilter} onChange={onPeriodChange} />
+      <ReportPeriodFilter jumpMode="day" scopeKey={selectedAccount.id} value={periodFilter} onChange={onPeriodChange} />
 
       {statementError && (
         <ErrorState

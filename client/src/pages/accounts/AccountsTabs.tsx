@@ -105,6 +105,7 @@ export function AccountsTabs({
                 onClose={closeSelectedAccount}
                 periodFilter={model.periodFilter}
                 setPeriodFilter={model.setPeriodFilter}
+                onPeriodNavigate={model.onPeriodNavigate}
                 vouchersWithBalance={presentedStatement.vouchersWithBalance}
                 statementCustomerId={model.statementCustomerId}
                 closingBalance={presentedStatement.closingBalance}

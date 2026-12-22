@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { RetailSackProfitabilityLink } from "./RetailSackProfitabilityLink";
 import { useMemo, useState } from "react";
@@ -129,24 +130,37 @@ export default function RetailDashboard() {
 
       <Card>
         <CardContent className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="space-y-1 text-xs font-medium text-muted-foreground">
-            {t("retail.retailDashboard.from")}
-            <input
-              type="date"
-              value={from}
-              onChange={(event) => setFrom(event.target.value)}
-              className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground"
-            />
-          </label>
-          <label className="space-y-1 text-xs font-medium text-muted-foreground">
-            {t("retail.retailDashboard.to")}
-            <input
-              type="date"
-              value={to}
-              onChange={(event) => setTo(event.target.value)}
-              className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground"
-            />
-          </label>
+          <BrowseRangeNavigation
+            from={from}
+            to={to}
+            onChange={(from, to) => {
+              setFrom(from);
+              setTo(to);
+            }}
+            scopeKey="retail-dashboard"
+            className="sm:col-span-2"
+          >
+            <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+              <label className="space-y-1 text-xs font-medium text-muted-foreground">
+                {t("retail.retailDashboard.from")}
+                <input
+                  type="date"
+                  value={from}
+                  onChange={(event) => setFrom(event.target.value)}
+                  className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground"
+                />
+              </label>
+              <label className="space-y-1 text-xs font-medium text-muted-foreground">
+                {t("retail.retailDashboard.to")}
+                <input
+                  type="date"
+                  value={to}
+                  onChange={(event) => setTo(event.target.value)}
+                  className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground"
+                />
+              </label>
+            </div>
+          </BrowseRangeNavigation>
           <label className="space-y-1 text-xs font-medium text-muted-foreground sm:col-span-2">
             {t("retail.retailDashboard.location")}
             <Select

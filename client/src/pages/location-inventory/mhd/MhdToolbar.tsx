@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { MhdDraftEditor } from "./MhdDraftEditor";
 import { draftScope } from "./mhdDraftStorage";
 import { MhdSales } from "./MhdSales";
@@ -105,20 +106,34 @@ export function MhdToolbar(props: Props) {
             </label>
             {period === "custom" && (
               <>
-                <Input
-                  className="h-8 w-36"
-                  type="date"
-                  aria-label="Sales from"
-                  value={from}
-                  onChange={(e) => setFrom(e.target.value)}
-                />
-                <Input
-                  className="h-8 w-36"
-                  type="date"
-                  aria-label="Sales through"
-                  value={to}
-                  onChange={(e) => setTo(e.target.value)}
-                />
+                <BrowseRangeNavigation
+                  from={from}
+                  to={to}
+                  onChange={(from, to) => {
+                    setFrom(from);
+                    setTo(to);
+                  }}
+                  scopeKey={JSON.stringify(["mhd-sales", active.id, ids])}
+                  primary={false}
+                  navigationLabel="MHD sales period"
+                >
+                  <div className="flex min-w-0 flex-wrap items-end gap-2">
+                    <Input
+                      className="h-8 w-36"
+                      type="date"
+                      aria-label="Sales from"
+                      value={from}
+                      onChange={(e) => setFrom(e.target.value)}
+                    />
+                    <Input
+                      className="h-8 w-36"
+                      type="date"
+                      aria-label="Sales through"
+                      value={to}
+                      onChange={(e) => setTo(e.target.value)}
+                    />
+                  </div>
+                </BrowseRangeNavigation>
               </>
             )}
             <div aria-live="polite" className="min-w-0 text-muted-foreground">

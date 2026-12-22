@@ -1,7 +1,7 @@
 // Extracted from ./AccountStatementView.tsx to keep that module under the source-size cap.
 import { ArrowLeft, Clock, FileDown, FileSpreadsheet, MessageCircle, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { PropertiesWhatsAppStatement } from "./PropertiesWhatsAppStatement";
 import { FxAgentNativeBalance } from "./FxAgentNativeBalance";
 import { ErpMobileActionsMenu } from "@/components/ui/erp-mobile-records";
@@ -59,6 +59,7 @@ export function AccountStatementViewAccountStatementPhoneHeader({
   sendWaStatement,
   sendWaStatementMutation,
   setPeriodFilter,
+  onPeriodNavigate,
   setShowBulkDeleteConfirm,
   setShowDeletedVouchers,
   showDeletedVouchers,
@@ -88,6 +89,7 @@ export function AccountStatementViewAccountStatementPhoneHeader({
   | "sendWaStatement"
   | "sendWaStatementMutation"
   | "setPeriodFilter"
+  | "onPeriodNavigate"
   | "setShowBulkDeleteConfirm"
   | "setShowDeletedVouchers"
   | "showDeletedVouchers"
@@ -224,7 +226,13 @@ export function AccountStatementViewAccountStatementPhoneHeader({
         {renderFileDown()}
       </div>
       <div className="*:w-full">
-        <PeriodFilter value={periodFilter} onChange={setPeriodFilter} />
+        <ReportPeriodFilter
+          jumpMode="day"
+          scopeKey={`${selectedAccount.type}:${selectedAccount.accountId}:${isEurTab}`}
+          onNavigate={onPeriodNavigate}
+          value={periodFilter}
+          onChange={setPeriodFilter}
+        />
         {destinationSelect}
       </div>
     </div>

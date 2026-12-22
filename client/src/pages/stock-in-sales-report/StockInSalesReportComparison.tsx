@@ -2,7 +2,7 @@ import { ArrowLeftRight, BarChart3, Check, GitCompare, RefreshCw } from "lucide-
 
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   useStockInSalesReportComparisonState,
@@ -141,7 +141,7 @@ export default function StockInSalesReportComparison() {
       </PageHeader>
 
       <div className="grid grid-cols-2 items-center gap-2 rounded-xl border bg-card p-2 sm:flex sm:flex-wrap sm:p-3 *:min-w-0">
-        <PeriodFilter value={period} onChange={setPeriod} data-testid="period-filter-stock-in-sales-comparison" />
+        <ReportPeriodFilter value={period} onChange={setPeriod} data-testid="period-filter-stock-in-sales-comparison" />
         <Select value={grouping} onValueChange={(value) => setGrouping(value as GroupingType)}>
           <SelectTrigger
             className="w-full sm:w-32"

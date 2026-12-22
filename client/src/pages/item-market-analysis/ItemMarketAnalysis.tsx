@@ -5,7 +5,7 @@ import { ErpPendingButton } from "@/erp-core";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { SearchField } from "@/components/ui/search-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatNumber } from "@/lib/formatNumber";
@@ -92,7 +92,7 @@ export default function ItemMarketAnalysis() {
       <MarketSummary model={m} />
 
       <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
-        <PeriodFilter value={m.period} onChange={m.setPeriod} data-testid="period-filter-item-market-analysis" />
+        <ReportPeriodFilter value={m.period} onChange={m.setPeriod} data-testid="period-filter-item-market-analysis" />
         <SearchField
           value={m.search}
           onValueChange={m.setSearch}

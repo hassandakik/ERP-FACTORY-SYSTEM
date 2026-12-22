@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 // Extracted from ./AuditLogAuditLog.tsx
 import { RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -108,30 +109,43 @@ export function renderAuditLogFilters(
         </SelectContent>
       </Select>
 
-      {dateField(
-        "From date",
-        <Input
-          type="date"
-          value={filterDateFrom}
-          onChange={(event) => setFilterDateFrom(event.target.value)}
-          className={inline ? "h-8 w-36 text-sm" : "text-sm"}
-          title="From date"
-          aria-label="From date"
-          disabled={activityLoading}
-        />
-      )}
-      {dateField(
-        "To date",
-        <Input
-          type="date"
-          value={filterDateTo}
-          onChange={(event) => setFilterDateTo(event.target.value)}
-          className={inline ? "h-8 w-36 text-sm" : "text-sm"}
-          title="To date"
-          aria-label="To date"
-          disabled={activityLoading}
-        />
-      )}
+      <BrowseRangeNavigation
+        from={filterDateFrom}
+        to={filterDateTo}
+        onChange={(from, to) => {
+          setFilterDateFrom(from);
+          setFilterDateTo(to);
+        }}
+        scopeKey="audit-log"
+        active={!activityLoading}
+      >
+        <div className="flex min-w-0 flex-wrap items-end gap-2">
+          {dateField(
+            "From date",
+            <Input
+              type="date"
+              value={filterDateFrom}
+              onChange={(event) => setFilterDateFrom(event.target.value)}
+              className={inline ? "h-8 w-36 text-sm" : "text-sm"}
+              title="From date"
+              aria-label="From date"
+              disabled={activityLoading}
+            />
+          )}
+          {dateField(
+            "To date",
+            <Input
+              type="date"
+              value={filterDateTo}
+              onChange={(event) => setFilterDateTo(event.target.value)}
+              className={inline ? "h-8 w-36 text-sm" : "text-sm"}
+              title="To date"
+              aria-label="To date"
+              disabled={activityLoading}
+            />
+          )}
+        </div>
+      </BrowseRangeNavigation>
     </>
   );
   if (inline) {

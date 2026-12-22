@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { NavigablePeriodFilter } from "@/components/ui/navigable-period-filter";
 import { ErpMobileFilters } from "@/components/ui/erp-mobile-filters";
 
 import { PageHeader } from "@/components/PageHeader";
@@ -108,7 +108,13 @@ export default function SalesReport() {
       <ErpMobileFilters
         label="Sales report filters"
         primary={
-          <PeriodFilter
+          <NavigablePeriodFilter
+            scopeKey={JSON.stringify([
+              "sales-report",
+              sr.selectedCompany?.id,
+              sr.isMultiCompanyMode,
+              sr.selectedCompanies,
+            ])}
             value={sr.periodFilter}
             onChange={sr.setPeriodFilter}
             data-testid="period-filter-sales-report"
@@ -135,7 +141,13 @@ export default function SalesReport() {
           ) : (
             <div className="flex flex-wrap items-center gap-2">
               {/* Date period */}
-              <PeriodFilter
+              <NavigablePeriodFilter
+                scopeKey={JSON.stringify([
+                  "sales-report",
+                  sr.selectedCompany?.id,
+                  sr.isMultiCompanyMode,
+                  sr.selectedCompanies,
+                ])}
                 value={sr.periodFilter}
                 onChange={sr.setPeriodFilter}
                 data-testid="period-filter-sales-report"

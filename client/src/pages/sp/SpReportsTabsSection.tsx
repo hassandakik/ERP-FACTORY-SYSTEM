@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./SpReports.tsx to keep that module under the source-size cap.
@@ -120,26 +121,38 @@ export function SpReportsTabsSection({
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-end gap-3 flex-wrap">
-              <div>
-                <label className="text-xs text-muted-foreground">{uiLabel("from")}</label>
-                <Input
-                  type="date"
-                  value={exportFrom}
-                  onChange={(e) => setExportFrom(e.target.value)}
-                  className="mt-1 w-36"
-                  data-testid="input-sp-export-from"
-                />
-              </div>
-              <div>
-                <label className="text-xs text-muted-foreground">{uiLabel("to")}</label>
-                <Input
-                  type="date"
-                  value={exportTo}
-                  onChange={(e) => setExportTo(e.target.value)}
-                  className="mt-1 w-36"
-                  data-testid="input-sp-export-to"
-                />
-              </div>
+              <BrowseRangeNavigation
+                from={exportFrom}
+                to={exportTo}
+                onChange={(from, to) => {
+                  setExportFrom(from);
+                  setExportTo(to);
+                }}
+                scopeKey="sp-export"
+              >
+                <div className="flex min-w-0 flex-wrap items-end gap-2">
+                  <div>
+                    <label className="text-xs text-muted-foreground">{uiLabel("from")}</label>
+                    <Input
+                      type="date"
+                      value={exportFrom}
+                      onChange={(e) => setExportFrom(e.target.value)}
+                      className="mt-1 w-36"
+                      data-testid="input-sp-export-from"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">{uiLabel("to")}</label>
+                    <Input
+                      type="date"
+                      value={exportTo}
+                      onChange={(e) => setExportTo(e.target.value)}
+                      className="mt-1 w-36"
+                      data-testid="input-sp-export-to"
+                    />
+                  </div>
+                </div>
+              </BrowseRangeNavigation>
               <div className="min-w-40">
                 <label className="text-xs text-muted-foreground">Location (optional)</label>
                 <Select

@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/PageHeader";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import type { PosPriceListModel } from "./usePosPriceListModel";
 import { SearchField } from "@/components/ui/search-field";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -207,7 +207,9 @@ export function PriceListSearchRow({ model }: { model: PosPriceListModel }) {
           <span className="hidden lg:inline text-xs text-muted-foreground">
             {t("pos.priceListToolbar.salesPeriod")}
           </span>
-          <PeriodFilter
+          <ReportPeriodFilter
+            active={!model.editingItem}
+            scopeKey={String(model.selectedLocationId)}
             value={model.salesPeriod}
             onChange={model.setSalesPeriod}
             data-testid="filter-price-list-sales-period"

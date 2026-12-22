@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { MobileFilters } from "@/components/ui/mobile-filters";
 import { SearchField } from "@/components/ui/search-field";
 import { Label } from "@/components/ui/label";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -133,7 +133,7 @@ export default function RetailSalesHistory() {
                 </div>
                 <div className="sm:col-span-2">
                   <Label>{t("retail.retailSalesHistory.period")}</Label>
-                  <PeriodFilter
+                  <ReportPeriodFilter
                     value={{
                       fromDate: filters.dateFrom,
                       toDate: filters.dateTo,

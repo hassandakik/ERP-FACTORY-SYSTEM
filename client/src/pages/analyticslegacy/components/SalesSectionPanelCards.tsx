@@ -4,7 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { ChevronRight } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 import { useSalesSectionPanelState } from "./useSalesSectionPanelState";
@@ -43,7 +43,8 @@ export function SalesByLocationCard({
         <h3 className="text-lg font-medium">Sales by Location</h3>
         <div className="flex flex-wrap items-center gap-2">
           {selectedPeriod === "range" && (
-            <PeriodFilter
+            <ReportPeriodFilter
+              primary={false}
               value={{ fromDate: rangeStart, toDate: rangeEnd, preset: "custom" }}
               onChange={(v) => {
                 setRangeStart(v.fromDate);

@@ -9,7 +9,6 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { erpPageAccessQueryOptions } from "@/app/erpAccessQuery";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { getDefaultPeriodValue, PeriodFilterValue } from "@/components/ui/period-filter";
-import { useDateJump } from "@/hooks/use-date-jump";
 import {
   Container as ContainerIcon,
   DollarSign,
@@ -44,7 +43,6 @@ export function useAnalyticsLegacyFilters() {
   const [rangeEnd, setRangeEnd] = useState("");
   const [detailsPeriod, setDetailsPeriod] = useState("all");
   const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("all_time"));
-  useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
   const [selectedLocationForDetails, setSelectedLocationForDetails] = useState<number | null>(null);
   const [expandedAccounts, setExpandedAccounts] = useState<Set<number>>(new Set());
 

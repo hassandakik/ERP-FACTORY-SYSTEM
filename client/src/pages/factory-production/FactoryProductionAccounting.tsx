@@ -1,3 +1,4 @@
+import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -115,7 +116,9 @@ export default function FactoryProductionAccounting() {
         <CardContent className="flex flex-wrap items-end gap-3 pt-5">
           <div className="space-y-1">
             <Label htmlFor="factory-accounting-date">As-of source date</Label>
-            <Input id="factory-accounting-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <BrowseDateNavigation value={date} onChange={setDate} scopeKey="factory-accounting">
+              <Input id="factory-accounting-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            </BrowseDateNavigation>
           </div>
           <Button variant="outline" onClick={voidAsync(() => query.refetch())} disabled={query.isFetching}>
             {query.isFetching ? "Loading…" : "Refresh accounting audit"}

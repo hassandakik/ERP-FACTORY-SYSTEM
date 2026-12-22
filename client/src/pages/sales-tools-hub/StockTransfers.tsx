@@ -5,7 +5,7 @@ import { X, ArrowLeftRight, DollarSign, Clock } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
 import { ErpListFilters } from "@/erp-core";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import {
   StockTransfersDialogSection,
   useStockTransfersState,
@@ -117,7 +117,14 @@ export default function StockTransfers(props: StockTransfersProps) {
         onSearchChange={(value) => state.setFilter("search", value)}
         searchPlaceholder="Search by voucher, location, notes…"
         searchTestId="input-search"
-        filters={<PeriodFilter value={state.period} onChange={(next) => state.setFilter("period", next)} />}
+        filters={
+          <ReportPeriodFilter
+            active={!state.editingTransfer}
+            jumpMode="day"
+            value={state.period}
+            onChange={(next) => state.setFilter("period", next)}
+          />
+        }
         actions={
           state.hasActiveFilters ? (
             <Button

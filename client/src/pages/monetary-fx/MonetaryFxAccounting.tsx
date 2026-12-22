@@ -1,3 +1,4 @@
+import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 /**
  * Phase 5: shared ERP / Factory / Properties currency accounting.
  *
@@ -51,7 +52,9 @@ export default function MonetaryFxAccounting() {
         <CardContent className="grid gap-3 pt-5 sm:grid-cols-2">
           <div className="space-y-1">
             <Label htmlFor="fx-asof">As-of date</Label>
-            <Input id="fx-asof" value={asOfDate} type="date" onChange={(e) => setAsOfDate(e.target.value)} />
+            <BrowseDateNavigation value={asOfDate} onChange={setAsOfDate} scopeKey="monetary-fx">
+              <Input id="fx-asof" value={asOfDate} type="date" onChange={(e) => setAsOfDate(e.target.value)} />
+            </BrowseDateNavigation>
           </div>
           <div className="flex items-end">
             <Button

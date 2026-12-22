@@ -1,4 +1,4 @@
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { PageHeader } from "@/components/PageHeader";
 
 import { useAnalyticsLegacy } from "../analyticslegacy/useAnalyticsLegacy";
@@ -60,7 +60,13 @@ export default function Analytics() {
       <div className="flex-1 overflow-y-auto space-y-4 pt-3 md:space-y-6 md:p-6">
         <PageHeader title="Analytics" subtitle="Comprehensive financial analysis and reporting">
           {activeSection !== "containers" && activeSection !== "suppliers" && (
-            <PeriodFilter value={periodFilter} onChange={setPeriodFilter} data-testid="analytics-period-filter" />
+            <ReportPeriodFilter
+              jumpMode="day"
+              scopeKey={activeSection}
+              value={periodFilter}
+              onChange={setPeriodFilter}
+              data-testid="analytics-period-filter"
+            />
           )}
           <AnalyticsExportMenu analytics={analytics} />
         </PageHeader>

@@ -89,8 +89,6 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
           setFilters={m.setFilters}
           hasActiveFilters={m.hasActiveDaybookFilters}
           onResetFilters={m.resetDaybookFilters}
-          onPrevDay={() => m.shiftDay(-1)}
-          onNextDay={() => m.shiftDay(1)}
         />
 
         <DaybookResults
@@ -114,17 +112,29 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
                 </Button>
               )}
               <ToggleGroup aria-label="Transaction layout">
-                <ToggleGroupItem pressed={m.viewMode === "detailed"} onClick={() => {
+                <ToggleGroupItem
+                  pressed={m.viewMode === "detailed"}
+                  onClick={() => {
                     m.setViewMode("detailed");
                     saveDaybookState({ viewMode: "detailed" });
-                  }} data-testid="button-view-detailed" data-remote-control-safe="true" data-remote-control-action="toggle-view">
+                  }}
+                  data-testid="button-view-detailed"
+                  data-remote-control-safe="true"
+                  data-remote-control-action="toggle-view"
+                >
                   <LayoutList className="w-4 h-4" />
                   Detailed
                 </ToggleGroupItem>
-                <ToggleGroupItem pressed={m.viewMode === "condensed"} onClick={() => {
+                <ToggleGroupItem
+                  pressed={m.viewMode === "condensed"}
+                  onClick={() => {
                     m.setViewMode("condensed");
                     saveDaybookState({ viewMode: "condensed" });
-                  }} data-testid="button-view-condensed" data-remote-control-safe="true" data-remote-control-action="toggle-view">
+                  }}
+                  data-testid="button-view-condensed"
+                  data-remote-control-safe="true"
+                  data-remote-control-action="toggle-view"
+                >
                   <Layers className="w-4 h-4" />
                   Condensed
                 </ToggleGroupItem>

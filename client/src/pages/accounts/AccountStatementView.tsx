@@ -113,6 +113,7 @@ export function AccountStatementView(props: AccountStatementViewProps) {
           sendWaStatement={model.sendWaStatement}
           sendWaStatementMutation={model.sendWaStatementMutation}
           setPeriodFilter={model.setPeriodFilter}
+          onPeriodNavigate={model.onPeriodNavigate}
           setShowBulkDeleteConfirm={model.setShowBulkDeleteConfirm}
           setShowDeletedVouchers={model.setShowDeletedVouchers}
           showDeletedVouchers={model.showDeletedVouchers}
@@ -144,6 +145,7 @@ export function AccountStatementView(props: AccountStatementViewProps) {
           sendWaStatementMutation={model.sendWaStatementMutation}
           setPdfLang={model.setPdfLang}
           setPeriodFilter={model.setPeriodFilter}
+          onPeriodNavigate={model.onPeriodNavigate}
           setShowBulkDeleteConfirm={model.setShowBulkDeleteConfirm}
           setShowDeletedVouchers={model.setShowDeletedVouchers}
           showDeletedVouchers={model.showDeletedVouchers}

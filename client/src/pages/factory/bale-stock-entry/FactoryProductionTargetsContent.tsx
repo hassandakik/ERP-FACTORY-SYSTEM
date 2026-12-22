@@ -1,3 +1,6 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
+import { inclusiveDays, MAX_RANGE_DAYS } from "../productiontargets/ProductionTargetsDateRangeDialog";
+import { periodFor, type PeriodType } from "../factoryProductionTargetsModel";
 // Extracted from ./FactoryProductionTargets.tsx
 import {
   CalendarClock,
@@ -11,7 +14,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { type PeriodType } from "../factoryProductionTargetsModel";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useFactoryProductionTargetsState } from "./useFactoryProductionTargetsState";
 
@@ -69,6 +71,23 @@ export function FactoryProductionTargetsContent({
         disabled={busy}
       />
     ) : (
+      <BrowseRangeNavigation
+        from={period.start}
+        to={period.end}
+        active={!busy}
+        unit={
+          periodFor(periodType, period.start).start === period.start &&
+          periodFor(periodType, period.start).end === period.end
+            ? periodType === "weekly"
+              ? "week"
+              : "month"
+            : "day"
+        }
+        scopeKey={`production-targets-report:${periodType}`}
+        bounds={{ requireBoundedRange: true }}
+        accept={(from, to) => inclusiveDays(from, to) <= MAX_RANGE_DAYS}
+        onChange={(start, end) => setCustomRange({ start, end })}
+      >
       <div className="flex items-center gap-1.5">
         <Button
           type="button"
@@ -96,6 +115,7 @@ export function FactoryProductionTargetsContent({
           </Button>
         )}
       </div>
+      </BrowseRangeNavigation>
     )}
   </div>;
   return (

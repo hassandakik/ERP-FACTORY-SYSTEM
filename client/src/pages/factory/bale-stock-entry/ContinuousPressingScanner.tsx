@@ -45,7 +45,7 @@ export function ContinuousPressingScanner(props: {
     usable,
   } = state;
   return (
-    <Card className="overflow-hidden" data-testid="continuous-pressing-scanner">
+    <Card className="overflow-hidden" data-testid="continuous-pressing-scanner" data-date-navigation-ignore="">
       {renderScannerHeader(state)}
       <CardContent className="space-y-3">
         {!usable && (
