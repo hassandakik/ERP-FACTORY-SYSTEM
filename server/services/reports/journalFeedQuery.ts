@@ -1,3 +1,4 @@
+import { journalTurnover } from "../accounting/balances/journalTurnover";
 import { pool } from "../../db";
 import type { ColumnHeaderFilters } from "@shared/columnHeaderFilters";
 import {
@@ -107,22 +108,7 @@ export async function runJournalQueries(
   const [pageResult, countResult, summaryResult] = await Promise.all([
     pool.query(pageSql, queryParams),
     pool.query(`${filteredCte} SELECT COUNT(*)::integer AS total FROM filtered`, filteredValues),
-    pool.query(
-      `${cte}
-      SELECT
-        j."companyId" AS "companyId",
-        j."companyName" AS "companyName",
-        j.currency AS currency,
-        COUNT(DISTINCT (j."entryType", j.id))::integer AS "voucherCount",
-        COALESCE(SUM(CASE WHEN ve.debit_amount > 0 THEN ve.debit_amount ELSE 0 END), 0)::text AS "totalDebits",
-        COALESCE(SUM(CASE WHEN ve.credit_amount > 0 THEN ve.credit_amount ELSE 0 END), 0)::text AS "totalCredits"
-      FROM combined j
-      LEFT JOIN voucher_entries ve
-        ON j."entryType" = 'voucher' AND ve.voucher_id = j.id
-      GROUP BY j."companyId", j."companyName", j.currency
-      ORDER BY j."companyName"`,
-      scopeValues
-    ),
+    journalTurnover(cte, scopeValues),
   ]);
 
   const total = Number(countResult.rows[0]?.total ?? 0);

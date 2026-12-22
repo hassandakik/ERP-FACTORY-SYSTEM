@@ -13840,10 +13840,10 @@
       "reason": "The count query runs over the code-owned filtered CTE; every toolbar and header value is in the bound parameter list, not in the SQL text."
     },
     {
-      "id": "d0a4b5fdc2314a3f1f5c",
-      "path": "server/services/reports/journalFeedQuery.ts",
+      "id": "2aa98bb64ffde2457f23",
+      "path": "server/services/accounting/balances/journalTurnover.ts",
       "kind": "query-text",
-      "context": "runJournalQueries",
+      "context": "journalTurnover",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [

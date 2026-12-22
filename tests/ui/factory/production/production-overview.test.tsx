@@ -4,11 +4,11 @@
  * valuation, the summary, payroll and KPI figures as rendered, and
  * what a role without cost access sees.
  */
-import { fireEvent,screen,waitFor,within } from "@testing-library/react";
-import { addDays,format } from "date-fns";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { addDays, format } from "date-fns";
 import { respond } from "../../pageHarness";
 import { choose } from "../invoices/factoryTestKit";
-import { REPORT,lastReportQuery,openOverview } from "./productionOverviewFixtures";
+import { REPORT, lastReportQuery, openOverview } from "./productionOverviewFixtures";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const shift = (iso: string, days: number) => format(addDays(new Date(iso + "T00:00:00"), days), "yyyy-MM-dd");

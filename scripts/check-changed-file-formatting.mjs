@@ -15,7 +15,7 @@
  *
  * Usage: npm run format:check:changed [-- --base <ref>]
  */
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 
 const DIRECTORIES = ["client/src", "server", "shared", "tests", "scripts"];
 const EXTENSIONS = /\.(ts|tsx|css|mjs)$/;
@@ -59,20 +59,6 @@ try {
     stdio: "inherit",
   });
 } catch {
-  // Show an actionable formatting diff without modifying the checkout or the check result.
-  const cli = "node_modules/prettier/bin/prettier.cjs";
-  const options = { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 };
-  const list = spawnSync(process.execPath, [cli, "--list-different", ...changed], options);
-  const files = new Set((list.stdout || "").split("\n"));
-  for (const file of changed.filter((name) => files.has(name)).slice(0, 20)) {
-    const formatted = spawnSync(process.execPath, [cli, file], options);
-    if (formatted.status !== 0) continue;
-    const diff = spawnSync("git", ["diff", "--no-index", "--unified=0", "--", file, "-"], {
-      ...options,
-      input: formatted.stdout,
-    });
-    if (diff.status === 1) console.error(diff.stdout.slice(0, 24000));
-  }
   console.error("\nRun the same list through `prettier --write` to fix, then re-run this check.");
   process.exit(1);
 }
