@@ -43,9 +43,6 @@ export function daybookVoucherConditions(req: Request, companyId: number): strin
     // This is an operational daybook projection, not the official GL.
     // Exclude only the known Oct-14 catchup batch before counting/paging.
     operationalHistoricalSupplierExclusionSql(companyId, "v"),
-    "sourceModule",
-    "gcOffloadViewId",
-    "gcSourceVoucherNumber",
   ];
 }
 
