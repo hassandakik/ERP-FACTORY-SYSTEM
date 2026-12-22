@@ -118,101 +118,88 @@ async function finishSignIn(
   await completePasswordSignIn(req, res, user, pending.personal, extra);
 }
 
+type PendingSignIn = NonNullable<Awaited<ReturnType<typeof pendingOrRefuse>>>;
+type PendingHandler = (req: Request, res: Response, pending: PendingSignIn) => Promise<unknown>;
+
+/** Runs a second-step handler for the sign-in waiting on this session; refuses when there is none. */
+function forPendingSignIn(action: string, handler: PendingHandler) {
+  return async (req: Request, res: Response) => {
+    try {
+      const pending = await pendingOrRefuse(req, res);
+      if (!pending) return;
+      await handler(req, res, pending);
+    } catch (error: unknown) {
+      logger.error(`[Auth] Two-factor ${action} failed:`, { error });
+      res.status(500).json({ message: "Internal server error" });
+    }
+  };
+}
+
+async function startEnrollment(_req: Request, res: Response, pending: PendingSignIn) {
+  if (pending.enrolled || (await getTwoFactorEnrollment(pending.userId))) {
+    return res.status(409).json({ message: "An authenticator app is already set up.", code: "TWO_FACTOR_ENROLLED" });
+  }
+  const secret = generateTotpSecret();
+  pending.enrollmentSecret = sealTwoFactorSecret(secret);
+  res.json({
+    secret,
+    accountName: pending.username,
+    issuer: TWO_FACTOR_ISSUER,
+    otpauthUri: totpProvisioningUri(secret, pending.username, TWO_FACTOR_ISSUER),
+  });
+}
+
+async function confirmEnrollment(req: Request, res: Response, pending: PendingSignIn) {
+  if (!pending.enrollmentSecret) {
+    return res
+      .status(400)
+      .json({ message: "Start setting up the authenticator app first.", code: "TWO_FACTOR_NOT_STARTED" });
+  }
+  const step = verifyTotp(openTwoFactorSecret(pending.enrollmentSecret), req.body.code);
+  if (step === null) return refuseCode(req, res, pending);
+
+  const recoveryCodes = generateRecoveryCodes();
+  await saveTwoFactorEnrollment({
+    userId: pending.userId,
+    secretCiphertext: pending.enrollmentSecret,
+    confirmedStep: step,
+    recoveryCodeHashes: recoveryCodes.map(hashRecoveryCode),
+  });
+  logger.info("[Auth] Two-factor sign-in enrolled.", { userId: pending.userId });
+  await finishSignIn(req, res, pending, { recoveryCodes });
+}
+
+async function verifySecondStep(req: Request, res: Response, pending: PendingSignIn) {
+  const enrollment = await getTwoFactorEnrollment(pending.userId);
+  if (!enrollment) {
+    return res
+      .status(409)
+      .json({ message: "Set up an authenticator app first.", code: "TWO_FACTOR_ENROLLMENT_REQUIRED" });
+  }
+  if ("recoveryCode" in req.body) return signInWithRecoveryCode(req, res, pending);
+
+  const step = verifyTotp(openTwoFactorSecret(enrollment.secretCiphertext), req.body.code);
+  // A code already used (or older than one used) is refused like a wrong one.
+  if (step === null || step <= enrollment.lastUsedStep || !(await claimTotpStep(pending.userId, step))) {
+    return refuseCode(req, res, pending);
+  }
+  await finishSignIn(req, res, pending);
+}
+
+async function signInWithRecoveryCode(req: Request, res: Response, pending: PendingSignIn) {
+  if (!(await consumeRecoveryCode(pending.userId, hashRecoveryCode(req.body.recoveryCode)))) {
+    return refuseCode(req, res, pending);
+  }
+  const recoveryCodesRemaining = await countUnusedRecoveryCodes(pending.userId);
+  logger.warn("[Auth] Two-factor recovery code used.", { userId: pending.userId, recoveryCodesRemaining });
+  return finishSignIn(req, res, pending, { recoveryCodesRemaining });
+}
+
 export function registerTwoFactorRoutes(app: Express) {
-  app.post(
-    "/api/auth/2fa/enroll/start",
-    limitTwoFactorAttempts,
-    validateRequest(enrollStartInput),
-    async (req: Request, res: Response) => {
-      try {
-        const pending = await pendingOrRefuse(req, res);
-        if (!pending) return;
-        if (pending.enrolled || (await getTwoFactorEnrollment(pending.userId))) {
-          return res
-            .status(409)
-            .json({ message: "An authenticator app is already set up.", code: "TWO_FACTOR_ENROLLED" });
-        }
-        const secret = generateTotpSecret();
-        pending.enrollmentSecret = sealTwoFactorSecret(secret);
-        res.json({
-          secret,
-          accountName: pending.username,
-          issuer: TWO_FACTOR_ISSUER,
-          otpauthUri: totpProvisioningUri(secret, pending.username, TWO_FACTOR_ISSUER),
-        });
-      } catch (error: unknown) {
-        logger.error("[Auth] Two-factor enrolment start failed:", { error });
-        res.status(500).json({ message: "Internal server error" });
-      }
-    }
-  );
-
-  app.post(
-    "/api/auth/2fa/enroll/confirm",
-    limitTwoFactorAttempts,
-    validateRequest(codeInput),
-    async (req: Request, res: Response) => {
-      try {
-        const pending = await pendingOrRefuse(req, res);
-        if (!pending) return;
-        if (!pending.enrollmentSecret) {
-          return res
-            .status(400)
-            .json({ message: "Start setting up the authenticator app first.", code: "TWO_FACTOR_NOT_STARTED" });
-        }
-        const step = verifyTotp(openTwoFactorSecret(pending.enrollmentSecret), req.body.code);
-        if (step === null) return refuseCode(req, res, pending);
-
-        const recoveryCodes = generateRecoveryCodes();
-        await saveTwoFactorEnrollment({
-          userId: pending.userId,
-          secretCiphertext: pending.enrollmentSecret,
-          confirmedStep: step,
-          recoveryCodeHashes: recoveryCodes.map(hashRecoveryCode),
-        });
-        logger.info("[Auth] Two-factor sign-in enrolled.", { userId: pending.userId });
-        await finishSignIn(req, res, pending, { recoveryCodes });
-      } catch (error: unknown) {
-        logger.error("[Auth] Two-factor enrolment confirm failed:", { error });
-        res.status(500).json({ message: "Internal server error" });
-      }
-    }
-  );
-
-  app.post(
-    "/api/auth/2fa/verify",
-    limitTwoFactorAttempts,
-    validateRequest(verifyInput),
-    async (req: Request, res: Response) => {
-      try {
-        const pending = await pendingOrRefuse(req, res);
-        if (!pending) return;
-        const enrollment = await getTwoFactorEnrollment(pending.userId);
-        if (!enrollment) {
-          return res
-            .status(409)
-            .json({ message: "Set up an authenticator app first.", code: "TWO_FACTOR_ENROLLMENT_REQUIRED" });
-        }
-
-        if ("recoveryCode" in req.body) {
-          if (!(await consumeRecoveryCode(pending.userId, hashRecoveryCode(req.body.recoveryCode)))) {
-            return refuseCode(req, res, pending);
-          }
-          const recoveryCodesRemaining = await countUnusedRecoveryCodes(pending.userId);
-          logger.warn("[Auth] Two-factor recovery code used.", { userId: pending.userId, recoveryCodesRemaining });
-          return finishSignIn(req, res, pending, { recoveryCodesRemaining });
-        }
-
-        const step = verifyTotp(openTwoFactorSecret(enrollment.secretCiphertext), req.body.code);
-        // A code already used (or older than one used) is refused like a wrong one.
-        if (step === null || step <= enrollment.lastUsedStep || !(await claimTotpStep(pending.userId, step))) {
-          return refuseCode(req, res, pending);
-        }
-        await finishSignIn(req, res, pending);
-      } catch (error: unknown) {
-        logger.error("[Auth] Two-factor verify failed:", { error });
-        res.status(500).json({ message: "Internal server error" });
-      }
-    }
-  );
+  const enrollStart = forPendingSignIn("enrolment start", startEnrollment);
+  app.post("/api/auth/2fa/enroll/start", limitTwoFactorAttempts, validateRequest(enrollStartInput), enrollStart);
+  const enrollConfirm = forPendingSignIn("enrolment confirm", confirmEnrollment);
+  app.post("/api/auth/2fa/enroll/confirm", limitTwoFactorAttempts, validateRequest(codeInput), enrollConfirm);
+  const verify = forPendingSignIn("verify", verifySecondStep);
+  app.post("/api/auth/2fa/verify", limitTwoFactorAttempts, validateRequest(verifyInput), verify);
 }

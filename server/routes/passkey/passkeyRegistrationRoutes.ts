@@ -29,6 +29,27 @@ const registerVerifyInput = {
   }),
 } satisfies RequestSchemas;
 
+/** The user's passkeys, so the browser does not register the same authenticator twice. */
+async function existingPasskeys(userId: string | number): Promise<{ id: string; type: "public-key" }[]> {
+  const existingCreds = await db.execute(sql`SELECT credential_id FROM passkey_credentials WHERE user_id = ${userId}`);
+  return existingCreds.rows.map((row) => ({ id: row.credential_id as string, type: "public-key" as const }));
+}
+
+async function savePasskey(
+  userId: string | number,
+  credential: { id: string; publicKey: Uint8Array<ArrayBuffer>; counter: number },
+  body: { deviceName?: string | null; response?: { transports?: string[] } }
+) {
+  const publicKey = isoBase64URL.fromBuffer(credential.publicKey);
+  const deviceName = body.deviceName || null;
+  const transports = JSON.stringify(body.response?.transports || []);
+  await db.execute(sql`
+    INSERT INTO passkey_credentials (user_id, credential_id, public_key, counter, device_name, transports, created_at)
+    VALUES (${userId}, ${credential.id}, ${publicKey}, ${credential.counter}, ${deviceName}, ${transports}, NOW())
+    ON CONFLICT (credential_id) DO NOTHING
+  `);
+}
+
 export function registerPasskeyRegistrationRoutes(app: Express) {
   // ── Registration options (logged-in user adding a passkey) ───────────────
   app.post(
@@ -41,15 +62,7 @@ export function registerPasskeyRegistrationRoutes(app: Express) {
         const userId = getSessionUserId(req);
         const username = req.session.username || String(userId);
 
-        const existingCreds = await db.execute(
-          sql`SELECT credential_id FROM passkey_credentials WHERE user_id = ${userId}`
-        );
-
-        const excludeCredentials: { id: string; type: "public-key" }[] = existingCreds.rows.map((row) => ({
-          id: row.credential_id as string,
-          type: "public-key" as const,
-        }));
-
+        const excludeCredentials = await existingPasskeys(userId);
         const options = await generateRegistrationOptions({
           rpName: "Dakzo Systems",
           rpID: getRpID(req),
@@ -96,17 +109,7 @@ export function registerPasskeyRegistrationRoutes(app: Express) {
           return res.status(400).json({ message: "Verification failed" });
         }
 
-        const { credential } = verification.registrationInfo;
-        const credentialId = credential.id;
-        const publicKey = isoBase64URL.fromBuffer(credential.publicKey);
-        const deviceName = req.body.deviceName || null;
-        const transports = JSON.stringify(req.body.response?.transports || []);
-
-        await db.execute(sql`
-        INSERT INTO passkey_credentials (user_id, credential_id, public_key, counter, device_name, transports, created_at)
-        VALUES (${userId}, ${credentialId}, ${publicKey}, ${credential.counter}, ${deviceName}, ${transports}, NOW())
-        ON CONFLICT (credential_id) DO NOTHING
-      `);
+        await savePasskey(userId, verification.registrationInfo.credential, req.body);
 
         res.json({ verified: true });
       } catch (err: unknown) {

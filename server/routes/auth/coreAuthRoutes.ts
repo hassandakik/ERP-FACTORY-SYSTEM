@@ -100,10 +100,7 @@ export function registerCoreAuthRoutes(app: Express) {
 
       if (!user.active) return res.status(403).json({ message: "Account is inactive" });
 
-      const secondFactor = await beginSecondFactorIfRequired(req, user, personal);
-      if (secondFactor) return res.json(secondFactor);
-
-      await completePasswordSignIn(req, res, user, personal);
+      await continuePasswordSignIn(req, res, user, personal);
     } catch (error: unknown) {
       logger.error("[Auth] Login error:", { error });
       res.status(500).json({ message: "Internal server error" });
@@ -177,6 +174,16 @@ type SignInUser = NonNullable<Awaited<ReturnType<typeof storage.getUserByUsernam
  * factor, when one is required) has been accepted, records the sign-in and
  * answers with the user. Shared by the password login and the two-factor step.
  */
+/** Asks for the second step when the account needs one; otherwise signs the user in. */
+async function continuePasswordSignIn(req: Request, res: Response, user: SignInUser, personal: boolean) {
+  const secondFactor = await beginSecondFactorIfRequired(req, user, personal);
+  if (secondFactor) {
+    res.json(secondFactor);
+    return;
+  }
+  await completePasswordSignIn(req, res, user, personal);
+}
+
 export async function completePasswordSignIn(
   req: Request,
   res: Response,

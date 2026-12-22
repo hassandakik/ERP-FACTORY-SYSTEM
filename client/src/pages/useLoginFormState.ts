@@ -9,22 +9,13 @@ import { loadNativePreferences, saveBiometricCredentials } from "@/lib/biometric
 import { markChristmasLoginEntrancePending } from "@/lib/christmasLoginEntrance";
 import { OPT_IN_KEY, PASSKEY_ENABLED, isPasskeySnoozed, passkeyStorageKey } from "./LoginIsPasskeySnoozed";
 import { API } from "@/lib/api/endpoints";
-import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
-import { translateTwoFactorSignIn, type TwoFactorSignInTextKey } from "@/i18n/twoFactorSignInTranslations";
-import type { TwoFactorSignedInUser } from "./LoginTwoFactorDialog";
+import { useTwoFactorSignInStep, type LoginCredentials } from "./useTwoFactorSignInStep";
 
-type LoginCredentials = { username: string; password: string };
-/** The password was right; the server now wants a second step (LoginTwoFactorDialog). */
-export interface TwoFactorChallenge {
-  enrollmentRequired: boolean;
-  credentials: LoginCredentials;
-}
-function isTwoFactorChallengeResponse(
-  data: unknown
-): data is { twoFactorRequired: true; enrollmentRequired?: boolean } {
-  return (
-    typeof data === "object" && data !== null && (data as { twoFactorRequired?: unknown }).twoFactorRequired === true
-  );
+/** Leaves the login page for the app once the session is in place. */
+function enterApp(go: () => void) {
+  resetCsrfToken();
+  markChristmasLoginEntrancePending();
+  go();
 }
 
 export function useLoginFormState() {
@@ -48,8 +39,7 @@ export function useLoginFormState() {
   const [passkeyRegPending, setPasskeyRegPending] = useState(false);
   const [hasSavedPasskey, setHasSavedPasskey] = useState(false);
   const pendingPasskeyUser = useRef<string>("");
-  const [twoFactorChallenge, setTwoFactorChallenge] = useState<TwoFactorChallenge | null>(null);
-  const language = useApplicationLanguageCode();
+  const twoFactor = useTwoFactorSignInStep({ toast, setPassword, passwordInputRef, continueAfterSignIn });
 
   const [isDark, setIsDark] = useState(
     () => typeof document !== "undefined" && document.documentElement.classList.contains("dark")
@@ -105,11 +95,7 @@ export function useLoginFormState() {
       return await res.json();
     },
     onSuccess: async (userData, credentials) => {
-      if (isTwoFactorChallengeResponse(userData)) {
-        setTwoFactorChallenge({ enrollmentRequired: Boolean(userData.enrollmentRequired), credentials });
-        return;
-      }
-      await continueAfterSignIn(userData, credentials);
+      if (!twoFactor.offer(userData, credentials)) await continueAfterSignIn(userData, credentials);
     },
     onError: (error: ClientErrorLike) => {
       setPassword("");
@@ -132,14 +118,10 @@ export function useLoginFormState() {
         await saveBiometricCredentials(credentials.username, credentials.password);
         setHasSavedCreds(true);
         queryClient.setQueryData([API.auth.me.path], userData);
-        resetCsrfToken();
-        markChristmasLoginEntrancePending();
-        navigate("/");
+        enterApp(() => navigate("/"));
       } else if (optIn === "no") {
         queryClient.setQueryData([API.auth.me.path], userData);
-        resetCsrfToken();
-        markChristmasLoginEntrancePending();
-        navigate("/");
+        enterApp(() => navigate("/"));
       } else {
         pendingUserData.current = userData;
         pendingCredentials.current = credentials;
@@ -149,39 +131,16 @@ export function useLoginFormState() {
       const alreadySaved = !!localStorage.getItem(passkeyStorageKey(credentials.username));
       const snoozed = isPasskeySnoozed(credentials.username);
       if (alreadySaved || snoozed) {
-        resetCsrfToken();
-        markChristmasLoginEntrancePending();
-        window.location.href = "/";
+        enterApp(() => (window.location.href = "/"));
       } else {
         pendingUserData.current = userData;
         pendingPasskeyUser.current = credentials.username;
         setShowPasskeyRegister(true);
       }
     } else {
-      resetCsrfToken();
-      markChristmasLoginEntrancePending();
-      window.location.href = "/";
+      enterApp(() => (window.location.href = "/"));
     }
   }
-
-  const handleTwoFactorSignedIn = (user: TwoFactorSignedInUser) => {
-    const challenge = twoFactorChallenge;
-    setTwoFactorChallenge(null);
-    if (!challenge) return;
-    if (typeof user.recoveryCodesRemaining === "number") {
-      toast({ description: translateTwoFactorSignIn("recoveryUsed", language) });
-    }
-    void continueAfterSignIn(user, challenge.credentials);
-  };
-
-  const handleTwoFactorRestart = (messageKey: TwoFactorSignInTextKey | null) => {
-    setTwoFactorChallenge(null);
-    setPassword("");
-    requestAnimationFrame(() => passwordInputRef.current?.focus());
-    if (messageKey) {
-      toast({ description: translateTwoFactorSignIn(messageKey, language), variant: "destructive" });
-    }
-  };
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -251,8 +210,6 @@ export function useLoginFormState() {
     handleLogin,
     handleEnableBiometrics,
     handleDeclineBiometrics,
-    twoFactorChallenge,
-    handleTwoFactorSignedIn,
-    handleTwoFactorRestart,
+    twoFactorStep: twoFactor.step,
   };
 }

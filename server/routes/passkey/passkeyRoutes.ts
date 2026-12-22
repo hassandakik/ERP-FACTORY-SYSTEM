@@ -190,6 +190,49 @@ function registerAuthenticationOptions(app: Express) {
   );
 }
 
+type PasskeyCredentialRow = {
+  credential_id: string;
+  public_key: string;
+  counter: number;
+  transports: string | null;
+  uid: string;
+  username: string;
+};
+
+async function findPasskeyCredential(credId: string): Promise<PasskeyCredentialRow | undefined> {
+  const credRow = await db.execute(sql`
+    SELECT pc.*, u.id as uid, u.username
+    FROM passkey_credentials pc
+    JOIN users u ON u.id = pc.user_id
+    WHERE pc.credential_id = ${credId}
+    LIMIT 1
+  `);
+  return resultRows<PasskeyCredentialRow>(credRow)[0];
+}
+
+/** Why a verified passkey still cannot sign this user in, or null when it can. */
+async function passkeySignInRefusal(
+  userRecord: { id: string; active: boolean | null } | undefined,
+  userVerified: boolean
+): Promise<{ status: number; body: Record<string, string> } | null> {
+  if (!userRecord) return { status: 401, body: { message: "User not found" } };
+  // Same rule as the password login: an inactive account cannot sign in.
+  if (!userRecord.active) return { status: 403, body: { message: "Account is inactive" } };
+  // A passkey stands in for the second factor only when the device checked
+  // who is holding it (fingerprint, face or PIN). Without that check, an
+  // account that must use two-factor sign-in signs in with a password and code.
+  if (!userVerified && (await mustUseSecondFactor(userRecord.id))) {
+    return {
+      status: 403,
+      body: {
+        message: "Unlock your passkey with your fingerprint, face or PIN, or sign in with your password and code.",
+        code: "PASSKEY_USER_VERIFICATION_REQUIRED",
+      },
+    };
+  }
+  return null;
+}
+
 function registerPasskeyAuthentication(app: Express) {
   // ── Authentication verify ────────────────────────────────────────────────
   app.post(
@@ -205,26 +248,8 @@ function registerPasskeyAuthentication(app: Express) {
         delete req.session.passkeyChallenge;
 
         const credId = req.body.id;
-        const credRow = await db.execute(sql`
-        SELECT pc.*, u.id as uid, u.username
-        FROM passkey_credentials pc
-        JOIN users u ON u.id = pc.user_id
-        WHERE pc.credential_id = ${credId}
-        LIMIT 1
-      `);
-
-        if (credRow.rows.length === 0) {
-          return res.status(400).json({ message: "Passkey not found" });
-        }
-
-        const cred = resultRows<{
-          credential_id: string;
-          public_key: string;
-          counter: number;
-          transports: string | null;
-          uid: string;
-          username: string;
-        }>(credRow)[0];
+        const cred = await findPasskeyCredential(credId);
+        if (!cred) return res.status(400).json({ message: "Passkey not found" });
 
         const verification = await verifyAuthenticationResponse({
           response: req.body,
@@ -245,18 +270,8 @@ function registerPasskeyAuthentication(app: Express) {
 
         const userId: string = String(cred.uid);
         const [userRecord] = await db.select().from(users).where(eq(users.id, userId));
-        if (!userRecord) return res.status(401).json({ message: "User not found" });
-        // Same rule as the password login: an inactive account cannot sign in.
-        if (!userRecord.active) return res.status(403).json({ message: "Account is inactive" });
-        // A passkey stands in for the second factor only when the device checked
-        // who is holding it (fingerprint, face or PIN). Without that check, an
-        // account that must use two-factor sign-in signs in with a password and code.
-        if (!verification.authenticationInfo.userVerified && (await mustUseSecondFactor(userId))) {
-          return res.status(403).json({
-            message: "Unlock your passkey with your fingerprint, face or PIN, or sign in with your password and code.",
-            code: "PASSKEY_USER_VERIFICATION_REQUIRED",
-          });
-        }
+        const refusal = await passkeySignInRefusal(userRecord, verification.authenticationInfo.userVerified);
+        if (refusal) return res.status(refusal.status).json(refusal.body);
 
         await db.execute(sql`
         UPDATE passkey_credentials SET counter = ${verification.authenticationInfo.newCounter}

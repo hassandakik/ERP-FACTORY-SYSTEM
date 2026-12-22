@@ -48,9 +48,7 @@ export function useLoginState() {
     handleLogin,
     handleEnableBiometrics,
     handleDeclineBiometrics,
-    twoFactorChallenge,
-    handleTwoFactorSignedIn,
-    handleTwoFactorRestart,
+    twoFactorStep,
   } = loginFormState;
 
   const triggerBiometric = useCallback(
@@ -184,11 +182,8 @@ export function useLoginState() {
       const options = await optionsRes.json();
       const { startAuthentication } = await import("@simplewebauthn/browser");
       const assertion = await startAuthentication({ optionsJSON: options });
-      const verifyRes = await apiRequest("POST", "/api/auth/passkey/authenticate/verify", assertion);
-      if (!verifyRes.ok) {
-        const err = await verifyRes.json();
-        throw new Error(err.message || "Passkey verification failed");
-      }
+      // apiRequest rejects a refused verification with the server's message.
+      await apiRequest("POST", "/api/auth/passkey/authenticate/verify", assertion);
       resetCsrfToken();
       markChristmasLoginEntrancePending();
       window.location.href = "/";
@@ -248,9 +243,7 @@ export function useLoginState() {
     showPassword,
     triggerBiometric,
     username,
-    twoFactorChallenge,
-    handleTwoFactorSignedIn,
-    handleTwoFactorRestart,
+    twoFactorStep,
   };
 }
 
