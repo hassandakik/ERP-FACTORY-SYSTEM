@@ -1,3 +1,4 @@
+// Extracted from ./salesReportBandwidthRoutes.ts
 import { defined } from "@shared/defined";
 import type { Express, Request } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
 import type { ProductionRow } from "../factoryProductionTargetsModel";
 import {
+  type ProductionTargetField,
   buildProductionTargetFilterRows,
   productionTargetFields,
   productionTargetKinds,
@@ -64,7 +65,7 @@ describe("production target column filters", () => {
   });
   it("uses numeric sorting and conditions without splitting category groups", () => {
     const rows = buildProductionTargetFilterRows(groups, notes, "daily", tr);
-    const filtered = applyLoadedColumnHeaders(
+    const filtered = applyLoadedColumnHeaders<(typeof rows)[number], ProductionTargetField>(
       rows,
       {
         filters: {},
