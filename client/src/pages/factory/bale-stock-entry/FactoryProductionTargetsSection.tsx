@@ -137,19 +137,15 @@ export function FactoryProductionTargetsSection({
                         </TableCell>
                         {daily && (
                           <TableCell className="border-e border-border/70">
-                            <div className="space-y-1">
-                              {members.map((member) => (
-                                <DailyProductionNote
-                                  key={`${selectedCompany?.id}:${referenceDate}:${member.personId}`}
-                                  companyId={selectedCompany?.id}
-                                  day={referenceDate}
-                                  personId={member.personId}
-                                  name={member.name}
-                                  value={notes.get(member.personId) ?? ""}
-                                  locked={finalized}
-                                />
-                              ))}
-                            </div>
+                            <DailyProductionNote
+                              key={`${selectedCompany?.id}:${referenceDate}:${members.map((member) => member.personId).sort((a, b) => a - b).join(",")}`}
+                              companyId={selectedCompany?.id}
+                              day={referenceDate}
+                              personIds={members.map((member) => member.personId)}
+                              name={members.map((member) => member.name).join(" / ")}
+                              value={[...new Set(members.map((member) => notes.get(member.personId) ?? "").filter(Boolean))].join("\n")}
+                              locked={finalized}
+                            />
                           </TableCell>
                         )}
                         <TableCell className="w-[170px] min-w-[170px] max-w-[170px] border-e border-border/70">

@@ -8,13 +8,13 @@ import type { ProductionResponse } from "../factoryProductionTargetsModel";
 type Props = {
   companyId?: number;
   day: string;
-  personId: number;
+  personIds: number[];
   name: string;
   value: string;
   locked: boolean;
 };
 
-export function DailyProductionNote({ companyId, day, personId, name, value, locked }: Props) {
+export function DailyProductionNote({ companyId, day, personIds, name, value, locked }: Props) {
   const [draft, setDraft] = useState<string>();
   const client = useQueryClient();
   const { toast } = useToast();
@@ -26,7 +26,7 @@ export function DailyProductionNote({ companyId, day, personId, name, value, loc
         periodStart: day,
         periodEnd: day,
         notesOnly: true,
-        records: [{ personType: "worker", personId, notes }],
+        records: personIds.map((personId) => ({ personType: "worker", personId, notes })),
       });
       if (!response.ok) throw new Error("Could not save note");
     },
@@ -34,7 +34,7 @@ export function DailyProductionNote({ companyId, day, personId, name, value, loc
       const queryKey = companyQueryKey("/api/factory/staff-tracking", companyId, "production", "daily", day, day);
       await client.cancelQueries({ queryKey });
       client.setQueryData<ProductionResponse>(queryKey, (data) =>
-        data && { ...data, rows: data.rows.map((row) => row.personId === personId ? { ...row, notes } : row) }
+        data && { ...data, rows: data.rows.map((row) => personIds.includes(row.personId) ? { ...row, notes } : row) }
       );
       setDraft(undefined);
     },
