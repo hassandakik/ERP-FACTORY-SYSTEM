@@ -1,6 +1,7 @@
 import { confirmAction } from "@/components/ConfirmHost";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { voidAsync } from "@shared/voidAsync";
 import type { AttendanceDeviceRow, AttendanceDeviceView } from "@shared/factoryAttendanceDeviceContract";
 import type { FactoryMessageKey } from "@/i18n/catalog/factory";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -58,7 +59,7 @@ export function AttendanceDeviceDetails({ companyId, current, data, devices }: P
         <Button
           variant="outline"
           disabled={disabled}
-          onClick={async () => {
+          onClick={voidAsync(async () => {
             if (
               await confirmAction({
                 title: t("factory.attendanceDevices.rotateTitle"),
@@ -66,9 +67,9 @@ export function AttendanceDeviceDetails({ companyId, current, data, devices }: P
                 tone: "destructive",
               })
             ) {
-              void submit({ action: "rotate", companyId, deviceId });
+              await submit({ action: "rotate", companyId, deviceId });
             }
-          }}
+          })}
         >
           {t("factory.factoryAttendanceDevicesCard.rotateCredential")}
         </Button>
