@@ -1,3 +1,4 @@
+import { statementPeriods } from "../../services/rental/statementPeriods";
 import { loadRentalDetailPayments } from "../../services/rental/loadRentalDetailPayments";
 // Extracted from ./rentalPaymentsAccrualRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
@@ -137,7 +138,21 @@ export function registerRentalUnitDetailRoutes(
         );
 
         // Enrich each ledger row with backend-calculated fields
-        ledger = rawLedger.map((r) => {
+        const statement = statementPeriods(
+          rawLedger,
+          postedPayments,
+          contract.startDate,
+          asOfDate,
+          schedule.dueDate,
+          (row) => allPostedByRowId.get(row.id)?.toNumber() ?? 0,
+          (row) => scheduledByRowId.has(row.id)
+        );
+        postedPayments = statement.payments;
+        for (const [id, amount] of statement.adjusted) {
+          paidByRowId.set(id, toMoney(amount));
+          allPostedByRowId.set(id, toMoney(amount));
+        }
+        ledger = statement.ledger.map((r) => {
           const dueDate = schedule.dueDate(r.year, r.month);
           const isDue = dueDate <= asOfDate;
           // Exact decimals: the balance figures are differences of cent amounts,

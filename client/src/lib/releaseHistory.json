@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.28.5",
+    "date": "2026-12-22",
+    "changes": [
+      "Rental statements and Excel exports now show consecutive full rent receipts in their correct months and omit empty months before the lease starts."
+    ]
+  },
+  {
     "version": "3.28.4",
     "date": "2026-12-22",
     "changes": [

@@ -1,3 +1,6 @@
+import { statementPeriods } from "../../../services/rental/statementPeriods";
+import { getClientDate } from "../../../lib/dateUtils";
+import { contractBillingSchedule } from "./contractBillingSchedule";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /**
@@ -64,16 +67,27 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
       if (!contract) return res.status(404).json({ message: "No active contract" });
 
       // Phase 19 (B), PE2: read only (it created and updated monthly rows).
-      const ledger = await monthlyLedgerRowsForRead(contract.id);
+      const asOf = getClientDate(req);
+      const rawLedger = await monthlyLedgerRowsForRead(contract.id, asOf);
       const allPaymentsExport = await db
         .select()
         .from(propertyPayments)
         .where(eq(propertyPayments.contractId, contract.id))
         .orderBy(desc(propertyPayments.paymentDate));
-      const payments = allPaymentsExport.filter(
+      const rentPayments = allPaymentsExport.filter(
         (p) =>
           p.ledgerRowId !== null &&
           !((p.notes ?? "").includes("[Guarantee release]") || (p.notes ?? "").includes("[Guarantee Received]"))
+      );
+      const scheduledIds = new Set(rentPayments.filter((p) => p.postingStatus === "SCHEDULED").map((p) => p.ledgerRowId));
+      const { ledger, payments } = statementPeriods(
+        rawLedger,
+        rentPayments,
+        contract.startDate,
+        asOf,
+        contractBillingSchedule(contract).dueDate,
+        (row) => Number(row.paidAmount),
+        (row) => scheduledIds.has(row.id)
       );
       const guaranteePaymentsExport = allPaymentsExport.filter(
         (p) =>
@@ -167,7 +181,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
       hdr.height = 18;
 
       // Data rows — only count expected for months up to today so advance payments show as credit
-      const nowDate = new Date();
+      const nowDate = new Date(asOf);
       const nowYear = nowDate.getUTCFullYear();
       const nowMonth = nowDate.getUTCMonth() + 1;
       let totalExpected = 0,
