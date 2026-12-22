@@ -8894,8 +8894,10 @@ index	public.approval_requests_status_idx	{"table":"public.approval_requests","d
 index	public.audit_log_chain_idx	{"table":"public.audit_log","def":"CREATE INDEX audit_log_chain_idx ON public.audit_log USING btree (id) WHERE (prev_hash IS NOT NULL)","valid":true,"constraint":false}
 index	public.audit_log_company_created_idx	{"table":"public.audit_log","def":"CREATE INDEX audit_log_company_created_idx ON public.audit_log USING btree (company_id, created_at)","valid":true,"constraint":false}
 index	public.audit_log_company_idx	{"table":"public.audit_log","def":"CREATE INDEX audit_log_company_idx ON public.audit_log USING btree (company_id)","valid":true,"constraint":false}
+index	public.audit_log_company_table_record_idx	{"table":"public.audit_log","def":"CREATE INDEX audit_log_company_table_record_idx ON public.audit_log USING btree (company_id, table_name, record_id, created_at DESC)","valid":true,"constraint":false}
 index	public.audit_log_created_at_idx	{"table":"public.audit_log","def":"CREATE INDEX audit_log_created_at_idx ON public.audit_log USING btree (created_at)","valid":true,"constraint":false}
 index	public.audit_log_pkey	{"table":"public.audit_log","def":"CREATE UNIQUE INDEX audit_log_pkey ON public.audit_log USING btree (id)","valid":true,"constraint":true}
+index	public.audit_log_record_identifier_idx	{"table":"public.audit_log","def":"CREATE INDEX audit_log_record_identifier_idx ON public.audit_log USING hash (record_identifier)","valid":true,"constraint":false}
 index	public.audit_log_user_idx	{"table":"public.audit_log","def":"CREATE INDEX audit_log_user_idx ON public.audit_log USING btree (user_id)","valid":true,"constraint":false}
 index	public.bale_label_prints_pkey	{"table":"public.bale_label_prints","def":"CREATE UNIQUE INDEX bale_label_prints_pkey ON public.bale_label_prints USING btree (id)","valid":true,"constraint":true}
 index	public.bale_label_prints_production_bale_idx	{"table":"public.bale_label_prints","def":"CREATE INDEX bale_label_prints_production_bale_idx ON public.bale_label_prints USING btree (production_bale_id)","valid":true,"constraint":false}
