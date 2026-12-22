@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.30.2",
+    "date": "2026-12-22",
+    "changes": [
+      "Show one shared daily note field for linked production workers, preserving existing distinct notes until edited."
+    ]
+  },
+  {
     "version": "3.30.1",
     "date": "2026-12-22",
     "changes": [
