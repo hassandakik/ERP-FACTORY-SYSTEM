@@ -348,7 +348,13 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
       .send({ approvalId: pending.approvalId, fingerprint: pending.fingerprint, decision: "approve" })
       .expect(200);
     const approved = { ...journalKey, approvalId: pending.approvalId };
-    const posted = await journal("execute", exact, approved);
+    const attempts = await Promise.all(Array.from({ length: 8 }, () => journal("execute", exact, approved)));
+    const originals = attempts.filter((row) => row.replayed === false);
+    expect(originals).toHaveLength(1);
+    const posted = originals[0];
+    expect(posted.receiptId).toBeTruthy();
+    expect(attempts.filter((row) => row.replayed === true)).toHaveLength(7);
+    for (const row of attempts) expect(row).toMatchObject({ status: "committed", receiptId: posted.receiptId });
     expect(posted).toMatchObject({ status: "committed", replayed: false });
     await host.close();
     host = start();
@@ -362,6 +368,25 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
     expect(denied.body.result?.structuredContent?.receiptId).toBeUndefined();
     expect(await journal("execute", exact, approved)).toMatchObject({ receiptId: posted.receiptId, replayed: true });
     await erp.checkJournal();
+    await host.close();
+    host = start();
+    await measureReads(async () => {
+      const response = await call("hmd_remaining_company", { companyId, input: {} });
+      if (response.status === 429) {
+        expect(response.headers["retry-after"]).toBe("60");
+        expect(response.body.result).toBeUndefined();
+        return false;
+      }
+      expect(response.status).toBe(200);
+      expect(response.body.result.structuredContent.data).toMatchObject({
+        companyId,
+        companyType: "factory",
+        active: true,
+      });
+      return true;
+    });
+    await host.close();
+    host = start();
     const details = await call("hmd_remaining_company", { companyId, input: {} });
     expect(details.body.result.structuredContent.data).toMatchObject({
       companyId,
@@ -458,3 +483,34 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
     await db.delete(companies).where(eq(companies.id, companyId));
   }
 });
+
+async function measureReads(read: () => Promise<boolean>) {
+  const samples: number[] = [];
+  const start = performance.now();
+  for (let wave = 0; wave < 8; wave++) {
+    await Promise.all(
+      Array.from({ length: 8 }, async () => {
+        const at = performance.now();
+        if (!(await read())) return;
+        samples.push(performance.now() - at);
+      })
+    );
+  }
+  const elapsedMs = performance.now() - start;
+  expect(samples).toHaveLength(60);
+  samples.sort((a, b) => a - b);
+  const percentile = (p: number) => Math.ceil(samples[Math.ceil(samples.length * p) - 1]);
+  process.stdout.write(
+    "HMD read benchmark " +
+      JSON.stringify({
+        attempted: 64,
+        throttled: 64 - samples.length,
+        accepted: samples.length,
+        concurrency: 8,
+        p50Ms: percentile(0.5),
+        p95Ms: percentile(0.95),
+        requestsPerSecond: Math.round((samples.length * 1000) / elapsedMs),
+      }) +
+      "\n"
+  );
+}

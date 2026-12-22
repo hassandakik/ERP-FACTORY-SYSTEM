@@ -110,10 +110,14 @@ export async function verifyReversalTx(tx: DbTransaction, input: Input) {
     current.postingDate !== current.originalPostingDate ||
     (current.version !== 1 && !current.hold)
   ) {
-    refuse("Only an active, unchanged periodic offload with mistaken charges and an open original date can be reversed here.");
+    refuse(
+      "Only an active, unchanged periodic offload with mistaken charges and an open original date can be reversed here."
+    );
   }
   await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${companyId},${businessDay}::date)`);
-  await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${companyId},${current.originalPostingDate}::date)`);
+  await tx.execute(
+    sql`SELECT public.erp_assert_accounting_date_open(${companyId},${current.originalPostingDate}::date)`
+  );
   const guard = await tx.execute<{ ok: boolean }>(sql`
     SELECT NOT EXISTS(SELECT 1 FROM public.erp_management_source_revisions a WHERE a.company_id=${companyId}
         AND a.source_kind IN ('container-charge','container-line') AND

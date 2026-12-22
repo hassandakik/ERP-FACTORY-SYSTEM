@@ -1926,7 +1926,7 @@
     },
     {
       "path": "tests/hmd-connector-isolated-host.database.test.ts",
-      "blobSha": "bca097a6d8f6fcea9119c8d8a65f00bc444492be"
+      "blobSha": "82d1676df55545d92ce74e41d738b803a1144778"
     },
     {
       "path": "tests/hmd-connector-purchase-import.database.test.ts",
@@ -2174,7 +2174,7 @@
     },
     {
       "path": "server/services/intercompany/reversePeriodicLinkedReceiptTx.ts",
-      "blobSha": "374793efbfe528846443e0f4fb98de5e66c5a8f5"
+      "blobSha": "ffcaafa452c9ddf620f600465c5010b020d4ec81"
     },
     {
       "path": "tests/hmd-connector-accounting-mutations.database.test.ts",
@@ -2243,6 +2243,10 @@
     {
       "path": "tests/hmd-connector-report-source-bindings.test.ts",
       "blobSha": "07a7086a39e6b240507f58df0c1db7877cd6f6f4"
+    },
+    {
+      "path": "tests/hmd-connector-stock-adjust.database.test.ts",
+      "blobSha": "079767b2f6375d71adc722bc80eefcb1781fab24"
     }
   ]
 }
