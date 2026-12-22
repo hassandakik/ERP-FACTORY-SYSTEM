@@ -51,11 +51,14 @@ export function PropertiesRentalCashReconciliation({ companyId, go }: {
               {data.accounts.map(account => <div key={account.id}>{row(account.name, account.balanceCents)}</div>)}
               {row("Money used out of rental cash", data.moneyUsedCents)}
               {row("Other recorded rental cash, net of transfers", data.otherCashCents)}
+              {data.historicalGuaranteesCents !== undefined &&
+                row("Historical guarantees transferred to Lubumbashi", data.historicalGuaranteesCents)}
               {row("Total accounted for", data.accountedCents, true)}
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
             Difference = total to account for − total accounted for. Internal transfers and posted refunds are not counted twice.
+            Historical guarantee transfers are verified from their original posted receipts and outbound vouchers, not treated as cash in hand.
             Outstanding rent and tenant prepayments are shown separately in Rentals, not added to this posted-ledger reconciliation.
           </p>
         </>
