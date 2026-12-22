@@ -1,9 +1,23 @@
 [
   {
+    "version": "3.33.8",
+    "date": "2026-12-22",
+    "changes": [
+      "Factory Payroll no longer makes every Factory screen reload about twice a second while the Payroll tab is open.",
+      "Saving a POS draft no longer makes other open screens of the company reload their data.",
+      "Label banners are downloaded once and reused until replaced, so printing labels is faster on slow connections.",
+      "Large account statement PDFs download again instead of failing.",
+      "A Factory change that was saved is no longer reported as failed when only its Arabic names could not be refreshed.",
+      "A factory payroll that is already paid cannot be paid a second time. Undo the payment first to pay it again.",
+      "Deployments no longer give the build's automated checks access to the live database, and readiness checks reuse one database connection."
+    ]
+  },
+  {
     "version": "3.33.7",
     "date": "2026-12-22",
     "changes": [
-      "Deployments no longer give the build's automated checks access to the live database, removing a risk to stored posting records. No change to how the application behaves."
+      "Collapse Payroll Overview and Production KPIs independently. Both start expanded.",
+      "Filter categories, products and mix batches directly from their column headers."
     ]
   },
   {
