@@ -42,18 +42,25 @@ function shiftDate(date: Date, direction: DateDirection, unit: DateNavigationUni
   return shifted;
 }
 
+function validBounds({ minDate, maxDate }: DateNavigationBounds): boolean {
+  if (minDate && !parseDate(minDate)) return false;
+  if (maxDate && !parseDate(maxDate)) return false;
+  return !minDate || !maxDate || minDate <= maxDate;
+}
+
+function validEndpoint(date: string, bounds: DateNavigationBounds): boolean {
+  if (!date) return true;
+  return Boolean(
+    parseDate(date) && (!bounds.minDate || date >= bounds.minDate) && (!bounds.maxDate || date <= bounds.maxDate)
+  );
+}
+
 function validRange(value: PeriodFilterValue, bounds: DateNavigationBounds): boolean {
   const { fromDate, toDate } = value;
-  if (bounds.minDate && !parseDate(bounds.minDate)) return false;
-  if (bounds.maxDate && !parseDate(bounds.maxDate)) return false;
-  if (bounds.minDate && bounds.maxDate && bounds.minDate > bounds.maxDate) return false;
+  if (!validBounds(bounds)) return false;
   if (bounds.requireBoundedRange && (!fromDate || !toDate)) return false;
   if (fromDate && toDate && fromDate > toDate) return false;
-  return [fromDate, toDate].every(
-    (date) =>
-      !date ||
-      (parseDate(date) && (!bounds.minDate || date >= bounds.minDate) && (!bounds.maxDate || date <= bounds.maxDate))
-  );
+  return [fromDate, toDate].every((date) => validEndpoint(date, bounds));
 }
 
 function customRange(
@@ -64,6 +71,10 @@ function customRange(
   if (fromDate === undefined || toDate === undefined) return undefined;
   const next: PeriodFilterValue = { fromDate, toDate, preset: "custom" };
   return validRange(next, bounds) ? next : undefined;
+}
+
+function isWholeMonths(from?: Date, to?: Date): boolean {
+  return Boolean(from && to && from.getUTCDate() === 1 && monthEnd(to) && from.getTime() !== to.getTime());
 }
 
 /** Undefined means the entire step is unavailable. Never truncate a report range. */
@@ -77,7 +88,7 @@ export function stepDateRange(
   const from = parseDate(value.fromDate);
   const to = parseDate(value.toDate);
   // End-of-month preservation is only for calendar-aligned multi-day periods.
-  const wholeMonths = Boolean(from && to && from.getUTCDate() === 1 && monthEnd(to) && value.fromDate !== value.toDate);
+  const wholeMonths = isWholeMonths(from, to);
   return customRange(
     from ? formatDate(shiftDate(from, direction, unit)) : "",
     to ? formatDate(shiftDate(to, direction, unit, wholeMonths)) : "",

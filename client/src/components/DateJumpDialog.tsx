@@ -42,6 +42,34 @@ function parseFlexibleDate(raw: string): Date | null {
   return null;
 }
 
+function DateJumpHint({ displayDate, value, valid }: { displayDate: string | null; value: string; valid: boolean }) {
+  if (displayDate && !valid) return <span className="text-destructive">Date is outside the permitted range</span>;
+  if (displayDate) return <span className="text-foreground font-medium">{displayDate}</span>;
+  if (value.trim()) return <span className="text-destructive">Unrecognised date — try DD/MM/YYYY</span>;
+  return "Type a date and press Enter";
+}
+
+function DateJumpActions({
+  disabled,
+  onCancel,
+  onConfirm,
+}: {
+  disabled: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <div className="flex gap-2 justify-end">
+      <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+        Cancel
+      </Button>
+      <Button type="button" size="sm" disabled={disabled} onClick={onConfirm} data-testid="button-date-jump-go">
+        Go
+      </Button>
+    </div>
+  );
+}
+
 export function DateJumpDialogView({
   open,
   onOpenChange,
@@ -111,40 +139,18 @@ export function DateJumpDialogView({
               className="text-base"
             />
             <p className="text-xs text-muted-foreground min-h-5">
-              {displayDate && isoDate && !canConfirm(isoDate) ? (
-                <span className="text-destructive">Date is outside the permitted range</span>
-              ) : displayDate ? (
-                <span className="text-foreground font-medium">{displayDate}</span>
-              ) : value.trim() ? (
-                <span className="text-destructive">Unrecognised date — try DD/MM/YYYY</span>
-              ) : (
-                "Type a date and press Enter"
-              )}
+              <DateJumpHint displayDate={displayDate} value={value} valid={Boolean(isoDate && canConfirm(isoDate))} />
             </p>
           </div>
 
-          <div className="flex gap-2 justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                onOpenChange(false);
-                setValue("");
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              disabled={!isoDate || !canConfirm(isoDate)}
-              onClick={handleConfirm}
-              data-testid="button-date-jump-go"
-            >
-              Go
-            </Button>
-          </div>
+          <DateJumpActions
+            disabled={!isoDate || !canConfirm(isoDate)}
+            onConfirm={handleConfirm}
+            onCancel={() => {
+              onOpenChange(false);
+              setValue("");
+            }}
+          />
         </div>
       </DialogContent>
     </Dialog>

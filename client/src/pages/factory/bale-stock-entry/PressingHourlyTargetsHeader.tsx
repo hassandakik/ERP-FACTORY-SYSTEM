@@ -9,6 +9,46 @@ import { pressingHourlyExportColumns } from "./pressingHourlyTargetsExport";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { usePressingHourlyTargetsState } from "./usePressingHourlyTargetsState";
 
+function PressingHourlyTargetsTitle({
+  data,
+  openDailySchedule,
+}: {
+  data: PressingHourlySnapshot | undefined;
+  openDailySchedule: () => void;
+}) {
+  return (
+    <div className="flex min-w-0 items-start gap-3">
+      <div className="shrink-0 rounded-xl border border-info-soft-border bg-info-soft p-2.5 text-info-soft-foreground">
+        <Target className="h-5 w-5" />
+      </div>
+      <div className="min-w-0">
+        <h4 className="text-base font-bold tracking-tight sm:text-lg">Hourly KG targets</h4>
+        <p className="mt-1 text-sm text-muted-foreground">
+          07:00–17:00 Beirut time · confirmed scans only · target per worker
+        </p>
+        {data?.canEdit && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="mt-2 h-11 gap-1.5 rounded-lg text-sm font-semibold"
+            onClick={openDailySchedule}
+            data-testid="pressing-open-daily-schedule"
+          >
+            <CalendarClock className="h-3.5 w-3.5 text-info-soft-foreground" />
+            Weekly schedule
+          </Button>
+        )}
+        {data?.dailyScheduleEffectiveDay && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Recurring hourly schedule active · saved {data.dailyScheduleEffectiveDay}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function PressingHourlyTargetsHeader({
   navigationActive = true,
   data,
@@ -36,35 +76,7 @@ export function PressingHourlyTargetsHeader({
 }) {
   return (
     <div className="flex min-w-0 flex-wrap items-start justify-between gap-4 border-b border-border/60 bg-muted/20 p-3 sm:px-5">
-      <div className="flex min-w-0 items-start gap-3">
-        <div className="shrink-0 rounded-xl border border-info-soft-border bg-info-soft p-2.5 text-info-soft-foreground">
-          <Target className="h-5 w-5" />
-        </div>
-        <div className="min-w-0">
-          <h4 className="text-base font-bold tracking-tight sm:text-lg">Hourly KG targets</h4>
-          <p className="mt-1 text-sm text-muted-foreground">
-            07:00–17:00 Beirut time · confirmed scans only · target per worker
-          </p>
-          {data?.canEdit && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="mt-2 h-11 gap-1.5 rounded-lg text-sm font-semibold"
-              onClick={openDailySchedule}
-              data-testid="pressing-open-daily-schedule"
-            >
-              <CalendarClock className="h-3.5 w-3.5 text-info-soft-foreground" />
-              Weekly schedule
-            </Button>
-          )}
-          {data?.dailyScheduleEffectiveDay && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              Recurring hourly schedule active · saved {data.dailyScheduleEffectiveDay}
-            </p>
-          )}
-        </div>
-      </div>
+      <PressingHourlyTargetsTitle data={data} openDailySchedule={openDailySchedule} />
       <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
         <CalendarDays className="hidden h-4 w-4 text-muted-foreground sm:block" />
         <BrowseDateNavigation

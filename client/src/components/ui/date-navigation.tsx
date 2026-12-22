@@ -43,23 +43,45 @@ export function DateNavigation(props: DateNavigationProps) {
   );
 }
 
-function ScopedDateNavigation({
-  children,
-  unit,
+function DateStepButton({
+  direction,
+  label,
+  testId,
+  disabled,
+  onStep,
+}: {
+  direction: DateDirection;
+  label: string;
+  testId: string;
+  disabled: boolean;
+  onStep: (direction: DateDirection) => void;
+}) {
+  const Icon = direction === -1 ? ChevronLeft : ChevronRight;
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="h-9 w-9 shrink-0 rounded-lg"
+      disabled={disabled}
+      onClick={() => onStep(direction)}
+      title={label + (direction === -1 ? " (−)" : " (+)")}
+      aria-label={label}
+      data-testid={testId}
+    >
+      <Icon className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+    </Button>
+  );
+}
+
+function useScopedDateKeyboard({
   onStep,
   canStep,
   onJump,
   canJump,
-  active = true,
-  primary = false,
-  previousTestId = "button-prev-day",
-  nextTestId = "button-next-day",
-  previousLabel = "Previous " + unit,
-  nextLabel = "Next " + unit,
-  navigationLabel = "Date navigation",
-  className = "",
-  showKeyboardDefault = false,
-}: DateNavigationProps) {
+  active,
+  primary,
+}: Pick<DateNavigationProps, "onStep" | "canStep" | "onJump" | "canJump"> & { active: boolean; primary: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const [jumpOpen, setJumpOpen] = useState(false);
   const current = useRef({ onStep, canStep, onJump, canJump, active });
@@ -83,6 +105,34 @@ function ScopedDateNavigation({
       onOpenJump: jumpEnabled ? () => setJumpOpen(true) : undefined,
     });
   }, [active, primary, jumpEnabled, step]);
+  return { root, step, jumpOpen, setJumpOpen, jumpEnabled };
+}
+
+function ScopedDateNavigation({
+  children,
+  unit,
+  onStep,
+  canStep,
+  onJump,
+  canJump,
+  active = true,
+  primary = false,
+  previousTestId = "button-prev-day",
+  nextTestId = "button-next-day",
+  previousLabel = "Previous " + unit,
+  nextLabel = "Next " + unit,
+  navigationLabel = "Date navigation",
+  className = "",
+  showKeyboardDefault = false,
+}: DateNavigationProps) {
+  const { root, step, jumpOpen, setJumpOpen, jumpEnabled } = useScopedDateKeyboard({
+    onStep,
+    canStep,
+    onJump,
+    canJump,
+    active,
+    primary,
+  });
   const allowedJump = (date: string) => active && Boolean(onJump) && !hasUnsavedEdits() && (canJump?.(date) ?? true);
 
   return (
@@ -93,38 +143,26 @@ function ScopedDateNavigation({
       aria-label={navigationLabel}
       data-date-navigation-primary={primary && active ? "true" : undefined}
     >
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="h-9 w-9 shrink-0 rounded-lg"
+      <DateStepButton
+        direction={-1}
+        label={previousLabel}
+        testId={previousTestId}
         disabled={!active || !canStep(-1)}
-        onClick={() => step(-1)}
-        title={previousLabel + " (−)"}
-        aria-label={previousLabel}
-        data-testid={previousTestId}
-      >
-        <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
-      </Button>
+        onStep={step}
+      />
       <div className="min-w-0 flex-1">
         {children}
         {showKeyboardDefault && primary && active && (
           <span className="block text-xs text-muted-foreground">Keyboard default</span>
         )}
       </div>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="h-9 w-9 shrink-0 rounded-lg"
+      <DateStepButton
+        direction={1}
+        label={nextLabel}
+        testId={nextTestId}
         disabled={!active || !canStep(1)}
-        onClick={() => step(1)}
-        title={nextLabel + " (+)"}
-        aria-label={nextLabel}
-        data-testid={nextTestId}
-      >
-        <ChevronRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
-      </Button>
+        onStep={step}
+      />
       {jumpEnabled && jumpOpen && (
         <DateJumpDialogView
           open={jumpOpen}

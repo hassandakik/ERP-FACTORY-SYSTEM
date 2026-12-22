@@ -37,8 +37,8 @@ function selectTarget(element: Element | null): DateNavigationTarget | undefined
   return primary.length === 1 ? primary[0] : undefined;
 }
 
-export function dateNavigationKey(event: KeyboardEvent): DateDirection | "jump" | undefined {
-  if (
+function ignoresNavigationKey(event: KeyboardEvent): boolean {
+  return (
     event.defaultPrevented ||
     event.isComposing ||
     event.keyCode === 229 ||
@@ -46,8 +46,11 @@ export function dateNavigationKey(event: KeyboardEvent): DateDirection | "jump" 
     event.altKey ||
     event.ctrlKey ||
     event.metaKey
-  )
-    return undefined;
+  );
+}
+
+export function dateNavigationKey(event: KeyboardEvent): DateDirection | "jump" | undefined {
+  if (ignoresNavigationKey(event)) return undefined;
   if (event.key === "F2" && !event.shiftKey) return "jump";
   if (event.key === "-" && !event.shiftKey) return -1;
   if (event.key === "+" || event.key === "=") return 1;

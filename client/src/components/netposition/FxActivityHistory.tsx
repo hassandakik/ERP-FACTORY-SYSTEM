@@ -10,69 +10,10 @@ import { sourceLink, num, eventLabels } from "./fxHistoryPresentation";
 
 type FxHistoryView = DialogView["history"];
 export function FxActivityHistory({ view }: { view: FxHistoryView }) {
-  const { tab, accounts, source, setSource, from, to, asOf, setFrom, setTo, activity, factory } = view;
+  const { tab, to, activity, factory } = view;
   return (
     <>
-      <div className="flex flex-wrap gap-2 items-end">
-        {tab === "transactions" && (
-          <label className="text-xs text-muted-foreground flex-1 min-w-[160px]">
-            Account
-            <select
-              className="block h-9 w-full rounded-md border bg-background px-2 text-sm text-foreground"
-              value={source}
-              onChange={(e) => setSource(e.target.value)}
-            >
-              <option value="">All company accounts</option>
-              {accounts
-                .filter((a) => !a.sourceKey.startsWith("unlinked:"))
-                .map((a) => (
-                  <option key={a.sourceKey} value={a.sourceKey}>
-                    {a.label}
-                  </option>
-                ))}
-            </select>
-          </label>
-        )}
-        <BrowseRangeNavigation
-          from={from}
-          to={to}
-          onChange={(from, to) => {
-            setFrom(from);
-            setTo(to);
-          }}
-          scopeKey="fx-history"
-          bounds={{ maxDate: asOf || undefined }}
-          primary={false}
-        >
-          <div className="flex min-w-0 flex-wrap items-end gap-2">
-            <label className="text-xs text-muted-foreground">
-              From
-              <Input type="date" value={from} max={to || asOf} onChange={(e) => setFrom(e.target.value)} />
-            </label>
-            <label className="text-xs text-muted-foreground">
-              To
-              <Input
-                type="date"
-                value={to}
-                min={from || undefined}
-                max={asOf}
-                onChange={(e) => setTo(e.target.value)}
-              />
-            </label>
-          </div>
-        </BrowseRangeNavigation>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            setFrom("");
-            setTo("");
-            setSource("");
-          }}
-        >
-          {uiLabel("clear")}
-        </Button>
-      </div>
+      <FxActivityFilters view={view} />
       {tab === "rates" && Boolean(activity.data?.latestRates?.length) && (
         <section className="space-y-2">
           <h3 className="text-sm font-medium">Latest saved rates {to ? `through ${to}` : ""}</h3>
@@ -100,6 +41,65 @@ export function FxActivityHistory({ view }: { view: FxHistoryView }) {
         </p>
       )}
     </>
+  );
+}
+function FxActivityFilters({ view }: { view: FxHistoryView }) {
+  const { tab, accounts, source, setSource, from, to, asOf, setFrom, setTo } = view;
+  return (
+    <div className="flex flex-wrap gap-2 items-end">
+      {tab === "transactions" && (
+        <label className="text-xs text-muted-foreground flex-1 min-w-[160px]">
+          Account
+          <select
+            className="block h-9 w-full rounded-md border bg-background px-2 text-sm text-foreground"
+            value={source}
+            onChange={(e) => setSource(e.target.value)}
+          >
+            <option value="">All company accounts</option>
+            {accounts
+              .filter((a) => !a.sourceKey.startsWith("unlinked:"))
+              .map((a) => (
+                <option key={a.sourceKey} value={a.sourceKey}>
+                  {a.label}
+                </option>
+              ))}
+          </select>
+        </label>
+      )}
+      <BrowseRangeNavigation
+        from={from}
+        to={to}
+        onChange={(from, to) => {
+          setFrom(from);
+          setTo(to);
+        }}
+        scopeKey="fx-history"
+        bounds={{ maxDate: asOf || undefined }}
+        primary={false}
+      >
+        <div className="flex min-w-0 flex-wrap items-end gap-2">
+          <label className="text-xs text-muted-foreground">
+            From
+            <Input type="date" value={from} max={to || asOf} onChange={(e) => setFrom(e.target.value)} />
+          </label>
+          <label className="text-xs text-muted-foreground">
+            To
+            <Input type="date" value={to} min={from || undefined} max={asOf} onChange={(e) => setTo(e.target.value)} />
+          </label>
+        </div>
+      </BrowseRangeNavigation>
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={() => {
+          setFrom("");
+          setTo("");
+          setSource("");
+        }}
+      >
+        {uiLabel("clear")}
+      </Button>
+    </div>
   );
 }
 function ActivityTable({ view }: { view: FxHistoryView }) {
