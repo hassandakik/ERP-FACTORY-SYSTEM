@@ -191,6 +191,15 @@ describe("realtime invalidation contract", () => {
     expect(shouldEmitWriteInvalidation("PATCH", "/api/factory/payrolls/8")).toBe(true);
   });
 
+  it("never broadcasts a cashier's own POS draft saves", () => {
+    expect(shouldEmitWriteInvalidation("POST", "/api/pos/drafts")).toBe(false);
+    expect(shouldEmitWriteInvalidation("PATCH", "/api/pos/drafts/42")).toBe(false);
+    expect(shouldEmitWriteInvalidation("DELETE", "/api/pos/drafts/42")).toBe(false);
+    // Completing or cancelling a sale still refreshes other sessions.
+    expect(shouldEmitWriteInvalidation("POST", "/api/pos/sales")).toBe(true);
+    expect(shouldEmitWriteInvalidation("POST", "/api/pos/sales/42/cancel")).toBe(true);
+  });
+
   it("keeps real writes and control-plane actions broadcasting invalidations", () => {
     expect(isRealtimeTelemetryWrite("POST", "/api/pos/sales")).toBe(false);
     expect(isRealtimeTelemetryWrite("POST", "/api/vouchers")).toBe(false);
