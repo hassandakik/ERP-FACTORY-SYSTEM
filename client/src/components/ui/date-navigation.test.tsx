@@ -1,3 +1,4 @@
+import { getFormatSettings, setFormatSettings } from "@/lib/format/formatSettings";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
@@ -49,14 +50,33 @@ describe("shared date navigation component", () => {
       );
       fireEvent.keyDown(document.body, { key: "F2" });
       expect(screen.getAllByRole("dialog")).toHaveLength(1);
-      fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "24/12/2026" } });
+      fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "12/24/2026" } });
       expect((screen.getByTestId("button-date-jump-go") as HTMLButtonElement).disabled).toBe(true);
-      fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "20/12/2026" } });
+      fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "12202026" } });
       fireEvent.click(screen.getByTestId("button-date-jump-go"));
       expect(screen.getByText("2026-12-20")).toBeTruthy();
       expect(broadcast).not.toHaveBeenCalled();
     } finally {
       window.removeEventListener("erp-date-jump", broadcast);
+    }
+  });
+
+  it.each([
+    ["MM/DD/YYYY", "MMDDYYYY", "2026-03-04"],
+    ["DD/MM/YYYY", "DDMMYYYY", "2026-04-03"],
+  ] as const)("uses %s for ambiguous F2 input", (dateFormat, compact, expected) => {
+    const previous = getFormatSettings();
+    try {
+      setFormatSettings({ dateFormat });
+      render(<Demo />);
+      fireEvent.keyDown(window, { key: "F2" });
+      const input = screen.getByPlaceholderText(dateFormat + " or " + compact);
+      fireEvent.change(input, { target: { value: "03/04/2026" } });
+      expect(screen.getByText("03/04/2026")).toBeTruthy();
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(screen.getByText(expected)).toBeTruthy();
+    } finally {
+      setFormatSettings(previous);
     }
   });
 

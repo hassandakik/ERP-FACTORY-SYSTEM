@@ -1,3 +1,4 @@
+import { format, subDays } from "date-fns";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
@@ -49,20 +50,21 @@ describe("migrated daily report filters", () => {
     render(<ReportFilter maxDate={new Date(2026, 11, 22)} />);
     expect((screen.getByRole("button", { name: "Next day" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.keyDown(window, { key: "F2" });
-    fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "23/12/2026" } });
+    fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "12/23/2026" } });
     expect((screen.getByTestId("button-date-jump-go") as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "18/12/2026" } });
+    fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "12/18/2026" } });
     fireEvent.click(screen.getByTestId("button-date-jump-go"));
     expect(screen.getByText("2026-12-18|2026-12-18|custom")).toBeTruthy();
   });
 
-  it("leaves All Time untouched and permits F2 selection of a day", () => {
+  it("steps from All Time and permits F2 selection of a day", () => {
     render(<ReportFilter initial={{ fromDate: "", toDate: "", preset: "all_time" }} />);
-    expect((screen.getByRole("button", { name: "Previous day" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Previous day" }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.keyDown(window, { key: "-" });
-    expect(screen.getByText("||all_time")).toBeTruthy();
+    const day = format(subDays(new Date(), 1), "yyyy-MM-dd");
+    expect(screen.getByText(day + "|" + day + "|custom")).toBeTruthy();
     fireEvent.keyDown(window, { key: "F2" });
-    fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "22/12/2026" } });
+    fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "12/22/2026" } });
     fireEvent.click(screen.getByTestId("button-date-jump-go"));
     expect(screen.getByText("2026-12-22|2026-12-22|custom")).toBeTruthy();
   });
@@ -97,6 +99,6 @@ it("steps the linked Bales History filters exactly once and updates both selecto
   expect(table.value).toBe("2026-12-22");
   fireEvent.change(table, { target: { value: "" } });
   fireEvent.keyDown(window, { key: "-" });
-  expect(summary.value).toBe("");
-  expect(table.value).toBe("");
+  expect(summary.value).toBe(format(subDays(new Date(), 1), "yyyy-MM-dd"));
+  expect(table.value).toBe(summary.value);
 });
