@@ -266,6 +266,7 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [single-masters.md](engineering/single-masters.md) | One definition per table and the shared supplier master |
 | [code-shape-baseline-exception-20261210.md](engineering/code-shape-baseline-exception-20261210.md) | Function-size maxima raised after the audit merges (for review) |
 | [code-shape-baseline-main-merge-20261210.md](engineering/code-shape-baseline-main-merge-20261210.md) | Code-shape and raw-literal growth taken in from the main merge, per file |
+| [phase-five/](engineering/phase-five/README.md) | Phase 5 architecture review: evidence and the remaining no-growth worklist |
 
 ## CI — [`ci/`](ci/)
 

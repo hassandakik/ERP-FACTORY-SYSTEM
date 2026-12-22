@@ -1,5 +1,15 @@
 [
   {
+    "version": "3.34.2",
+    "date": "2026-12-22",
+    "changes": [
+      "Show credit and debit note lines in the order they were entered.",
+      "Report the correct number of created and reused stock items after a stock master migration.",
+      "Correct colours, amounts and French and Arabic wording on several Factory, Properties and dashboard screens.",
+      "Repair automated tests and checks that were failing on the main version."
+    ]
+  },
+  {
     "version": "3.34.1",
     "date": "2026-12-22",
     "changes": [

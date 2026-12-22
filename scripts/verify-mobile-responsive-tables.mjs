@@ -13,7 +13,9 @@ const failures = [];
 
 for (const token of [
   // Card stacks are part of the page; only scrollable tables expose a labelled scroll region.
-  'role={cards ? undefined : "region"}',
+  "scrollRegionProps(cards,",
+  "if (cards) return {};",
+  'role: "region"',
   'data-horizontal-scroll="true"',
   'data-table-scroll-region="true"',
   "aria-describedby",

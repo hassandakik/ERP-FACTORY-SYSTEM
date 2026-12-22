@@ -44,7 +44,11 @@ export function registerCreditNoteReadRoutes(app: Express) {
         });
       }
 
-      const entries = await db.select().from(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
+      const entries = await db
+        .select()
+        .from(voucherEntries)
+        .where(eq(voucherEntries.voucherId, voucherId))
+        .orderBy(asc(voucherEntries.id));
       const noteItems = await db
         .select({
           id: creditNoteItems.id,
@@ -61,7 +65,8 @@ export function registerCreditNoteReadRoutes(app: Express) {
         .from(creditNoteItems)
         .leftJoin(stockItems, eq(creditNoteItems.stockItemId, stockItems.id))
         .leftJoin(locations, eq(creditNoteItems.locationId, locations.id))
-        .where(eq(creditNoteItems.voucherId, voucherId));
+        .where(eq(creditNoteItems.voucherId, voucherId))
+        .orderBy(asc(creditNoteItems.id));
 
       const entryLedgerIds = [...new Set(entries.map((entry) => entry.ledgerAccountId).filter((id) => id != null))];
       const ledgerTypes = new Map(

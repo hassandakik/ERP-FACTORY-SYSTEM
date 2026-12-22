@@ -5,7 +5,7 @@
  */
 import { defined } from "@shared/defined";
 import React from "react";
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
 import ProfessionalFinancialStatements from "@/pages/professional-financial-statements/ProfessionalFinancialStatements";
 import { exportErpReportCsv } from "@/erp-core";
@@ -73,8 +73,9 @@ describe("Professional Financial Statements", () => {
   it("requests the chosen period and can drop the comparison", async () => {
     const page = open();
     await screen.findByText("From 2026-01-01 through 2026-11-30 · USD");
-    await page.user.type(screen.getByLabelText("Period start"), "2026-07-01");
-    await page.user.type(screen.getByLabelText("As-of date"), "2026-09-30");
+    // Set whole, like the native picker: a typed "-" steps the period.
+    fireEvent.change(screen.getByLabelText("Period start"), { target: { value: "2026-07-01" } });
+    fireEvent.change(screen.getByLabelText("As-of date"), { target: { value: "2026-09-30" } });
     await page.user.click(screen.getByLabelText(/Compare with the immediately preceding period/));
     await waitFor(() => {
       const query = defined(page.api.callsTo("GET", URL).at(-1), "page.api.callsTo('GET', URL).at(-1)").query;
