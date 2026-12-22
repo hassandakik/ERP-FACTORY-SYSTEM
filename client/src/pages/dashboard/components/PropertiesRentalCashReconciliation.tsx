@@ -7,21 +7,21 @@ import { RefreshCw } from "lucide-react";
 const usdAmount = (cents: number) => formatMoney(cents / 100, { currency: "USD", minimumFractionDigits: 2 });
 const amount = (cents: number) => (cents < 0 ? "-" + usdAmount(-cents) : usdAmount(cents));
 
-export function PropertiesRentalCashReconciliation({
-  companyId,
+function ReconciliationRow({
+  label,
+  cents,
+  total,
+  ledgerId,
   go,
 }: {
-  companyId: number;
+  label: string;
+  cents: number;
+  total: boolean;
+  ledgerId?: number;
   go: (path: string) => void;
 }) {
-  const summary = usePropertiesRentalBalanceSummary(companyId, true);
-  const data = summary.cashReconciliation;
-  const balanced = data?.differenceCents === 0;
-  const row = (label: string, cents: number, total = false, ledgerId?: number) => (
-    <div
-      key={label}
-      className={cn("flex items-baseline justify-between gap-4 py-2", total && "border-t font-semibold")}
-    >
+  return (
+    <div className={cn("flex items-baseline justify-between gap-4 py-2", total && "border-t font-semibold")}>
       {ledgerId !== undefined ? (
         <button
           type="button"
@@ -36,6 +36,45 @@ export function PropertiesRentalCashReconciliation({
       )}
       <span className="shrink-0 text-sm tabular-nums">{amount(cents)}</span>
     </div>
+  );
+}
+
+function ReconciliationStatus({ differenceCents }: { differenceCents: number }) {
+  const balanced = differenceCents === 0;
+  return (
+    <div
+      className={cn(
+        "rounded-md border p-4",
+        balanced
+          ? "border-success-soft-border bg-success-soft text-success-soft-foreground"
+          : "border-destructive/30 bg-destructive/10 text-destructive"
+      )}
+      role="status"
+    >
+      <p className="text-sm font-medium">{balanced ? "Balanced" : "Difference — investigation required"}</p>
+      <p className="text-3xl font-semibold tabular-nums" data-testid="rental-cash-difference">
+        {amount(differenceCents)}
+      </p>
+      {!balanced && (
+        <p className="text-xs mt-1">
+          {differenceCents > 0 ? "Cash not yet accounted for" : "Accounted cash exceeds rental income and guarantees"}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function PropertiesRentalCashReconciliation({
+  companyId,
+  go,
+}: {
+  companyId: number;
+  go: (path: string) => void;
+}) {
+  const summary = usePropertiesRentalBalanceSummary(companyId, true);
+  const data = summary.cashReconciliation;
+  const row = (label: string, cents: number, total = false, ledgerId?: number) => (
+    <ReconciliationRow key={label} label={label} cents={cents} total={total} ledgerId={ledgerId} go={go} />
   );
   return (
     <section
@@ -53,27 +92,7 @@ export function PropertiesRentalCashReconciliation({
       </div>
       {data && summary.rentAndCashBalance !== null && summary.depositBalance !== null ? (
         <>
-          <div
-            className={cn(
-              "rounded-md border p-4",
-              balanced
-                ? "border-success-soft-border bg-success-soft text-success-soft-foreground"
-                : "border-destructive/30 bg-destructive/10 text-destructive"
-            )}
-            role="status"
-          >
-            <p className="text-sm font-medium">{balanced ? "Balanced" : "Difference — investigation required"}</p>
-            <p className="text-3xl font-semibold tabular-nums" data-testid="rental-cash-difference">
-              {amount(data.differenceCents)}
-            </p>
-            {!balanced && (
-              <p className="text-xs mt-1">
-                {data.differenceCents > 0
-                  ? "Cash not yet accounted for"
-                  : "Accounted cash exceeds rental income and guarantees"}
-              </p>
-            )}
-          </div>
+          <ReconciliationStatus differenceCents={data.differenceCents} />
           <div className="grid gap-4 md:grid-cols-2">
             <div className="rounded-md border p-3">
               <h3 className="text-sm font-semibold mb-1">Cash to account for</h3>

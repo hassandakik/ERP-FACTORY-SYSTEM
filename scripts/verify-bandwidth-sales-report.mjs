@@ -23,7 +23,11 @@ const [
   queryClient,
   reportAccess,
 ] = await Promise.all([
-  read("server/routes/stats/salesReportBandwidthRoutes.ts"),
+  // The comparison route lives in its own module, registered by salesReportBandwidthRoutes.ts.
+  Promise.all([
+    read("server/routes/stats/salesReportBandwidthRoutes.ts"),
+    read("server/routes/stats/salesComparisonRows.ts"),
+  ]).then((sources) => sources.join("\n")),
   read("server/routes/stats/statsRoutes.ts"),
   read("server/routes/applicationRoutes.ts"),
   read("client/src/lib/salesReportBandwidthClient.ts"),

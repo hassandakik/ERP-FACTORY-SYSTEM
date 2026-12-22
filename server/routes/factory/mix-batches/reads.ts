@@ -245,7 +245,6 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
       if (!reportAccess) return;
 
       const id = parseId(req.params.id);
-
       if (id === null) return res.status(400).json({ message: "Invalid id" });
       const [batch] = await db
         .select()
