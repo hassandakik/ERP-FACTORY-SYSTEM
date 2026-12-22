@@ -105,7 +105,15 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
       ...options,
       enabled: () => enabled,
       grants: [
-        ...erp.grants.map((g) => ({ ...g, operations: [...g.operations, "phase11.report.hmd_report_history"] })),
+        ...erp.grants.map((g) => ({
+          ...g,
+          operations: [
+            ...g.operations,
+            "phase11.report.hmd_report_history",
+            "phase11.report.hmd_report_stock_items",
+            "phase11.report.hmd_report_voucher_lines",
+          ],
+        })),
         { companyId: shop.id, employeeId: admin, operations: deletion, approve: true, manageEnrollment: true },
         {
           companyId: shop.id,
@@ -259,12 +267,23 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
     );
     const approval = (await prepare()).body.result.structuredContent;
     expect(approval).toMatchObject({ status: "approval_required" });
+    const inbox = "/hmd/reports/" + erp.companyId + "/pending";
+    await staff.post(inbox).set(reportHeaders).expect(403);
+    await owner.post(inbox).set(headers).expect(403);
+    expect((await owner.post(inbox).set(reportHeaders).expect(200)).body.items).toMatchObject([
+      { approvalId: approval.approvalId, requestedBy: employee },
+    ]);
     await owner.post("/review").set(reportHeaders).send({ approvalId: approval.approvalId }).expect(200);
     await owner
       .post("/decide")
       .set(reportHeaders)
       .send({ approvalId: approval.approvalId, fingerprint: approval.fingerprint, decision: "approve" })
       .expect(200);
+    const mine = "/hmd/reports/" + erp.companyId + "/mine";
+    expect((await staff.post(mine).set(reportHeaders).expect(200)).body.items).toMatchObject([
+      { status: "approved", approvalId: approval.approvalId },
+    ]);
+    expect((await owner.post(mine).set(reportHeaders).expect(200)).body.items).toEqual([]);
     const execute = () => call("hmd_report_history_execute", { ...reportArgs, approvalId: approval.approvalId });
     const receipt = (await execute()).body.result.structuredContent;
     expect(receipt).toMatchObject({ status: "committed", replayed: false });
@@ -272,6 +291,7 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
       receiptId: receipt.receiptId,
       replayed: true,
     });
+    expect((await staff.post(mine).set(reportHeaders).expect(200)).body.items).toEqual([]);
     const url = "/hmd/reports/" + erp.companyId + "/" + receipt.receiptId;
     await owner.post(url).set(reportHeaders).expect(403);
     await staff.post(url).set(headers).expect(403);
@@ -281,6 +301,33 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
       companyId: erp.companyId,
       rows: [],
     });
+    expect((await owner.post(inbox).set(reportHeaders).expect(200)).body.items).toEqual([]);
+    for (const [source, format, filters] of [
+      ["stock_items", "xlsx", {}],
+      ["voucher_lines", "pdf", { asOf: "2026-12-22" }],
+    ] as const) {
+      const args = {
+        ...reportArgs,
+        input: { limit: 100, offset: 0, format, filters },
+        idempotencyKey: "export-" + format,
+      };
+      const name = "hmd_report_" + source;
+      const prep = (await call(name + "_prepare", args)).body.result.structuredContent;
+      expect(prep).toMatchObject({ status: "approval_required" });
+      const { approvalId, fingerprint } = prep;
+      await owner.post("/review").set(reportHeaders).send({ approvalId }).expect(200);
+      await owner.post("/decide").set(reportHeaders).send({ approvalId, fingerprint, decision: "approve" }).expect(200);
+      const saved = (await call(name + "_execute", { ...args, approvalId })).body.result;
+      expect(saved.structuredContent).toMatchObject({ status: "committed" });
+      const link = "/hmd/reports/" + erp.companyId + "/" + saved.structuredContent.receiptId;
+      await owner.post(link).set(reportHeaders).expect(403);
+      await staff
+        .post(link)
+        .set(reportHeaders)
+        .expect("cache-control", "private, no-store")
+        .expect("content-type", format === "pdf" ? /pdf/ : /spreadsheetml/)
+        .expect(200);
+    }
     await db.delete(userSecurityPermissions).where(eq(userSecurityPermissions.companyId, erp.companyId));
     await staff.post(url).set(reportHeaders).expect(403);
     const journal = async (action: string, input: object, extra: object = {}) => {

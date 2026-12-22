@@ -1,9 +1,9 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 9635,
+    "scannedFiles": 9638,
     "perRoot": {
-      "server": 5129,
+      "server": 5132,
       "shared": 350,
       "scripts": 397,
       "migrations": 197,
@@ -28046,7 +28046,7 @@
       "findingId": "RSQL-1259",
       "id": "73811cf12c2aa36728b9",
       "path": "tests/hmd-connector-financial-report.database.test.ts",
-      "line": 69,
+      "line": 76,
       "category": "indirect-query-text",
       "sink": "pool.query",
       "context": "seedWorld.q",

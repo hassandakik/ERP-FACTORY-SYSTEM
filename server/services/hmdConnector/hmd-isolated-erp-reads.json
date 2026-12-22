@@ -1894,7 +1894,7 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedHost.ts",
-      "blobSha": "863946e9dc0914f45ae216569f5f71e02969805d"
+      "blobSha": "57e7fb96cdd677392f07c6128986f0d02243de59"
     },
     {
       "path": "server/services/hmdConnector/isolatedRegistry.ts",
@@ -1902,7 +1902,7 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedPolicy.ts",
-      "blobSha": "3ed4faf0dbb71863316ea8a9fff9abb95821ad6c"
+      "blobSha": "1b954b623eb217dc188de6bb4e7c545f0f853fd7"
     },
     {
       "path": "server/services/hmdConnector/purchaseImportBindings.ts",
@@ -1926,7 +1926,7 @@
     },
     {
       "path": "tests/hmd-connector-isolated-host.database.test.ts",
-      "blobSha": "e68ed328650fc97d5ab9590bd4dfe18d6862db71"
+      "blobSha": "bca097a6d8f6fcea9119c8d8a65f00bc444492be"
     },
     {
       "path": "tests/hmd-connector-purchase-import.database.test.ts",
@@ -2014,7 +2014,7 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedReports.ts",
-      "blobSha": "c0a74fd37f91209688f68b1c037aaed1fb5da547"
+      "blobSha": "328a608ba2afc0ebd61f87e4d3827800f8a34be7"
     },
     {
       "path": "server/services/hmdConnector/accountPeriodReportBinding.ts",
@@ -2026,7 +2026,7 @@
     },
     {
       "path": "server/services/hmdConnector/reportSourceBindings.ts",
-      "blobSha": "d8a4dbea171db0426b446dbdc0f48c0199900d41"
+      "blobSha": "61f1aca7d644ede7a83e5580db5619396214296b"
     },
     {
       "path": "server/services/hmdConnector/effectRevision.ts",
@@ -2219,6 +2219,30 @@
     {
       "path": "server/routes/helpers/intercompanyHelpersHelpers.ts",
       "blobSha": "c29235ebbaebc6d88dfadae98d641c7179600a6f"
+    },
+    {
+      "path": "server/services/hmdConnector/reportFiles.ts",
+      "blobSha": "d9f16603d2d6f143abfae1bf4d9740bb29c537cd"
+    },
+    {
+      "path": "server/services/hmdConnector/reportQueue.ts",
+      "blobSha": "502c14f369afffe61db02b0534073224e7aab65e"
+    },
+    {
+      "path": "server/services/hmdConnector/reportSelections.ts",
+      "blobSha": "ac34da995068b22d926a89faec30fd4bf164d89f"
+    },
+    {
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "blobSha": "b6fd834ea70eb54d98de6ff938a9f0aabb9749f7"
+    },
+    {
+      "path": "tests/hmd-connector-financial-report.database.test.ts",
+      "blobSha": "197ebddb115747427dea454e8aeef4d200a2d6d2"
+    },
+    {
+      "path": "tests/hmd-connector-report-source-bindings.test.ts",
+      "blobSha": "07a7086a39e6b240507f58df0c1db7877cd6f6f4"
     }
   ]
 }

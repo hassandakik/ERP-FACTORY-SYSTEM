@@ -235,6 +235,21 @@ export function isolatedPolicy(
   crypto: SecurityCrypto,
   current: () => SecurityTransaction<PoolClient> | undefined
 ): PolicyPort<PoolClient> {
+  async function reportScope(context: Scope) {
+    const { intent, id, rule, access, client } = context;
+    const pdf = field(intent.input, "format") === "pdf";
+    if (pdf && !(await allowErpFeatures(client, access, ["exp_pdf"]))) return false;
+    if (rule.resource === "accounting.intercompany") {
+      const d = field(field(intent.input, "filters"), "destinationCompanyId");
+      if (typeof d !== "number" || d === intent.companyId || !(await destinationAllowed(identity, context, d)))
+        return false;
+      const other = await identity.resolve(client, id, d);
+      if (!other || !(await privilegedPermissions({ ...context, intent: { ...intent, companyId: d } }))) return false;
+      if (pdf && !(await allowErpFeatures(client, other, ["exp_pdf"]))) return false;
+      if (!(await withCurrentGrant({ ownerCompanyId: d }, { employeeId: id }, async () => true))) return false;
+    }
+    return withCurrentGrant({ ownerCompanyId: intent.companyId }, { employeeId: id }, async () => true);
+  }
   async function scope(client: PoolClient, id: string, intent: Intent, approval: boolean) {
     const rule = registry.match(intent);
     if (!rule) return false;
@@ -244,10 +259,7 @@ export function isolatedPolicy(
     await assertTransactionCompanyScope(tx, intent.companyId);
     const context = { client, id, intent, access, rule, approval };
     if (!(await permitsFeatures(context))) return false;
-    if (rule.id.startsWith("phase11."))
-      return withCurrentGrant({ ownerCompanyId: intent.companyId }, { employeeId: id }, async () => true).catch(
-        () => false
-      );
+    if (rule.id.startsWith("phase11.")) return reportScope(context).catch(() => false);
     if (rule.id.startsWith("phase5.")) return allowErpPage(client, access, intent);
     return (await permitsErp(context)) && (await permitsDestination(identity, context));
   }

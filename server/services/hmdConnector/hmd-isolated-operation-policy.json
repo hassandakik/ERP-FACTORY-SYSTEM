@@ -2292,6 +2292,118 @@
         "mod_settings",
         "page_settings"
       ]
+    },
+    {
+      "id": "phase11.report.hmd_report_balances",
+      "resource": "accounting.balances",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "erp.accounts",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_statement",
+      "resource": "accounting.statement",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "erp.accounts",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_fx_closing",
+      "resource": "accounting.fx",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "erp.accounts",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_voucher_lines",
+      "resource": "accounting.entries",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "erp.vouchers",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_sp_offloads",
+      "resource": "purchasing.supplier_partner",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "erp.containers",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_property_payments",
+      "resource": "properties.payments",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "properties.payments",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_manual_inputs",
+      "resource": "reports.builder",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "erp.analytics",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_intercompany_links",
+      "resource": "accounting.intercompany",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "erp.accounts",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
     }
   ]
 }

@@ -42,3 +42,21 @@ describe("HMD canonical current-state source bindings", () => {
     ).toThrow();
   });
 });
+
+import { renderRows } from "../server/services/hmdConnector/reportFiles";
+import ExcelJS from "exceljs";
+it("exports literal text, exact money and multilingual content with a scope sheet", async () => {
+  const page = {
+    companyId: 7,
+    hasMore: false,
+    generatedAt: "2026-12-22T00:00:00Z",
+    rows: [{ recordId: "123", data: { name: "=1+1", total: "9007199254740993.25", label: "بيروت" } }],
+  };
+  const excel = await renderRows("hmd_report_test", "xlsx", page, {});
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(new Uint8Array(excel).buffer);
+  expect(book.worksheets[0].getRow(2).values).toEqual([undefined, "123", "=1+1", "9007199254740993.25", "بيروت"]);
+  expect(book.worksheets[1].getCell("B3").value).toBe("7");
+  const pdf = await renderRows("hmd_report_test", "pdf", page, {});
+  expect(Buffer.from(pdf).subarray(0, 5).toString()).toBe("%PDF-");
+});
