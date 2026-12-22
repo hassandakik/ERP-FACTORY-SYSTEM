@@ -103,7 +103,6 @@ vi.mock("@/contexts/CursorNavContext", () => ({
 }));
 
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));
-vi.mock("@/hooks/use-date-jump", () => ({ useDateJump: vi.fn() }));
 vi.mock("@/hooks/use-escape-back", () => ({ useEscapeBack: vi.fn() }));
 vi.mock("react-to-print", () => ({ useReactToPrint: () => vi.fn() }));
 vi.mock("@/lib/excelHelper", () => ({

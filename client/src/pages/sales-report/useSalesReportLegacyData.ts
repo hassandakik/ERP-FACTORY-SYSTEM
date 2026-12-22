@@ -3,23 +3,18 @@ import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PeriodFilterValue } from "@/components/ui/period-filter";
 import { getInitialSalesReportGroups, getInitialSalesReportPeriod } from "./salesReportInitialState";
-import { useDateJump } from "@/hooks/use-date-jump";
 import { useToast } from "@/hooks/use-toast";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { GroupingType, ProfitFilter } from "../salesreportlegacy/types";
 import { fetchSalesReportSummary, type SalesReportSummaryResponse } from "@/lib/salesReportBandwidthClient";
-import { useSalesReportDateKeyboard } from "../salesreportlegacy/useSalesReportDateKeyboard";
 import type { ApiListRow } from "@shared/apiTypes";
 import { API } from "@/lib/api/endpoints";
 
 export function useSalesReportLegacyData() {
   const { selectedCompany } = useCompany();
   const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>(getInitialSalesReportPeriod);
-  useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
-
-  useSalesReportDateKeyboard(setPeriodFilter);
 
   const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
   const [selectedStockGroups, setSelectedStockGroups] = useState<string[]>(getInitialSalesReportGroups);

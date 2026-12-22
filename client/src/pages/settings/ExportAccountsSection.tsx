@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -107,24 +108,37 @@ export function ExportAccountsSection() {
               <CardTitle className="text-base">Date Range</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-1.5">
-                <Label>From</Label>
-                <Input
-                  type="date"
-                  value={fromDate}
-                  onChange={(e) => setFromDate(e.target.value)}
-                  data-testid="input-export-from-date"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>To</Label>
-                <Input
-                  type="date"
-                  value={toDate}
-                  onChange={(e) => setToDate(e.target.value)}
-                  data-testid="input-export-to-date"
-                />
-              </div>
+              <BrowseRangeNavigation
+                from={fromDate}
+                to={toDate}
+                onChange={(from, to) => {
+                  setFromDate(from);
+                  setToDate(to);
+                }}
+                scopeKey="accounts-export"
+                className="sm:col-span-2"
+              >
+                <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>From</Label>
+                    <Input
+                      type="date"
+                      value={fromDate}
+                      onChange={(e) => setFromDate(e.target.value)}
+                      data-testid="input-export-from-date"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>To</Label>
+                    <Input
+                      type="date"
+                      value={toDate}
+                      onChange={(e) => setToDate(e.target.value)}
+                      data-testid="input-export-to-date"
+                    />
+                  </div>
+                </div>
+              </BrowseRangeNavigation>
               <p className="text-xs text-muted-foreground">Leave blank to include all transactions.</p>
             </CardContent>
           </Card>

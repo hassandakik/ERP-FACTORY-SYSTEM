@@ -1,6 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -172,7 +172,7 @@ export default function StockItemDetail() {
 
           {preset === "custom" && (
             <>
-              <PeriodFilter
+              <ReportPeriodFilter
                 value={{ fromDate, toDate, preset: "custom" }}
                 onChange={(v) => {
                   setFromDate(v.fromDate);

@@ -15,7 +15,6 @@ export function useProductionTabPanelState({ report }: { report: DailyProduction
     setCustomFrom,
     customTo,
     setCustomTo,
-    stepDates,
     data,
     isLoading,
     presets,
@@ -61,7 +60,6 @@ export function useProductionTabPanelState({ report }: { report: DailyProduction
     setPreset,
     setSelectedMixBatchId,
     showMoneySummary,
-    stepDates,
     valuationMode,
   };
 }

@@ -15,7 +15,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { PeriodFilter, type PeriodFilterValue } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
+import { type PeriodFilterValue } from "@/components/ui/period-filter";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Location, StockItemData, StockMovementSummaryData } from "../../stocktransferorder/types";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
@@ -97,7 +98,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
         </DialogHeader>
 
         <div className="flex justify-end shrink-0 pb-1">
-          <PeriodFilter value={props.historyPeriod} onChange={props.setHistoryPeriod} />
+          <ReportPeriodFilter value={props.historyPeriod} onChange={props.setHistoryPeriod} />
         </div>
 
         {!props.historyLoading && typedHistoryData && <StockReportColumnControls menus={menus} allSurfaces />}

@@ -16,7 +16,7 @@ import { getEstimatedKg, getEstimatedPrice, getRemainingBales } from "./invoiceC
 import { ShippingAvailabilityTable } from "../factoryshippingcontainers/components/ShippingAvailabilityTable";
 import { ScheduledContainersTable } from "../factoryshippingcontainers/components/ScheduledContainersTable";
 import { FactoryInvoicesSection, useFactoryInvoicesState } from "./FactoryInvoicesSection";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { FactoryInvoicesFilterTabs } from "./FactoryInvoicesFilterTabs";
 import { FactoryInvoicesSearchToolbar } from "./FactoryInvoicesSearchToolbar";
 import { useInvoiceDirectoryColumnRules } from "./useInvoiceDirectoryColumnRules";
@@ -151,7 +151,7 @@ export default function FactoryInvoices() {
           <div className="flex flex-wrap items-end gap-3 border-b border-border/60 bg-muted/20 px-3 py-3">
             <div className="flex flex-col gap-1 text-xs text-muted-foreground">
               <span>Period</span>
-              <PeriodFilter
+              <ReportPeriodFilter
                 value={{ fromDate, toDate, preset: fromDate || toDate ? "custom" : "all_time" }}
                 onChange={(v) => {
                   setFromDate(v.fromDate);

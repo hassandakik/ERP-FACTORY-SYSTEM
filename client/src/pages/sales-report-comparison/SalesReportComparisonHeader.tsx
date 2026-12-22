@@ -1,6 +1,6 @@
 // Extracted from ./SalesReportComparison.tsx
 import { Button } from "@/components/ui/button";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { ErpMobileFilters } from "@/components/ui/erp-mobile-filters";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PageHeader } from "@/components/PageHeader";
@@ -55,7 +55,7 @@ export function SalesReportComparisonHeader({ sc }: { sc: ReturnType<typeof useS
       <ErpMobileFilters
         label="Company comparison filters"
         primary={
-          <PeriodFilter
+          <ReportPeriodFilter
             value={{
               fromDate: sc.startDate,
               toDate: sc.endDate,
@@ -130,7 +130,7 @@ export function SalesReportComparisonHeader({ sc }: { sc: ReturnType<typeof useS
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2" data-erp-filter-bar="sales-report-comparison">
-              <PeriodFilter
+              <ReportPeriodFilter
                 value={{
                   fromDate: sc.startDate,
                   toDate: sc.endDate,

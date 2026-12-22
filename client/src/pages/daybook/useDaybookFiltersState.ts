@@ -1,18 +1,15 @@
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./DaybookFiltersModel.ts
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDaybookTab } from "@/components/daybook/useDaybookTab";
-import { useDaybookDayKeys } from "@/components/daybook/useDaybookDayKeys";
 import { companyDataKey, frontendQueryPolicies } from "@/lib/frontendDataArchitecture";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { format, addDays } from "date-fns";
 import { useDateFormat } from "@/contexts/DateFormatContext";
-import { useDateJump } from "@/hooks/use-date-jump";
 import { erpPageAccessQueryOptions } from "@/app/erpAccessQuery";
 import type {
   LedgerAccount,
@@ -59,20 +56,6 @@ export function useDaybookFiltersState(
     resetFilters: resetDaybookFilters,
     hasActiveFilters: hasActiveDaybookFilters,
   } = useDaybookFilterState(selectedCompany?.id);
-  useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
-  const shiftDay = useCallback(
-    (delta: number) => {
-      const fmt = "yyyy-MM-dd";
-      setPeriodFilter((prev) => ({
-        fromDate: format(addDays(new Date(prev.fromDate + "T00:00:00"), delta), fmt),
-        toDate: format(addDays(new Date(prev.toDate + "T00:00:00"), delta), fmt),
-        preset: "custom",
-      }));
-    },
-    [setPeriodFilter]
-  );
-
-  useDaybookDayKeys(shiftDay);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [selectedVoucher, setSelectedVoucher] = useState<Voucher | null>(null);
   const [selectedDialogRow, setSelectedDialogRow] = useState<number | null>(null);
@@ -179,7 +162,6 @@ export function useDaybookFiltersState(
     setFilters,
     resetDaybookFilters,
     hasActiveDaybookFilters,
-    shiftDay,
     viewDialogOpen,
     setViewDialogOpen,
     selectedVoucher,

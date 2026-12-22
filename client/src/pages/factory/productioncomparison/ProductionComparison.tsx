@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertTriangle, Package, Scale, BarChart3, TrendingUp, Coins, Layers3 } from "lucide-react";
@@ -27,21 +28,33 @@ function PeriodRangeInputs(props: {
     <div className="space-y-2" role="group" aria-label={title}>
       <p className="text-sm font-semibold">{title}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="date"
-          aria-label="Start date"
-          className="rounded-lg border bg-background px-3 py-2 text-sm"
-          value={range[0]}
-          onChange={(e) => onChange([e.target.value, range[1]])}
-        />
-        <span className="text-sm text-muted-foreground">to</span>
-        <input
-          type="date"
-          aria-label="End date"
-          className="rounded-lg border bg-background px-3 py-2 text-sm"
-          value={range[1]}
-          onChange={(e) => onChange([range[0], e.target.value])}
-        />
+        <BrowseRangeNavigation
+          from={range[0]}
+          to={range[1]}
+          onChange={(from, to) => onChange([from, to])}
+          scopeKey={`production-comparison:${title}`}
+          primary={title === "Period A"}
+          navigationLabel={title}
+          showKeyboardDefault
+        >
+          <div className="flex min-w-0 flex-wrap items-end gap-2">
+            <input
+              type="date"
+              aria-label="Start date"
+              className="rounded-lg border bg-background px-3 py-2 text-sm"
+              value={range[0]}
+              onChange={(e) => onChange([e.target.value, range[1]])}
+            />
+            <span className="text-sm text-muted-foreground">to</span>
+            <input
+              type="date"
+              aria-label="End date"
+              className="rounded-lg border bg-background px-3 py-2 text-sm"
+              value={range[1]}
+              onChange={(e) => onChange([range[0], e.target.value])}
+            />
+          </div>
+        </BrowseRangeNavigation>
       </div>
     </div>
   );

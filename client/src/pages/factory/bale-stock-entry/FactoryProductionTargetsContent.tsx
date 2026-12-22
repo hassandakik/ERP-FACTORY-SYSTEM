@@ -1,3 +1,6 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
+import { inclusiveDays, MAX_RANGE_DAYS } from "../productiontargets/ProductionTargetsDateRangeDialog";
+import { periodFor, type PeriodType } from "../factoryProductionTargetsModel";
 // Extracted from ./FactoryProductionTargets.tsx
 import {
   CalendarClock,
@@ -11,7 +14,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { type PeriodType } from "../factoryProductionTargetsModel";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useFactoryProductionTargetsState } from "./useFactoryProductionTargetsState";
 
@@ -102,33 +104,51 @@ export function FactoryProductionTargetsContent({
               disabled={busy}
             />
           ) : (
-            <div className="flex items-center gap-1.5">
-              <Button
-                type="button"
-                variant="outline"
-                className="h-9 gap-2 tabular-nums"
-                onClick={() => setDateRangeOpen(true)}
-                disabled={busy}
-                title="Choose start and end dates from the calendar"
-                data-testid="button-production-targets-date-range"
-              >
-                <CalendarDays className="h-4 w-4" />
-                {period.start} — {period.end}
-              </Button>
-              {customRange && (
+            <BrowseRangeNavigation
+              from={period.start}
+              to={period.end}
+              active={!busy}
+              unit={
+                periodFor(periodType, period.start).start === period.start &&
+                periodFor(periodType, period.start).end === period.end
+                  ? periodType === "weekly"
+                    ? "week"
+                    : "month"
+                  : "day"
+              }
+              scopeKey={`production-targets-report:${periodType}`}
+              bounds={{ requireBoundedRange: true }}
+              accept={(from, to) => inclusiveDays(from, to) <= MAX_RANGE_DAYS}
+              onChange={(start, end) => setCustomRange({ start, end })}
+            >
+              <div className="flex items-center gap-1.5">
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setCustomRange(null)}
+                  variant="outline"
+                  className="h-9 gap-2 tabular-nums"
+                  onClick={() => setDateRangeOpen(true)}
                   disabled={busy}
-                  data-testid="button-reset-production-targets-date-range"
-                  title={periodType === "weekly" ? "Restore full week" : "Restore full month"}
+                  title="Choose start and end dates from the calendar"
+                  data-testid="button-production-targets-date-range"
                 >
-                  Reset
+                  <CalendarDays className="h-4 w-4" />
+                  {period.start} — {period.end}
                 </Button>
-              )}
-            </div>
+                {customRange && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setCustomRange(null)}
+                    disabled={busy}
+                    data-testid="button-reset-production-targets-date-range"
+                    title={periodType === "weekly" ? "Restore full week" : "Restore full month"}
+                  >
+                    Reset
+                  </Button>
+                )}
+              </div>
+            </BrowseRangeNavigation>
           )}
         </div>
 

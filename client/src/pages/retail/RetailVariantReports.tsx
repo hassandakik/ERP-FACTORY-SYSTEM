@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -197,18 +198,31 @@ export function RetailVariantReports({
             </Select>
           ) : (
             <>
-              <Input
-                type="date"
-                aria-label={t("retail.retailVariantReports.from")}
-                value={from}
-                onChange={(event) => setFrom(event.target.value)}
-              />
-              <Input
-                type="date"
-                aria-label={t("retail.retailVariantReports.to")}
-                value={to}
-                onChange={(event) => setTo(event.target.value)}
-              />
+              <BrowseRangeNavigation
+                from={from}
+                to={to}
+                onChange={(from, to) => {
+                  setFrom(from);
+                  setTo(to);
+                }}
+                scopeKey="retail-variant-report"
+                className="col-span-2"
+              >
+                <div className="grid min-w-0 grid-cols-1 items-end gap-2 sm:grid-cols-2">
+                  <Input
+                    type="date"
+                    aria-label={t("retail.retailVariantReports.from")}
+                    value={from}
+                    onChange={(event) => setFrom(event.target.value)}
+                  />
+                  <Input
+                    type="date"
+                    aria-label={t("retail.retailVariantReports.to")}
+                    value={to}
+                    onChange={(event) => setTo(event.target.value)}
+                  />
+                </div>
+              </BrowseRangeNavigation>
             </>
           )}
           <ExportButton kind="csv" busy={exporting} onClick={voidAsync(exportCsv)} />

@@ -9,7 +9,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { Container as ContainerIcon, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { factoryReportStatus } from "./factoryContainerReportStatus";
@@ -97,7 +97,7 @@ export function FactoryAllContainersReport() {
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
           <label className="text-xs text-muted-foreground">Period</label>
-          <PeriodFilter value={period} onChange={setPeriod} data-testid="factory-container-period-filter" />
+          <ReportPeriodFilter value={period} onChange={setPeriod} data-testid="factory-container-period-filter" />
         </div>
         <div className="flex min-w-[160px] flex-col gap-1">
           <label className="text-xs text-muted-foreground">Supplier</label>

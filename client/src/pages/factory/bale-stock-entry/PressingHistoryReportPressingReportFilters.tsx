@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 // Extracted from ./PressingHistoryReport.tsx to keep that module under the source-size cap.
 import { CalendarDays, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { countText, kgText, today, usePressingHistoryReportState } from "./usePr
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 
 export function PressingHistoryReportPressingReportFilters({
+  navigationActive = true,
   canSeeEveryone,
   filters,
   invalidDates,
@@ -30,7 +32,7 @@ export function PressingHistoryReportPressingReportFilters({
   | "summary"
   | "update"
   | "weightOptions"
->) {
+> & { navigationActive?: boolean }) {
   const searchField = (
     <label className="space-y-1 text-xs font-medium text-muted-foreground">
       Barcode / article
@@ -104,58 +106,80 @@ export function PressingHistoryReportPressingReportFilters({
       >
         {(layout) => (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            <div className="min-w-0 space-y-1">
-              <div className="text-xs font-medium text-muted-foreground">
-                From <span className="font-normal">(Beirut time)</span>
+            <BrowseRangeNavigation
+              from={filters.from || ""}
+              to={filters.to || ""}
+              onChange={(from, to) =>
+                update({
+                  from: from || undefined,
+                  to: to || undefined,
+                  ...(from ? {} : { fromTime: undefined }),
+                  ...(to ? {} : { toTime: undefined }),
+                })
+              }
+              scopeKey="pressing-history"
+              active={navigationActive}
+              className="sm:col-span-2"
+              primary={false}
+            >
+              <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="min-w-0 space-y-1">
+                  <div className="text-xs font-medium text-muted-foreground">
+                    From <span className="font-normal">(Beirut time)</span>
+                  </div>
+                  <div className="flex min-w-0 gap-1.5">
+                    <Input
+                      type="date"
+                      aria-label="From date"
+                      className="h-10 min-w-0 flex-[3] text-foreground"
+                      value={filters.from || ""}
+                      onChange={(e) =>
+                        update({
+                          from: e.target.value || undefined,
+                          ...(e.target.value ? {} : { fromTime: undefined }),
+                        })
+                      }
+                    />
+                    <Input
+                      type="time"
+                      step={60}
+                      aria-label="From time (Beirut)"
+                      title="From hour and minute, Beirut local time"
+                      className="h-10 min-w-0 flex-[2] px-1.5 text-foreground"
+                      value={filters.fromTime || ""}
+                      disabled={!filters.from}
+                      onChange={(e) => update({ fromTime: e.target.value || undefined })}
+                    />
+                  </div>
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <div className="text-xs font-medium text-muted-foreground">
+                    To <span className="font-normal">(Beirut time)</span>
+                  </div>
+                  <div className="flex min-w-0 gap-1.5">
+                    <Input
+                      type="date"
+                      aria-label="To date"
+                      className="h-10 min-w-0 flex-[3] text-foreground"
+                      value={filters.to || ""}
+                      onChange={(e) =>
+                        update({ to: e.target.value || undefined, ...(e.target.value ? {} : { toTime: undefined }) })
+                      }
+                    />
+                    <Input
+                      type="time"
+                      step={60}
+                      aria-label="To time (Beirut)"
+                      title="To hour and minute, Beirut local time"
+                      className="h-10 min-w-0 flex-[2] px-1.5 text-foreground"
+                      value={filters.toTime || ""}
+                      disabled={!filters.to}
+                      onChange={(e) => update({ toTime: e.target.value || undefined })}
+                    />
+                  </div>
+                </div>
               </div>
-              <div className="flex min-w-0 gap-1.5">
-                <Input
-                  type="date"
-                  aria-label="From date"
-                  className="h-10 min-w-0 flex-[3] text-foreground"
-                  value={filters.from || ""}
-                  onChange={(e) =>
-                    update({ from: e.target.value || undefined, ...(e.target.value ? {} : { fromTime: undefined }) })
-                  }
-                />
-                <Input
-                  type="time"
-                  step={60}
-                  aria-label="From time (Beirut)"
-                  title="From hour and minute, Beirut local time"
-                  className="h-10 min-w-0 flex-[2] px-1.5 text-foreground"
-                  value={filters.fromTime || ""}
-                  disabled={!filters.from}
-                  onChange={(e) => update({ fromTime: e.target.value || undefined })}
-                />
-              </div>
-            </div>
-            <div className="min-w-0 space-y-1">
-              <div className="text-xs font-medium text-muted-foreground">
-                To <span className="font-normal">(Beirut time)</span>
-              </div>
-              <div className="flex min-w-0 gap-1.5">
-                <Input
-                  type="date"
-                  aria-label="To date"
-                  className="h-10 min-w-0 flex-[3] text-foreground"
-                  value={filters.to || ""}
-                  onChange={(e) =>
-                    update({ to: e.target.value || undefined, ...(e.target.value ? {} : { toTime: undefined }) })
-                  }
-                />
-                <Input
-                  type="time"
-                  step={60}
-                  aria-label="To time (Beirut)"
-                  title="To hour and minute, Beirut local time"
-                  className="h-10 min-w-0 flex-[2] px-1.5 text-foreground"
-                  value={filters.toTime || ""}
-                  disabled={!filters.to}
-                  onChange={(e) => update({ toTime: e.target.value || undefined })}
-                />
-              </div>
-            </div>
+            </BrowseRangeNavigation>
             {canSeeEveryone && (
               <label className="space-y-1 text-xs font-medium text-muted-foreground">
                 Worker

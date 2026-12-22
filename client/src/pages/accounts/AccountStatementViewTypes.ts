@@ -33,6 +33,7 @@ export interface AccountStatementViewProps {
   onClose: () => void;
   periodFilter: PeriodFilterValue;
   setPeriodFilter: Dispatch<SetStateAction<PeriodFilterValue>>;
+  onPeriodNavigate?: (value: PeriodFilterValue) => void;
   vouchersWithBalance: AccountStatementRow[];
   statementCustomerId: number | null;
   closingBalance: number;

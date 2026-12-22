@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 // Extracted from ./FactoryBrokerVisualStatement.tsx to keep that module under the source-size cap.
 import { formatNumber } from "@/lib/formatNumber";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -229,26 +230,38 @@ export function FactoryBrokerStatementFilters({
             </Select>
           </div>
 
-          <div className="space-y-1">
-            <Label>From date</Label>
-            <Input
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              data-testid="input-date-from"
-              className="w-full sm:w-[160px]"
-            />
-          </div>
-          <div className="space-y-1">
-            <Label>To date</Label>
-            <Input
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              data-testid="input-date-to"
-              className="w-full sm:w-[160px]"
-            />
-          </div>
+          <BrowseRangeNavigation
+            from={from}
+            to={to}
+            onChange={(from, to) => {
+              setFrom(from);
+              setTo(to);
+            }}
+            scopeKey="broker-visual-statement"
+          >
+            <div className="flex min-w-0 flex-wrap items-end gap-2">
+              <div className="space-y-1">
+                <Label>From date</Label>
+                <Input
+                  type="date"
+                  value={from}
+                  onChange={(e) => setFrom(e.target.value)}
+                  data-testid="input-date-from"
+                  className="w-full sm:w-[160px]"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>To date</Label>
+                <Input
+                  type="date"
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                  data-testid="input-date-to"
+                  className="w-full sm:w-[160px]"
+                />
+              </div>
+            </div>
+          </BrowseRangeNavigation>
 
           {(from || to) && (
             <Button

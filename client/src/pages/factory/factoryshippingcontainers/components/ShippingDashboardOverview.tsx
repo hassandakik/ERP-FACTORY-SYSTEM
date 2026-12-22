@@ -1,7 +1,7 @@
 import { CircleAlert, ClipboardList, DollarSign, FileCheck2, PackageCheck, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import type { DisplayRow } from "../types";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { formatProjectedUsd } from "@/lib/usdReportProjection";
@@ -115,7 +115,7 @@ export function ShippingDashboardOverview({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              <PeriodFilter
+              <ReportPeriodFilter
                 value={{ fromDate: dateFrom, toDate: dateTo, preset: dateFrom || dateTo ? "custom" : "all_time" }}
                 onChange={(v) => {
                   onDateFrom(v.fromDate);

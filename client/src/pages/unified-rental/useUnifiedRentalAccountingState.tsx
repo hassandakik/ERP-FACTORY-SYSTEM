@@ -1,3 +1,4 @@
+import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 // Extracted from ./UnifiedRentalAccounting.tsx to keep that module under the source-size cap.
 import { useState } from "react";
 import { useLocation } from "wouter";
@@ -239,7 +240,9 @@ export function UnifiedRentalAccountingCardSection({
         </div>
         <div className="space-y-1">
           <Label htmlFor="rent-accounting-date">As-of date</Label>
-          <Input id="rent-accounting-date" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
+          <BrowseDateNavigation value={asOf} onChange={setAsOf} scopeKey={`rental-accounting:${id}`}>
+            <Input id="rent-accounting-date" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
+          </BrowseDateNavigation>
         </div>
         {list.isError && <p className="text-destructive text-sm">{(list.error as Error).message}</p>}
         <div className="sm:col-span-3">

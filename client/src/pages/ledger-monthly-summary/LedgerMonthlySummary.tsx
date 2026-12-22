@@ -15,8 +15,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/page-state";
-import { PeriodFilter, PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period-filter";
-import { useDateJump } from "@/hooks/use-date-jump";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
+import { PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { LedgerMonthlySummaryTable, type LedgerMonthlySummaryData } from "./LedgerMonthlySummaryTable";
 
@@ -61,7 +61,6 @@ export default function LedgerMonthlySummary() {
   const accountId = useLedgerAccountIdParam();
 
   const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>(getDefaultPeriodValue("this_year"));
-  useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
 
   useEscapeToParent();
 
@@ -112,7 +111,12 @@ export default function LedgerMonthlySummary() {
             </>
           }
         >
-          <PeriodFilter value={periodFilter} onChange={setPeriodFilter} data-testid="period-filter" />
+          <ReportPeriodFilter
+            jumpMode="day"
+            value={periodFilter}
+            onChange={setPeriodFilter}
+            data-testid="period-filter"
+          />
         </PageHeader>
       </div>
 

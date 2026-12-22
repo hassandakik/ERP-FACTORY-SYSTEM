@@ -16,7 +16,6 @@ import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
 import { BookOpen } from "lucide-react";
 import { PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period-filter";
-import { useDateJump } from "@/hooks/use-date-jump";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
@@ -48,7 +47,6 @@ export default function Agents() {
 
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
   const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("today"));
-  useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
   const [agentSearch, setAgentSearch] = useState("");
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [addSearch, setAddSearch] = useState("");

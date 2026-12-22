@@ -6,7 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/PageHeader";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -130,7 +130,8 @@ export default function FactorySupplierReport() {
 
             <div className="space-y-1">
               <Label className="text-xs text-muted-foreground">Period</Label>
-              <PeriodFilter
+              <ReportPeriodFilter
+                scopeKey={JSON.stringify([companyId, supplierId])}
                 value={{ fromDate: startDate, toDate: endDate, preset: startDate || endDate ? "custom" : "all_time" }}
                 onChange={(v) => {
                   setStartDate(v.fromDate);

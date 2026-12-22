@@ -48,8 +48,7 @@ export function FactoryDaybookFilters({ model }: { model: FactoryDaybookModel })
     <DaybookFilterBar
       period={model.periodFilter}
       onPeriodChange={model.setPeriodFilter}
-      onPrevDay={() => model.stepPeriod(-1)}
-      onNextDay={() => model.stepPeriod(1)}
+      scopeKey={`factory-daybook:${model.companyId}`}
       search={model.searchQuery}
       onSearchChange={model.setSearchQuery}
       searchPlaceholder="Search..."

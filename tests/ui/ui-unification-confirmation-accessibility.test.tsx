@@ -83,6 +83,7 @@ it.each(["{Enter}", " "])("removes a Daybook chip with native keyboard activatio
     <DaybookFilterBar
       period={{ fromDate: "", toDate: "", preset: "all_time" }}
       onPeriodChange={vi.fn()}
+      scopeKey="daybook-test"
       search=""
       onSearchChange={vi.fn()}
       searchPlaceholder="Search"
@@ -252,7 +253,7 @@ it.each([
     setTxTypeFilter: vi.fn(),
     hasActiveFilters: false,
     clearFilters: vi.fn(),
-    stepPeriod: vi.fn(),
+    companyId: 1,
   });
   renderWithProviders(<FactoryDaybookFilters model={model} />);
   fireEvent.keyDown(screen.getByTestId("select-status-filter"), { key: "Enter" });

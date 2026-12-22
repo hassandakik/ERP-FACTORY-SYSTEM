@@ -1,7 +1,7 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useFactoryDaybookFiltersModel.ts
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 import { useQuery } from "@tanstack/react-query";
@@ -12,13 +12,10 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useDaybookAmountAccess } from "./useDaybookAmountAccess";
 import { PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period-filter";
-import { useDateJump } from "@/hooks/use-date-jump";
 import { useDebounce } from "@/hooks/use-debounce";
-import { useDaybookDayKeys } from "@/components/daybook/useDaybookDayKeys";
 import type { DaybookEntry, FactoryDaybookUIState } from "./types";
 import { useDaybookTransactionTypes } from "./useDaybookTransactionTypes";
 import { loadFactoryDaybookState } from "./daybookUiState";
-import { shiftPeriod } from "./daybookUtils";
 import { API } from "@/lib/api/endpoints";
 
 const useView = scopedHistoryViewState("factory-daybook");
@@ -80,7 +77,6 @@ export function useFactoryDaybookFilterState(transactionsActive: boolean) {
   // dates/filters — never "today" followed immediately by a second, wider fetch.
   const [saved] = useState<FactoryDaybookUIState | null>(loadFactoryDaybookState);
   const [periodFilter, setPeriodFilter] = useView("periodFilter", () => saved?.periodFilter || defaultPeriod());
-  useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
   const [txTypeFilter, setTxTypeFilter] = useView("txTypeFilter", () => saved?.txTypeFilter || "ALL");
   const [currencyFilter, setCurrencyFilter] = useView("currencyFilter", () => saved?.currencyFilter || "ALL");
   const [statusFilter, setStatusFilter] = useView("statusFilter", () => (saved?.statusFilter as StatusFilter) || "all");
@@ -113,11 +109,6 @@ export function useFactoryDaybookFilterState(transactionsActive: boolean) {
   // ── Derive API date params from periodFilter ──────────────────────────────
   const startDate = periodFilter.fromDate;
   const endDate = periodFilter.toDate;
-
-  const stepPeriod = useCallback((days: number) => setPeriodFilter((p) => shiftPeriod(p, days)), [setPeriodFilter]);
-
-  // ── Keyboard date navigation ("-" / "+") ─────────────────────────────────
-  useDaybookDayKeys(stepPeriod);
 
   // ── Scroll selected row into view ─────────────────────────────────────────
   useEffect(() => {
@@ -253,7 +244,6 @@ export function useFactoryDaybookFilterState(transactionsActive: boolean) {
     setIsExportingDetailed,
     urlEntryHandled,
     setUrlEntryHandled,
-    stepPeriod,
     queryParams,
     entries,
     isLoading,

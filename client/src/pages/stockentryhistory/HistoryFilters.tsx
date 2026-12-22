@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { useMemo } from "react";
 import { CalendarRange, Users } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -53,32 +54,44 @@ export function HistoryFilters({
 
   return (
     <div className="flex items-end gap-2 px-3 py-2 rounded-xl border bg-muted/30 flex-wrap">
-      <div className="space-y-1 shrink-0">
-        <Label htmlFor="stock-entry-history-from" className="flex items-center gap-1 text-xs text-muted-foreground">
-          <CalendarRange className="h-3.5 w-3.5" /> From
-        </Label>
-        <Input
-          id="stock-entry-history-from"
-          type="date"
-          value={fromDate}
-          onChange={(event) => onFromDateChange(event.target.value)}
-          data-testid="input-stock-entry-from"
-          className="w-40 h-8 text-xs"
-        />
-      </div>
-      <div className="space-y-1 shrink-0">
-        <Label htmlFor="stock-entry-history-to" className="text-xs text-muted-foreground">
-          To
-        </Label>
-        <Input
-          id="stock-entry-history-to"
-          type="date"
-          value={toDate}
-          onChange={(event) => onToDateChange(event.target.value)}
-          data-testid="input-stock-entry-to"
-          className="w-40 h-8 text-xs"
-        />
-      </div>
+      <BrowseRangeNavigation
+        from={fromDate}
+        to={toDate}
+        onChange={(from, to) => {
+          onFromDateChange(from);
+          onToDateChange(to);
+        }}
+        scopeKey="stock-entry-history"
+      >
+        <div className="flex min-w-0 flex-wrap items-end gap-2">
+          <div className="space-y-1 shrink-0">
+            <Label htmlFor="stock-entry-history-from" className="flex items-center gap-1 text-xs text-muted-foreground">
+              <CalendarRange className="h-3.5 w-3.5" /> From
+            </Label>
+            <Input
+              id="stock-entry-history-from"
+              type="date"
+              value={fromDate}
+              onChange={(event) => onFromDateChange(event.target.value)}
+              data-testid="input-stock-entry-from"
+              className="w-40 h-8 text-xs"
+            />
+          </div>
+          <div className="space-y-1 shrink-0">
+            <Label htmlFor="stock-entry-history-to" className="text-xs text-muted-foreground">
+              To
+            </Label>
+            <Input
+              id="stock-entry-history-to"
+              type="date"
+              value={toDate}
+              onChange={(event) => onToDateChange(event.target.value)}
+              data-testid="input-stock-entry-to"
+              className="w-40 h-8 text-xs"
+            />
+          </div>
+        </div>
+      </BrowseRangeNavigation>
       <div className="space-y-1 shrink-0 min-w-[170px]">
         <Label className="flex items-center gap-1 text-xs text-muted-foreground">
           <Users className="h-3.5 w-3.5" /> Worker

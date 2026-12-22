@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.32.0",
+    "date": "2026-12-22",
+    "changes": [
+      "Use consistent previous/next dates, plus/minus and F2 across date-based reports, statements and factory views while keeping transaction dates and accounting safeguards protected."
+    ]
+  },
+  {
     "version": "3.31.1",
     "date": "2026-12-22",
     "changes": [

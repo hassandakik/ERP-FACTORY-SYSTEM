@@ -6,9 +6,7 @@
  * voucher detail queries, the per-entry balance fetch and the company switch
  * used by "open in Daybook". Views read this model and render only.
  */
-import { useEffect, useCallback, useState } from "react";
-import { format, addDays } from "date-fns";
-import { hasAnyOpenDialog } from "@/hooks/use-escape-back";
+import { useCallback, useState } from "react";
 import { ensureCompanyForNavigation } from "@/lib/ensureCompanyForNavigation";
 import { PeriodFilterValue } from "@/components/ui/period-filter";
 import type { CompanyOption, JournalVoucher } from "./types";
@@ -148,44 +146,6 @@ export function useTransactionJournalModel(defaultCompanyId?: number) {
   // ── Visible vouchers (filter hidden unless showHidden) ──
   const allVouchers = data?.vouchers || [];
   const visibleVouchers = showHidden ? allVouchers : allVouchers.filter((v) => !hiddenRowIds.has(v.id));
-
-  // ── Keyboard date navigation: "-" = back 1 day, "Shift+=" = forward 1 day ──
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
-      const tag = target?.tagName?.toLowerCase();
-      if (tag === "textarea") return;
-      if (tag === "input") {
-        const inputType = (target as HTMLInputElement).type || "text";
-        if (["text", "number", "email", "password", "search", "tel", "url"].includes(inputType)) return;
-      }
-      if (tag === "select") return;
-
-      const dateFmt = "yyyy-MM-dd";
-      if (hasAnyOpenDialog()) return;
-
-      const isBack = e.key === "-" || e.code === "Minus";
-      const isForward = (e.key === "+" && e.shiftKey) || (e.code === "Equal" && e.shiftKey) || e.key === "=";
-
-      if (isBack) {
-        e.preventDefault();
-        setPeriodFilter((prev) => ({
-          fromDate: prev.fromDate ? format(addDays(new Date(`${prev.fromDate}T00:00:00`), -1), dateFmt) : prev.fromDate,
-          toDate: prev.toDate ? format(addDays(new Date(`${prev.toDate}T00:00:00`), -1), dateFmt) : prev.toDate,
-          preset: "custom",
-        }));
-      } else if (isForward) {
-        e.preventDefault();
-        setPeriodFilter((prev) => ({
-          fromDate: prev.fromDate ? format(addDays(new Date(`${prev.fromDate}T00:00:00`), 1), dateFmt) : prev.fromDate,
-          toDate: prev.toDate ? format(addDays(new Date(`${prev.toDate}T00:00:00`), 1), dateFmt) : prev.toDate,
-          preset: "custom",
-        }));
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown, true);
-    return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [setPeriodFilter]);
 
   // ── Summary aggregation ──
   const summaryByCompany = (data?.summary || []).reduce<Record<number, CompanySummary>>((acc, row) => {

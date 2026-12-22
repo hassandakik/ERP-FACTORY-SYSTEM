@@ -126,6 +126,7 @@ export default function PressingHistoryReport(props: {
 
       {!model.simpleMode && (
         <PressingHistoryReportPressingReportFilters
+          navigationActive={model.active}
           canSeeEveryone={model.canSeeEveryone}
           filters={model.filters}
           invalidDates={model.invalidDates}
