@@ -4,6 +4,12 @@ import bidiFactory from "bidi-js";
 import type { buildAccountStatementRows } from "./buildAccountStatementRows";
 import type { loadAccountStatementCompanyInfo } from "./loadAccountStatementCompanyInfo";
 
+// PDFKit's standard fonts encode a tab as a single hex digit, corrupting
+// the rest of that text run. Normalize before measuring and drawing the cell.
+export function statementPdfParticulars(text: string): string {
+  return text.replace(/\r\n?/g, "\n").replace(/\t+/g, " ");
+}
+
 export async function renderAccountStatementPdf({
   startDate,
   endDate,

@@ -61,6 +61,14 @@ export async function validateStaffTrackingBulkRequest(req: Request, res: Respon
       }),
     };
   }
+  const notesOnly = req.body?.notesOnly === true;
+  if (
+    notesOnly &&
+    (page !== "production" || periodType !== "daily" || periodStart !== periodEnd || finalize ||
+      records.length !== 1 || typeof records[0]?.notes !== "string" || records[0].notes.length > 4000)
+  ) {
+    return { done: true as const, value: res.status(400).json({ message: "Invalid daily production note" }) };
+  }
   if (finalize && (page !== "production" || periodType !== "daily" || periodStart !== periodEnd)) {
     return {
       done: true as const,
@@ -186,10 +194,7 @@ export async function validateStaffTrackingBulkRequest(req: Request, res: Respon
       String(raw?.category || "")
         .trim()
         .slice(0, 150) || null;
-    const notes =
-      String(raw?.notes || "")
-        .trim()
-        .slice(0, 4000) || null;
+    const notes = notesOnly ? String(raw.notes) : String(raw?.notes || "").trim().slice(0, 4000) || null;
     const categoryOverridden = page === "production" && periodType === "daily" && raw?.categoryOverridden === true;
     const targetBales = numberOrNull(raw?.targetBales);
     const targetBalesOverridden =
@@ -231,11 +236,11 @@ export async function validateStaffTrackingBulkRequest(req: Request, res: Respon
             ? "All Workers"
             : (workerGroupNames.get(personId)?.[0] ?? null)
           : null,
-      category,
-      categoryOverridden,
+      category: notesOnly ? null : category,
+      categoryOverridden: !notesOnly && categoryOverridden,
       notes,
-      targetBales,
-      targetBalesOverridden,
+      targetBales: notesOnly ? null : targetBales,
+      targetBalesOverridden: !notesOnly && targetBalesOverridden,
       producedBales,
       status,
     });
@@ -248,6 +253,7 @@ export async function validateStaffTrackingBulkRequest(req: Request, res: Respon
     periodStart,
     periodEnd,
     finalize,
+    notesOnly,
     records,
     attendanceApprover,
     activeProductionLinks,

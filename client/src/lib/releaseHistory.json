@@ -1,9 +1,45 @@
 [
   {
-    "version": "3.28.4",
+    "version": "3.30.1",
     "date": "2026-12-22",
     "changes": [
       "Former Tenants history messages in Properties (loading errors, empty history, payment-evidence warnings and the back link) are now translated into Arabic and French."
+    ]
+  },
+  {
+    "version": "3.30.0",
+    "date": "2026-12-22",
+    "changes": [
+      "Add notes beside each person in Daily Production Targets. Each date keeps its own notes, including after production ends."
+    ]
+  },
+  {
+    "version": "3.29.1",
+    "date": "2026-12-22",
+    "changes": [
+      "Correct Ali Jawad New House's verified November and December rent allocations and recognition links without changing any original vouchers.",
+      "Rental summaries and payment allocation now include due periods even when a monthly ledger row has not been created. Start-date changes on leases with accounting history require reconciliation."
+    ]
+  },
+  {
+    "version": "3.29.0",
+    "date": "2026-12-22",
+    "changes": [
+      "Properties Dashboard now shows live rental cash reconciliation, including actual discrepancies, guarantees, cash taken, and cash used, with automatic refresh."
+    ]
+  },
+  {
+    "version": "3.28.5",
+    "date": "2026-12-22",
+    "changes": [
+      "Rental statements and Excel exports now show consecutive full rent receipts in their correct months and omit empty months before the lease starts."
+    ]
+  },
+  {
+    "version": "3.28.4",
+    "date": "2026-12-22",
+    "changes": [
+      "Downloaded and WhatsApp account statements now display amounts correctly when voucher descriptions contain tabs."
     ]
   },
   {
