@@ -1,3 +1,4 @@
+import { rentalExpectedDue } from "../rental/rentalExpectedDue";
 import type { PoolClient } from "pg";
 import Decimal from "decimal.js";
 import type { RemainingBinding } from "hmd-system-connector/remaining";
@@ -14,6 +15,11 @@ type Contract = {
   is_internal: boolean;
   linked_company_id: number | null;
   version: string;
+  startDate: string;
+  rentalAmount: string;
+  billingPolicy: string;
+  openingAmount: string | null;
+  openingProration: string;
 };
 // Write callers must resolve a local contract by ID, never by the read-only unit selector.
 export async function localContract(db: PoolClient, c: number, id: number) {
@@ -21,7 +27,8 @@ export async function localContract(db: PoolClient, c: number, id: number) {
 }
 async function contract(db: PoolClient, c: number, id: number, byUnit: boolean) {
   const { rows } = await db.query<Contract>(
-    "select t.id,t.unit_id,t.currency,t.notes,t.is_internal,t.linked_company_id,t.xmin::text version " +
+    `select t.id,t.unit_id,t.currency,t.notes,t.is_internal,t.linked_company_id,t.xmin::text version,
+ t.start_date::text "startDate",t.rental_amount "rentalAmount",t.billing_policy "billingPolicy",t.opening_amount "openingAmount",t.opening_proration "openingProration" ` +
       local +
       (byUnit ? " and u.id=$2" : " and t.id=$2") +
       " limit 2 for update of t",
@@ -46,17 +53,29 @@ async function unit(db: PoolClient, c: number, r: { unitId: number; asOf: string
     ]);
     return scoped(c, fields);
   }
-  const a = [c, t.id, unitId, asOf];
-  const totals = await one<{ expected: string; posted: string; scheduled: string; valid: boolean }>(
+  const months =
+    (Number(asOf.slice(0, 4)) - Number(t.startDate.slice(0, 4))) * 12 +
+    Number(asOf.slice(5, 7)) -
+    Number(t.startDate.slice(5, 7));
+  if (months >= 600) throw Error("Unsupported rental period range");
+  const { rows } = await db.query<{ year: number; month: number; expectedAmount: string }>(
+    `select year,month,expected_amount "expectedAmount" from property_monthly_ledger
+    where company_id=$1 and contract_id=$2 and unit_id=$3 and module='PROPERTIES'
+    and make_date(year,month,1) between date_trunc('month',$4::date)::date and $5::date limit 601`,
+    [c, t.id, unitId, t.startDate, asOf]
+  );
+  if (rows.length > 600 || new Set(rows.map((row) => row.year * 100 + row.month)).size !== rows.length)
+    throw Error("Ambiguous rental ledger");
+  const expected = rentalExpectedDue(t, rows, asOf).toString();
+  const totals = await one<{ posted: string; scheduled: string; valid: boolean }>(
     db,
     `
- with due as (select id,expected_amount from property_monthly_ledger where company_id=$1 and contract_id=$2 and unit_id=$3 and module='PROPERTIES' and make_date(year,month,1)<=$4::date),
- payments as (select amount,posting_status,payment_date,currency from property_payments where company_id=$1 and contract_id=$2 and unit_id=$3 and module='PROPERTIES' and posting_status <> 'VOID' and ledger_row_id in (select id from due))
- select coalesce((select sum(expected_amount) from due),0) expected,
- coalesce(sum(amount) filter(where posting_status in ('POSTED','HISTORICAL') and payment_date<=$4::date),0) posted,
- coalesce(sum(amount) filter(where posting_status='SCHEDULED'),0) scheduled,
- coalesce(bool_and(currency='USD' and posting_status in ('POSTED','HISTORICAL','SCHEDULED')),true) valid from payments`,
-    a
+   select coalesce(sum(p.amount) filter(where p.posting_status in ('POSTED','HISTORICAL') and p.payment_date<=$4::date and l.id is not null),0) posted,
+   coalesce(sum(p.amount) filter(where p.posting_status='SCHEDULED'),0) scheduled,
+   coalesce(bool_and(p.currency='USD' and p.posting_status in ('POSTED','HISTORICAL','SCHEDULED') and (p.ledger_row_id is null or l.id is not null)),true) valid
+   from property_payments p left join property_monthly_ledger l on l.id=p.ledger_row_id and l.company_id=p.company_id and l.module=p.module and l.contract_id=p.contract_id and l.unit_id=p.unit_id
+   where p.company_id=$1 and p.contract_id=$2 and p.unit_id=$3 and p.module='PROPERTIES' and p.posting_status <> 'VOID'`,
+    [c, t.id, unitId, asOf]
   );
   if (!totals.valid) throw Error("Unsupported payment history");
   return scoped(
@@ -66,10 +85,10 @@ async function unit(db: PoolClient, c: number, r: { unitId: number; asOf: string
       contractId: t.id,
       status: "ACTIVE",
       notes: t.notes ?? "",
-      expected: exact(totals.expected),
+      expected: exact(expected),
       postedPaid: exact(totals.posted),
       scheduled: exact(totals.scheduled),
-      outstanding: new Decimal(totals.expected).minus(totals.posted).toFixed(2),
+      outstanding: new Decimal(expected).minus(totals.posted).toFixed(2),
     },
     t
   );

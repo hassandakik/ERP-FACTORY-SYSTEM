@@ -15,6 +15,8 @@ export function rentalScenarios() {
         "insert into property_contracts(company_id,unit_id,tenant_name,start_date,rental_amount) values($1,$2,'Tenant',$3,200)",
         [c, unitId, date]
       );
+      expect(await call("rental_unit", { unitId, asOf: "2026-11-30" })).toMatchObject({ expected: "0.00" });
+      expect(await call("rental_unit", { unitId, asOf: "2027-01-01" })).toMatchObject({ expected: "400.00" });
       const ledger = await insert(
         db,
         "insert into property_monthly_ledger(company_id,contract_id,unit_id,year,month,expected_amount) values($1,$2,$3,2026,12,200)",
@@ -159,8 +161,8 @@ export function rentalScenarios() {
         unitId,
         contractId,
         expected: "200.00",
-        postedPaid: "200.00",
-        outstanding: "0.00",
+        postedPaid: "450.00",
+        outstanding: "-250.00",
       });
       expect(local).not.toHaveProperty("linkedCompanyId");
       const transferred = await one<{ id: number }>(

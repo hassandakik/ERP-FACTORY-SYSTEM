@@ -82,3 +82,24 @@ export async function stockQueryDirectoryFacet(input: {
     nextOffset: rows.length > FACET_SIZE ? input.offset + FACET_SIZE : null,
   };
 }
+
+export function stockQueryDirectoryPage(
+  where: SQL | undefined,
+  headers: StockQueryDirectoryHeaders,
+  pageSize: number,
+  offset: number
+) {
+  return Promise.all([
+    db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(stockItems)
+      .where(where),
+    db
+      .select({ id: stockItems.id, code: stockItems.code, name: stockItems.name, active: stockItems.active })
+      .from(stockItems)
+      .where(where)
+      .orderBy(...stockQueryDirectoryOrder(headers))
+      .limit(pageSize)
+      .offset(offset),
+  ]);
+}

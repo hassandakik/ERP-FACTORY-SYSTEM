@@ -2120,7 +2120,7 @@
     },
     {
       "path": "server/services/hmdConnector/moduleProperties.ts",
-      "blobSha": "c45e3646d0d1c78e771fafdc3bb731da2dd2de72"
+      "blobSha": "97812b9a458b9e66c1a060c6dcac3b869af27fe6"
     },
     {
       "path": "server/services/hmdConnector/moduleRent.ts",
@@ -2412,7 +2412,19 @@
     },
     {
       "path": "tests/hmdRentalScenarios.ts",
-      "blobSha": "211308968e3f74e2ba1cf31c7edabe343f5e454e"
+      "blobSha": "fb7ba3727f8165b9314edcaa0d7d562e2b8db496"
+    },
+    {
+      "path": "server/services/rental/rentalExpectedDue.ts",
+      "blobSha": "3223e5fea49fb8079698ec6c8f8e6c751e18c79b"
+    },
+    {
+      "path": "server/services/rental/rentalPeriodService.ts",
+      "blobSha": "d6fde2c23a6d2dcfaf235677061ac4f5f0a5642f"
+    },
+    {
+      "path": "tests/rental-units-read-coverage.test.ts",
+      "blobSha": "609d4d432da8bf8e0c727c2f9d499d257261f5e8"
     }
   ]
 }

@@ -13772,8 +13772,8 @@
       "reason": "Both variants of the reference search use values bound separately from the LIKE operators."
     },
     {
-      "id": "21f5435efacc0c12e0ef",
-      "path": "server/routes/global/journalFeedQuery.ts",
+      "id": "86a15375a4c0b1aa5bd3",
+      "path": "server/services/reports/journalFeedQuery.ts",
       "kind": "assembled-sql-text",
       "context": "runJournalQueries",
       "classification": "trusted-sql-fragment",
@@ -13781,20 +13781,20 @@
       "dynamicInputs": [
         {
           "expression": "cte",
-          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "source": "server/services/reports/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
           "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
         },
         {
           "expression": "where",
-          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "source": "server/services/reports/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
           "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
         }
       ],
       "reason": "The filtered CTE wraps the code-owned combined CTE with a WHERE built by columnHeaderWhere from contract-validated header rules, whose values are bound parameters. The fixed anti-join matches receipt journal and company IDs before header filtering."
     },
     {
-      "id": "60074a2be622de309e94",
-      "path": "server/routes/global/journalFeedQuery.ts",
+      "id": "7001678f5e04ede9c2a8",
+      "path": "server/services/reports/journalFeedQuery.ts",
       "kind": "indirect-query-text",
       "context": "runJournalQueries",
       "classification": "trusted-sql-fragment",
@@ -13802,30 +13802,30 @@
       "dynamicInputs": [
         {
           "expression": "filteredCte",
-          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "source": "server/services/reports/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
           "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
         },
         {
           "expression": "columnHeaderOrder(journalColumns, headers)",
-          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "source": "server/services/reports/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
           "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
         },
         {
           "expression": "bindHeader(limit)",
-          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "source": "server/services/reports/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
           "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
         },
         {
           "expression": "bindHeader((page - 1) * limit)",
-          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "source": "server/services/reports/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
           "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
         }
       ],
       "reason": "The page query is the code-owned filtered CTE plus an ORDER BY from columnHeaderOrder (an allowlisted field expression and ASC/DESC only) and bound LIMIT/OFFSET placeholders."
     },
     {
-      "id": "ae4f21a39a3aa9eeb4c2",
-      "path": "server/routes/global/journalFeedQuery.ts",
+      "id": "a9de91acf743bcba87fa",
+      "path": "server/services/reports/journalFeedQuery.ts",
       "kind": "query-text",
       "context": "runJournalQueries",
       "classification": "trusted-sql-fragment",
@@ -13833,15 +13833,15 @@
       "dynamicInputs": [
         {
           "expression": "filteredCte",
-          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "source": "server/services/reports/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
           "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
         }
       ],
       "reason": "The count query runs over the code-owned filtered CTE; every toolbar and header value is in the bound parameter list, not in the SQL text."
     },
     {
-      "id": "e66629829b118070b2f0",
-      "path": "server/routes/global/journalFeedQuery.ts",
+      "id": "d0a4b5fdc2314a3f1f5c",
+      "path": "server/services/reports/journalFeedQuery.ts",
       "kind": "query-text",
       "context": "runJournalQueries",
       "classification": "trusted-sql-fragment",
@@ -13849,7 +13849,7 @@
       "dynamicInputs": [
         {
           "expression": "cte",
-          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "source": "server/services/reports/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
           "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
         }
       ],

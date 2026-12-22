@@ -1,17 +1,19 @@
+import { purchaseOrderAuditRows } from "../../services/containers/purchaseOrderAuditRows";
 import type { Request } from "express";
-import { eq } from "drizzle-orm";
 
-import { purchaseOrders, poLineItems } from "@shared/schema";
+import type { poLineItems } from "@shared/schema";
 import { logAudit } from "../helpers/_helpers";
 import { purchaseOrderItemsUpdateStep } from "./purchaseOrderItemsUpdateStep";
 import { getSessionUserId } from "../../lib/requestContext";
 
-import type { DbTransaction } from "../../db";
 type Update = Awaited<ReturnType<typeof purchaseOrderItemsUpdateStep>>;
 type Line = typeof poLineItems.$inferSelect;
-export async function auditItemUpdate(tx: DbTransaction, req: Request, { id, existingPO, existingLineItems }: Update) {
-  const [updatedRow] = await tx.select().from(purchaseOrders).where(eq(purchaseOrders.id, id)).limit(1);
-  const newLineItems = await tx.select().from(poLineItems).where(eq(poLineItems.poId, id));
+export async function auditItemUpdate(
+  tx: Parameters<typeof purchaseOrderAuditRows>[0],
+  req: Request,
+  { id, existingPO, existingLineItems }: Update
+) {
+  const { updatedRow, newLineItems } = await purchaseOrderAuditRows(tx, id);
   const _poItemChanges: Record<string, { old?: unknown; new?: unknown }> = {};
 
   const { _addedItems, _removedItems, _changedItems } = itemChanges(existingLineItems, newLineItems);

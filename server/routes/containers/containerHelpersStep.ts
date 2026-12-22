@@ -1,10 +1,10 @@
 import { findLegacyVoucher, findParentVoucher } from "./parentVoucherLookup";
 // Extracted from ./containerHelpers.ts: a stage of containerHelpers.
-import { findLegacyPoAccount } from "../../services/intercompany/legacyPoAccountIdentity";
+import { unnamedParentJournals } from "../../services/containers/parentVoucherLookup";
 import { storage } from "../../storage";
 import { assertLegacyPurchasingRepairAllowed } from "../../services/intercompany/propertiesPurchasingPolicy";
-import { vouchers, voucherEntries, ledgerAccounts, companies, purchaseOrders } from "@shared/schema";
-import { eq, and, or, like, isNull, ne } from "drizzle-orm";
+import { vouchers, voucherEntries, companies, purchaseOrders } from "@shared/schema";
+import { eq, and, isNull, ne } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
 import type { DatabaseOrTransaction } from "../../db";
 import type { LegacyPoJournalMatch } from "./containerHelpers";
@@ -88,38 +88,13 @@ export async function containerHelpersStep({
         };
         validateSameSiblings();
 
-        const account = await findLegacyPoAccount(
+        const candidates = await unnamedParentJournals(
           tx,
           verifiedParentCompanyId,
           verifiedSubsidiaryCompanyId,
-          "receivable"
+          legacyPoMatch.originalVoucherDate,
+          originalAmount
         );
-        const candidates = account
-          ? await tx
-              .select({
-                id: vouchers.id,
-                totalAmount: vouchers.totalAmount,
-                receivableAccountId: ledgerAccounts.id,
-              })
-              .from(vouchers)
-              .innerJoin(voucherEntries, eq(voucherEntries.voucherId, vouchers.id))
-              .innerJoin(ledgerAccounts, eq(ledgerAccounts.id, voucherEntries.ledgerAccountId))
-              .where(
-                and(
-                  eq(vouchers.companyId, verifiedParentCompanyId),
-                  isNull(vouchers.deletedAt),
-                  like(vouchers.voucherNumber, "JOURNAL-%"),
-                  or(isNull(vouchers.description), eq(vouchers.description, "")),
-                  eq(vouchers.voucherDate, legacyPoMatch.originalVoucherDate),
-                  eq(vouchers.totalAmount, originalAmount),
-                  eq(ledgerAccounts.companyId, verifiedParentCompanyId),
-                  eq(ledgerAccounts.id, account.id),
-                  eq(voucherEntries.debitAmount, originalAmount),
-                  eq(voucherEntries.creditAmount, "0")
-                )
-              )
-              .limit(20)
-          : [];
         const verified = [] as typeof candidates;
         const verifyJournalCandidates = async () => {
           for (const candidate of candidates) {

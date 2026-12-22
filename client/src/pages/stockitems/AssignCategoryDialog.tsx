@@ -17,6 +17,7 @@ import type { StockItemSelection } from "./stockItemsFeatureTypes";
 import { invalidateStockItemLists } from "./DeleteStockItemsDialog";
 export function useAssignCategoryDialog(selection: StockItemSelection, stockCategories: StockCategory[]) {
   const { toast } = useToast();
+  const form = useFormDialogForm(categorySchema, { categoryId: "" });
   const [open, setOpen] = useState(false);
 
   const assignCategoryMutation = useMutation({
@@ -25,6 +26,7 @@ export function useAssignCategoryDialog(selection: StockItemSelection, stockCate
     onSuccess: () => {
       invalidateStockItemLists();
       selection.clear();
+      form.reset({ categoryId: "" });
       setOpen(false);
 
       toast({ title: "Updated", description: "Category assigned successfully" });
@@ -40,6 +42,7 @@ export function useAssignCategoryDialog(selection: StockItemSelection, stockCate
   });
   return {
     open: () => {
+      form.reset({ categoryId: "" });
       setOpen(true);
     },
     dialogProps: {
@@ -48,7 +51,14 @@ export function useAssignCategoryDialog(selection: StockItemSelection, stockCate
       count: selection.selectedIds.length,
       stockCategories,
       saving: assignCategoryMutation.isPending,
-      onAssign: (categoryId: number) => assignCategoryMutation.mutateAsync({ ids: selection.selectedIds, categoryId }),
+      form,
+      pendingCategoryId: form.watch("categoryId"),
+      setPendingCategoryId: (id: string) => form.setValue("categoryId", id, { shouldValidate: true }),
+      onAssign: () => {
+        const id = form.getValues("categoryId");
+        if (!id) return;
+        assignCategoryMutation.mutate({ ids: selection.selectedIds, categoryId: Number(id) });
+      },
     },
   };
 }
@@ -59,9 +69,9 @@ export function AssignCategoryDialog({
   count,
   stockCategories,
   saving,
+  form,
   onAssign,
 }: ReturnType<typeof useAssignCategoryDialog>["dialogProps"]) {
-  const form = useFormDialogForm(categorySchema, { categoryId: "" });
   return (
     <FormDialog
       open={open}
@@ -76,7 +86,7 @@ export function AssignCategoryDialog({
       resetValues={{ categoryId: "" }}
       pending={saving}
       confirmDiscard={false}
-      onSubmit={({ categoryId }) => onAssign(Number(categoryId))}
+      onSubmit={onAssign}
       otherErrors="caller"
       submitLabel="Assign"
       pendingLabel="Saving..."

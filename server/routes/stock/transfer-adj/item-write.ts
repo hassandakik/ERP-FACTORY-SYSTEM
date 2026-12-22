@@ -1,4 +1,5 @@
-import type { Request as HttpRequest, Response as HttpResponse } from "express";
+import { RequestRefusal } from "../../../lib/requestRefusal";
+import type { Request as HttpRequest } from "express";
 /**
  * stockTransferAdjRoutes: StockItemWrite endpoints.
  *
@@ -40,8 +41,8 @@ export function registerStockItemWriteRoutes(app: Express) {
     validateRequest(updateStockItemInput),
     async (req, res) => {
       try {
-        const inputCheck = await prepareStockItemUpdate(req, res);
-        if (inputCheck.done) return inputCheck.value;
+        const inputCheck = await prepareStockItemUpdate(req);
+
         const { stockItemId, companyId, existingItem, updates } = inputCheck;
 
         if (req.body.uom !== undefined) {
@@ -114,6 +115,7 @@ export function registerStockItemWriteRoutes(app: Express) {
         });
         res.json(projectStockItem(req, updated));
       } catch (error: unknown) {
+        if (error instanceof RequestRefusal) return res.status(error.status).json(error.body);
         if (sendStockItemEditRefusal(res, error)) return;
         res.status(500).json({ message: getErrorMessage(error) });
       }
@@ -123,8 +125,8 @@ export function registerStockItemWriteRoutes(app: Express) {
   // Delete stock item
   app.delete("/api/stock-items/:id", requireAuth, requireNonPOS, validateRequest(deleteByIdInput), async (req, res) => {
     try {
-      const inputCheck = readStockItemScope(req, res);
-      if (inputCheck.done) return inputCheck.value;
+      const inputCheck = readStockItemScope(req);
+
       const { stockItemId, companyId } = inputCheck;
 
       // Verify stock item exists and belongs to current company
@@ -169,6 +171,7 @@ export function registerStockItemWriteRoutes(app: Express) {
       await deleteStockItemWithEvidence(req, companyId, existingItem, lanCapture);
       res.json({ message: "Stock item deleted successfully" });
     } catch (error: unknown) {
+      if (error instanceof RequestRefusal) return res.status(error.status).json(error.body);
       sendStockItemDeleteError(res, error);
     }
   });
@@ -189,28 +192,25 @@ function applyItemAttributes(req: Request, updates: Partial<InsertStockItem>) {
   }
 }
 
-async function prepareStockItemUpdate(req: HttpRequest, res: HttpResponse) {
+async function prepareStockItemUpdate(req: HttpRequest) {
   const stockItemId = parseInt(req.params.id);
   if (isNaN(stockItemId)) {
-    return { done: true as const, value: res.status(400).json({ message: "Invalid stock item ID" }) };
+    throw new RequestRefusal(400, { message: "Invalid stock item ID" });
   }
 
   const companyId = req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) throw new RequestRefusal(400, { message: "No company selected" });
 
   // Verify stock item exists and belongs to current company
   const existingItem = await storage.getStockItemById(stockItemId);
   if (!existingItem) {
-    return { done: true as const, value: res.status(404).json({ message: "Stock item not found" }) };
+    throw new RequestRefusal(404, { message: "Stock item not found" });
   }
 
   if (existingItem.companyId !== companyId) {
-    return {
-      done: true as const,
-      value: res.status(403).json({
-        message: "Access denied: Stock item belongs to a different company",
-      }),
-    };
+    throw new RequestRefusal(403, {
+      message: "Access denied: Stock item belongs to a different company",
+    });
   }
 
   // Trim and validate required fields
@@ -219,7 +219,7 @@ async function prepareStockItemUpdate(req: HttpRequest, res: HttpResponse) {
   if (req.body.code !== undefined) {
     const trimmedCode = String(req.body.code).trim();
     if (trimmedCode === "") {
-      return { done: true as const, value: res.status(400).json({ message: "Code is required" }) };
+      throw new RequestRefusal(400, { message: "Code is required" });
     }
     updates.code = trimmedCode;
   }
@@ -227,20 +227,20 @@ async function prepareStockItemUpdate(req: HttpRequest, res: HttpResponse) {
   if (req.body.name !== undefined) {
     const trimmedName = String(req.body.name).trim();
     if (trimmedName === "") {
-      return { done: true as const, value: res.status(400).json({ message: "Name is required" }) };
+      throw new RequestRefusal(400, { message: "Name is required" });
     }
     updates.name = trimmedName;
   }
-  return { done: false as const, stockItemId, companyId, existingItem, updates };
+  return { stockItemId, companyId, existingItem, updates };
 }
 
-function readStockItemScope(req: HttpRequest, res: HttpResponse) {
+function readStockItemScope(req: HttpRequest) {
   const stockItemId = parseInt(req.params.id);
   if (isNaN(stockItemId)) {
-    return { done: true as const, value: res.status(400).json({ message: "Invalid stock item ID" }) };
+    throw new RequestRefusal(400, { message: "Invalid stock item ID" });
   }
 
   const companyId = req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
-  return { done: false as const, stockItemId, companyId };
+  if (!companyId) throw new RequestRefusal(400, { message: "No company selected" });
+  return { stockItemId, companyId };
 }

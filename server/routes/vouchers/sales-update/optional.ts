@@ -1,4 +1,5 @@
-import type { Request as HttpRequest, Response as HttpResponse } from "express";
+import { RequestRefusal } from "../../../lib/requestRefusal";
+import type { Request as HttpRequest } from "express";
 import { assertOptionalVoucherActivationTx } from "../../../services/vouchers/sales-update/assertOptionalVoucherActivationTx";
 import { syncOptionalVoucherTx } from "../../../services/vouchers/sales-update/syncOptionalVoucherTx";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -47,8 +48,8 @@ export function registerVoucherOptionalUpdateRoutes(app: Express) {
     validateRequest(toggleOptionalInput),
     async (req, res) => {
       try {
-        const inputCheck = await validateOptionalVoucherChange(req, res);
-        if (inputCheck.done) return inputCheck.value;
+        const inputCheck = await validateOptionalVoucherChange(req);
+
         const { id, optional, existingVoucher } = inputCheck;
 
         const willBeOptional = optional;
@@ -152,6 +153,8 @@ export function registerVoucherOptionalUpdateRoutes(app: Express) {
         const updated = await storage.getVoucherById(id);
         res.json(updated);
       } catch (error: unknown) {
+        if (error instanceof RequestRefusal) return res.status(error.status).json(error.body);
+        if (sendIntercompanyTransferLegRefusal(res, error)) return;
         if (sendBaleMirrorMovementRefusal(res, error)) return;
         if (sendVoucherCorrectionRefusal(res, error)) return;
         // The in-transaction line check (assertStoredVoucherLinesValidTx) throws a
@@ -170,58 +173,47 @@ export function registerVoucherOptionalUpdateRoutes(app: Express) {
   );
 }
 
-async function validateOptionalVoucherChange(req: HttpRequest, res: HttpResponse) {
+async function validateOptionalVoucherChange(req: HttpRequest) {
   const id = parseInt(req.params.id);
   if (isNaN(id)) {
-    return { done: true as const, value: res.status(400).json({ message: "Invalid voucher ID" }) };
+    throw new RequestRefusal(400, { message: "Invalid voucher ID" });
   }
 
   const { optional } = req.body;
   if (typeof optional !== "boolean") {
-    return { done: true as const, value: res.status(400).json({ message: "Optional must be a boolean value" }) };
+    throw new RequestRefusal(400, { message: "Optional must be a boolean value" });
   }
 
   // Get the existing voucher to check company and permissions
   const existingVoucher = await storage.getVoucherById(id);
   if (!existingVoucher) {
-    return { done: true as const, value: res.status(404).json({ message: "Voucher not found" }) };
+    throw new RequestRefusal(404, { message: "Voucher not found" });
   }
 
   // Verify voucher belongs to current company
   if (existingVoucher.companyId !== req.session.currentCompanyId) {
-    return {
-      done: true as const,
-      value: res.status(403).json({
-        message: "Access denied: Voucher belongs to a different company",
-      }),
-    };
+    throw new RequestRefusal(403, {
+      message: "Access denied: Voucher belongs to a different company",
+    });
   }
 
   const blockedVoucherReason = voucherMutationBlockReason(existingVoucher);
   if (blockedVoucherReason) {
-    return { done: true as const, value: res.status(403).json({ message: blockedVoucherReason }) };
+    throw new RequestRefusal(403, { message: blockedVoucherReason });
   }
 
   // Only Admin and Owner can toggle optional status
   const userRole = req.session.currentRole;
   if (!hasRolePermission(userRole, "company.privileged")) {
-    return {
-      done: true as const,
-      value: res.status(403).json({
-        message: "Only Admin and Owner can toggle optional status",
-      }),
-    };
+    throw new RequestRefusal(403, {
+      message: "Only Admin and Owner can toggle optional status",
+    });
   }
 
   // Phase 19 C (MC-2): suspending or activating one leg of an intercompany
   // transfer would post or unpost one company's side only (409).
   if (existingVoucher.optional !== optional) {
-    try {
-      await assertNotIntercompanyTransferLeg(id);
-    } catch (legError: unknown) {
-      if (sendIntercompanyTransferLegRefusal(res, legError)) return { done: true as const, value: undefined };
-      throw legError;
-    }
+    await assertNotIntercompanyTransferLeg(id);
   }
-  return { done: false as const, id, optional, existingVoucher };
+  return { id, optional, existingVoucher };
 }

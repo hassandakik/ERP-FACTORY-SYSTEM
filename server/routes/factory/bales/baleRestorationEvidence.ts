@@ -1,14 +1,11 @@
 import { hasActiveBaleOrder } from "../../../services/factory/bales/hasActiveBaleOrder";
 import { baleRemovalKey, inspectBaleRemovalCyclesTx } from "../stock/baleRemovalCycles";
 import { BaleStatusChangeRefusal } from "../../../services/factory/baleStatusPolicy";
-import { factoryBaleProducts, factoryBales, factoryPhysicalBaleDeletions } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
-import {
-  assertNoLiveLoadingLinkOutsideLoadingStatusTx,
-  assertNotOnFinalizedOrderTx,
-} from "./baleStatusWriteGuards";
+import { factoryBales, factoryPhysicalBaleDeletions } from "@shared/schema";
 
-import type { DbTransaction } from "../../../db";
+import { assertNoLiveLoadingLinkOutsideLoadingStatusTx, assertNotOnFinalizedOrderTx } from "./baleStatusWriteGuards";
+
+type DbTransaction = Parameters<typeof hasActiveBaleOrder>[0];
 type Bale = typeof factoryBales.$inferSelect;
 type Deletion = typeof factoryPhysicalBaleDeletions.$inferSelect;
 export async function verifyRestoreLocation(
@@ -65,14 +62,4 @@ export async function originalBaleDebit(
   }
   return original;
 }
-export async function currentBaleCode(tx: DbTransaction, companyId: number, bale: Bale) {
-  const [product] = bale.productId
-    ? await tx
-        .select({ articleCode: factoryBaleProducts.articleCode, code: factoryBaleProducts.code })
-        .from(factoryBaleProducts)
-        .where(and(eq(factoryBaleProducts.companyId, companyId), eq(factoryBaleProducts.id, bale.productId)))
-        .limit(1)
-    : [];
-  const currentCode = bale.productId ? product?.articleCode || product?.code : bale.articleCode || bale.baleCode;
-  return currentCode;
-}
+export { currentBaleCode } from "../../../services/factory/bales/currentBaleCode";
