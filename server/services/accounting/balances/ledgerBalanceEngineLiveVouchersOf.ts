@@ -60,6 +60,8 @@ export interface BalanceScope {
    * rows); `unassigned` the lines with no target.
    */
   kind?: BalanceRowKind;
+  /** Restrict to several row kinds in one read, instead of `kind`. */
+  kinds?: readonly BalanceRowKind[];
   /** Restrict to these ids of `kind`. */
   ids?: readonly number[];
   /**
@@ -119,6 +121,10 @@ export interface RawOpeningRow {
 export const ZERO = new MoneyDecimal(0);
 
 export function scopeFilter(scope: BalanceScope, kindColumn: SQL, idColumn: SQL): SQL {
+  if (scope.kinds) {
+    const kinds = scope.kinds.map((kind) => sql`${kind}`);
+    return sql`${kindColumn} IN (${sql.join(kinds, sql`, `)})`;
+  }
   if (!scope.kind) return sql`TRUE`;
   const ids = scope.ids
     ? sql` AND ${idColumn} IN (${sql.join(

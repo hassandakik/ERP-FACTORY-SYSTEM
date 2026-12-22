@@ -239,7 +239,7 @@ export async function getPartyBalancesByKind<Kind extends PartyBalanceQuery["kin
   scope: Pick<PartyBalanceQuery, "companyId" | "asOf">,
   requests: readonly { kind: Kind; memo: boolean }[]
 ): Promise<{ results: Map<Kind, PartyBalanceResult>; missingAccountRows: BalanceRow[] }> {
-  const rows = await loadBalanceRows(executor, scope);
+  const rows = await loadBalanceRows(executor, { ...scope, kinds: [...requests.map((r) => r.kind), "missingAccount"] });
   const rowsOf = (kind: BalanceRowKind) => rows.filter((row) => row.kind === kind);
   const results = await Promise.all(
     requests.map(async (request): Promise<[Kind, PartyBalanceResult]> => [
