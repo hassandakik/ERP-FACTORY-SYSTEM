@@ -7,7 +7,7 @@ import { requireFactoryReportReadAccess } from "../../../services/security/facto
  */
 import type { Express, Request, Response } from "express";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { errorStatus, getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 import { syncProformaReservations } from "../stock-allocation-v2/_stockReservationHelper";
@@ -25,6 +25,7 @@ import {
 import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { getProformaCapacitySnapshot } from "../customer-orders/proforma-capacity/proformaCapacity";
 import { normalizeProformaDestination } from "./destination";
+import { repriceOpenLoadings, saveProformaLineChanges } from "./saveProformaLineChanges";
 import { registerProformaListRoute, type ProformaLineRow } from "./registerProformaListRoute";
 import { apiError } from "@shared/i18n/serverMessages";
 import {
@@ -158,7 +159,8 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-        const { id } = validatedInput(req, updateProformaInput).params;
+        const { params, body } = validatedInput(req, updateProformaInput);
+        const { id } = params;
         const [existing] = await db
           .select()
           .from(customerProformas)
@@ -192,17 +194,22 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
           if (!destination) return res.status(400).json({ message: "A valid destination is required" });
           updateFields.destination = destination;
         }
-        const [updated] = await db
-          .update(customerProformas)
-          .set({ ...updateFields, updatedAt: new Date() })
-          .where(and(eq(customerProformas.id, id), eq(customerProformas.companyId, companyId)))
-          .returning();
-
-        await syncProformaReservations(db, companyId, id);
+        // The header and its changed lines are saved together: all of it, or nothing.
+        const { updated, repriced } = await db.transaction(async (tx) => {
+          const [updated] = await tx
+            .update(customerProformas)
+            .set({ ...updateFields, updatedAt: new Date() })
+            .where(and(eq(customerProformas.id, id), eq(customerProformas.companyId, companyId)))
+            .returning();
+          const repriced = body.lines ? await saveProformaLineChanges(tx, updated, body.lines) : [];
+          await syncProformaReservations(tx, companyId, id);
+          return { updated, repriced };
+        });
+        await repriceOpenLoadings(id, repriced);
         res.json(updated);
       } catch (error: unknown) {
         logger.error("Error updating customer proforma:", { error: error });
-        res.status(400).json({ message: getErrorMessage(error) });
+        res.status(errorStatus(error, 400)).json({ message: getErrorMessage(error) });
       }
     }
   );
