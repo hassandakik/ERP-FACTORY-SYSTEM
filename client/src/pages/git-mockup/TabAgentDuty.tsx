@@ -63,6 +63,7 @@ export function TabAgentDuty() {
   useEffect(() => {
     const uniqueCompanyIds = [...new Set(sections.map((s) => s.companyId))];
     for (const cid of uniqueCompanyIds) {
+      if (!Number.isSafeInteger(cid) || cid <= 0) continue;
       fetch(`/api/git/agent-notes-bulk/${cid}`, { credentials: "include" })
         .then((r) => (r.ok ? r.json() : null))
         .then((body: { notes: { agentName: string; note: string }[] } | null) => {
@@ -187,6 +188,11 @@ export function TabAgentDuty() {
   return (
     <div className="space-y-5">
       {modeSelector}
+      {!restrictedViewer && displaySections.some((section) => section.companyId === 0) && (
+        <p className="text-sm text-muted-foreground">
+          Combined totals are read-only. Select My Company to edit notes, adjustments or prepayments.
+        </p>
+      )}
       {displaySections.map((section) => (
         <div key={section.companyId} className="space-y-4" data-testid={`company-section-${section.companyId}`}>
           {!section.agents.some(showAgent) ? (
@@ -196,7 +202,8 @@ export function TabAgentDuty() {
             </div>
           ) : (
             section.agents.filter(showAgent).map((agent) => {
-              if (isViewer) {
+              // The combined section uses ID 0. Never mount per-company queries or repairs for it.
+              if (isViewer || !Number.isSafeInteger(section.companyId) || section.companyId <= 0) {
                 return <AgentCardReadOnly key={`${section.companyId}-${agent.agentName}`} agent={agent} />;
               }
               return (
