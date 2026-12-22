@@ -71,6 +71,17 @@ export async function readLinkedOffloadDetail(receiptId: number, companyId: numb
           AND a.payload->>'tradeId'=${t.id}::text AND a.payload->>'destinationCompanyId'=${r.destinationCompanyId}::text
           AND a.payload->>'stockEvidenceVersion'='linked-receipt-stock-v1'
       )`,
+      zeroVarianceExcelReceipt: sql<boolean>`(${r.accountingBasis}='git' AND ${r.localChargeTotal}=0
+        AND ${r.localChargeVoucherId} IS NULL AND EXISTS (
+          SELECT 1 FROM public.intercompany_import_batch_containers bc
+          JOIN public.intercompany_import_batches b ON b.id=bc.batch_id AND b.origin_kind='excel'
+          JOIN public.intercompany_audit_events a ON a.event_key='ic-destination-stock-received:'||${r.id}::text
+            AND a.event_type='intercompany-destination-stock-received'
+            AND a.relationship_id=${r.relationshipId} AND a.source_company_id=${t.sourceCompanyId}
+          WHERE bc.trade_id=${t.id} AND a.payload->>'stockEvidenceVersion'='linked-receipt-stock-v2'
+            AND a.payload#>>'{stockVarianceSettlement,cogsVariance}'='0.00'
+            AND a.payload#>'{stockVarianceSettlement,voucherId}'='null'::jsonb
+        ))`,
       chargedExcelReceipt: sql<boolean>`(${r.accountingBasis}='git' AND ${r.localChargeTotal}>0 AND EXISTS (
         SELECT 1 FROM public.intercompany_import_batch_containers bc
         JOIN public.intercompany_import_batches b ON b.id=bc.batch_id
@@ -143,7 +154,7 @@ export async function readLinkedOffloadDetail(receiptId: number, companyId: numb
     linkedReceiptPeriodic: receipt.accountingBasis === "historical-periodic",
     linkedReceiptReverseAvailable:
       process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" &&
-      receipt.accountingBasis === "historical-periodic" &&
+      (receipt.accountingBasis === "historical-periodic" || receipt.zeroVarianceExcelReceipt) &&
       !receipt.suspended &&
       receipt.offloadedAt === receipt.originalOffloadedAt &&
       receipt.originalOffloadedAt <= (await companyBusinessDate(companyId)) &&

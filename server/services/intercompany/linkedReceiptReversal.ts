@@ -109,7 +109,10 @@ export async function reverseStockTx(tx: DbTransaction, proof: Proof, day: strin
         unitCost: money(row.valueMoved).div(row.quantity).toFixed(6),
         reversalOfMovementId: row.canonicalMovementId,
         occurredAt: day + "T12:00:00.000Z",
-        allowNegativeStock: false,
+        // The locked inventory already matches the exact pre-receipt quantity and value.
+        // Canonical movement history can omit opening stock. Allow the same
+        // negative movement balance as a standard ERP offload reversal.
+        allowNegativeStock: true,
         source: {
           sourceType: "intercompany-destination-receipt-reversal",
           sourceId: String(receipt.id),

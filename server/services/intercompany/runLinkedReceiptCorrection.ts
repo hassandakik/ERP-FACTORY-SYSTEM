@@ -1,3 +1,4 @@
+import { reversePristineExcelReceiptTx } from "./reversePristineExcelReceiptTx";
 import { reversePeriodicLinkedReceiptTx } from "./reversePeriodicLinkedReceiptTx";
 import { redateGitLinkedReceiptTx } from "./redateGitLinkedReceiptTx";
 import { redatePeriodicLinkedReceiptTx } from "./redatePeriodicLinkedReceiptTx";
@@ -63,6 +64,13 @@ export async function runLinkedReceiptCorrection(input:LinkedReceiptRequest & {
         }
 
         if (input.action === "reverse") {
+          if (!historical) {
+            return reversePristineExcelReceiptTx(tx, trade, actor, {
+              receiptId: input.receiptId, expectedVersion: input.expectedVersion,
+              expectedPostingDate: input.expectedPostingDate, businessDay: await companyBusinessDate(companyId, tx),
+              confirmedErroneousCharges: input.confirmedErroneousCharges === true, reason: input.reason,
+            });
+          }
           return reversePeriodicLinkedReceiptTx(tx, {
             companyId, receiptId: input.receiptId, expectedVersion: input.expectedVersion,
             expectedPostingDate: input.expectedPostingDate, businessDay: await companyBusinessDate(companyId, tx),

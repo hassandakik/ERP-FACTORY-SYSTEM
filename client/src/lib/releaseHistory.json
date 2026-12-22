@@ -10,6 +10,14 @@
     ]
   },
   {
+    "version": "3.34.1",
+    "date": "2026-12-22",
+    "changes": [
+      "Allow verified uncharged Excel-linked offloads to be reversed before correcting their purchase quantities and receiving them again.",
+      "Preserve original receipts, stock valuation, and accounting history; block reversals after stock changes or shortage settlements."
+    ]
+  },
+  {
     "version": "3.34.0",
     "date": "2026-12-22",
     "changes": [
