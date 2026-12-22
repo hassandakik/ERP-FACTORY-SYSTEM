@@ -65,7 +65,8 @@ export async function validateStaffTrackingBulkRequest(req: Request, res: Respon
   if (
     notesOnly &&
     (page !== "production" || periodType !== "daily" || periodStart !== periodEnd || finalize ||
-      records.length !== 1 || typeof records[0]?.notes !== "string" || records[0].notes.length > 4000)
+      records.length === 0 || records.length > 500 || records.some((record: { notes?: unknown }) =>
+        typeof record.notes !== "string" || record.notes.length > 4000 || record.notes !== records[0].notes))
   ) {
     return { done: true as const, value: res.status(400).json({ message: "Invalid daily production note" }) };
   }
