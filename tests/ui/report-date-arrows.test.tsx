@@ -102,9 +102,10 @@ describe("Factory date arrows", () => {
     await page.user.click(screen.getByTestId("button-prev-day"));
     const [start, end] = range();
     expect(start < "2026-10-20" && end < "2026-11-18").toBe(true);
-    await waitFor(() =>
-      expect(page.api.callsTo("GET", REPORT).at(-1)?.query.toString()).toBe(`start=${start}&end=${end}`)
-    );
+    await waitFor(() => {
+      const request = defined(page.api.callsTo("GET", REPORT).at(-1), "a bonus report request");
+      expect(Object.fromEntries(request.query)).toEqual({ start, end });
+    });
     await page.user.click(screen.getByTestId("button-next-day"));
     expect(range()).toEqual(["2026-10-20", "2026-11-18"]);
   });
