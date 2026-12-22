@@ -182,6 +182,15 @@ describe("realtime invalidation contract", () => {
     expect(shouldEmitWriteInvalidation("POST", "/api/screen-feed/pointer")).toBe(false);
   });
 
+  it("never broadcasts the Factory payroll projection, a read-only POST used as a query", () => {
+    expect(shouldEmitWriteInvalidation("POST", "/api/factory/payrolls/preview")).toBe(false);
+    expect(shouldEmitWriteInvalidation("POST", "/api/factory/payrolls/preview?summary=1")).toBe(false);
+    expect(shouldEmitWriteInvalidation("POST", "/api/factory/payrolls/preview-excel")).toBe(false);
+    // Generating, editing and deleting payrolls still refresh other sessions.
+    expect(shouldEmitWriteInvalidation("POST", "/api/factory/payrolls/generate-bulk")).toBe(true);
+    expect(shouldEmitWriteInvalidation("PATCH", "/api/factory/payrolls/8")).toBe(true);
+  });
+
   it("keeps real writes and control-plane actions broadcasting invalidations", () => {
     expect(isRealtimeTelemetryWrite("POST", "/api/pos/sales")).toBe(false);
     expect(isRealtimeTelemetryWrite("POST", "/api/vouchers")).toBe(false);
