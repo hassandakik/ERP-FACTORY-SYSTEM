@@ -150,3 +150,9 @@ export function DateJumpDialogView({
     </Dialog>
   );
 }
+
+// The pinned authenticated shell still lazily mounts this compatibility entry.
+// The scoped date navigation owns all keyboard handling; the shell mount is inert.
+export function DateJumpDialog() {
+  return null;
+}

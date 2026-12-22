@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { PeriodDateNavigation } from "./date-navigation";
+import { DateJumpDialog } from "../DateJumpDialog";
 import type { PeriodFilterValue } from "@/lib/period-filter-types";
 
 afterEach(cleanup);
@@ -63,7 +64,12 @@ describe("shared date navigation component", () => {
     const broadcast = vi.fn();
     window.addEventListener("erp-date-jump", broadcast);
     try {
-      render(<input aria-label="Posting date" type="date" defaultValue="2026-12-22" />);
+      render(
+        <>
+          <DateJumpDialog />
+          <input aria-label="Posting date" type="date" defaultValue="2026-12-22" />
+        </>
+      );
       fireEvent.keyDown(document.body, { key: "F2" });
       fireEvent.keyDown(document.body, { key: "+" });
       fireEvent.keyDown(screen.getByLabelText("Posting date"), { key: "F2" });

@@ -104,6 +104,6 @@ Verification: 58 focused local tests passed in eight suites, scoped TypeScript c
 
 ## Phase 5 — acceptance and regression
 
-- The old app-wide F2 dialog and event bus are removed; F2 only applies to a registered visible read filter. Tests verify no F2 dialog on write-only/no-filter screens, separate rapid presses, held-key suppression, and touch-generated click handling.
+- The old app-wide F2 behavior and event bus are removed (the pinned shell retains an inert compatibility mount); F2 only applies to a registered visible read filter. Tests verify no F2 dialog on write-only/no-filter screens, separate rapid presses, held-key suppression, and touch-generated click handling.
 - The ledger-vouchers integration test exercises actual F2 keyboard entry and verifies the endpoint and both query dates. Existing company-scoping and permission checks are not modified. The latest main changes are retained, including permission revalidation on factory daybook edits and mobile layout wrapping in bales history.
 - The applicable PR checks are required; the full browser/route acceptance result is not asserted until verified. No production deployment or database changes are made.

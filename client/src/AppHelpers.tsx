@@ -19,6 +19,10 @@ const UserNotesPanel = lazy(() =>
   import("@/components/UserNotesPanel").then((module) => ({ default: module.UserNotesPanel }))
 );
 
+const DateJumpDialog = lazy(() =>
+  import("@/components/DateJumpDialog").then((module) => ({ default: module.DateJumpDialog }))
+);
+
 const KeyboardShortcuts = lazy(() =>
   import("@/components/KeyboardShortcuts").then((module) => ({ default: module.KeyboardShortcuts }))
 );
@@ -66,6 +70,7 @@ function DeferredAuthenticatedUtilities() {
   return (
     <Suspense fallback={null}>
       <AuthenticatedChatWidget />
+      <DateJumpDialog />
       <AuthenticatedUserNotesPanel />
       <KeyboardShortcuts />
     </Suspense>
