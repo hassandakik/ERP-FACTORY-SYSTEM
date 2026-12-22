@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
 import type { ProductionRow } from "../factoryProductionTargetsModel";
 import {
@@ -9,8 +9,6 @@ import {
   productionTargetValues,
   regroupProductionTargetRows,
 } from "./productionTargetTableFilters";
-
-vi.mock("@/lib/factoryApi", () => ({ factoryApiRequest: vi.fn() }));
 
 const tr = (key: string) => key;
 const worker = (id: number, overrides: Partial<ProductionRow> = {}): ProductionRow => ({

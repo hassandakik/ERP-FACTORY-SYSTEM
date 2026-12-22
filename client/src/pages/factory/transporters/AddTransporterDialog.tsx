@@ -1,67 +1,61 @@
+import { z } from "zod";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { requiredText } from "@/components/form-dialog/formSchemas";
+import { FormTextareaField, FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { useCreateTransporter } from "./useCreateTransporter";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useAdminOverride } from "@/hooks/use-admin-override";
-import { Button } from "@/components/ui/button";
-
+const schema = z.object({ name: requiredText(), phone: z.string(), notes: z.string() });
+const defaults = { name: "", phone: "", notes: "" };
 export function AddTransporterDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
-  const { name, setName, phone, setPhone, notes, setNotes, create } = useCreateTransporter(onClose);
+  const create = useCreateTransporter(onClose);
+  const form = useFormDialogForm(schema, defaults);
   return (
     <>
-      <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Add Transporter</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3">
-            <div>
-              <Label>Name *</Label>
-              <Input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Transporter name"
-                data-testid="input-transporter-name"
-              />
-            </div>
-            <div>
-              <Label>Phone</Label>
-              <Input
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+961 xx xxx xxx"
-                data-testid="input-transporter-phone"
-              />
-            </div>
-            <div>
-              <Label>Notes</Label>
-              <Textarea
-                rows={2}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                data-testid="input-transporter-notes"
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">
-              A "Transporter Agent" ledger account will be created automatically.
-            </p>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => wrapAdminAction(() => create.mutate(), "Create Transporter")}
-              disabled={!name || create.isPending}
-              data-testid="button-create-transporter"
-            >
-              {create.isPending ? "Creating…" : "Create"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <FormDialog
+        form={form}
+        open={open}
+        onOpenChange={(v) => {
+          if (!v) onClose();
+        }}
+        title="Add Transporter"
+        resetValues={defaults}
+        contentClassName="max-w-md"
+        submitTestId="button-create-transporter"
+        submitLabel="Create"
+        pendingLabel="Creating…"
+        pending={create.isPending}
+        otherErrors="caller"
+        confirmDiscard={false}
+        onSubmit={(values) => wrapAdminAction(() => create.mutate(values), "Create Transporter")}
+      >
+        <FormTextField
+          name="name"
+          required
+          label="Name"
+          control={form.control}
+          inputProps={{ placeholder: "Transporter name" }}
+          testId="input-transporter-name"
+        />
+        <FormTextField
+          name="phone"
+          label="Phone"
+          control={form.control}
+          inputProps={{ placeholder: "+961 xx xxx xxx" }}
+          testId="input-transporter-phone"
+        />
+        <FormTextareaField
+          name="notes"
+          label="Notes"
+          textareaProps={{ rows: 2 }}
+          control={form.control}
+          testId="input-transporter-notes"
+        />
+        <p className="text-xs text-muted-foreground">
+          A "Transporter Agent" ledger account will be created automatically.
+        </p>
+      </FormDialog>
       {AdminDialog}
     </>
   );

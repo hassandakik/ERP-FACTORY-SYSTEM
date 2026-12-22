@@ -1,3 +1,4 @@
+import { apiRequest } from "@/lib/queryClient";
 import type { Company } from "../../contexts/useCompanySelectionState";
 import { useQuery } from "@tanstack/react-query";
 import type { Account } from "./agentStatementMath";
@@ -17,7 +18,7 @@ export function useSelectedAgentWallet(
   }>({
     queryKey: ["/api/factory/fx-agent-wallets", selectedCompany?.id, "agent-ledger"],
     queryFn: async () => {
-      const response = await fetch("/api/factory/fx-agent-wallets", { credentials: "include" });
+      const response = await apiRequest("GET", "/api/factory/fx-agent-wallets");
       if (!response.ok) throw new Error("Cannot load native FX agent balance");
       return response.json();
     },

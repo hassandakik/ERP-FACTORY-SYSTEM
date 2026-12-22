@@ -1,71 +1,16 @@
 import * as edge from "../server/edge/edgeRuntimePolicy.mjs";
-import { createHmdFactoryMutationBindings } from "../server/services/hmdConnector/factoryMutationBindings";
 import { factoryAttendanceToday } from "../server/routes/factory/attendanceEditPolicy";
-import { readFileSync } from "node:fs";
 import { deviceEvidence } from "../server/services/hmdConnector/deviceEvidence";
-import { pressingModules } from "../server/services/hmdConnector/modulePressing";
-import { rentModules } from "../server/services/hmdConnector/moduleRent";
-import { physicalModules } from "../server/services/hmdConnector/modulePhysical";
-import { createHmdRetailStockCountBindings } from "../server/services/hmdConnector/retailStockCountBindings";
-import { posModules } from "../server/services/hmdConnector/modulePos";
 import { ensureRetailAccountingSettingsTx } from "../server/services/retail/retail-accounting-settings/retailAccountingSettingsService";
 import { connectorTransaction } from "../server/services/hmdConnector/connectorTransaction";
-import { createHmdRetailSaleBindings } from "../server/services/hmdConnector/retailSaleBindings";
 import { randomUUID } from "node:crypto";
-import { Pool, type PoolClient } from "pg";
-import { vi, it, expect } from "vitest";
-import { createPhase9Factory, ERP_COMMIT } from "hmd-system-connector/factory";
-import { createPhase10Remaining } from "hmd-system-connector/remaining";
-import type { Json } from "hmd-system-connector/security";
-import { createNodeSecurityCrypto } from "hmd-system-connector/security/node-crypto";
+import { it, expect, vi } from "vitest";
 import { isolatedDatabase } from "../server/services/hmdConnector/isolatedHost";
 import { runWithPinnedDbClient } from "../server/lib/pinnedDbClient";
-import { factoryModules } from "../server/services/hmdConnector/moduleFactory";
-import { dispatchModules } from "../server/services/hmdConnector/moduleDispatch";
-import { propertyModules } from "../server/services/hmdConnector/moduleProperties";
-import { masterModules } from "../server/services/hmdConnector/moduleMasters";
-import { retailModules } from "../server/services/hmdConnector/moduleRetail";
 import { one } from "../server/services/hmdConnector/moduleSupport";
-
-const reason = "Synthetic module test",
-  date = "2026-12-01";
-async function fixture(
-  type: string,
-  test: (
-    db: PoolClient,
-    c: number,
-    actorId: string,
-    call: (name: string, input: Json) => Promise<Record<string, Json>>,
-    post: (name: string, input: Json) => Promise<void>
-  ) => Promise<void>
-) {
-  const pool = new Pool({ connectionString: isolatedDatabase() });
-  const db = await pool.connect();
-  try {
-    await db.query("begin");
-    const actor = { employeeId: randomUUID() };
-    const c = await insert(
-      db,
-      "insert into companies(name,code,company_type,base_currency) values('Synthetic',$1,$2,'USD')",
-      [actor.employeeId, type]
-    );
-    await db.query("select set_config('app.current_company_id',$1,true)", [String(c)]);
-    await db.query("insert into users(id,username,password) values($1::text,$1::text,'unused')", [actor.employeeId]);
-    await db.query("insert into user_company_roles(company_id,user_id,role) values($1,$2,'Admin')", [
-      c,
-      actor.employeeId,
-    ]);
-    const { call, post } = await moduleCalls(db, c, actor.employeeId);
-    await runWithPinnedDbClient(db, () => test(db, c, actor.employeeId, call, post));
-  } finally {
-    await db.query("rollback");
-    db.release();
-    await pool.end();
-  }
-}
-async function insert(db: PoolClient, sql: string, args: unknown[]) {
-  return (await one<{ id: number }>(db, sql + " returning id", args)).id;
-}
+import { fixture, accounts, insert, reason, date, moduleCalls } from "./hmdModuleFixture";
+import { rentalScenarios } from "./hmdRentalScenarios";
+rentalScenarios();
 it("locks pending labels, rejects duplicate batches and prevents overdraw and stale execution", () =>
   fixture("factory", async (db, c, _user, call, post) => {
     const productId = await insert(
@@ -204,61 +149,6 @@ it("narrows employee output, rejects wrong modules and retires only empty partie
     });
     await db.query("update user_company_roles set role='View Only' where company_id=$1 and user_id=$2", [c, user]);
     await expect(call("employee", { employeeId })).rejects.toThrow();
-  }));
-it("keeps local contract notes independent of due balances and scheduled payments", () =>
-  fixture("properties", async (db, c, _user, call) => {
-    const unitId = await insert(
-      db,
-      "insert into property_units(company_id,unit_type,location_group,unit_number) values($1,'Shop','A','42')",
-      [c]
-    );
-    const contractId = await insert(
-      db,
-      "insert into property_contracts(company_id,unit_id,tenant_name,start_date,rental_amount) values($1,$2,'Tenant',$3,200)",
-      [c, unitId, date]
-    );
-    const ledger = await insert(
-      db,
-      "insert into property_monthly_ledger(company_id,contract_id,unit_id,year,month,expected_amount) values($1,$2,$3,2026,12,200)",
-      [c, contractId, unitId]
-    );
-    const account = await insert(
-      db,
-      "insert into ledger_accounts(company_id,code,name,account_type) values($1,'C','Cash','Cash')",
-      [c]
-    );
-    const paymentId = await insert(
-      db,
-      "insert into property_payments(company_id,contract_id,unit_id,ledger_row_id,cash_account_id,amount,payment_date,for_year,for_month,posting_status) values($1,$2,$3,$4,$5,50,$6,2026,12,'SCHEDULED')",
-      [c, contractId, unitId, ledger, account, date]
-    );
-    expect((await call("rental_payment", { paymentId })).status).toBe("SCHEDULED");
-    const unit = await call("rental_unit", { unitId, asOf: date });
-    await call("rental_note", { contractId, expectedRevision: unit.revision, notes: "Checked" });
-    expect(await call("rental_unit", { unitId, asOf: date })).toMatchObject({
-      notes: "Checked",
-      expected: "200.00",
-      outstanding: "200.00",
-      scheduled: "50.00",
-    });
-    const historical = await insert(
-      db,
-      "insert into property_payments(company_id,contract_id,unit_id,ledger_row_id,amount,payment_date,for_year,for_month,posting_status) values($1,$2,$3,$4,35,$5,2026,12,'HISTORICAL')",
-      [c, contractId, unitId, ledger, date]
-    );
-    // Accountless history informs outstanding rent but cannot authorize a cash operation.
-    const carried = await call("rental_payment", { paymentId: historical });
-    expect(carried).toMatchObject({ status: "HISTORICAL", amount: "35.00" });
-    expect(carried).not.toHaveProperty("accountId");
-    expect(carried).not.toHaveProperty("voucherId");
-    await expect(call("rental_reverse.preview", { paymentId: historical, reason })).rejects.toThrow();
-    await db.query("update property_payments set posting_status='VOID' where id=$1 and company_id=$2", [paymentId, c]);
-    expect(await call("rental_unit", { unitId, asOf: date })).toMatchObject({
-      scheduled: "0.00",
-      postedPaid: "35.00",
-      outstanding: "165.00",
-    });
-    await expect(call("rental_payment", { paymentId })).rejects.toThrow();
   }));
 it("invalidates membership credentials and sessions on a narrow permission revocation", () =>
   fixture("erp", async (db, c, user, call, post) => {
@@ -407,34 +297,6 @@ it(
     }),
   30000
 );
-async function accounts(db: PoolClient, c: number) {
-  await db.query(
-    "insert into gl_inventory_cutovers(company_id,effective_from,opening_plan) values($1,current_date,'{}')",
-    [c]
-  );
-  for (const [code, type] of Object.entries({
-    SALES: "Income",
-    COGS: "Direct Expense",
-    INVENTORY: "Asset",
-    FACTORY_FINISHED_GOODS: "Asset",
-    FACTORY_BALE_SALES_INCOME: "Income",
-    FACTORY_PRODUCTION_BONUS_EXPENSE: "Indirect Expense",
-  })) {
-    await db.query("insert into ledger_accounts(company_id,code,name,account_type) values($1,$2::text,$2::text,$3)", [
-      c,
-      code,
-      type,
-    ]);
-  }
-  const cash = await insert(
-    db,
-    "insert into ledger_accounts(company_id,code,name,account_type) values($1,'CASH','Cash','Cash')",
-    [c]
-  );
-  const locationId = await insert(db, "insert into locations(company_id,code,name) values($1,'L','Shop')", [c]);
-  const today = (await one<{ day: string }>(db, "select current_date::text as day", [])).day;
-  return { cash, locationId, today };
-}
 it(
   "requires a current ERP shift and reads back sales, stock and a separate COGS journal",
   () =>
@@ -742,148 +604,6 @@ it("finalizes only the independently counted retail revision", () =>
     await post("count_finalize", request);
     expect((await call("stock_count", { sessionId, locationId })).status).toBe("finalized");
   }));
-it("receives and retires one local landlord receipt through the group services", () =>
-  fixture("properties", async (db, c, _user, call, post) => {
-    const { cash, today } = await accounts(db, c);
-    await db.query(
-      "insert into ledger_accounts(company_id,code,name,account_type) values($1,'RENT-INC','Rental Income - Properties','Income')",
-      [c]
-    );
-    const unitId = await insert(
-      db,
-      "insert into property_units(company_id,unit_type,location_group,unit_number) values($1,'Shop','A','42')",
-      [c]
-    );
-    const contractId = await insert(
-      db,
-      "insert into property_contracts(company_id,unit_id,tenant_name,start_date,rental_amount) values($1,$2,'Tenant',date_trunc('month',current_date),200)",
-      [c, unitId]
-    );
-    const ledgerRowId = await insert(
-      db,
-      "insert into property_monthly_ledger(company_id,contract_id,unit_id,year,month,expected_amount) values($1,$2,$3,extract(year from current_date),extract(month from current_date),200)",
-      [c, contractId, unitId]
-    );
-    const unit = () => call("rental_unit", { unitId, asOf: today });
-    await post("rental_receive", {
-      contractId,
-      unitId,
-      ledgerRowId,
-      accountId: cash,
-      paymentDate: today,
-      expectedRevision: (await unit()).revision,
-      clientReference: "rent1",
-      currency: "USD",
-      amount: "50.00",
-      reason,
-    });
-    expect((await unit()).outstanding).toBe("150.00");
-    const paymentId = (await one<{ id: number }>(db, "select id from property_payments where company_id=$1", [c])).id;
-    await post("rental_reverse", {
-      paymentId,
-      expectedRevision: (await call("rental_payment", { paymentId })).revision,
-      reason,
-    });
-    expect((await unit()).outstanding).toBe("200.00");
-    await post("rental_receive", {
-      contractId,
-      unitId,
-      ledgerRowId,
-      accountId: cash,
-      paymentDate: today,
-      expectedRevision: (await unit()).revision,
-      clientReference: "rentAdvance",
-      currency: "USD",
-      amount: "450.00",
-      allocateMonths: true,
-      reason,
-    });
-    expect(
-      (
-        await db.query(
-          "select amount::numeric(14,2)::text as value from property_payments where company_id=$1 and contract_id=$2 order by for_year,for_month",
-          [c, contractId]
-        )
-      ).rows.map((x) => x.value)
-    ).toEqual(["200.00", "200.00", "50.00"]);
-    const linked = await insert(
-      db,
-      "insert into companies(name,code,company_type,base_currency) values('Linked',$1,'erp','USD')",
-      [randomUUID()]
-    );
-    await db.query("update property_contracts set linked_company_id=$1 where company_id=$2 and id=$3", [
-      linked,
-      c,
-      contractId,
-    ]);
-    await db.query(
-      "insert into inter_company_transfers(transfer_type,from_company_id,to_company_id,transfer_date,amount,from_ledger_account_id,to_ledger_account_id,source_payment_id) select 'Cash',$1,$2,current_date,amount,$3,$4,id from property_payments where company_id=$1 and contract_id=$5 order by id limit 1",
-      [
-        c,
-        linked,
-        cash,
-        await insert(
-          db,
-          "insert into ledger_accounts(company_id,code,name,account_type) values($1,'CASH','Cash','Cash')",
-          [linked]
-        ),
-        contractId,
-      ]
-    );
-    expect(await call("rental_position", { contractId })).toMatchObject({
-      linked: true,
-      allocations: expect.arrayContaining([expect.objectContaining({ transferred: true })]),
-    });
-    const local = await unit();
-    expect(local).toMatchObject({
-      companyId: c,
-      unitId,
-      contractId,
-      expected: "200.00",
-      postedPaid: "200.00",
-      outstanding: "0.00",
-    });
-    expect(local).not.toHaveProperty("linkedCompanyId");
-    const transferred = await one<{ id: number }>(
-      db,
-      "select source_payment_id id from inter_company_transfers where from_company_id=$1 and to_company_id=$2",
-      [c, linked]
-    );
-    const receipt = await call("rental_payment", { paymentId: transferred.id });
-    expect(receipt).toMatchObject({
-      companyId: c,
-      contractId,
-      unitId,
-      accountId: cash,
-      status: "POSTED",
-      amount: "200.00",
-    });
-    expect(receipt).not.toHaveProperty("linkedCompanyId");
-    await expect(
-      call("rental_reverse.preview", { paymentId: transferred.id, expectedRevision: receipt.revision, reason })
-    ).rejects.toThrow();
-    await expect(
-      call("rental_note", { contractId, expectedRevision: local.revision, notes: "Blocked" })
-    ).rejects.toThrow();
-    await expect(
-      call("rental_receive.preview", {
-        contractId,
-        unitId,
-        ledgerRowId,
-        accountId: cash,
-        paymentDate: today,
-        expectedRevision: local.revision,
-        clientReference: "linked",
-        currency: "USD",
-        amount: "1.00",
-        reason,
-      })
-    ).rejects.toThrow();
-    await db.query("update property_contracts set currency='EUR' where company_id=$1 and id=$2", [c, contractId]);
-    await expect(unit()).rejects.toThrow();
-    await expect(call("rental_payment", { paymentId: transferred.id })).rejects.toThrow();
-  }));
-
 it("creates and reads an inactive normalized proforma without reserving new stock", () =>
   fixture("factory", async (db, c, _u, call, post) => {
     const customerId = await insert(db, "insert into customers(company_id,code,legal_name) values($1,'C','Sample')", [
@@ -913,55 +633,6 @@ it("creates and reads an inactive normalized proforma without reserving new stoc
     expect((await call("proforma_create.preview", { ...input, clientReference: "pro2" })).status).toBe("blocked");
     await expect(call("trip_invoice.preview", { orderId: 999999, date, reason })).rejects.toThrow();
   }));
-it("keeps a guarantee out of monthly rent and prevents duplicate receipt", () =>
-  fixture("properties", async (db, c, _user, call, post) => {
-    const unitId = await insert(
-      db,
-      "insert into property_units(company_id,unit_type,location_group,unit_number) values($1,'Shop','A','43')",
-      [c]
-    );
-    const contractId = await insert(
-      db,
-      "insert into property_contracts(company_id,unit_id,tenant_name,start_date,rental_amount,guarantee_amount) values($1,$2,'Sample','2025-01-01',200,900)",
-      [c, unitId]
-    );
-    const accountId = await insert(
-      db,
-      "insert into ledger_accounts(company_id,code,name,account_type) values($1,'C','Cash','Cash')",
-      [c]
-    );
-    await db.query(
-      "insert into ledger_accounts(company_id,code,name,account_type) values($1,'TENANT-DEP','Tenant Deposits','Liability')",
-      [c]
-    );
-    const read = () => call("rental_position", { contractId });
-    const before = await read();
-    const input = {
-      unitId,
-      contractId,
-      accountId,
-      paymentDate: "2025-01-01",
-      expectedRevision: before.revision,
-      clientReference: "deposit1",
-      currency: "USD",
-      amount: "900.00",
-      reason,
-    };
-    await post("guarantee_receive", input);
-    const after = await read();
-    expect(after).toMatchObject({ postedGuarantee: "900.00", allocations: [{ amount: "900.00", guarantee: true }] });
-    expect((await call("rental_unit", { unitId, asOf: date })).postedPaid).toBe("0.00");
-    expect(
-      (
-        await call("guarantee_receive.preview", {
-          ...input,
-          clientReference: "deposit2",
-          expectedRevision: after.revision,
-        })
-      ).status
-    ).toBe("blocked");
-  }));
-
 it("binds the attendance reader event to the current worker, date, actor and revision", () =>
   fixture("factory", async (db, c, user, call) => {
     const workerId = await insert(db, "insert into factory_workers(company_id,full_name) values($1,'Device worker')", [
@@ -989,76 +660,6 @@ it("binds the attendance reader event to the current worker, date, actor and rev
     expect(await deviceEvidence.lock(db, deviceEvidenceId)).toBeNull();
   }));
 
-async function moduleCalls(db: PoolClient, c: number, employeeId: string) {
-  const base = {
-    erpCommit: ERP_COMMIT,
-    productionEnabled: false as const,
-    environment: "isolated" as const,
-    clock: { now: Date.now },
-    crypto: createNodeSecurityCrypto(),
-  };
-  await db.query(
-    readFileSync("node_modules/hmd-system-connector/schema/physical-evidence.sql", "utf8").replace(
-      "CREATE TABLE",
-      "CREATE TEMP TABLE"
-    )
-  );
-  const physical = physicalModules(deviceEvidence);
-  const tools = [
-    ...createPhase9Factory({
-      ...base,
-      bindings: [
-        ...createHmdFactoryMutationBindings({ erpCommit: ERP_COMMIT, physicalEvidence: deviceEvidence }),
-        physical.scan,
-        ...pressingModules,
-        ...factoryModules,
-        ...dispatchModules,
-      ],
-    }).tools,
-    ...createPhase10Remaining({
-      ...base,
-      bindings: [
-        physical.count,
-        ...createHmdRetailStockCountBindings(base),
-        ...rentModules,
-        ...posModules,
-        ...masterModules,
-        ...propertyModules,
-        ...retailModules,
-        ...createHmdRetailSaleBindings(base),
-      ],
-    }).tools,
-  ];
-  const actor = {
-    employeeId,
-    authEpoch: "test",
-    enrollmentEpoch: "test",
-    clientId: "test",
-    familyId: "test",
-    resource: "test",
-  };
-  const call = async (name: string, input: Json) => {
-    const op = tools.find((t) => t.operation.id.endsWith("." + name))?.operation;
-    if (!op) throw Error("Missing module operation " + name);
-    return (await op.execute(db, actor, {
-      companyId: c,
-      operationId: op.id,
-      action: op.action,
-      version: op.version,
-      resource: op.resource,
-      risk: op.risk,
-      input: op.parseInput(input),
-      idempotencyKey: op.risk === "read" ? null : randomUUID(),
-    })) as Record<string, Json>;
-  };
-  async function post(name: string, input: Json) {
-    const preview = await call(name + ".preview", input);
-    expect(preview.status).toBe("ready");
-    expect((await call(name + ".post", { previewId: preview.previewId, plan: preview.plan })).receiptId).toBeTruthy();
-  }
-
-  return { call, post };
-}
 it("consolidates both signed trips through the connector after ERP reconciliation", async () => {
   isolatedDatabase();
   const { withFactoryWorld } = await import("./helpers/rolledBackFactoryApp");

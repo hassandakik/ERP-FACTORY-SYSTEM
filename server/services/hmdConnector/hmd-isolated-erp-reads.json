@@ -2136,7 +2136,7 @@
     },
     {
       "path": "tests/hmd-connector-modules.database.test.ts",
-      "blobSha": "87b476a3b887253c6b0149a1a8c829a38031e683"
+      "blobSha": "b918478f603d2db8e3fedd08a2ce7204da554f2b"
     },
     {
       "path": "server/routes/factory/bales/finalizePressingBalesTx.ts",
@@ -2405,6 +2405,14 @@
     {
       "path": "server/services/hmdConnector/isolatedRollout.ts",
       "blobSha": "3b6152bba0a0abd02b0401d628dd9f191a6ab251"
+    },
+    {
+      "path": "tests/hmdModuleFixture.ts",
+      "blobSha": "5d32bf21bdfe1d580f7987545bb8bff1090ebfc5"
+    },
+    {
+      "path": "tests/hmdRentalScenarios.ts",
+      "blobSha": "211308968e3f74e2ba1cf31c7edabe343f5e454e"
     }
   ]
 }
