@@ -110,6 +110,40 @@ describe("live Properties rent + cash KPI", () => {
       await voucher(withdrawalId, otherLiability, 1000, "2026-10-20");
       expect(await read()).toMatchObject({ cashReconciliation: { differenceCents: 0 } });
 
+      // Historical deposits were received and transferred before the migration.
+      // Count the verified pair once, separately from the current cash accounts.
+      const historicalCash = await account("HISTORICAL-CASH", "Cash");
+      const destination = await account("HISTORICAL-DEST", "Liability");
+      const receiptId = await voucher(historicalCash, depositId, 700, "2026-05-05");
+      const transferId = await voucher(destination, historicalCash, 700, "2026-05-05");
+      const pair = { receiptId, transferId, cashId: historicalCash, destinationId: destination };
+      const readHistorical = (pairs = [pair]) =>
+        runInCompanyPostingScope(w.companyId, () =>
+          readPropertiesRentCashBalance(w.companyId, { ...policy, historicalGuaranteeTransfers: pairs }));
+      expect(await read()).toMatchObject({ cashReconciliation: { historicalGuaranteesCents: 0, differenceCents: 70000 } });
+      expect(await readHistorical()).toMatchObject({
+        cashReconciliation: { historicalGuaranteesCents: 70000, differenceCents: 0, moneyUsedCents: 1650000 },
+      });
+      expect(await readHistorical([pair, pair])).toMatchObject({
+        cashReconciliation: { historicalGuaranteesCents: 0, differenceCents: 70000 },
+      });
+      await w.q("UPDATE vouchers SET optional = true WHERE id = $1", [transferId]);
+      expect(await readHistorical()).toMatchObject({
+        cashReconciliation: { historicalGuaranteesCents: 0, differenceCents: 70000 },
+      });
+      await w.q("UPDATE vouchers SET optional = false WHERE id = $1", [transferId]);
+      const migrationId = await voucher(withdrawalId, destination, 700, "2026-11-02", { number: `AM-test-${receiptId}` });
+      expect(await readHistorical()).toMatchObject({
+        cashReconciliation: { historicalGuaranteesCents: 0, differenceCents: 0 },
+      });
+      await w.q("UPDATE vouchers SET deleted_at = now() WHERE id = $1", [migrationId]);
+      const reversedId = await voucher(historicalCash, destination, 700, "2026-12-02");
+      await w.q("UPDATE vouchers SET reversal_of_voucher_id = $1 WHERE id = $2", [transferId, reversedId]);
+      expect(await readHistorical()).toMatchObject({
+        cashReconciliation: { historicalGuaranteesCents: 0, differenceCents: 70000 },
+      });
+      await w.q("UPDATE vouchers SET deleted_at = now() WHERE id IN ($1, $2, $3)", [receiptId, transferId, reversedId]);
+
       // Renaming accounts or allocating a receipt across multiple months
       // must not change the income total. Only posted income movements do.
       await w.q("UPDATE ledger_accounts SET name = 'Renamed rent income' WHERE id = $1", [income]);

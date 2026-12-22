@@ -10,6 +10,7 @@ export type RentalCashReconciliation = {
   depositId: number;
   moneyUsedCents: number;
   otherCashCents: number;
+  historicalGuaranteesCents?: number;
   receivedCents: number;
   accountedCents: number;
   differenceCents: number;

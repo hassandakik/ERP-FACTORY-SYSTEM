@@ -2,6 +2,13 @@ import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { getPartyBalances } from "./ledgerBalanceEngine";
 
+type HistoricalGuaranteeTransfer = {
+  receiptId: number;
+  transferId: number;
+  cashId: number;
+  destinationId: number;
+};
+
 type RentCashPolicy = {
   incomeId: number;
   withdrawalId: number;
@@ -9,6 +16,7 @@ type RentCashPolicy = {
   wissamCashId?: number;
   depositId: number;
   cutoff: string;
+  historicalGuaranteeTransfers?: readonly HistoricalGuaranteeTransfer[];
 };
 
 // Verified HP ledger IDs are stable when users rename accounts.
@@ -20,6 +28,14 @@ export const HASSAN_PROPERTIES_RENT_CASH_POLICY: RentCashPolicy = {
   wissamCashId: 4133,
   depositId: 861,
   cutoff: "2026-10-26",
+  // Reviewed, distinct Properties receipt/outbound pairs predating the rental
+  // cash migration. Amounts are always read from the posted entries, never
+  // stored here. These transfers reached HADI L'SHI's pooled cash accounts.
+  historicalGuaranteeTransfers: [
+    { receiptId: 6416, transferId: 6417, cashId: 863, destinationId: 866 },
+    { receiptId: 6413, transferId: 6414, cashId: 875, destinationId: 866 },
+    { receiptId: 7397, transferId: 7398, cashId: 859, destinationId: 866 },
+  ],
 };
 
 /**
@@ -33,6 +49,10 @@ export async function readPropertiesRentCashBalance(
   policy: RentCashPolicy = HASSAN_PROPERTIES_RENT_CASH_POLICY
 ) {
   const { incomeId, withdrawalId, aliCashId, wissamCashId, depositId, cutoff } = policy;
+  // Only the reviewed company can use the production historical policy; fixture
+  // policies can supply their own company-scoped evidence.
+  const historicalPairs = policy === HASSAN_PROPERTIES_RENT_CASH_POLICY && companyId !== 13
+    ? [] : policy.historicalGuaranteeTransfers ?? [];
   const { parties } = await getPartyBalances(db, { companyId, kind: "ledger", ids: [incomeId, depositId] });
   const income = parties.find((party) => party.id === incomeId);
   const deposit = parties.find((party) => party.id === depositId);
@@ -52,9 +72,68 @@ export async function readPropertiesRentCashBalance(
         AND u.module = 'PROPERTIES' AND u.unit_type = 'WAREHOUSE'
     ), posted AS MATERIALIZED (
       SELECT id, voucher_number, COALESCE(effective_date::date, voucher_date::date) AS booked_on,
-        reversal_of_voucher_id
+        reversal_of_voucher_id, currency
       FROM vouchers
       WHERE company_id = ${companyId} AND deleted_at IS NULL AND optional = false
+    ), historical_pair_config AS (
+      SELECT "receiptId" AS receipt_id, "transferId" AS transfer_id,
+        "cashId" AS cash_id, "destinationId" AS destination_id
+      FROM jsonb_to_recordset(${JSON.stringify(historicalPairs)}::jsonb)
+        AS h("receiptId" integer, "transferId" integer, "cashId" integer, "destinationId" integer)
+    ), historical_valid_pairs AS MATERIALIZED (
+      SELECT h.*
+      FROM historical_pair_config h
+      JOIN posted r ON r.id = h.receipt_id
+      JOIN posted t ON t.id = h.transfer_id
+      WHERE r.booked_on = t.booked_on AND r.booked_on <= ${cutoff}::date
+        AND r.currency = 'USD' AND t.currency = 'USD'
+        AND r.reversal_of_voucher_id IS NULL AND t.reversal_of_voucher_id IS NULL
+        AND h.receipt_id <> h.transfer_id
+        AND h.cash_id <> h.destination_id AND h.cash_id <> ${depositId}
+        AND h.destination_id <> ${depositId}
+        AND NOT EXISTS (SELECT 1 FROM tracked a WHERE a.id IN (h.cash_id, h.destination_id))
+        -- Each voucher may substantiate only one pair, in either role.
+        AND (SELECT count(*) FROM historical_pair_config c
+          WHERE c.receipt_id IN (h.receipt_id, h.transfer_id)
+             OR c.transfer_id IN (h.receipt_id, h.transfer_id)) = 1
+        AND NOT EXISTS (SELECT 1 FROM posted rev WHERE rev.reversal_of_voucher_id IN (h.receipt_id, h.transfer_id))
+        -- Do not count the same historical receipt/transfer again if an
+        -- account migration has already brought it into tracked cash.
+        AND NOT EXISTS (
+          SELECT 1 FROM posted m
+          JOIN voucher_entries e ON e.company_id = ${companyId} AND e.voucher_id = m.id
+          JOIN tracked a ON a.id = e.ledger_account_id
+          WHERE (m.voucher_number LIKE 'AM-%-' || h.receipt_id::text
+              OR m.voucher_number LIKE 'AM-%-' || h.transfer_id::text)
+            AND e.debit_amount > e.credit_amount
+        )
+    ), historical_guarantees AS (
+      SELECT COALESCE(sum(r.amount), 0) AS amount
+      FROM historical_valid_pairs h
+      JOIN LATERAL (
+        SELECT sum(e.debit_amount) FILTER (WHERE e.ledger_account_id = h.cash_id) AS amount
+        FROM voucher_entries e
+        WHERE e.company_id = ${companyId} AND e.voucher_id = h.receipt_id
+        HAVING count(*) = 2 AND count(*) FILTER (WHERE e.ledger_account_id = h.cash_id
+          AND e.debit_amount > 0 AND e.credit_amount = 0) = 1
+          AND count(*) FILTER (WHERE e.ledger_account_id = ${depositId}
+          AND e.credit_amount > 0 AND e.debit_amount = 0) = 1
+          AND bool_and(e.bank_account_id IS NULL AND e.fixed_asset_id IS NULL AND e.supplier_id IS NULL
+            AND e.employee_id IS NULL AND e.customer_id IS NULL AND e.factory_supplier_id IS NULL)
+          AND sum(e.debit_amount - e.credit_amount) = 0
+      ) r ON true
+      JOIN LATERAL (
+        SELECT sum(e.credit_amount) FILTER (WHERE e.ledger_account_id = h.cash_id) AS amount
+        FROM voucher_entries e
+        WHERE e.company_id = ${companyId} AND e.voucher_id = h.transfer_id
+        HAVING count(*) = 2 AND count(*) FILTER (WHERE e.ledger_account_id = h.cash_id
+          AND e.credit_amount > 0 AND e.debit_amount = 0) = 1
+          AND count(*) FILTER (WHERE e.ledger_account_id = h.destination_id
+          AND e.debit_amount > 0 AND e.credit_amount = 0) = 1
+          AND bool_and(e.bank_account_id IS NULL AND e.fixed_asset_id IS NULL AND e.supplier_id IS NULL
+            AND e.employee_id IS NULL AND e.customer_id IS NULL AND e.factory_supplier_id IS NULL)
+          AND sum(e.debit_amount - e.credit_amount) = 0
+      ) t ON t.amount = r.amount
     ), source_pairs AS MATERIALIZED (
       SELECT DISTINCT p.voucher_id, p.cash_account_id AS account_id
       FROM property_payments p JOIN warehouse_contracts c ON c.id = p.contract_id
@@ -139,7 +218,8 @@ export async function readPropertiesRentCashBalance(
       (SELECT count(*) FROM tracked WHERE upper(btrim(code)) = 'PROP-RENT-CASH') AS cashboxes,
       (SELECT jsonb_agg(jsonb_build_object('id', id, 'name', name, 'accountType', account_type,
         'closing', closing::text) ORDER BY id) FROM cash_rows) AS cash_accounts,
-      (SELECT amount FROM used_total) AS money_used
+      (SELECT amount FROM used_total) AS money_used,
+      (SELECT amount FROM historical_guarantees) AS historical_guarantees
   `);
   const row = result.rows[0];
   const cents = (amount: unknown) => Math.round(Number(amount) * 100);
@@ -160,19 +240,20 @@ export async function readPropertiesRentCashBalance(
   }));
   const moneyUsedCents = row?.money_used == null ? NaN : cents(row.money_used);
   const otherCashCents = otherReceipts + transferOffset;
+  const historicalGuaranteesCents = row?.historical_guarantees == null ? NaN : cents(row.historical_guarantees);
   const receivedCents = incomeCents + depositCents;
   const accountedCents = accounts.reduce((sum, account) => sum + account.balanceCents, 0)
-    + moneyUsedCents + otherCashCents;
+    + moneyUsedCents + otherCashCents + historicalGuaranteesCents;
   const differenceCents = receivedCents - accountedCents;
   const cashReady = ready && incomeReady && depositReady &&
     (wissamCashId === undefined || accounts.some(account => account.id === wissamCashId)) &&
     cashRows.every(item => ["Cash", "Bank", "Asset"].includes(item.accountType)) &&
     accounts.every(account => Number.isSafeInteger(account.id) && Number.isSafeInteger(account.balanceCents)) &&
-    [moneyUsedCents, otherCashCents, receivedCents, accountedCents, differenceCents].every(Number.isSafeInteger);
+    [moneyUsedCents, otherCashCents, historicalGuaranteesCents, receivedCents, accountedCents, differenceCents].every(Number.isSafeInteger);
 
   return {
     cashReconciliation: cashReady ? {
-      accounts, incomeId, depositId, moneyUsedCents, otherCashCents, receivedCents, accountedCents, differenceCents,
+      accounts, incomeId, depositId, moneyUsedCents, otherCashCents, historicalGuaranteesCents, receivedCents, accountedCents, differenceCents,
     } : null,
     rentAndCashBalance: incomeReady ? incomeCents : null,
     depositBalance: depositReady ? depositCents : null,
