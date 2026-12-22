@@ -173,6 +173,27 @@ describe("service worker", () => {
     expect(await offline.json()).toEqual({ error: "Offline", offline: true });
   });
 
+  it("revalidates label banners instead of downloading them in full every time", async () => {
+    const sw = loadServiceWorker();
+    const get = (path: string) => sw.fire("fetch", { request: new Request(ORIGIN + path) });
+    const lastFetchInit = () => sw.fetch.mock.calls.at(-1)?.[1];
+    const banner = () => new Response("jpg", { headers: { "content-type": "image/jpeg" } });
+
+    sw.fetch.mockResolvedValueOnce(banner());
+    await get("/labels/hmd-purple.jpg?t=17&banner=v3&c=4");
+    expect(lastFetchInit()).toEqual({ cache: "no-cache" });
+
+    // The stored copy still serves the banner when the network is gone.
+    sw.fetch.mockRejectedValueOnce(new Error("offline"));
+    const offline = defined(await get("/labels/hmd-purple.jpg?t=17&banner=v3&c=4"), "offline banner");
+    expect(await offline.text()).toBe("jpg");
+
+    // Retired bundled artwork is never cached or revalidated.
+    sw.fetch.mockResolvedValueOnce(banner());
+    await get("/labels/hmd-purple.jpg");
+    expect(lastFetchInit()).toEqual({ cache: "no-store" });
+  });
+
   it("revalidates Retail photos but never serves a stale private photo offline", async () => {
     const sw = loadServiceWorker();
     const get = (path: string, cache: RequestCache = "default") =>
