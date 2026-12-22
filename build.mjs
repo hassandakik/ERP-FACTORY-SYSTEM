@@ -7,6 +7,7 @@
 import { spawnSync } from "node:child_process";
 import { build as viteBuild } from "vite";
 import * as esbuild from "esbuild";
+import { databaseFreeEnv } from "./scripts/lib/database-free-env.mjs";
 
 // A duplicate, missing or edited migration makes `npm start` refuse to boot, so
 // catch it here: a failed build leaves the running version serving.
@@ -20,11 +21,13 @@ if (migrationGate.status !== 0) {
 // Phase 3 accounting is a deployment gate, not just a PR convention. Render
 // calls this file directly, so run the deterministic accounting invariant suite
 // before producing any deployable bundle. A non-zero result aborts the build.
+// The suite is in-memory. It runs without the database settings Render gives
+// the build, so the shared test setup cannot reach the production database.
 console.log("[build] accounting gate: running Phase 3 invariants...");
 const accountingGate = spawnSync(
   process.execPath,
   ["node_modules/vitest/vitest.mjs", "run", "tests/accounting-audit.test.ts"],
-  { stdio: "inherit", env: { ...process.env, NODE_ENV: "test" } }
+  { stdio: "inherit", env: { ...databaseFreeEnv(), NODE_ENV: "test" } }
 );
 if (accountingGate.error) throw accountingGate.error;
 if (accountingGate.status !== 0) {

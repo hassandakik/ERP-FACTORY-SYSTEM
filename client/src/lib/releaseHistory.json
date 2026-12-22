@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.33.7",
+    "date": "2026-12-22",
+    "changes": [
+      "Deployments no longer give the build's automated checks access to the live database, removing a risk to stored posting records. No change to how the application behaves."
+    ]
+  },
+  {
     "version": "3.33.6",
     "date": "2026-12-22",
     "changes": [
