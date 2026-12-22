@@ -18,7 +18,7 @@ export async function accountStatementRoutesStep({ req, res }: { req: Request; r
   if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
 
   const resolved = await resolveStatementExport(req, res, companyId);
-  if ("done" in resolved) return resolved;
+  if (resolved.done) return resolved;
   const { request, account } = resolved;
   const { accountId, accountType, startDate, endDate } = request;
   const { company, accountName, ownedCustomerId } = account;
@@ -200,7 +200,7 @@ async function resolveStatementExport(req: Request, res: Response, companyId: nu
   try {
     const request = exportRequest(req);
     const account = await exportAccount(companyId, request.accountType, request.accountId);
-    return { request, account } as const;
+    return { done: false, request, account } as const;
   } catch (error) {
     if (error instanceof RequestRefusal)
       return { done: true as const, value: res.status(error.status).json(error.body) };
