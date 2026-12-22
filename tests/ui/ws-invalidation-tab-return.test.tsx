@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { QueryClient, QueryClientProvider, type InvalidateQueryFilters } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, type InvalidateQueryFilters, type QueryKey } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { resetWsInvalidationManagerForTests, useWsInvalidation } from "@/hooks/use-ws-invalidation";
 import type { RealtimeInvalidationMessage } from "@shared/realtimeInvalidation";
@@ -51,7 +51,8 @@ describe("Realtime refresh: returning tabs and busy Factory hours", () => {
   /** Which of `keys` one refresh round would refetch. */
   function refreshed(filters: InvalidateQueryFilters | undefined, ...keys: string[]): string[] {
     return keys.filter((key) => {
-      const query = client.getQueryCache().build(client, { queryKey: [key] });
+      const queryKey: QueryKey = [key];
+      const query = client.getQueryCache().build(client, { queryKey });
       return filters?.predicate?.(query);
     });
   }
