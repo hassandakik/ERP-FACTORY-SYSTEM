@@ -12,7 +12,7 @@ interface DateNavigationTarget {
 const targets = new Set<DateNavigationTarget>();
 const hiddenSelector = '[hidden], [inert], [aria-hidden="true"], [data-state="closed"]';
 const editableSelector =
-  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="spinbutton"], [role="combobox"], [role="grid"], [data-date-navigation-ignore]';
+  'input:not([type="date"]):not([type="month"]), textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="spinbutton"], [role="combobox"]:not(button[aria-expanded="false"]), [role="grid"], [data-date-navigation-ignore]';
 
 function visible(element: HTMLElement): boolean {
   if (!element.isConnected || element.closest(hiddenSelector)) return false;
@@ -52,17 +52,31 @@ function ignoresNavigationKey(event: KeyboardEvent): boolean {
 export function dateNavigationKey(event: KeyboardEvent): DateDirection | "jump" | undefined {
   if (ignoresNavigationKey(event)) return undefined;
   if (event.key === "F2" && !event.shiftKey) return "jump";
-  if (event.key === "-" && !event.shiftKey) return -1;
-  if (event.key === "+" || event.key === "=") return 1;
+  if ((event.key === "-" || event.key === "−" || event.code === "NumpadSubtract") && !event.shiftKey) return -1;
+  if (event.key === "+" || event.key === "=" || event.code === "NumpadAdd") return 1;
   return undefined;
+}
+
+// Only native dates inside an active, registered browsing filter can own these keys.
+function protectedInput(element: Element | null) {
+  if (!(element instanceof HTMLInputElement) || !["date", "month"].includes(element.type)) return false;
+  return (
+    element.validity.badInput ||
+    !visible(element) ||
+    ![...targets].some((target) => target.element === element.closest('[data-browse-dates="true"]'))
+  );
 }
 
 export function dateNavigationBlocked(event: KeyboardEvent): boolean {
   const element = event.target instanceof Element ? event.target : document.activeElement;
   return Boolean(
+    protectedInput(element) ||
+    protectedInput(document.activeElement) ||
     element?.closest(editableSelector) ||
     document.activeElement?.closest(editableSelector) ||
-    event.composedPath().some((node) => node instanceof Element && node.matches(editableSelector)) ||
+    event
+      .composedPath()
+      .some((node) => node instanceof Element && (protectedInput(node) || node.matches(editableSelector))) ||
     hasAnyOpenDialog() ||
     hasUnsavedEdits()
   );

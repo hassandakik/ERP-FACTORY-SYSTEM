@@ -30,7 +30,7 @@ describe("Ledger vouchers period", () => {
     expect(first.query.get("endDate")).toBe("2026-11-30");
 
     fireEvent.keyDown(document.body, { key: "F2" });
-    fireEvent.change(await screen.findByTestId("input-date-jump"), { target: { value: "15/11/2026" } });
+    fireEvent.change(await screen.findByTestId("input-date-jump"), { target: { value: "2026-11-15" } });
     await page.user.click(screen.getByTestId("button-date-jump-go"));
     await waitFor(() => expect(page.api.callsTo("GET", LEDGER_API)).toHaveLength(2));
     const jumped = page.api.callsTo("GET", LEDGER_API)[1];

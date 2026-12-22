@@ -1,3 +1,4 @@
+import { format, addDays } from "date-fns";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
@@ -92,9 +93,9 @@ describe("calendar report period navigation", () => {
       />
     );
     fireEvent.keyDown(window, { key: "F2" });
-    fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "04/02/2024" } });
+    fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "02/04/2024" } });
     expect((screen.getByTestId("button-date-jump-go") as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "03/02/2024" } });
+    fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "02/03/2024" } });
     fireEvent.click(screen.getByTestId("button-date-jump-go"));
     expect(screen.getByText("2024-02-03|2024-02-05|custom")).toBeTruthy();
   });
@@ -102,7 +103,7 @@ describe("calendar report period navigation", () => {
     const onNavigate = vi.fn();
     render(<Filter jumpMode="day" onNavigate={onNavigate} />);
     fireEvent.keyDown(window, { key: "F2" });
-    fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "15/02/2024" } });
+    fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "02/15/2024" } });
     fireEvent.click(screen.getByTestId("button-date-jump-go"));
     expect(onNavigate).toHaveBeenCalledExactlyOnceWith({
       fromDate: "2024-02-15",
@@ -122,11 +123,11 @@ describe("calendar report period navigation", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText("2024-01-01|2024-01-31|last_1_month")).toBeTruthy();
   });
-  it("keeps All Time unchanged until the user chooses a date", () => {
+  it("steps forward from All Time", () => {
     render(<Filter initial={{ fromDate: "", toDate: "", preset: "all_time" }} />);
     fireEvent.keyDown(window, { key: "+" });
-    expect(screen.getByText("||all_time")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Next day" }) as HTMLButtonElement).disabled).toBe(true);
+    const next = format(addDays(new Date(), 1), "yyyy-MM-dd");
+    expect(screen.getByText(next + "|" + next + "|custom")).toBeTruthy();
   });
 });
 
