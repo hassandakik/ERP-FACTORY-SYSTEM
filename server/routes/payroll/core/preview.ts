@@ -19,6 +19,8 @@ import { getFactoryCompanyId } from "./_helpers";
 import { computeWorkerPayAmounts, daysInMonthOf } from "./workerPayAmounts";
 import { summarizePayrollPreview } from "./summarizePayrollPreview";
 import { registerPayrollPreviewExcelRoutes } from "./registerPayrollPreviewExcelRoutes";
+import { loadApprovedMachinePayroll } from "../../../services/payroll/approvedMachinePayroll";
+import { PayrollServiceError } from "../../../services/payroll/payrollServiceError";
 
 function transportOverrideReader(overrides?: Record<string, unknown>) {
   return (workerId: number) => {
@@ -59,6 +61,32 @@ function loadPendingAdjustments(companyId: number, workerIds?: number[]) {
   ]);
 }
 
+type AttendanceDay = { date: string; status: string };
+
+/** Present, absent and half days of the period, each in date order. */
+function attendanceBreakdown(records: readonly { attendanceDate: string; status: string }[]) {
+  let presentDays = 0;
+  let absentDays = 0;
+  const presentDates: AttendanceDay[] = [];
+  const absentDates: AttendanceDay[] = [];
+  const halfDayDates: AttendanceDay[] = [];
+  for (const { attendanceDate: date, status } of records) {
+    if (status === "Present" || status === "Late" || status === "Leave") {
+      presentDays += 1;
+      presentDates.push({ date, status });
+    } else if (status === "Half Day") {
+      presentDays += 0.5;
+      absentDays += 0.5;
+      halfDayDates.push({ date, status });
+    } else if (status === "Absent") {
+      absentDays += 1;
+      absentDates.push({ date, status });
+    }
+  }
+  for (const dates of [presentDates, absentDates, halfDayDates]) dates.sort((a, b) => a.date.localeCompare(b.date));
+  return { presentDays, absentDays, presentDates, absentDates, halfDayDates };
+}
+
 export function registerPayrollPreviewRoutes(app: Express) {
   // POST /api/factory/payrolls/preview - Preview payroll calculation with attendance breakdown (no DB writes)
   app.post(
@@ -69,7 +97,15 @@ export function registerPayrollPreviewRoutes(app: Express) {
       try {
         const companyId = getFactoryCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const { workerIds, periodStart, periodEnd, daysCount, bonusPerWorker, transportOverrides } = req.body;
+        const {
+          workerIds,
+          periodStart,
+          periodEnd,
+          daysCount,
+          bonusPerWorker,
+          transportOverrides,
+          useApprovedMachineHours,
+        } = req.body;
         if (!periodStart || !periodEnd) return res.status(400).json({ message: "Period dates required" });
 
         const days = daysCount
@@ -82,6 +118,7 @@ export function registerPayrollPreviewRoutes(app: Express) {
         const transportOverrideFor = transportOverrideReader(transportOverrides);
 
         if (req.query?.summary === "1") {
+          if (useApprovedMachineHours) return res.status(400).json({ message: "Use detailed machine payroll preview" });
           return res.json(
             await summarizePayrollPreview({
               companyId,
@@ -100,6 +137,10 @@ export function registerPayrollPreviewRoutes(app: Express) {
           .select()
           .from(factoryWorkers)
           .where(and(eq(factoryWorkers.companyId, companyId), workerFilter));
+
+        const approvedMachine = useApprovedMachineHours
+          ? await loadApprovedMachinePayroll(db, companyId, targetWorkers, periodStart, periodEnd)
+          : null;
 
         // Fetch all attendance records for the period in one query
         const workerIdList = targetWorkers.map((w) => w.id);
@@ -166,38 +207,15 @@ export function registerPayrollPreviewRoutes(app: Express) {
 
         const result = targetWorkers.map((worker) => {
           // Attendance breakdown shown next to the amounts
-          const workerAttRecs = attendanceByWorker.get(worker.id) || [];
-          let presentDays = 0;
-          let absentDays = 0;
-          const presentDates: { date: string; status: string }[] = [];
-          const absentDates: { date: string; status: string }[] = [];
-          const halfDayDates: { date: string; status: string }[] = [];
-          const updatePresentDates = () => {
-            for (const att of workerAttRecs) {
-              const entry = { date: att.attendanceDate, status: att.status };
-              if (att.status === "Present" || att.status === "Late" || att.status === "Leave") {
-                presentDays += 1;
-                presentDates.push(entry);
-              } else if (att.status === "Half Day") {
-                presentDays += 0.5;
-                absentDays += 0.5;
-                halfDayDates.push(entry);
-              } else if (att.status === "Absent") {
-                absentDays += 1;
-                absentDates.push(entry);
-              }
-            }
-          };
-          updatePresentDates();
-
-          presentDates.sort((a, b) => a.date.localeCompare(b.date));
-          absentDates.sort((a, b) => a.date.localeCompare(b.date));
-          halfDayDates.sort((a, b) => a.date.localeCompare(b.date));
-
+          const machine = approvedMachine?.get(worker.id);
+          const workerAttRecs = machine?.attendance ?? (attendanceByWorker.get(worker.id) || []);
+          const { presentDays, absentDays, presentDates, absentDates, halfDayDates } =
+            attendanceBreakdown(workerAttRecs);
           const totalAdvanceBalance = advanceByWorker[worker.id] ?? new MoneyDecimal(0);
           const pendingDeductionRecords = pendingDeductionRecordsByWorker[worker.id] || [];
           const pay = computeWorkerPayAmounts({
             worker,
+            machineHours: machine?.hours,
             days,
             periodStart,
             periodEnd,
@@ -232,6 +250,14 @@ export function registerPayrollPreviewRoutes(app: Express) {
             name: worker.fullName,
             position: worker.position || null,
             base: pay.base.toNumber(),
+            ...(machine
+              ? {
+                  machineAttendanceFingerprint: machine.fingerprint,
+                  machineRegularMinutes: machine.hours.regularMinutes,
+                  machineOvertimeMinutes: machine.hours.overtimeMinutes,
+                  overtimePay: pay.overtimePay?.toNumber() ?? 0,
+                }
+              : {}),
             bonus: bonus.toNumber(),
             transport: pay.transport.toNumber(),
             transportMonthly: pay.transportMonthly.toNumber(),
@@ -254,6 +280,7 @@ export function registerPayrollPreviewRoutes(app: Express) {
 
         res.json(result);
       } catch (error: unknown) {
+        if (error instanceof PayrollServiceError) return res.status(error.statusCode).json({ message: error.message });
         res.status(500).json({ message: getErrorMessage(error) });
       }
     }

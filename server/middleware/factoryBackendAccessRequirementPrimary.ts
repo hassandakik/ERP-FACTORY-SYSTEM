@@ -86,6 +86,9 @@ function isStaffTracking(req: Request, path: string, page: string) {
 }
 
 function resolveAttendanceAccess(req: Request, path: string): FactoryApiAccessRequirement | null {
+  if (hasPrefix(path, "/settings/attendance-devices") || hasPrefix(path, "/settings/machine-attendance")) {
+    return requirement("factory/settings");
+  }
   // Attendance is an active-company exception in factoryRoutes.ts. Keep its
   // authorization tied to the Attendance tabs rather than the admin Settings page.
   if (

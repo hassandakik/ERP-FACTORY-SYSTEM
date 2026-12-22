@@ -92,3 +92,20 @@ export function toIsoLocalDate(date: Date): string {
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
+
+/**
+ * Day, month and 24-hour time as read on a clock in `timeZone`: "09/12, 14:05". For records that belong
+ * to a place (an attendance terminal), whatever the viewer's own timezone, language or date format.
+ */
+export function formatZonedClock(value: DateInput, timeZone: string, placeholder = "—"): string {
+  const date = parseDateValue(value);
+  if (!date) return placeholder;
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    day: "2-digit",
+    month: "2-digit",
+    hourCycle: "h23",
+  }).format(date);
+}

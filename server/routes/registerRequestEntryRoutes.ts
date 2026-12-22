@@ -1,3 +1,4 @@
+import { registerAttendancePushRoutes } from "./factory-attendance/attendancePushRoutes";
 import type { Express } from "express";
 import { registerSharedRetailCatalog } from "./sharedRetailCatalog";
 import { registerStockTransferOrderWaApprovalWebhookRoutes } from "./stockTransferOrderWaApprovalWebhookRoutes";
@@ -5,7 +6,7 @@ import { registerTenantIsolationBoundary } from "./tenantBoundaryRegistrar";
 
 /**
  * The first routes and boundaries on every request, in this order: the
- * token-authenticated webhook, the tenant isolation boundary, and the
+ * token-authenticated webhook, device-authenticated attendance, the tenant isolation boundary, and the
  * signed-link guest catalog.
  */
 export function registerRequestEntryRoutes(app: Express): void {
@@ -13,6 +14,7 @@ export function registerRequestEntryRoutes(app: Express): void {
   // token, not by ERP browser cookies, tenant roles or session CSRF.
   // Register its exact path before human-session request boundaries.
   registerStockTransferOrderWaApprovalWebhookRoutes(app);
+  registerAttendancePushRoutes(app);
   registerTenantIsolationBoundary(app);
   // Guest catalog requests use a signed company link and ignore ERP cookies.
   registerSharedRetailCatalog(app);

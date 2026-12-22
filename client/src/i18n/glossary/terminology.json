@@ -125,6 +125,10 @@
       "ar": "الحضور",
       "fr": "Présence"
     },
+    "Auto-calculated": {
+      "ar": "يُحسب تلقائيًا",
+      "fr": "Calcul automatique"
+    },
     "available": {
       "ar": "متاح",
       "fr": "disponible"
@@ -157,9 +161,17 @@
       "ar": "مكافأة",
       "fr": "Prime"
     },
+    "Bonus Per Worker": {
+      "ar": "المكافأة لكل عامل",
+      "fr": "Prime par ouvrier"
+    },
     "By": {
       "ar": "بواسطة",
       "fr": "Par"
+    },
+    "Cash Account (optional, used at payment)": {
+      "ar": "حساب النقدية (اختياري، يُستخدم عند الدفع)",
+      "fr": "Compte de caisse (facultatif, utilisé au paiement)"
     },
     "category": {
       "ar": "الفئة",
@@ -200,6 +212,10 @@
     "Condensed": {
       "ar": "مختصر",
       "fr": "Condensé"
+    },
+    "Configure the payroll period and settings, then preview before generating.": {
+      "ar": "حدّد فترة الرواتب وإعداداتها، ثم عاينها قبل الإنشاء.",
+      "fr": "Configurez la période de paie et les paramètres, puis vérifiez l’aperçu avant de générer."
     },
     "Confirm Finalize": {
       "ar": "تأكيد الإنهاء",
@@ -257,6 +273,10 @@
       "ar": "الإجمالي اليومي",
       "fr": "Total du jour"
     },
+    "Days Count (auto)": {
+      "ar": "عدد الأيام (تلقائي)",
+      "fr": "Nombre de jours (auto)"
+    },
     "Decrease quantity": {
       "ar": "إنقاص الكمية",
       "fr": "Diminuer la quantité"
@@ -280,6 +300,10 @@
     "Direction": {
       "ar": "الاتجاه",
       "fr": "Sens"
+    },
+    "Disabled": {
+      "ar": "معطّل",
+      "fr": "Désactivé"
     },
     "Discard": {
       "ar": "تجاهل",
@@ -312,6 +336,10 @@
     "Download Template": {
       "ar": "تنزيل القالب",
       "fr": "Télécharger le modèle"
+    },
+    "e.g. March 2026 payroll": {
+      "ar": "مثال: رواتب مارس 2026",
+      "fr": "p. ex. paie de mars 2026"
     },
     "Edit Voucher": {
       "ar": "تعديل السند",
@@ -376,6 +404,10 @@
     "Failed to load stock groups": {
       "ar": "فشل تحميل مجموعات المخزون",
       "fr": "Échec du chargement des groupes de stock"
+    },
+    "Failed to remove deduction": {
+      "ar": "تعذّر حذف الخصم",
+      "fr": "Échec de la suppression de la déduction"
     },
     "Finalize": {
       "ar": "إنهاء",
@@ -481,6 +513,10 @@
       "ar": "آخر مسح",
       "fr": "Dernier scan"
     },
+    "Leave": {
+      "ar": "إجازة",
+      "fr": "Congé"
+    },
     "Ledger account": {
       "ar": "حساب دفتر الأستاذ",
       "fr": "Compte du grand livre"
@@ -561,6 +597,10 @@
       "ar": "لا توجد بروفرما نشطة. سيستمر التحميل بدون مراجع أسعار.",
       "fr": "Aucune proforma active. Le chargement continuera sans référence de prix."
     },
+    "No attendance": {
+      "ar": "لا يوجد حضور",
+      "fr": "Aucune présence"
+    },
     "No bales scanned yet": {
       "ar": "لم يتم مسح أي بالات بعد",
       "fr": "Aucune balle scannée"
@@ -588,6 +628,10 @@
     "Not on Proforma — Allowed": {
       "ar": "غير موجود في البروفرما — مسموح",
       "fr": "Hors proforma — Autorisé"
+    },
+    "Not saved": {
+      "ar": "غير محفوظ",
+      "fr": "Non enregistré"
     },
     "Not selected": {
       "ar": "غير محدد",
@@ -657,6 +701,10 @@
       "ar": "دفع",
       "fr": "Paiement"
     },
+    "Payroll Preview": {
+      "ar": "معاينة الرواتب",
+      "fr": "Aperçu de la paie"
+    },
     "Pending": {
       "ar": "قيد الانتظار",
       "fr": "En attente"
@@ -668,6 +716,14 @@
     "Period B": {
       "ar": "الفترة ب",
       "fr": "Période B"
+    },
+    "Period End": {
+      "ar": "نهاية الفترة",
+      "fr": "Fin de période"
+    },
+    "Period Start": {
+      "ar": "بداية الفترة",
+      "fr": "Début de période"
     },
     "Permissions are still loading": {
       "ar": "لا تزال الأذونات قيد التحميل",
@@ -864,6 +920,10 @@
     "Review this loading against the reusable proforma. Statuses are informational and apply to this loading only.": {
       "ar": "راجع هذا التحميل مقابل البروفرما القابلة لإعادة الاستخدام. الحالات للمعلومات وتخص هذا التحميل فقط.",
       "fr": "Vérifiez ce chargement par rapport à la proforma réutilisable. Les statuts sont informatifs et ne concernent que ce chargement."
+    },
+    "Run Payroll": {
+      "ar": "إعداد الرواتب",
+      "fr": "Lancer la paie"
     },
     "Sale canceled": {
       "ar": "بيع ملغى",

@@ -56,6 +56,10 @@ export interface PreviewWorkerRow {
   name: string;
   position: string | null;
   base: number;
+  machineAttendanceFingerprint?: string;
+  machineRegularMinutes?: number;
+  machineOvertimeMinutes?: number;
+  overtimePay?: number;
   bonus: number;
   transport: number;
   transportMonthly: number;

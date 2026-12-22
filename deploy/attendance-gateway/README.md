@@ -1,0 +1,11 @@
+# Factory ZKTeco attendance gateway
+
+Use a dedicated, always-on LAN computer when the terminal firmware cannot send the HTTPS Authorization header itself. The ERP only accepts a registered, enabled device's bearer credential over HTTPS. Do not expose the LAN listener publicly or turn off ERP authentication.
+
+1. In Factory Settings → Attendance Devices register the actual serial, location, and timezone. Save its one-time credential in a private file on the gateway.
+2. Reserve static private IPv4 addresses for the terminal and gateway. Isolate the terminal in a dedicated VLAN or private segment; permit only the terminal IP to reach the relay port. Do not forward that port on the router. The relay authenticates the terminal by its LAN IP and serial; it does not provide end-to-end device cryptographic authentication.
+3. Install Node.js 22 or newer. Create a private JSON configuration outside the repository, with the following keys: listenHost (gateway private IPv4), listenPort (for example 8080), deviceIp (terminal private IPv4), serial (actual terminal serial), credential (the generated secret), upstreamOrigin (the actual ERP HTTPS origin without a path). On Linux use chmod 600; on Windows restrict the file ACL to the service account. Never commit this file.
+4. Run `node deploy/attendance-gateway/relay.mjs /path/to/private-config.json`. Configure the terminal's ADMS server to the relay address and port, HTTP only on the isolated private LAN. Cloud-bound traffic is HTTPS and certificate validation is never disabled. If firmware can supply the required bearer header over HTTPS, a relay may not be necessary.
+5. Enable the device in ERP for the pilot. Check that its last heartbeat updates, enroll a test worker locally, link their PIN to their ERP record, and test a scan and disconnect/reconnect. The relay does not store scans; the terminal must retry unacknowledged uploads. Rotate and replace its credential if exposed.
+
+Only ATTLOG data may be uploaded. The gateway does not send biometric enrollment, photos, or device administration commands. Firmware compatibility, local retry behavior, clock direction codes and production rollout are Phase 9 checks. The dashboard and payroll calculation remain separate future phases.
