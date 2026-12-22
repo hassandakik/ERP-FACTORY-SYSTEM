@@ -8,6 +8,7 @@ import {
 import { FACTORY_SETTINGS_PAGES } from "@/app/factoryAccessRegistry";
 import { FACTORY_TAB_REGISTRY } from "@shared/factoryPermissionCatalog";
 import { FACTORY_TABS } from "@/pages/settings/users/UserManagementConstants";
+import { PRESSING_OPERATOR_PAGES, withPressingOperatorTabs } from "@/pages/settings/users/PressingOperatorPresetCard";
 
 const restrictedAccountsOnly: MyAccess = {
   fullAccess: false,
@@ -32,14 +33,16 @@ describe("Pressing Operator route restrictions", () => {
 
   it("lands on Stock Entry and redirects unrelated Factory pages", () => {
     expect(computeFactoryDefaultPage(pressingOnly)).toBe("/factory/stock-entry");
-    expect(computeFactoryGuardRedirect({
-      isFactoryRoute: true,
-      isAdminOwner: false,
-      myAccess: pressingOnly,
-      factorySettings: undefined,
-      factoryDefaultPage: "/factory/stock-entry",
-      currentLocation: "/factory/accounts",
-    })).toBe("/factory/stock-entry");
+    expect(
+      computeFactoryGuardRedirect({
+        isFactoryRoute: true,
+        isAdminOwner: false,
+        myAccess: pressingOnly,
+        factorySettings: undefined,
+        factoryDefaultPage: "/factory/stock-entry",
+        currentLocation: "/factory/accounts",
+      })
+    ).toBe("/factory/stock-entry");
   });
 });
 
@@ -147,5 +150,24 @@ describe("Factory restriction catalogs", () => {
     ]) {
       expect(tabKeys.has(key), key).toBe(true);
     }
+  });
+});
+
+describe("Pressing Operator preset", () => {
+  it("shows Pressing Scan and Production Targets, hides the other Stock Entry tabs and keeps unrelated fields", () => {
+    const hidden = withPressingOperatorTabs([
+      "hide_tab_stockentry_entry",
+      "hide_tab_stockentry_production_targets",
+      "hide_cost_raw_material",
+    ]);
+    expect([...hidden].sort()).toEqual(
+      [
+        "hide_cost_raw_material",
+        "hide_tab_stockentry_daily_scan",
+        "hide_tab_stockentry_ground_scan",
+        "hide_tab_stockentry_history",
+      ].sort()
+    );
+    expect(PRESSING_OPERATOR_PAGES).toEqual(["factory/stock-entry"]);
   });
 });

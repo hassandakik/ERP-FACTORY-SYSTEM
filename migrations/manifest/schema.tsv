@@ -934,6 +934,7 @@ column	public.customer_order_bales.bale_name_ar	{"type":"text","notNull":false,"
 column	public.customer_order_bales.bale_name_fr	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.customer_order_bales.bale_reference	{"type":"character varying(100)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.customer_order_bales.id	{"type":"integer","notNull":true,"default":"nextval('customer_order_bales_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.customer_order_bales.legacy_duplicate	{"type":"boolean","notNull":true,"default":"false","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.customer_order_bales.location_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.customer_order_bales.order_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.customer_order_bales.price_used	{"type":"numeric(20,2)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
@@ -1162,6 +1163,7 @@ column	public.employee_advance_repayments.employee_id	{"type":"integer","notNull
 column	public.employee_advance_repayments.id	{"type":"integer","notNull":true,"default":"nextval('employee_advance_repayments_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employee_advance_repayments.notes	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employee_advance_repayments.repayment_date	{"type":"date","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.employee_advance_repayments.voucher_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employee_advances.advance_date	{"type":"date","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employee_advances.amount	{"type":"numeric(20,2)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employee_advances.cash_account_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
@@ -1172,6 +1174,7 @@ column	public.employee_advances.fully_paid	{"type":"boolean","notNull":true,"def
 column	public.employee_advances.id	{"type":"integer","notNull":true,"default":"nextval('employee_advances_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employee_advances.notes	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employee_advances.remaining_balance	{"type":"numeric(20,2)","notNull":true,"default":"0","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.employee_advances.voucher_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employee_attendance.attendance_date	{"type":"date","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employee_attendance.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employee_attendance.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
@@ -6680,10 +6683,12 @@ constraint	public.employee_advance_repayments.employee_advance_repayments_cash_a
 constraint	public.employee_advance_repayments.employee_advance_repayments_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.employee_advance_repayments.employee_advance_repayments_employee_id_fkey	{"type":"f","def":"FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE RESTRICT","validated":true}
 constraint	public.employee_advance_repayments.employee_advance_repayments_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.employee_advance_repayments.employee_advance_repayments_voucher_id_fkey	{"type":"f","def":"FOREIGN KEY (voucher_id) REFERENCES vouchers(id) ON DELETE RESTRICT","validated":true}
 constraint	public.employee_advances.employee_advances_cash_account_id_fkey	{"type":"f","def":"FOREIGN KEY (cash_account_id) REFERENCES ledger_accounts(id) ON DELETE RESTRICT","validated":true}
 constraint	public.employee_advances.employee_advances_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.employee_advances.employee_advances_employee_id_fkey	{"type":"f","def":"FOREIGN KEY (employee_id) REFERENCES employees(id)","validated":true}
 constraint	public.employee_advances.employee_advances_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.employee_advances.employee_advances_voucher_id_fkey	{"type":"f","def":"FOREIGN KEY (voucher_id) REFERENCES vouchers(id) ON DELETE RESTRICT","validated":true}
 constraint	public.employee_attendance.employee_attendance_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.employee_attendance.employee_attendance_employee_id_fkey	{"type":"f","def":"FOREIGN KEY (employee_id) REFERENCES employees(id)","validated":true}
 constraint	public.employee_attendance.employee_attendance_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
@@ -9035,6 +9040,7 @@ index	public.customer_order_bale_removals_order_id_idx	{"table":"public.customer
 index	public.customer_order_bale_removals_pkey	{"table":"public.customer_order_bale_removals","def":"CREATE UNIQUE INDEX customer_order_bale_removals_pkey ON public.customer_order_bale_removals USING btree (id)","valid":true,"constraint":true}
 index	public.customer_order_bales_bale_idx	{"table":"public.customer_order_bales","def":"CREATE INDEX customer_order_bales_bale_idx ON public.customer_order_bales USING btree (bale_id)","valid":true,"constraint":false}
 index	public.customer_order_bales_history_pkey	{"table":"public.customer_order_bales_history","def":"CREATE UNIQUE INDEX customer_order_bales_history_pkey ON public.customer_order_bales_history USING btree (id)","valid":true,"constraint":true}
+index	public.customer_order_bales_order_bale_unique	{"table":"public.customer_order_bales","def":"CREATE UNIQUE INDEX customer_order_bales_order_bale_unique ON public.customer_order_bales USING btree (order_id, bale_id) WHERE (legacy_duplicate = false)","valid":true,"constraint":false}
 index	public.customer_order_bales_order_idx	{"table":"public.customer_order_bales","def":"CREATE INDEX customer_order_bales_order_idx ON public.customer_order_bales USING btree (order_id)","valid":true,"constraint":false}
 index	public.customer_order_bales_pkey	{"table":"public.customer_order_bales","def":"CREATE UNIQUE INDEX customer_order_bales_pkey ON public.customer_order_bales USING btree (id)","valid":true,"constraint":true}
 index	public.customer_order_charges_order_idx	{"table":"public.customer_order_charges","def":"CREATE INDEX customer_order_charges_order_idx ON public.customer_order_charges USING btree (order_id)","valid":true,"constraint":false}
@@ -9083,9 +9089,11 @@ index	public.draft_pos_sales_pkey	{"table":"public.draft_pos_sales","def":"CREAT
 index	public.employee_advance_repayments_advance_idx	{"table":"public.employee_advance_repayments","def":"CREATE INDEX employee_advance_repayments_advance_idx ON public.employee_advance_repayments USING btree (advance_id)","valid":true,"constraint":false}
 index	public.employee_advance_repayments_company_idx	{"table":"public.employee_advance_repayments","def":"CREATE INDEX employee_advance_repayments_company_idx ON public.employee_advance_repayments USING btree (company_id)","valid":true,"constraint":false}
 index	public.employee_advance_repayments_pkey	{"table":"public.employee_advance_repayments","def":"CREATE UNIQUE INDEX employee_advance_repayments_pkey ON public.employee_advance_repayments USING btree (id)","valid":true,"constraint":true}
+index	public.employee_advance_repayments_voucher_unique	{"table":"public.employee_advance_repayments","def":"CREATE UNIQUE INDEX employee_advance_repayments_voucher_unique ON public.employee_advance_repayments USING btree (voucher_id) WHERE (voucher_id IS NOT NULL)","valid":true,"constraint":false}
 index	public.employee_advances_company_idx	{"table":"public.employee_advances","def":"CREATE INDEX employee_advances_company_idx ON public.employee_advances USING btree (company_id)","valid":true,"constraint":false}
 index	public.employee_advances_employee_idx	{"table":"public.employee_advances","def":"CREATE INDEX employee_advances_employee_idx ON public.employee_advances USING btree (employee_id)","valid":true,"constraint":false}
 index	public.employee_advances_pkey	{"table":"public.employee_advances","def":"CREATE UNIQUE INDEX employee_advances_pkey ON public.employee_advances USING btree (id)","valid":true,"constraint":true}
+index	public.employee_advances_voucher_unique	{"table":"public.employee_advances","def":"CREATE UNIQUE INDEX employee_advances_voucher_unique ON public.employee_advances USING btree (voucher_id) WHERE (voucher_id IS NOT NULL)","valid":true,"constraint":false}
 index	public.employee_attendance_company_date_idx	{"table":"public.employee_attendance","def":"CREATE INDEX employee_attendance_company_date_idx ON public.employee_attendance USING btree (company_id, attendance_date)","valid":true,"constraint":false}
 index	public.employee_attendance_pkey	{"table":"public.employee_attendance","def":"CREATE UNIQUE INDEX employee_attendance_pkey ON public.employee_attendance USING btree (id)","valid":true,"constraint":true}
 index	public.employee_attendance_unique	{"table":"public.employee_attendance","def":"CREATE UNIQUE INDEX employee_attendance_unique ON public.employee_attendance USING btree (employee_id, attendance_date)","valid":true,"constraint":true}

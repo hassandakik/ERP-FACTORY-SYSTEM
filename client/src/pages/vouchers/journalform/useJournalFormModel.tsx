@@ -22,7 +22,6 @@ export function useJournalFormModel(props: JournalFormProps) {
     formatAmount,
     hasJournalDraft,
     hydratedVoucherIdRef,
-    isPOS,
     journalDraft,
     journalDraftAge,
     journalEffectiveDate,
@@ -132,8 +131,8 @@ export function useJournalFormModel(props: JournalFormProps) {
     });
 
   return {
-    isPOS,
     voucherIdToEdit,
+    hydratedVoucherIdRef,
     selectedCompany,
     modeApiRequest,
     selectedCurrency,

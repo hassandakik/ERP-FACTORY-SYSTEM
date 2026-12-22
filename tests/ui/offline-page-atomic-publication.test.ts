@@ -1,78 +1,42 @@
-// @vitest-environment node
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-// Dexie builds (lazy) query objects only when IDBKeyRange exists; node has
-// none. Every method that would execute against IndexedDB is spied below.
-vi.hoisted(() => vi.stubGlobal("IDBKeyRange", class {}));
-import Dexie from "dexie";
-import { defined } from "@shared/defined";
-import { db, type OfflineReadGrant, type OfflineReadSnapshot } from "../../client/src/lib/db";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   _testOnly_resetCompanyCacheScope,
   activateCompanyCacheScope,
   captureCompanyReadSnapshot,
-} from "../../client/src/lib/companyCacheScope";
-import { VAULT_CHECK_VALUE } from "../../client/src/lib/offline/offlineReadCacheFindColdStartTicket";
-import { offlineReadinessKey } from "../../client/src/lib/offline/offlineReadPolicy";
+} from "@/lib/companyCacheScope";
 import {
+  activateVerifiedOfflineReadScope,
+  saveVerifiedOfflineReadBatch,
+} from "@/lib/offline/saveVerifiedOfflineReadBatch";
+import {
+  pageReadContext,
+  readPageResponse,
   savePageResponse,
   savePageResponsesAtomically,
   type AtomicPageResponse,
-} from "../../client/src/lib/offline/offlinePageSnapshots";
-import {
-  activateVerifiedOfflineReadScope,
-  revokeOfflineReadScope,
-  unlockVerifiedOfflineReadVault,
-  unlockedVault,
-  verificationVersion,
-} from "../../client/src/lib/offline/saveVerifiedOfflineReadBatch";
-import * as snapshotVault from "../../client/src/lib/offline/secureSnapshotVault";
-import { installMemoryDexie } from "./dexieMemoryTables";
+} from "@/lib/offline/offlinePageSnapshots";
+import { defined } from "@shared/defined";
+import { installMemoryOfflineDb, type MemoryOfflineDb } from "./offline/memoryOfflineDb";
 
-// Real verified scope, real passphrase vault (WebCrypto), real company read
-// fence, real sanitizer; only IndexedDB is replaced, by memory-backed spies on
-// the real Dexie tables whose transaction restores every table on a throw.
+// The real vault, sealing, sanitizer, company fence and verified scope run on
+// in-memory IndexedDB tables. Only the storage engine is replaced.
 const actor = { companyId: 7, userId: "actor-a" };
-const PASSPHRASE = "correct horse battery staple";
-const rows = new Map<string, OfflineReadSnapshot>();
-const grants = new Map<string, OfflineReadGrant>();
-const realSeal = snapshotVault.sealOfflineVaultBody;
-let grant: OfflineReadGrant;
-let storage: ReturnType<typeof installMemoryDexie>;
-let snapshots: ReturnType<typeof storage.memoryTable<OfflineReadSnapshot, string>>;
-let sealCount = 0;
+const passphrase = "atomic-publication-passphrase";
+
+const encrypt = crypto.subtle.encrypt.bind(crypto.subtle);
+let store: MemoryOfflineDb;
+/** Called after each AES-GCM seal of a staged page. */
 let afterSeal: (() => void) | null = null;
 
-beforeAll(async () => {
-  const vault = await snapshotVault.deriveOfflineVaultKey(PASSPHRASE);
-  const preparedAt = 1;
-  const expiresAt = 9_999_999_999_999;
-  grant = {
-    key: offlineReadinessKey(actor.companyId, actor.userId),
-    ...actor,
-    status: "ready",
-    preparedAt,
-    expiresAt,
-    completed: 0,
-    total: 0,
-    errors: "",
-    protection: snapshotVault.OFFLINE_VAULT_SCHEME,
-    vaultSalt: vault.salt,
-    vaultCheck: await realSeal(VAULT_CHECK_VALUE, vault, snapshotVault.vaultCheckScope(actor, preparedAt, expiresAt)),
-  };
-});
-
 function entry(page: number, revision: string | null, controller?: AbortController): AtomicPageResponse {
-  const representation = JSON.stringify(["/daybook", `/api/daybook?page=${page}`, []]);
+  const context = pageReadContext(
+    `/api/daybook?page=${page}`,
+    { signal: controller?.signal },
+    captureCompanyReadSnapshot(),
+    "/daybook"
+  );
   return {
-    context: {
-      actor,
-      company: captureCompanyReadSnapshot(),
-      version: verificationVersion,
-      url: `/api/daybook?page=${page}`,
-      representation,
-      requestedAt: Date.now(),
-      signal: controller?.signal,
-    },
+    context: defined(context, "a verified page read context"),
     response: new Response(JSON.stringify({ page, revision, items: [{ id: `${revision ?? "live"}-${page}` }] }), {
       status: 200,
       headers: {
@@ -84,73 +48,62 @@ function entry(page: number, revision: string | null, controller?: AbortControll
   };
 }
 
-/** The stored page bodies, opened with the unlocked vault, in page order. */
-async function bodies(): Promise<{ page: number; revision: string | null }[]> {
-  const vault = defined(unlockedVault, "unlocked vault").vault;
-  const opened = await Promise.all(
-    [...rows.values()].map(async (row) => {
-      const envelope: { body: string } = JSON.parse(await snapshotVault.openOfflineVaultBody(row.body, vault, row));
-      const body: { page: number; revision: string | null } = JSON.parse(envelope.body);
-      return body;
-    })
-  );
-  return opened.sort((a, b) => a.page - b.page);
+/** The decrypted page bodies that are currently published, by page number. */
+async function bodies(): Promise<Array<{ page: number; revision: string | null }>> {
+  const published: Array<{ page: number; revision: string | null }> = [];
+  for (const page of [1, 2]) {
+    const context = defined(
+      pageReadContext(`/api/daybook?page=${page}`, undefined, captureCompanyReadSnapshot(), "/daybook"),
+      "a read context"
+    );
+    const response = await readPageResponse(context);
+    if (response) published.push(await response.json());
+  }
+  return published;
 }
 
 describe("atomic coherent page publication", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   beforeEach(async () => {
-    rows.clear();
-    grants.clear();
-    grants.set(grant.key, grant);
-    sealCount = 0;
+    store = installMemoryOfflineDb();
     afterSeal = null;
-    storage = installMemoryDexie();
-    snapshots = storage.memoryTable(db.offlineReadSnapshots, rows, (row) => row.key);
-    storage.memoryTable(db.offlineReadGrants, grants, (row) => row.key);
-    storage.memoryIndex(db.offlineReadSnapshots, (value) =>
-      [...rows.values()].filter((row) => JSON.stringify([row.companyId, row.userId]) === JSON.stringify(value))
-    );
-    vi.spyOn(snapshotVault, "sealOfflineVaultBody").mockImplementation(async (body, vault, scope) => {
-      const sealed = await realSeal(body, vault, scope);
-      sealCount++;
-      afterSeal?.();
-      return sealed;
-    });
     _testOnly_resetCompanyCacheScope();
     activateCompanyCacheScope(actor.companyId);
     activateVerifiedOfflineReadScope(actor);
-    expect(await unlockVerifiedOfflineReadVault(PASSPHRASE)).toBe(true);
-  });
-
-  afterEach(() => {
-    revokeOfflineReadScope();
-    _testOnly_resetCompanyCacheScope();
-    vi.restoreAllMocks();
+    await saveVerifiedOfflineReadBatch(
+      { ...actor, snapshots: [{ url: "/api/inventory", body: JSON.stringify({ data: [] }) }], total: 1 },
+      passphrase
+    );
+    vi.spyOn(crypto.subtle, "encrypt").mockImplementation(async (algorithm, key, data) => {
+      const sealed = await encrypt(algorithm, key, data);
+      afterSeal?.();
+      return sealed;
+    });
   });
 
   it("keeps complete A on cancellation during B staging and switches all pages together on success", async () => {
     expect(await savePageResponsesAtomically([entry(1, "A"), entry(2, "A")])).toBe(true);
     const controller = new AbortController();
+    // Cancel after the first B page is sealed and before the second is staged.
+    let sealedB = 0;
     afterSeal = () => {
-      if (sealCount === 3) controller.abort();
+      sealedB++;
+      if (sealedB === 1) controller.abort();
     };
     expect(await savePageResponsesAtomically([entry(1, "B", controller), entry(2, "B", controller)])).toBe(false);
-    expect((await bodies()).map((body) => body.revision)).toEqual(["A", "A"]);
+    expect(sealedB).toBeGreaterThanOrEqual(1);
     afterSeal = null;
+    expect((await bodies()).map((body) => body.revision)).toEqual(["A", "A"]);
     expect(await savePageResponsesAtomically([entry(1, "B"), entry(2, "B")])).toBe(true);
     expect((await bodies()).map((body) => body.revision)).toEqual(["B", "B"]);
   });
 
   it("rolls back the whole candidate on quota/write failure", async () => {
     expect(await savePageResponsesAtomically([entry(1, "A"), entry(2, "A")])).toBe(true);
-    // The quota runs out after the first page of B has been written.
-    snapshots.bulkPut.mockImplementationOnce((items: readonly OfflineReadSnapshot[]) => {
-      const [first] = items;
-      rows.set(first.key, { ...first });
-      return Dexie.Promise.reject(new Error("QuotaExceededError"));
-    });
+    store.offlineReadSnapshots.failWrites = new DOMException("The quota has been exceeded.", "QuotaExceededError");
     expect(await savePageResponsesAtomically([entry(1, "B"), entry(2, "B")])).toBe(false);
-    expect(snapshots.bulkPut).toHaveBeenCalledTimes(2);
+    store.offlineReadSnapshots.failWrites = null;
     expect((await bodies()).map((body) => body.revision)).toEqual(["A", "A"]);
   });
 

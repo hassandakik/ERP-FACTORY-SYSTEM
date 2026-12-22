@@ -24,6 +24,7 @@ import { resolveScannedBalePrice, type ScannedBaleProformaPrice } from "./scanne
 import { bulkImportOrderBales } from "./bulkImportOrderBales";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { bulkImportInput } from "./bulkImportSchemas";
+import { balesNotOnOrderTx } from "./orderBaleMembershipTx";
 import { loadBlockedRows } from "../../../../services/factory/customer-orders/bale-scanning/loadBlockedRows";
 
 export function registerOrderBaleBulkImportRoutes(app: Express) {
@@ -126,11 +127,11 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
               .limit(qty * 5)
               .for("update");
 
-            // Filter out bales already in this order, or (V5 only) bales we
-            // already know are claimed by another active order from the snapshot
-            // taken before this tx. Note: the snapshot can be stale, so for V5
-            // we re-verify each candidate inside the tx below before inserting.
-            const candidateBales = availableBales.filter(
+            // Drop bales already in this order (re-read under the order row lock,
+            // so a concurrent import cannot add one twice) and, V5 only, bales the
+            // pre-tx snapshot shows claimed by another active order. That snapshot
+            // can be stale, so for V5 each candidate is re-verified below.
+            const candidateBales = (await balesNotOnOrderTx(tx, orderId, availableBales)).filter(
               (b) => !alreadyAddedBaleIds.has(b.id) && !v5BlockedBaleIds.has(b.id)
             );
 

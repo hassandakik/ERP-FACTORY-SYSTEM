@@ -3,9 +3,15 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import type { Request, Response, Express } from "express";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { employees } from "@shared/schema";
-import { eq, and, sql } from "drizzle-orm";
-import { MoneyDecimal, moneyString, parseMoneyInput, toMoney } from "../../../lib/money";
+import { sql } from "drizzle-orm";
+import { parseMoneyInput } from "../../../lib/money";
+import { recordEmployeeAdvanceRepayment } from "../../../services/factory/employeeAdvanceRepayment";
+import { createEmployeeAdvance, deleteEmployeeAdvance } from "../../../services/factory/employeeAdvancePosting";
+import {
+  factoryRequestSourceId,
+  factorySessionActor,
+} from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import { sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirementHelpers";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 
@@ -42,6 +48,16 @@ const deleteEmployeeAdvanceInput = {
   query: emptyQuery,
   body: emptyBody,
 } satisfies RequestSchemas;
+
+/** A posted id, or null when none was chosen. */
+function optionalId(value: unknown): number | null {
+  const id = parseInt(String(value ?? ""));
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+function repaymentDateOrToday(value: unknown): string {
+  return typeof value === "string" && value ? value : new Date().toISOString().slice(0, 10);
+}
 
 export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
   app.get("/api/factory/employee-advances", requireAuth, async (req: Request, res: Response) => {
@@ -85,18 +101,18 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
         const amt = parseMoneyInput(amount);
         if (!amt || amt.lessThanOrEqualTo(0)) return res.status(400).json({ message: "Invalid amount" });
 
-        const [emp] = await db
-          .select()
-          .from(employees)
-          .where(and(eq(employees.id, parseInt(employeeId)), eq(employees.companyId, companyId)));
-        if (!emp) return res.status(404).json({ message: "Employee not found" });
-
-        const result = await db.execute(sql`
-        INSERT INTO employee_advances (company_id, employee_id, advance_date, amount, remaining_balance, cash_account_id, notes, fully_paid)
-        VALUES (${companyId}, ${parseInt(employeeId)}, ${advanceDate}, ${moneyString(amt)}, ${moneyString(amt)}, ${cashAccountId ? parseInt(cashAccountId) : null}, ${notes || null}, false)
-        RETURNING *
-      `);
-        res.status(201).json(result.rows[0]);
+        const outcome = await createEmployeeAdvance({
+          companyId,
+          employeeId: parseInt(employeeId),
+          advanceDate,
+          amount: amt,
+          cashAccountId: optionalId(cashAccountId),
+          notes: notes || null,
+          requestId: factoryRequestSourceId(req),
+          actor: factorySessionActor(req),
+        });
+        if ("status" in outcome) return res.status(outcome.status).json({ message: outcome.message });
+        res.status(201).json(outcome.advance);
       } catch (err: unknown) {
         res.status(500).json({ message: getErrorMessage(err) });
       }
@@ -116,23 +132,19 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
         const amt = parseMoneyInput(amount);
         if (!amt || amt.lessThanOrEqualTo(0)) return res.status(400).json({ message: "Invalid amount" });
 
-        const advResult = await db.execute(
-          sql`SELECT * FROM employee_advances WHERE id = ${advId} AND company_id = ${companyId}`
-        );
-        const adv = advResult.rows[0] as { remaining_balance: string; employee_id: number } | undefined;
-        if (!adv) return res.status(404).json({ message: "Advance not found" });
-
-        const remaining = toMoney(adv.remaining_balance).minus(moneyString(amt));
-        const fullyPaid = remaining.lessThanOrEqualTo(0);
-
-        await db.execute(sql`
-        INSERT INTO employee_advance_repayments (company_id, advance_id, employee_id, repayment_date, amount, cash_account_id, notes)
-        VALUES (${companyId}, ${advId}, ${adv.employee_id}, ${repaymentDate}, ${moneyString(amt)}, ${cashAccountId ? parseInt(cashAccountId) : null}, ${notes || null})
-      `);
-        await db.execute(sql`
-        UPDATE employee_advances SET remaining_balance = ${moneyString(MoneyDecimal.max(0, remaining))}, fully_paid = ${fullyPaid} WHERE id = ${advId}
-      `);
-        res.json({ message: "Repayment recorded", remaining: moneyString(MoneyDecimal.max(0, remaining)) });
+        const outcome = await recordEmployeeAdvanceRepayment({
+          companyId,
+          advanceId: advId,
+          amount: amt,
+          repaymentDate: repaymentDateOrToday(repaymentDate),
+          cashAccountId: optionalId(cashAccountId),
+          notes: notes || null,
+          requestId: factoryRequestSourceId(req),
+          actor: factorySessionActor(req),
+        });
+        if (outcome === null) return res.status(404).json({ message: "Advance not found" });
+        if (typeof outcome !== "string") return res.status(outcome.status).json({ message: outcome.message });
+        res.json({ message: "Repayment recorded", remaining: outcome });
       } catch (err: unknown) {
         res.status(500).json({ message: getErrorMessage(err) });
       }
@@ -168,12 +180,12 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-        await db.execute(
-          sql`DELETE FROM employee_advance_repayments WHERE advance_id = ${parseInt(req.params.id)} AND company_id = ${companyId}`
-        );
-        await db.execute(
-          sql`DELETE FROM employee_advances WHERE id = ${parseInt(req.params.id)} AND company_id = ${companyId}`
-        );
+        const deleted = await deleteEmployeeAdvance({
+          companyId,
+          advanceId: parseInt(req.params.id),
+          actor: sessionRetirementActor(req),
+        });
+        if (!deleted) return res.status(404).json({ message: "Advance not found" });
         res.json({ message: "Advance deleted" });
       } catch (err: unknown) {
         res.status(500).json({ message: getErrorMessage(err) });

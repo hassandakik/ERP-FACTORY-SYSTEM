@@ -21,6 +21,7 @@ import { registerShippingContainerGhostDocumentCleanupRoute } from "./registerSh
 import { respondWithSavedShippingContainerDocument } from "./documentsSteps";
 import * as queries from "./documentsQueries";
 import { apiError } from "@shared/i18n/serverMessages";
+import { storedUploadExtension } from "../../../security/uploadedFileResponse";
 
 export function registerShippingContainerDocumentRoutes(app: Express) {
   registerShippingContainerDocumentListRoute(app);
@@ -50,7 +51,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
 
         const displayName: string =
           (req.body.displayName as string)?.trim() || req.file.originalname.replace(/\.[^.]+$/, "");
-        const ext = path.extname(req.file.originalname);
+        const ext = storedUploadExtension(req.file.originalname);
         const generatedFilename = `${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`;
         const fileUrl = `/api/factory/shipping-container-docs/${generatedFilename}`;
         // The buffer is non-empty (checked above), so its base64 is too.
@@ -176,7 +177,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
         const [row] = await queries.selectOwnedShippingContainerRow(companyId, id);
         if (!row) return res.status(404).json({ message: "Row not found" });
 
-        const ext = path.extname(req.file.originalname);
+        const ext = storedUploadExtension(req.file.originalname);
         const generatedFilename = `si-${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`;
         const fileUrl = `/api/factory/shipping-invoice-docs/${generatedFilename}`;
         const fileData = req.file.buffer.toString("base64");

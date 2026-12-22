@@ -74,7 +74,11 @@ export function FactoryEmployeeWithdrawalsTabDialog({
             {selectedEmp && (
               <p className="text-xs text-muted-foreground mt-1">
                 Current balance:{" "}
-                <span className={parseFloat(selectedEmp.currentBalance || "0") < 0 ? "text-destructive-soft-foreground" : ""}>
+                <span
+                  className={
+                    parseFloat(selectedEmp.currentBalance || "0") < 0 ? "text-destructive-soft-foreground" : ""
+                  }
+                >
                   {fmt(selectedEmp.currentBalance)}
                 </span>
               </p>
@@ -104,7 +108,7 @@ export function FactoryEmployeeWithdrawalsTabDialog({
           </div>
           <div>
             <Label>Cash Account</Label>
-                        <UnifiedAccountPicker
+            <UnifiedAccountPicker
               options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
               value={singleForm.cashAccountId}
               onChange={(v) => setSingleForm((f) => ({ ...f, cashAccountId: v }))}

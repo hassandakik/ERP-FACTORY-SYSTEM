@@ -1,5 +1,15 @@
 [
   {
+    "version": "3.33.5",
+    "date": "2026-12-22",
+    "changes": [
+      "Harden company scoping for multipart uploads and uploaded document safety.",
+      "Make Factory freight deletion, employee advance balances and loading bale imports transactional and concurrency-safe.",
+      "Post employee advance and repayment vouchers with linked accounting evidence and preserve existing advance records.",
+      "Fix confirmed AI stock transfers, Factory supplier scores and journal edit loading, and expand accounting, inventory, offline and permission regression coverage."
+    ]
+  },
+  {
     "version": "3.33.4",
     "date": "2026-12-22",
     "changes": [

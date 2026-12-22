@@ -1,6 +1,7 @@
 import { searchAny } from "@shared/searchNormalization";
 import { focusScopedTestId } from "@/lib/scopedFocus";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
+import { useCloseLookupOnBlur } from "./useCloseLookupOnBlur";
 
 function focusAndSelect(testId: string, anchor?: Element | null) {
   focusScopedTestId(testId, { select: true, delay: 50, anchor });
@@ -26,6 +27,12 @@ export function StockTransferDesktopSourceCell({ model, index }: { model: StockT
     setTransferInventorySource,
     transferFields,
   } = model;
+  const closeOnBlur = useCloseLookupOnBlur(model, 250, () => {
+    setActiveTransferRow(null);
+    setActiveFieldType(null);
+    setTransferSourceSearchTerm("");
+    setShowSourceSidebar(false);
+  });
 
   return (
     <div className="w-28 sm:w-40 border-e h-9 sm:h-10">
@@ -49,17 +56,7 @@ export function StockTransferDesktopSourceCell({ model, index }: { model: StockT
           setShowSourceSidebar(true);
           setShowItemSidebar(false);
         }}
-        onBlur={() => {
-          const focusId = transferFocusIdRef.current;
-          setTimeout(() => {
-            if (transferFocusIdRef.current === focusId) {
-              setActiveTransferRow(null);
-              setActiveFieldType(null);
-              setTransferSourceSearchTerm("");
-              setShowSourceSidebar(false);
-            }
-          }, 250);
-        }}
+        onBlur={closeOnBlur}
         onKeyDown={(event) => {
           const filteredLocations = locations
             .filter((location) => {
