@@ -173,15 +173,7 @@ export function validateStockMovementRequest(request: StockMovementRequest): Val
       throw new StockMovementValidationError("STOCK_MOVEMENT_LOCATIONS_INVALID", "Issue requires only fromLocationId");
     rows.push({ locationId: from, quantityDelta: quantity.negated().toFixed(), unitCost: unitCost.toFixed() });
   } else if (request.kind === "transfer") {
-    if (!from || !to || from === to)
-      throw new StockMovementValidationError(
-        "STOCK_MOVEMENT_LOCATIONS_INVALID",
-        "Transfer requires distinct from and to locations"
-      );
-    rows.push(
-      { locationId: from, quantityDelta: quantity.negated().toFixed(), unitCost: unitCost.toFixed() },
-      { locationId: to, quantityDelta: quantity.toFixed(), unitCost: unitCost.toFixed() }
-    );
+    validateStockLocations(from, to, rows, quantity, unitCost);
   } else if (request.kind === "adjustment") {
     if ((from == null) === (to == null))
       throw new StockMovementValidationError(
@@ -284,4 +276,22 @@ export async function postStockMovementTx(
   });
 
   return { movements, quantity: validated.quantity, value: validated.value, idempotent: false };
+}
+
+function validateStockLocations(
+  from: number | null,
+  to: number | null,
+  rows: ValidatedStockMovement["rows"],
+  quantity: Decimal,
+  unitCost: Decimal
+) {
+  if (!from || !to || from === to)
+    throw new StockMovementValidationError(
+      "STOCK_MOVEMENT_LOCATIONS_INVALID",
+      "Transfer requires distinct from and to locations"
+    );
+  rows.push(
+    { locationId: from, quantityDelta: quantity.negated().toFixed(), unitCost: unitCost.toFixed() },
+    { locationId: to, quantityDelta: quantity.toFixed(), unitCost: unitCost.toFixed() }
+  );
 }

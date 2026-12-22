@@ -106,7 +106,48 @@ export function RetailQuickPhotoButton({
       setBusy(false);
     }
   };
-
+  const renderPhotoVariantSelect = () => <DialogBody className="min-w-0 flex-1 space-y-3 overflow-x-hidden">
+    <PhotoVariantSelect
+      variants={variants}
+      variantId={variantId}
+      disabled={busy || camera || variants.length === 1}
+      onChange={setVariantId}
+    />
+    <HiddenImageInput
+      inputRef={input}
+      label={t("retail.retailQuickPhotoButton.chooseVariantPhoto")}
+      onChoose={choose}
+    />
+    <HiddenImageInput
+      inputRef={nativeCamera}
+      capture="environment"
+      label={t("retail.retailQuickPhotoButton.captureVariantPhoto")}
+      onChoose={choose}
+    />
+    <PhotoSourceButtons
+      busy={busy}
+      showWebcam={canUseWebcam && !camera}
+      onTakePhoto={takePhoto}
+      onUpload={() => {
+        setCamera(false);
+        input.current?.click();
+      }}
+      onWebcam={openWebcam}
+    />
+    {camera ? (
+      <RetailPhotoCamera key={cameraAttempt} onCapture={choose} onFallback={takePhoto} />
+    ) : preview ? (
+      <img
+        src={preview}
+        alt={t("retail.retailQuickPhotoButton.newProductPhotoPreview")}
+        className="aspect-[4/3] max-h-[40dvh] w-full rounded-lg bg-muted object-contain object-center"
+      />
+    ) : null}
+    <label className="flex items-center gap-2 text-sm">
+      <Checkbox checked={main} disabled={busy} onCheckedChange={(value) => setMain(value === true)} />
+      {t("retail.retailQuickPhotoButton.useAsMainVariantPhoto")}
+    </label>
+  </DialogBody>;
   return (
     <>
       <QuickPhotoTrigger
@@ -136,48 +177,7 @@ export function RetailQuickPhotoButton({
               {product.brand.name} · {product.category || product.name}
             </DialogDescription>
           </DialogHeader>
-          <DialogBody className="min-w-0 flex-1 space-y-3 overflow-x-hidden">
-            <PhotoVariantSelect
-              variants={variants}
-              variantId={variantId}
-              disabled={busy || camera || variants.length === 1}
-              onChange={setVariantId}
-            />
-            <HiddenImageInput
-              inputRef={input}
-              label={t("retail.retailQuickPhotoButton.chooseVariantPhoto")}
-              onChoose={choose}
-            />
-            <HiddenImageInput
-              inputRef={nativeCamera}
-              capture="environment"
-              label={t("retail.retailQuickPhotoButton.captureVariantPhoto")}
-              onChoose={choose}
-            />
-            <PhotoSourceButtons
-              busy={busy}
-              showWebcam={canUseWebcam && !camera}
-              onTakePhoto={takePhoto}
-              onUpload={() => {
-                setCamera(false);
-                input.current?.click();
-              }}
-              onWebcam={openWebcam}
-            />
-            {camera ? (
-              <RetailPhotoCamera key={cameraAttempt} onCapture={choose} onFallback={takePhoto} />
-            ) : preview ? (
-              <img
-                src={preview}
-                alt={t("retail.retailQuickPhotoButton.newProductPhotoPreview")}
-                className="aspect-[4/3] max-h-[40dvh] w-full rounded-lg bg-muted object-contain object-center"
-              />
-            ) : null}
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={main} disabled={busy} onCheckedChange={(value) => setMain(value === true)} />
-              {t("retail.retailQuickPhotoButton.useAsMainVariantPhoto")}
-            </label>
-          </DialogBody>
+          {renderPhotoVariantSelect()}
           <QuickPhotoFooter
             busy={busy}
             saveDisabled={

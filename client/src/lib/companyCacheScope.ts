@@ -1,3 +1,4 @@
+import { setLabelBannerCompanyScope } from "./labelBannerCompanyState";
 import { invalidateBandwidthReadCaches } from "./bandwidthInvalidationPolicy";
 
 /**
@@ -28,16 +29,17 @@ const COMPANY_WRITE_EXEMPT_PATHS = [
 ];
 
 export function isCompanyOwnedApiMutation(method: string, pathname: string): boolean {
-  return !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase()) &&
+  return (
+    !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase()) &&
     pathname.startsWith("/api/") &&
-    !COMPANY_WRITE_EXEMPT_PATHS.some((pattern) => pattern.test(pathname));
+    !COMPANY_WRITE_EXEMPT_PATHS.some((pattern) => pattern.test(pathname))
+  );
 }
 
 /** Only server-verified revisions may authorize a company-owned browser write. */
 export function rememberVerifiedServerCompanyRevision(company: number, revision?: string | null): void {
   if (company !== companyId || transitioning) return;
-  serverCompanyRevision =
-    typeof revision === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(revision) ? revision : "legacy";
+  serverCompanyRevision = typeof revision === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(revision) ? revision : "legacy";
 }
 
 export function captureCompanyMutationSnapshot(method: string, pathname: string): CompanyMutationSnapshot | null {
@@ -128,6 +130,7 @@ export function beginCompanyCacheTransition(): void {
   if (transitioning) return;
   transitioning = true;
   revision += 1;
+  setLabelBannerCompanyScope(companyId, revision, transitioning);
   invalidateBandwidthReadCaches("all");
 }
 
@@ -146,6 +149,7 @@ export function activateCompanyCacheScope(nextCompanyId: number): void {
     revision += 1;
     invalidateBandwidthReadCaches("all");
   }
+  setLabelBannerCompanyScope(companyId, revision, transitioning);
 }
 
 /** A refused switch or verified same-company resume keeps the old workspace. */
@@ -153,6 +157,7 @@ export function resumeCompanyCacheScope(): void {
   if (!transitioning) return;
   transitioning = false;
   revision += 1;
+  setLabelBannerCompanyScope(companyId, revision, transitioning);
   invalidateBandwidthReadCaches("all");
 }
 
@@ -162,4 +167,5 @@ export function _testOnly_resetCompanyCacheScope(): void {
   revision = 0;
   transitioning = false;
   serverCompanyRevision = null;
+  setLabelBannerCompanyScope(companyId, revision, transitioning);
 }

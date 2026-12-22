@@ -1,3 +1,4 @@
+import type { Worksheet } from "exceljs";
 import { writeWorkbookBuffer } from "../lib/exportWorker/workbookWorker";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /**
@@ -21,6 +22,7 @@ import {
 import { writeNetPositionMonthlyBreakdown } from "./writeNetPositionMonthlyBreakdown";
 export { fmtMonthLabel, generateMonthEnds } from "./generateMonthEnds";
 
+type Snapshot = Awaited<ReturnType<typeof buildNetPositionSummarySheets>>["snapshots"][number];
 function valueMap(lines: NetPositionLineItem[]): Map<string, number> {
   const m = new Map<string, number>();
   for (const l of lines) m.set(lineKey(l), l.value);
@@ -53,17 +55,17 @@ async function writeNetPositionMonthSheets(
   for (let idx = 0; idx < snapshots.length; idx++) {
     const snap = snapshots[idx];
     const prevSnap = idx > 0 ? snapshots[idx - 1] : null;
-    const prevMap = prevSnap ? valueMap([...prevSnap.forUsLines, ...prevSnap.onUsLines]) : new Map<string, number>();
-
+    const resolvePrevMap = () => prevSnap ? valueMap([...prevSnap.forUsLines, ...prevSnap.onUsLines]) : new Map<string, number>();
+    const prevMap = resolvePrevMap();
     const ws = wb.addWorksheet(fmtSheetName(snap.dateStr));
 
     ws.mergeCells("A1:D1");
     styleTitle(ws.getCell("A1"), `${snap.label} — Net Position Details`, 14);
     ws.getRow(1).height = 34;
-
     ws.mergeCells("A2:D2");
     const meta = ws.getCell("A2");
-    meta.value = `${companyName}   |   Snapshot: ${snap.dateStr}   |   Net Position: ${snap.netPosition >= 0 ? "+" : ""}${snap.netPosition.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+    const resolveSnapNetPosition = () => snap.netPosition >= 0 ? "+" : "";
+    meta.value = `${companyName}   |   Snapshot: ${snap.dateStr}   |   Net Position: ${resolveSnapNetPosition()}${snap.netPosition.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
     meta.font = { italic: true, size: 10, color: { argb: C.MUTED } };
     meta.alignment = { horizontal: "center" };
     ws.getRow(2).height = 18;
@@ -78,7 +80,6 @@ async function writeNetPositionMonthSheets(
       cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.MID_BLUE } };
       cell.alignment = { horizontal: "center", vertical: "middle" };
     });
-
     const isPos = snap.netPosition >= 0;
     const kVal = ws.addRow([snap.forUsTotal, snap.onUsTotal, Math.abs(snap.netPosition), snap.netPositionLabel]);
     kVal.height = 28;
@@ -87,67 +88,32 @@ async function writeNetPositionMonthSheets(
     kVal.getCell(2).numFmt = currencyFmt;
     kVal.getCell(2).font = { bold: true, size: 13, color: { argb: C.RED } };
     kVal.getCell(3).numFmt = currencyFmt;
-    kVal.getCell(3).font = { bold: true, size: 13, color: { argb: isPos ? C.GREEN : C.RED } };
-    kVal.getCell(4).font = { bold: true, size: 12, color: { argb: isPos ? C.GREEN : C.RED } };
+    const resolveColor = () => ({ argb: isPos ? C.GREEN : C.RED });
+    kVal.getCell(3).font = { bold: true, size: 13, color: resolveColor() };
+    const resolveBoldSize12Color = () => ({ bold: true, size: 12, color: { argb: isPos ? C.GREEN : C.RED } });
+    kVal.getCell(4).font = resolveBoldSize12Color();
     kVal.eachCell((cell) => {
       cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.LIGHT_BLUE } };
       cell.alignment = { horizontal: "center", vertical: "middle" };
       cell.border = { bottom: { style: "medium", color: { argb: C.DARK_BLUE } } };
     });
-
     ws.addRow([]);
-
     // Column header for detail table — no Category column
-    const prevLabel = prevSnap ? prevSnap.label : "Prior Month";
+    const resolvePrevLabel = () => prevSnap ? prevSnap.label : "Prior Month";
+    const prevLabel = resolvePrevLabel();
     const detHdr = ws.addRow(["Line Item", snap.label, prevLabel, "Change"]);
     detHdr.height = 22;
     detHdr.eachCell((cell) => styleHeader(cell));
 
     // WHAT WE HAVE
-    const forUsSec = ws.addRow(["  MONEY OWED TO US", "", "", ""]);
-    forUsSec.height = 22;
-    forUsSec.eachCell((cell) => {
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF16A34A" } };
-      cell.font = { bold: true, color: { argb: C.WHITE } };
-    });
-
-    let forUsSubtotal = 0;
-    for (const line of snap.forUsLines) {
-      const key = lineKey(line);
-      const prevVal = prevMap.get(key) ?? 0;
-      const change = prevSnap ? round2(line.value - prevVal) : null;
-      forUsSubtotal += line.value;
-
-      const dr = ws.addRow([line.label, line.value, prevSnap ? prevVal : null, change]);
-      dr.getCell(1).font = { size: 10 };
-      dr.getCell(2).numFmt = currencyFmt;
-      dr.getCell(2).font = { color: { argb: C.GREEN } };
-      if (prevSnap) {
-        dr.getCell(3).numFmt = currencyFmt;
-        dr.getCell(3).font = { color: { argb: C.MUTED } };
-      } else {
-        dr.getCell(3).value = "—";
-        dr.getCell(3).font = { color: { argb: C.MUTED } };
-      }
-      if (change !== null) {
-        dr.getCell(4).numFmt = signedFmt;
-        dr.getCell(4).font = { italic: true, color: { argb: change >= 0 ? C.GREEN : C.RED } };
-      } else {
-        dr.getCell(4).value = "—";
-        dr.getCell(4).font = { color: { argb: C.MUTED } };
-      }
-      dr.eachCell((cell) => {
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.GREEN_BG } };
-        setThin(cell);
-      });
-    }
-
-    const forUsTotRow = ws.addRow([
+    const forUsSubtotal = writeForUsSection(ws, snap, prevMap, prevSnap);
+    const resolveTotalMoneyOwedUs = () => [
       "Total — Money Owed TO US",
       forUsSubtotal,
       prevSnap ? prevSnap.forUsTotal : null,
       prevSnap ? round2(forUsSubtotal - prevSnap.forUsTotal) : null,
-    ]);
+    ];
+    const forUsTotRow = ws.addRow(resolveTotalMoneyOwedUs());
     forUsTotRow.height = 20;
     forUsTotRow.getCell(1).font = { bold: true };
     forUsTotRow.getCell(2).numFmt = currencyFmt;
@@ -156,10 +122,11 @@ async function writeNetPositionMonthSheets(
       forUsTotRow.getCell(3).numFmt = currencyFmt;
       forUsTotRow.getCell(3).font = { bold: true, color: { argb: C.MUTED } };
       forUsTotRow.getCell(4).numFmt = signedFmt;
-      forUsTotRow.getCell(4).font = {
+      const resolveBoldColorArgbUs = () => ({
         bold: true,
         color: { argb: forUsSubtotal - prevSnap.forUsTotal >= 0 ? C.GREEN : C.RED },
-      };
+      });
+      forUsTotRow.getCell(4).font = resolveBoldColorArgbUs();
     }
     forUsTotRow.eachCell((cell) => {
       cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFB3F5D3" } };
@@ -168,7 +135,6 @@ async function writeNetPositionMonthSheets(
         bottom: { style: "thin", color: { argb: "FF16A34A" } },
       };
     });
-
     ws.addRow([]);
 
     // WHAT WE OWE
@@ -178,15 +144,15 @@ async function writeNetPositionMonthSheets(
       cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDC2626" } };
       cell.font = { bold: true, color: { argb: C.WHITE } };
     });
-
     let onUsSubtotal = 0;
     for (const line of snap.onUsLines) {
       const key = lineKey(line);
       const prevVal = prevMap.get(key) ?? 0;
-      const change = prevSnap ? round2(line.value - prevVal) : null;
+      const resolveChange = () => prevSnap ? round2(line.value - prevVal) : null;
+      const change = resolveChange();
       onUsSubtotal += line.value;
-
-      const dr = ws.addRow([line.label, line.value, prevSnap ? prevVal : null, change]);
+      const resolvePrevSnapVal = () => prevSnap ? prevVal : null;
+      const dr = ws.addRow([line.label, line.value, resolvePrevSnapVal(), change]);
       dr.getCell(1).font = { size: 10 };
       dr.getCell(2).numFmt = currencyFmt;
       dr.getCell(2).font = { color: { argb: C.RED } };
@@ -199,7 +165,8 @@ async function writeNetPositionMonthSheets(
       }
       if (change !== null) {
         dr.getCell(4).numFmt = signedFmt;
-        dr.getCell(4).font = { italic: true, color: { argb: change <= 0 ? C.GREEN : C.RED } };
+        const resolveArgb = () => change <= 0 ? C.GREEN : C.RED;
+        dr.getCell(4).font = { italic: true, color: { argb: resolveArgb() } };
       } else {
         dr.getCell(4).value = "—";
         dr.getCell(4).font = { color: { argb: C.MUTED } };
@@ -209,46 +176,7 @@ async function writeNetPositionMonthSheets(
         setThin(cell);
       });
     }
-
-    const onUsTotRow = ws.addRow([
-      "Total — Money WE OWE",
-      onUsSubtotal,
-      prevSnap ? prevSnap.onUsTotal : null,
-      prevSnap ? round2(onUsSubtotal - prevSnap.onUsTotal) : null,
-    ]);
-    onUsTotRow.height = 20;
-    onUsTotRow.getCell(1).font = { bold: true };
-    onUsTotRow.getCell(2).numFmt = currencyFmt;
-    onUsTotRow.getCell(2).font = { bold: true, color: { argb: C.RED } };
-    if (prevSnap) {
-      onUsTotRow.getCell(3).numFmt = currencyFmt;
-      onUsTotRow.getCell(3).font = { bold: true, color: { argb: C.MUTED } };
-      const oweDiff = onUsSubtotal - prevSnap.onUsTotal;
-      onUsTotRow.getCell(4).numFmt = signedFmt;
-      onUsTotRow.getCell(4).font = { bold: true, color: { argb: oweDiff <= 0 ? C.GREEN : C.RED } };
-    }
-    onUsTotRow.eachCell((cell) => {
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFDCFCF" } };
-      cell.border = {
-        top: { style: "thin", color: { argb: C.RED } },
-        bottom: { style: "thin", color: { argb: C.RED } },
-      };
-    });
-
-    // NOT YET IN THE LEDGER — listed for information, never in the totals (wave 10)
-    const memoLines = snap.notInLedger?.lines ?? [];
-    if (memoLines.length > 0) {
-      ws.addRow([]);
-      const memoSec = ws.addRow(["  NOT YET IN THE LEDGER (not included in the net position)", "", "", ""]);
-      memoSec.eachCell((cell) => {
-        cell.font = { bold: true, color: { argb: C.MUTED } };
-      });
-      for (const line of memoLines) {
-        const mr = ws.addRow([line.label, line.value, "", ""]);
-        mr.getCell(1).font = { italic: true, size: 10 };
-        mr.getCell(2).numFmt = signedFmt;
-      }
-    }
+    writeOnUsTotal(ws, onUsSubtotal, prevSnap, snap);
 
     ws.getColumn(1).width = 40;
     ws.getColumn(2).width = 20;
@@ -265,4 +193,87 @@ async function writeNetPositionMonthSheets(
     dest.write(buf);
   }
   return { buf };
+}
+
+function writeOnUsTotal(ws: Worksheet, onUsSubtotal: number, prevSnap: Snapshot | null, snap: Snapshot) {
+  const onUsTotRow = ws.addRow([
+    "Total — Money WE OWE",
+    onUsSubtotal,
+    prevSnap ? prevSnap.onUsTotal : null,
+    prevSnap ? round2(onUsSubtotal - prevSnap.onUsTotal) : null,
+  ]);
+  onUsTotRow.height = 20;
+  onUsTotRow.getCell(1).font = { bold: true };
+  onUsTotRow.getCell(2).numFmt = currencyFmt;
+  onUsTotRow.getCell(2).font = { bold: true, color: { argb: C.RED } };
+  if (prevSnap) {
+    onUsTotRow.getCell(3).numFmt = currencyFmt;
+    onUsTotRow.getCell(3).font = { bold: true, color: { argb: C.MUTED } };
+    const oweDiff = onUsSubtotal - prevSnap.onUsTotal;
+    onUsTotRow.getCell(4).numFmt = signedFmt;
+    onUsTotRow.getCell(4).font = { bold: true, color: { argb: oweDiff <= 0 ? C.GREEN : C.RED } };
+  }
+  onUsTotRow.eachCell((cell) => {
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFDCFCF" } };
+    cell.border = {
+      top: { style: "thin", color: { argb: C.RED } },
+      bottom: { style: "thin", color: { argb: C.RED } },
+    };
+  });
+
+  // NOT YET IN THE LEDGER — listed for information, never in the totals (wave 10)
+  const memoLines = snap.notInLedger?.lines ?? [];
+  if (memoLines.length > 0) {
+    ws.addRow([]);
+    const memoSec = ws.addRow(["  NOT YET IN THE LEDGER (not included in the net position)", "", "", ""]);
+    memoSec.eachCell((cell) => {
+      cell.font = { bold: true, color: { argb: C.MUTED } };
+    });
+    for (const line of memoLines) {
+      const mr = ws.addRow([line.label, line.value, "", ""]);
+      mr.getCell(1).font = { italic: true, size: 10 };
+      mr.getCell(2).numFmt = signedFmt;
+    }
+  }
+}
+
+function writeForUsSection(ws: Worksheet, snap: Snapshot, prevMap: Map<string, number>, prevSnap: Snapshot | null) {
+  const forUsSec = ws.addRow(["  MONEY OWED TO US", "", "", ""]);
+  forUsSec.height = 22;
+  forUsSec.eachCell((cell) => {
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF16A34A" } };
+    cell.font = { bold: true, color: { argb: C.WHITE } };
+  });
+
+  let forUsSubtotal = 0;
+  for (const line of snap.forUsLines) {
+    const key = lineKey(line);
+    const prevVal = prevMap.get(key) ?? 0;
+    const change = prevSnap ? round2(line.value - prevVal) : null;
+    forUsSubtotal += line.value;
+
+    const dr = ws.addRow([line.label, line.value, prevSnap ? prevVal : null, change]);
+    dr.getCell(1).font = { size: 10 };
+    dr.getCell(2).numFmt = currencyFmt;
+    dr.getCell(2).font = { color: { argb: C.GREEN } };
+    if (prevSnap) {
+      dr.getCell(3).numFmt = currencyFmt;
+      dr.getCell(3).font = { color: { argb: C.MUTED } };
+    } else {
+      dr.getCell(3).value = "—";
+      dr.getCell(3).font = { color: { argb: C.MUTED } };
+    }
+    if (change !== null) {
+      dr.getCell(4).numFmt = signedFmt;
+      dr.getCell(4).font = { italic: true, color: { argb: change >= 0 ? C.GREEN : C.RED } };
+    } else {
+      dr.getCell(4).value = "—";
+      dr.getCell(4).font = { color: { argb: C.MUTED } };
+    }
+    dr.eachCell((cell) => {
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.GREEN_BG } };
+      setThin(cell);
+    });
+  }
+  return forUsSubtotal;
 }

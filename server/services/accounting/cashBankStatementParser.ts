@@ -143,26 +143,40 @@ export async function parseCashBankStatement(
     } else {
       const credit = amt(row.credit, true) ?? new Decimal(0);
       const debit = amt(row.debit, true) ?? new Decimal(0);
-      if (credit.lt(0) || debit.lt(0) || (credit.gt(0) && debit.gt(0)))
-        throw new BankStatementParseError(`Row ${n}: Debit/Credit must be nonnegative and exclusive`);
+      validateAmounts(credit, debit, n);
       value = credit.minus(debit);
     }
     if (value.isZero()) throw new BankStatementParseError(`Row ${n}: zero transactions cannot be imported`);
-    const balance = amt(row.balance ?? row.runningbalance, true);
-    result.push({
-      rowNumber: idx + 1,
-      transactionDate: date,
-      signedAmount: value.toFixed(6),
-      reference:
-        String(row.reference ?? row.ref ?? "")
-          .trim()
-          .slice(0, 500) || null,
-      description:
-        String(row.description ?? row.details ?? row.narration ?? "")
-          .trim()
-          .slice(0, 1500) || null,
-      runningBalance: balance?.toFixed(6) ?? null,
-    });
+    recordStatementBalance(row, result, idx, date, value);
   }
   return result;
+}
+
+function recordStatementBalance(
+  row: { [k: string]: unknown },
+  result: ParsedStatementLine[],
+  idx: number,
+  date: string,
+  value: Decimal
+) {
+  const balance = amt(row.balance ?? row.runningbalance, true);
+  result.push({
+    rowNumber: idx + 1,
+    transactionDate: date,
+    signedAmount: value.toFixed(6),
+    reference:
+      String(row.reference ?? row.ref ?? "")
+        .trim()
+        .slice(0, 500) || null,
+    description:
+      String(row.description ?? row.details ?? row.narration ?? "")
+        .trim()
+        .slice(0, 1500) || null,
+    runningBalance: balance?.toFixed(6) ?? null,
+  });
+}
+
+function validateAmounts(credit: Decimal, debit: Decimal, n: number) {
+  if (credit.lt(0) || debit.lt(0) || (credit.gt(0) && debit.gt(0)))
+    throw new BankStatementParseError(`Row ${n}: Debit/Credit must be nonnegative and exclusive`);
 }

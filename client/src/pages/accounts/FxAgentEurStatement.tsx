@@ -52,12 +52,10 @@ export function FxAgentEurStatement(props: {
     recordChanges,
     reverseId,
     reverseMutation,
-    reverseReason,
     selectedIds,
     selectedPayments,
     setConfirmDelete,
     setReverseId,
-    setReverseReason,
     setSelectedIds,
     setShowDeleted,
     showDeleted,
@@ -161,6 +159,27 @@ export function FxAgentEurStatement(props: {
               const canDelete =
                 recordChanges.allowed && op.kind === "EUR_SETTLEMENT" && !op.deleted && op.voucherId != null;
               const canReverse = recordChanges.allowed && op.kind === "USD_TO_EUR" && !op.voucherId && !op.deleted;
+              function renderOperationDescription() {
+                return (
+                  <TableCell className={"font-medium text-sm " + (op.deleted ? "line-through" : "")}>
+                    {op.description}
+                    <p className="text-xs text-muted-foreground">{operationKindLabel(op.kind)}</p>
+                    {canReverse && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 px-2 text-xs"
+                        onClick={() => {
+                          setReverseId(op.id);
+                        }}
+                        data-testid={"fx-agent-eur-reverse-" + op.id}
+                      >
+                        <RotateCcw className="w-3 h-3 me-1" /> Reverse conversion
+                      </Button>
+                    )}
+                  </TableCell>
+                );
+              }
               return (
                 <TableRow
                   key={op.id}
@@ -177,32 +196,8 @@ export function FxAgentEurStatement(props: {
                     )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap font-mono text-xs">{op.date}</TableCell>
-                  <TableCell className={"font-medium text-sm " + (op.deleted ? "line-through" : "")}>
-                    {op.description}
-                    <p className="text-xs text-muted-foreground">{operationKindLabel(op.kind)}</p>
-                    {canReverse && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 px-2 text-xs"
-                        onClick={() => {
-                          setReverseReason("");
-                          setReverseId(op.id);
-                        }}
-                        data-testid={"fx-agent-eur-reverse-" + op.id}
-                      >
-                        <RotateCcw className="w-3 h-3 me-1" /> Reverse conversion
-                      </Button>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {op.detail && <div className="max-w-[380px] break-words">{op.detail}</div>}
-                    <div>
-                      USD/EUR {Number(op.rateUsdPerEur).toFixed(4)}
-                      {op.voucherId ? " · Voucher #" + op.voucherId : ""}
-                    </div>
-                    {op.deleted && <span className="font-semibold">Deleted · Excluded from balances</span>}
-                  </TableCell>
+                  {renderOperationDescription()}
+                  {renderExchangeRateDetails({ op })}
                   {!hideBalances && (
                     <TableCell className="text-end font-mono whitespace-nowrap">
                       {Number(op.eurIn) > 0 ? format(op.eurIn) : "—"}
@@ -259,9 +254,7 @@ export function FxAgentEurStatement(props: {
       <FxAgentEurStatementDialogSection
         reverseId={reverseId}
         reverseMutation={reverseMutation}
-        reverseReason={reverseReason}
         setReverseId={setReverseId}
-        setReverseReason={setReverseReason}
       />
     </section>
   );
@@ -269,4 +262,17 @@ export function FxAgentEurStatement(props: {
 
 function operationKindLabel(kind: string) {
   return kind === "EUR_SETTLEMENT" ? "Payment" : kind === "USD_TO_EUR" ? "Conversion" : "Reversal";
+}
+
+function renderExchangeRateDetails({ op }: { op: EurOperation }) {
+  return (
+    <TableCell className="text-xs text-muted-foreground">
+      {op.detail && <div className="max-w-[380px] break-words">{op.detail}</div>}
+      <div>
+        USD/EUR {Number(op.rateUsdPerEur).toFixed(4)}
+        {op.voucherId ? " · Voucher #" + op.voucherId : ""}
+      </div>
+      {op.deleted && <span className="font-semibold">Deleted · Excluded from balances</span>}
+    </TableCell>
+  );
 }

@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -38,19 +39,38 @@ export function BalesHistoryDialog4({ model }: { model: Model }) {
         </DialogHeader>
         <div className="space-y-3 py-2">
           <div className="flex gap-3">
-            <div className="flex-1">
-              <p className="text-sm text-muted-foreground mb-1">From Date</p>
-              <Input
-                type="date"
-                value={exportFrom}
-                onChange={(e) => setExportFrom(e.target.value)}
-                {...EXPORT_FROM_INPUT}
-              />
-            </div>
-            <div className="flex-1">
-              <p className="text-sm text-muted-foreground mb-1">To Date</p>
-              <Input type="date" value={exportTo} onChange={(e) => setExportTo(e.target.value)} {...EXPORT_TO_INPUT} />
-            </div>
+            <BrowseRangeNavigation
+              from={exportFrom}
+              to={exportTo}
+              onChange={(from, to) => {
+                setExportFrom(from);
+                setExportTo(to);
+              }}
+              scopeKey="bales-export"
+              active={!exportLoading}
+              primary={false}
+            >
+              <div className="flex min-w-0 flex-wrap items-end gap-2">
+                <div className="flex-1">
+                  <p className="text-sm text-muted-foreground mb-1">From Date</p>
+                  <Input
+                    type="date"
+                    value={exportFrom}
+                    onChange={(e) => setExportFrom(e.target.value)}
+                    {...EXPORT_FROM_INPUT}
+                  />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm text-muted-foreground mb-1">To Date</p>
+                  <Input
+                    type="date"
+                    value={exportTo}
+                    onChange={(e) => setExportTo(e.target.value)}
+                    {...EXPORT_TO_INPUT}
+                  />
+                </div>
+              </div>
+            </BrowseRangeNavigation>
           </div>
         </div>
         <DialogFooter>

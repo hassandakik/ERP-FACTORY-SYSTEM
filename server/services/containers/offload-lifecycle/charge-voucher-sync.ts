@@ -184,43 +184,47 @@ export async function applyContainerChargeDeltaTx(
 
     // A suspended (optional) offload has already taken its stock back out of
     // inventory; the new line value is received when it is restored.
-    let onHandShare = toInventoryDecimal(0);
-    if (offload.optional) {
-      onHandShare = share;
-    } else {
-      const [stock] = await tx
-        .select()
-        .from(schema.inventory)
-        .where(
-          and(eq(schema.inventory.locationId, offload.locationId), eq(schema.inventory.stockItemId, item.stockItemId))
-        )
-        .limit(1)
-        .for("update");
-      const onHand = toInventoryDecimal(stock?.quantity ?? 0);
-      if (stock && onHand.greaterThan(0)) {
-        // Only the container's bales still on hand take the change; each
-        // carries the same per-bale share the offload line did. A reduction
-        // never takes the row below zero value (negative value is for short
-        // rows only): what the on-hand stock cannot absorb is sold cost.
-        const balesOnHand = onHand.lessThan(quantity) ? onHand : quantity;
-        onHandShare = roundInventoryValue(
-          divideInventoryValues(multiplyInventoryValues(share, balesOnHand), quantity),
-          2
-        );
-        const currentValue = toInventoryDecimal(stock.totalValue);
-        if (addInventoryValues(currentValue, onHandShare).isNegative()) onHandShare = currentValue.negated();
-        const nextValue = addInventoryValues(currentValue, onHandShare);
-        subLedgerDelta = addInventoryValues(subLedgerDelta, onHandShare);
-        await setInventoryValuationTx(tx, {
-          companyId: change.companyId,
-          locationId: offload.locationId,
-          stockItemId: item.stockItemId,
-          before: stock,
-          totalValue: inventoryMoney(nextValue),
-          averageRate: roundInventoryValue(divideInventoryValues(nextValue, onHand), 7).toFixed(7),
-        });
+    const calculateOnHandShare = async () => {
+      let onHandShare = toInventoryDecimal(0);
+      if (offload.optional) {
+        onHandShare = share;
+      } else {
+        const [stock] = await tx
+          .select()
+          .from(schema.inventory)
+          .where(
+            and(eq(schema.inventory.locationId, offload.locationId), eq(schema.inventory.stockItemId, item.stockItemId))
+          )
+          .limit(1)
+          .for("update");
+        const onHand = toInventoryDecimal(stock?.quantity ?? 0);
+        if (stock && onHand.greaterThan(0)) {
+          // Only the container's bales still on hand take the change; each
+          // carries the same per-bale share the offload line did. A reduction
+          // never takes the row below zero value (negative value is for short
+          // rows only): what the on-hand stock cannot absorb is sold cost.
+          const balesOnHand = onHand.lessThan(quantity) ? onHand : quantity;
+          onHandShare = roundInventoryValue(
+            divideInventoryValues(multiplyInventoryValues(share, balesOnHand), quantity),
+            2
+          );
+          const currentValue = toInventoryDecimal(stock.totalValue);
+          if (addInventoryValues(currentValue, onHandShare).isNegative()) onHandShare = currentValue.negated();
+          const nextValue = addInventoryValues(currentValue, onHandShare);
+          subLedgerDelta = addInventoryValues(subLedgerDelta, onHandShare);
+          await setInventoryValuationTx(tx, {
+            companyId: change.companyId,
+            locationId: offload.locationId,
+            stockItemId: item.stockItemId,
+            before: stock,
+            totalValue: inventoryMoney(nextValue),
+            averageRate: roundInventoryValue(divideInventoryValues(nextValue, onHand), 7).toFixed(7),
+          });
+        }
       }
-    }
+      return onHandShare;
+    };
+    const onHandShare = await calculateOnHandShare();
     // The bales already sold took their cost to COGS when they were sold; their
     // share of the re-pricing goes to COGS now, on the stock-in journal.
     const soldShare = subtractInventoryValues(share, onHandShare);

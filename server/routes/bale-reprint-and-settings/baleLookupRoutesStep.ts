@@ -1,3 +1,4 @@
+import { lookupBaleLocation, lookupBaleWorker } from "./baleLookupDetails";
 // Extracted from ./baleLookupRoutes.ts: a stage of baleLookupRoutes.
 import { eq, and, desc, sql, isNull } from "drizzle-orm";
 import { db } from "../../db";
@@ -10,8 +11,6 @@ import {
   customers,
   factoryBaleProducts,
   factoryBales,
-  factoryWorkers,
-  locations,
 } from "@shared/schema";
 import type { Request, Response } from "express";
 import { effectiveBaleStatus } from "../../services/factory/baleCurrentOrderState";
@@ -88,155 +87,141 @@ export async function baleLookupRoutesStep({ req, res }: { req: Request; res: Re
   // Use normalized comparison for legacy lowercase/whitespace references, but
   // reject ambiguous normalized duplicates rather than returning an arbitrary bale.
   if (!labelPrint) {
-    const directBaleMatches = await db
-      .select()
-      .from(factoryBales)
-      .where(
-        and(
-          eq(factoryBales.companyId, companyId),
-          sql`LOWER(TRIM(${factoryBales.referenceNumber})) = LOWER(TRIM(${referenceNumber}))`
+    const lookupMatchingBales = async () => {
+      const directBaleMatches = await db
+        .select()
+        .from(factoryBales)
+        .where(
+          and(
+            eq(factoryBales.companyId, companyId),
+            sql`LOWER(TRIM(${factoryBales.referenceNumber})) = LOWER(TRIM(${referenceNumber}))`
+          )
         )
-      )
-      .limit(2);
+        .limit(2);
 
-    if (directBaleMatches.length === 0) {
-      return { done: true as const, value: res.status(404).json({ message: "Reference number not found" }) };
-    }
-    if (directBaleMatches.length > 1) {
-      return {
-        done: true as const,
-        value: res.status(409).json({ message: "Reference number not found", code: "AMBIGUOUS_REFERENCE" }),
-      };
-    }
-    const directBale = directBaleMatches[0];
+      if (directBaleMatches.length === 0) {
+        return { done: true as const, value: res.status(404).json({ message: "Reference number not found" }) };
+      }
+      if (directBaleMatches.length > 1) {
+        return {
+          done: true as const,
+          value: res.status(409).json({ message: "Reference number not found", code: "AMBIGUOUS_REFERENCE" }),
+        };
+      }
+      const directBale = directBaleMatches[0];
 
-    // Build a minimal response from the bale row alone
-    let locationInfo = null;
-    if (directBale.erpLocationId) {
-      const [loc] = await db
-        .select({ id: locations.id, name: locations.name, city: locations.city, state: locations.state })
-        .from(locations)
-        .where(eq(locations.id, directBale.erpLocationId))
-        .limit(1);
-      if (loc) locationInfo = loc;
-    }
+      // Build a minimal response from the bale row alone
+      const locationInfo = await lookupBaleLocation(directBale.erpLocationId);
 
-    let product = null;
-    if (directBale.productId) {
-      product = await getCompanyFactoryBaleProduct(directBale.productId, companyId);
-    } else if (directBale.articleCode) {
-      product = await getCompanyFactoryBaleProductByArticleCode(directBale.articleCode, companyId);
-    }
+      let product = null;
+      if (directBale.productId) {
+        product = await getCompanyFactoryBaleProduct(directBale.productId, companyId);
+      } else if (directBale.articleCode) {
+        product = await getCompanyFactoryBaleProductByArticleCode(directBale.articleCode, companyId);
+      }
 
-    // Use stored workerName first (denormalized); fall back to join if not yet populated
-    let directWorkerName: string | null = directBale.workerName ?? null;
-    if (!directWorkerName && directBale.finalizedBy) {
-      const [wk] = await db
-        .select({ fullName: factoryWorkers.fullName })
-        .from(factoryWorkers)
-        .where(eq(factoryWorkers.id, directBale.finalizedBy))
-        .limit(1);
-      if (wk) directWorkerName = wk.fullName;
-    }
+      const directWorkerName = await lookupBaleWorker(directBale);
 
-    // Check if this bale is in a non-deleted outbound order.
-    // Soft-deleted orders are historical records only and must not make a bale look loaded.
-    const [directOrderBale] = await db
-      .select({
-        orderId: customerOrderBales.orderId,
-        status: customerOrders.status,
-        invoiceNumber: customerOrders.invoiceNumber,
-        orderDate: customerOrders.orderDate,
-        containerNumber: customerOrders.containerNumber,
-        shippingCompany: customerOrders.shippingCompany,
-        containerNotes: customerOrders.containerNotes,
-        destination: customerOrders.destination,
-        bookingInfo: customerOrders.bookingInfo,
-        loadingStartedAt: customerOrders.loadingStartedAt,
-        loadingFinalizedAt: customerOrders.loadingFinalizedAt,
-        grandTotal: customerOrders.grandTotal,
-        totalQtyBales: customerOrders.totalQtyBales,
-        customerName: customers.legalName,
-        priceUsed: customerOrderBales.priceUsed,
-        baleWeight: customerOrderBales.weight,
-        scannedBy: customerOrderBales.scannedBy,
-      })
-      .from(customerOrderBales)
-      .innerJoin(customerOrders, eq(customerOrderBales.orderId, customerOrders.id))
-      .leftJoin(customers, eq(customerOrders.customerId, customers.id))
-      .where(
-        and(
-          sql`LOWER(TRIM(${customerOrderBales.baleReference})) = LOWER(TRIM(${referenceNumber}))`,
-          eq(customerOrders.companyId, companyId),
-          isNull(customerOrders.deletedAt)
+      // Check if this bale is in a non-deleted outbound order.
+      // Soft-deleted orders are historical records only and must not make a bale look loaded.
+      const [directOrderBale] = await db
+        .select({
+          orderId: customerOrderBales.orderId,
+          status: customerOrders.status,
+          invoiceNumber: customerOrders.invoiceNumber,
+          orderDate: customerOrders.orderDate,
+          containerNumber: customerOrders.containerNumber,
+          shippingCompany: customerOrders.shippingCompany,
+          containerNotes: customerOrders.containerNotes,
+          destination: customerOrders.destination,
+          bookingInfo: customerOrders.bookingInfo,
+          loadingStartedAt: customerOrders.loadingStartedAt,
+          loadingFinalizedAt: customerOrders.loadingFinalizedAt,
+          grandTotal: customerOrders.grandTotal,
+          totalQtyBales: customerOrders.totalQtyBales,
+          customerName: customers.legalName,
+          priceUsed: customerOrderBales.priceUsed,
+          baleWeight: customerOrderBales.weight,
+          scannedBy: customerOrderBales.scannedBy,
+        })
+        .from(customerOrderBales)
+        .innerJoin(customerOrders, eq(customerOrderBales.orderId, customerOrders.id))
+        .leftJoin(customers, eq(customerOrders.customerId, customers.id))
+        .where(
+          and(
+            sql`LOWER(TRIM(${customerOrderBales.baleReference})) = LOWER(TRIM(${referenceNumber}))`,
+            eq(customerOrders.companyId, companyId),
+            isNull(customerOrders.deletedAt)
+          )
         )
-      )
-      .orderBy(
-        sql`CASE ${customerOrders.status}
+        .orderBy(
+          sql`CASE ${customerOrders.status}
             WHEN 'FINALIZED' THEN 0 WHEN 'SOLD' THEN 1
             WHEN 'DISPATCHED' THEN 2 WHEN 'VERIFIED' THEN 3
             WHEN 'PENDING_VERIFICATION' THEN 4 WHEN 'LOADING' THEN 5 WHEN 'DRAFT' THEN 6
             ELSE 9 END`
-      )
-      .limit(1);
-    let directLoadedOnOrder = null;
-    if (directOrderBale) {
-      directLoadedOnOrder = {
-        ...directOrderBale,
-        bookingInfo: bookingInfoVisible ? directOrderBale.bookingInfo : null,
-        canViewBookingInfo: bookingInfoVisible,
+        )
+        .limit(1);
+      let directLoadedOnOrder = null;
+      if (directOrderBale) {
+        directLoadedOnOrder = {
+          ...directOrderBale,
+          bookingInfo: bookingInfoVisible ? directOrderBale.bookingInfo : null,
+          canViewBookingInfo: bookingInfoVisible,
+        };
+      }
+
+      const directEffectiveStatus = effectiveBaleStatus(directBale.status, directLoadedOnOrder?.status);
+
+      // Fetch audit history for this bale
+      const directAuditHistory = await db
+        .select({
+          id: auditLog.id,
+          action: auditLog.action,
+          username: auditLog.username,
+          changes: auditLog.changes,
+          createdAt: auditLog.createdAt,
+        })
+        .from(auditLog)
+        .where(and(eq(auditLog.tableName, "factory_bales"), eq(auditLog.recordId, directBale.id)))
+        .orderBy(desc(auditLog.createdAt))
+        .limit(30);
+
+      return {
+        done: true as const,
+        value: res.json({
+          labelPrint: null,
+          product: product || null,
+          baleInfo: {
+            id: directBale.id,
+            referenceNumber: directBale.referenceNumber,
+            baleCode: directBale.baleCode,
+            articleCode: product?.articleCode || directBale.articleCode || null,
+            productName: directBale.productName,
+            status: directEffectiveStatus,
+            isInLoadingOrder: directEffectiveStatus === "LOADING",
+            weightKg: directBale.weightKg,
+            costPerKg: directBale.costPerKg,
+            totalCost: directBale.totalCost,
+            grade: directBale.grade,
+            stockEntryDate: directBale.stockEntryDate,
+            pressedAt: directBale.pressedAt,
+            finalizedAt: directBale.finalizedAt,
+            workerName: directWorkerName,
+            createdAt: directBale.createdAt,
+            updatedAt: directBale.updatedAt,
+            deletedAt: directBale.deletedAt,
+          },
+          locationInfo,
+          pressingBatch: null,
+          mixBatch: null,
+          containers_used: [],
+          loadedOnOrder: directLoadedOnOrder,
+          auditHistory: directAuditHistory,
+        }),
       };
-    }
-
-    const directEffectiveStatus = effectiveBaleStatus(directBale.status, directLoadedOnOrder?.status);
-
-    // Fetch audit history for this bale
-    const directAuditHistory = await db
-      .select({
-        id: auditLog.id,
-        action: auditLog.action,
-        username: auditLog.username,
-        changes: auditLog.changes,
-        createdAt: auditLog.createdAt,
-      })
-      .from(auditLog)
-      .where(and(eq(auditLog.tableName, "factory_bales"), eq(auditLog.recordId, directBale.id)))
-      .orderBy(desc(auditLog.createdAt))
-      .limit(30);
-
-    return {
-      done: true as const,
-      value: res.json({
-        labelPrint: null,
-        product: product || null,
-        baleInfo: {
-          id: directBale.id,
-          referenceNumber: directBale.referenceNumber,
-          baleCode: directBale.baleCode,
-          articleCode: product?.articleCode || directBale.articleCode || null,
-          productName: directBale.productName,
-          status: directEffectiveStatus,
-          isInLoadingOrder: directEffectiveStatus === "LOADING",
-          weightKg: directBale.weightKg,
-          costPerKg: directBale.costPerKg,
-          totalCost: directBale.totalCost,
-          grade: directBale.grade,
-          stockEntryDate: directBale.stockEntryDate,
-          pressedAt: directBale.pressedAt,
-          finalizedAt: directBale.finalizedAt,
-          workerName: directWorkerName,
-          createdAt: directBale.createdAt,
-          updatedAt: directBale.updatedAt,
-          deletedAt: directBale.deletedAt,
-        },
-        locationInfo,
-        pressingBatch: null,
-        mixBatch: null,
-        containers_used: [],
-        loadedOnOrder: directLoadedOnOrder,
-        auditHistory: directAuditHistory,
-      }),
     };
+    return await lookupMatchingBales();
   }
 
   let printedByName = null;

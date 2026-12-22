@@ -52,31 +52,37 @@ export async function buildReceiptEvents(
     const { container, activeRawStock, offloadDate } = canonical.universe;
     const containerReceipts = byContainer.get(container.id);
     if (containerReceipts?.length) {
-      for (const receipt of containerReceipts) {
-        events.push({
-          containerId: container.id,
-          supplierId: container.supplierId ?? null,
-          effectiveDate: receipt.receiptDate ? String(receipt.receiptDate).slice(0, 10) : "",
-          receiptKg: numeric(receipt.receivedKg),
-          canonicalRateUsd: canonical.canonicalCostPerKgUsd,
-          createdAt: receipt.createdAt ? new Date(receipt.createdAt).getTime() : 0,
-          stableId: receipt.id,
-        });
-      }
+      const collectReceiptEvents = () => {
+        for (const receipt of containerReceipts) {
+          events.push({
+            containerId: container.id,
+            supplierId: container.supplierId ?? null,
+            effectiveDate: receipt.receiptDate ? String(receipt.receiptDate).slice(0, 10) : "",
+            receiptKg: numeric(receipt.receivedKg),
+            canonicalRateUsd: canonical.canonicalCostPerKgUsd,
+            createdAt: receipt.createdAt ? new Date(receipt.createdAt).getTime() : 0,
+            stableId: receipt.id,
+          });
+        }
+      };
+      collectReceiptEvents();
       continue;
     }
 
     const receivedKg = activeRawStock ? numeric(activeRawStock.receivedKg) : numeric(container.actualReceivedKg);
     if (receivedKg <= 0) continue;
-    events.push({
-      containerId: container.id,
-      supplierId: container.supplierId ?? null,
-      effectiveDate: offloadDate ?? "",
-      receiptKg: receivedKg,
-      canonicalRateUsd: canonical.canonicalCostPerKgUsd,
-      createdAt: activeRawStock?.offloadedAt ? new Date(activeRawStock.offloadedAt).getTime() : 0,
-      stableId: container.id * -1,
-    });
+    const appendEvent = () => {
+      events.push({
+        containerId: container.id,
+        supplierId: container.supplierId ?? null,
+        effectiveDate: offloadDate ?? "",
+        receiptKg: receivedKg,
+        canonicalRateUsd: canonical.canonicalCostPerKgUsd,
+        createdAt: activeRawStock?.offloadedAt ? new Date(activeRawStock.offloadedAt).getTime() : 0,
+        stableId: container.id * -1,
+      });
+    };
+    appendEvent();
   }
   return events;
 }
@@ -232,35 +238,39 @@ export async function buildBatchConsumptionEvents(
     };
   });
 
-  const eventMap = new Map<string, BatchConsumptionEvent>();
-  for (const source of sourceInfos) {
-    // BATCH sources don't directly deduct supplier inventory (the upstream batch already did).
-    if (source.pricingBasis === "BATCH") continue;
-    // MANUAL_REVIEW sources are blocked — no consumption event.
-    if (source.pricingBasis === "MANUAL_REVIEW") continue;
-    // Use inventorySupplierId (explicit ownership), not supplierId (pricing ownership).
-    const inventorySupplierId = source.inventorySupplierId;
-    if (inventorySupplierId == null) continue; // INVENTORY_SUPPLIER_UNRESOLVED — counted in summary
-    if (!supplierIds.has(inventorySupplierId)) continue;
-    const batch = batchInfoMap.get(source.batchId);
-    if (!batch) continue;
-    const key = `${inventorySupplierId}:${source.batchId}`;
-    let event = eventMap.get(key);
-    if (!event) {
-      event = {
-        supplierId: inventorySupplierId,
-        effectiveDate: batch.batchDate ?? "",
-        batchId: source.batchId,
-        batchCode: batch.batchCode,
-        consumptionKg: 0,
-        sourceIds: [],
-        createdAt: batch.createdAt,
-        stableId: source.batchId,
-      };
-      eventMap.set(key, event);
+  const indexEvents = () => {
+    const eventMap = new Map<string, BatchConsumptionEvent>();
+    for (const source of sourceInfos) {
+      // BATCH sources don't directly deduct supplier inventory (the upstream batch already did).
+      if (source.pricingBasis === "BATCH") continue;
+      // MANUAL_REVIEW sources are blocked — no consumption event.
+      if (source.pricingBasis === "MANUAL_REVIEW") continue;
+      // Use inventorySupplierId (explicit ownership), not supplierId (pricing ownership).
+      const inventorySupplierId = source.inventorySupplierId;
+      if (inventorySupplierId == null) continue; // INVENTORY_SUPPLIER_UNRESOLVED — counted in summary
+      if (!supplierIds.has(inventorySupplierId)) continue;
+      const batch = batchInfoMap.get(source.batchId);
+      if (!batch) continue;
+      const key = `${inventorySupplierId}:${source.batchId}`;
+      let event = eventMap.get(key);
+      if (!event) {
+        event = {
+          supplierId: inventorySupplierId,
+          effectiveDate: batch.batchDate ?? "",
+          batchId: source.batchId,
+          batchCode: batch.batchCode,
+          consumptionKg: 0,
+          sourceIds: [],
+          createdAt: batch.createdAt,
+          stableId: source.batchId,
+        };
+        eventMap.set(key, event);
+      }
+      event.consumptionKg += source.weightKg;
+      event.sourceIds.push(source.sourceId);
     }
-    event.consumptionKg += source.weightKg;
-    event.sourceIds.push(source.sourceId);
-  }
+    return eventMap;
+  };
+  const eventMap = indexEvents();
   return { events: [...eventMap.values()], batchInfoMap, sourceInfos };
 }

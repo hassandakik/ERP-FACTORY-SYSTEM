@@ -1,0 +1,1998 @@
+{
+  "schemaVersion": 1,
+  "productionEnabled": false,
+  "defaultDecision": "deny",
+  "operations": [
+    {
+      "id": "phase6.purchase.preview",
+      "resource": "erp.purchase_orders",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.purchase_orders",
+      "requires": "import",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "act_import_data",
+        "act_bulk_operations",
+        "page_stock_otw",
+        "page_suppliers",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase6.purchase.post",
+      "resource": "erp.purchase_orders",
+      "action": "import",
+      "risk": "sensitive",
+      "permission": "erp.purchase_orders",
+      "requires": "import",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "act_import_data",
+        "act_bulk_operations",
+        "page_stock_otw",
+        "page_suppliers",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase6.purchase.linked.preview",
+      "resource": "erp.linked_purchase_orders",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.purchase_orders",
+      "requires": "import",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "act_import_data",
+        "act_bulk_operations",
+        "page_stock_otw",
+        "page_suppliers",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase6.purchase.linked.post",
+      "resource": "erp.linked_purchase_orders",
+      "action": "import",
+      "risk": "sensitive",
+      "permission": "erp.purchase_orders",
+      "requires": "import",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "act_import_data",
+        "act_bulk_operations",
+        "page_stock_otw",
+        "page_suppliers",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase7.inventory.linked_receipt.preview",
+      "resource": "erp.linked_receipts",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.containers",
+      "requires": "finalize",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers",
+        "page_location_inventory",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase7.inventory.linked_receipt.post",
+      "resource": "erp.linked_receipts",
+      "action": "finalize",
+      "risk": "sensitive",
+      "permission": "erp.containers",
+      "requires": "finalize",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers",
+        "page_location_inventory",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase7.inventory.linked_receipt_reversal.preview",
+      "resource": "erp.linked_receipts",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.containers",
+      "requires": "reverse",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers",
+        "page_location_inventory",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase7.inventory.linked_receipt_reversal.post",
+      "resource": "erp.linked_receipts",
+      "action": "reverse",
+      "risk": "sensitive",
+      "permission": "erp.containers",
+      "requires": "reverse",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers",
+        "page_location_inventory",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase7.inventory.tracking_read",
+      "resource": "erp.containers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.containers",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers"
+      ]
+    },
+    {
+      "id": "phase7.inventory.stock_read",
+      "resource": "erp.inventory",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.inventory",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_location_inventory",
+        "page_stock_items"
+      ]
+    },
+    {
+      "id": "phase7.inventory.offload_charges_read",
+      "resource": "erp.containers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.containers",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase7.inventory.tracking_update",
+      "resource": "erp.containers",
+      "action": "edit",
+      "risk": "write",
+      "permission": "erp.containers",
+      "requires": "edit",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers"
+      ]
+    },
+    {
+      "id": "phase7.inventory.stock_transfer.preview",
+      "resource": "erp.stock_transfers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.stock_transfers",
+      "requires": "create",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_location_inventory",
+        "act_transfer_stock",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase7.inventory.stock_transfer.post",
+      "resource": "erp.stock_transfers",
+      "action": "create",
+      "risk": "sensitive",
+      "permission": "erp.stock_transfers",
+      "requires": "create",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_location_inventory",
+        "act_transfer_stock",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase7.inventory.stock_adjust.preview",
+      "resource": "erp.stock_items",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.stock_items",
+      "requires": "edit",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_location_inventory",
+        "act_adjust_stock",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase7.inventory.stock_adjust.post",
+      "resource": "erp.stock_items",
+      "action": "edit",
+      "risk": "sensitive",
+      "permission": "erp.stock_items",
+      "requires": "edit",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_location_inventory",
+        "act_adjust_stock",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase7.inventory.container_offload.preview",
+      "resource": "erp.containers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.containers",
+      "requires": "finalize",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers",
+        "page_location_inventory",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase7.inventory.container_offload.post",
+      "resource": "erp.containers",
+      "action": "finalize",
+      "risk": "sensitive",
+      "permission": "erp.containers",
+      "requires": "finalize",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers",
+        "page_location_inventory",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase7.inventory.offload_reverse.preview",
+      "resource": "erp.containers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.containers",
+      "requires": "reverse",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers",
+        "page_location_inventory",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase7.inventory.offload_reverse.post",
+      "resource": "erp.containers",
+      "action": "reverse",
+      "risk": "sensitive",
+      "permission": "erp.containers",
+      "requires": "reverse",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers",
+        "page_location_inventory",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase7.inventory.transfer_reverse.preview",
+      "resource": "erp.vouchers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "reverse",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_vouchers",
+        "page_location_inventory",
+        "act_transfer_stock",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase7.inventory.transfer_reverse.post",
+      "resource": "erp.vouchers",
+      "action": "reverse",
+      "risk": "sensitive",
+      "permission": "erp.vouchers",
+      "requires": "reverse",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_vouchers",
+        "page_location_inventory",
+        "act_transfer_stock",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase7.inventory.adjustment_reverse.preview",
+      "resource": "erp.vouchers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "reverse",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_vouchers",
+        "page_location_inventory",
+        "act_adjust_stock",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase7.inventory.adjustment_reverse.post",
+      "resource": "erp.vouchers",
+      "action": "reverse",
+      "risk": "sensitive",
+      "permission": "erp.vouchers",
+      "requires": "reverse",
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_vouchers",
+        "page_location_inventory",
+        "act_adjust_stock",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
+    },
+    {
+      "id": "phase8.accounting.statement",
+      "resource": "erp.accounts",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts"
+      ]
+    },
+    {
+      "id": "phase8.accounting.trial_balance",
+      "resource": "erp.accounts",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts"
+      ]
+    },
+    {
+      "id": "phase8.accounting.voucher_read",
+      "resource": "erp.vouchers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "page_vouchers"
+      ]
+    },
+    {
+      "id": "phase8.accounting.fx_rate_read",
+      "resource": "erp.accounts",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts"
+      ]
+    },
+    {
+      "id": "phase8.accounting.reconciliation_read",
+      "resource": "erp.accounts",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts"
+      ]
+    },
+    {
+      "id": "phase8.accounting.journal_post.preview",
+      "resource": "erp.vouchers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "create",
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "page_vouchers",
+        "act_create_voucher",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
+    },
+    {
+      "id": "phase8.accounting.journal_post.post",
+      "resource": "erp.vouchers",
+      "action": "create",
+      "risk": "sensitive",
+      "permission": "erp.vouchers",
+      "requires": "create",
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "page_vouchers",
+        "act_create_voucher",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
+    },
+    {
+      "id": "phase8.accounting.receipt_post.preview",
+      "resource": "erp.vouchers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "create",
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "page_vouchers",
+        "act_create_voucher",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
+    },
+    {
+      "id": "phase8.accounting.receipt_post.post",
+      "resource": "erp.vouchers",
+      "action": "create",
+      "risk": "sensitive",
+      "permission": "erp.vouchers",
+      "requires": "create",
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "page_vouchers",
+        "act_create_voucher",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
+    },
+    {
+      "id": "phase8.accounting.payment_post.preview",
+      "resource": "erp.vouchers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "create",
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "page_vouchers",
+        "act_create_voucher",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
+    },
+    {
+      "id": "phase8.accounting.payment_post.post",
+      "resource": "erp.vouchers",
+      "action": "create",
+      "risk": "sensitive",
+      "permission": "erp.vouchers",
+      "requires": "create",
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "page_vouchers",
+        "act_create_voucher",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
+    },
+    {
+      "id": "phase8.accounting.voucher_reverse.preview",
+      "resource": "erp.vouchers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "reverse",
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "page_vouchers",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
+    },
+    {
+      "id": "phase8.accounting.voucher_reverse.post",
+      "resource": "erp.vouchers",
+      "action": "reverse",
+      "risk": "sensitive",
+      "permission": "erp.vouchers",
+      "requires": "reverse",
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "page_vouchers",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
+    },
+    {
+      "id": "phase8.accounting.reconciliation_match.preview",
+      "resource": "erp.accounts",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "edit",
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
+    },
+    {
+      "id": "phase8.accounting.reconciliation_match.post",
+      "resource": "erp.accounts",
+      "action": "edit",
+      "risk": "sensitive",
+      "permission": "erp.accounts",
+      "requires": "edit",
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
+    },
+    {
+      "id": "phase8.accounting.reconciliation_void.preview",
+      "resource": "erp.accounts",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "edit",
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
+    },
+    {
+      "id": "phase8.accounting.reconciliation_void.post",
+      "resource": "erp.accounts",
+      "action": "edit",
+      "risk": "sensitive",
+      "permission": "erp.accounts",
+      "requires": "edit",
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
+    },
+    {
+      "id": "phase9.factory.attendance_read",
+      "resource": "factory.employees",
+      "action": "view",
+      "risk": "read",
+      "permission": "factory.employees",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase9.factory.attendance_set",
+      "resource": "factory.employees",
+      "action": "edit",
+      "risk": "write",
+      "permission": "factory.employees",
+      "requires": "edit",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase10.remaining.retail_sale",
+      "resource": "retail.pos",
+      "action": "view",
+      "risk": "read",
+      "permission": "retail.pos",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase10.remaining.pos_draft",
+      "resource": "retail.pos",
+      "action": "view",
+      "risk": "read",
+      "permission": "retail.pos",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase10.remaining.stock_count",
+      "resource": "retail.stock_items",
+      "action": "view",
+      "risk": "read",
+      "permission": "retail.stock_items",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase10.remaining.draft_create",
+      "resource": "retail.pos",
+      "action": "create",
+      "risk": "write",
+      "permission": "retail.pos",
+      "requires": "create",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase10.remaining.draft_update",
+      "resource": "retail.pos",
+      "action": "edit",
+      "risk": "write",
+      "permission": "retail.pos",
+      "requires": "edit",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase10.remaining.draft_delete.preview",
+      "resource": "retail.pos",
+      "action": "view",
+      "risk": "read",
+      "permission": "retail.pos",
+      "requires": "delete",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase10.remaining.draft_delete.post",
+      "resource": "retail.pos",
+      "action": "delete",
+      "risk": "sensitive",
+      "permission": "retail.pos",
+      "requires": "delete",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase11.report.hmd_report_history",
+      "resource": "reports.builder",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "erp.analytics",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_account_period",
+      "resource": "accounting.period_report",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "erp.accounts",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_erp_logistics",
+      "resource": "logistics.erp",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "erp.containers",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_sp_logistics",
+      "resource": "logistics.supplier_partner",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "erp.containers",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_factory_tracker",
+      "resource": "factory.tracking",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "factory.containers",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_agent_adjustments",
+      "resource": "inventory.agent_adjustments",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "erp.containers",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_erp_containers",
+      "resource": "inventory.containers",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "erp.containers",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_factory_containers",
+      "resource": "factory.containers",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "factory.containers",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_sp_containers",
+      "resource": "purchasing.supplier_partner",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "erp.containers",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_sp_prepayments",
+      "resource": "purchasing.supplier_partner",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "erp.accounts",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_transporter_due",
+      "resource": "logistics.transporters",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "erp.accounts",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_transporter_alloc",
+      "resource": "logistics.transporters",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "erp.accounts",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_retail_sales",
+      "resource": "retail.sales",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "retail.pos",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_property_contracts",
+      "resource": "properties.contracts",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "properties.contracts",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_stock_items",
+      "resource": "inventory.items",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "erp.stock_items",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase11.report.hmd_report_factory_bales",
+      "resource": "factory.bales",
+      "action": "export",
+      "risk": "sensitive",
+      "permission": "factory.bales",
+      "requires": "export",
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
+    },
+    {
+      "id": "phase5.hmd_erp_customers",
+      "resource": "erp.customers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.customers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_customers_export",
+      "resource": "erp.customers",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.customers",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_suppliers",
+      "resource": "erp.suppliers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.suppliers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_proformas",
+      "resource": "erp.suppliers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.suppliers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_proformas_export",
+      "resource": "erp.suppliers",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.suppliers",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_accounts",
+      "resource": "erp.accounts",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_accounts_export",
+      "resource": "erp.accounts",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_banks",
+      "resource": "erp.accounts",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_banks_export",
+      "resource": "erp.accounts",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_rates",
+      "resource": "erp.accounts",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_rates_export",
+      "resource": "erp.accounts",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_vouchers",
+      "resource": "erp.vouchers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_vouchers_export",
+      "resource": "erp.vouchers",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_optional",
+      "resource": "erp.vouchers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_sales",
+      "resource": "erp.sales",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.sales",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_sales_export",
+      "resource": "erp.sales",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.sales",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_stock",
+      "resource": "erp.stock_items",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.stock_items",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_stock_export",
+      "resource": "erp.stock_items",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.stock_items",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_aliases",
+      "resource": "erp.stock_items",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.stock_items",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_aliases_export",
+      "resource": "erp.stock_items",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.stock_items",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_locations",
+      "resource": "erp.inventory",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.inventory",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_locations_export",
+      "resource": "erp.inventory",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.inventory",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_inventory",
+      "resource": "erp.inventory",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.inventory",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_inventory_export",
+      "resource": "erp.inventory",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.inventory",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_containers",
+      "resource": "erp.containers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.containers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_containers_export",
+      "resource": "erp.containers",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.containers",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_purchases",
+      "resource": "erp.purchase_orders",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.purchase_orders",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_purchase_lines",
+      "resource": "erp.purchase_orders",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.purchase_orders",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_transfers",
+      "resource": "erp.stock_transfers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.stock_transfers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_adjustments",
+      "resource": "erp.stock_items",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.stock_items",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_adjustments_export",
+      "resource": "erp.stock_items",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.stock_items",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_daybook",
+      "resource": "erp.vouchers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_daybook_export",
+      "resource": "erp.vouchers",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_container_orders",
+      "resource": "erp.containers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.containers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_container_orders_export",
+      "resource": "erp.containers",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.containers",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_journal",
+      "resource": "erp.vouchers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_journal_export",
+      "resource": "erp.vouchers",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_ledger",
+      "resource": "erp.accounts",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_ledger_export",
+      "resource": "erp.accounts",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase9.factory.production_read",
+      "resource": "factory.production",
+      "action": "view",
+      "risk": "read",
+      "permission": "factory.production",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_factory_production"
+      ]
+    },
+    {
+      "id": "phase9.factory.bale_read",
+      "resource": "factory.bales",
+      "action": "view",
+      "risk": "read",
+      "permission": "factory.bales",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_factory_production"
+      ]
+    },
+    {
+      "id": "phase9.factory.pressing_read",
+      "resource": "factory.production",
+      "action": "view",
+      "risk": "read",
+      "permission": "factory.production",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_factory_production"
+      ]
+    },
+    {
+      "id": "phase9.factory.dispatch_read",
+      "resource": "factory.customer_orders",
+      "action": "view",
+      "risk": "read",
+      "permission": "factory.customer_orders",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_factory_production"
+      ]
+    },
+    {
+      "id": "phase9.factory.invoice_preview_read",
+      "resource": "factory.customer_orders",
+      "action": "view",
+      "risk": "read",
+      "permission": "factory.customer_orders",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_factory_production",
+        "fld_cost_price"
+      ]
+    },
+    {
+      "id": "phase9.factory.sacks_read",
+      "resource": "factory.raw_stock",
+      "action": "view",
+      "risk": "read",
+      "permission": "factory.raw_stock",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_factory_production",
+        "fld_cost_price"
+      ]
+    },
+    {
+      "id": "phase9.factory.bonus_read",
+      "resource": "factory.payroll",
+      "action": "view",
+      "risk": "read",
+      "permission": "factory.payroll",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_payroll",
+        "tab_workers_payroll"
+      ]
+    },
+    {
+      "id": "phase9.factory.production_end.preview",
+      "resource": "factory.production",
+      "action": "view",
+      "risk": "read",
+      "permission": "factory.production",
+      "requires": "finalize",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_factory_production"
+      ]
+    },
+    {
+      "id": "phase9.factory.production_end.post",
+      "resource": "factory.production",
+      "action": "finalize",
+      "risk": "sensitive",
+      "permission": "factory.production",
+      "requires": "finalize",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_factory_production"
+      ]
+    },
+    {
+      "id": "phase9.factory.bale_batch_create.preview",
+      "resource": "factory.bales",
+      "action": "view",
+      "risk": "read",
+      "permission": "factory.bales",
+      "requires": "create",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_factory_production",
+        "act_bulk_operations"
+      ]
+    },
+    {
+      "id": "phase9.factory.bale_batch_create.post",
+      "resource": "factory.bales",
+      "action": "create",
+      "risk": "sensitive",
+      "permission": "factory.bales",
+      "requires": "create",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_factory_production",
+        "act_bulk_operations"
+      ]
+    },
+    {
+      "id": "phase9.factory.dispatch_ride.preview",
+      "resource": "factory.customer_orders",
+      "action": "view",
+      "risk": "read",
+      "permission": "factory.customer_orders",
+      "requires": "finalize",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_factory_production"
+      ]
+    },
+    {
+      "id": "phase9.factory.dispatch_ride.post",
+      "resource": "factory.customer_orders",
+      "action": "finalize",
+      "risk": "sensitive",
+      "permission": "factory.customer_orders",
+      "requires": "finalize",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_factory_production"
+      ]
+    },
+    {
+      "id": "phase9.factory.sacks_move.preview",
+      "resource": "factory.raw_stock",
+      "action": "view",
+      "risk": "read",
+      "permission": "factory.raw_stock",
+      "requires": "edit",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_factory_production",
+        "fld_cost_price"
+      ]
+    },
+    {
+      "id": "phase9.factory.sacks_move.post",
+      "resource": "factory.raw_stock",
+      "action": "edit",
+      "risk": "sensitive",
+      "permission": "factory.raw_stock",
+      "requires": "edit",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_factory_production",
+        "fld_cost_price"
+      ]
+    },
+    {
+      "id": "phase9.factory.bonus_pay.preview",
+      "resource": "factory.payroll",
+      "action": "view",
+      "risk": "read",
+      "permission": "factory.payroll",
+      "requires": "approve",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_payroll",
+        "tab_workers_payroll"
+      ]
+    },
+    {
+      "id": "phase9.factory.bonus_pay.post",
+      "resource": "factory.payroll",
+      "action": "approve",
+      "risk": "sensitive",
+      "permission": "factory.payroll",
+      "requires": "approve",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_payroll",
+        "tab_workers_payroll"
+      ]
+    },
+    {
+      "id": "phase10.remaining.retail_item",
+      "resource": "retail.stock_items",
+      "action": "view",
+      "risk": "read",
+      "permission": "retail.stock_items",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase10.remaining.rental_unit",
+      "resource": "properties.contracts",
+      "action": "view",
+      "risk": "read",
+      "permission": "properties.contracts",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_properties"
+      ]
+    },
+    {
+      "id": "phase10.remaining.rental_payment",
+      "resource": "properties.payments",
+      "action": "view",
+      "risk": "read",
+      "permission": "properties.payments",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_properties"
+      ]
+    },
+    {
+      "id": "phase10.remaining.employee",
+      "resource": "erp.payroll",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.payroll",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_erp",
+        "page_payroll"
+      ]
+    },
+    {
+      "id": "phase10.remaining.customer",
+      "resource": "erp.customers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.customers",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_erp",
+        "page_customers"
+      ]
+    },
+    {
+      "id": "phase10.remaining.supplier",
+      "resource": "erp.suppliers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.suppliers",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_erp",
+        "page_suppliers"
+      ]
+    },
+    {
+      "id": "phase10.remaining.user_permissions",
+      "resource": "system.settings",
+      "action": "view",
+      "risk": "read",
+      "permission": "system.settings",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_settings",
+        "page_settings"
+      ]
+    },
+    {
+      "id": "phase10.remaining.company",
+      "resource": "system.settings",
+      "action": "view",
+      "risk": "read",
+      "permission": "system.settings",
+      "requires": "view",
+      "registration": "isolated",
+      "features": [
+        "mod_settings",
+        "page_settings"
+      ]
+    },
+    {
+      "id": "phase10.remaining.rental_note",
+      "resource": "properties.contracts",
+      "action": "edit",
+      "risk": "write",
+      "permission": "properties.contracts",
+      "requires": "edit",
+      "registration": "isolated",
+      "features": [
+        "mod_properties"
+      ]
+    },
+    {
+      "id": "phase10.remaining.employee_department",
+      "resource": "erp.payroll",
+      "action": "edit",
+      "risk": "write",
+      "permission": "erp.payroll",
+      "requires": "edit",
+      "registration": "isolated",
+      "features": [
+        "mod_erp",
+        "page_payroll"
+      ]
+    },
+    {
+      "id": "phase10.remaining.customer_retire.preview",
+      "resource": "erp.customers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.customers",
+      "requires": "delete",
+      "registration": "isolated",
+      "features": [
+        "mod_erp",
+        "page_customers"
+      ]
+    },
+    {
+      "id": "phase10.remaining.customer_retire.post",
+      "resource": "erp.customers",
+      "action": "delete",
+      "risk": "sensitive",
+      "permission": "erp.customers",
+      "requires": "delete",
+      "registration": "isolated",
+      "features": [
+        "mod_erp",
+        "page_customers"
+      ]
+    },
+    {
+      "id": "phase10.remaining.supplier_retire.preview",
+      "resource": "erp.suppliers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.suppliers",
+      "requires": "delete",
+      "registration": "isolated",
+      "features": [
+        "mod_erp",
+        "page_suppliers"
+      ]
+    },
+    {
+      "id": "phase10.remaining.supplier_retire.post",
+      "resource": "erp.suppliers",
+      "action": "delete",
+      "risk": "sensitive",
+      "permission": "erp.suppliers",
+      "requires": "delete",
+      "registration": "isolated",
+      "features": [
+        "mod_erp",
+        "page_suppliers"
+      ]
+    },
+    {
+      "id": "phase10.remaining.permission_revoke.preview",
+      "resource": "system.settings",
+      "action": "view",
+      "risk": "read",
+      "permission": "system.settings",
+      "requires": "manage_settings",
+      "registration": "isolated",
+      "features": [
+        "mod_settings",
+        "page_settings"
+      ]
+    },
+    {
+      "id": "phase10.remaining.permission_revoke.post",
+      "resource": "system.settings",
+      "action": "manage_settings",
+      "risk": "sensitive",
+      "permission": "system.settings",
+      "requires": "manage_settings",
+      "registration": "isolated",
+      "features": [
+        "mod_settings",
+        "page_settings"
+      ]
+    },
+    {
+      "id": "phase10.remaining.retail_sale_post.preview",
+      "resource": "retail.pos",
+      "action": "view",
+      "risk": "read",
+      "permission": "retail.pos",
+      "requires": "create",
+      "registration": "isolated",
+      "features": [
+        "mod_pos",
+        "page_pos",
+        "fld_cost_price"
+      ]
+    },
+    {
+      "id": "phase10.remaining.retail_sale_post.post",
+      "resource": "retail.pos",
+      "action": "create",
+      "risk": "sensitive",
+      "permission": "retail.pos",
+      "requires": "create",
+      "registration": "isolated",
+      "features": [
+        "mod_pos",
+        "page_pos",
+        "fld_cost_price"
+      ]
+    },
+    {
+      "id": "phase10.remaining.retail_return.preview",
+      "resource": "retail.pos",
+      "action": "view",
+      "risk": "read",
+      "permission": "retail.pos",
+      "requires": "void",
+      "registration": "isolated",
+      "features": [
+        "mod_pos",
+        "page_pos",
+        "fld_cost_price"
+      ]
+    },
+    {
+      "id": "phase10.remaining.retail_return.post",
+      "resource": "retail.pos",
+      "action": "void",
+      "risk": "sensitive",
+      "permission": "retail.pos",
+      "requires": "void",
+      "registration": "isolated",
+      "features": [
+        "mod_pos",
+        "page_pos",
+        "fld_cost_price"
+      ]
+    },
+    {
+      "id": "phase10.remaining.erp_pos_post.preview",
+      "resource": "erp.sales",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.sales",
+      "requires": "create",
+      "registration": "isolated",
+      "features": [
+        "mod_erp",
+        "mod_pos",
+        "page_pos",
+        "fld_cost_price"
+      ]
+    },
+    {
+      "id": "phase10.remaining.erp_pos_post.post",
+      "resource": "erp.sales",
+      "action": "create",
+      "risk": "sensitive",
+      "permission": "erp.sales",
+      "requires": "create",
+      "registration": "isolated",
+      "features": [
+        "mod_erp",
+        "mod_pos",
+        "page_pos",
+        "fld_cost_price"
+      ]
+    },
+    {
+      "id": "phase9.factory.invoice_generate.preview",
+      "resource": "factory.customer_orders",
+      "action": "view",
+      "risk": "read",
+      "permission": "factory.customer_orders",
+      "requires": "finalize",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_factory_production",
+        "fld_cost_price"
+      ]
+    },
+    {
+      "id": "phase9.factory.invoice_generate.post",
+      "resource": "factory.customer_orders",
+      "action": "finalize",
+      "risk": "sensitive",
+      "permission": "factory.customer_orders",
+      "requires": "finalize",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_factory_production",
+        "fld_cost_price"
+      ]
+    },
+    {
+      "id": "phase9.factory.pressing_confirm",
+      "resource": "factory.production",
+      "action": "create",
+      "risk": "write",
+      "permission": "factory.production",
+      "requires": "create",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_factory_production"
+      ]
+    },
+    {
+      "id": "phase10.remaining.count_finalize.preview",
+      "resource": "retail.stock_items",
+      "action": "view",
+      "risk": "read",
+      "permission": "retail.stock_items",
+      "requires": "edit",
+      "registration": "isolated",
+      "features": [
+        "mod_pos",
+        "page_pos",
+        "fld_cost_price",
+        "act_bulk_operations"
+      ]
+    },
+    {
+      "id": "phase10.remaining.count_finalize.post",
+      "resource": "retail.stock_items",
+      "action": "edit",
+      "risk": "sensitive",
+      "permission": "retail.stock_items",
+      "requires": "edit",
+      "registration": "isolated",
+      "features": [
+        "mod_pos",
+        "page_pos",
+        "fld_cost_price",
+        "act_bulk_operations"
+      ]
+    },
+    {
+      "id": "phase10.remaining.rental_receive.preview",
+      "resource": "properties.payments",
+      "action": "view",
+      "risk": "read",
+      "permission": "properties.payments",
+      "requires": "create",
+      "registration": "isolated",
+      "features": [
+        "mod_properties"
+      ]
+    },
+    {
+      "id": "phase10.remaining.rental_receive.post",
+      "resource": "properties.payments",
+      "action": "create",
+      "risk": "sensitive",
+      "permission": "properties.payments",
+      "requires": "create",
+      "registration": "isolated",
+      "features": [
+        "mod_properties"
+      ]
+    },
+    {
+      "id": "phase10.remaining.rental_reverse.preview",
+      "resource": "properties.payments",
+      "action": "view",
+      "risk": "read",
+      "permission": "properties.payments",
+      "requires": "reverse",
+      "registration": "isolated",
+      "features": [
+        "mod_properties"
+      ]
+    },
+    {
+      "id": "phase10.remaining.rental_reverse.post",
+      "resource": "properties.payments",
+      "action": "reverse",
+      "risk": "sensitive",
+      "permission": "properties.payments",
+      "requires": "reverse",
+      "registration": "isolated",
+      "features": [
+        "mod_properties"
+      ]
+    },
+    {
+      "id": "phase9.factory.pressing_finalize.preview",
+      "resource": "factory.production",
+      "action": "view",
+      "risk": "read",
+      "permission": "factory.production",
+      "requires": "finalize",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_factory_production",
+        "fld_cost_price"
+      ]
+    },
+    {
+      "id": "phase9.factory.pressing_finalize.post",
+      "resource": "factory.production",
+      "action": "finalize",
+      "risk": "sensitive",
+      "permission": "factory.production",
+      "requires": "finalize",
+      "registration": "isolated",
+      "features": [
+        "mod_factory",
+        "page_factory_production",
+        "fld_cost_price"
+      ]
+    }
+  ]
+}

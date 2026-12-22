@@ -220,6 +220,33 @@ describe("bounded offline preparation selections", () => {
     ).toBeNull();
   });
 
+  it("uses the same bounded ID lists for detail, stock in sales and summary", () => {
+    const saved = saveOfflinePreparationSelections(actor, selection);
+    const validate = (ids: number[]) => {
+      const filters = { ...saved.salesDetail, locationIds: ids, stockGroupIds: [9], grouping: "daily" };
+      const summary = { ...filters, mergeView: false, profitFilter: "all" };
+      return [
+        { ...saved, salesDetail: filters },
+        { ...saved, singleCapture: { ...saved.singleCapture, stockInSales: filters } },
+        { ...saved, singleCapture: { ...saved.singleCapture, salesSummary: summary } },
+      ].map((input) => validatePreparationSelections(actor, input));
+    };
+    const maximum = Array.from({ length: 100 }, (_, index) => index + 1);
+    for (const result of validate(maximum)) expect(result).not.toBeNull();
+    for (const ids of [[0], [3, 3], [1.5], [Number.MAX_SAFE_INTEGER + 1], [...maximum, 101], new Array<number>(1)]) {
+      expect(validate(ids)).toEqual([null, null, null]);
+    }
+  });
+
+  it("rejects ambiguous or unsafe stock group names in a saved item market filter", () => {
+    const saved = saveOfflinePreparationSelections(actor, selection);
+    for (const name of ["", " EG", "GS ", "EG,GS", "EG\0", "x".repeat(101)]) {
+      const itemMarket = { ...selection, stockGroupNames: [name], search: "" };
+      const input = { ...saved, singleCapture: { ...saved.singleCapture, itemMarket } };
+      expect(validatePreparationSelections(actor, input)).toBeNull();
+    }
+  });
+
   it("keeps exact Inventory page metadata while removing cost fields", () => {
     const sanitized = JSON.parse(
       sanitizeOfflineSnapshotBody(

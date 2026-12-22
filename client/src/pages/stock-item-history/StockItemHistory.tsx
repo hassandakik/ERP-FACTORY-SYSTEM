@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/page-state";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { useStockItemHistoryState } from "./useStockItemHistoryState";
 import { StockItemHistoryCardContent } from "./StockItemHistoryCardContent";
@@ -62,7 +62,12 @@ export default function StockItemHistory() {
         }
       >
         <CoreErpHeaderActions aria-label="Stock history filters">
-          <PeriodFilter value={periodFilter} onChange={setPeriodFilter} data-testid="period-filter" />
+          <ReportPeriodFilter
+            jumpMode="day"
+            value={periodFilter}
+            onChange={setPeriodFilter}
+            data-testid="period-filter"
+          />
           <RowsExportMenu
             title={`${data?.stockItem.name ?? "Stock Item"} Monthly Summary ${selectedYear}`}
             sheetName="Monthly Summary"

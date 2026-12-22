@@ -48,14 +48,13 @@ export function registerBaleTransferCreateRoutes(app: Express) {
 
         const { sourceLocationId, destinationLocationId, transferDate, notes, items } = req.body;
 
-        if (
-          !sourceLocationId ||
+        const hasMissingRequiredFieldsSource = () => !sourceLocationId ||
           !destinationLocationId ||
           !transferDate ||
           !items ||
           !Array.isArray(items) ||
-          items.length === 0
-        ) {
+          items.length === 0;
+        if (hasMissingRequiredFieldsSource()) {
           return res.status(400).json({
             message: "Missing required fields: sourceLocationId, destinationLocationId, transferDate, and items array",
           });

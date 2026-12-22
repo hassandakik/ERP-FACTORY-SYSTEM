@@ -97,7 +97,7 @@ describe("registerWriteInvalidationSignal", () => {
     expect(options).not.toHaveProperty("companyId");
   });
 
-  it("uses the company the write selected when the session has one by the end", () => {
+  it("never broadcasts a company switch to the other users of the old or new company", () => {
     const middleware = mountedMiddleware();
     respond(middleware, {
       method: "POST",
@@ -105,8 +105,18 @@ describe("registerWriteInvalidationSignal", () => {
       session: {},
       onRequest: (session) => Object.assign(session ?? {}, { userId: 7, currentCompanyId: 5 }),
     });
+    respond(middleware, {
+      method: "POST",
+      url: "/api/auth/set-company",
+      session: { userId: "7", currentCompanyId: 42 },
+      onRequest: (session) => Object.assign(session ?? {}, { currentCompanyId: 5 }),
+    });
 
-    expect(broadcast.mock.calls[0][1]).toEqual({ companyId: 5, excludeRealtimeClientId: null });
+    expect(broadcast).toHaveBeenCalledTimes(2);
+    for (const [message, options] of broadcast.mock.calls) {
+      expect(message).toEqual({ type: "invalidate", ...classifyRealtimeWrite("/api/auth/set-company", {}) });
+      expect(options).toEqual({ userIds: ["7"], excludeRealtimeClientId: null });
+    }
   });
 
   it("never broadcasts a write that has neither a company nor a user", () => {

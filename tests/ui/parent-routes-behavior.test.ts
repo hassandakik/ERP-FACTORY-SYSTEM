@@ -26,7 +26,6 @@ const PARENTS: Array<[path: string, parent: string]> = [
   ["/po-import", "/containers"],
   ["/account-groups", "/accounts"],
   ["/cost-centers", "/accounts"],
-  ["/account-transfer", "/accounts"],
   ["/import-stock-items", "/stock?tab=items"],
   ["/barcode-manager", "/stock?tab=items"],
   ["/erp/rental/warehouses", "/erp/rental/shops"],

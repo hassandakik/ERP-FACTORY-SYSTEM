@@ -46,34 +46,7 @@ export function originalFreightIdentity(payload: unknown, tradeId: number, conta
     p.manifestDigest !== auditDigest(m)
   )
     throw new Error("Original historical freight evidence is invalid");
-  if (m.originalPo.freightPaidBy === "supplier")
-    return {
-      payer: "supplier" as const,
-      originalAccountId: null,
-      originalOwnerId: null,
-      originalFreight: exactAmount(m.originalPo.freight ?? "0").toFixed(2),
-      manifestDigest: p.manifestDigest,
-    };
-  const e = m.periodicEvidence,
-    accountId = e?.freightAccountId;
-  const owner = originalFreightOwner(m);
-  if (
-    m.originalPo.freightPaidBy !== "parent" ||
-    !e ||
-    !accountId ||
-    !owner ||
-    m.originalPo.freightParentAccountId !== accountId ||
-    !exactAmount(e.freightCredit).eq(exactAmount(m.originalPo.freight)) ||
-    !exactAmount(e.freightCredit).gt(0)
-  )
-    throw new Error("Original freight creditor must be reviewed before editing");
-  return {
-    payer: "parent" as const,
-    originalAccountId: accountId,
-    originalOwnerId: owner,
-    originalFreight: exactAmount(e.freightCredit).toFixed(2),
-    manifestDigest: p.manifestDigest,
-  };
+  return freightIdentityFromManifest(m, p.manifestDigest);
 }
 
 async function readOriginalHistoricalFreightContext(
@@ -141,13 +114,7 @@ async function readOriginalHistoricalFreightContext(
     .from(ledgerAccounts)
     .where(and(eq(ledgerAccounts.id, id), eq(ledgerAccounts.companyId, input.propertiesId)))
     .limit(1);
-  if (
-    !account ||
-    !account.active ||
-    account.deletedAt ||
-    !["Liability", "Current Liability"].includes(account.accountType)
-  )
-    throw new Error("Migrated Properties freight creditor is unavailable");
+  validateMigratedCreditor(account);
   // A receipt/cost revision must use a verified immutable handover, not a
   // guessed account name or a client-supplied account ID.
   const valid = await tx.execute<{ ok: boolean }>(
@@ -205,4 +172,54 @@ export async function readHistoricalFreightContext(
     freightEditable: true,
     effectiveCorrection: true,
   };
+}
+
+function freightIdentityFromManifest(
+  m: Manifest,
+  manifestDigest: string
+) {
+  if (m.originalPo.freightPaidBy === "supplier")
+    return {
+      payer: "supplier" as const,
+      originalAccountId: null,
+      originalOwnerId: null,
+      originalFreight: exactAmount(m.originalPo.freight ?? "0").toFixed(2),
+      manifestDigest,
+    };
+  const e = m.periodicEvidence,
+    accountId = e?.freightAccountId;
+  const owner = originalFreightOwner(m);
+  if (
+    m.originalPo.freightPaidBy !== "parent" ||
+    !e ||
+    !accountId ||
+    !owner ||
+    m.originalPo.freightParentAccountId !== accountId ||
+    !exactAmount(e.freightCredit).eq(exactAmount(m.originalPo.freight)) ||
+    !exactAmount(e.freightCredit).gt(0)
+  )
+    throw new Error("Original freight creditor must be reviewed before editing");
+  return {
+    payer: "parent" as const,
+    originalAccountId: accountId,
+    originalOwnerId: owner,
+    originalFreight: exactAmount(e.freightCredit).toFixed(2),
+    manifestDigest,
+  };
+}
+
+function validateMigratedCreditor(account: {
+  id: number;
+  name: string;
+  active: boolean;
+  deletedAt: Date | null;
+  accountType: string;
+}) {
+  if (
+    !account ||
+    !account.active ||
+    account.deletedAt ||
+    !["Liability", "Current Liability"].includes(account.accountType)
+  )
+    throw new Error("Migrated Properties freight creditor is unavailable");
 }

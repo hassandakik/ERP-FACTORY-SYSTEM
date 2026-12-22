@@ -131,22 +131,27 @@ export function registerFactoryMhdViewRoutes(app: Express, requireAuth: AuthMidd
 
       const seen = new Set<string>();
       const requested: Array<{ articleCode: string; itemName: string }> = [];
-      for (const item of input) {
-        if (
-          !isObject(item) ||
-          typeof item.articleCode !== "string" ||
-          typeof item.itemName !== "string" ||
-          item.itemName.length > 250 ||
-          !item.articleCode.trim() ||
-          item.articleCode.length > 150
-        ) {
-          return res.status(400).json({ message: MHD_ERROR.invalidItem });
+      const applyProductUpdates = () => {
+        for (const item of input) {
+          if (
+            !isObject(item) ||
+            typeof item.articleCode !== "string" ||
+            typeof item.itemName !== "string" ||
+            item.itemName.length > 250 ||
+            !item.articleCode.trim() ||
+            item.articleCode.length > 150
+          ) {
+            return { value: res.status(400).json({ message: MHD_ERROR.invalidItem }) };
+          }
+          const code = normalizeCode(item.articleCode);
+          if (seen.has(code)) return { value: res.status(400).json({ message: MHD_ERROR.duplicateCode + " " + code }) };
+          seen.add(code);
+          requested.push({ articleCode: code, itemName: item.itemName.trim() });
         }
-        const code = normalizeCode(item.articleCode);
-        if (seen.has(code)) return res.status(400).json({ message: MHD_ERROR.duplicateCode + " " + code });
-        seen.add(code);
-        requested.push({ articleCode: code, itemName: item.itemName.trim() });
-      }
+        return null;
+      };
+      const applyProductUpdatesResult = applyProductUpdates();
+      if (applyProductUpdatesResult) return applyProductUpdatesResult.value;
 
       try {
         const products = await companyProducts(db, companyId);

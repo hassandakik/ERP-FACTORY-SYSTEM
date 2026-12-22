@@ -21,7 +21,7 @@ export function isCompanyVoucherItem(item: unknown, companyId: number): item is 
     !!data &&
     typeof data.id === "number" &&
     Number.isSafeInteger(data.id) &&
-    data.id > 0 &&
+    data.id > 0 && data.id <= 2147483647 &&
     data.companyId === companyId
   );
 }

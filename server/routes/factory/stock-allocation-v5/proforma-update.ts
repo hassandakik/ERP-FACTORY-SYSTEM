@@ -124,19 +124,19 @@ export function registerV5ProformaUpdateRoutes(app: Express) {
         if (!Array.isArray(updates) || updates.length === 0) {
           return res.status(400).json({ message: "updates[] is required and must not be empty" });
         }
-
         // Validate each update entry before touching the DB
         for (const u of updates) {
-          if (!u.articleCode || typeof u.articleCode !== "string") {
+          const hasEachUpdateMustHave = () => !u.articleCode || typeof u.articleCode !== "string";
+          if (hasEachUpdateMustHave()) {
             return res.status(400).json({ message: "Each update must have a valid articleCode" });
           }
-          if (!Number.isInteger(Number(u.expectedQty)) || Number(u.expectedQty) < 0) {
+          const hasExpectedQty = () => !Number.isInteger(Number(u.expectedQty)) || Number(u.expectedQty) < 0;
+          if (hasExpectedQty()) {
             return res
               .status(400)
               .json({ message: `expectedQty for "${u.articleCode}" must be a non-negative integer` });
           }
         }
-
         // Verify proforma exists and is active for this company
         const [proforma] = await db
           .select()

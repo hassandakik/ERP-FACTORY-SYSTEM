@@ -114,7 +114,8 @@ export function usePurchaseOrderEditData() {
         lineTotal: po.currency === "ZMW" ? (item.nativeLineTotal ?? "") : item.lineTotal,
       }))
     );
-    setFreight((po.currency === "ZMW" ? po.nativeFreight : po.freight) || "0");
+    const resolveFreightPoCurrencyZmw = () => setFreight((po.currency === "ZMW" ? po.nativeFreight : po.freight) || "0");
+    resolveFreightPoCurrencyZmw();
     setSurcharge((po.currency === "ZMW" ? po.nativeSurcharge : po.surcharge) || "0");
     setFumigation((po.currency === "ZMW" ? po.nativeFumigation : po.fumigation) || "0");
     setDocumentCharges((po.currency === "ZMW" ? po.nativeDocumentCharges : po.documentCharges) || "0");
@@ -127,12 +128,11 @@ export function usePurchaseOrderEditData() {
     setFreightCreditorSelection("");
     setFreightCreditorConfirmed(false);
   }, [po]);
-
   const updateMutation = useMutation({
     mutationFn: async (data: PurchaseOrderUpdate) => {
       const linked = po?.linkedEdit;
       if (!linked) return apiRequest("PATCH", `/api/purchase-orders/${poId}`, data);
-      if (!linked.editable || !po || !adjustmentReason.trim())
+      if (!linked.editable || !po || (linked.originKind === "historical-po" && !adjustmentReason.trim()))
         throw new Error("Verified open linked PO and adjustment evidence required");
       const payload = buildLinkedEditPayload(data, po, linked, {
         adjustmentReason,

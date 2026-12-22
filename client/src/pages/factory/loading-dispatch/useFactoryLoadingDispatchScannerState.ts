@@ -45,11 +45,9 @@ export function useFactoryLoadingDispatchScannerState({
   const [visibleCount, setVisibleCount] = useState(PAGE_CHUNK);
   const [removedVisible, setRemovedVisible] = useState(false);
   const [correction, setCorrection] = useState<DispatchScan | null>(null);
-  const [correctionReason, setCorrectionReason] = useState("");
   const [correcting, setCorrecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [bulkMode, setBulkMode] = useState<"selected" | "all" | null>(null);
-  const [bulkReason, setBulkReason] = useState("");
   const [bulkBusy, setBulkBusy] = useState(false);
 
   const { data, isLoading, isError, error, refetch } = useQuery<ScanHistoryResponse>({
@@ -103,8 +101,10 @@ export function useFactoryLoadingDispatchScannerState({
 
   const removeBulk = async () => {
     if (!bulkMode || !canCorrect || bulkBusy || pendingCount > 0) return;
-    const reason = bulkReason.trim();
-    if (reason.length < 3 || reason.length > 500) return;
+    const reason =
+      bulkMode === "all"
+        ? "Removal of all dispatch scans confirmed by the operator"
+        : "Removal of selected dispatch scans confirmed by the operator";
     if (bulkMode === "selected" && !activeSelection.length) return;
     setBulkBusy(true);
     try {
@@ -114,7 +114,6 @@ export function useFactoryLoadingDispatchScannerState({
       });
       const result: { count: number } = await response.json();
       setBulkMode(null);
-      setBulkReason("");
       setSelectedIds(new Set<string>());
       void queryClient.invalidateQueries({ queryKey: scanKey });
       void queryClient.invalidateQueries({ queryKey: loadingListKey });
@@ -209,13 +208,11 @@ export function useFactoryLoadingDispatchScannerState({
 
   const removeScan = async () => {
     if (!correction || !canCorrect || correcting) return;
-    const reason = correctionReason.trim();
-    if (reason.length < 3 || reason.length > 500) return;
+    const reason = "Dispatch scan removal confirmed by the operator";
     setCorrecting(true);
     try {
       await apiRequest("POST", scansUrl + "/" + correction.id + "/remove", { reason });
       setCorrection(null);
-      setCorrectionReason("");
       setSelectedIds((previous) => {
         const next = new Set(previous);
         next.delete(String(correction.id));
@@ -241,12 +238,10 @@ export function useFactoryLoadingDispatchScannerState({
     allFilteredSelected,
     bulkBusy,
     bulkMode,
-    bulkReason,
     canCorrect,
     corrected,
     correcting,
     correction,
-    correctionReason,
     data,
     error,
     feedback,
@@ -266,9 +261,7 @@ export function useFactoryLoadingDispatchScannerState({
     selectAllFiltered,
     selectedIds,
     setBulkMode,
-    setBulkReason,
     setCorrection,
-    setCorrectionReason,
     setFilterText,
     setRemovedVisible,
     setScanText,

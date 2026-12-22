@@ -4,18 +4,21 @@
  * to its billing day, so every read computes due dates the same way.
  */
 import {
+  getDuePeriods,
+  getRentalPeriodExpectedAmount,
   getRentalBillingDay,
   getRentalPeriodDueDate,
   rentalBillingTerms,
   type RentalBillingTerms,
 } from "../../../services/rental/rentalPeriodService";
 import type { MoneyInput } from "../../../lib/money";
-import { sumMoney } from "../../../lib/money";
+import { sumMoney, toMoney } from "../../../lib/money";
 import { computeNextBillingDate } from "./_helpers";
 
 export type BillingScheduleContract = Parameters<typeof rentalBillingTerms>[0] & {
   id: number;
   startDate: string | Date;
+  rentalAmount: MoneyInput;
 };
 
 export interface ContractBillingSchedule {
@@ -45,7 +48,16 @@ export function expectedDueAsOf(
   asOf: string
 ): number {
   const schedule = contractBillingSchedule(contract);
-  return sumMoney(
-    rows.filter((row) => schedule.dueDate(row.year, row.month) <= asOf).map((row) => row.expectedAmount)
-  ).toNumber();
+  const start = typeof contract.startDate === "string"
+    ? contract.startDate.slice(0, 10)
+    : contract.startDate.toISOString().slice(0, 10);
+  const stored = new Map(rows.map((row) => [row.year * 100 + row.month, row.expectedAmount]));
+  // The ledger is created by the posting jobs. A missing row is still rent
+  // due under the contract, just as it is on the read-only statement.
+  return sumMoney(getDuePeriods(start, schedule.billingDay, asOf, contract.id, schedule.terms).map((period) => {
+    const amount = stored.get(period.year * 100 + period.month);
+    return amount !== undefined && !toMoney(amount).isZero()
+      ? amount
+      : getRentalPeriodExpectedAmount(contract.id, period.year, period.month, contract.rentalAmount, schedule.terms);
+  })).toNumber();
 }

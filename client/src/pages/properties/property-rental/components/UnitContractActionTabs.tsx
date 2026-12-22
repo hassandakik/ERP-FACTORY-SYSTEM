@@ -29,6 +29,7 @@ export function UnitContractActionTabs(props: UnitContractActionTabsProps) {
       <UnitContractActionTabList
         testIdPrefix={props.testIdPrefix}
         showPaymentTab={props.showPaymentTab}
+        showFormerTenants={props.showFormerTenants}
         recordChangesAllowed={props.recordChangesAllowed}
         recordChangeReason={props.recordChangeReason}
       />

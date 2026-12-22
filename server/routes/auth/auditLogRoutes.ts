@@ -108,11 +108,8 @@ export function registerAuthAuditLogRoutes(app: Express) {
       const query = req.query as Record<string, string>;
       const requestedLimit = Number.parseInt(query.limit ?? "50", 10);
       const pageSize = Math.min(100, Math.max(1, Number.isFinite(requestedLimit) ? requestedLimit : 50));
-      const pageNum = Math.max(1, Number.parseInt(query.page || "1", 10) || 1);
-      const offset = query.offset ? Math.max(0, Number.parseInt(query.offset, 10) || 0) : (pageNum - 1) * pageSize;
-      const resolvedTable = query.tableName || query.module || "";
-      const resolvedFrom = query.dateFrom || query.from || "";
-      const resolvedTo = query.dateTo || query.to || "";
+      const pageNum = pageNumber(query);
+      const offset = queryOffset(query, pageNum, pageSize);
       // Daybook exposes filters for create/delete/import/export/approval/etc.
       // Those actions must stay in the result set or the corresponding filters
       // are dead controls. Login noise remains outside the business activity
@@ -127,33 +124,7 @@ export function registerAuthAuditLogRoutes(app: Express) {
         )})`,
         ...(companyId ? [eq(auditLog.companyId, companyId)] : []),
       ];
-      const filterConditions = [];
-      if (resolvedTable) filterConditions.push(eq(auditLog.tableName, resolvedTable));
-      if (query.userId) filterConditions.push(eq(auditLog.userId, query.userId));
-      if (query.action && query.action !== "all") {
-        const values = query.action
-          .split(",")
-          .map((value) => value.trim().toLowerCase())
-          .filter(Boolean);
-        if (values.length === 1) filterConditions.push(sql`lower(${auditLog.action}) = ${values[0]}`);
-        if (values.length > 1)
-          filterConditions.push(
-            sql`lower(${auditLog.action}) IN (${sql.join(
-              values.map((value) => sql`${value}`),
-              sql`, `
-            )})`
-          );
-      }
-      if (resolvedFrom) filterConditions.push(gte(auditLog.createdAt, new Date(resolvedFrom)));
-      if (resolvedTo) {
-        const to = new Date(resolvedTo);
-        to.setHours(23, 59, 59, 999);
-        filterConditions.push(lte(auditLog.createdAt, to));
-      }
-      if (query.search?.trim()) {
-        const search = query.search.trim();
-        filterConditions.push(auditSearchCondition(search));
-      }
+      const filterConditions = auditFilters(query);
 
       const selection = {
         id: auditLog.id,
@@ -242,4 +213,58 @@ export function registerAuthAuditLogRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function pageNumber(query: Record<string, string>) {
+  return Math.max(1, Number.parseInt(query.page || "1", 10) || 1);
+}
+
+function resolveTable(query: Record<string, string>) {
+  return query.tableName || query.module || "";
+}
+
+function resolveFromDate(query: Record<string, string>) {
+  return query.dateFrom || query.from || "";
+}
+
+function resolveToDate(query: Record<string, string>) {
+  return query.dateTo || query.to || "";
+}
+
+function queryOffset(query: Record<string, string>, pageNum: number, pageSize: number) {
+  return query.offset ? Math.max(0, Number.parseInt(query.offset, 10) || 0) : (pageNum - 1) * pageSize;
+}
+
+function auditFilters(query: Record<string, string>) {
+  const resolvedTable = resolveTable(query);
+  const resolvedFrom = resolveFromDate(query);
+  const resolvedTo = resolveToDate(query);
+  const filterConditions = [];
+  if (resolvedTable) filterConditions.push(eq(auditLog.tableName, resolvedTable));
+  if (query.userId) filterConditions.push(eq(auditLog.userId, query.userId));
+  if (query.action && query.action !== "all") {
+    const values = query.action
+      .split(",")
+      .map((value) => value.trim().toLowerCase())
+      .filter(Boolean);
+    if (values.length === 1) filterConditions.push(sql`lower(${auditLog.action}) = ${values[0]}`);
+    if (values.length > 1)
+      filterConditions.push(
+        sql`lower(${auditLog.action}) IN (${sql.join(
+          values.map((value) => sql`${value}`),
+          sql`, `
+        )})`
+      );
+  }
+  if (resolvedFrom) filterConditions.push(gte(auditLog.createdAt, new Date(resolvedFrom)));
+  if (resolvedTo) {
+    const to = new Date(resolvedTo);
+    to.setHours(23, 59, 59, 999);
+    filterConditions.push(lte(auditLog.createdAt, to));
+  }
+  if (query.search?.trim()) {
+    const search = query.search.trim();
+    filterConditions.push(auditSearchCondition(search));
+  }
+  return filterConditions;
 }

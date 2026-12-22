@@ -1,13 +1,15 @@
+import { db } from "../../db";
+import { readLedgerClassificationNames } from "./ledgerRoleIdentity";
 import { showsErpPositionComparison } from "@shared/erpPositionComparisonScope";
 import {
   classifyEquityAccounts,
+  getAccountNetBalance,
   classifyNetPositionAccounts,
   type AccountBalance,
   type AccountLike,
 } from "../../netPositionHelper";
-import { GC_LSHI_MOVEMENT_COMPANY_ID, GC_LSHI_MOVEMENT_START } from "@shared/gcLshiMovement";
-import { readGcLshiLedgerAccounts, readGcLshiMovement } from "../stats/gcLshiMovement";
-import { getCompanyBusinessDate } from "../../lib/dateUtils";
+import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
+import { readGcLshiLedgerAccounts } from "../stats/gcLshiMovement";
 import { roundCents, toMoney } from "../../lib/money";
 import { readRetailNetPositionStock } from "../retail/retailNetPositionStock";
 import { ledgerCarriesStock } from "./perpetualInventory/reportBasis";
@@ -30,6 +32,9 @@ export interface ErpNetPositionClassifyInput {
   report: NetPositionProfile;
 }
 
+/** Ledger reads the classifier depends on; tests replace them with vi.spyOn. */
+export const erpNetPositionReads = { readGcLshiLedgerAccounts, readRoleNames: (companyId: number) => readLedgerClassificationNames(db, companyId) };
+
 /**
  * The one ERP net-position account pass, for every company type the generic
  * reports serve (ERP, Properties, Retail, Supplier Partner and the rest), used
@@ -45,7 +50,9 @@ export interface ErpNetPositionClassifyInput {
  * "legacy" paths, one per report) that differed only in the profile name.
  */
 export async function classifyErpNetPosition(input: ErpNetPositionClassifyInput) {
-  const { companyId, companyType, toDate, companyAccounts, accountBalances, customerLedgerIds, report } = input;
+  const { companyId, companyType, toDate, companyAccounts: rawCompanyAccounts, accountBalances, customerLedgerIds, report } = input;
+  const roleNames = await erpNetPositionReads.readRoleNames(companyId);
+  const companyAccounts = rawCompanyAccounts.map((account) => (roleNames.has(account.id) ? { ...account, classificationName: roleNames.get(account.id) } : account));
   const isSupplierPartner = isSupplierPartnerCompany(companyType);
   const accountsForClassify = selectErpNetPositionAccounts(companyAccounts, {
     report,
@@ -63,37 +70,49 @@ export async function classifyErpNetPosition(input: ErpNetPositionClassifyInput)
     accountBalances
   );
   const isGcManagement = companyType === "erp" && companyId === GC_LSHI_MOVEMENT_COMPANY_ID;
-  const gcAccounts = isGcManagement ? await readGcLshiLedgerAccounts(companyId) : [];
-  const gcAccountIds = new Set(gcAccounts.map(a => a.id));
+  const gcAccounts = isGcManagement ? await erpNetPositionReads.readGcLshiLedgerAccounts(companyId) : [];
+  const gcAccountIds = new Set(gcAccounts.map((a) => a.id));
   const classified = classifyNetPositionAccounts(
-    accountsForClassify.filter(a => !gcAccountIds.has(a.id) && (!retailStock || !retailStock.accountIds.has(a.id))),
+    accountsForClassify.filter((a) => !gcAccountIds.has(a.id) && (!retailStock || !retailStock.accountIds.has(a.id))),
     accountBalances,
     {
       ...classifyOptionsFor(isSupplierPartner, ledgerStock),
-      includeSupplierMigrationClearing: companyId !== 7 && companyId !== 9 && companyId !== 19 && showsErpPositionComparison({
-        id: companyId,
-        name: input.companyName,
-        companyType,
-      }),
+      includeSupplierMigrationClearing:
+        companyId !== 7 &&
+        companyId !== 9 &&
+        companyId !== 19 &&
+        showsErpPositionComparison({
+          id: companyId,
+          name: input.companyName,
+          companyType,
+        }),
     }
   );
-  // GC's historic pre-cutoff balance remains excluded by the owner-approved
-  // management basis; the signed, posted movement since Dec 9 is a real
-  // payable. Include it once on the server for every ERP report consumer.
-  const gcToday = getCompanyBusinessDate("Africa/Lubumbashi");
-  const gcAsOf = toDate && toDate < gcToday ? toDate : gcToday;
-  if (isGcManagement && gcAsOf >= GC_LSHI_MOVEMENT_START) {
-    const accounts = gcAccounts;
-    if (accounts.length !== 1) throw new Error("GC–LSHI ledger could not be uniquely verified");
-    const rows = await readGcLshiMovement(companyId, accounts[0].id, gcAsOf);
-    const amount = rows.length ? rows[0].netPayableUsd : 0;
-    if (amount == null || !Number.isFinite(amount)) throw new Error("GC–LSHI payable is unavailable");
-    if (amount !== 0) {
-      // Retain the actual ledger identity for consolidation elimination.
-      const category = "Intercompany";
-      classified.onUsAccounts.push({ id: accounts[0].id, name: "GC–LSHI Movement", code: "REPORT_GC_LSHI", category, value: amount });
-      classified.onUsTotal = roundCents(toMoney(classified.onUsTotal).plus(amount));
-      classified.categoryTotals["liability_Intercompany"] = roundCents(toMoney(classified.categoryTotals["liability_Intercompany"] ?? 0).plus(amount));
+  // Use the Accounts opening and all posted movement through the snapshot date.
+  // Period reports subtract the opening snapshot separately.
+  if (isGcManagement) {
+    const account = companyAccounts.find((a) => gcAccountIds.has(a.id));
+    if (gcAccounts.length !== 1 || !account) throw new Error("GC–LSHI ledger could not be uniquely verified");
+    const net = roundCents(getAccountNetBalance(account, accountBalances));
+    if (!Number.isFinite(net)) throw new Error("GC–LSHI balance is unavailable");
+    if (net !== 0) {
+      const value = Math.abs(net);
+      const line = {
+        id: account.id,
+        name: "GC–LSHI Movement",
+        code: "REPORT_GC_LSHI",
+        category: "Intercompany",
+        value,
+      };
+      const key = net > 0 ? "asset_Intercompany" : "liability_Intercompany";
+      if (net > 0) {
+        classified.forUsAccounts.push(line);
+        classified.forUsTotal = roundCents(toMoney(classified.forUsTotal).plus(value));
+      } else {
+        classified.onUsAccounts.push(line);
+        classified.onUsTotal = roundCents(toMoney(classified.onUsTotal).plus(value));
+      }
+      classified.categoryTotals[key] = roundCents(toMoney(classified.categoryTotals[key] ?? 0).plus(value));
     }
   }
   const equity = classifyEquityAccounts(companyAccounts, accountBalances);

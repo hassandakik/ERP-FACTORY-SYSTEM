@@ -144,31 +144,31 @@ export function registerFactoryMixBatchConsumeRoutes(app: Express) {
                   )
                 );
               let nextNum = 1;
-              for (const b of existingBatches) {
-                const parts = b.batchCode.split("-");
-                const num = parseInt(parts[2]) || 0;
-                if (num >= nextNum) nextNum = num + 1;
-              }
+              const processExistingBatches = () => {
+                for (const b of existingBatches) {
+                  const parts = b.batchCode.split("-");
+                  const num = parseInt(parts[2]) || 0;
+                  if (num >= nextNum) nextNum = num + 1;
+                }
+              };
+              processExistingBatches();
               const newBatchCode = `FMB-${year}-${String(nextNum).padStart(4, "0")}`;
-
-              const [cfBatch] = await tx
-                .insert(factoryMixBatches)
-                .values({
-                  companyId,
-                  batchCode: newBatchCode,
-                  batchNumber: newBatchCode,
-                  name: batch.name || null,
-                  totalWeightKg: leftoverKg.toFixed(3),
-                  usedKg: "0.000",
-                  costPerKg: costPerKg.toFixed(7),
-                  totalCost: leftoverCost.toDecimalPlaces(7).toFixed(7),
-                  notes: batch.notes || null,
-                  operatorUser: operatorUser || batch.operatorUser || null,
-                  batchDate: usedDate || null,
-                  carryForwardFromId: batchId,
-                  status: "CARRY_FORWARD",
-                })
-                .returning();
+              const buildValuesInput = () => ({
+                companyId,
+                batchCode: newBatchCode,
+                batchNumber: newBatchCode,
+                name: batch.name || null,
+                totalWeightKg: leftoverKg.toFixed(3),
+                usedKg: "0.000",
+                costPerKg: costPerKg.toFixed(7),
+                totalCost: leftoverCost.toDecimalPlaces(7).toFixed(7),
+                notes: batch.notes || null,
+                operatorUser: operatorUser || batch.operatorUser || null,
+                batchDate: usedDate || null,
+                carryForwardFromId: batchId,
+                status: "CARRY_FORWARD",
+              });
+              const [cfBatch] = await tx.insert(factoryMixBatches).values(buildValuesInput()).returning();
 
               // A carry-forward is a real source-backed WIP transfer. Without
               // this row the historical source sum and replay provenance are lost.

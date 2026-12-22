@@ -1,7 +1,7 @@
 /**
  * Bulk removal of verified dispatch scans, exercised on the scanner: a
  * supervisor can select every filtered scan or delete them all, each through a
- * confirmation that needs a reason of at least three characters and warns
+ * confirmation that requires no typed reason and warns
  * when scans outside the current filter are included; the request names the
  * exact selected scan ids (or all). Other roles get no bulk controls.
  */
@@ -81,7 +81,7 @@ afterEach(() => {
 });
 
 describe("dispatch scanner bulk removal", () => {
-  it("deletes exactly the filtered selection after a confirmed reason", async () => {
+  it("deletes exactly the filtered selection after a single confirmation", async () => {
     mount("Admin");
     fireEvent.change(await screen.findByTestId("input-search-dispatch-scans"), { target: { value: "art-a" } });
     const selectFiltered = await screen.findByTestId("button-select-filtered-dispatch-scans");
@@ -91,14 +91,12 @@ describe("dispatch scanner bulk removal", () => {
 
     expect(await screen.findByText("Delete selected verified scans?")).toBeInTheDocument();
     const confirm = screen.getByTestId("button-confirm-bulk-dispatch-removal");
-    expect(confirm).toBeDisabled();
-    fireEvent.change(screen.getByTestId("input-bulk-dispatch-removal-reason"), { target: { value: "no" } });
-    expect(confirm).toBeDisabled();
-    fireEvent.change(screen.getByTestId("input-bulk-dispatch-removal-reason"), { target: { value: " Wrong truck " } });
+    expect(confirm).toBeEnabled();
+    expect(screen.queryByTestId("input-bulk-dispatch-removal-reason")).not.toBeInTheDocument();
     fireEvent.click(confirm);
     await waitFor(() =>
       expect(mocks.apiRequest).toHaveBeenCalledWith("POST", `${SCANS}/bulk-remove`, {
-        reason: "Wrong truck",
+        reason: "Removal of selected dispatch scans confirmed by the operator",
         scanIds: ["101", "102"],
       })
     );
@@ -114,14 +112,21 @@ describe("dispatch scanner bulk removal", () => {
     expect(
       await screen.findByText(/removes all 3 active scans .* including scans not currently visible or filtered/)
     ).toBeInTheDocument();
-    fireEvent.change(screen.getByTestId("input-bulk-dispatch-removal-reason"), { target: { value: "Recount truck" } });
     fireEvent.click(screen.getByTestId("button-confirm-bulk-dispatch-removal"));
     await waitFor(() =>
       expect(mocks.apiRequest).toHaveBeenCalledWith("POST", `${SCANS}/bulk-remove`, {
-        reason: "Recount truck",
+        reason: "Removal of all dispatch scans confirmed by the operator",
         all: true,
       })
     );
+  });
+
+  it("cancels bulk removal without sending a write", async () => {
+    mount("Admin");
+    fireEvent.click(await screen.findByTestId("button-delete-all-dispatch-scans"));
+    await screen.findByText("Delete all verified scans?");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(mocks.apiRequest).not.toHaveBeenCalled();
   });
 
   it("offers no bulk removal to roles that cannot correct scans", async () => {

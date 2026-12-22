@@ -1,4 +1,6 @@
-import { HttpError, sendHttpError } from "../../lib/httpHandlers";
+import { refreshPurchaseOrderContainerTx } from "../../services/containers/refreshPurchaseOrderContainerTx";
+import { syncFreightParentTx } from "../../services/containers/syncFreightParentTx";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import type { Express } from "express";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
@@ -7,14 +9,10 @@ import { requireAuth } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { updatePurchaseOrderInput } from "./purchaseOrderRouteSchemas";
 import { logAudit } from "../helpers/_helpers";
-import { containers, purchaseOrders } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
-import { differsByMoreThanTolerance as differs, syncIntercoParentVoucher } from "./containerHelpers";
-import { moneyString, sumMoney } from "../../lib/money";
+import { differsByMoreThanTolerance as differs } from "./containerHelpers";
 import { sendVoucherCorrectionRefusal } from "../../services/factory/factoryVoucherCorrection";
 
 import { syncContainerCharges } from "./containerChargeSync";
-import { syncPurchaseOrderOwnFreightVoucherTx } from "./purchaseOrderOwnFreightVoucher";
 import { registerPurchaseOrderDeleteRoute } from "./purchaseOrderDeleteRoute";
 import { registerPoImportBackfillRoute } from "./poImportBackfillRoute";
 import { syncPurchaseOrderGitTx } from "../../services/accounting/perpetualInventory/stockReceipts";
@@ -23,7 +21,6 @@ import { containerFreightWriteRoutesStep } from "./containerFreightWriteRoutesSt
 import { updateLockedPurchaseOrder } from "./updateLockedPurchaseOrder";
 import { resyncPurchaseOrderVoucher } from "./containerFreightWriteRoutesVoucherResync";
 import { getSessionUserId } from "../../lib/requestContext";
-import { totalFreightCharges } from "./totalFreightCharges";
 
 export function registerContainerFreightWriteRoutes(app: Express) {
   app.patch("/api/purchase-orders/:id", requireAuth, validateRequest(updatePurchaseOrderInput), async (req, res) => {
@@ -36,7 +33,6 @@ export function registerContainerFreightWriteRoutes(app: Express) {
         oldLocalVoucherTotal,
         freightPaidByChanged,
         freightOwnAccountChanged,
-        freightVoucherNeedsUpdate,
         freightParentVoucherNeedsUpdate,
         newHasParentFreight,
         newFreightParentAccountId,
@@ -46,16 +42,8 @@ export function registerContainerFreightWriteRoutes(app: Express) {
         newHasOwnFreight,
         newFreightOwnAccountId,
         id,
-        newItemsTotal,
-        newSurcharge,
-        newFumigation,
-        newDocumentCharges,
-        newDiscount,
-        newOtherCharges,
         chargesWereEdited,
         poChargeRows,
-        newFreightPaidBy,
-        oldFreightPaidBy,
       } = cfw1;
 
       // Wave 7: the PO row, its voucher and lines, the freight voucher, the
@@ -71,14 +59,7 @@ export function registerContainerFreightWriteRoutes(app: Express) {
 
           // Update voucher entries when local voucher total, freight payer, or own-account changes,
           // OR when the actual DB voucher total doesn't match the expected total.
-          if (
-            voucherTotalMismatch ||
-            differs(newLocalVoucherTotal, oldLocalVoucherTotal) ||
-            freightPaidByChanged ||
-            freightOwnAccountChanged ||
-            freightVoucherNeedsUpdate ||
-            freightParentVoucherNeedsUpdate
-          ) {
+          if (requiresVoucherResync(cfw1, voucherTotalMismatch)) {
             {
               await resyncPurchaseOrderVoucher({
                 existingPO,
@@ -102,70 +83,7 @@ export function registerContainerFreightWriteRoutes(app: Express) {
                 newFreightOwnAccountId,
               });
 
-              // (interco sync moved to unconditional block below the transaction)
-
-              // Update container totals if applicable
-              const [container] = await tx
-                .select()
-                .from(containers)
-                .where(and(eq(containers.id, existingPO.containerId), eq(containers.companyId, existingPO.companyId)))
-                .limit(1);
-              if (container) {
-                // Get all POs for this container and recalculate totals
-                const containerPOs = await tx
-                  .select()
-                  .from(purchaseOrders)
-                  .where(
-                    and(
-                      eq(purchaseOrders.companyId, existingPO.companyId),
-                      eq(purchaseOrders.containerId, existingPO.containerId)
-                    )
-                  );
-                // Use the new values for this PO, the stored ones for the others.
-                const poAmounts = containerPOs.map((po) =>
-                  po.id === id
-                    ? {
-                        itemsTotal: newItemsTotal,
-                        freight: newFreight,
-                        surcharge: newSurcharge,
-                        fumigation: newFumigation,
-                        documentCharges: newDocumentCharges,
-                        discount: newDiscount,
-                        otherCharges: newOtherCharges,
-                      }
-                    : po
-                );
-                const totalItemsCost = sumMoney(poAmounts.map((po) => po.itemsTotal));
-                const totalCharges = totalFreightCharges(poAmounts);
-
-                // Update container totals
-                await tx
-                  .update(containers)
-                  .set({
-                    itemsTotal: moneyString(totalItemsCost),
-                    chargesTotal: moneyString(totalCharges),
-                    grandTotal: moneyString(totalItemsCost.plus(totalCharges)),
-                  })
-                  .where(eq(containers.id, existingPO.containerId));
-              }
-
-              // Sync container_charges table when PO charges are edited
-              if (chargesWereEdited && existingPO.containerId) {
-                await syncContainerCharges(tx, existingPO.containerId, poChargeRows);
-              }
-
-              // ── Freight own-account voucher ───────────────────────────────────
-              // Create/update/retire the standalone own-account freight Payment
-              // voucher (see ./purchaseOrderOwnFreightVoucher.ts).
-              await syncPurchaseOrderOwnFreightVoucherTx(tx, req, {
-                existingPO: existingPO,
-                container,
-                newFreight: newFreight,
-                newFreightOwnAccountId: newFreightOwnAccountId,
-                newFreightPaidBy: newFreightPaidBy,
-                oldFreightPaidBy: oldFreightPaidBy,
-                freightVoucherNeedsUpdate: freightVoucherNeedsUpdate,
-              });
+              await refreshPurchaseOrderContainerTx(tx, req, cfw1);
             }
           } else if (chargesWereEdited && existingPO.containerId) {
             // If charges were edited but grand total didn't change (or no voucher), still sync container_charges
@@ -175,48 +93,7 @@ export function registerContainerFreightWriteRoutes(app: Express) {
           // Perpetual inventory (wave 8.2): goods in transit follows the edited PO voucher.
           await syncPurchaseOrderGitTx(tx, existingPO.companyId, existingPO.id);
 
-          // ── Inter-company sync — runs unconditionally after every charges-only update.
-          // (Branch 1/items path runs its own sync inside the transaction above.)
-          // Pass grossTotal (not supplierTotal) so the DR subsidiary entry is correct,
-          // and include freight opts so the parent CR is split between supplier + freight account.
-          {
-            const _b2ParentId = linkedParentCompanyId;
-            if (_b2ParentId && existingPO.companyId !== _b2ParentId) {
-              const _b2NewPoNum =
-                req.body.poNumber && req.body.poNumber !== existingPO.poNumber ? (req.body.poNumber as string) : null;
-              const _b2PoNums = _b2NewPoNum ? [existingPO.poNumber, _b2NewPoNum] : existingPO.poNumber;
-              const _b2ContainerRow = existingPO.containerId
-                ? (
-                    await tx
-                      .select({ containerNumber: containers.containerNumber })
-                      .from(containers)
-                      .where(eq(containers.id, existingPO.containerId))
-                      .limit(1)
-                  )[0]
-                : undefined;
-              const _b2Sync = await syncIntercoParentVoucher(
-                tx,
-                _b2PoNums,
-                newGrandTotal,
-                _b2ContainerRow?.containerNumber,
-                newHasParentFreight && newFreightParentAccountId
-                  ? {
-                      freightAmount: newFreight,
-                      freightParentAccountId: newFreightParentAccountId,
-                      subsidiaryCompanyId: existingPO.companyId,
-                    }
-                  : undefined,
-                _b2ParentId,
-                existingPO.companyId
-              );
-              if (!_b2Sync.found) {
-                throw new HttpError(
-                  409,
-                  "Parent intercompany journal missing for this container; purchase-order edit was not saved."
-                );
-              }
-            }
-          }
+          await syncFreightParentTx(tx, req, cfw1, linkedParentCompanyId);
 
           // INTERCO-FREIGHT sync removed — freight is now inside the purchase voucher itself.
 
@@ -290,4 +167,26 @@ export function registerContainerFreightWriteRoutes(app: Express) {
   registerPoImportBackfillRoute(app);
 
   // Backfill voucher entries for existing sales
+}
+
+function requiresVoucherResync(
+  cfw1: Parameters<typeof updateLockedPurchaseOrder>[0]["cfw1"],
+  voucherTotalMismatch: boolean
+) {
+  const {
+    newLocalVoucherTotal,
+    oldLocalVoucherTotal,
+    freightPaidByChanged,
+    freightOwnAccountChanged,
+    freightVoucherNeedsUpdate,
+    freightParentVoucherNeedsUpdate,
+  } = cfw1;
+  return (
+    voucherTotalMismatch ||
+    differs(newLocalVoucherTotal, oldLocalVoucherTotal) ||
+    freightPaidByChanged ||
+    freightOwnAccountChanged ||
+    freightVoucherNeedsUpdate ||
+    freightParentVoucherNeedsUpdate
+  );
 }

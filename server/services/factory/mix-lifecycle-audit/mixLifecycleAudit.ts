@@ -35,22 +35,7 @@ export function classifyMixLifecycleEvidence(row: MixLifecycleDbLine, companyId:
   const issue = (code: MixLifecycleIssueCode, severity: MixLifecycleIssue["severity"], detail: string) => {
     issues.push({ code, severity, detail });
   };
-  if (total.lte(0)) issue("NEGATIVE_OR_ZERO_TOTAL", "error", "Mix total weight is not positive.");
-  if (used.lt(0)) issue("NEGATIVE_USED", "error", "Used kilograms are negative.");
-  if (used.minus(total).gt(KG)) issue("OVERUSED", "error", "Used kilograms exceed the batch's recorded quantity.");
-  if (total.minus(used).gt(KG) && row.status === "COMPLETED") {
-    issue(
-      "COMPLETED_WITH_REMAINDER",
-      "review",
-      "Completed status conflicts with the used-kg counter. Do not silently set usedKg to total or create a carry forward."
-    );
-  }
-  if (total.minus(used).gt(KG) && row.status === "CLOSED") {
-    issue("CLOSED_WITH_REMAINDER", "review", "Closed mix still has unconsumed kg.");
-  }
-  if (remaining.abs().lte(KG) && ["ACTIVE", "OPEN", "CARRY_FORWARD"].includes(row.status)) {
-    issue("ACTIVE_WITH_ZERO_REMAINDER", "review", "Active batch has no remaining kg to consume.");
-  }
+  checkTotalWeight(total, issue, used, row, remaining);
   const parentId = row.carry_forward_from_id;
   const toppedUp = Number(row.added_source_count ?? 0) > 0;
   if (parentId !== null) {
@@ -77,40 +62,7 @@ export function classifyMixLifecycleEvidence(row: MixLifecycleDbLine, companyId:
         issue("CARRY_PARENT_DATED_LATER", "review", "Carry-forward predates its source mix.");
       }
     }
-    if (Number(row.carry_source_count) !== 1) {
-      issue(
-        "CARRY_SOURCE_MISSING",
-        "review",
-        "Carry-forward requires exactly one recorded parent-source cost/weight line."
-      );
-    } else {
-      // A carry-forward that later received a top-up keeps its parent link while
-      // its header grows by the appended source lines. Compare the header with
-      // the carried portion plus those recorded additions, never the carry alone.
-      const expectedKg = dec(row.carry_source_kg).plus(dec(row.added_source_kg ?? "0"));
-      const expectedUsd = dec(row.carry_source_usd).plus(dec(row.added_source_usd ?? "0"));
-      if (expectedKg.minus(total).abs().gt(KG) || expectedUsd.minus(dec(row.total_cost)).abs().gt(USD)) {
-        issue(
-          "CARRY_SOURCE_INCONSISTENT",
-          "error",
-          "Parent-source carry quantity or USD differs from the child header."
-        );
-      }
-    }
-    if (
-      // A topped-up carry-forward is re-blended with the added sources, so its
-      // rate legitimately differs from the parent's recorded rate.
-      !toppedUp &&
-      row.parent_company_id === companyId &&
-      row.parent_cost_per_kg != null &&
-      dec(row.parent_cost_per_kg).minus(dec(row.cost_per_kg)).abs().gt("0.0001")
-    ) {
-      issue(
-        "CARRY_RATE_DRIFT",
-        "review",
-        "Recorded parent and child per-kg rates differ. Verify historical rate version."
-      );
-    }
+    checkCarrySource(row, issue, total, toppedUp, companyId);
   }
   if (dec(row.daily_usage_kg).gt(total.plus(KG))) {
     issue("DAILY_USAGE_EXCEEDS_RECORDED_TOTAL", "review", "Daily usage lines exceed the total recorded kg.");
@@ -242,5 +194,69 @@ export async function getPhase6MixLifecycleReport(companyId: number): Promise<Ph
     throw e;
   } finally {
     client.release();
+  }
+}
+
+function checkTotalWeight(
+  total: Decimal,
+  issue: (code: MixLifecycleIssueCode, severity: MixLifecycleIssue["severity"], detail: string) => void,
+  used: Decimal,
+  row: MixLifecycleDbLine,
+  remaining: Decimal
+) {
+  if (total.lte(0)) issue("NEGATIVE_OR_ZERO_TOTAL", "error", "Mix total weight is not positive.");
+  if (used.lt(0)) issue("NEGATIVE_USED", "error", "Used kilograms are negative.");
+  if (used.minus(total).gt(KG)) issue("OVERUSED", "error", "Used kilograms exceed the batch's recorded quantity.");
+  if (total.minus(used).gt(KG) && row.status === "COMPLETED") {
+    issue(
+      "COMPLETED_WITH_REMAINDER",
+      "review",
+      "Completed status conflicts with the used-kg counter. Do not silently set usedKg to total or create a carry forward."
+    );
+  }
+  if (total.minus(used).gt(KG) && row.status === "CLOSED") {
+    issue("CLOSED_WITH_REMAINDER", "review", "Closed mix still has unconsumed kg.");
+  }
+  if (remaining.abs().lte(KG) && ["ACTIVE", "OPEN", "CARRY_FORWARD"].includes(row.status)) {
+    issue("ACTIVE_WITH_ZERO_REMAINDER", "review", "Active batch has no remaining kg to consume.");
+  }
+}
+
+function checkCarrySource(
+  row: MixLifecycleDbLine,
+  issue: (code: MixLifecycleIssueCode, severity: MixLifecycleIssue["severity"], detail: string) => void,
+  total: Decimal,
+  toppedUp: boolean,
+  companyId: number
+) {
+  if (Number(row.carry_source_count) !== 1) {
+    issue(
+      "CARRY_SOURCE_MISSING",
+      "review",
+      "Carry-forward requires exactly one recorded parent-source cost/weight line."
+    );
+  } else {
+    // A carry-forward that later received a top-up keeps its parent link while
+    // its header grows by the appended source lines. Compare the header with
+    // the carried portion plus those recorded additions, never the carry alone.
+    const expectedKg = dec(row.carry_source_kg).plus(dec(row.added_source_kg ?? "0"));
+    const expectedUsd = dec(row.carry_source_usd).plus(dec(row.added_source_usd ?? "0"));
+    if (expectedKg.minus(total).abs().gt(KG) || expectedUsd.minus(dec(row.total_cost)).abs().gt(USD)) {
+      issue("CARRY_SOURCE_INCONSISTENT", "error", "Parent-source carry quantity or USD differs from the child header.");
+    }
+  }
+  if (
+    // A topped-up carry-forward is re-blended with the added sources, so its
+    // rate legitimately differs from the parent's recorded rate.
+    !toppedUp &&
+    row.parent_company_id === companyId &&
+    row.parent_cost_per_kg != null &&
+    dec(row.parent_cost_per_kg).minus(dec(row.cost_per_kg)).abs().gt("0.0001")
+  ) {
+    issue(
+      "CARRY_RATE_DRIFT",
+      "review",
+      "Recorded parent and child per-kg rates differ. Verify historical rate version."
+    );
   }
 }

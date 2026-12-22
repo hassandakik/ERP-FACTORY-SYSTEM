@@ -155,25 +155,25 @@ export function registerFactoryDashboardWasteRoutes(app: Express, requireAuth: A
         if (kgWaste === undefined || kgWaste === null || kgWaste === "" || !Number.isFinite(kgWasteValue)) {
           return res.status(400).json({ message: "Invalid quantity", field: "kgWaste" });
         }
-
+        const buildValuesInput = () => ({
+          companyId,
+          date,
+          mixBatchId: mixBatchId || null,
+          supplierId: supplierId || null,
+          containerId: containerId || null,
+          wasteType: wasteType || null,
+          kgWaste: String(kgWasteValue),
+          reason: reason || null,
+          // factory_waste_entries.created_by is an integer column; session ids are
+          // numeric strings, matching how the POS routes coerce them.
+          // The column is a varchar holding users.id. It used to be narrowed to a
+          // number, which silently dropped attribution for any non-numeric id;
+          // the session value is stored as-is now.
+          createdBy: req.session.userId ?? null,
+        });
         const [entry] = await db
           .insert(factoryWasteEntries)
-          .values({
-            companyId,
-            date,
-            mixBatchId: mixBatchId || null,
-            supplierId: supplierId || null,
-            containerId: containerId || null,
-            wasteType: wasteType || null,
-            kgWaste: String(kgWasteValue),
-            reason: reason || null,
-            // factory_waste_entries.created_by is an integer column; session ids are
-            // numeric strings, matching how the POS routes coerce them.
-            // The column is a varchar holding users.id. It used to be narrowed to a
-            // number, which silently dropped attribution for any non-numeric id;
-            // the session value is stored as-is now.
-            createdBy: req.session.userId ?? null,
-          })
+          .values(buildValuesInput())
           .returning();
 
         res.json(entry);

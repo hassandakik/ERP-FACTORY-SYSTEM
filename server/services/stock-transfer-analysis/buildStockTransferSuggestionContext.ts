@@ -1,3 +1,16 @@
+import {
+  summarizeTransfers,
+  appendHistoryReasons,
+  appendStockoutReasons,
+  scoreTransfer,
+  calculateSourceSurplus,
+  resolveQuantities,
+  resolveOtwCoverage,
+  indexInventory,
+  validateLocations,
+  normalizeTransferCriteria,
+} from "./transferSuggestionMetrics";
+
 // Extracted from ./stockTransferAnalysis.ts to keep that module under the source-size cap.
 import { db } from "../../db";
 import { and, desc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
@@ -10,7 +23,7 @@ import {
   stockTransferVouchers,
   vouchers,
 } from "@shared/schema";
-import { plusMoney, toMoney } from "../../lib/money";
+
 import {
   buildOtwSummary,
   loadOtwStockByItem,
@@ -32,11 +45,7 @@ export async function buildStockTransferSuggestionContext(
   dateTo: string,
   options?: { aggressiveness?: Aggressiveness; itemLimit?: number }
 ): Promise<StockTransferSuggestionContext> {
-  if (fromLocationId === toLocationId) {
-    throw new Error("Source and destination locations must be different");
-  }
-
-  const aggressiveness: Aggressiveness = options?.aggressiveness || "normal";
+  const aggressiveness = normalizeTransferCriteria(fromLocationId, toLocationId, options);
   const { destDays, sourceProtectionDays } = safetyDays(aggressiveness);
 
   const [sourceLoc, destLoc] = await Promise.all([
@@ -51,8 +60,7 @@ export async function buildStockTransferSuggestionContext(
       .where(and(eq(locations.id, toLocationId), eq(locations.companyId, companyId)))
       .limit(1),
   ]);
-  if (!sourceLoc[0]) throw new Error("Source location not found for this company");
-  if (!destLoc[0]) throw new Error("Destination location not found for this company");
+  validateLocations(sourceLoc, destLoc);
 
   const days = Math.max(
     1,
@@ -121,102 +129,45 @@ export async function buildStockTransferSuggestionContext(
     .orderBy(desc(vouchers.voucherDate));
 
   // ── Build lookup maps ─────────────────────────────────────────────────
-  const invMap = new Map<string, number>();
-  for (const r of invRows) {
-    invMap.set(`${r.locationId}:${r.stockItemId}`, toMoney(r.quantity).toNumber());
-  }
-  const salesMap = new Map<string, number>();
-  for (const r of salesRows) {
-    if (!r.locationId) continue;
-    const key = `${r.locationId}:${r.stockItemId}`;
-    salesMap.set(key, plusMoney(salesMap.get(key) || 0, r.quantity));
-  }
-  const oldTransferByItem = new Map<number, { qty: number; count: number; lastDate: string | null }>();
-  for (const r of oldTransferRows) {
-    const cur = oldTransferByItem.get(r.stockItemId) || { qty: 0, count: 0, lastDate: null };
-    cur.qty = plusMoney(cur.qty, r.quantity);
-    cur.count += 1;
-    if (!cur.lastDate || r.voucherDate > cur.lastDate) cur.lastDate = r.voucherDate;
-    oldTransferByItem.set(r.stockItemId, cur);
-  }
+  const { invMap, salesMap, oldTransferByItem } = indexInventory(invRows, salesRows, oldTransferRows);
 
   // ── Stock OTW (on-the-way) — same data source as client/src/pages/stockotw/StockOTW.tsx ──
   const { otwQtyByItem, otwDetailsByItem } = await loadOtwStockByItem(companyId, toLocationId);
   const otwAvailable = otwDetailsByItem.size > 0;
-  const otwSkippedReason = otwAvailable
-    ? "Included Stock OTW from Inventory."
-    : "No OTW found for these suggested items.";
+  const otwSkippedReason = resolveOtwCoverage(otwAvailable);
 
   const suggestions: StockTransferSuggestionItem[] = [];
 
-  for (const item of items) {
-    const sourceQty = invMap.get(`${fromLocationId}:${item.id}`) || 0;
-    const destQty = invMap.get(`${toLocationId}:${item.id}`) || 0;
-    const sourceSalesQty = salesMap.get(`${fromLocationId}:${item.id}`) || 0;
-    const destSalesQty = salesMap.get(`${toLocationId}:${item.id}`) || 0;
+  const suggestItem = (item: (typeof items)[number]) => {
+    const { sourceQty, destQty, sourceSalesQty, destSalesQty } = resolveQuantities(
+      invMap,
+      fromLocationId,
+      item,
+      toLocationId,
+      salesMap
+    );
 
     const sourceRate = sourceSalesQty / days;
     const destRate = destSalesQty / days;
 
-    if (sourceQty <= 0) continue;
+    if (sourceQty <= 0) return;
 
-    const sourceSafetyStock = Math.max(sourceRate * sourceProtectionDays, sourceSalesQty > 0 ? 1 : 0);
-    const sourceSurplus = sourceQty - sourceSafetyStock;
-    if (sourceSurplus <= 0) continue;
+    const sourceSurplus = calculateSourceSurplus(sourceRate, sourceProtectionDays, sourceSalesQty, sourceQty);
+    if (sourceSurplus <= 0) return;
 
-    const destTargetStock = destRate * destDays;
     const otwQty: number = otwQtyByItem.get(item.id) || 0;
     const otwDetails = otwDetailsByItem.get(item.id);
-    const destNeed = destTargetStock - (destQty + otwQty);
-
-    const destDemandHigher = destRate > sourceRate;
-    const destStockoutRisk = destRate > 0 && destQty / Math.max(destRate, 0.0001) < destDays;
-
-    if (!destDemandHigher && !destStockoutRisk) continue;
-    // OTW already fully/partially covers the destination's projected need —
-    // skip the item entirely if it's already covered, or reduce the suggested
-    // qty below (destNeed already has otwQty subtracted out above).
-    if (destNeed <= 0) continue;
-
-    let suggestedQty = Math.floor(Math.min(sourceSurplus, destNeed));
-    if (suggestedQty <= 0) continue;
-    if (suggestedQty > sourceQty) suggestedQty = Math.floor(sourceQty);
-    if (suggestedQty <= 0) continue;
+    const proposal = suggestedTransfer(
+      { qty: sourceQty, rate: sourceRate, surplus: sourceSurplus },
+      { qty: destQty, rate: destRate, days: destDays, incoming: otwQty }
+    );
+    if (!proposal) return;
+    const { destDemandHigher, destStockoutRisk } = proposal;
 
     const oldTransfer = oldTransferByItem.get(item.id);
-    let confidence = 0.55;
-    let oldTransferSummary = "No previous transfers found between these locations for this item.";
-    if (oldTransfer) {
-      oldTransferSummary = `Transferred ${oldTransfer.count} time(s) before, ${oldTransfer.qty.toFixed(0)} total units, last on ${oldTransfer.lastDate}.`;
-      if (destSalesQty > 0) {
-        confidence += 0.2;
-        oldTransferSummary += " Destination sold this item well after previous transfers.";
-      } else {
-        confidence -= 0.15;
-        oldTransferSummary += " Destination sales stayed low after previous transfers.";
-      }
-    }
-    confidence = Math.max(0.1, Math.min(0.95, confidence));
-
-    // ── OTW-aware conservatism: if OTW covering this destination has a very
-    // near ETA (<= 7 days out), trust it more and shave a bit more off the
-    // suggested qty rather than over-transferring right before it lands.
-    let etaSoon = false;
-    if (otwQty > 0 && otwDetails) {
-      const relevantEtas = otwDetails
-        .filter((d) => d.matchType !== "other" && d.eta)
-        .map((d) => new Date(d.eta as string).getTime())
-        .filter((t) => !Number.isNaN(t));
-      if (relevantEtas.length > 0) {
-        const soonestEta = Math.min(...relevantEtas);
-        const daysToEta = (soonestEta - Date.now()) / (1000 * 60 * 60 * 24);
-        etaSoon = daysToEta >= 0 && daysToEta <= 7;
-      }
-    }
-    if (etaSoon) {
-      suggestedQty = Math.floor(suggestedQty * 0.8);
-      if (suggestedQty <= 0) continue;
-    }
+    const { confidence, oldTransferSummary, etaSoon } = scoreTransfer(oldTransfer, destSalesQty, otwQty, otwDetails);
+    const suggestedQty = etaSoon ? Math.floor(proposal.quantity * 0.8) : proposal.quantity;
+    if (suggestedQty <= 0) return;
 
     const otwSummary = buildOtwSummary(otwDetails, destLoc[0].name);
 
@@ -226,15 +177,9 @@ export async function buildStockTransferSuggestionContext(
         `${item.name} sells faster in ${destLoc[0].name} (${destRate.toFixed(2)}/day) than in ${sourceLoc[0].name} (${sourceRate.toFixed(2)}/day)`
       );
     }
-    if (destStockoutRisk) {
-      reasonParts.push(`${destLoc[0].name} stock (${destQty}) covers less than ${destDays} days of sales`);
-    }
+    appendStockoutReasons(destStockoutRisk, reasonParts, destLoc, destQty, destDays);
     reasonParts.push(`${sourceLoc[0].name} has surplus of ${sourceSurplus.toFixed(0)} above its safety stock`);
-    if (oldTransfer) reasonParts.push(oldTransferSummary);
-    if (otwSummary) {
-      reasonParts.push(otwSummary);
-      if (etaSoon) reasonParts.push("OTW arriving soon, reduced suggested qty accordingly");
-    }
+    appendHistoryReasons(oldTransfer, reasonParts, oldTransferSummary, otwSummary, etaSoon);
 
     suggestions.push({
       stockItemId: item.id,
@@ -257,15 +202,13 @@ export async function buildStockTransferSuggestionContext(
       lastTransferDate: oldTransfer?.lastDate || null,
       oldTransferSummary,
     });
-  }
+  };
+  items.forEach(suggestItem);
 
   suggestions.sort((a, b) => b.confidence - a.confidence || b.suggestedQty - a.suggestedQty);
 
   const oldTransferTotalCount = oldTransferRows.length;
-  const oldTransferSummaryOverall =
-    oldTransferTotalCount > 0
-      ? `${oldTransferTotalCount} previous transfer line(s) found from ${sourceLoc[0].name} to ${destLoc[0].name}.`
-      : `No previous transfers found from ${sourceLoc[0].name} to ${destLoc[0].name}.`;
+  const oldTransferSummaryOverall = summarizeTransfers(oldTransferTotalCount, sourceLoc, destLoc);
 
   const analysisSummary =
     suggestions.length > 0
@@ -287,4 +230,20 @@ export async function buildStockTransferSuggestionContext(
     otwSkippedReason,
     oldTransferSummary: oldTransferSummaryOverall,
   };
+}
+
+function suggestedTransfer(
+  source: { qty: number; rate: number; surplus: number },
+  destination: { qty: number; rate: number; days: number; incoming: number }
+) {
+  const destDemandHigher = destination.rate > source.rate;
+  const destStockoutRisk =
+    destination.rate > 0 && destination.qty / Math.max(destination.rate, 0.0001) < destination.days;
+  if (!destDemandHigher && !destStockoutRisk) return null;
+  // Already dispatched stock counts toward the target before another transfer is proposed.
+  const need = destination.rate * destination.days - (destination.qty + destination.incoming);
+  if (need <= 0) return null;
+  const quantity = Math.floor(Math.min(source.surplus, need, source.qty));
+  if (quantity <= 0) return null;
+  return { destDemandHigher, destStockoutRisk, quantity };
 }

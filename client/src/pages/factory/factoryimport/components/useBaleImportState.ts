@@ -80,8 +80,8 @@ export function useBaleImportState() {
         const data = XLSX.utils.sheet_to_json(ws);
         const parsed: BaleRow[] = data
           .map((row) => ({
-            baleCode: String(row.baleCode || row.bale_code || row["Bale Code"] || "").trim(),
-            articleCode: String(row.articleCode || row.article_code || row["Article Code"] || "").trim(),
+            baleCode: String(readBaleCode(row)).trim(),
+            articleCode: getArticleCode(row),
             productName: String(row.productName || row.product_name || row["Product Name"] || "").trim(),
             category: String(row.category || row.Category || "").trim(),
             grade: String(row.grade || row.Grade || "").trim(),
@@ -112,4 +112,12 @@ export function useBaleImportState() {
     importMutation,
     handleFileUpload,
   };
+}
+
+function getArticleCode(row: Record<string, unknown>) {
+  return String(row.articleCode || row.article_code || row["Article Code"] || "").trim();
+}
+
+function readBaleCode(row: Record<string, unknown>) {
+  return row.baleCode || row.bale_code || row["Bale Code"] || "";
 }

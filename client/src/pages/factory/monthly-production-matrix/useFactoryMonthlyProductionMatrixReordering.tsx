@@ -163,58 +163,35 @@ export function useFactoryMonthlyProductionMatrixReordering({
       exportFileName("factory monthly production", "csv")
     );
   };
+  async function collectExportBales() {
+    const bales: MonthlyProductionExportBale[] = [];
+    if (!visibleProducts.length) return bales;
+    const params = new URLSearchParams({
+      productIds: visibleProducts.map((product) => String(product.id)).join(","),
+      months: months.join(","),
+    });
+    for (let page = 1; ; page++) {
+      if (page > 200) throw new Error("Too many production records for a single Excel export.");
+      params.set("page", String(page));
+      const batch = await loadBaleExportPage(params, page);
+      bales.push(...batch.bales);
+      if (bales.length > 250_000) throw new Error("This export is too large; select fewer months or filter items.");
+      setExportProgress("Loaded " + bales.length.toLocaleString() + " bales");
+      if (!batch.hasMore) break;
+    }
+
+    return bales;
+  }
   const exportExcel = async () => {
     if (exportingExcel || months.length === 0 || !data) return;
     setExportingExcel(true);
     setExportProgress("Collecting bales");
     try {
-      // Export all matching bales, not just one paginated screen page.
-      // The resulting workbook can be navigated completely offline.
-      const bales: MonthlyProductionExportBale[] = [];
-      if (visibleProducts.length > 0) {
-        const params = new URLSearchParams({
-          productIds: visibleProducts.map((product) => String(product.id)).join(","),
-          months: months.join(","),
-        });
-        let page = 1;
-        let hasMore = true;
-        while (hasMore) {
-          if (page > 200) throw new Error("Too many production records for a single Excel export.");
-          params.set("page", String(page));
-          const response = await fetch("/api/factory/monthly-production-matrix/export-bales?" + params.toString(), {
-            credentials: "include",
-            cache: "no-store",
-          });
-          if (!response.ok) {
-            const payload = await response.json().catch(() => ({}));
-            throw new Error(payload.message || "Unable to load bale details");
-          }
-          const batch: { bales: MonthlyProductionExportBale[]; hasMore: boolean; page: number } = await response.json();
-          if (
-            !Array.isArray(batch.bales) ||
-            typeof batch.hasMore !== "boolean" ||
-            batch.page !== page ||
-            (batch.hasMore && batch.bales.length === 0)
-          ) {
-            throw new Error("Incomplete production details returned; Excel export cancelled.");
-          }
-          bales.push(...batch.bales);
-          if (bales.length > 250_000) {
-            throw new Error("This export is too large; select fewer months or filter items.");
-          }
-          setExportProgress("Loaded " + bales.length.toLocaleString() + " bales");
-          hasMore = batch.hasMore;
-          page += 1;
-        }
-      }
-
+      // Collect every page so the workbook works offline.
+      const bales = await collectExportBales();
       // Recompute the matrix counts using the exact exported bale records so
       // every click, worker total and reference list reconciles in the file.
-      const exportedCounts = new Map<string, number>();
-      for (const bale of bales) {
-        const key = bale.productId + "|" + bale.month;
-        exportedCounts.set(key, (exportedCounts.get(key) ?? 0) + 1);
-      }
+      const exportedCounts = countExportedBales(bales);
       const rows = visibleProducts.map((product) => ({
         productId: product.id,
         name: mhd.nameFor(product.articleCode, product.name),
@@ -289,4 +266,34 @@ export function useFactoryMonthlyProductionMatrixReordering({
     overallTotal,
     headerActions,
   };
+}
+
+async function loadBaleExportPage(params: URLSearchParams, page: number) {
+  const response = await fetch("/api/factory/monthly-production-matrix/export-bales?" + params.toString(), {
+    credentials: "include",
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw new Error(payload.message || "Unable to load bale details");
+  }
+  const batch: { bales: MonthlyProductionExportBale[]; hasMore: boolean; page: number } = await response.json();
+  if (
+    !Array.isArray(batch.bales) ||
+    typeof batch.hasMore !== "boolean" ||
+    batch.page !== page ||
+    (batch.hasMore && batch.bales.length === 0)
+  ) {
+    throw new Error("Incomplete production details returned; Excel export cancelled.");
+  }
+  return batch;
+}
+
+function countExportedBales(bales: MonthlyProductionExportBale[]) {
+  const exportedCounts = new Map<string, number>();
+  for (const bale of bales) {
+    const key = bale.productId + "|" + bale.month;
+    exportedCounts.set(key, (exportedCounts.get(key) ?? 0) + 1);
+  }
+  return exportedCounts;
 }

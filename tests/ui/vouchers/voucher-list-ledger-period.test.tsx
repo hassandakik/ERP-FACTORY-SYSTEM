@@ -1,11 +1,10 @@
 /**
  * Ledger vouchers (client/src/pages/ledger-vouchers/LedgerVouchers.tsx): jumping to a single day
- * from the app-wide date jump, and the Properties copy of the screen.
+ * from the scoped F2 date jump, and the Properties copy of the screen.
  */
 import React from "react";
-import { act, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import LedgerVouchers from "@/pages/ledger-vouchers/LedgerVouchers";
-import { dispatchDateJump } from "@/hooks/use-date-jump";
 import { renderPage, type RenderPageOptions } from "../pageHarness";
 import { ledgerMonth } from "./voucherListFixtures";
 
@@ -30,7 +29,9 @@ describe("Ledger vouchers period", () => {
     expect(first.query.get("startDate")).toBe("2026-11-01");
     expect(first.query.get("endDate")).toBe("2026-11-30");
 
-    act(() => dispatchDateJump("2026-11-15"));
+    fireEvent.keyDown(document.body, { key: "F2" });
+    fireEvent.change(await screen.findByTestId("input-date-jump"), { target: { value: "2026-11-15" } });
+    await page.user.click(screen.getByTestId("button-date-jump-go"));
     await waitFor(() => expect(page.api.callsTo("GET", LEDGER_API)).toHaveLength(2));
     const jumped = page.api.callsTo("GET", LEDGER_API)[1];
     expect(jumped.path).toBe("/api/reports/ledger-vouchers/31/2026/11");

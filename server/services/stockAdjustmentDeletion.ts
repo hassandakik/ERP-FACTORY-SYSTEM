@@ -109,13 +109,11 @@ export async function deleteStockAdjustmentVoucher(
         404
       );
     }
-
     const items = await tx
       .select()
       .from(stockAdjustmentItems)
       .where(eq(stockAdjustmentItems.adjustmentId, adjustment.id))
       .for("update");
-
     let reversedInventory = false;
     if (!voucher.optional) {
       // The Inventory line the voucher carries leaves the ledger with it; the
@@ -126,23 +124,17 @@ export async function deleteStockAdjustmentVoucher(
         const signedQuantity = Number(item.quantity);
         const quantity = Math.abs(signedQuantity);
         // Wave 11: the exact value the line moved (legacy lines: their total).
-        const storedValue = lineValueMoved({ valueMoved: item.valueMoved, total: item.totalAmount ?? 0 }).toNumber();
-        const storedRate = quantity > 0 ? storedValue / quantity : Number(item.rate ?? 0);
-        if (
-          !Number.isFinite(signedQuantity) ||
-          quantity <= 0 ||
-          !Number.isFinite(storedValue) ||
-          storedValue < 0 ||
-          !Number.isFinite(storedRate) ||
-          storedRate < 0
-        ) {
+        const buildLineValueMovedInput = () => ({ valueMoved: item.valueMoved, total: item.totalAmount ?? 0 });
+        const storedValue = lineValueMoved(buildLineValueMovedInput()).toNumber();
+        const resolveStoredRate = () => quantity > 0 ? storedValue / quantity : Number(item.rate ?? 0);
+        const storedRate = resolveStoredRate();
+        if (isInvalidQuantity(signedQuantity, quantity, storedValue, storedRate)) {
           throw new StockAdjustmentDeletionError(
             "STOCK_ADJUSTMENT_ITEM_INVALID",
             `Stock adjustment item ${item.id} has invalid quantity or value`,
             409
           );
         }
-
         const production = isProduction(adjustment.adjustmentType, signedQuantity);
         const reversal = {
           companyId,
@@ -154,7 +146,8 @@ export async function deleteStockAdjustmentVoucher(
           sourceVoucherId: voucherId,
         };
         deltas.push(production ? await reverseReceivedValueTx(tx, reversal) : await restoreIssuedValueTx(tx, reversal));
-
+        const resolveFromLocationId = () => production ? adjustment.locationId : undefined;
+        const resolveToLocationId = () => production ? undefined : adjustment.locationId;
         await postStockMovementTx(
           tx,
           {
@@ -163,8 +156,8 @@ export async function deleteStockAdjustmentVoucher(
             kind: "adjustment",
             quantity: String(quantity),
             unitCost: String(storedRate),
-            fromLocationId: production ? adjustment.locationId : undefined,
-            toLocationId: production ? undefined : adjustment.locationId,
+            fromLocationId: resolveFromLocationId(),
+            toLocationId: resolveToLocationId(),
             occurredAt: new Date().toISOString(),
             source: {
               sourceType: "stock_adjustment_delete_reverse",
@@ -207,4 +200,15 @@ export async function deleteStockAdjustmentVoucher(
     });
   };
   return existingTx ? work(existingTx) : db.transaction(work);
+}
+
+function isInvalidQuantity(signedQuantity: number, quantity: number, storedValue: number, storedRate: number) {
+  return (
+    !Number.isFinite(signedQuantity) ||
+    quantity <= 0 ||
+    !Number.isFinite(storedValue) ||
+    storedValue < 0 ||
+    !Number.isFinite(storedRate) ||
+    storedRate < 0
+  );
 }

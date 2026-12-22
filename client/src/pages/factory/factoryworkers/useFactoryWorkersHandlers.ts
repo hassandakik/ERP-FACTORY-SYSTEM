@@ -170,34 +170,13 @@ export function useFactoryWorkersHandlers() {
       if (r.statusFilter === "Active" && !w.active) return false;
       if (r.statusFilter === "Inactive" && w.active) return false;
       if (needle && !searchIndex?.get(w.id)?.some((value) => value.includes(needle))) return false;
-      // ── Column filters ─────────────────────────────────────────────
-      if (r.positionFilter !== "all" && w.position !== r.positionFilter) return false;
-      if (r.locationFilter !== "all") {
-        const loc = w.city || w.country || "";
-        if (loc !== r.locationFilter) return false;
-      }
-      if (r.nationalityFilter !== "all" && w.nationality !== r.nationalityFilter) return false;
-      if (r.salaryTypeFilter !== "all" && w.salaryType !== r.salaryTypeFilter) return false;
-
-      if (r.salaryRangeFilter !== "all") {
-        const salary = parseFloat(w.baseSalary || "0");
-        if (r.salaryRangeFilter === "5000+") {
-          // "$5,000 and above" — inclusive lower bound
-          if (salary < 5000) return false;
-        } else {
-          // Half-open interval [lo, hi): "Under $500" means salary < 500
-          const [lo, hi] = r.salaryRangeFilter.split("-").map(Number);
-          if (salary < lo || salary >= hi) return false;
-        }
-      }
-
-      if (r.transportFilter === "has" && !(parseFloat(w.transportAllowance || "0") > 0)) return false;
-      if (r.transportFilter === "none" && parseFloat(w.transportAllowance || "0") > 0) return false;
-
-      if (r.advanceFilter === "has" && !(parseFloat(w.pendingAdvanceBalance || "0") > 0)) return false;
-      if (r.advanceFilter === "none" && parseFloat(w.pendingAdvanceBalance || "0") > 0) return false;
-
-      return true;
+      if (!matchesWorkerDetails(w, r.positionFilter, r.locationFilter, r.nationalityFilter, r.salaryTypeFilter))
+        return false;
+      if (!matchesSalaryRange(w, r.salaryRangeFilter)) return false;
+      return (
+        matchesAllowance(r.transportFilter, w.transportAllowance) &&
+        matchesAllowance(r.advanceFilter, w.pendingAdvanceBalance)
+      );
     });
   }, [
     orderedWorkers,
@@ -227,4 +206,49 @@ export function useFactoryWorkersHandlers() {
     clearAllFilters,
     filteredWorkers,
   };
+}
+
+type Roster = ReturnType<typeof useFactoryWorkersRosterModel>;
+type RosterWorker = NonNullable<Roster["workers"]>[number];
+
+function matchesWorkerDetails(
+  w: RosterWorker,
+  positionFilter: string,
+  locationFilter: string,
+  nationalityFilter: string,
+  salaryTypeFilter: string
+) {
+  if (positionFilter !== "all" && w.position !== positionFilter) return false;
+  if (locationFilter !== "all") {
+    const loc = workerLocation(w);
+    if (loc !== locationFilter) return false;
+  }
+  if (nationalityFilter !== "all" && w.nationality !== nationalityFilter) return false;
+  if (salaryTypeFilter !== "all" && w.salaryType !== salaryTypeFilter) return false;
+  return true;
+}
+
+function matchesSalaryRange(w: RosterWorker, salaryRangeFilter: string) {
+  if (salaryRangeFilter !== "all") {
+    const salary = parseFloat(w.baseSalary || "0");
+    if (salaryRangeFilter === "5000+") {
+      // "$5,000 and above" — inclusive lower bound
+      if (salary < 5000) return false;
+    } else {
+      // Half-open interval [lo, hi): "Under $500" means salary < 500
+      const [lo, hi] = salaryRangeFilter.split("-").map(Number);
+      if (salary < lo || salary >= hi) return false;
+    }
+  }
+  return true;
+}
+
+function matchesAllowance(filter: string, amount: string | null | undefined) {
+  if (filter === "has") return parseFloat(amount || "0") > 0;
+  if (filter === "none") return !(parseFloat(amount || "0") > 0);
+  return true;
+}
+
+function workerLocation(w: RosterWorker) {
+  return w.city || w.country || "";
 }

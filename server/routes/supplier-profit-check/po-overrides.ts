@@ -140,11 +140,11 @@ export function registerSupplierProfitPoOverrideRoutes(app: Express, requireAuth
     async (req: Request, res: Response) => {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-
       try {
         const supplierId = Number(req.body?.supplierId);
         const overrides = req.body?.overrides;
-        if (!Number.isInteger(supplierId) || supplierId <= 0 || !Array.isArray(overrides)) {
+        const hasSupplierIdOverridesRequired = () => !Number.isInteger(supplierId) || supplierId <= 0 || !Array.isArray(overrides);
+        if (hasSupplierIdOverridesRequired()) {
           return res.status(400).json({ message: "supplierId and overrides required" });
         }
         if (overrides.length > 5000) return res.status(400).json({ message: "Too many overrides" });
@@ -164,15 +164,15 @@ export function registerSupplierProfitPoOverrideRoutes(app: Express, requireAuth
           if (!hasPoPrice && !hasAvgPrice) {
             return res.status(400).json({ message: "Each override requires poPrice and/or avgPrice" });
           }
-          normalized.set(stockItemId, {
+          const buildSetInput = () => ({
             stockItemId,
             hasPoPrice,
             hasAvgPrice,
             poPrice: hasPoPrice ? normalizeNullablePrice(row.poPrice) : null,
             avgPrice: hasAvgPrice ? normalizeNullablePrice(row.avgPrice) : null,
           });
+          normalized.set(stockItemId, buildSetInput());
         }
-
         const stockItemIds = [...normalized.keys()];
         const scopedItems = await pool.query(
           `
@@ -187,7 +187,6 @@ export function registerSupplierProfitPoOverrideRoutes(app: Express, requireAuth
         if (scopedItems.rows.length !== stockItemIds.length) {
           return res.status(400).json({ message: "One or more stock items are invalid for the active company" });
         }
-
         const client = await pool.connect();
         try {
           await client.query("BEGIN");
@@ -212,7 +211,8 @@ export function registerSupplierProfitPoOverrideRoutes(app: Express, requireAuth
         res.json({ ok: true });
       } catch (err: unknown) {
         const message = getErrorMessage(err);
-        const status = message.includes("Price must") ? 400 : 500;
+        const resolveStatus = () => message.includes("Price must") ? 400 : 500;
+        const status = resolveStatus();
         res.status(status).json({ message });
       }
     }

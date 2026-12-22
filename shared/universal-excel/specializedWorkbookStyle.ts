@@ -75,20 +75,7 @@ export function styleSpecializedWorkbook(
   for (const settings of sheetSettings) {
     if (seen.has(settings.name)) throw new Error("Duplicate specialized workbook sheet: " + settings.name);
     seen.add(settings.name);
-    const ws = workbook.getWorksheet(settings.name);
-    if (!ws) throw new Error("Specialized workbook sheet not found: " + settings.name);
-    if (settings.brandHeader) {
-      if (
-        settings.purpose !== "report" ||
-        typeof settings.headerRow !== "number" ||
-        !Number.isSafeInteger(settings.headerRow) ||
-        settings.headerRow < 1 ||
-        settings.headerRow > ws.rowCount ||
-        ws.getRow(settings.headerRow).cellCount === 0
-      ) {
-        throw new Error("Invalid specialized report header position");
-      }
-    }
+    requireWorksheet(workbook, settings);
     if (settings.purpose === "import-template" && (settings.brandHeader || settings.printBrand)) {
       throw new Error("Import template layout must not be restyled");
     }
@@ -104,18 +91,38 @@ export function styleSpecializedWorkbook(
     if (purpose === "import-template" || purpose === "formula-support") continue;
     // Existing report colors are intentionally preserved by default. Table
     // reports use the regular engine, not this specialized adapter.
-    if (settings.brandHeader) {
-      brandHeaderRow(ws.getRow(defined(settings.headerRow, "validated report header row")), design);
-    }
+    const applyBrandHeader = () => {
+      if (settings.brandHeader) {
+        brandHeaderRow(ws.getRow(defined(settings.headerRow, "validated report header row")), design);
+      }
+      if (
+        settings.printBrand !== false &&
+        design.printLayout &&
+        design.showBranding &&
+        ws.state === "visible" &&
+        !ws.headerFooter.oddHeader
+      ) {
+        ws.headerFooter.oddHeader = "&L" + (design.headerText || design.brandName).replaceAll("&", "");
+        if (design.footerText && !ws.headerFooter.oddFooter) ws.headerFooter.oddFooter = "&L" + design.footerText;
+      }
+    };
+    applyBrandHeader();
+  }
+}
+
+function requireWorksheet(workbook: ExcelJS.Workbook, settings: SpecializedWorkbookSheet) {
+  const ws = workbook.getWorksheet(settings.name);
+  if (!ws) throw new Error("Specialized workbook sheet not found: " + settings.name);
+  if (settings.brandHeader) {
     if (
-      settings.printBrand !== false &&
-      design.printLayout &&
-      design.showBranding &&
-      ws.state === "visible" &&
-      !ws.headerFooter.oddHeader
+      settings.purpose !== "report" ||
+      typeof settings.headerRow !== "number" ||
+      !Number.isSafeInteger(settings.headerRow) ||
+      settings.headerRow < 1 ||
+      settings.headerRow > ws.rowCount ||
+      ws.getRow(settings.headerRow).cellCount === 0
     ) {
-      ws.headerFooter.oddHeader = "&L" + (design.headerText || design.brandName).replaceAll("&", "");
-      if (design.footerText && !ws.headerFooter.oddFooter) ws.headerFooter.oddFooter = "&L" + design.footerText;
+      throw new Error("Invalid specialized report header position");
     }
   }
 }

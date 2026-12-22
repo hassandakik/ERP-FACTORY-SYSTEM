@@ -14,6 +14,7 @@ import { writeDaybookEntry } from "../helpers/_helpers";
 import { containerFreight, containerFreightPayments } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { getFreightContainerId, verifyContainerOwnership } from "./_helpers";
+import { deleteContainerFreight } from "../../../services/factory/containerFreightDeletion";
 import {
   addFreightInput,
   deleteFreightInput,
@@ -89,30 +90,14 @@ export function registerFactoryFreightRoutes(app: Express) {
           return res.status(403).json({ message: "Access denied" });
         }
 
-        await db.delete(containerFreightPayments).where(eq(containerFreightPayments.containerFreightId, freightId));
-        const [deleted] = await db
-          .delete(containerFreight)
-          .where(
-            and(
-              eq(containerFreight.id, freightId),
-              eq(containerFreight.containerId, containerId),
-              eq(containerFreight.companyId, companyId)
-            )
-          )
-          .returning();
-        if (!deleted) return res.status(404).json({ message: "Freight not found" });
-
-        await writeDaybookEntry(db, {
-          companyId: companyId || deleted.companyId,
+        const deleted = await deleteContainerFreight({
+          companyId,
+          containerId,
+          freightId,
           txDate: req.body?.txDate || getClientDate(req),
-          txType: "FREIGHT_DELETE",
-          referenceId: containerId,
-          referenceTable: "containers",
-          description: `Deleted freight charge ${deleted.currency} ${deleted.freightAmount} from container #${containerId}`,
-          currencyCode: deleted.currency,
-          amountCurrency: Number(deleted.freightAmount),
           createdBy: req.session.userId || undefined,
         });
+        if (!deleted) return res.status(404).json({ message: "Freight not found" });
 
         res.json({ success: true });
       } catch (error: unknown) {
@@ -265,7 +250,6 @@ export function registerFactoryFreightRoutes(app: Express) {
           (paymentsByFreight.get(p.containerFreightId) || 0) + Number(p.amount)
         );
       }
-
       const statusByContainer: Record<number, { totalFreight: number; totalPaid: number; status: string }> = {};
       for (const fr of allFreight) {
         const cid = fr.containerId;
@@ -275,14 +259,15 @@ export function registerFactoryFreightRoutes(app: Express) {
       }
       for (const cid of Object.keys(statusByContainer)) {
         const s = statusByContainer[Number(cid)];
+        const resolveTotalFreightNonePaid = () => s.totalFreight === 0
+          ? "NONE"
+          : s.totalPaid >= s.totalFreight
+            ? "PAID"
+            : s.totalPaid > 0
+              ? "PARTIAL"
+              : "UNPAID";
         s.status =
-          s.totalFreight === 0
-            ? "NONE"
-            : s.totalPaid >= s.totalFreight
-              ? "PAID"
-              : s.totalPaid > 0
-                ? "PARTIAL"
-                : "UNPAID";
+          resolveTotalFreightNonePaid();
       }
       res.json(statusByContainer);
     } catch (error: unknown) {

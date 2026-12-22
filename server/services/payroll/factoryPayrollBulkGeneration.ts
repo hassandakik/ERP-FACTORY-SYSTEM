@@ -19,6 +19,7 @@ import { assertNoOverlappingPayroll } from "./payrollPeriodOverlapPolicy";
 import { PayrollServiceError } from "./payrollServiceError";
 import { loadWorkerInputs } from "./loadWorkerInputs";
 import { loadApprovedMachinePayroll, lockAndVerifyMachinePayroll } from "./approvedMachinePayroll";
+import { resolveFactoryWorkerExpenseLedger } from "./resolveFactoryWorkerExpenseLedger";
 
 /** A factory worker row, as the bulk generation selects it. */
 export type PayrollTargetWorker = typeof factoryWorkers.$inferSelect;
@@ -128,12 +129,15 @@ async function resolvePayrollLedgers(companyId: number, targetWorkers: PayrollTa
   const workerAccCache = new Map<number, { salaryId: number; bonusId: number }>();
   for (const worker of targetWorkers) {
     const workerName = (worker.fullName as string) || `Worker #${worker.id}`;
-    const sa = await findOrCreateLedger(companyId, `Salary Expense - ${workerName}`, "Expense", {
-      parentId: salaryGroupAcc.id,
-    });
-    const ba = await findOrCreateLedger(companyId, `Bonus Expense - ${workerName}`, "Expense", {
-      parentId: bonusGroupAcc.id,
-    });
+    const sa = await resolveFactoryWorkerExpenseLedger(
+      db,
+      companyId,
+      worker.id,
+      workerName,
+      salaryGroupAcc.id,
+      "salary"
+    );
+    const ba = await resolveFactoryWorkerExpenseLedger(db, companyId, worker.id, workerName, bonusGroupAcc.id, "bonus");
     workerAccCache.set(worker.id, { salaryId: sa.id, bonusId: ba.id });
   }
   return { payableAccGen, advancesAccGen, workerAccCache };

@@ -166,14 +166,13 @@ export async function loadCashBankAccountTx(
   );
   const row = rows[0];
   if (!row) throw new CashBankError("CASH_BANK_ACCOUNT_MISSING", "Account not found in selected company", 404);
-  if (
-    !isBank &&
+  const hasCashBankAccount = () => !isBank &&
     !["bank", "cash"].includes(
       String(row.account_type ?? "")
         .trim()
         .toLowerCase()
-    )
-  )
+    );
+  if (hasCashBankAccount())
     throw new CashBankError("CASH_BANK_ACCOUNT_TYPE", "Select a Cash or Bank ledger account", 400);
   if (!isBank) {
     const customerOwners = resultRows<{ id: number } & Record<string, unknown>>(

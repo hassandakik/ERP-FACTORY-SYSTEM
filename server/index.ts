@@ -45,6 +45,7 @@ import { registerErrorHandler } from "./middleware/errorHandler";
 import { capacitorCors } from "./middleware/capacitorCors";
 import { buildVersionHeader, apiNoCache, slowRequestLogger } from "./middleware/httpConventions";
 import { buildSessionMiddleware } from "./startup/sessionMiddleware";
+import { timedSessionMiddleware } from "./middleware/serverTiming";
 import { runPostStartupJobs } from "./startup/postStartupJobs";
 import { serveProductionClient, serveProductionStaticAssets } from "./startup/staticServing";
 import { listenWithRetry } from "./startup/listenWithRetry";
@@ -132,7 +133,7 @@ if (app.get("env") !== "development") serveProductionStaticAssets(app);
 
 // Session middleware (see server/startup/sessionMiddleware.ts)
 const sessionMiddleware = buildSessionMiddleware();
-app.use(sessionMiddleware);
+app.use(timedSessionMiddleware(sessionMiddleware));
 
 // Read-only LAN edge safety boundary + same-origin server identity endpoint.
 // Cloud stays unchanged; edge requests never silently proxy to cloud.

@@ -1,4 +1,5 @@
-import { PeriodFilter, type PeriodFilterValue } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
+import { type PeriodFilterValue } from "@/components/ui/period-filter";
 import { useState } from "react";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { useQuery } from "@tanstack/react-query";
@@ -14,7 +15,8 @@ interface SupplierScore {
   supplierName: string;
   totalKg: number;
   wasteKg: number;
-  wastePercent: number;
+  /** Named as /api/factory/suppliers/score sends it. */
+  wastePct: number;
   avgCostPerKg: number;
   outputBales: number;
   score: number;
@@ -63,6 +65,69 @@ export default function FactorySupplierScoreboard() {
   const worstSupplier =
     totalSuppliers > 0 ? data.reduce((worst, s) => (s.score < worst.score ? s : worst), data[0]) : null;
 
+  const renderLoadingState = () => query.isLoading ? (
+            <LoadingState title="Loading supplier scores..." data-testid="loading-spinner" />
+          ) : query.isError && !query.data ? (
+            <ErrorState onAction={() => void query.refetch()} actionLabel="Try again" />
+          ) : !Array.isArray(data) || data.length === 0 ? (
+            <div className="text-center py-8">
+              <p className="text-muted-foreground" data-testid="text-no-data">
+                No supplier data for selected range
+              </p>
+            </div>
+          ) : (
+            <div className="table-responsive">
+              <Table mobileLayout="cards">
+                <TableHeader className="sticky top-0 z-30 bg-background">
+                  <TableRow>
+                    <TableHead>Rank</TableHead>
+                    <TableHead>Supplier Name</TableHead>
+                    <TableHead>Total KG</TableHead>
+                    <TableHead>Waste KG</TableHead>
+                    <TableHead>Waste %</TableHead>
+                    <TableHead>Avg Cost/KG</TableHead>
+                    <TableHead>Output Bales</TableHead>
+                    <TableHead>Score</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.map((supplier, idx) => (
+                    <TableRow key={supplier.supplierName ?? idx} data-testid={`row-supplier-${idx}`}>
+                      <TableCell>
+                        <Badge variant="outline" data-testid={`text-rank-${idx}`}>
+                          {idx + 1}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="font-medium" data-testid={`text-supplier-name-${idx}`}>
+                        {supplier.supplierName}
+                      </TableCell>
+                      <TableCell className="font-mono" data-testid={`text-total-kg-${idx}`}>
+                        {supplier.totalKg.toFixed(1)}
+                      </TableCell>
+                      <TableCell className="font-mono" data-testid={`text-waste-kg-${idx}`}>
+                        {supplier.wasteKg.toFixed(1)}
+                      </TableCell>
+                      <TableCell className="font-mono" data-testid={`text-waste-percent-${idx}`}>
+                        {supplier.wastePct.toFixed(1)}%
+                      </TableCell>
+                      <TableCell className="font-mono" data-testid={`text-avg-cost-${idx}`}>
+                        $
+                        {formatNumber((supplier.avgCostPerKg ?? 0), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                      </TableCell>
+                      <TableCell className="font-mono" data-testid={`text-output-bales-${idx}`}>
+                        {supplier.outputBales}
+                      </TableCell>
+                      <TableCell data-testid={`text-score-${idx}`}>
+                        <Badge variant={getScoreVariant(supplier.score)} className={getScoreClass(supplier.score)}>
+                          {supplier.score.toFixed(1)}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          );
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -70,7 +135,7 @@ export default function FactorySupplierScoreboard() {
           <PageHeader title="Supplier Scoreboard" subtitle="Supplier performance ranking and scoring" />
         </div>
         <div className="flex items-center gap-3 flex-wrap">
-          <PeriodFilter value={period} onChange={setPeriod} requireBoundedRange />
+          <ReportPeriodFilter value={period} onChange={setPeriod} requireBoundedRange />
           <RowsExportMenu
             title="Supplier Scoreboard"
             period={{ from, to }}
@@ -80,7 +145,7 @@ export default function FactorySupplierScoreboard() {
               { header: "Supplier Name", value: (s) => s.supplierName },
               { header: "Total KG", value: (s) => Number(s.totalKg.toFixed(1)), type: "number" },
               { header: "Waste KG", value: (s) => Number(s.wasteKg.toFixed(1)), type: "number" },
-              { header: "Waste %", value: (s) => Number(s.wastePercent.toFixed(1)), type: "number" },
+              { header: "Waste %", value: (s) => Number(s.wastePct.toFixed(1)), type: "number" },
               { header: "Avg Cost/KG (USD)", value: (s) => s.avgCostPerKg ?? 0, type: "number" },
               { header: "Output Bales", value: (s) => s.outputBales, type: "number" },
               { header: "Score", value: (s) => Number(s.score.toFixed(1)), type: "number" },
@@ -144,75 +209,12 @@ export default function FactorySupplierScoreboard() {
           </CardContent>
         </Card>
       </div>
-
       <Card>
         <CardHeader>
           <CardTitle>Supplier Rankings</CardTitle>
         </CardHeader>
         <CardContent>
-          {query.isLoading ? (
-            <LoadingState title="Loading supplier scores..." data-testid="loading-spinner" />
-          ) : query.isError && !query.data ? (
-            <ErrorState onAction={() => void query.refetch()} actionLabel="Try again" />
-          ) : !Array.isArray(data) || data.length === 0 ? (
-            <div className="text-center py-8">
-              <p className="text-muted-foreground" data-testid="text-no-data">
-                No supplier data for selected range
-              </p>
-            </div>
-          ) : (
-            <div className="table-responsive">
-              <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 z-30 bg-background">
-                  <TableRow>
-                    <TableHead>Rank</TableHead>
-                    <TableHead>Supplier Name</TableHead>
-                    <TableHead>Total KG</TableHead>
-                    <TableHead>Waste KG</TableHead>
-                    <TableHead>Waste %</TableHead>
-                    <TableHead>Avg Cost/KG</TableHead>
-                    <TableHead>Output Bales</TableHead>
-                    <TableHead>Score</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.map((supplier, idx) => (
-                    <TableRow key={supplier.supplierName ?? idx} data-testid={`row-supplier-${idx}`}>
-                      <TableCell>
-                        <Badge variant="outline" data-testid={`text-rank-${idx}`}>
-                          {idx + 1}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="font-medium" data-testid={`text-supplier-name-${idx}`}>
-                        {supplier.supplierName}
-                      </TableCell>
-                      <TableCell className="font-mono" data-testid={`text-total-kg-${idx}`}>
-                        {supplier.totalKg.toFixed(1)}
-                      </TableCell>
-                      <TableCell className="font-mono" data-testid={`text-waste-kg-${idx}`}>
-                        {supplier.wasteKg.toFixed(1)}
-                      </TableCell>
-                      <TableCell className="font-mono" data-testid={`text-waste-percent-${idx}`}>
-                        {supplier.wastePercent.toFixed(1)}%
-                      </TableCell>
-                      <TableCell className="font-mono" data-testid={`text-avg-cost-${idx}`}>
-                        $
-                        {formatNumber((supplier.avgCostPerKg ?? 0), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-                      </TableCell>
-                      <TableCell className="font-mono" data-testid={`text-output-bales-${idx}`}>
-                        {supplier.outputBales}
-                      </TableCell>
-                      <TableCell data-testid={`text-score-${idx}`}>
-                        <Badge variant={getScoreVariant(supplier.score)} className={getScoreClass(supplier.score)}>
-                          {supplier.score.toFixed(1)}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
+          {renderLoadingState()}
         </CardContent>
       </Card>
     </div>

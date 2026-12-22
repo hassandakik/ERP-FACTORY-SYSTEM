@@ -38,22 +38,8 @@ export async function exportReport(res: Response, scope: Scope, filters: Filters
   };
   const cols = layouts[view];
   if (!cols) throw new ReportError(400, "Invalid export view");
-  const centerExport =
-    view === "summary" && data.totals.unallocatedApplicable && !toMoney(data.totals.unallocated).isZero()
-      ? [
-          ...data.centers,
-          {
-            companyName: scope.companyIds.length > 1 ? "Authorized companies" : "Current company",
-            code: "UNALLOCATED",
-            name: "Unallocated expense",
-            expense: data.totals.unallocated,
-            budget: "0",
-            variance: data.totals.unallocated,
-            inventoryCost: "0",
-            entries: 0,
-          },
-        ]
-      : data.centers;
+
+  const centerExport = writeReportTotals();
   const items =
     view === "activity"
       ? (await activityData(scope, filters, 5001, 0)).activity
@@ -150,22 +136,11 @@ export async function exportReport(res: Response, scope: Scope, filters: Filters
     };
     pdf.fontSize(16).text("Cost Center " + viewTitle[view]);
     pdf.fontSize(9).text(filters.from + " to " + filters.to + " | Historical USD | Whole-month budgets");
-    if (view !== "activity") {
-      pdf.text(
-        "Allocated expense: " +
-          data.totals.expense +
-          " | Unallocated: " +
-          data.totals.unallocated +
-          " | Budget: " +
-          data.totals.budget +
-          " | Variance: " +
-          data.totals.variance +
-          " | Inventory costs (separate): " +
-          data.totals.inventoryCost
-      );
-    }
+
+    drawReportHeader();
     pdf.moveDown();
-    const widths = view === "activity" ? [65, 42, 80, 100, 66, 80, 60, 55, 38, 62, 62] : cols.map(() => 80);
+
+    const widths = selectReportColumns();
     const pageW = pdf.page.width - 68;
     const scale = pageW / widths.reduce((s, v) => s + v, 0);
     let y = pdf.y;
@@ -188,6 +163,45 @@ export async function exportReport(res: Response, scope: Scope, filters: Filters
     rowData.forEach((row) => draw(row));
     pdf.end();
     return;
+
+    function selectReportColumns() {
+      return view === "activity" ? [65, 42, 80, 100, 66, 80, 60, 55, 38, 62, 62] : cols.map(() => 80);
+    }
+
+    function drawReportHeader() {
+      if (view !== "activity") {
+        pdf.text(
+          "Allocated expense: " +
+            data.totals.expense +
+            " | Unallocated: " +
+            data.totals.unallocated +
+            " | Budget: " +
+            data.totals.budget +
+            " | Variance: " +
+            data.totals.variance +
+            " | Inventory costs (separate): " +
+            data.totals.inventoryCost
+        );
+      }
+    }
   }
   throw new ReportError(400, "Invalid export format");
+
+  function writeReportTotals() {
+    return view === "summary" && data.totals.unallocatedApplicable && !toMoney(data.totals.unallocated).isZero()
+      ? [
+          ...data.centers,
+          {
+            companyName: scope.companyIds.length > 1 ? "Authorized companies" : "Current company",
+            code: "UNALLOCATED",
+            name: "Unallocated expense",
+            expense: data.totals.unallocated,
+            budget: "0",
+            variance: data.totals.unallocated,
+            inventoryCost: "0",
+            entries: 0,
+          },
+        ]
+      : data.centers;
+  }
 }

@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { JournalAccountSidebar } from "./JournalAccountSidebar";
-import { JournalEntriesEditor } from "./JournalEntriesEditor";
+import { JournalEntriesGate } from "./JournalEntriesGate";
 import { JournalFormDialogs } from "./JournalFormDialogs";
 import type { useJournalFormModel } from "./useJournalFormModel";
 import { voidAsync } from "@/lib/voidAsync";
@@ -22,7 +22,6 @@ function dateInputValue(value: unknown): string {
 
 export function JournalFormView({ model }: { model: Model }) {
   const {
-    isPOS,
     selectedCurrency,
     transactionRate,
     setTransactionRate,
@@ -38,8 +37,6 @@ export function JournalFormView({ model }: { model: Model }) {
     setJournalEffectiveDate,
   } = model;
   const { baseCurrency, displayCurrency } = useCurrencyContext();
-
-  if (isPOS) return null;
 
   return (
     <div className="space-y-4">
@@ -140,7 +137,7 @@ export function JournalFormView({ model }: { model: Model }) {
                   </div>
                 </div>
 
-                <JournalEntriesEditor model={model} />
+                <JournalEntriesGate model={model} />
               </form>
             </Form>
           </CardContent>

@@ -1,3 +1,5 @@
+import { appendHistoricalWarning, appendUnvaluedWarning, describeValuation } from "./stockValuationWarnings";
+
 /**
  * Phase 14 unified accounting net position — USD historical booked basis.
  *
@@ -141,79 +143,63 @@ export async function unifiedAccountingDashboardTx(
         .reduce((sum, l) => sum.plus(D(l.amountUsd)), new Decimal(0));
       const book = glFromAssets.minus(glFromLiabilities);
       const factoryCode = accountCode.startsWith("FACTORY_");
-      const unitemizedHistoricalErpMovements =
-        !factoryCode && asOfDate < businessDate && !D(valuation.excluded.unitemizedMovementValue).isZero();
-      const comparable =
-        operationalCostUsd !== null &&
-        ledgerActive &&
-        !unitemizedHistoricalErpMovements &&
-        (!factoryCode || asOfDate === businessDate) &&
-        (factoryCode ? stock.unvalued.length === 0 : valuation.excluded.anomalousRows === 0);
+      function assessHistoricalMovements() {
+        const unitemizedHistoricalErpMovements =
+          !factoryCode && asOfDate < businessDate && !D(valuation.excluded.unitemizedMovementValue).isZero();
+        const comparable =
+          operationalCostUsd !== null &&
+          ledgerActive &&
+          !unitemizedHistoricalErpMovements &&
+          (!factoryCode || asOfDate === businessDate) &&
+          (factoryCode ? stock.unvalued.length === 0 : valuation.excluded.anomalousRows === 0);
+        return { unitemizedHistoricalErpMovements, comparable };
+      }
+      const { unitemizedHistoricalErpMovements, comparable } = assessHistoricalMovements();
+      const valuationReason = () => {
+        if (operationalCostUsd === null)
+          return "No reliable matching operational Goods in Transit cost value in this report";
+        if (!ledgerActive)
+          return "Periodic inventory: operational cost is not required to equal a perpetual GL account";
+        if (factoryCode && asOfDate < businessDate)
+          return "Factory cost is current only; cannot compare against historical posted GL";
+        return describeValuation(factoryCode, stock, valuation, unitemizedHistoricalErpMovements);
+      };
+      const resolveDifferenceUsd = () => comparable ? fmt(book.minus(D(operationalCostUsd))) : null;
       glToOperationalAtCost.push({
         accountCode,
         bookedGlUsd: fmt(book),
         operationalCostUsd,
-        differenceUsd: comparable ? fmt(book.minus(D(operationalCostUsd))) : null,
+        differenceUsd: resolveDifferenceUsd(),
         comparable,
-        reason:
-          operationalCostUsd === null
-            ? "No reliable matching operational Goods in Transit cost value in this report"
-            : !ledgerActive
-              ? "Periodic inventory: operational cost is not required to equal a perpetual GL account"
-              : factoryCode && asOfDate < businessDate
-                ? "Factory cost is current only; cannot compare against historical posted GL"
-                : factoryCode && stock.unvalued.length > 0
-                  ? "Factory stock contains unvalued cost sources"
-                  : !factoryCode && valuation.excluded.anomalousRows > 0
-                    ? "ERP inventory contains anomalous value rows"
-                    : unitemizedHistoricalErpMovements
-                      ? "Historical ERP movements lack stock-item attribution; exact reconciliation withheld"
-                      : "Recorded operational cost and posted stock asset as of report date",
+        reason: valuationReason(),
       });
     }
-    if (stock.unvalued.length)
-      opWarnings.push(
-        `${stock.unvalued.length} Factory cost source(s) have no recorded USD cost; management totals are incomplete and must not be used for audited valuation.`
-      );
-    if (valuation.excluded.anomalousRows)
-      opWarnings.push(
-        `${valuation.excluded.anomalousRows} ERP inventory row(s) violate the recorded cost valuation policy.`
-      );
-    if (asOfDate < businessDate && !D(valuation.excluded.unitemizedMovementValue).isZero())
-      opWarnings.push(
-        `ERP historical inventory replay contains USD ${valuation.excluded.unitemizedMovementValue} of movements without stock-item attribution; GL-to-ERP cost reconciliation is withheld.`
-      );
-    if (asOfDate < businessDate)
-      opWarnings.push(
-        "Factory stock cost is today's current valuation, NOT the selected historical accounting date. Historical Factory management net position cannot be reconstructed reliably from this valuation. No combined ERP-plus-Factory historical management total is provided."
-      );
-    if (ledgerActive)
-      opWarnings.push(
-        "A company inventory cutover is active as of this date: inventory booked on GL is already included in recognized assets. Operational stock is NEVER added again."
-      );
-    else
-      opWarnings.push(
-        "This company has no active perpetual-inventory cutover at the selected date. Operational stock cost is an external management memo, NOT a posted asset on the financial balance sheet."
-      );
+    appendUnvaluedWarning(stock, opWarnings, valuation);
+    appendHistoricalWarning(asOfDate, businessDate, valuation, opWarnings, ledgerActive);
   } else
     opWarnings.push(
       "Operational stock comparison not loaded; select 'Load operational stock comparison' to fetch it separately from the booked ledger."
     );
-  const stockCostComplete =
-    asOfDate === businessDate &&
-    !!factoryStock &&
-    !!erpStock &&
-    factoryStock.unvaluedCount === 0 &&
-    erpStock.anomalousRows === 0;
-  const managementCandidate =
-    stockCostComplete && erpStock && factoryStock ? fmt(D(erpStock.costUsd).plus(D(factoryStock.totalUsd))) : null;
-  const managementCandidateBasis = !input.includeOperational
+  function assessStockCost() {
+    const stockCostComplete =
+      asOfDate === businessDate &&
+      !!factoryStock &&
+      !!erpStock &&
+      factoryStock.unvaluedCount === 0 &&
+      erpStock.anomalousRows === 0;
+    const managementCandidate =
+      stockCostComplete && erpStock && factoryStock ? fmt(D(erpStock.costUsd).plus(D(factoryStock.totalUsd))) : null;
+    return { stockCostComplete, managementCandidate };
+  }
+  const { stockCostComplete, managementCandidate } = assessStockCost();
+  const resolveManagementCandidateBasis = () => !input.includeOperational
     ? ("NOT_LOADED" as const)
     : asOfDate < businessDate
       ? ("WITHHELD_MIXED_DATES" as const)
       : !stockCostComplete
         ? ("WITHHELD_INCOMPLETE_COST" as const)
         : ("CURRENT_COST_MEMO" as const);
+  const managementCandidateBasis = resolveManagementCandidateBasis();
   const classAssets = breakdown(position.assets);
   const classLiabilities = breakdown(position.liabilities);
   return {

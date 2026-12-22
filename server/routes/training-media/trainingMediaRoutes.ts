@@ -1,3 +1,5 @@
+import { fixedRenderIntegrationValue } from "../../config/fixedRenderIntegrationDefaults";
+import type { ByteRange, MediaResponsePlan } from "./trainingMediaRange";
 /**
  * Authenticated private training-media playback. Only an exact, code-reviewed
  * published object key can be requested. No storage credentials are returned.
@@ -26,7 +28,10 @@ export { authenticatedVercelTrainingObjectRequest, signedTrainingObjectRequest }
 const staticRegistry: PublishedTrainingManifest = parsePublishedTrainingManifest(published);
 const MANIFEST_TTL_MS = 60_000;
 const MANIFEST_RETRY_MS = 15_000;
-let cachedRegistry: { registry: PublishedTrainingManifest; expiresAt: number } | null = null;
+let cachedRegistry: {
+  registry: PublishedTrainingManifest;
+  expiresAt: number;
+} | null = null;
 let registryInFlight: Promise<PublishedTrainingManifest> | null = null;
 
 async function fetchRuntimeManifest(): Promise<PublishedTrainingManifest> {
@@ -51,7 +56,7 @@ async function fetchRuntimeManifest(): Promise<PublishedTrainingManifest> {
  * keeps the last good manifest and retries shortly after.
  */
 export async function loadPublishedTrainingRegistry(): Promise<PublishedTrainingManifest> {
-  if (process.env.TRAINING_MEDIA_PROVIDER !== "vercel") return staticRegistry;
+  if (fixedRenderIntegrationValue("TRAINING_MEDIA_PROVIDER") !== "vercel") return staticRegistry;
   if (cachedRegistry && Date.now() < cachedRegistry.expiresAt) return cachedRegistry.registry;
   if (!registryInFlight) {
     registryInFlight = fetchRuntimeManifest()
@@ -61,7 +66,10 @@ export async function loadPublishedTrainingRegistry(): Promise<PublishedTraining
       })
       .catch(() => {
         const registry = cachedRegistry?.registry ?? staticRegistry;
-        cachedRegistry = { registry, expiresAt: Date.now() + MANIFEST_RETRY_MS };
+        cachedRegistry = {
+          registry,
+          expiresAt: Date.now() + MANIFEST_RETRY_MS,
+        };
         return registry;
       })
       .finally(() => {
@@ -95,26 +103,19 @@ async function streamMedia(req: Request, res: Response, kind: "video" | "caption
     res.status(503).json({ message: "Training access could not be verified" });
     return;
   }
-  const entry = registry[topic];
-  const key = kind === "video" ? entry.videoKey : kind === "captions" ? entry.captionsKey : entry.screenshotKey;
-  if (
-    !key ||
-    !OBJECT_KEY.test(key) ||
-    !(kind === "video"
-      ? key.endsWith(".mp4") || key.endsWith(".webm")
-      : key.endsWith(kind === "captions" ? ".vtt" : ".png"))
-  ) {
+  const key = readMediaKey(registry, topic, kind);
+  if (!key) {
     res.status(404).json({ message: "Training media not published" });
     return;
   }
   const rawRange = req.headers.range;
   const range = rawRange ? parseByteRange(rawRange) : null;
-  if (rawRange && (kind !== "video" || !range)) {
+  if (invalidRange(rawRange, kind, range)) {
     res.status(416).end();
     return;
   }
   const request =
-    process.env.TRAINING_MEDIA_PROVIDER === "vercel"
+    fixedRenderIntegrationValue("TRAINING_MEDIA_PROVIDER") === "vercel"
       ? await authenticatedVercelTrainingObjectRequest(key, range?.header)
       : signedTrainingObjectRequest(key, range?.header);
   if (!request) {
@@ -140,42 +141,15 @@ async function streamMedia(req: Request, res: Response, kind: "video" | "caption
     }
     // Whole-file reads (captions, screenshots, non-range players) stream as-is
     // when storage omits the length; byte ranges must always be exact.
-    const plan =
-      planMediaResponse(range, upstream.status, upstream.headers) ??
-      (!range && upstream.status === 200 ? { status: 200, length: -1, skip: 0, trim: false } : null);
+    const plan = selectResponsePlan(range, upstream);
     if (!plan) {
       await upstream.body.cancel().catch(() => undefined);
       res.status(502).json({ message: "Training media temporarily unavailable" });
       return;
     }
-    res.status(plan.status);
-    res.setHeader(
-      "Content-Type",
-      kind === "video"
-        ? key.endsWith(".mp4")
-          ? "video/mp4"
-          : "video/webm"
-        : kind === "captions"
-          ? "text/vtt; charset=utf-8"
-          : "image/png"
-    );
-    res.setHeader("Cache-Control", "private, max-age=300");
-    res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("Accept-Ranges", "bytes");
-    if (plan.length >= 0) res.setHeader("Content-Length", String(plan.length));
-    if (plan.contentRange) res.setHeader("Content-Range", plan.contentRange);
-    const body = Readable.fromWeb(upstream.body as import("node:stream/web").ReadableStream);
-    const source = plan.skip > 0 || plan.trim ? body.pipe(byteWindow(plan.skip, plan.length)) : body;
-    if (source !== body) body.on("error", (error) => source.destroy(error));
-    source.on("error", () => {
-      if (!res.headersSent) res.status(502);
-      res.destroy();
-    });
-    res.on("close", () => source.destroy());
-    source.pipe(res);
+    sendMedia(res, plan, kind, key, upstream);
   } catch {
-    if (!res.headersSent) res.status(502).json({ message: "Training media temporarily unavailable" });
-    else res.end();
+    respondToFailure(res);
   }
 }
 
@@ -205,7 +179,10 @@ async function listPublished(req: Request, res: Response) {
   }
   res.setHeader("Cache-Control", "private, max-age=60");
   res.setHeader("Vary", "Cookie");
-  res.json({ provider: process.env.TRAINING_MEDIA_PROVIDER === "vercel" ? "vercel" : "static", topics });
+  res.json({
+    provider: fixedRenderIntegrationValue("TRAINING_MEDIA_PROVIDER") === "vercel" ? "vercel" : "static",
+    topics,
+  });
 }
 
 export function registerTrainingMediaRoutes(app: Express): void {
@@ -221,4 +198,73 @@ export function registerTrainingMediaRoutes(app: Express): void {
   app.get("/api/training/media/:topic/screenshot", requireAuth, (req, res) => {
     void streamMedia(req, res, "screenshot");
   });
+}
+
+function respondToFailure(res: Response) {
+  if (!res.headersSent) res.status(502).json({ message: "Training media temporarily unavailable" });
+  else res.end();
+}
+
+function sendMedia(
+  res: Response,
+  plan: MediaResponsePlan,
+  kind: "video" | "captions" | "screenshot",
+  key: string,
+  upstream: globalThis.Response
+) {
+  res.status(plan.status);
+  res.setHeader(
+    "Content-Type",
+    kind === "video"
+      ? key.endsWith(".mp4")
+        ? "video/mp4"
+        : "video/webm"
+      : kind === "captions"
+        ? "text/vtt; charset=utf-8"
+        : "image/png"
+  );
+  res.setHeader("Cache-Control", "private, max-age=300");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Accept-Ranges", "bytes");
+  if (plan.length >= 0) res.setHeader("Content-Length", String(plan.length));
+  if (plan.contentRange) res.setHeader("Content-Range", plan.contentRange);
+  const body = Readable.fromWeb(upstream.body as import("node:stream/web").ReadableStream);
+  const source = plan.skip > 0 || plan.trim ? body.pipe(byteWindow(plan.skip, plan.length)) : body;
+  if (source !== body) body.on("error", (error) => source.destroy(error));
+  source.on("error", () => {
+    if (!res.headersSent) res.status(502);
+    res.destroy();
+  });
+  res.on("close", () => source.destroy());
+  source.pipe(res);
+}
+
+function selectResponsePlan(range: ByteRange | null, upstream: globalThis.Response) {
+  const plan =
+    planMediaResponse(range, upstream.status, upstream.headers) ??
+    (!range && upstream.status === 200 ? { status: 200, length: -1, skip: 0, trim: false } : null);
+  return plan;
+}
+
+function invalidRange(
+  rawRange: string | undefined,
+  kind: "video" | "captions" | "screenshot",
+  range: ByteRange | null
+) {
+  return rawRange && (kind !== "video" || !range);
+}
+
+function invalidMediaKey(key: string, kind: "video" | "captions" | "screenshot") {
+  return (
+    !OBJECT_KEY.test(key) ||
+    !(kind === "video"
+      ? key.endsWith(".mp4") || key.endsWith(".webm")
+      : key.endsWith(kind === "captions" ? ".vtt" : ".png"))
+  );
+}
+
+function readMediaKey(registry: PublishedTrainingManifest, topic: string, kind: "video" | "captions" | "screenshot") {
+  const entry = registry[topic];
+  const key = kind === "video" ? entry.videoKey : kind === "captions" ? entry.captionsKey : entry.screenshotKey;
+  return key && !invalidMediaKey(key, kind) ? key : undefined;
 }

@@ -1,3 +1,4 @@
+import { loadRentalDetailPayments } from "../../services/rental/loadRentalDetailPayments";
 // Extracted from ./rentalPaymentsAccrualRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -5,8 +6,9 @@ import { logger } from "../../lib/logger";
 import { getCompanyId, monthlyLedgerRowsForRead, type RentalModule } from "./shared";
 import { db, pool } from "../../db";
 import { requireAuth } from "../../auth";
+import { loadFormerRentalStatement } from "../../services/rental/formerTenantReads";
 import { and, desc, eq, or } from "drizzle-orm";
-import { propertyContracts, propertyMonthlyLedger, propertyPayments, propertyUnits } from "@shared/schema";
+import { propertyContracts, propertyMonthlyLedger, propertyPayments } from "@shared/schema";
 import { parseId } from "../../lib/parseId";
 import { getClientDate } from "../../lib/dateUtils";
 import { MoneyDecimal, toMoney } from "../../lib/money";
@@ -14,6 +16,7 @@ import { registerRentalPaymentRoutes } from "./registerRentalPaymentRoutes";
 import { contractBillingSchedule } from "./units-contracts/contractBillingSchedule";
 import { loadBrowserRentalReceiptFingerprint } from "../../offline/browserSync/browserRentalReceiptSnapshot";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { loadRentalDetailUnit } from "./loadRentalDetailUnit";
 
 export function registerRentalUnitDetailRoutes(
   { tag }: Pick<Awaited<ReturnType<typeof registerRentalPaymentRoutes>>, "tag">,
@@ -33,6 +36,14 @@ export function registerRentalUnitDetailRoutes(
       const unitId = parseId(req.params.id);
       if (unitId === null) return res.status(400).json({ message: "Invalid id" });
 
+      if (module === "PROPERTIES" && req.query.formerContractId !== undefined) {
+        const contractId = parseId(req.query.formerContractId);
+        if (contractId === null) return res.status(400).json({ message: "Invalid former contract id" });
+        const former = await loadFormerRentalStatement(companyId, unitId, contractId);
+        if (!former) return res.status(404).json({ message: "Former contract not found" });
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json(former);
+      }
       const asOfDate = getClientDate(req);
 
       const { unit, isShared } = await loadRentalDetailUnit(companyId, unitId, module, tag);
@@ -59,7 +70,8 @@ export function registerRentalUnitDetailRoutes(
             eq(propertyContracts.unitId, unitId),
             eq(propertyContracts.status, "ACTIVE")
           )
-        );
+        )
+        .limit(1);
 
       type PropertyPaymentRow = typeof propertyPayments.$inferSelect;
       type RentalLedgerRow = typeof propertyMonthlyLedger.$inferSelect & {
@@ -85,24 +97,10 @@ export function registerRentalUnitDetailRoutes(
 
         const rawLedger = await monthlyLedgerRowsForRead(contract.id, asOfDate);
 
-        const allPayments = await db
-          .select()
-          .from(propertyPayments)
-          .where(eq(propertyPayments.contractId, contract.id))
-          .orderBy(desc(propertyPayments.paymentDate));
-
-        guaranteePayments = allPayments.filter(
-          (p) => p.ledgerRowId === null || (p.notes ?? "").includes("[Guarantee release]")
-        );
-        const rentPaymentsAll = allPayments.filter(
-          (p) => p.ledgerRowId !== null && !(p.notes ?? "").includes("[Guarantee release]")
-        );
-
-        // Separate posted (effective) and scheduled
-        postedPayments = rentPaymentsAll.filter(
-          (p) => (p.postingStatus === "POSTED" || p.postingStatus === "HISTORICAL") && String(p.paymentDate) <= asOfDate
-        );
-        scheduledPayments = rentPaymentsAll.filter((p) => p.postingStatus === "SCHEDULED");
+        ({ guaranteePayments, postedPayments, scheduledPayments } = await loadRentalDetailPayments(
+          contract.id,
+          asOfDate
+        ));
 
         // Per-row effective paid totals (POSTED + payment_date <= asOfDate) — used for balance widget
         const { rows: paymentSums } = await pool.query<{ ledger_row_id: string; total_paid: string }>(
@@ -161,24 +159,7 @@ export function registerRentalUnitDetailRoutes(
           const outstanding = MoneyDecimal.max(0, expectedAsOfExact.minus(effectivePaid)).toNumber();
           const prepaidCredit = MoneyDecimal.max(0, effectivePaid.minus(expectedAsOfExact)).toNumber();
 
-          // Use allPostedPaid (not effectivePaidAmount) for status so that a POSTED future-dated
-          // payment is correctly labelled PAID/PREPAID rather than NOT_DUE.
-          let status: string;
-          if (scheduledAmt > 0.005 && allPostedPaid < 0.005) {
-            status = "SCHEDULED";
-          } else if (!isDue && allPostedPaid < 0.005 && scheduledAmt < 0.005) {
-            status = "NOT_DUE";
-          } else if (!isDue && allPostedPaid > 0.005) {
-            status = "PREPAID";
-          } else if (isDue && allPostedPaid < 0.005) {
-            status = "DUE";
-          } else if (isDue && allPostedPaid > 0.005 && outstanding > 0.005 && allPostedPaid < expectedAmount - 0.005) {
-            status = "PARTIALLY_PAID";
-          } else if (isDue && allPostedPaid > expectedAmount + 0.005) {
-            status = "OVERPAID";
-          } else {
-            status = "PAID";
-          }
+          const status = rentalPeriodStatus(isDue, scheduledAmt, allPostedPaid, outstanding, expectedAmount);
 
           return {
             ...r,
@@ -209,12 +190,7 @@ export function registerRentalUnitDetailRoutes(
         .orderBy(desc(propertyContracts.endDate));
 
       const receiptFingerprint =
-        process.env.OFFLINE_BROWSER_SYNC_ENABLED === "1" &&
-        module === "PROPERTIES" &&
-        !isShared &&
-        companyId === req.session.currentCompanyId &&
-        hasRolePermission(req.session.currentRole, "system.admin") &&
-        contract
+        canPrepareRentalReceipt(req, module, companyId, isShared) && contract
           ? await loadBrowserRentalReceiptFingerprint(db, companyId, contract, unit).catch(() => null)
           : null;
       res.json({
@@ -237,70 +213,23 @@ export function registerRentalUnitDetailRoutes(
   return {};
 }
 
-async function loadRentalDetailUnit(companyId: number, unitId: number, module: RentalModule, tag: string) {
-  let isShared = false;
-  let [unit] = await db
-    .select()
-    .from(propertyUnits)
-    .where(and(eq(propertyUnits.id, unitId), eq(propertyUnits.companyId, companyId), eq(propertyUnits.module, module)));
+// Future-dated posted payments count for status, but not the balance as of the report date.
+function rentalPeriodStatus(isDue: boolean, scheduled: number, posted: number, outstanding: number, expected: number) {
+  if (scheduled > 0.005 && posted < 0.005) return "SCHEDULED";
+  if (!isDue && posted < 0.005 && scheduled < 0.005) return "NOT_DUE";
+  if (!isDue && posted > 0.005) return "PREPAID";
+  if (isDue && posted < 0.005) return "DUE";
+  if (isDue && posted > 0.005 && outstanding > 0.005 && posted < expected - 0.005) return "PARTIALLY_PAID";
+  if (isDue && posted > expected + 0.005) return "OVERPAID";
+  return "PAID";
+}
 
-  // Same-company internal Factory shops appear in Properties without copying
-  // units, contracts, ledgers or payment rows.
-  if (!unit && module === "PROPERTIES") {
-    const [factoryUnit] = await db
-      .select()
-      .from(propertyUnits)
-      .where(
-        and(
-          eq(propertyUnits.id, unitId),
-          eq(propertyUnits.companyId, companyId),
-          eq(propertyUnits.module, "FACTORY"),
-          eq(propertyUnits.unitType, "SHOP"),
-          eq(propertyUnits.active, true)
-        )
-      );
-    if (factoryUnit) {
-      const [internalContract] = await db
-        .select({ id: propertyContracts.id })
-        .from(propertyContracts)
-        .where(
-          and(
-            eq(propertyContracts.unitId, unitId),
-            eq(propertyContracts.companyId, companyId),
-            eq(propertyContracts.module, "FACTORY"),
-            eq(propertyContracts.status, "ACTIVE"),
-            eq(propertyContracts.isInternal, true)
-          )
-        );
-      if (internalContract) {
-        unit = factoryUnit;
-        isShared = true;
-      }
-    }
-  }
-
-  if (!unit) {
-    try {
-      const [sharedContract] = await db
-        .select()
-        .from(propertyContracts)
-        .where(
-          and(
-            eq(propertyContracts.unitId, unitId),
-            eq(propertyContracts.linkedCompanyId, companyId),
-            eq(propertyContracts.status, "ACTIVE")
-          )
-        );
-      if (sharedContract) {
-        const [ownerUnit] = await db.select().from(propertyUnits).where(eq(propertyUnits.id, unitId));
-        if (ownerUnit) {
-          unit = ownerUnit;
-          isShared = true;
-        }
-      }
-    } catch (sharedErr: unknown) {
-      logger.warn(`${tag} shared-detail skipped:`, { error: getErrorMessage(sharedErr).split("\n")[0] });
-    }
-  }
-  return { unit, isShared };
+function canPrepareRentalReceipt(req: Request, module: RentalModule, companyId: number, isShared: boolean) {
+  return (
+    process.env.OFFLINE_BROWSER_SYNC_ENABLED === "1" &&
+    module === "PROPERTIES" &&
+    !isShared &&
+    companyId === req.session.currentCompanyId &&
+    hasRolePermission(req.session.currentRole, "system.admin")
+  );
 }

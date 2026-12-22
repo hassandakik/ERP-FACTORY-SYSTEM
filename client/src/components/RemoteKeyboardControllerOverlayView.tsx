@@ -117,12 +117,12 @@ export function RemoteKeyboardControllerOverlay() {
       );
     };
   }, [keyboardActive, sessionId, t, setError, setLastResult]);
-
   if (!target || !session || !portalHost) return null;
 
+  const describeExecution = (status: string) => status === "executed" ? "Executed" : status === "blocked" ? "Blocked" : "Ignored";
   const statusLabel = lastResult
     ? translateRemoteSupportPhase5Text(
-        lastResult.status === "executed" ? "Executed" : lastResult.status === "blocked" ? "Blocked" : "Ignored",
+        describeExecution(lastResult.status),
         language
       )
     : null;
@@ -159,49 +159,49 @@ export function RemoteKeyboardControllerOverlay() {
       portalHost
     );
   }
+  const renderRemoteKeyboardSessionHeader = () => <section
+    className="w-full rounded-xl border bg-background/95 p-3 shadow-xs"
+    data-screenfeed-ignore="true"
+    data-testid="remote-keyboard-controller-overlay"
+    data-remote-control-panel-section="keyboard"
+  >
+    <RemoteKeyboardSessionHeader
+      keyboardActive={keyboardActive}
+      t={t}
+      session={session}
+      mouseActive={mouseActive}
+      busy={busy}
+      stopKeyboard={stopKeyboard}
+      enableKeyboard={enableKeyboard}
+    />
 
-  return createPortal(
-    <section
-      className="w-full rounded-xl border bg-background/95 p-3 shadow-xs"
-      data-screenfeed-ignore="true"
-      data-testid="remote-keyboard-controller-overlay"
-      data-remote-control-panel-section="keyboard"
-    >
-      <RemoteKeyboardSessionHeader
-        keyboardActive={keyboardActive}
+    {passwordOpen && !keyboardActive && (
+      <RemoteKeyboardPasswordForm
+        confirmPasswordAndEnable={confirmPasswordAndEnable}
         t={t}
-        session={session}
-        mouseActive={mouseActive}
+        password={password}
+        setPassword={setPassword}
+        language={language}
         busy={busy}
-        stopKeyboard={stopKeyboard}
-        enableKeyboard={enableKeyboard}
       />
+    )}
 
-      {passwordOpen && !keyboardActive && (
-        <RemoteKeyboardPasswordForm
-          confirmPasswordAndEnable={confirmPasswordAndEnable}
-          t={t}
-          password={password}
-          setPassword={setPassword}
-          language={language}
-          busy={busy}
-        />
-      )}
+    {keyboardCapture}
 
-      {keyboardCapture}
-
-      <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-        <span>
-          {keyboardActive ? t("Keyboard active") : mouseActive ? t("Enable keyboard") : t("Mouse control required")}
-        </span>
-        {statusLabel && <span className="shrink-0">{statusLabel}</span>}
-      </div>
-      {error && (
-        <p className="mt-2 text-xs text-destructive" role="alert">
-          {error}
-        </p>
-      )}
-    </section>,
+    <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+      <span>
+        {keyboardActive ? t("Keyboard active") : mouseActive ? t("Enable keyboard") : t("Mouse control required")}
+      </span>
+      {statusLabel && <span className="shrink-0">{statusLabel}</span>}
+    </div>
+    {error && (
+      <p className="mt-2 text-xs text-destructive" role="alert">
+        {error}
+      </p>
+    )}
+  </section>;
+  return createPortal(
+    renderRemoteKeyboardSessionHeader(),
     portalHost
   );
 }

@@ -1,3 +1,4 @@
+import { replayInvoice, checkSignedDraft, checkPostingPlan, reconcileOriginalCharges } from "./combinedInvoiceReconciliation";
 /**
  * Phase 8: ONE combined Factory invoice for a supervisor-signed multi-truck order.
  *
@@ -13,17 +14,16 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../../db";
 import { MoneyDecimal, sumMoney } from "../../../../lib/money";
-import { customerLedgerAccountTx } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
 import { isPerpetualInventoryActive } from "../../../../services/accounting/perpetualInventory/cutover";
 import { ledgerAccountByCodeTx, systemAccountIdsTx } from "../../../../services/accounting/perpetualInventory/linkedJournal";
 import { postFactoryVoucherTx } from "../../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { writeDaybookEntry } from "../../helpers/_helpers";
-import { customerOrderLines, customerOrders, factoryBales, customerOrderCharges } from "@shared/schema";
+import { customerOrderLines, customerOrders, factoryBales } from "@shared/schema";
 import { type OrderReconciliationScope } from "../loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData";
 import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priority-scan-queue/priorityScanQueue";
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
 import { assertFactoryDispatchReleaseReadyTx } from "../../../../services/factory/dispatchReleaseReadiness";
-import { arr, costText, loadCombinedInvoicePlanTx, money, moneyText, numberId, raise, type CombinedInvoiceScope, type PostedBale } from "./loadCombinedInvoicePlanTx";
+import { arr, costText, loadCombinedInvoicePlanTx, money, moneyText, raise, type CombinedInvoiceScope, type PostedBale } from "./loadCombinedInvoicePlanTx";
 import { invoiceNumberTx, writeFinanceEventTx, type CombinedInvoiceFinalResult } from "./loadingDispatchCombinedInvoiceServiceHelpers";
 import { defined } from "@shared/defined";
 export type { CombinedInvoiceFinalResult } from "./loadingDispatchCombinedInvoiceServiceHelpers";
@@ -72,7 +72,8 @@ export async function finalizeCombinedInvoiceTx(
     FROM customer_orders
     WHERE company_id=${s.companyId} AND id=${s.orderId} FOR UPDATE
   `);
-  if(!order || order.deletedAt)raise("COMBINED_INVOICE_ORDER_INACTIVE","Original loading is unavailable");
+  const matchesDeletedAt = () => !order || order.deletedAt;
+  if(matchesDeletedAt())raise("COMBINED_INVOICE_ORDER_INACTIVE","Original loading is unavailable");
   // Lock all physical trucks in deterministic order, exactly as in Phase 7.
   await tx.execute(sql`
     SELECT id FROM factory_loading_dispatches
@@ -87,33 +88,11 @@ export async function finalizeCombinedInvoiceTx(
     WHERE company_id=${s.companyId} AND order_id=${s.orderId} FOR UPDATE
   `);
   if(consolidation?.status==="FINALIZED"){
-    if(!order.invoiceNumber || order.status!=="FINALIZED" ||
-       order.invoiceNumber!==consolidation.invoiceNumber ||
-       consolidation.fingerprint!==expectedFingerprint ||
-       !consolidation.details || typeof consolidation.details!=="object") {
-      raise("COMBINED_INVOICE_REPLAY_CONFLICT","Existing invoice and signed consolidation do not match; accounting review required");
-    }
-    const detail=consolidation.details as Record<string,unknown>;
-    return {
-      invoiceNumber:String(consolidation.invoiceNumber),
-      invoiceTotal:String(detail.finalInvoiceTotal),
-      orderId:s.orderId,goodsSubtotal:String(detail.goodsSubtotal),
-      voucherIds:Array.isArray(detail.voucherIds)?detail.voucherIds.map(numberId):[],
-      includedPostingIds:Array.isArray(detail.includedPostingIds)?detail.includedPostingIds.map(String):[],
-      tripCount:Number(detail.tripCount),replayed:true,
-    };
+    return replayInvoice(order,consolidation,expectedFingerprint,s);
   }
-  if(!consolidation || consolidation.status!=="DRAFT" ||
-     !consolidation.fingerprint || consolidation.fingerprint!==expectedFingerprint){
-    raise("COMBINED_INVOICE_RECONCILIATION_CHANGED","Reconcile and approve all truck trips again before invoicing");
-  }
+  checkSignedDraft(consolidation,expectedFingerprint);
   const {plan,bales,customerId}=await loadCombinedInvoicePlanTx(tx,s);
-  if(!plan.ready)raise("COMBINED_INVOICE_BLOCKED",plan.blockingReasons.join("; "));
-  if(plan.fingerprint!==expectedFingerprint)raise("COMBINED_INVOICE_SOURCE_CHANGED","Financial source changed since preview");
-  if(s.postingDate.length!==10 || !/^\d{4}-\d{2}-\d{2}$/.test(s.postingDate) ||
-     Number.isNaN(Date.parse(s.postingDate+"T00:00:00Z"))){
-    raise("COMBINED_INVOICE_DATE_INVALID","Select a valid invoice posting date",400);
-  }
+  checkPostingPlan(plan,expectedFingerprint,s);
   const actualInventoryCutover=await isPerpetualInventoryActive(tx,s.companyId,s.postingDate);
   // A prior invoice journal or receivable cache means a separate flow has
   // already billed the customer. Never silently overwrite it.
@@ -127,7 +106,8 @@ export async function finalizeCombinedInvoiceTx(
       AND voucher_number=${"INV-GL-"+s.companyId+"-"+s.orderId}
       AND deleted_at IS NULL AND COALESCE(optional,FALSE)=FALSE LIMIT 1
   `);
-  if(prior || priorLegacyJournal){
+  const matchesPriorLegacyJournal = () => prior || priorLegacyJournal;
+  if(matchesPriorLegacyJournal()){
     raise("COMBINED_INVOICE_ALREADY_BILLED","Existing invoice receivable or legacy journal found; resolve before consolidating");
   }
   // Lock actual bales and ensure no earlier SOLD/DELETED stock offload. Only
@@ -147,39 +127,7 @@ export async function finalizeCombinedInvoiceTx(
   if(inventoryCost!==plan.totalCost){
     raise("COMBINED_INVOICE_COST_CHANGED","Shipped bale inventory costs changed; refresh the invoice preview");
   }
-  // Original charges may already be posted as pre-invoice charges; do not post
-  // them again. Missing ones get exactly one engine source identity per charge.
-  // The final invoice must preserve ALL original charge voucher identities,
-  // not only vouchers created during Phase 8. Pre-posted charge vouchers are
-  // part of the same immutable combined invoice and must be guarded too.
-  const originalChargesVoucherIds:number[]=plan.originalCharges
-    .flatMap(c=>money(c.amount).gt(0) && c.alreadyPosted && c.voucherId!==null ? [c.voucherId] : []);
-  if(new Set(originalChargesVoucherIds).size!==originalChargesVoucherIds.length){
-    raise("COMBINED_INVOICE_DUPLICATE_ORIGINAL_CHARGE_VOUCHER",
-      "Multiple original loading charges reference the same existing voucher; manual accounting reconciliation required");
-  }
-  if(plan.originalCharges.some(c=>money(c.amount).gt(0) && !c.alreadyPosted)){
-    const customerLedger=await customerLedgerAccountTx(tx,s.companyId,customerId);
-    for(const c of plan.originalCharges){
-      if(money(c.amount).isZero()||c.alreadyPosted)continue;
-      const {voucher}=await postFactoryVoucherTx(tx,{
-        companyId:s.companyId,
-        voucherNumber:`FDOC-${s.companyId}-${s.orderId}-${c.id}`,
-        voucherDate:s.postingDate,
-        description:`Original order charge: ${c.name}, consolidated loading ${s.orderId}`,
-        source:{sourceType:"factory-dispatch-order-charge",
-          sourceId:`${s.companyId}:${s.orderId}:${c.id}`,phase:"invoice"},
-        actor:{userId:s.userId,username:s.username},
-        lines:[
-          {ledgerAccountId:customerLedger,customerId,debit:money(c.amount),narration:c.name},
-          {ledgerAccountId:defined(c.ledgerAccountId,"charge ledger account"),credit:money(c.amount),narration:c.name},
-        ],
-      });
-      originalChargesVoucherIds.push(voucher.id);
-      await tx.update(customerOrderCharges).set({voucherId:voucher.id})
-        .where(and(eq(customerOrderCharges.id,c.id),eq(customerOrderCharges.orderId,s.orderId)));
-    }
-  }
+  const originalChargesVoucherIds=await reconcileOriginalCharges(tx,plan,s,customerId);
   const invoiceNumber=await invoiceNumberTx(tx,s.companyId);
   const voucherIds:number[]=[];
   if(money(plan.goodsSubtotal).gt(0)){

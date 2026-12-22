@@ -118,18 +118,7 @@ function keepText(value: unknown): string {
 
 export function groupFrozenTripArticles(source: PostedTripPoSource): TripPoArticle[] {
   if (!source.bales.length) refuse("PO_NO_SIGNED_BALES", "There are no frozen financially posted bales for this truck");
-  if (
-    !Number.isSafeInteger(source.companyId) ||
-    source.companyId < 1 ||
-    !Number.isSafeInteger(source.orderId) ||
-    source.orderId < 1 ||
-    !Number.isSafeInteger(source.dispatchId) ||
-    source.dispatchId < 1 ||
-    !Number.isSafeInteger(source.financialId) ||
-    source.financialId < 1 ||
-    !Number.isSafeInteger(source.revision) ||
-    source.revision < 1
-  ) {
+  if (isInvalidSource(source)) {
     refuse("PO_SOURCE_INVALID", "Invalid signed Factory company/order/trip/revision identity");
   }
   if (
@@ -185,4 +174,19 @@ export function groupFrozenTripArticles(source: PostedTripPoSource): TripPoArtic
       factoryGoodsValue: data.goods.toFixed(2),
       distinctFactoryNames: [...data.names].sort(),
     }));
+}
+
+function isInvalidSource(source: PostedTripPoSource) {
+  return (
+    !Number.isSafeInteger(source.companyId) ||
+    source.companyId < 1 ||
+    !Number.isSafeInteger(source.orderId) ||
+    source.orderId < 1 ||
+    !Number.isSafeInteger(source.dispatchId) ||
+    source.dispatchId < 1 ||
+    !Number.isSafeInteger(source.financialId) ||
+    source.financialId < 1 ||
+    !Number.isSafeInteger(source.revision) ||
+    source.revision < 1
+  );
 }

@@ -112,20 +112,18 @@ describe("Dispatch batch detail", () => {
     expect(page.path()).toBe("/factory/dispatch-batches/3");
   });
 
-  it("reopens a dispatched ride only with a reason", async () => {
+  it("reopens a dispatched ride with one confirmation", async () => {
     const page = openBatch({ api: (api) => api.post("/api/factory/dispatch-truck-rides/6/reopen", { ok: true }) });
     await page.user.click(await screen.findByTestId("button-reopen-ride-6"));
-    const dialog = await screen.findByRole("dialog", { name: "Reopen Truck Ride" });
+    const dialog = await screen.findByRole("alertdialog", { name: "Reopen Truck Ride" });
     const confirm = within(dialog).getByTestId("button-confirm-reopen-ride");
-    expect(confirm).toBeDisabled();
-    await page.user.type(within(dialog).getByTestId("textarea-reopen-reason"), "   ");
-    expect(confirm).toBeDisabled();
+    expect(confirm).toBeEnabled();
+    expect(within(dialog).queryByTestId("textarea-reopen-reason")).not.toBeInTheDocument();
     expect(page.writes()).toEqual([]);
-    await page.user.type(within(dialog).getByTestId("textarea-reopen-reason"), "Wrong bale loaded");
     await page.user.click(confirm);
     await waitFor(() =>
       expect(page.sent("POST", "/api/factory/dispatch-truck-rides/6/reopen")).toEqual([
-        { reason: "   Wrong bale loaded" },
+        { reason: "Truck ride reopening confirmed by the administrator" },
       ])
     );
     expect(await screen.findByText("The truck ride is now back to LOADING status.")).toBeInTheDocument();

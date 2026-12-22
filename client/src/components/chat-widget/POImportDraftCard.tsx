@@ -104,6 +104,56 @@ export function POImportDraftCard({
     });
   };
 
+  const renderLoader2 = () => <div className="border-t px-3 py-2">
+    <div className="flex items-center justify-between text-xs text-muted-foreground mb-0.5">
+      <span>Items Total</span>
+      <span>{fmt(itemsTotal)}</span>
+    </div>
+    {chargesTotal !== 0 && (
+      <div className="flex items-center justify-between text-xs text-muted-foreground mb-0.5">
+        <span>Charges</span>
+        <span>{fmt(chargesTotal)}</span>
+      </div>
+    )}
+    <div className="flex items-center justify-between text-sm font-semibold mt-1 mb-2">
+      <span>Grand Total</span>
+      <span>
+        {currency} {fmt(grandTotal)}
+      </span>
+    </div>
+    {unresolvedCount > 0 && (
+      <p className="text-[11px] text-warning-soft-foreground mb-2">
+        {unresolvedCount} item(s) still need to be mapped before importing.
+      </p>
+    )}
+    {!supplierId && (
+      <p className="text-[11px] text-warning-soft-foreground mb-2">
+        Please select a supplier before importing.
+      </p>
+    )}
+    {importError && (
+      <p className="text-[11px] text-destructive-soft-foreground mb-2 bg-destructive-soft rounded-sm px-2 py-1.5">
+        {importError}
+      </p>
+    )}
+    <Button
+      size="sm"
+      className="w-full h-7 text-xs bg-orange-600 hover:bg-orange-600 text-white"
+      onClick={handleImport}
+      disabled={!canImport || isSubmitting}
+      data-testid="button-confirm-po-import"
+    >
+      {isSubmitting ? (
+        <>
+          <Loader2 className="h-3 w-3 me-1 animate-spin" /> Importing...
+        </>
+      ) : (
+        <>
+          <Upload className="h-3 w-3 me-1" /> Import PO
+        </>
+      )}
+    </Button>
+  </div>;
   return (
     <div
       className="mt-2 rounded-md border border-warning-soft-border bg-warning-soft overflow-hidden"
@@ -222,58 +272,8 @@ export function POImportDraftCard({
               </div>
             )}
           </div>
-
           {/* Totals + Import */}
-          <div className="border-t px-3 py-2">
-            <div className="flex items-center justify-between text-xs text-muted-foreground mb-0.5">
-              <span>Items Total</span>
-              <span>{fmt(itemsTotal)}</span>
-            </div>
-            {chargesTotal !== 0 && (
-              <div className="flex items-center justify-between text-xs text-muted-foreground mb-0.5">
-                <span>Charges</span>
-                <span>{fmt(chargesTotal)}</span>
-              </div>
-            )}
-            <div className="flex items-center justify-between text-sm font-semibold mt-1 mb-2">
-              <span>Grand Total</span>
-              <span>
-                {currency} {fmt(grandTotal)}
-              </span>
-            </div>
-            {unresolvedCount > 0 && (
-              <p className="text-[11px] text-warning-soft-foreground mb-2">
-                {unresolvedCount} item(s) still need to be mapped before importing.
-              </p>
-            )}
-            {!supplierId && (
-              <p className="text-[11px] text-warning-soft-foreground mb-2">
-                Please select a supplier before importing.
-              </p>
-            )}
-            {importError && (
-              <p className="text-[11px] text-destructive-soft-foreground mb-2 bg-destructive-soft rounded-sm px-2 py-1.5">
-                {importError}
-              </p>
-            )}
-            <Button
-              size="sm"
-              className="w-full h-7 text-xs bg-orange-600 hover:bg-orange-600 text-white"
-              onClick={handleImport}
-              disabled={!canImport || isSubmitting}
-              data-testid="button-confirm-po-import"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="h-3 w-3 me-1 animate-spin" /> Importing...
-                </>
-              ) : (
-                <>
-                  <Upload className="h-3 w-3 me-1" /> Import PO
-                </>
-              )}
-            </Button>
-          </div>
+          {renderLoader2()}
         </div>
       )}
     </div>

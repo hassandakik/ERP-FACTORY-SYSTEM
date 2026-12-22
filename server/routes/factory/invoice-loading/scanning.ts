@@ -78,8 +78,8 @@ export function registerInvoiceLoadingScanRoutes(app: Express) {
         if (isNaN(sessionId)) return res.status(400).json({ message: "Invalid session ID" });
 
         const { barcode } = req.body;
-        if (!barcode || !barcode.trim()) return res.status(400).json({ message: "Barcode is required" });
-
+        const hasBarcodeRequired = () => !barcode || !barcode.trim();
+        if (hasBarcodeRequired()) return res.status(400).json({ message: "Barcode is required" });
         const scanCode = barcode.trim();
         const scanLower = scanCode.toLowerCase();
 
@@ -153,7 +153,7 @@ export function registerInvoiceLoadingScanRoutes(app: Express) {
           sql`SELECT bale_id FROM customer_order_bales WHERE order_id = ${invoiceId} AND bale_id = ${bale.id} LIMIT 1`
         );
         const _linkRows = resultRows(_linkResult);
-        const invoiceBaleLink = _linkRows.length > 0 ? { baleId: _linkRows[0].bale_id as number } : undefined;
+        const invoiceBaleLink = getInvoiceBaleLink(_linkRows);
 
         if (!invoiceBaleLink) {
           // FALLBACK NOTE: If finalized invoices ever exist without exact customer_order_bales rows,
@@ -188,23 +188,23 @@ export function registerInvoiceLoadingScanRoutes(app: Express) {
         }
 
         // Insert
-        const userId = req.user?.id ?? null;
-        const username = req.user?.username ?? "";
-
+        const userId = getUserId(req);
+        const username = getUsername(req);
+        const buildValuesInput = () => ({
+          companyId,
+          sessionId,
+          invoiceId,
+          baleId: bale.id,
+          baleReference: bale.referenceNumber,
+          articleCode: bale.articleCode || null,
+          productName: bale.productName || null,
+          weightKg: bale.weightKg,
+          scannedBy: userId || null,
+          scannedByName: username,
+        });
         const [loadingBale] = await db
           .insert(factoryInvoiceLoadingBales)
-          .values({
-            companyId,
-            sessionId,
-            invoiceId,
-            baleId: bale.id,
-            baleReference: bale.referenceNumber,
-            articleCode: bale.articleCode || null,
-            productName: bale.productName || null,
-            weightKg: bale.weightKg,
-            scannedBy: userId || null,
-            scannedByName: username,
-          })
+          .values(buildValuesInput())
           .returning();
 
         const summary = await buildLoadingSummary(invoiceId, companyId, sessionId);
@@ -265,4 +265,16 @@ export function registerInvoiceLoadingScanRoutes(app: Express) {
       }
     }
   );
+}
+
+function getInvoiceBaleLink(_linkRows: Record<string, unknown>[]) {
+  return _linkRows.length > 0 ? { baleId: _linkRows[0].bale_id as number } : undefined;
+}
+
+function getUsername(req: Request) {
+  return req.user?.username ?? "";
+}
+
+function getUserId(req: Request) {
+  return req.user?.id ?? null;
 }

@@ -44,7 +44,51 @@ export function renderAccountTableParent(
   const hasKids = kids.length > 0;
   const isGroup = account.subType === "Group" || hasKids;
   const balanceSide = account.balanceSide || (account.balance >= 0 ? "Dr" : "Cr");
-
+  const renderChevronRight = () => <div className="flex items-center gap-2.5 min-w-0 max-sm:gap-1.5">
+    {hasKids ? (
+      <span className="text-muted-foreground shrink-0">
+        {isExpanded ? (
+          <ChevronDown className="h-3.5 w-3.5" />
+        ) : (
+          <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
+        )}
+      </span>
+    ) : (
+      <span className="w-3.5 shrink-0" />
+    )}
+    <span
+      aria-hidden="true"
+      className={cn(
+        "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg max-sm:h-6 max-sm:w-6",
+        isGroup
+          ? "bg-blue-500/10 text-blue-600 dark:text-blue-300"
+          : "bg-success-soft text-success-soft-foreground"
+      )}
+    >
+      {isGroup ? <FolderClosed className="h-4 w-4" /> : <Wallet className="h-4 w-4" />}
+    </span>
+    <span className="truncate text-sm max-sm:min-w-0 max-sm:flex-1 max-sm:whitespace-normal max-sm:line-clamp-2 max-sm:wrap-break-word">
+      {account.name}
+    </span>
+    {account.accountId && !isGroup && (
+      <span className="shrink-0 rounded-md bg-muted/70 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground max-sm:hidden dark:bg-blue-950/60">
+        #{account.accountId}
+      </span>
+    )}
+    {moveButtons(account)}
+    {onEdit && account.type === "ledger" && (
+      <button
+        className="opacity-0 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100 [@media(hover:none)]:p-2.5 transition-opacity ms-1 max-sm:ms-0 p-0.5 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground shrink-0"
+        onClick={(e) => {
+          e.stopPropagation();
+          onEdit(account);
+        }}
+        {...editAccountButtonProps(account)}
+      >
+        <Pencil className="h-3 w-3" />
+      </button>
+    )}
+  </div>;
   return (
     <TableRow
       key={account.id}
@@ -76,71 +120,11 @@ export function renderAccountTableParent(
       data-testid={`row-account-${account.id}`}
     >
       <TableCell className={cn("py-2.5 ps-4 max-sm:ps-2", isGroup && "font-medium")}>
-        <div className="flex items-center gap-2.5 min-w-0 max-sm:gap-1.5">
-          {hasKids ? (
-            <span className="text-muted-foreground shrink-0">
-              {isExpanded ? (
-                <ChevronDown className="h-3.5 w-3.5" />
-              ) : (
-                <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
-              )}
-            </span>
-          ) : (
-            <span className="w-3.5 shrink-0" />
-          )}
-          <span
-            aria-hidden="true"
-            className={cn(
-              "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg max-sm:h-6 max-sm:w-6",
-              isGroup
-                ? "bg-blue-500/10 text-blue-600 dark:text-blue-300"
-                : "bg-success-soft text-success-soft-foreground"
-            )}
-          >
-            {isGroup ? <FolderClosed className="h-4 w-4" /> : <Wallet className="h-4 w-4" />}
-          </span>
-          <span className="truncate text-sm max-sm:min-w-0 max-sm:flex-1 max-sm:whitespace-normal max-sm:line-clamp-2 max-sm:wrap-break-word">
-            {account.name}
-          </span>
-          {account.accountId && !isGroup && (
-            <span className="shrink-0 rounded-md bg-muted/70 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground max-sm:hidden dark:bg-blue-950/60">
-              #{account.accountId}
-            </span>
-          )}
-          {moveButtons(account)}
-          {onEdit && account.type === "ledger" && (
-            <button
-              className="opacity-0 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100 [@media(hover:none)]:p-2.5 transition-opacity ms-1 max-sm:ms-0 p-0.5 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground shrink-0"
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit(account);
-              }}
-              {...editAccountButtonProps(account)}
-            >
-              <Pencil className="h-3 w-3" />
-            </button>
-          )}
-        </div>
+        {renderChevronRight()}
       </TableCell>
       {!hideBalances && (
         <TableCell className="py-2.5 pe-5 text-end max-sm:w-28 max-sm:pe-3">
-          {account.fxWallet ? (
-            <FxAgentNativeBalance wallet={account.fxWallet} compact />
-          ) : hasKids && account.type !== "displayGroup" ? (
-            <span className="text-muted-foreground text-xs">
-              {kids.length} {kids.length === 1 ? "account" : "accounts"}
-            </span>
-          ) : (
-            <span
-              className={cn(
-                "font-mono tabular-nums text-sm font-medium",
-                balanceSide === "Dr" ? "text-success-soft-foreground" : "text-warning-soft-foreground"
-              )}
-            >
-              {fmtBalance(Math.abs(account.balance), account.type)}
-              <span className="ms-1 text-[11px] opacity-60">{balanceSide}</span>
-            </span>
-          )}
+          {getAccountFxWallet(account, hasKids, kids, balanceSide, fmtBalance)}
         </TableCell>
       )}
     </TableRow>
@@ -242,5 +226,31 @@ export function renderAccountTableChild(
         </TableCell>
       )}
     </TableRow>
+  );
+}
+
+function getAccountFxWallet(
+  account: Account,
+  hasKids: boolean,
+  kids: Account[],
+  balanceSide: string,
+  fmtBalance: (amount: number, type: string) => string
+) {
+  return account.fxWallet ? (
+    <FxAgentNativeBalance wallet={account.fxWallet} compact />
+  ) : hasKids && account.type !== "displayGroup" ? (
+    <span className="text-muted-foreground text-xs">
+      {kids.length} {kids.length === 1 ? "account" : "accounts"}
+    </span>
+  ) : (
+    <span
+      className={cn(
+        "font-mono tabular-nums text-sm font-medium",
+        balanceSide === "Dr" ? "text-success-soft-foreground" : "text-warning-soft-foreground"
+      )}
+    >
+      {fmtBalance(Math.abs(account.balance), account.type)}
+      <span className="ms-1 text-[11px] opacity-60">{balanceSide}</span>
+    </span>
   );
 }

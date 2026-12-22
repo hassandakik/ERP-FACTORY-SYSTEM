@@ -64,15 +64,15 @@ export function reconcileCheckpointToLive({
     }),
     ...legacyMovements.filter((movement) => movementMutationTime(movement) > checkpoint.createdAt.getTime()),
   ].sort(compareMovementMutationAscending);
-
   for (const movement of postCheckpointMovements) {
     const key = movementKey(movement);
-    if (!checkpointTargetKeys.has(key) || unavailableKeys.has(key)) continue;
+    const matchesCheckpointTargetKeysHas = () => !checkpointTargetKeys.has(key) || unavailableKeys.has(key);
+    if (matchesCheckpointTargetKeysHas()) continue;
+    const resolveCurrent = () => liveReplayStates.get(key) ?? createHistoricalInventoryStateFromSnapshot("0", movement.unitCost ?? "0", "0");
     const current =
-      liveReplayStates.get(key) ?? createHistoricalInventoryStateFromSnapshot("0", movement.unitCost ?? "0", "0");
+      resolveCurrent();
     liveReplayStates.set(key, applyHistoricalSalesRepairMovement(current, movement));
   }
-
   const liveByKey = new Map(
     inventoryResult.rows.map((row) => [
       historicalInventoryKey(companyId, Number(row.location_id), Number(row.stock_item_id)),

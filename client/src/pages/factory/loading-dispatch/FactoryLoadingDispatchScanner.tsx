@@ -3,7 +3,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -24,12 +23,10 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
     allFilteredSelected,
     bulkBusy,
     bulkMode,
-    bulkReason,
     canCorrect,
     corrected,
     correcting,
     correction,
-    correctionReason,
     data,
     error,
     feedback,
@@ -49,9 +46,7 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
     selectAllFiltered,
     selectedIds,
     setBulkMode,
-    setBulkReason,
     setCorrection,
-    setCorrectionReason,
     setFilterText,
     setRemovedVisible,
     setScanText,
@@ -65,6 +60,38 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
     writable,
   } = useFactoryLoadingDispatchScannerState(props);
 
+  const renderDialogDescription = () => <DialogContent className="max-w-md">
+    <DialogHeader>
+      <DialogTitle>
+        {bulkMode === "all" ? "Delete all verified scans?" : "Delete selected verified scans?"}
+      </DialogTitle>
+      <DialogDescription>
+        {bulkMode === "all"
+          ? "This removes all " +
+            active.length +
+            " active scans from this dispatch, including scans not currently visible or filtered."
+          : "This removes " + activeSelection.length + " selected active scans from this dispatch."}{" "}
+        The operation is atomic and keeps permanent correction history. It does not remove bales from the main
+        loading.
+      </DialogDescription>
+    </DialogHeader>
+    <DialogFooter>
+      <Button variant="outline" disabled={bulkBusy} onClick={() => setBulkMode(null)}>
+        Cancel
+      </Button>
+      <Button
+        variant="destructive"
+        disabled={
+          bulkBusy || !canCorrect || pendingCount > 0 || (bulkMode === "selected" && activeSelection.length === 0)
+        }
+        onClick={() => void removeBulk()}
+        data-testid="button-confirm-bulk-dispatch-removal"
+      >
+        {bulkBusy && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
+        {bulkMode === "all" ? "Delete all scans" : "Delete selected scans"}
+      </Button>
+    </DialogFooter>
+  </DialogContent>;
   return (
     <div className={embedded ? "space-y-3" : "space-y-4"} data-testid="dispatch-verification-scanner">
       <Card
@@ -86,10 +113,7 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
                 </p>
               )}
             </div>
-            <Badge
-              variant="outline"
-              className={writable ? "border-success text-success-soft-foreground" : ""}
-            >
+            <Badge variant="outline" className={writable ? "border-success text-success-soft-foreground" : ""}>
               {status === "OPEN" ? "Trip open" : "Trip read-only"}
             </Badge>
           </div>
@@ -138,33 +162,7 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
               <Loader2 className="h-3.5 w-3.5 animate-spin" /> {pendingCount} barcode(s) being processed or queued
             </div>
           )}
-          {feedback && (
-            <div
-              role="status"
-              aria-live="polite"
-              data-testid="dispatch-scan-feedback"
-              className={
-                "flex items-start gap-2 rounded-xl border p-3 text-sm " +
-                (feedback.type === "success"
-                  ? "border-success-soft-border bg-success-soft text-success-soft-foreground"
-                  : feedback.type === "warn"
-                    ? "border-warning-soft-border bg-warning-soft text-warning-soft-foreground"
-                    : "border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground")
-              }
-            >
-              {feedback.type === "success" ? (
-                <CheckCircle2 className="h-5 w-5 shrink-0" />
-              ) : feedback.type === "warn" ? (
-                <AlertTriangle className="h-5 w-5 shrink-0" />
-              ) : (
-                <XCircle className="h-5 w-5 shrink-0" />
-              )}
-              <div className="min-w-0">
-                <p className="break-all font-mono font-semibold">{feedback.referenceNumber}</p>
-                <p className="mt-1">{feedback.message}</p>
-              </div>
-            </div>
-          )}
+          <ScanFeedback feedback={feedback} />
         </CardContent>
       </Card>
 
@@ -190,9 +188,7 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
         selectAllFiltered={selectAllFiltered}
         selectedIds={selectedIds}
         setBulkMode={setBulkMode}
-        setBulkReason={setBulkReason}
         setCorrection={setCorrection}
-        setCorrectionReason={setCorrectionReason}
         setFilterText={setFilterText}
         setRemovedVisible={setRemovedVisible}
         setSelectedIds={setSelectedIds}
@@ -201,51 +197,13 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
         visibleCount={visibleCount}
         visibleScans={visibleScans}
       />
-
       <Dialog
         open={bulkMode !== null}
         onOpenChange={(open) => {
           if (!open && !bulkBusy) setBulkMode(null);
         }}
       >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {bulkMode === "all" ? "Delete all verified scans?" : "Delete selected verified scans?"}
-            </DialogTitle>
-            <DialogDescription>
-              {bulkMode === "all"
-                ? "This removes all " +
-                  active.length +
-                  " active scans from this dispatch, including scans not currently visible or filtered."
-                : "This removes " + activeSelection.length + " selected active scans from this dispatch."}{" "}
-              The operation is atomic and keeps permanent correction history. It does not remove bales from the main
-              loading.
-            </DialogDescription>
-          </DialogHeader>
-          <Textarea
-            value={bulkReason}
-            rows={3}
-            maxLength={500}
-            placeholder="Required reason for deleting these scans"
-            onChange={(event) => setBulkReason(event.target.value)}
-            data-testid="input-bulk-dispatch-removal-reason"
-          />
-          <DialogFooter>
-            <Button variant="outline" disabled={bulkBusy} onClick={() => setBulkMode(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={bulkBusy || bulkReason.trim().length < 3 || pendingCount > 0}
-              onClick={() => void removeBulk()}
-              data-testid="button-confirm-bulk-dispatch-removal"
-            >
-              {bulkBusy && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
-              {bulkMode === "all" ? "Delete all scans" : "Delete selected scans"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
+        {renderDialogDescription()}
       </Dialog>
 
       <Dialog
@@ -262,21 +220,13 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
               remains in the permanent audit history. This never removes the bale from main loading.
             </DialogDescription>
           </DialogHeader>
-          <Textarea
-            value={correctionReason}
-            rows={3}
-            maxLength={500}
-            placeholder="Required reason for correction"
-            onChange={(event) => setCorrectionReason(event.target.value)}
-            data-testid="input-dispatch-correction-reason"
-          />
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" disabled={correcting} onClick={() => setCorrection(null)}>
               Cancel
             </Button>
             <Button
               variant="destructive"
-              disabled={correcting || correctionReason.trim().length < 3}
+              disabled={correcting || !canCorrect || !correction}
               onClick={() => void removeScan()}
               data-testid="button-confirm-dispatch-correction"
             >
@@ -285,6 +235,41 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function ScanFeedback({
+  feedback,
+}: {
+  feedback: ReturnType<typeof useFactoryLoadingDispatchScannerState>["feedback"];
+}) {
+  if (!feedback) return null;
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      data-testid="dispatch-scan-feedback"
+      className={
+        "flex items-start gap-2 rounded-xl border p-3 text-sm " +
+        (feedback.type === "success"
+          ? "border-success-soft-border bg-success-soft text-success-soft-foreground"
+          : feedback.type === "warn"
+            ? "border-warning-soft-border bg-warning-soft text-warning-soft-foreground"
+            : "border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground")
+      }
+    >
+      {feedback.type === "success" ? (
+        <CheckCircle2 className="h-5 w-5 shrink-0" />
+      ) : feedback.type === "warn" ? (
+        <AlertTriangle className="h-5 w-5 shrink-0" />
+      ) : (
+        <XCircle className="h-5 w-5 shrink-0" />
+      )}
+      <div className="min-w-0">
+        <p className="break-all font-mono font-semibold">{feedback.referenceNumber}</p>
+        <p className="mt-1">{feedback.message}</p>
+      </div>
     </div>
   );
 }

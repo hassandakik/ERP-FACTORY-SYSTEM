@@ -1,3 +1,5 @@
+import { useSelectedAgentWallet } from "./useSelectedAgentWallet";
+
 import { searchAny } from "@shared/searchNormalization";
 /**
  * Agent Ledger page.
@@ -8,7 +10,7 @@ import { searchAny } from "@shared/searchNormalization";
  * pages/agents/agentStatementExcel.ts.
  */
 import { useState, useCallback, useMemo, Suspense, lazy } from "react";
-import { useQuery } from "@tanstack/react-query";
+
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -16,7 +18,6 @@ import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
 import { BookOpen } from "lucide-react";
 import { PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period-filter";
-import { useDateJump } from "@/hooks/use-date-jump";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
@@ -48,7 +49,6 @@ export default function Agents() {
 
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
   const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("today"));
-  useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
   const [agentSearch, setAgentSearch] = useState("");
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [addSearch, setAddSearch] = useState("");
@@ -74,26 +74,7 @@ export default function Agents() {
 
   // Native FX-agent wallet is an independent denomination view; never
   // reinterpret historical USD journal columns as native EUR.
-  const { data: fxWalletData } = useQuery<{
-    wallets: Array<{
-      wallet: { ledgerAccountId: number };
-      state: { usd: string; eur: string; eurBookUsd: string };
-      currentUsd: string | null;
-      synchronized: boolean;
-    }>;
-  }>({
-    queryKey: ["/api/factory/fx-agent-wallets", selectedCompany?.id, "agent-ledger"],
-    queryFn: async () => {
-      const response = await fetch("/api/factory/fx-agent-wallets", { credentials: "include" });
-      if (!response.ok) throw new Error("Cannot load native FX agent balance");
-      return response.json();
-    },
-    enabled: factoryMode && !!selectedAccount && !!selectedCompany,
-    staleTime: 30_000,
-  });
-  const selectedFxWallet = fxWalletData?.wallets?.find(
-    (item) => item.wallet.ledgerAccountId === Number(selectedAccount?.accountId)
-  );
+  const selectedFxWallet = useSelectedAgentWallet(selectedCompany, factoryMode, selectedAccount);
 
   const agentIds = useMemo(() => new Set(agentAccountRows.map((a) => a.accountId)), [agentAccountRows]);
 
@@ -171,48 +152,48 @@ export default function Agents() {
   const handleAddAgent = (account: Account) => {
     addMutation.mutate(account);
   };
-
-  const listPanel = (
-    <div
-      className={
-        isPhone ? "flex w-full min-w-0 flex-col gap-2" : "flex w-80 shrink-0 min-w-0 flex-col gap-2 max-md:w-full"
+  const resolveListPanel = () => <div
+    className={
+      isPhone ? "flex w-full min-w-0 flex-col gap-2" : "flex w-80 shrink-0 min-w-0 flex-col gap-2 max-md:w-full"
+    }
+    data-testid="agent-list-column"
+  >
+    <AgentListPanel
+      key={selectedCompany?.id ?? "loading"}
+      loadError={
+        (accountsError || agentsError) && (
+          <ErrorState
+            title="Unable to load some agent accounts"
+            description={agentAccounts.length > 0 ? "Showing the last loaded agents." : undefined}
+            actionLabel="Retry"
+            onAction={() => {
+              if (accountsError) void retryAccounts();
+              if (agentsError) void retryAgents();
+            }}
+            actionPending={isRetryingAgentList}
+          />
+        )
       }
-      data-testid="agent-list-column"
-    >
-      <AgentListPanel
-        key={selectedCompany?.id ?? "loading"}
-        loadError={
-          (accountsError || agentsError) && (
-            <ErrorState
-              title="Unable to load some agent accounts"
-              description={agentAccounts.length > 0 ? "Showing the last loaded agents." : undefined}
-              actionLabel="Retry"
-              onAction={() => {
-                if (accountsError) void retryAccounts();
-                if (agentsError) void retryAgents();
-              }}
-              actionPending={isRetryingAgentList}
-            />
-          )
-        }
-        agentAccounts={agentAccounts}
-        hasAnyAgents={agentIds.size > 0}
-        loading={agentsLoading || accountsLoading}
-        search={agentSearch}
-        onSearchChange={setAgentSearch}
-        selectedAccountId={selectedAccount?.id ?? null}
-        onSelect={setSelectedAccount}
-        onRemove={async (accountId) => {
-          await removeMutation.mutateAsync(accountId);
-        }}
-        formatAmount={formatAmount}
-        onOpenAddDialog={() => {
-          setAddSearch("");
-          setAddDialogOpen(true);
-        }}
-        phone={isPhone}
-      />
-    </div>
+      agentAccounts={agentAccounts}
+      hasAnyAgents={agentIds.size > 0}
+      loading={agentsLoading || accountsLoading}
+      search={agentSearch}
+      onSearchChange={setAgentSearch}
+      selectedAccountId={selectedAccount?.id ?? null}
+      onSelect={setSelectedAccount}
+      onRemove={async (accountId) => {
+        await removeMutation.mutateAsync(accountId);
+      }}
+      formatAmount={formatAmount}
+      onOpenAddDialog={() => {
+        setAddSearch("");
+        setAddDialogOpen(true);
+      }}
+      phone={isPhone}
+    />
+  </div>;
+  const listPanel = (
+    resolveListPanel()
   );
   const statementPanel = selectedAccount ? (
     <Suspense fallback={<LoadingState title="Opening agent statement…" />}>

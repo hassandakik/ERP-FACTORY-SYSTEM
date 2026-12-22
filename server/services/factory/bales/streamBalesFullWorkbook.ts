@@ -77,29 +77,37 @@ export async function streamBalesFullWorkbook(res: Response, conditions: SQL[], 
     }
 
     for (const bale of bales) {
-      const baleRowData: Record<string, string | number> = {
-        referenceNumber: bale.referenceNumber,
-        articleCode: bale.articleCode ?? "",
-        productName: bale.productName ?? "",
-        category: bale.category ?? "",
-        weightKg: toMoney(bale.weightKg).toNumber(),
-      };
-      if (showCost) {
-        baleRowData.costPerKg = toMoney(bale.costPerKg).toNumber();
-        baleRowData.totalCost = toMoney(bale.totalCost).toNumber();
-      }
-      baleRowData.locationCode = bale.erpLocationId === null ? "" : (locationLabels.get(bale.erpLocationId) ?? "");
-      baleRowData.locationId = bale.erpLocationId ?? "";
-      baleRowData.status = bale.status ?? "IN_STOCK";
-      baleRowData.mixBatchId = bale.mixBatchId ?? "";
-      baleRowData.baleCode = bale.baleCode ?? "";
-      baleRowData.grade = bale.grade ?? "";
-      baleRowData.finalizedAt = bale.finalizedAt ? new Date(bale.finalizedAt).toISOString() : "";
-      sheet.addRow(baleRowData).commit();
+      sheet.addRow(baleExportRow(bale, showCost, locationLabels)).commit();
     }
     if (bales.length < BALES_EXPORT_BATCH_SIZE) break;
   }
 
   sheet.commit();
   await workbook.commit();
+}
+
+function baleExportRow(
+  bale: typeof factoryBales.$inferSelect,
+  showCost: boolean,
+  locationLabels: ReadonlyMap<number, string>
+) {
+  const baleRowData: Record<string, string | number> = {
+    referenceNumber: bale.referenceNumber,
+    articleCode: bale.articleCode ?? "",
+    productName: bale.productName ?? "",
+    category: bale.category ?? "",
+    weightKg: toMoney(bale.weightKg).toNumber(),
+  };
+  if (showCost) {
+    baleRowData.costPerKg = toMoney(bale.costPerKg).toNumber();
+    baleRowData.totalCost = toMoney(bale.totalCost).toNumber();
+  }
+  baleRowData.locationCode = bale.erpLocationId === null ? "" : (locationLabels.get(bale.erpLocationId) ?? "");
+  baleRowData.locationId = bale.erpLocationId ?? "";
+  baleRowData.status = bale.status ?? "IN_STOCK";
+  baleRowData.mixBatchId = bale.mixBatchId ?? "";
+  baleRowData.baleCode = bale.baleCode ?? "";
+  baleRowData.grade = bale.grade ?? "";
+  baleRowData.finalizedAt = bale.finalizedAt ? new Date(bale.finalizedAt).toISOString() : "";
+  return baleRowData;
 }

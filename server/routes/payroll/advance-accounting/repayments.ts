@@ -118,6 +118,7 @@ export function registerAdvanceRepaymentRoutes(app: Express) {
           const requireReceipt = body.requireReceipt || advance.repaymentType !== "manual_repayment";
           if (requireReceipt && !cashAccountId) throw new HttpError(400, "Select the receiving cash or bank account");
           if (cashAccountId) {
+            const resolveRequireReceiptReceiptAccount = () => requireReceipt ? receiptAccountCondition() : undefined;
             const [account] = await tx
               .select({ id: ledgerAccounts.id })
               .from(ledgerAccounts)
@@ -126,30 +127,29 @@ export function registerAdvanceRepaymentRoutes(app: Express) {
                   eq(ledgerAccounts.id, cashAccountId),
                   eq(ledgerAccounts.companyId, companyId),
                   isNull(ledgerAccounts.deletedAt),
-                  requireReceipt ? receiptAccountCondition() : undefined
+                  resolveRequireReceiptReceiptAccount()
                 )
               );
             if (!account) throw new HttpError(400, "Select an available receiving account in this company");
           }
-
           const [worker] = await tx
             .select({ fullName: factoryWorkers.fullName })
             .from(factoryWorkers)
             .where(and(eq(factoryWorkers.id, advance.workerId), eq(factoryWorkers.companyId, companyId)));
           if (!worker) throw new HttpError(404, "Worker not found");
+          const buildValuesInput = () => ({
+            companyId,
+            advanceId,
+            workerId: advance.workerId,
+            repaymentDate,
+            amount: amount.toFixed(2),
+            cashAccountId,
+            notes: body.notes || null,
+          });
           const [repayment] = await tx
             .insert(factoryAdvanceRepayments)
-            .values({
-              companyId,
-              advanceId,
-              workerId: advance.workerId,
-              repaymentDate,
-              amount: amount.toFixed(2),
-              cashAccountId,
-              notes: body.notes || null,
-            })
+            .values(buildValuesInput())
             .returning();
-
           const newBalance = balance.minus(amount);
           const [updatedAdvance] = await tx
             .update(factoryWorkerAdvances)
@@ -187,8 +187,7 @@ export function registerAdvanceRepaymentRoutes(app: Express) {
             });
             voucherNumber = voucher.voucherNumber;
           }
-
-          await writeDaybookEntry(tx, {
+          const buildWriteDaybookEntryInput = () => ({
             companyId,
             txDate: repaymentDate,
             txType: "ADVANCE_REPAYMENT",
@@ -200,6 +199,7 @@ export function registerAdvanceRepaymentRoutes(app: Express) {
             amountUsd: amount.toNumber(),
             createdBy: req.session.userId ?? undefined,
           });
+          await writeDaybookEntry(tx, buildWriteDaybookEntryInput());
           return { repayment, advance: updatedAdvance, voucherNumber };
         });
 

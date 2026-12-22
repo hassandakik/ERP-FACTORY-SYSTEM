@@ -1,3 +1,4 @@
+import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -14,7 +15,7 @@ type PriceCell = { id: number; field: PriceField; value: string };
 type PriceWrite = { value: string; status: "saving" | "failed" };
 const priceKey = (id: number, field: PriceField) => `${id}:${field}`;
 
-export function useBaleProductPriceGrid(
+function usePriceState(
   rows: FactoryBaleProduct[],
   canEditProducts: boolean,
   hideAvgRate: boolean,
@@ -43,32 +44,10 @@ export function useBaleProductPriceGrid(
   const inputRef = useRef<HTMLInputElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
   const editKey = edit ? `${edit.id}:${edit.field}` : null;
-  const canEdit = canEditProducts && Boolean(selectedCompany?.id);
+  const recordChanges = useExistingRecordChangeAccess();
+  const canEdit = recordChanges.allowed && canEditProducts && Boolean(selectedCompany?.id);
 
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      if (refreshTimer.current) {
-        clearTimeout(refreshTimer.current);
-        refreshTimer.current = null;
-        void queryClient.invalidateQueries({
-          queryKey: companyQueryKey(API.factory.baleProducts.path, companyId),
-          refetchType: "none",
-        });
-        void queryClient.invalidateQueries({
-          queryKey: companyQueryKey("/api/factory/location-inventory", companyId),
-          refetchType: "none",
-        });
-      }
-    };
-  }, [companyId]);
-  useLayoutEffect(() => {
-    if (editKey) {
-      inputRef.current?.focus();
-      inputRef.current?.select();
-    }
-  }, [editKey]);
+  usePriceFocusAndRefresh({ mounted, companyId, refreshTimer, inputRef, editKey });
   useEffect(() => {
     if (
       edit &&
@@ -86,29 +65,33 @@ export function useBaleProductPriceGrid(
     value: writesRef.current[priceKey(product.id, field)]?.value ?? product[field] ?? "0",
   });
 
-  const scheduleRefresh = () => {
-    if (Object.values(writesRef.current).some((write) => write.status === "saving")) return;
-    const refresh = () => {
-      refreshTimer.current = null;
-      const refetchType = mounted.current ? "active" : "none";
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey(API.factory.baleProducts.path, companyId),
-        refetchType,
-      });
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/location-inventory", companyId),
-        refetchType,
-      });
-    };
-    if (mounted.current) refreshTimer.current = setTimeout(refresh, 450);
-    else refresh();
+  return {
+    companyId,
+    toast,
+    modeApiRequest,
+    edit,
+    setEdit,
+    writes,
+    writesRef,
+    refreshTimer,
+    updateWrite,
+    mounted,
+    inputRef,
+    tableRef,
+    canEdit,
+    rows,
+    fields,
+    cellFor,
   };
-
+}
+type PriceState = ReturnType<typeof usePriceState>;
+function priceSaver(state: PriceState) {
+  const { toast, edit, setEdit, writesRef, refreshTimer, updateWrite, inputRef, canEdit, rows, fields } = state;
   const save = (next: PriceCell | null) => {
     if (!edit || !canEdit || !fields.includes(edit.field)) return;
     const raw = edit.value.trim();
     const amount = Number(raw);
-    if (!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(raw) || !Number.isFinite(amount) || amount < 0) {
+    if (!validPrice(raw, amount)) {
       toast({
         title: "Invalid price",
         description: "Enter a non-negative price with up to two decimals.",
@@ -122,20 +105,15 @@ export function useBaleProductPriceGrid(
     const cell = priceKey(edit.id, edit.field);
     const prior = writesRef.current[cell];
     if (prior?.status === "saving") {
-      if (Number(prior.value) === amount) setEdit(next);
-      else {
-        toast({ title: "This price is still saving", description: "Retry this cell when its save finishes." });
-        inputRef.current?.focus();
-      }
+      handleSavingCell(state, prior, amount, next);
       return;
     }
-    if (Number(current[edit.field] || "0") === amount && !prior) {
+    if (priceValue(current, edit.field) === amount && !prior) {
       setEdit(next);
       return;
     }
     const value = amount.toFixed(2);
-    const { id, field } = edit;
-    const key = companyQueryKey(API.factory.baleProducts.path, companyId);
+
     if (refreshTimer.current) {
       clearTimeout(refreshTimer.current);
       refreshTimer.current = null;
@@ -143,36 +121,16 @@ export function useBaleProductPriceGrid(
     updateWrite(cell, { value, status: "saving" });
     // Move focus immediately. Only the same price cell is protected from overlapping writes.
     setEdit(next);
-    void (async () => {
-      try {
-        const response = await modeApiRequest("PATCH", `/api/factory/bale-products/${id}`, { [field]: value });
-        if (!response.ok) {
-          const details = await response.json().catch(() => ({}));
-          throw new Error(details.message || "Price update failed");
-        }
-        const updated = await response.json();
-        if (mounted.current) {
-          await queryClient.cancelQueries({ queryKey: key, exact: true });
-          if (mounted.current) {
-            queryClient.setQueryData<FactoryBaleProduct[]>(key, (products) =>
-              products?.map((p) => (p.id === id ? { ...p, [field]: updated[field] ?? value } : p))
-            );
-          }
-        }
-        updateWrite(cell);
-      } catch (error) {
-        updateWrite(cell, { value, status: "failed" });
-        toast({
-          title: `Price not saved: ${current.name}`,
-          description: `${field === "productionPrice" ? "Production cost" : "Selling price"} ${value}. ${error instanceof Error ? error.message : "Please retry."} Click the marked price to retry.`,
-          variant: "destructive",
-        });
-      } finally {
-        scheduleRefresh();
-      }
-    })();
+
+    void persistPrice(state, edit, current, cell, value);
   };
 
+  return save;
+}
+export function useBaleProductPriceGrid(...args: Parameters<typeof usePriceState>) {
+  const state = usePriceState(...args);
+  const { edit, setEdit, writes, inputRef, tableRef, canEdit, rows, fields, cellFor } = state;
+  const save = priceSaver(state);
   const onPriceKey = (event: KeyboardEvent<HTMLInputElement>, id: number, field: PriceField) => {
     if (event.nativeEvent.isComposing) return;
     if (!["Enter", "Escape", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) return;
@@ -185,22 +143,13 @@ export function useBaleProductPriceGrid(
       );
       return;
     }
-    const row = rows.findIndex((p) => p.id === id);
-    const col = fields.indexOf(field);
-    const nextRow =
-      row + (event.key === "ArrowUp" ? -1 : event.key === "Enter" || event.key === "ArrowDown" ? 1 : 0);
-    const nextCol = col + (event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0);
-    const target = rows[nextRow];
-    const targetField = fields[nextCol];
+    const { target, targetField } = nextPriceCell(rows, fields, id, field, event.key);
     if (target && targetField) void save(cellFor(target, targetField));
     else if (event.key === "Enter") void save(null);
   };
 
   const renderPrice = (product: FactoryBaleProduct, field: PriceField) => {
-    const label = `${field === "productionPrice" ? "Production cost" : "Selling price"} for ${product.name}`;
-    const write = writes[priceKey(product.id, field)];
-    const value = write?.status === "saving" ? write.value : product[field];
-    const display = value && parseFloat(value) > 0 ? parseFloat(value).toLocaleString() : "—";
+    const { label, write, display } = displayPrice(product, field, writes);
     if (!canEdit) return display;
     if (edit?.id === product.id && edit.field === field) {
       return (
@@ -236,10 +185,149 @@ export function useBaleProductPriceGrid(
         }}
         data-testid={`price-${product.id}-${field}`}
       >
-        {display}{write?.status === "failed" ? " !" : ""}
+        {display}
+        {write?.status === "failed" ? " !" : ""}
       </button>
     );
   };
 
   return { renderPrice, tableRef };
+}
+
+function validPrice(raw: string, amount: number) {
+  return !(!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(raw) || !Number.isFinite(amount) || amount < 0);
+}
+
+function nextPriceCell(rows: FactoryBaleProduct[], fields: PriceField[], id: number, field: PriceField, key: string) {
+  const row = rows.findIndex((p) => p.id === id);
+  const col = fields.indexOf(field);
+  const nextRow = row + (key === "ArrowUp" ? -1 : key === "Enter" || key === "ArrowDown" ? 1 : 0);
+  const nextCol = col + (key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : 0);
+  const target = rows[nextRow];
+  const targetField = fields[nextCol];
+  return { target, targetField };
+}
+
+function displayPrice(product: FactoryBaleProduct, field: PriceField, writes: Record<string, PriceWrite>) {
+  const label = `${field === "productionPrice" ? "Production cost" : "Selling price"} for ${product.name}`;
+  const write = writes[priceKey(product.id, field)];
+  const value = write?.status === "saving" ? write.value : product[field];
+  const display = value && parseFloat(value) > 0 ? parseFloat(value).toLocaleString() : "—";
+  return { label, write, display };
+}
+
+function priceRefresher({ writesRef, mounted, refreshTimer, companyId }: PriceState) {
+  const scheduleRefresh = () => {
+    if (Object.values(writesRef.current).some((write) => write.status === "saving")) return;
+    const refresh = () => {
+      refreshTimer.current = null;
+      const refetchType = mounted.current ? "active" : "none";
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey(API.factory.baleProducts.path, companyId),
+        refetchType,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey("/api/factory/location-inventory", companyId),
+        refetchType,
+      });
+    };
+    if (mounted.current) refreshTimer.current = setTimeout(refresh, 450);
+    else refresh();
+  };
+
+  return scheduleRefresh;
+}
+
+function usePriceFocusAndRefresh({
+  mounted,
+  companyId,
+  refreshTimer,
+  inputRef,
+  editKey,
+}: {
+  mounted: React.MutableRefObject<boolean>;
+  companyId: number | undefined;
+  refreshTimer: React.MutableRefObject<ReturnType<typeof setTimeout> | null>;
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  editKey: string | null;
+}) {
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (refreshTimer.current) {
+        clearTimeout(refreshTimer.current);
+        refreshTimer.current = null;
+        void queryClient.invalidateQueries({
+          queryKey: companyQueryKey(API.factory.baleProducts.path, companyId),
+          refetchType: "none",
+        });
+        void queryClient.invalidateQueries({
+          queryKey: companyQueryKey("/api/factory/location-inventory", companyId),
+          refetchType: "none",
+        });
+      }
+    };
+  }, [companyId, mounted, refreshTimer]);
+  useLayoutEffect(() => {
+    if (editKey) {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }
+  }, [editKey, inputRef]);
+}
+
+async function persistPrice(
+  state: PriceState,
+  edit: PriceCell,
+  current: FactoryBaleProduct,
+  cell: string,
+  value: string
+) {
+  const { companyId, modeApiRequest, mounted, updateWrite, toast } = state;
+  const { id, field } = edit;
+  const key = companyQueryKey(API.factory.baleProducts.path, companyId);
+  const scheduleRefresh = priceRefresher(state);
+  try {
+    const response = await modeApiRequest("PATCH", `/api/factory/bale-products/${id}`, { [field]: value });
+    if (!response.ok) {
+      const details = await response.json().catch(() => ({}));
+      throw new Error(details.message || "Price update failed");
+    }
+    const updated = await response.json();
+    if (mounted.current) {
+      await queryClient.cancelQueries({ queryKey: key, exact: true });
+      if (mounted.current) {
+        queryClient.setQueryData<FactoryBaleProduct[]>(key, (products) =>
+          products?.map((p) => (p.id === id ? { ...p, [field]: updated[field] ?? value } : p))
+        );
+      }
+    }
+    updateWrite(cell);
+  } catch (error) {
+    updateWrite(cell, { value, status: "failed" });
+    toast({
+      title: `Price not saved: ${current.name}`,
+      description: `${field === "productionPrice" ? "Production cost" : "Selling price"} ${value}. ${error instanceof Error ? error.message : "Please retry."} Click the marked price to retry.`,
+      variant: "destructive",
+    });
+  } finally {
+    scheduleRefresh();
+  }
+}
+
+function handleSavingCell(
+  { setEdit, toast, inputRef }: PriceState,
+  prior: PriceWrite,
+  amount: number,
+  next: PriceCell | null
+) {
+  if (Number(prior.value) === amount) setEdit(next);
+  else {
+    toast({ title: "This price is still saving", description: "Retry this cell when its save finishes." });
+    inputRef.current?.focus();
+  }
+}
+function priceValue(product: FactoryBaleProduct, field: PriceField) {
+  return Number(product[field] || "0");
 }

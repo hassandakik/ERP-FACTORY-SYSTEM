@@ -159,23 +159,8 @@ export async function generateAllCompaniesNetPositionExcel(
   }
 
   // Data rows
-  for (let mi = 0; mi < monthEnds.length; mi++) {
-    const rowNum = 4 + mi;
-    const row = ws1.getRow(rowNum);
-    row.height = 18;
-    const mLabel = ws1.getCell(rowNum, 1);
-    mLabel.value = companyMonths[0]?.months[mi]?.label ?? "";
-    mLabel.font = { bold: true, size: 10 };
-    mLabel.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.GRAY_BG } };
 
-    for (let ci = 0; ci < companyMonths.length; ci++) {
-      const md = companyMonths[ci].months[mi];
-      const colStart = 2 + ci * 3;
-      plainNum(ws1.getCell(rowNum, colStart), md.forUs);
-      plainNum(ws1.getCell(rowNum, colStart + 1), md.onUs);
-      numCell(ws1.getCell(rowNum, colStart + 2), md.netPosition);
-    }
-  }
+  writeMonthlyBalances();
 
   // ════════════════════════════════════════════════════════════
   //  SHEET 2: Income (revenue + net profit)
@@ -219,65 +204,95 @@ export async function generateAllCompaniesNetPositionExcel(
   }
 
   // Data rows
-  for (let mi = 0; mi < monthEnds.length; mi++) {
-    const rowNum = 4 + mi;
-    const row = ws2.getRow(rowNum);
-    row.height = 18;
-    const mLabel = ws2.getCell(rowNum, 1);
-    mLabel.value = companyMonths[0]?.months[mi]?.label ?? "";
-    mLabel.font = { bold: true, size: 10 };
-    mLabel.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.GRAY_BG } };
 
-    for (let ci = 0; ci < companyMonths.length; ci++) {
-      const md = companyMonths[ci].months[mi];
-      const colStart = 2 + ci * 2;
-      plainNum(ws2.getCell(rowNum, colStart), md.revenue);
-      numCell(ws2.getCell(rowNum, colStart + 1), md.netProfit);
-    }
-  }
+  writeMonthlyMovements();
 
   // ════════════════════════════════════════════════════════════
   //  Per-company detail sheets (summary view)
   // ════════════════════════════════════════════════════════════
-  for (const { company, months } of companyMonths) {
-    const safeName = company.name.replace(/[^a-zA-Z0-9 ]/g, "").substring(0, 25);
-    const wsC = wb.addWorksheet(safeName);
 
-    wsC.mergeCells("A1:F1");
-    const tc = wsC.getCell("A1");
-    tc.value = `${company.name} — Net Position`;
-    tc.font = { bold: true, size: 13, color: { argb: C.WHITE } };
-    tc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.DARK_BLUE } };
-    tc.alignment = { horizontal: "center", vertical: "middle" };
-    wsC.getRow(1).height = 28;
-
-    const headers = ["Month", "They Owe Us", "We Owe Them", "Net Position", "Revenue", "Net Profit"];
-    const widths = [14, 16, 16, 16, 16, 16];
-    const hRow = wsC.addRow(headers);
-    hRow.height = 20;
-    hRow.eachCell((cell, colNum) => {
-      hdr(cell, C.MID_BLUE);
-      wsC.getColumn(colNum).width = widths[colNum - 1];
-    });
-
-    for (const m of months) {
-      const dr = wsC.addRow([]);
-      dr.height = 18;
-      const mc = wsC.getCell(dr.number, 1);
-      mc.value = m.label;
-      mc.font = { bold: true, size: 10 };
-      mc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.GRAY_BG } };
-      plainNum(wsC.getCell(dr.number, 2), m.forUs);
-      plainNum(wsC.getCell(dr.number, 3), m.onUs);
-      numCell(wsC.getCell(dr.number, 4), m.netPosition);
-      plainNum(wsC.getCell(dr.number, 5), m.revenue);
-      numCell(wsC.getCell(dr.number, 6), m.netProfit);
-    }
-  }
+  addCompanySheets();
 
   styleUniversalFinancialWorkbook(
     wb,
     wb.worksheets.map((ws) => ({ name: ws.name }))
   );
   return writeWorkbookBuffer(wb);
+
+  function addCompanySheets() {
+    for (const { company, months } of companyMonths) {
+      const safeName = company.name.replace(/[^a-zA-Z0-9 ]/g, "").substring(0, 25);
+      const wsC = wb.addWorksheet(safeName);
+
+      wsC.mergeCells("A1:F1");
+      const tc = wsC.getCell("A1");
+      tc.value = `${company.name} — Net Position`;
+      tc.font = { bold: true, size: 13, color: { argb: C.WHITE } };
+      tc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.DARK_BLUE } };
+      tc.alignment = { horizontal: "center", vertical: "middle" };
+      wsC.getRow(1).height = 28;
+
+      const headers = ["Month", "They Owe Us", "We Owe Them", "Net Position", "Revenue", "Net Profit"];
+      const widths = [14, 16, 16, 16, 16, 16];
+      const hRow = wsC.addRow(headers);
+      hRow.height = 20;
+      hRow.eachCell((cell, colNum) => {
+        hdr(cell, C.MID_BLUE);
+        wsC.getColumn(colNum).width = widths[colNum - 1];
+      });
+
+      for (const m of months) {
+        const dr = wsC.addRow([]);
+        dr.height = 18;
+        const mc = wsC.getCell(dr.number, 1);
+        mc.value = m.label;
+        mc.font = { bold: true, size: 10 };
+        mc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.GRAY_BG } };
+        plainNum(wsC.getCell(dr.number, 2), m.forUs);
+        plainNum(wsC.getCell(dr.number, 3), m.onUs);
+        numCell(wsC.getCell(dr.number, 4), m.netPosition);
+        plainNum(wsC.getCell(dr.number, 5), m.revenue);
+        numCell(wsC.getCell(dr.number, 6), m.netProfit);
+      }
+    }
+  }
+
+  function writeMonthlyMovements() {
+    for (let mi = 0; mi < monthEnds.length; mi++) {
+      const rowNum = 4 + mi;
+      const row = ws2.getRow(rowNum);
+      row.height = 18;
+      const mLabel = ws2.getCell(rowNum, 1);
+      mLabel.value = companyMonths[0]?.months[mi]?.label ?? "";
+      mLabel.font = { bold: true, size: 10 };
+      mLabel.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.GRAY_BG } };
+
+      for (let ci = 0; ci < companyMonths.length; ci++) {
+        const md = companyMonths[ci].months[mi];
+        const colStart = 2 + ci * 2;
+        plainNum(ws2.getCell(rowNum, colStart), md.revenue);
+        numCell(ws2.getCell(rowNum, colStart + 1), md.netProfit);
+      }
+    }
+  }
+
+  function writeMonthlyBalances() {
+    for (let mi = 0; mi < monthEnds.length; mi++) {
+      const rowNum = 4 + mi;
+      const row = ws1.getRow(rowNum);
+      row.height = 18;
+      const mLabel = ws1.getCell(rowNum, 1);
+      mLabel.value = companyMonths[0]?.months[mi]?.label ?? "";
+      mLabel.font = { bold: true, size: 10 };
+      mLabel.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.GRAY_BG } };
+
+      for (let ci = 0; ci < companyMonths.length; ci++) {
+        const md = companyMonths[ci].months[mi];
+        const colStart = 2 + ci * 3;
+        plainNum(ws1.getCell(rowNum, colStart), md.forUs);
+        plainNum(ws1.getCell(rowNum, colStart + 1), md.onUs);
+        numCell(ws1.getCell(rowNum, colStart + 2), md.netPosition);
+      }
+    }
+  }
 }

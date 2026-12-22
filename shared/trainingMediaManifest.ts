@@ -44,31 +44,8 @@ export function parsePublishedTrainingManifest(input: unknown): PublishedTrainin
   for (const [topic, raw] of Object.entries(input as Record<string, unknown>)) {
     if (!TRAINING_TOPIC_ID.test(topic)) throw new Error("training_manifest.invalid_topic_id");
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("training_manifest.invalid_entry");
-    const entry = raw as Record<string, unknown>;
-    const videoKey = entry.videoKey;
-    if (typeof videoKey !== "string" || !TRAINING_OBJECT_KEY.test(videoKey) || !/\.(?:mp4|webm)$/.test(videoKey)) {
-      throw new Error("training_manifest.invalid_video_key");
-    }
-    if (!videoKey.startsWith("training/videos/" + topic + "/"))
-      throw new Error("training_manifest.video_key_topic_mismatch");
-    const guideSteps = entry.guideSteps;
-    if (
-      guideSteps !== undefined &&
-      (!Array.isArray(guideSteps) ||
-        guideSteps.length > 20 ||
-        guideSteps.some((step) => typeof step !== "string" || step.length === 0 || step.length > 400))
-    ) {
-      throw new Error("training_manifest.invalid_guide_steps");
-    }
-    const sourceSha = entry.sourceSha;
-    if (sourceSha !== undefined && (typeof sourceSha !== "string" || !/^[a-f0-9]{40}$/.test(sourceSha)))
-      throw new Error("training_manifest.invalid_source_sha");
-    const publishedAt = entry.publishedAt;
-    if (publishedAt !== undefined && (typeof publishedAt !== "string" || Number.isNaN(Date.parse(publishedAt))))
-      throw new Error("training_manifest.invalid_published_at");
-    const publishedBy = entry.publishedBy;
-    if (publishedBy !== undefined && (typeof publishedBy !== "string" || !/^[\w.-]{1,80}$/.test(publishedBy)))
-      throw new Error("training_manifest.invalid_publisher");
+    const { entry, videoKey, guideSteps } = buildGuideEntry(raw, topic);
+    const { sourceSha, publishedAt, publishedBy } = publicationMetadata(entry);
     const durationSeconds = entry.durationSeconds;
     if (
       durationSeconds !== undefined &&
@@ -92,4 +69,37 @@ export function parsePublishedTrainingManifest(input: unknown): PublishedTrainin
     };
   }
   return result;
+}
+
+function buildGuideEntry(raw: object, topic: string) {
+  const entry = raw as Record<string, unknown>;
+  const videoKey = entry.videoKey;
+  if (typeof videoKey !== "string" || !TRAINING_OBJECT_KEY.test(videoKey) || !/\.(?:mp4|webm)$/.test(videoKey)) {
+    throw new Error("training_manifest.invalid_video_key");
+  }
+  if (!videoKey.startsWith("training/videos/" + topic + "/"))
+    throw new Error("training_manifest.video_key_topic_mismatch");
+  const guideSteps = entry.guideSteps;
+  if (
+    guideSteps !== undefined &&
+    (!Array.isArray(guideSteps) ||
+      guideSteps.length > 20 ||
+      guideSteps.some((step) => typeof step !== "string" || step.length === 0 || step.length > 400))
+  ) {
+    throw new Error("training_manifest.invalid_guide_steps");
+  }
+  return { entry, videoKey, guideSteps };
+}
+
+function publicationMetadata(entry: Record<string, unknown>) {
+  const sourceSha = entry.sourceSha;
+  if (sourceSha !== undefined && (typeof sourceSha !== "string" || !/^[a-f0-9]{40}$/.test(sourceSha)))
+    throw new Error("training_manifest.invalid_source_sha");
+  const publishedAt = entry.publishedAt;
+  if (publishedAt !== undefined && (typeof publishedAt !== "string" || Number.isNaN(Date.parse(publishedAt))))
+    throw new Error("training_manifest.invalid_published_at");
+  const publishedBy = entry.publishedBy;
+  if (publishedBy !== undefined && (typeof publishedBy !== "string" || !/^[\w.-]{1,80}$/.test(publishedBy)))
+    throw new Error("training_manifest.invalid_publisher");
+  return { sourceSha, publishedAt, publishedBy };
 }

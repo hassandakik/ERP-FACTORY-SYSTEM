@@ -144,7 +144,6 @@ const { t } = useModuleTranslation(posCatalog);
           )}
         </div>
       </div>
-
       {/* List */}
       <div
         data-pos-product-list="true"
@@ -157,6 +156,17 @@ const { t } = useModuleTranslation(posCatalog);
         {filteredInventory.map((item, index) => {
           const isOut = item.stock === 0;
           const isLow = !isOut && item.stock < 10;
+          const renderMobile = () => <span
+                className={`shrink-0 font-bold rounded ${mobile ? "text-xs px-2 py-1" : "text-[11px] px-1.5 py-0.5"} ${
+                  isOut
+                    ? "bg-destructive-soft text-destructive-soft-foreground"
+                    : isLow
+                      ? "bg-warning-soft text-warning-soft-foreground"
+                      : "bg-success-soft text-success-soft-foreground"
+                }`}
+              >
+                {isOut ? "Out" : isLow ? `${Math.round(item.stock)} Low` : Math.round(item.stock).toLocaleString()}
+              </span>;
           return (
             <button
               key={item.stockItemId ?? item.code}
@@ -198,17 +208,7 @@ const { t } = useModuleTranslation(posCatalog);
                   </p>
                 </div>
               </div>
-              <span
-                className={`shrink-0 font-bold rounded ${mobile ? "text-xs px-2 py-1" : "text-[11px] px-1.5 py-0.5"} ${
-                  isOut
-                    ? "bg-destructive-soft text-destructive-soft-foreground"
-                    : isLow
-                      ? "bg-warning-soft text-warning-soft-foreground"
-                      : "bg-success-soft text-success-soft-foreground"
-                }`}
-              >
-                {isOut ? "Out" : isLow ? `${Math.round(item.stock)} Low` : Math.round(item.stock).toLocaleString()}
-              </span>
+              {renderMobile()}
             </button>
           );
         })}

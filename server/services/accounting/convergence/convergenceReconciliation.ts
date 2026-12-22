@@ -1,3 +1,5 @@
+import { checkSingleSidedLedger } from "./checkSingleSidedLedger";
+import type { AccountingConvergenceSnapshot, StockConvergenceSnapshot } from "./convergenceReconciliationTypes";
 import Decimal from "decimal.js";
 import {
   assertTransactionCompanyScope,
@@ -107,7 +109,6 @@ export async function reconcileConvergenceTx<
 
   const discrepancies: ConvergenceDiscrepancy[] = [];
   const accountingIdentities = new Set<string>();
-  const stockIdentities = new Set<string>();
 
   for (const row of accounting) {
     if (positiveId(row.companyId, "accounting.companyId") !== companyId) {
@@ -133,97 +134,93 @@ export async function reconcileConvergenceTx<
       continue;
     }
 
-    const voucherDebit = decimal(row.voucherBaseDebit, "voucherBaseDebit");
-    const voucherCredit = decimal(row.voucherBaseCredit, "voucherBaseCredit");
-    const ledgerDebit = decimal(row.ledgerBaseDebit, "ledgerBaseDebit");
-    const ledgerCredit = decimal(row.ledgerBaseCredit, "ledgerBaseCredit");
+    const voucherDebit = checkVoucherLedger(row, identity, discrepancies);
 
-    const expectation = row.ledgerExpectation ?? "balanced";
-    if (expectation === "unclassified") {
-      discrepancies.push({
-        domain: "accounting",
-        identity,
-        code: "VOUCHER_TYPE_UNCLASSIFIED",
-        expected: "a classified ledger expectation",
-        actual: "unclassified",
-      });
-    } else if (expectation === "balanced") {
-      compare(discrepancies, "accounting", identity, "VOUCHER_LEDGER_DEBIT_MISMATCH", voucherDebit, ledgerDebit);
-      compare(discrepancies, "accounting", identity, "VOUCHER_LEDGER_CREDIT_MISMATCH", voucherCredit, ledgerCredit);
-      compare(discrepancies, "accounting", identity, "VOUCHER_NOT_BALANCED", voucherDebit, voucherCredit);
-      compare(discrepancies, "accounting", identity, "LEDGER_NOT_BALANCED", ledgerDebit, ledgerCredit);
-    } else if (expectation === "balanced-only") {
-      // Credit/Debit Notes can have a refund/receipt header that differs from
-      // inventory cost. The variance account closes the journal at inventory
-      // value, so only the actual ledger balance is invariant here.
-      compare(discrepancies, "accounting", identity, "LEDGER_NOT_BALANCED", ledgerDebit, ledgerCredit);
-    } else if (expectation === "single-sided") {
-      // Under perpetual inventory the voucher carries its inventory line too,
-      // so both sides posted is valid when they are equal.
-      const debitPosted = !ledgerDebit.isZero();
-      const creditPosted = !ledgerCredit.isZero();
-      const perpetualBalanced = debitPosted && creditPosted && ledgerDebit.eq(ledgerCredit);
-      if (debitPosted === creditPosted && !perpetualBalanced) {
-        discrepancies.push({
-          domain: "accounting",
-          identity,
-          code: "SINGLE_SIDED_LEDGER_INVALID",
-          expected: "exactly one posted ledger side, or both equal",
-          actual: debitPosted ? "both sides posted and unequal" : "no side posted",
-        });
-      }
-    } else if (expectation === "inventory-sided") {
-      // Mixed stock documents can legitimately post both GL sides with inventory
-      // carrying the net contra. They still must contain accounting evidence.
-      if (ledgerDebit.isZero() && ledgerCredit.isZero()) {
-        discrepancies.push({
-          domain: "accounting",
-          identity,
-          code: "INVENTORY_SIDED_LEDGER_EMPTY",
-          expected: "at least one posted ledger side",
-          actual: "no ledger entries",
-        });
-      }
-    } else if (expectation === "none" && (!ledgerDebit.isZero() || !ledgerCredit.isZero())) {
-      discrepancies.push({
-        domain: "accounting",
-        identity,
-        code: "NO_LEDGER_VOUCHER_HAS_ENTRIES",
-        expected: "0 debit / 0 credit",
-        actual: `${ledgerDebit.toFixed()} / ${ledgerCredit.toFixed()}`,
-      });
-    }
-
-    if (row.expectsDaybook) {
-      if (row.daybookBaseAmount == null) {
-        discrepancies.push({
-          domain: "accounting",
-          identity,
-          code: "DAYBOOK_MISSING",
-          expected: voucherDebit.toFixed(),
-          actual: "missing",
-        });
-      } else {
-        compare(
-          discrepancies,
-          "accounting",
-          identity,
-          "DAYBOOK_AMOUNT_MISMATCH",
-          voucherDebit,
-          decimal(row.daybookBaseAmount, "daybookBaseAmount")
-        );
-      }
-    } else if (row.daybookBaseAmount != null) {
-      discrepancies.push({
-        domain: "accounting",
-        identity,
-        code: "DAYBOOK_UNEXPECTED",
-        expected: "missing",
-        actual: decimal(row.daybookBaseAmount, "daybookBaseAmount").toFixed(),
-      });
-    }
+    checkDaybook(row, identity, voucherDebit, discrepancies);
   }
 
+  checkStockSnapshots(stock, companyId, discrepancies);
+
+  return {
+    companyId,
+    accountingSnapshots: accounting.length,
+    stockSnapshots: stock.length,
+    discrepancies,
+    clean: discrepancies.length === 0,
+  };
+}
+
+function checkVoucherLedger(
+  row: AccountingConvergenceSnapshot,
+  identity: string,
+  discrepancies: ConvergenceDiscrepancy[]
+) {
+  const voucherDebit = decimal(row.voucherBaseDebit, "voucherBaseDebit");
+  const voucherCredit = decimal(row.voucherBaseCredit, "voucherBaseCredit");
+  const ledgerDebit = decimal(row.ledgerBaseDebit, "ledgerBaseDebit");
+  const ledgerCredit = decimal(row.ledgerBaseCredit, "ledgerBaseCredit");
+
+  const expectation = row.ledgerExpectation ?? "balanced";
+  if (expectation === "unclassified") {
+    discrepancies.push({
+      domain: "accounting",
+      identity,
+      code: "VOUCHER_TYPE_UNCLASSIFIED",
+      expected: "a classified ledger expectation",
+      actual: "unclassified",
+    });
+    return voucherDebit;
+  }
+  if (expectation === "balanced") {
+    compare(discrepancies, "accounting", identity, "VOUCHER_LEDGER_DEBIT_MISMATCH", voucherDebit, ledgerDebit);
+    compare(discrepancies, "accounting", identity, "VOUCHER_LEDGER_CREDIT_MISMATCH", voucherCredit, ledgerCredit);
+    compare(discrepancies, "accounting", identity, "VOUCHER_NOT_BALANCED", voucherDebit, voucherCredit);
+    compare(discrepancies, "accounting", identity, "LEDGER_NOT_BALANCED", ledgerDebit, ledgerCredit);
+    return voucherDebit;
+  }
+  if (expectation === "balanced-only") {
+    // Credit/Debit Notes can have a refund/receipt header that differs from
+    // inventory cost. The variance account closes the journal at inventory
+    // value, so only the actual ledger balance is invariant here.
+    compare(discrepancies, "accounting", identity, "LEDGER_NOT_BALANCED", ledgerDebit, ledgerCredit);
+    return voucherDebit;
+  }
+  if (expectation === "single-sided") {
+    checkSingleSidedLedger(ledgerDebit, ledgerCredit, identity, discrepancies);
+    return voucherDebit;
+  }
+  if (expectation === "inventory-sided") {
+    // Mixed stock documents can legitimately post both GL sides with inventory
+    // carrying the net contra. They still must contain accounting evidence.
+    if (ledgerDebit.isZero() && ledgerCredit.isZero()) {
+      discrepancies.push({
+        domain: "accounting",
+        identity,
+        code: "INVENTORY_SIDED_LEDGER_EMPTY",
+        expected: "at least one posted ledger side",
+        actual: "no ledger entries",
+      });
+    }
+    return voucherDebit;
+  }
+  if (expectation === "none" && (!ledgerDebit.isZero() || !ledgerCredit.isZero())) {
+    discrepancies.push({
+      domain: "accounting",
+      identity,
+      code: "NO_LEDGER_VOUCHER_HAS_ENTRIES",
+      expected: "0 debit / 0 credit",
+      actual: `${ledgerDebit.toFixed()} / ${ledgerCredit.toFixed()}`,
+    });
+  }
+  return voucherDebit;
+}
+
+function checkStockSnapshots(
+  stock: readonly StockConvergenceSnapshot[],
+  companyId: number,
+  discrepancies: ConvergenceDiscrepancy[]
+) {
+  const stockIdentities = new Set<string>();
   for (const row of stock) {
     if (positiveId(row.companyId, "stock.companyId") !== companyId) {
       throw new ConvergenceReconciliationError(
@@ -267,12 +264,37 @@ export async function reconcileConvergenceTx<
       decimal(row.movementValue, "movementValue")
     );
   }
+}
 
-  return {
-    companyId,
-    accountingSnapshots: accounting.length,
-    stockSnapshots: stock.length,
-    discrepancies,
-    clean: discrepancies.length === 0,
-  };
+function checkDaybook(
+  row: AccountingConvergenceSnapshot, identity: string, voucherDebit: Decimal, discrepancies: ConvergenceDiscrepancy[]
+) {
+  if (row.expectsDaybook) {
+    if (row.daybookBaseAmount == null) {
+      discrepancies.push({
+        domain: "accounting",
+        identity,
+        code: "DAYBOOK_MISSING",
+        expected: voucherDebit.toFixed(),
+        actual: "missing",
+      });
+    } else {
+      compare(
+        discrepancies,
+        "accounting",
+        identity,
+        "DAYBOOK_AMOUNT_MISMATCH",
+        voucherDebit,
+        decimal(row.daybookBaseAmount, "daybookBaseAmount")
+      );
+    }
+  } else if (row.daybookBaseAmount != null) {
+    discrepancies.push({
+      domain: "accounting",
+      identity,
+      code: "DAYBOOK_UNEXPECTED",
+      expected: "missing",
+      actual: decimal(row.daybookBaseAmount, "daybookBaseAmount").toFixed(),
+    });
+  }
 }

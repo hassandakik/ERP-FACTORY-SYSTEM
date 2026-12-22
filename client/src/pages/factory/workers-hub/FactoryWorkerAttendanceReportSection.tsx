@@ -1,11 +1,13 @@
+import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
+import { calendarMonthRange } from "@/lib/browse-date-navigation";
 // Extracted from ./FactoryWorkerAttendanceReport.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, Eye, EyeOff, Loader2, Pencil } from "lucide-react";
+import { Eye, EyeOff, Loader2, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DateMode } from "../factoryworkerattendancereport/types";
-import { isoMonthEnd, isoMonthStart } from "../factoryworkerattendancereport/utils";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { isoMonthEnd, isoMonthStart, isoToday, isoYesterday } from "../factoryworkerattendancereport/utils";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { useFactoryWorkerAttendanceReportState } from "./useFactoryWorkerAttendanceReportState";
 export { useFactoryWorkerAttendanceReportState } from "./useFactoryWorkerAttendanceReportState";
 
@@ -45,69 +47,69 @@ export function FactoryWorkerAttendanceReportSection({
   | "showInactive"
   | "sortedWorkers"
 >) {
+  const renderButton = () => <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-white/80 p-1 shadow-sm dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={() => setFilter("all")}
+      data-testid="filter-all"
+      className={cn(
+        "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
+        filter === "all"
+          ? "bg-blue-600 text-white shadow-sm hover:bg-blue-700 hover:text-white dark:bg-blue-600"
+          : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
+      )}
+    >
+      All
+      {data && (
+        <Badge variant="secondary" className="ms-1.5 text-[11px] px-1.5 py-0 h-4">
+          {sortedWorkers.length}
+        </Badge>
+      )}
+    </Button>
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={() => setFilter("present")}
+      data-testid="filter-present"
+      className={cn(
+        "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
+        filter === "present"
+          ? "bg-success-soft text-success-soft-foreground hover:bg-success-soft"
+          : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
+      )}
+    >
+      No Absences
+      {data && (
+        <Badge variant="outline" className="ms-1.5 text-[11px] px-1.5 py-0 h-4 status-success">
+          {presentCount}
+        </Badge>
+      )}
+    </Button>
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={() => setFilter("absent")}
+      data-testid="filter-absent"
+      className={cn(
+        "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
+        filter === "absent"
+          ? "bg-destructive-soft text-destructive-soft-foreground hover:bg-destructive-soft"
+          : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
+      )}
+    >
+      Has Absences
+      {data && (
+        <Badge variant="outline" className="ms-1.5 text-[11px] px-1.5 py-0 h-4 status-danger">
+          {absentCount}
+        </Badge>
+      )}
+    </Button>
+  </div>;
   return (
     <div className="flex flex-wrap items-center gap-3 print:hidden">
       <span className="text-sm font-semibold text-muted-foreground">Show:</span>
-      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-white/80 p-1 shadow-sm dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setFilter("all")}
-          data-testid="filter-all"
-          className={cn(
-            "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
-            filter === "all"
-              ? "bg-blue-600 text-white shadow-sm hover:bg-blue-700 hover:text-white dark:bg-blue-600"
-              : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
-          )}
-        >
-          All
-          {data && (
-            <Badge variant="secondary" className="ms-1.5 text-[11px] px-1.5 py-0 h-4">
-              {sortedWorkers.length}
-            </Badge>
-          )}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setFilter("present")}
-          data-testid="filter-present"
-          className={cn(
-            "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
-            filter === "present"
-              ? "bg-success-soft text-success-soft-foreground hover:bg-success-soft"
-              : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
-          )}
-        >
-          No Absences
-          {data && (
-            <Badge variant="outline" className="ms-1.5 text-[11px] px-1.5 py-0 h-4 status-success">
-              {presentCount}
-            </Badge>
-          )}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setFilter("absent")}
-          data-testid="filter-absent"
-          className={cn(
-            "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
-            filter === "absent"
-              ? "bg-destructive-soft text-destructive-soft-foreground hover:bg-destructive-soft"
-              : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
-          )}
-        >
-          Has Absences
-          {data && (
-            <Badge variant="outline" className="ms-1.5 text-[11px] px-1.5 py-0 h-4 status-danger">
-              {absentCount}
-            </Badge>
-          )}
-        </Button>
-      </div>
-
+      {renderButton()}
       <Button
         variant="outline"
         size="sm"
@@ -175,17 +177,28 @@ export function FactoryWorkerAttendanceReportSection({
 }
 
 export function FactoryWorkerAttendancePeriodNav({
+  editMode,
+  pending,
+  saveMutation,
   customEnd,
   customStart,
   mode,
-  navigateMonth,
   rangeLabel,
   setCustomEnd,
   setCustomStart,
   setMode,
 }: Pick<
   ReturnType<typeof useFactoryWorkerAttendanceReportState>,
-  "customEnd" | "customStart" | "mode" | "navigateMonth" | "rangeLabel" | "setCustomEnd" | "setCustomStart" | "setMode"
+  | "customEnd"
+  | "customStart"
+  | "mode"
+  | "rangeLabel"
+  | "setCustomEnd"
+  | "setCustomStart"
+  | "setMode"
+  | "editMode"
+  | "pending"
+  | "saveMutation"
 >) {
   return (
     <div className="flex flex-wrap items-center gap-3 print:hidden">
@@ -216,38 +229,48 @@ export function FactoryWorkerAttendancePeriodNav({
         ))}
       </div>
 
-      {/* Month navigator for thisMonth */}
       {mode === "thisMonth" && (
-        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-white/80 p-1 shadow-sm dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
-          <Button
-            aria-label="Previous"
-            variant="ghost"
-            size="icon"
-            onClick={() => navigateMonth(-1)}
-            data-testid="button-prev-month"
-            className="h-7 w-7"
-          >
-            <ChevronLeft className="h-3.5 w-3.5 rtl:-scale-x-100" />
-          </Button>
+        <BrowseDateNavigation
+          value={customStart.slice(0, 7)}
+          unit="month"
+          scopeKey="worker-attendance-month"
+          active={!editMode && !saveMutation.isPending && Object.keys(pending).length === 0}
+          previousTestId="button-prev-month"
+          nextTestId="button-next-month"
+          onChange={(month) => {
+            const range = calendarMonthRange(month);
+            if (range) {
+              setCustomStart(range.from);
+              setCustomEnd(range.to);
+            }
+          }}
+        >
           <span className="text-xs font-semibold px-2 select-none" data-testid="text-current-month">
             {rangeLabel}
           </span>
-          <Button
-            aria-label="Next"
-            variant="ghost"
-            size="icon"
-            onClick={() => navigateMonth(1)}
-            data-testid="button-next-month"
-            className="h-7 w-7"
-          >
-            <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
-          </Button>
-        </div>
+        </BrowseDateNavigation>
+      )}
+      {(mode === "today" || mode === "yesterday") && (
+        <BrowseDateNavigation
+          value={mode === "today" ? isoToday() : isoYesterday()}
+          scopeKey={`worker-attendance:${mode}`}
+          active={!editMode && !saveMutation.isPending && Object.keys(pending).length === 0}
+          onChange={(date) => {
+            setCustomStart(date);
+            setCustomEnd(date);
+            setMode("custom");
+          }}
+        >
+          <span className="text-xs font-semibold px-2 tabular-nums">
+            {mode === "today" ? isoToday() : isoYesterday()}
+          </span>
+        </BrowseDateNavigation>
       )}
 
       {/* Custom range inputs */}
       {mode === "custom" && (
-        <PeriodFilter
+        <ReportPeriodFilter
+          active={!editMode && !saveMutation.isPending && Object.keys(pending).length === 0}
           value={{ fromDate: customStart, toDate: customEnd, preset: "custom" }}
           onChange={(v) => {
             setCustomStart(v.fromDate);

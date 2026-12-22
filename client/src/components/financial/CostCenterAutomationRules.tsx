@@ -173,6 +173,48 @@ export function CostCenterAutomationRules({ baseUrl, centers }: { baseUrl: strin
     },
     onError: (e) => toast({ title: "Could not disable rule", description: requestError(e), variant: "destructive" }),
   });
+  const renderCostCenterAutomationRuleRow = () => <CardContent className="space-y-2">
+    {(failureData?.failures?.length || 0) > 0 && (
+      <div className="rounded-md border border-destructive/30 p-3 space-y-2" role="status">
+        <p className="text-sm font-semibold">Automatic allocation attention required</p>
+        <p className="text-xs text-muted-foreground">
+          Accounting postings were preserved, but these analytical assignments could not be completed. An authorized
+          user can inspect the original source and assign its cost center manually.
+        </p>
+        {failureData?.failures.slice(0, 5).map((item) => (
+          <p className="text-xs" key={item.id}>
+            {item.sourceKind === "VOUCHER_ENTRY" ? "Voucher entry" : "Factory Daybook entry"} #{item.sourceId}:{" "}
+            {item.message}
+          </p>
+        ))}
+      </div>
+    )}
+    {rulesLoading && <p className="text-sm text-muted-foreground">Loading automatic rules…</p>}
+    {isError && (
+      <p role="alert" className="text-sm text-destructive">
+        {requestError(error)}
+      </p>
+    )}
+    {!rulesLoading && !isError && !grouped.length && (
+      <p className="text-sm text-muted-foreground">
+        No automatic rules configured. Existing and future expenses remain Unallocated unless assigned manually or
+        matched by a new rule.
+      </p>
+    )}
+    {grouped.map((rows) => {
+      const first = rows[0];
+      return (
+        <CostCenterAutomationRuleRow
+          key={idFor(first)}
+          first={first}
+          rows={rows}
+          canWrite={canWrite}
+          editRule={editRule}
+          remove={remove}
+        />
+      );
+    })}
+  </CardContent>;
   return (
     <Card data-testid="cost-center-automation-rules">
       <CardHeader className="space-y-2">
@@ -193,49 +235,7 @@ export function CostCenterAutomationRules({ baseUrl, centers }: { baseUrl: strin
           changes always take priority.
         </p>
       </CardHeader>
-      <CardContent className="space-y-2">
-        {(failureData?.failures?.length || 0) > 0 && (
-          <div className="rounded-md border border-destructive/30 p-3 space-y-2" role="status">
-            <p className="text-sm font-semibold">Automatic allocation attention required</p>
-            <p className="text-xs text-muted-foreground">
-              Accounting postings were preserved, but these analytical assignments could not be completed. An authorized
-              user can inspect the original source and assign its cost center manually.
-            </p>
-            {failureData?.failures.slice(0, 5).map((item) => (
-              <p className="text-xs" key={item.id}>
-                {item.sourceKind === "VOUCHER_ENTRY" ? "Voucher entry" : "Factory Daybook entry"} #{item.sourceId}:{" "}
-                {item.message}
-              </p>
-            ))}
-          </div>
-        )}
-
-        {rulesLoading && <p className="text-sm text-muted-foreground">Loading automatic rules…</p>}
-        {isError && (
-          <p role="alert" className="text-sm text-destructive">
-            {requestError(error)}
-          </p>
-        )}
-        {!rulesLoading && !isError && !grouped.length && (
-          <p className="text-sm text-muted-foreground">
-            No automatic rules configured. Existing and future expenses remain Unallocated unless assigned manually or
-            matched by a new rule.
-          </p>
-        )}
-        {grouped.map((rows) => {
-          const first = rows[0];
-          return (
-            <CostCenterAutomationRuleRow
-              key={idFor(first)}
-              first={first}
-              rows={rows}
-              canWrite={canWrite}
-              editRule={editRule}
-              remove={remove}
-            />
-          );
-        })}
-      </CardContent>
+      {renderCostCenterAutomationRuleRow()}
       <CostCenterAutomationRuleDialog
         open={open}
         setOpen={setOpen}

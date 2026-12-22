@@ -6,9 +6,7 @@
  * voucher detail queries, the per-entry balance fetch and the company switch
  * used by "open in Daybook". Views read this model and render only.
  */
-import { useEffect, useCallback, useState } from "react";
-import { format, addDays } from "date-fns";
-import { hasAnyOpenDialog } from "@/hooks/use-escape-back";
+import { useCallback, useState } from "react";
 import { ensureCompanyForNavigation } from "@/lib/ensureCompanyForNavigation";
 import { PeriodFilterValue } from "@/components/ui/period-filter";
 import type { CompanyOption, JournalVoucher } from "./types";
@@ -26,8 +24,8 @@ export interface CompanySummary {
   cfaCr: number;
 }
 
-export function useTransactionJournalModel() {
-  const filterState = useTransactionJournalFilterState();
+export function useTransactionJournalModel(defaultCompanyId?: number) {
+  const filterState = useTransactionJournalFilterState(defaultCompanyId);
   const {
     setLocation,
     selectCompany,
@@ -74,13 +72,16 @@ export function useTransactionJournalModel() {
     voucherTypes,
   } = journalData;
 
+  const ownerCompanyType = (companyId: number) =>
+    selectedCompany?.id === companyId
+      ? selectedCompany.companyType
+      : contextCompanies.find((company) => company.id === companyId)?.companyType;
   const [previewTarget, setPreviewTarget] = useState<DaybookVoucherTarget | null>(null);
   const closePreview = () => setPreviewTarget(null);
   const openVoucherInDaybook = (voucher: JournalVoucher) => {
     if (voucher.id <= 0 || voucher.entryType === "offload") return;
     const target = { id: voucher.id, companyId: voucher.companyId };
-    const owner = contextCompanies.find((company) => company.id === target.companyId);
-    void openInCompany(target.companyId, daybookVoucherPreviewPath(target, owner?.companyType));
+    void openInCompany(target.companyId, daybookVoucherPreviewPath(target, ownerCompanyType(target.companyId)));
   };
   const openDetail = (voucher: JournalVoucher) => {
     if (voucher.id <= 0 || voucher.entryType === "offload") return;
@@ -88,8 +89,10 @@ export function useTransactionJournalModel() {
   };
   const openPreviewOwnerDaybook = () => {
     if (!previewTarget) return;
-    const owner = contextCompanies.find((company) => company.id === previewTarget.companyId);
-    void openInCompany(previewTarget.companyId, daybookVoucherPreviewPath(previewTarget, owner?.companyType));
+    void openInCompany(
+      previewTarget.companyId,
+      daybookVoucherPreviewPath(previewTarget, ownerCompanyType(previewTarget.companyId))
+    );
   };
 
   const handleSearch = useCallback(() => {
@@ -111,7 +114,8 @@ export function useTransactionJournalModel() {
       return;
     }
     closePreview();
-    setLocation(path);
+    const propertiesLogistics = ownerCompanyType(companyId) === "properties" && /^\/(offloads|containers)\//.test(path);
+    setLocation(propertiesLogistics ? `/properties${path}` : path);
   };
 
   // Compare opens its own tab, but only after the current session has
@@ -142,44 +146,6 @@ export function useTransactionJournalModel() {
   // ── Visible vouchers (filter hidden unless showHidden) ──
   const allVouchers = data?.vouchers || [];
   const visibleVouchers = showHidden ? allVouchers : allVouchers.filter((v) => !hiddenRowIds.has(v.id));
-
-  // ── Keyboard date navigation: "-" = back 1 day, "Shift+=" = forward 1 day ──
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
-      const tag = target?.tagName?.toLowerCase();
-      if (tag === "textarea") return;
-      if (tag === "input") {
-        const inputType = (target as HTMLInputElement).type || "text";
-        if (["text", "number", "email", "password", "search", "tel", "url"].includes(inputType)) return;
-      }
-      if (tag === "select") return;
-
-      const dateFmt = "yyyy-MM-dd";
-      if (hasAnyOpenDialog()) return;
-
-      const isBack = e.key === "-" || e.code === "Minus";
-      const isForward = (e.key === "+" && e.shiftKey) || (e.code === "Equal" && e.shiftKey) || e.key === "=";
-
-      if (isBack) {
-        e.preventDefault();
-        setPeriodFilter((prev) => ({
-          fromDate: prev.fromDate ? format(addDays(new Date(`${prev.fromDate}T00:00:00`), -1), dateFmt) : prev.fromDate,
-          toDate: prev.toDate ? format(addDays(new Date(`${prev.toDate}T00:00:00`), -1), dateFmt) : prev.toDate,
-          preset: "custom",
-        }));
-      } else if (isForward) {
-        e.preventDefault();
-        setPeriodFilter((prev) => ({
-          fromDate: prev.fromDate ? format(addDays(new Date(`${prev.fromDate}T00:00:00`), 1), dateFmt) : prev.fromDate,
-          toDate: prev.toDate ? format(addDays(new Date(`${prev.toDate}T00:00:00`), 1), dateFmt) : prev.toDate,
-          preset: "custom",
-        }));
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown, true);
-    return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [setPeriodFilter]);
 
   // ── Summary aggregation ──
   const summaryByCompany = (data?.summary || []).reduce<Record<number, CompanySummary>>((acc, row) => {

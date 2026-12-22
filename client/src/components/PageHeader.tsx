@@ -1,13 +1,18 @@
 import { VisitContext } from "@/lib/workspace-visit";
-import { Children, useContext, useEffect, useRef, useState } from "react";
+import { Children, useContext, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, ChevronUp, ChevronDown } from "lucide-react";
+import { ArrowLeft, ChevronUp, ChevronDown, MoreHorizontal } from "lucide-react";
 import { useCursorNav } from "@/contexts/CursorNavContext";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { getParentRoute } from "@/lib/parent-routes";
 import { canGoBackToPreviousErpLocation } from "@/lib/erp-navigation-history";
 import { useLocation } from "wouter";
+import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
+import { translateApplicationText } from "@/i18n/applicationTranslations";
+
+/** Phones show every action up to this count; above it, only the primary action and a More toggle. */
+const PHONE_VISIBLE_ACTION_LIMIT = 3;
 
 export interface PageHeaderProps {
   title: React.ReactNode;
@@ -114,12 +119,12 @@ export function PageHeader({
   }, [location]);
 
   const hasBack = showBackButton && !hasNearbyManualBack && available;
-  const hasNav = hasBack || (showCursorNavButtons && !!config);
+  const hasCursorNav = showCursorNavButtons && !!config;
+  const hasNav = hasBack || hasCursorNav;
   // Permission-gated actions render `false`/`null`; only reserve the action row
   // when at least one action is actually visible.
   const hasActions = Children.toArray(children).length > 0;
 
-  const hasCursorNav = showCursorNavButtons && !!config;
   const navContent = hasNav ? (
     <>
       {hasBack && (
@@ -198,8 +203,7 @@ export function PageHeader({
   //    actions align to the end, matching the established desktop header. The
   //    actions column shrinks to what the title leaves (12rem, or half a narrow header) and its
   //    buttons wrap, so a tablet content area beside the sidebar never clips them.
-  const inlineNav = hasNav && !hasCursorNav;
-  const titleRow = hasNav ? "sm:row-start-2" : "sm:row-start-1";
+  const { inlineNav, titleRow, placement } = headerLayout(hasNav, hasCursorNav);
   return (
     <header
       ref={headerRef}
@@ -222,7 +226,7 @@ export function PageHeader({
         className={cn(
           "min-w-0 self-center border-s-[3px] border-primary ps-3 sm:col-span-1 sm:col-start-1 sm:self-end",
           titleRow,
-          inlineNav ? "col-start-2 row-start-1" : hasNav ? "col-span-2 row-start-2" : "col-span-2 row-start-1"
+          placement
         )}
       >
         {titleContent}
@@ -240,9 +244,61 @@ export function PageHeader({
           )}
           data-testid="page-header-actions"
         >
-          {children}
+          <PageHeaderActions actions={Children.toArray(children)} />
         </div>
       )}
     </header>
+  );
+}
+
+function headerLayout(hasNav: boolean, hasCursorNav: boolean) {
+  const inlineNav = hasNav && !hasCursorNav;
+  const titleRow = hasNav ? "sm:row-start-2" : "sm:row-start-1";
+  const placement = inlineNav
+    ? "col-start-2 row-start-1"
+    : hasNav
+      ? "col-span-2 row-start-2"
+      : "col-span-2 row-start-1";
+  return { inlineNav, titleRow, placement };
+}
+
+/**
+ * Long action lists on phones. Pages put the primary action last, so a phone keeps that one and
+ * a "More" toggle on the first row and shows the others below it on demand. The actions stay in
+ * the page (not a menu), so every dialog trigger and dropdown keeps working; from `sm` up the
+ * wrapper is `display: contents` and the header looks as before.
+ */
+function PageHeaderActions({ actions }: { actions: ReturnType<typeof Children.toArray> }) {
+  const [expanded, setExpanded] = useState(false);
+  const language = useApplicationLanguageCode();
+  const extraId = useId();
+  if (actions.length <= PHONE_VISIBLE_ACTION_LIMIT) return <>{actions}</>;
+  const primary = actions[actions.length - 1];
+  return (
+    <>
+      <div
+        id={extraId}
+        className={cn(
+          "sm:contents",
+          expanded ? "order-last grid w-full basis-full grid-cols-1 gap-2 *:min-w-0" : "hidden"
+        )}
+        data-testid="page-header-more-actions"
+      >
+        {actions.slice(0, -1)}
+      </div>
+      {primary}
+      <Button
+        type="button"
+        variant="outline"
+        className="sm:hidden"
+        aria-expanded={expanded}
+        aria-controls={extraId}
+        onClick={() => setExpanded((open) => !open)}
+        data-testid="button-page-header-more"
+      >
+        <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+        {translateApplicationText("mobileNav.more", language)}
+      </Button>
+    </>
   );
 }

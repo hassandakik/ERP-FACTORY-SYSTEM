@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { measureSource } from "../scripts/lib/architecture-metrics.mjs";
 import { graphReport } from "../scripts/lib/architecture-ranking.mjs";
-import { compareArchitecture } from "../scripts/lib/architecture-ratchet.mjs";
+import { comparableCensusGaps, compareArchitecture } from "../scripts/lib/architecture-ratchet.mjs";
 
 const targets = { functionWarning: 75, cyclomaticComplexity: 10, cognitiveComplexity: 15, nesting: 4, parameters: 5 };
 const fn = (lines) => ({ lines, cyclomatic: 1, cognitiveEstimate: 0, maxNesting: 0, parameters: 0 });
@@ -215,4 +215,24 @@ test("the architecture-exceptions section of config/ratchets.json is valid today
   const { validateExceptions } = await import("../scripts/lib/architecture-ratchet.mjs");
   const { readRatchet } = await import("../scripts/lib/ratchets.mjs");
   assert.deepEqual(validateExceptions(readRatchet("architecture-exceptions")).errors, []);
+});
+
+test("only the merge base may hold unparsed files, which are then compared as new", () => {
+  const census = (commit, parseErrors, extra = {}) => ({
+    commit,
+    dirty: false,
+    skipped: [],
+    summary: { parseErrorFiles: parseErrors.length },
+    records: [{ file: "scripts/broken.mjs", parseErrors }],
+    ...extra,
+  });
+  const broken = [{ code: 1127, start: 10 }];
+  assert.deepEqual(comparableCensusGaps(census("base", broken), census("head", [])), ["scripts/broken.mjs"]);
+  assert.deepEqual(comparableCensusGaps(census("base", []), census("head", [])), []);
+  assert.throws(
+    () => comparableCensusGaps(census("base", []), census("head", broken)),
+    /Incomplete architecture census at head/
+  );
+  assert.throws(() => comparableCensusGaps(census("base", [], { dirty: true }), census("head", [])), /at base/);
+  assert.throws(() => comparableCensusGaps(census("base", []), census("head", [], { skipped: ["x"] })), /at head/);
 });

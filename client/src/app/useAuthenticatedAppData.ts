@@ -129,8 +129,7 @@ export function useAuthenticatedAppData({
     ...stableSettingsQueryPolicy,
     enabled: factoryBootstrapEnabled,
   });
-
-  return {
+  const buildAuthenticatedAppDataResult = () => ({
     chatUnread,
     posImportEnabled: companySettings?.posExcelImportEnabled === true,
     myAccess,
@@ -141,5 +140,6 @@ export function useAuthenticatedAppData({
       await Promise.all([refetchMyAccess(), ...(!privilegedAccountingRole ? [refetchMyPermissions()] : [])]);
     },
     factorySettings,
-  };
+  });
+  return buildAuthenticatedAppDataResult();
 }

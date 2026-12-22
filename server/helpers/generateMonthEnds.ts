@@ -193,14 +193,14 @@ export async function buildNetPositionSummarySheets(
     dr.getCell(3).numFmt = currencyFmt;
     dr.getCell(3).font = { color: { argb: C.RED } };
     dr.getCell(4).numFmt = currencyFmt;
-    dr.getCell(4).font = { bold: true, color: { argb: isPos ? C.GREEN : C.RED } };
+    const resolveArgb = () => isPos ? C.GREEN : C.RED;
+    dr.getCell(4).font = { bold: true, color: { argb: resolveArgb() } };
     dr.getCell(5).font = { bold: true, color: { argb: isPos ? C.GREEN : C.RED } };
     dr.eachCell((cell) => {
       cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: isPos ? C.GREEN_BG : C.RED_BG } };
       setThin(cell);
     });
   }
-
   // Column widths
   [22, 24, 24, 22, 18].forEach((w, i) => {
     wsOv.getColumn(i + 1).width = w;

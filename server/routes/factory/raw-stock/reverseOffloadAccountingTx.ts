@@ -173,7 +173,6 @@ export async function reverseOffloadAccountingTx(
       actor: sessionRetirementActor(req),
     });
   }
-
   // 4b. Correct the supplier's locked rate before removing this container's
   //     stock. The offload moving-average blended this container's cost/kg
   //     into the supplier rate; reversing the offload must undo that blend.
@@ -193,9 +192,10 @@ export async function reverseOffloadAccountingTx(
     const supplierRemainingKgBefore = new Decimal(
       await getAuthoritativeSupplierRemainingKg(tx, companyId, container.supplierId)
     );
-    const containerRemainingKg = new Decimal(rawStockRow.receivedKg || "0").minus(
+    const resolveContainerRemainingKg = () => new Decimal(rawStockRow.receivedKg || "0").minus(
       new Decimal(rawStockRow.usedKg || "0")
     );
+    const containerRemainingKg = resolveContainerRemainingKg();
     const supplierValueBefore = supplierRemainingKgBefore.times(currentLockedRate);
     const containerRemainingValue = containerRemainingKg.times(new Decimal(rawStockRow.costPerKgUsd || "0"));
     const supplierRemainingKgAfter = supplierRemainingKgBefore.minus(containerRemainingKg);

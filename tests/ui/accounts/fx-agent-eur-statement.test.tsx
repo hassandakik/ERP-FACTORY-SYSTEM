@@ -157,19 +157,19 @@ describe("FX agent EUR statement", () => {
     expect(screen.getByText(/1 of 2 payment\(s\) deleted\./)).toBeInTheDocument();
   });
 
-  it("reverses a conversion only with a reason", async () => {
+  it("reverses a conversion after confirmation without typing", async () => {
     const page = open((a) => a.post("/api/factory/fx-agent-wallets/4/reverse-conversion", { ok: true }));
     await page.user.click(await screen.findByTestId("fx-agent-eur-reverse-1"));
     const dialog = await screen.findByRole("dialog", { name: "Reverse EUR conversion" });
     const confirm = within(dialog).getByTestId("fx-agent-eur-confirm-reverse");
-    expect(confirm).toBeDisabled();
-    await page.user.type(within(dialog).getByTestId("fx-agent-eur-reverse-reason"), "  Rate keyed wrongly  ");
+    expect(confirm).toBeEnabled();
+    expect(within(dialog).queryByTestId("fx-agent-eur-reverse-reason")).toBeNull();
     await page.user.click(confirm);
     await waitFor(() =>
       expect(page.sent("POST", "/api/factory/fx-agent-wallets/4/reverse-conversion")).toHaveLength(1)
     );
     const sent = page.sent("POST", "/api/factory/fx-agent-wallets/4/reverse-conversion")[0] as Record<string, unknown>;
-    expect(sent).toMatchObject({ conversionId: 1, reason: "Rate keyed wrongly" });
+    expect(sent).toMatchObject({ conversionId: 1, reason: "Reverse EUR conversion #1" });
     expect(String(sent.requestKey)).toMatch(/^eur-ledger-reverse-1-\d+$/);
     expect(await screen.findByText("EUR conversion reversed")).toBeInTheDocument();
   });

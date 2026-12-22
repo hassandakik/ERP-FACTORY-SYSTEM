@@ -349,6 +349,10 @@ export async function cleanupTestData(prefix: string): Promise<void> {
     // Same reasoning as the stock_items sweep below: inventory_negative_layers
     // and friends hold ON DELETE RESTRICT keys against vouchers, and the set
     // grows with the schema. Sweep rather than name each one.
+    // Employee advances hold their vouchers, and payroll repayments (no voucher
+    // of their own) hold the advances, so the sweep cannot order them.
+    await pool.query("DELETE FROM employee_advance_repayments WHERE company_id = $1", [company.id]);
+    await pool.query("DELETE FROM employee_advances WHERE company_id = $1", [company.id]);
     await clearRestrictingReferences("vouchers", company.id);
     await db.delete(schema.vouchers).where(eq(schema.vouchers.companyId, company.id));
     // stock_adjustment_items.stock_item_id is a foreign key against stock_items,

@@ -113,7 +113,7 @@ function registerProductionBaleCreateRoutes(app: Express) {
             companyId,
             mixBatchId,
             baleCode: row.bale_code || row.baleCode || "",
-            barcodeValue: row.barcode_value || row.barcodeValue || row.barcode || row.bale_code || row.baleCode || "",
+            barcodeValue: readBaleBarcode(row),
             category: row.category || "",
             grade: row.grade || "",
             weightKg: row.weight_kg?.toString() || row.weightKg?.toString() || row.weight?.toString() || "0",
@@ -132,4 +132,8 @@ function registerProductionBaleCreateRoutes(app: Express) {
       }
     }
   );
+}
+
+function readBaleBarcode(row: Record<string, unknown>) {
+  return row.barcode_value || row.barcodeValue || row.barcode || row.bale_code || row.baleCode || "";
 }

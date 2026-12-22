@@ -72,10 +72,10 @@ export function registerStockAdjustmentWasteRoutes(app: Express) {
         if (!locationId || !dispatchDate || !items || !Array.isArray(items) || items.length === 0) {
           return res.status(400).json({ message: "locationId, dispatchDate, and items are required" });
         }
-
         // Validate items
         for (const item of items) {
-          if (!item.stockItemId || !item.quantity || !(parseMoneyInput(item.quantity)?.gt(0) ?? false)) {
+          const hasEachMustHaveStock = () => !item.stockItemId || !item.quantity || !(parseMoneyInput(item.quantity)?.gt(0) ?? false);
+          if (hasEachMustHaveStock()) {
             return res.status(400).json({ message: "Each item must have stockItemId and positive quantity" });
           }
         }

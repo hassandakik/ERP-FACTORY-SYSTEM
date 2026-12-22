@@ -50,7 +50,50 @@ export async function loadOrderLoadingStatus(req: Request, res: Response) {
 
   // Fetch all bales linked to this order, joining to factoryBales + factoryBaleProducts
   // to get the canonical articleCode (in case the denormalised field on orderBales is null)
-  const baleLinks = await db
+  const baleLinks = await loadOrderBales().where(eq(customerOrderBales.orderId, orderId));
+
+  // Resolve canonical article code: productArticleCode > baleArticleCode > orderBaleArticleCode
+  // Use canonical product name from factoryBaleProducts when available
+  const indexLoadedBales = () => {
+    const loadedMap = new Map<string, { count: number; name: string }>();
+    for (const link of baleLinks) {
+      const code = link.productArticleCode || link.baleArticleCode || link.orderBaleArticleCode || "";
+      if (!code) continue; // skip completely unidentified bales
+      const name = link.productName || link.baleProductName || link.baleName || code;
+      const entry = loadedMap.get(code) || { count: 0, name };
+      entry.count += 1;
+      loadedMap.set(code, entry);
+    }
+    return loadedMap;
+  };
+  const loadedMap = indexLoadedBales();
+  // Build canonical product name map (already resolved above via join, but also from proforma)
+  const allCodes = [...new Set([...proformaMap.keys(), ...loadedMap.keys()])];
+  const productNameMap = new Map<string, string>();
+  // Seed from the join results
+  const updateProductNameMap = () => {
+    for (const link of baleLinks) {
+      const code = link.productArticleCode || link.baleArticleCode || link.orderBaleArticleCode || "";
+      if (code && link.productName) productNameMap.set(code, link.productName);
+    }
+  };
+  updateProductNameMap();
+  // Fill any remaining from DB (e.g. proforma codes that have no loaded bales)
+  const missingCodes = allCodes.filter((c) => !productNameMap.has(c));
+  if (missingCodes.length > 0) {
+    const prods = await db
+      .select({ articleCode: factoryBaleProducts.articleCode, name: factoryBaleProducts.name })
+      .from(factoryBaleProducts)
+      .where(and(eq(factoryBaleProducts.companyId, companyId), inArray(factoryBaleProducts.articleCode, missingCodes)));
+    for (const p of prods) {
+      if (p.articleCode) productNameMap.set(p.articleCode, p.name);
+    }
+  }
+  return { done: false as const, orderId, order, proformaMap, baleLinks, loadedMap, productNameMap };
+}
+
+function loadOrderBales() {
+  return db
     .select({
       id: customerOrderBales.id,
       baleId: customerOrderBales.baleId,
@@ -66,39 +109,5 @@ export async function loadOrderLoadingStatus(req: Request, res: Response) {
     })
     .from(customerOrderBales)
     .leftJoin(factoryBales, eq(customerOrderBales.baleId, factoryBales.id))
-    .leftJoin(factoryBaleProducts, eq(factoryBales.productId, factoryBaleProducts.id))
-    .where(eq(customerOrderBales.orderId, orderId));
-
-  // Resolve canonical article code: productArticleCode > baleArticleCode > orderBaleArticleCode
-  // Use canonical product name from factoryBaleProducts when available
-  const loadedMap = new Map<string, { count: number; name: string }>();
-  for (const link of baleLinks) {
-    const code = link.productArticleCode || link.baleArticleCode || link.orderBaleArticleCode || "";
-    if (!code) continue; // skip completely unidentified bales
-    const name = link.productName || link.baleProductName || link.baleName || code;
-    const entry = loadedMap.get(code) || { count: 0, name };
-    entry.count += 1;
-    loadedMap.set(code, entry);
-  }
-
-  // Build canonical product name map (already resolved above via join, but also from proforma)
-  const allCodes = [...new Set([...proformaMap.keys(), ...loadedMap.keys()])];
-  const productNameMap = new Map<string, string>();
-  // Seed from the join results
-  for (const link of baleLinks) {
-    const code = link.productArticleCode || link.baleArticleCode || link.orderBaleArticleCode || "";
-    if (code && link.productName) productNameMap.set(code, link.productName);
-  }
-  // Fill any remaining from DB (e.g. proforma codes that have no loaded bales)
-  const missingCodes = allCodes.filter((c) => !productNameMap.has(c));
-  if (missingCodes.length > 0) {
-    const prods = await db
-      .select({ articleCode: factoryBaleProducts.articleCode, name: factoryBaleProducts.name })
-      .from(factoryBaleProducts)
-      .where(and(eq(factoryBaleProducts.companyId, companyId), inArray(factoryBaleProducts.articleCode, missingCodes)));
-    for (const p of prods) {
-      if (p.articleCode) productNameMap.set(p.articleCode, p.name);
-    }
-  }
-  return { done: false as const, orderId, order, proformaMap, baleLinks, loadedMap, productNameMap };
+    .leftJoin(factoryBaleProducts, eq(factoryBales.productId, factoryBaleProducts.id));
 }

@@ -7,7 +7,6 @@ import { PropertiesPaymentsPremium } from "./property-rental/components/Properti
 import { RentalPaymentDeleteDialog } from "./property-rental/components/RentalPaymentDeleteDialog";
 import "./property-rental/propertiesPaymentsPremium.css";
 import "./property-rental/propertiesPaymentsRecords.css";
-import { PaymentsReconciliation } from "./property-rental/components/PaymentsReconciliation";
 import { type Props } from "./RentalPaymentsLogModel";
 import { useRentalPaymentsLogState } from "./useRentalPaymentsLogState";
 import { RentalPaymentsLogRow } from "./RentalPaymentsLogRow";
@@ -68,15 +67,12 @@ function PaymentsLogSummary({
 export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props) {
   const state = useRentalPaymentsLogState({ rentalModule, testIdPrefix });
   const {
-    selectedCompany,
     recordChanges,
     cardTableProps,
     setDeleteTarget,
     deleteTarget,
 
-    setReconciliation,
     isPropertiesPayments,
-    isHassanProperties,
     paymentsError,
     payments,
     isLoading,
@@ -98,7 +94,6 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
 
     total,
     clipboardIsUsd,
-
     SectionIcon,
     header,
   } = state;
@@ -114,18 +109,8 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
       selectedTenant,
       onTenantChange: setSelectedTenant,
     };
-    return (
-      <div className="space-y-4" data-testid={`page-${testIdPrefix}-payments-log`}>
+    const renderPropertiesPaymentsPremium = () => <div className="space-y-4" data-testid={`page-${testIdPrefix}-payments-log`}>
         {header}
-        {isHassanProperties && (
-          <PaymentsReconciliation
-            payments={payments}
-            companyId={selectedCompany?.id}
-            isLoading={isLoading}
-            isError={paymentsError}
-            onReconciliationChange={setReconciliation}
-          />
-        )}
         <PropertiesPaymentsPremium
           payments={filtered}
           totalRecords={payments.length}
@@ -142,8 +127,8 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
         />
         {!clipboardIsUsd && (
           <p className="text-xs text-warning-soft-foreground">
-            Payments contain non-USD or unverified currencies. No unconverted combined USD total is shown; USD
-            copy/export requires verified currency evidence.
+            Payments contain non-USD or unverified currencies. Filtered totals and USD copy/export require verified
+            currency evidence. The all-time ledger balance uses posted USD amounts.
           </p>
         )}
         <RentalPaymentDeleteDialog
@@ -153,7 +138,9 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
           onClose={() => setDeleteTarget(null)}
           onConfirm={(id) => deleteMutation.mutateAsync(id)}
         />
-      </div>
+      </div>;
+    return (
+      renderPropertiesPaymentsPremium()
     );
   }
 
@@ -270,18 +257,17 @@ function paymentDisplay({
   clipboardIsUsd,
   isFullHistory,
   reconciliationReady,
-  fullHistoryIsUsd,
-  reconciliation,
+  totalBalance,
   displayedFigure,
 }: ReturnType<typeof useRentalPaymentsLogState>) {
-  const amountDisplay = paymentsError
-    ? "Unavailable"
-    : !clipboardIsUsd
-      ? "Mixed or unverified currencies — see entries"
-      : isFullHistory
-        ? reconciliationReady && fullHistoryIsUsd && reconciliation?.reconciled != null
-          ? formatMoneyDisplay(reconciliation.reconciled / 100, { currency: "USD" })
-          : "Verifying…"
+  const amountDisplay = isFullHistory
+    ? reconciliationReady && totalBalance !== null
+      ? formatMoneyDisplay(totalBalance / 100, { currency: "USD" })
+      : "Verifying…"
+    : paymentsError
+      ? "Unavailable"
+      : !clipboardIsUsd
+        ? "Mixed or unverified currencies — see entries"
         : formatMoneyDisplay(displayedFigure.amount, { currency: displayedFigure.currency });
   return amountDisplay;
 }

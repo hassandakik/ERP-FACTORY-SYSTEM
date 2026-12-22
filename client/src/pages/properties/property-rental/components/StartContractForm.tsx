@@ -113,7 +113,13 @@ export function StartContractForm({
       toast({ title: "Save failed", description: e.message, variant: "destructive" });
     },
   });
-
+  const renderButton = () => <Button
+          onClick={() => start.mutate()}
+          disabled={!form.tenantName || !form.rentalAmount || start.isPending}
+          data-testid={`button-${testIdPrefix}-start-contract`}
+        >
+          {start.isPending ? "Starting…" : "Start Contract"}
+        </Button>;
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">This unit is vacant. Start a new lease:</p>
@@ -247,13 +253,7 @@ export function StartContractForm({
         <Button variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button
-          onClick={() => start.mutate()}
-          disabled={!form.tenantName || !form.rentalAmount || start.isPending}
-          data-testid={`button-${testIdPrefix}-start-contract`}
-        >
-          {start.isPending ? "Starting…" : "Start Contract"}
-        </Button>
+        {renderButton()}
       </DialogFooter>
     </div>
   );

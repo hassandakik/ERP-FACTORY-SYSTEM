@@ -74,6 +74,10 @@ export function snapshotTargetScopeGuard(
   const posSaleId = positiveScopeId(scope.posSaleId);
   if (posSaleId && item.table === "factory_pos_sale_items") return sql`t.sale_id=${posSaleId}`;
 
+  return resolveLoadScope(scope, item);
+}
+
+function resolveLoadScope(scope: FactoryBilingualSnapshotScope, item: FactoryBilingualSnapshotTarget) {
   const v3LoadId = positiveScopeId(scope.v3LoadId);
   if (v3LoadId && item.table === "factory_v3_load_bales") return sql`t.load_id=${v3LoadId}`;
 

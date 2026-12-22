@@ -118,7 +118,7 @@ export function registerPropertiesAccountStatementWhatsAppRoutes(app: Express): 
     try {
       const account = await scopedAccount(req, res);
       if (!account) return;
-      const input = req.body && typeof req.body === "object" ? req.body : {};
+      const input = getInput(req);
       if (typeof input.enabled !== "boolean") {
         return res.status(400).json({ message: "Enable automatic delivery: true or false" });
       }
@@ -129,29 +129,17 @@ export function registerPropertiesAccountStatementWhatsAppRoutes(app: Express): 
       if (!["daily", "weekly", "monthly"].includes(frequency)) {
         return res.status(400).json({ message: "Choose daily, weekly or monthly" });
       }
-      const sendTime = String(input.sendTime ?? "");
+      const readSendTime = () => String(input.sendTime ?? "");
+      const sendTime = readSendTime();
       if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(sendTime)) {
         return res.status(400).json({ message: "Invalid 24-hour send time" });
       }
       const dayOfWeek = Number(input.dayOfWeek);
       const dayOfMonth = Number(input.dayOfMonth);
-      if (
-        !Number.isInteger(dayOfWeek) ||
-        dayOfWeek < 0 ||
-        dayOfWeek > 6 ||
-        !Number.isInteger(dayOfMonth) ||
-        dayOfMonth < 1 ||
-        dayOfMonth > 28
-      ) {
-        return res.status(400).json({ message: "Choose a valid schedule day" });
-      }
+      const resolveScheduleDayResult = resolveScheduleDay(dayOfWeek, dayOfMonth, res);
+      if (resolveScheduleDayResult !== undefined) return resolveScheduleDayResult;
       const timezone = String(input.timezone ?? "Asia/Beirut");
-      if (timezone.length > 80) return res.status(400).json({ message: "Invalid timezone" });
-      try {
-        new Intl.DateTimeFormat("en-GB", { timeZone: timezone });
-      } catch {
-        return res.status(400).json({ message: "Invalid timezone" });
-      }
+      if (!validTimezone(timezone)) return res.status(400).json({ message: "Invalid timezone" });
       const periodMode = input.periodMode;
       if (!["current_month", "previous_month"].includes(periodMode)) {
         return res.status(400).json({ message: "Choose a statement period" });
@@ -159,18 +147,22 @@ export function registerPropertiesAccountStatementWhatsAppRoutes(app: Express): 
 
       // Group IDs are never accepted solely on client assertion: the connected
       // provider must confirm that this group belongs to its accessible chats.
-      if (chatId.endsWith("@g.us")) {
-        const settings = await getPosWaSettings();
-        if (!settings?.enabled || !settings.instanceId || !settings.apiToken) {
-          return res.status(503).json({ message: "Connect the WhatsApp instance to select a group" });
+      const verifyGroup = async () => {
+        if (chatId.endsWith("@g.us")) {
+          const settings = await getPosWaSettings();
+          if (!settings?.enabled || !settings.instanceId || !settings.apiToken)
+            return res.status(503).json({ message: "Connect the WhatsApp instance to select a group" });
+          const chats = await fetchGreenApiChats(settings.instanceId, settings.apiToken);
+          if (!chats.some((chat) => chat.id === chatId)) {
+            return res
+              .status(400)
+              .json({ message: "Selected WhatsApp group is not accessible from the connected instance" });
+          }
         }
-        const chats = await fetchGreenApiChats(settings.instanceId, settings.apiToken);
-        if (!chats.some((chat) => chat.id === chatId)) {
-          return res
-            .status(400)
-            .json({ message: "Selected WhatsApp group is not accessible from the connected instance" });
-        }
-      }
+        return null;
+      };
+      const groupError = await verifyGroup();
+      if (groupError !== null) return groupError;
 
       await pool.query(
         `INSERT INTO properties_account_wa_schedules
@@ -224,15 +216,17 @@ export function registerPropertiesAccountStatementWhatsAppRoutes(app: Express): 
       if (!/^[a-zA-Z0-9_-]{16,100}$/.test(requestId)) {
         return res.status(400).json({ message: "Missing or invalid unique send request" });
       }
-      const result = await sendPropertiesWaStatement({
-        companyId: account.companyId,
-        accountId: account.accountId,
-        chatId: setting.rows[0].chat_id,
-        attemptKey: "manual:" + requestId,
-        mode: "manual",
-        startDate: startDate ?? undefined,
-        endDate: endDate ?? undefined,
-      });
+      const sendStatement = async () =>
+        await sendPropertiesWaStatement({
+          companyId: account.companyId,
+          accountId: account.accountId,
+          chatId: setting.rows[0].chat_id,
+          attemptKey: "manual:" + requestId,
+          mode: "manual",
+          startDate: startDate ?? undefined,
+          endDate: endDate ?? undefined,
+        });
+      const result = await sendStatement();
       if (result.duplicate)
         return res.status(409).json({ message: "This send request was already processed. Check delivery history." });
       if (!result.accepted)
@@ -262,4 +256,31 @@ export function registerPropertiesAccountStatementWhatsAppRoutes(app: Express): 
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function resolveScheduleDay(dayOfWeek: number, dayOfMonth: number, res: Response) {
+  if (
+    !Number.isInteger(dayOfWeek) ||
+    dayOfWeek < 0 ||
+    dayOfWeek > 6 ||
+    !Number.isInteger(dayOfMonth) ||
+    dayOfMonth < 1 ||
+    dayOfMonth > 28
+  ) {
+    return res.status(400).json({ message: "Choose a valid schedule day" });
+  }
+}
+
+function getInput(req: Request) {
+  return req.body && typeof req.body === "object" ? req.body : {};
+}
+
+function validTimezone(timeZone: string) {
+  if (timeZone.length > 80) return false;
+  try {
+    new Intl.DateTimeFormat("en-GB", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
 }

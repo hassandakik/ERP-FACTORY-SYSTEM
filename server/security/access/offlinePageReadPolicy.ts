@@ -125,13 +125,18 @@ const CORE_READ_PATHS = new Set([
   "/api/factory/fx-rates",
 ]);
 
+// Strict custom data reads are online-only; no reusable offline authorization.
+function isOfflinePolicyEnabled(req: Request): boolean {
+  return process.env.OFFLINE_BROWSER_PAGE_READS_ENABLED === "1" && !req.customStrictRead;
+}
+
 export function markOfflinePageRead(
   req: Request,
   res: Response,
   access: EffectiveRouteAccess,
   context: ActiveCompanyPermissionContext
 ): void {
-  if (process.env.OFFLINE_BROWSER_PAGE_READS_ENABLED !== "1") return;
+  if (!isOfflinePolicyEnabled(req)) return;
   const pageRequested = req.get("X-ERP-Offline-Read") === "1";
   const coreRequested = req.get("X-ERP-Offline-Core-Read") === "1";
   if (req.method !== "GET" || (!pageRequested && !coreRequested)) return;

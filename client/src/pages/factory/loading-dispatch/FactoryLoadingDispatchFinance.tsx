@@ -41,6 +41,41 @@ export default function FactoryLoadingDispatchFinance(props: Props) {
     validForm,
   } = useFactoryLoadingDispatchFinanceState(props);
 
+  const renderLoaded = (source: NonNullable<NonNullable<typeof data>["source"]>, totals: NonNullable<NonNullable<typeof data>["totals"]>) => <div className="space-y-2 rounded-lg border p-3 text-xs">
+    <div className="flex justify-between gap-2 text-muted-foreground">
+      <span>Loaded</span>
+      <span>
+        {source.baleCount} {source.baleCount === 1 ? "bale" : "bales"} ·{" "}
+        {source.totalWeightKg} kg
+      </span>
+    </div>
+    <div className="flex justify-between gap-2">
+      <span>Goods</span>
+      <span className="font-mono">$ {money(totals.goodsSubtotal)}</span>
+    </div>
+    {Number(totals.billableChargesTotal) !== 0 && (
+      <div className="flex justify-between gap-2">
+        <span>Billable charges</span>
+        <span className="font-mono">+ $ {money(totals.billableChargesTotal)}</span>
+      </div>
+    )}
+    {Number(totals.discountTotal) !== 0 && (
+      <div className="flex justify-between gap-2">
+        <span>Discounts</span>
+        <span className="font-mono">− $ {money(totals.discountTotal)}</span>
+      </div>
+    )}
+    <div className="flex justify-between gap-2 border-t pt-2 font-semibold">
+      <span>Customer total</span>
+      <span className="font-mono">$ {money(totals.customerTotal)}</span>
+    </div>
+    {Number(totals.internalExpenseTotal) !== 0 && (
+      <div className="flex justify-between gap-2 text-muted-foreground">
+        <span>Internal expenses (not billed)</span>
+        <span className="font-mono">$ {money(totals.internalExpenseTotal)}</span>
+      </div>
+    )}
+  </div>;
   return (
     <Card className="border-border bg-white dark:bg-card" data-testid="dispatch-trip-financial-preview">
       <CardContent className="space-y-3 p-4">
@@ -48,17 +83,12 @@ export default function FactoryLoadingDispatchFinance(props: Props) {
           <h3 className="text-sm font-semibold">Trip finances</h3>
           <Badge variant="outline">{data?.status ?? "Not posted"}</Badge>
         </div>
-
         {status !== "CLOSED" && (
           <p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
             End Dispatch to review its signed bale amounts and add financial charges.
           </p>
         )}
-        {status === "CLOSED" && !roleCanManage(role) && (
-          <p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-            Financial charge management requires Admin, Owner or Developer access.
-          </p>
-        )}
+        {renderClosedNotice(status, role)}
         {enabled && preview.isPending && (
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Loading signed trip totals…
@@ -83,58 +113,13 @@ export default function FactoryLoadingDispatchFinance(props: Props) {
               </p>
             )}
             {data.source && data.totals && (
-              <div className="space-y-2 rounded-lg border p-3 text-xs">
-                <div className="flex justify-between gap-2 text-muted-foreground">
-                  <span>Loaded</span>
-                  <span>
-                    {data.source.baleCount} {data.source.baleCount === 1 ? "bale" : "bales"} ·{" "}
-                    {data.source.totalWeightKg} kg
-                  </span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span>Goods</span>
-                  <span className="font-mono">$ {money(data.totals.goodsSubtotal)}</span>
-                </div>
-                {Number(data.totals.billableChargesTotal) !== 0 && (
-                  <div className="flex justify-between gap-2">
-                    <span>Billable charges</span>
-                    <span className="font-mono">+ $ {money(data.totals.billableChargesTotal)}</span>
-                  </div>
-                )}
-                {Number(data.totals.discountTotal) !== 0 && (
-                  <div className="flex justify-between gap-2">
-                    <span>Discounts</span>
-                    <span className="font-mono">− $ {money(data.totals.discountTotal)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between gap-2 border-t pt-2 font-semibold">
-                  <span>Customer total</span>
-                  <span className="font-mono">$ {money(data.totals.customerTotal)}</span>
-                </div>
-                {Number(data.totals.internalExpenseTotal) !== 0 && (
-                  <div className="flex justify-between gap-2 text-muted-foreground">
-                    <span>Internal expenses (not billed)</span>
-                    <span className="font-mono">$ {money(data.totals.internalExpenseTotal)}</span>
-                  </div>
-                )}
-              </div>
+              renderLoaded(data.source, data.totals)
             )}
 
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold">Charges ({data.charges.length})</span>
-                {canEdit && !formOpen && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={busy}
-                    onClick={beginCreate}
-                    data-testid="dispatch-add-financial-charge"
-                  >
-                    <Plus className="me-1 h-3.5 w-3.5" /> Add charge
-                  </Button>
-                )}
+                {renderAddCharge(canEdit, formOpen, busy, beginCreate)}
               </div>
               {data.charges.length === 0 && (
                 <p className="rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">No charges added yet.</p>
@@ -212,5 +197,34 @@ export default function FactoryLoadingDispatchFinance(props: Props) {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function renderAddCharge(canEdit: boolean, formOpen: boolean, busy: boolean, beginCreate: () => void) {
+  return (
+    canEdit &&
+    !formOpen && (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={busy}
+        onClick={beginCreate}
+        data-testid="dispatch-add-financial-charge"
+      >
+        <Plus className="me-1 h-3.5 w-3.5" /> Add charge
+      </Button>
+    )
+  );
+}
+
+function renderClosedNotice(status: string, role: string) {
+  return (
+    status === "CLOSED" &&
+    !roleCanManage(role) && (
+      <p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+        Financial charge management requires Admin, Owner or Developer access.
+      </p>
+    )
   );
 }

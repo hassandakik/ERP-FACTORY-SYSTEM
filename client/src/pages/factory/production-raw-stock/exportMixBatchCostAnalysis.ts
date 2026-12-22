@@ -22,7 +22,6 @@ import {
   type MixBatchCostSourceRow,
 } from "./mixBatchCostExportGroupDailySupplierCosts";
 import { createMixBatchCostAnalysisWorkbook } from "./createMixBatchCostAnalysisWorkbook";
-
 export async function exportMixBatchCostAnalysis(
   batches: MixBatchRow[],
   requestedMonth: string,
@@ -69,7 +68,6 @@ export async function exportMixBatchCostAnalysis(
       bySupplier.getCell(`I${r}`).font = { name: "Aptos", bold: true, color: { argb: "FF9A3412" } };
     }
   }
-
   banner(
     daily,
     "DAILY WEIGHTED AVERAGE",
@@ -102,7 +100,6 @@ export async function exportMixBatchCostAnalysis(
     row.getCell(6).numFmt = RATE_FMT;
   });
   styleData(daily, daily.rowCount, 7);
-
   banner(
     monthly,
     "MONTHLY COST COMPARISON",
@@ -145,35 +142,24 @@ export async function exportMixBatchCostAnalysis(
     row.getCell(6).numFmt = PCT_FMT;
   });
   styleData(monthly, monthly.rowCount, 7);
-
-  banner(
-    dashboard,
-    "RAW MATERIALS  |  COST INTELLIGENCE",
-    `Report period: ${allTime ? "ALL TIME" : month}    •    Created ${new Date().toLocaleDateString("en-GB")}    •    Recorded USD valuations`,
-    "H"
-  );
+  const resolveReportPeriodAllTime = () =>
+    `Report period: ${allTime ? "ALL TIME" : month}    •    Created ${new Date().toLocaleDateString("en-GB")}    •    Recorded USD valuations`;
+  banner(dashboard, "RAW MATERIALS  |  COST INTELLIGENCE", resolveReportPeriodAllTime(), "H");
   for (let c = 1; c <= 8; c++) dashboard.getColumn(c).width = 17;
   dashboard.getRow(5).height = 25;
   dashboard.getRow(6).height = 24;
   dashboard.getRow(7).height = 24;
-  dashboardCard(
-    dashboard,
-    "A5:B5",
-    "A6:B7",
-    "WEIGHTED AVG / KG",
-    allTime ? { formula: "IFERROR(E6/C6,0)", result: weightedAverage } : monthlyLinkedValue("E", weightedAverage),
-    RATE_FMT
-  );
-  dashboardCard(dashboard, "C5:D5", "C6:D7", "TOTAL KG MIXED", monthlyLinkedValue("C", current?.kg || 0), KG_FMT);
-  dashboardCard(
-    dashboard,
-    "E5:F5",
-    "E6:F7",
-    "TOTAL RECORDED COST",
-    monthlyLinkedValue("D", current?.cost || 0),
-    USD_FMT
-  );
-  dashboardCard(dashboard, "G5:H5", "G6:H7", "MIX BATCHES", monthlyLinkedValue("B", current?.count || 0), "#,##0");
+  const resolveAllTimeFormulaIferror = () =>
+    allTime ? { formula: "IFERROR(E6/C6,0)", result: weightedAverage } : monthlyLinkedValue("E", weightedAverage);
+  dashboardCard(dashboard, "A5:B5", "A6:B7", "WEIGHTED AVG / KG", resolveAllTimeFormulaIferror(), RATE_FMT);
+  const resolveDashboardCardC5D5 = () =>
+    dashboardCard(dashboard, "C5:D5", "C6:D7", "TOTAL KG MIXED", monthlyLinkedValue("C", current?.kg || 0), KG_FMT);
+  resolveDashboardCardC5D5();
+  const resolveMonthlyLinkedCost = () => monthlyLinkedValue("D", current?.cost || 0);
+  dashboardCard(dashboard, "E5:F5", "E6:F7", "TOTAL RECORDED COST", resolveMonthlyLinkedCost(), USD_FMT);
+  const resolveDashboardCardG5H5 = () =>
+    dashboardCard(dashboard, "G5:H5", "G6:H7", "MIX BATCHES", monthlyLinkedValue("B", current?.count || 0), "#,##0");
+  resolveDashboardCardG5H5();
   dashboard.mergeCells("A9:H9");
   dashboard.getCell("A9").value = `DAILY COST BREAKDOWN  ·  ${allTime ? "ALL TIME" : month}`;
   dashboard.getCell("A9").font = { bold: true, size: 12, color: { argb: WHITE } };
@@ -227,7 +213,6 @@ export async function exportMixBatchCostAnalysis(
   dashboard.getCell(`A${footerRow}`).alignment = { wrapText: true };
   dashboard.getRow(footerRow).height = 36;
   dashboard.views = [{ state: "frozen", ySplit: 11 }];
-
   // High/low amounts remain visible with readable fixed USD and KG formats.
   styleFactoryOperationalWorkbook(workbook, [
     { name: "Daily Supplier Costs", headerRow: 4, titleRow: 1 },

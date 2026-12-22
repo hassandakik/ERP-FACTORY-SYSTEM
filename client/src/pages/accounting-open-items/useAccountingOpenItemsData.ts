@@ -30,7 +30,6 @@ export function useAccountingOpenItemsData() {
   const [settlementId, setSettlementId] = useState("");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
-  const [voidReason, setVoidReason] = useState("");
   const requestRef = useRef<{ payload: string; key: string } | null>(null);
   const { toast } = useToast();
   const client = useQueryClient();
@@ -85,7 +84,7 @@ export function useAccountingOpenItemsData() {
   const unmatch = useMutation({
     mutationFn: async (matchId: number) => {
       const response = await apiRequest("POST", `/api/accounting/open-items/matches/${matchId}/void`, {
-        reason: voidReason,
+        reason: `Unmatch open item allocation #${matchId}`,
       });
       return response.json();
     },
@@ -114,8 +113,6 @@ export function useAccountingOpenItemsData() {
     setAmount,
     reason,
     setReason,
-    voidReason,
-    setVoidReason,
     rentalModule,
     ready,
     query,

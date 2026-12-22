@@ -11,15 +11,15 @@ import { ep, initTrackingProgress } from "./validation-progress";
 
 // ─── ParcelsApp API — shared final step for all carriers ──────────────────────
 
-export async function trackViaHttpScraper(
-  containerId: number,
-  containerNumber: string,
-  detectedCarrier: string | null,
-  fallbackReason: string | null,
-  now: Date,
-  currentEta: string | null,
-  lastCheckedAt: Date | null
-) {
+export async function trackViaHttpScraper({
+  containerId,
+  containerNumber,
+  detectedCarrier,
+  fallbackReason,
+  now,
+  currentEta,
+  lastCheckedAt,
+}: ScraperContext) {
   // Reset progress for this tracking run
   initTrackingProgress(containerId);
 
@@ -37,63 +37,70 @@ export async function trackViaHttpScraper(
       httpResult.rawResponse ?? null
     );
 
-    if (httpResult.success && httpResult.shipment) {
-      const shipment = httpResult.shipment;
-      const lastStatus = deriveLastStatus(shipment);
-      const lastLocation = deriveLastLocation(shipment);
-      const lastEventDate = deriveLastEventDate(shipment);
-      const lastDescription = shipment.states?.[0]?.description ?? null;
-      const { eta: finalEta, source: etaSrc } = resolveEtaFromShipment(shipment, currentEta);
-      logEtaResolution(containerNumber, "http_scraper", currentEta, finalEta, finalEta, etaSrc);
+    const handleHttpResult = async () => {
+      if (httpResult.success && httpResult.shipment) {
+        const shipment = httpResult.shipment;
+        const lastStatus = deriveLastStatus(shipment);
+        const lastLocation = deriveLastLocation(shipment);
+        const lastEventDate = deriveLastEventDate(shipment);
+        const lastDescription = shipment.states?.[0]?.description ?? null;
+        const { eta: finalEta, source: etaSrc } = resolveEtaFromShipment(shipment, currentEta);
+        logEtaResolution(containerNumber, "http_scraper", currentEta, finalEta, finalEta, etaSrc);
 
-      await saveParcelsAppEvents(containerId, shipment);
+        await saveParcelsAppEvents(containerId, shipment);
 
-      const updateSet: Record<string, unknown> = {
-        trackingLastCheckedAt: now,
-        trackingLastStatus: lastStatus,
-        trackingLastEventDate: lastEventDate,
-        trackingLastDescription: lastDescription,
-        trackingError: null,
-        trackingChangedAt: now,
-        trackingProvider: "http_scraper",
-        trackingDetectedCarrier: detectedCarrier,
-        trackingFallbackUsed: !!fallbackReason,
-        trackingFallbackReason: fallbackReason,
-      };
-      if (finalEta) {
-        updateSet.eta = finalEta;
-        updateSet.etaSource = etaSrc;
-      }
-      await db.update(containers).set(updateSet).where(eq(containers.id, containerId));
-      await logAndConfirmEta(
-        containerId,
-        containerNumber,
-        currentEta,
-        finalEta,
-        etaSrc,
-        "http_scraper",
-        !finalEta ? "no explicit ETA field found — existing ETA preserved" : undefined
-      );
-
-      ep(containerId, "HTTP scraper", "success", lastStatus ?? "got data");
-      logger.info(`[ContainerTracking] ${containerNumber} → http_scraper: status=${lastStatus ?? "?"}`);
-      if (finalEta || currentEta) {
-        // ETA is known (new from provider or already in DB) — full success, stop here
-        return {
-          done: true as const,
-          value: { success: true, lastStatus, lastLocation, lastDescription, lastCheckedAt: now, error: null },
+        const updateSet: Record<string, unknown> = {
+          trackingLastCheckedAt: now,
+          trackingLastStatus: lastStatus,
+          trackingLastEventDate: lastEventDate,
+          trackingLastDescription: lastDescription,
+          trackingError: null,
+          trackingChangedAt: now,
+          trackingProvider: "http_scraper",
+          trackingDetectedCarrier: detectedCarrier,
+          trackingFallbackUsed: !!fallbackReason,
+          trackingFallbackReason: fallbackReason,
         };
+        if (finalEta) {
+          updateSet.eta = finalEta;
+          updateSet.etaSource = etaSrc;
+        }
+        await db.update(containers).set(updateSet).where(eq(containers.id, containerId));
+        await logAndConfirmEta(
+          containerId,
+          containerNumber,
+          currentEta,
+          finalEta,
+          etaSrc,
+          "http_scraper",
+          !finalEta ? "no explicit ETA field found — existing ETA preserved" : undefined
+        );
+
+        ep(containerId, "HTTP scraper", "success", lastStatus ?? "got data");
+        logger.info(`[ContainerTracking] ${containerNumber} → http_scraper: status=${lastStatus ?? "?"}`);
+        if (finalEta || currentEta) {
+          // ETA is known (new from provider or already in DB) — full success, stop here
+          return {
+            value: {
+              done: true as const,
+              value: { success: true, lastStatus, lastLocation, lastDescription, lastCheckedAt: now, error: null },
+            },
+          };
+        }
+        // Status/events saved but no ETA anywhere — fall through to next provider to try to get one
+        logger.info(
+          `[ContainerTracking] ${containerNumber}: http_scraper got status/events but no ETA — continuing to fallback provider for ETA`
+        );
+      } else {
+        ep(containerId, "HTTP scraper", "skip", httpResult.error ?? "no data");
+        logger.info(
+          `[ContainerTracking] ${containerNumber}: HTTP scraper got no data (${httpResult.error}) — trying next provider...`
+        );
       }
-      // Status/events saved but no ETA anywhere — fall through to next provider to try to get one
-      logger.info(
-        `[ContainerTracking] ${containerNumber}: http_scraper got status/events but no ETA — continuing to fallback provider for ETA`
-      );
-    } else {
-      ep(containerId, "HTTP scraper", "skip", httpResult.error ?? "no data");
-      logger.info(
-        `[ContainerTracking] ${containerNumber}: HTTP scraper got no data (${httpResult.error}) — trying next provider...`
-      );
-    }
+      return null;
+    };
+    const httpOutcome = await handleHttpResult();
+    if (httpOutcome) return httpOutcome.value;
   }
 
   // ── Attempt 1: Maersk direct Puppeteer scraper (intercepts Maersk's own API) ──
@@ -130,3 +137,13 @@ export async function trackViaHttpScraper(
   }
   return { done: false as const, MAERSK_PREFIXES };
 }
+
+type ScraperContext = {
+  containerId: number;
+  containerNumber: string;
+  detectedCarrier: string | null;
+  fallbackReason: string | null;
+  now: Date;
+  currentEta: string | null;
+  lastCheckedAt: Date | null;
+};

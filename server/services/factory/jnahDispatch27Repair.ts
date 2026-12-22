@@ -155,10 +155,7 @@ async function inspectOrApply(apply: boolean) {
         FROM factory_dispatch_trip_financials WHERE id=12 AND company_id=12 AND order_id=259 AND dispatch_id=27
     `
         );
-        check(
-          f && f.status === "POSTED" && f.valuation_date === target.postingDate,
-          "target no longer posted on the reviewed date"
-        );
+        checkPostedStatus(f);
         const source = await loadDispatchTripFinancialSource(tx, 12, 259, 27);
         if (Number(f.revision) === 2) {
           check(
@@ -188,7 +185,6 @@ async function inspectOrApply(apply: boolean) {
         );
         check(original, "original Factory voucher posting does not match");
         if (!apply) return buildStatusFields();
-
         const siblingBefore = await siblingSnapshot(tx);
         const evidenceBefore = await preservedFactoryEvidence(tx);
         const financial = await readFinancial(tx, scope);
@@ -231,13 +227,14 @@ async function inspectOrApply(apply: boolean) {
           chargeFingerprint: tripChargeFingerprint(charges),
           postingDate: target.postingDate,
         });
+        const resolveOutRevisionReplayedGoods = () => out.revision === 2 &&
+          !out.replayed &&
+          out.goodsSubtotal === "4088.00" &&
+          out.billableChargesTotal === "758.85" &&
+          out.discountTotal === "0.00" &&
+          out.customerTotal === "4846.85";
         check(
-          out.revision === 2 &&
-            !out.replayed &&
-            out.goodsSubtotal === "4088.00" &&
-            out.billableChargesTotal === "758.85" &&
-            out.discountTotal === "0.00" &&
-            out.customerTotal === "4846.85" &&
+          resolveOutRevisionReplayedGoods() &&
             (await factoryBalance(tx)) === toBalance &&
             (await siblingSnapshot(tx)) === siblingBefore &&
             (await preservedFactoryEvidence(tx)) === evidenceBefore,
@@ -275,4 +272,11 @@ export async function runJnahDispatch27Repair(options: { apply?: boolean; confir
   // This read is after commit: an error here must be reported, never blindly retried.
   const jnahAfter = await verifyJnahReadOnly();
   return { result, jnahBefore, jnahAfter };
+}
+
+function checkPostedStatus(f: Record<string, unknown>) {
+  check(
+    f && f.status === "POSTED" && f.valuation_date === target.postingDate,
+    "target no longer posted on the reviewed date"
+  );
 }

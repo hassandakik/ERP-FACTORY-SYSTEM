@@ -109,10 +109,10 @@ export function registerLoadingDispatchReadAndEditRoutes(app: Express) {
         }
         const dispatchId = parseId(req.params.dispatchId);
         if (dispatchId === null) return res.status(400).json({ message: "Invalid dispatch ID" });
-
         const editable = ["tripNumber", "notes"] as const;
+        const matchesBody = () => req.body && typeof req.body === "object" && !Array.isArray(req.body);
         const body: Record<string, unknown> =
-          req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
+          matchesBody() ? req.body : {};
         const provided = Object.keys(body);
         if (provided.length === 0 || provided.some((key) => !editable.includes(key as (typeof editable)[number]))) {
           return res.status(400).json({ message: "Only tripNumber and notes may be updated" });

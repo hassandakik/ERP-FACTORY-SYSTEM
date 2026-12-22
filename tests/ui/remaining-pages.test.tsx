@@ -40,11 +40,6 @@ interface PageCase {
 
 const PAGES: PageCase[] = [
   {
-    name: "AccountTransfer",
-    load: () => import("@/pages/account-transfer/AccountTransfer"),
-    landmark: "combobox-from-account",
-  },
-  {
     name: "AccountingCreate",
     load: () => import("@/pages/accountingcreate/AccountingCreate"),
     landmark: "select-entity-mobile",

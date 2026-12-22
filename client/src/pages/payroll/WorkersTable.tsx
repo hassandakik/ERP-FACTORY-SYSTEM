@@ -53,6 +53,15 @@ export function WorkersTable({
             const initials = getEmpInitials(worker.firstName, worker.lastName);
             const avatarColor = getEmpAvatarColor(`${worker.firstName}${worker.lastName}`);
 
+            const renderBadge = () => <div className="mt-1 flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+              <span className="truncate">{worker.code || "No code"}</span>
+              <Badge
+                variant={worker.active === false ? "secondary" : "outline"}
+                className="h-5 px-1.5 text-[11px]"
+              >
+                {worker.active === false ? "Inactive" : "Active"}
+              </Badge>
+            </div>;
             return (
               <div
                 key={worker.id}
@@ -81,18 +90,9 @@ export function WorkersTable({
                     >
                       {[worker.firstName, worker.lastName].filter(Boolean).join(" ")}
                     </button>
-                    <div className="mt-1 flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-                      <span className="truncate">{worker.code || "No code"}</span>
-                      <Badge
-                        variant={worker.active === false ? "secondary" : "outline"}
-                        className="h-5 px-1.5 text-[11px]"
-                      >
-                        {worker.active === false ? "Inactive" : "Active"}
-                      </Badge>
-                    </div>
+                    {renderBadge()}
                   </div>
                 </div>
-
                 <p className="font-mono text-sm font-medium">
                   {selectedCurrency === "ZMW" && worker.monthlySalaryZmw != null
                     ? formatTransactionAmount(worker.monthlySalaryZmw, "ZMW")
@@ -146,6 +146,38 @@ export function WorkersTable({
           const initials = getEmpInitials(worker.firstName, worker.lastName);
           const avatarColor = getEmpAvatarColor(`${worker.firstName}${worker.lastName}`);
 
+          const renderSalary = () => <div className="grid grid-cols-1 gap-3 rounded-xl bg-muted/20 p-3 min-[400px]:grid-cols-3">
+            <div>
+              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Salary</p>
+              <p className="mt-1 font-mono text-sm font-medium">
+                {selectedCurrency === "ZMW" && worker.monthlySalaryZmw != null
+                  ? formatTransactionAmount(worker.monthlySalaryZmw, "ZMW")
+                  : formatAmount(monthlySalary)}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Advances</p>
+              <p
+                className={cn(
+                  "mt-1 font-mono text-sm",
+                  advanceInfo.total > 0 ? "text-destructive" : "text-muted-foreground"
+                )}
+              >
+                {advanceInfo.total > 0 ? formatAmount(advanceInfo.total) : "—"}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Deductions</p>
+              <p
+                className={cn(
+                  "mt-1 font-mono text-sm",
+                  deductionInfo.total > 0 ? "text-warning-soft-foreground" : "text-muted-foreground"
+                )}
+              >
+                {deductionInfo.total > 0 ? formatAmount(deductionInfo.total) : "—"}
+              </p>
+            </div>
+          </div>;
           return (
             <div
               key={worker.id}
@@ -181,39 +213,7 @@ export function WorkersTable({
                   </div>
                 </div>
               </div>
-
-              <div className="grid grid-cols-1 gap-3 rounded-xl bg-muted/20 p-3 min-[400px]:grid-cols-3">
-                <div>
-                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Salary</p>
-                  <p className="mt-1 font-mono text-sm font-medium">
-                    {selectedCurrency === "ZMW" && worker.monthlySalaryZmw != null
-                      ? formatTransactionAmount(worker.monthlySalaryZmw, "ZMW")
-                      : formatAmount(monthlySalary)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Advances</p>
-                  <p
-                    className={cn(
-                      "mt-1 font-mono text-sm",
-                      advanceInfo.total > 0 ? "text-destructive" : "text-muted-foreground"
-                    )}
-                  >
-                    {advanceInfo.total > 0 ? formatAmount(advanceInfo.total) : "—"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Deductions</p>
-                  <p
-                    className={cn(
-                      "mt-1 font-mono text-sm",
-                      deductionInfo.total > 0 ? "text-warning-soft-foreground" : "text-muted-foreground"
-                    )}
-                  >
-                    {deductionInfo.total > 0 ? formatAmount(deductionInfo.total) : "—"}
-                  </p>
-                </div>
-              </div>
+              {renderSalary()}
 
               <div className="flex items-center justify-between gap-3">
                 <div>

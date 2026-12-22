@@ -81,144 +81,8 @@ export function FactoryMonthlyProductionBales() {
               </ToggleGroup>
             </div>
             <MonthlyProductionBaleFilters state={state} />
-            <section
-              className="space-y-3 md:hidden phone-land:block"
-              aria-label={`${dt("produced")} ${dt("bales")}`}
-              data-testid="monthly-production-bales-mobile"
-            >
-              {view === "condensed"
-                ? data.groups.map((group) => (
-                    <article key={group.date} className="rounded-xl border bg-card p-3 shadow-sm">
-                      <span className="text-xs text-muted-foreground">{dateLabel(group.date)}</span>
-                      <h3 className="mt-1 break-words text-sm font-semibold">{group.productName}</h3>
-                      <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
-                        <div className="rounded-lg bg-muted/30 p-2">
-                          <span className="block text-xs text-muted-foreground">{dt("quantity")}</span>
-                          <strong className="tabular-nums">{format(group.quantity)}</strong>
-                        </div>
-                        <div className="rounded-lg bg-muted/30 p-2">
-                          <span className="block text-xs text-muted-foreground">{dt("weightKg")}</span>
-                          <strong className="tabular-nums">{kg(group.weightKg)}</strong>
-                        </div>
-                      </div>
-                    </article>
-                  ))
-                : data.bales.map((bale) => (
-                    <article key={bale.id} className="min-w-0 rounded-xl border bg-card p-3 shadow-sm">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <span className="text-xs text-muted-foreground">{dt("referenceNumber")}</span>
-                          <strong className="block break-all font-mono text-sm">{bale.referenceNumber}</strong>
-                          <span className="block break-all text-xs text-muted-foreground">{bale.baleCode}</span>
-                        </div>
-                        <span className="rounded-lg bg-muted px-2 py-1 text-xs">
-                          {bale.status.replaceAll("_", " ")}
-                        </span>
-                      </div>
-                      <h3 className="mt-2 break-words text-sm font-medium">{bale.productName || data.product.name}</h3>
-                      <p className="break-all text-xs text-muted-foreground">
-                        {bale.articleCode || data.product.articleCode}
-                      </p>
-                      <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
-                        <span>
-                          {dt("date")}: {dateLabel(bale.stockEntryDate || bale.finalizedAt)}
-                        </span>
-                        <span>
-                          {dt("weightKg")}: {kg(bale.weightKg)}
-                        </span>
-                        <span>
-                          {dt("quantity")}: {format(bale.quantity)}
-                        </span>
-                        <span className="break-words">
-                          {[bale.category, bale.grade].filter(Boolean).join(" · ") || "—"}
-                        </span>
-                        <span className="col-span-2 break-words">
-                          {dt("location")}: {bale.locationName || "—"}
-                        </span>
-                      </div>
-                    </article>
-                  ))}
-              {data.totalRows === 0 && (
-                <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
-                  {state.headerFilters ? "No bales match the column filters." : dt("noBales")}
-                </p>
-              )}
-            </section>
-            <div className="hidden overflow-x-auto rounded-xl border bg-card md:block phone-land:hidden">
-              {view === "condensed" ? (
-                <MobileCardsTable
-                  data-mobile-card-density="compact"
-                  className="w-full min-w-[420px] text-sm tabular-nums"
-                  data-testid="bales-condensed-table"
-                >
-                  <thead className="bg-muted">
-                    <tr>
-                      <th className="p-2.5 text-start">{uiLabel("date")}</th>
-                      <th className="p-2.5 text-start">Product name</th>
-                      <th className="p-2.5 text-end">{uiLabel("qty")}</th>
-                      <th className="p-2.5 text-end">{uiLabel("weightKg")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.groups.map((group) => (
-                      <tr key={group.date} className="border-t hover:bg-accent/30">
-                        <td className="whitespace-nowrap px-2.5 py-2">{dateLabel(group.date)}</td>
-                        <td className="px-2.5 py-2 font-medium">{group.productName}</td>
-                        <td className="px-2.5 py-2 text-end font-semibold">{format(group.quantity)}</td>
-                        <td className="px-2.5 py-2 text-end">{kg(group.weightKg)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </MobileCardsTable>
-              ) : (
-                <MobileCardsTable
-                  data-mobile-card-density="compact"
-                  className="w-full min-w-[1000px] text-sm tabular-nums"
-                  data-testid="bales-detailed-table"
-                >
-                  <thead className="bg-muted">
-                    <tr>
-                      <th className="p-3 text-start">Reference number</th>
-                      <th className="p-3 text-start">Bale code</th>
-                      <th className="p-3 text-start">Stock entry date</th>
-                      <th className="p-3 text-start">Product / article</th>
-                      <th className="p-3 text-end">{uiLabel("weightKg")}</th>
-                      <th className="p-3 text-end">Qty on bale</th>
-                      <th className="p-3 text-start">Category / grade</th>
-                      <th className="p-3 text-start">{uiLabel("location")}</th>
-                      <th className="p-3 text-start">{uiLabel("status")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.bales.map((bale) => (
-                      <tr key={bale.id} className="border-t hover:bg-accent/30">
-                        <td className="p-3 font-semibold">{bale.referenceNumber}</td>
-                        <td className="p-3">{bale.baleCode}</td>
-                        <td className="p-3">{dateLabel(bale.stockEntryDate || bale.finalizedAt)}</td>
-                        <td className="p-3">
-                          <span className="block font-medium">{bale.productName || data.product.name}</span>
-                          <span className="text-xs text-muted-foreground">
-                            {bale.articleCode || data.product.articleCode}
-                          </span>
-                        </td>
-                        <td className="p-3 text-end">{kg(bale.weightKg)}</td>
-                        <td className="p-3 text-end">{format(bale.quantity)}</td>
-                        <td className="p-3">{[bale.category, bale.grade].filter(Boolean).join(" · ") || "—"}</td>
-                        <td className="p-3">{bale.locationName || "—"}</td>
-                        <td className="p-3">{bale.status.replaceAll("_", " ")}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </MobileCardsTable>
-              )}
-              {data.totalRows === 0 && (
-                <p className="p-6 text-center text-muted-foreground">
-                  {state.headerFilters
-                    ? "No bales match the column filters."
-                    : "No bales for this worker in the selected months."}
-                </p>
-              )}
-            </div>
+            {renderProducedBales({ dt, view, data, state })}
+            {renderBaleTable({ view, data, state })}
             <PaginationBar
               page={page}
               totalPages={totalPages}
@@ -248,5 +112,158 @@ function MonthlyProductionError({ state }: { state: ReturnType<typeof useFactory
         </Button>
       )}
     </div>
+  );
+}
+
+type ProductionState = ReturnType<typeof useFactoryMonthlyProductionBalesState>;
+type LoadedBales = {
+  state: ProductionState;
+  data: NonNullable<ProductionState["data"]>;
+  view: ProductionState["view"];
+};
+
+function renderProducedBales({ dt, view, data, state }: LoadedBales & Pick<ProductionState, "dt">) {
+  return (
+    <section
+      className="space-y-3 md:hidden phone-land:block"
+      aria-label={`${dt("produced")} ${dt("bales")}`}
+      data-testid="monthly-production-bales-mobile"
+    >
+      {view === "condensed"
+        ? data.groups.map((group) => (
+            <article key={group.date} className="rounded-xl border bg-card p-3 shadow-sm">
+              <span className="text-xs text-muted-foreground">{dateLabel(group.date)}</span>
+              <h3 className="mt-1 break-words text-sm font-semibold">{group.productName}</h3>
+              <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                <div className="rounded-lg bg-muted/30 p-2">
+                  <span className="block text-xs text-muted-foreground">{dt("quantity")}</span>
+                  <strong className="tabular-nums">{format(group.quantity)}</strong>
+                </div>
+                <div className="rounded-lg bg-muted/30 p-2">
+                  <span className="block text-xs text-muted-foreground">{dt("weightKg")}</span>
+                  <strong className="tabular-nums">{kg(group.weightKg)}</strong>
+                </div>
+              </div>
+            </article>
+          ))
+        : data.bales.map((bale) => (
+            <article key={bale.id} className="min-w-0 rounded-xl border bg-card p-3 shadow-sm">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="text-xs text-muted-foreground">{dt("referenceNumber")}</span>
+                  <strong className="block break-all font-mono text-sm">{bale.referenceNumber}</strong>
+                  <span className="block break-all text-xs text-muted-foreground">{bale.baleCode}</span>
+                </div>
+                <span className="rounded-lg bg-muted px-2 py-1 text-xs">{bale.status.replaceAll("_", " ")}</span>
+              </div>
+              <h3 className="mt-2 break-words text-sm font-medium">{bale.productName || data.product.name}</h3>
+              <p className="break-all text-xs text-muted-foreground">{bale.articleCode || data.product.articleCode}</p>
+              <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+                <span>
+                  {dt("date")}: {dateLabel(bale.stockEntryDate || bale.finalizedAt)}
+                </span>
+                <span>
+                  {dt("weightKg")}: {kg(bale.weightKg)}
+                </span>
+                <span>
+                  {dt("quantity")}: {format(bale.quantity)}
+                </span>
+                <span className="break-words">{[bale.category, bale.grade].filter(Boolean).join(" · ") || "—"}</span>
+                <span className="col-span-2 break-words">
+                  {dt("location")}: {bale.locationName || "—"}
+                </span>
+              </div>
+            </article>
+          ))}
+      {data.totalRows === 0 && (
+        <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
+          {state.headerFilters ? "No bales match the column filters." : dt("noBales")}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function renderBaleTable({ view, data, state }: LoadedBales) {
+  return (
+    <div className="hidden overflow-x-auto rounded-xl border bg-card md:block phone-land:hidden">
+      {view === "condensed" ? (
+        <CondensedBaleTable data={data} />
+      ) : (
+        <MobileCardsTable
+          data-mobile-card-density="compact"
+          className="w-full min-w-[1000px] text-sm tabular-nums"
+          data-testid="bales-detailed-table"
+        >
+          <thead className="bg-muted">
+            <tr>
+              <th className="p-3 text-start">Reference number</th>
+              <th className="p-3 text-start">Bale code</th>
+              <th className="p-3 text-start">Stock entry date</th>
+              <th className="p-3 text-start">Product / article</th>
+              <th className="p-3 text-end">{uiLabel("weightKg")}</th>
+              <th className="p-3 text-end">Qty on bale</th>
+              <th className="p-3 text-start">Category / grade</th>
+              <th className="p-3 text-start">{uiLabel("location")}</th>
+              <th className="p-3 text-start">{uiLabel("status")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.bales.map((bale) => (
+              <tr key={bale.id} className="border-t hover:bg-accent/30">
+                <td className="p-3 font-semibold">{bale.referenceNumber}</td>
+                <td className="p-3">{bale.baleCode}</td>
+                <td className="p-3">{dateLabel(bale.stockEntryDate || bale.finalizedAt)}</td>
+                <td className="p-3">
+                  <span className="block font-medium">{bale.productName || data.product.name}</span>
+                  <span className="text-xs text-muted-foreground">{bale.articleCode || data.product.articleCode}</span>
+                </td>
+                <td className="p-3 text-end">{kg(bale.weightKg)}</td>
+                <td className="p-3 text-end">{format(bale.quantity)}</td>
+                <td className="p-3">{[bale.category, bale.grade].filter(Boolean).join(" · ") || "—"}</td>
+                <td className="p-3">{bale.locationName || "—"}</td>
+                <td className="p-3">{bale.status.replaceAll("_", " ")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </MobileCardsTable>
+      )}
+      {data.totalRows === 0 && (
+        <p className="p-6 text-center text-muted-foreground">
+          {state.headerFilters
+            ? "No bales match the column filters."
+            : "No bales for this worker in the selected months."}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function CondensedBaleTable({ data }: { data: LoadedBales["data"] }) {
+  return (
+    <MobileCardsTable
+      data-mobile-card-density="compact"
+      className="w-full min-w-[420px] text-sm tabular-nums"
+      data-testid="bales-condensed-table"
+    >
+      <thead className="bg-muted">
+        <tr>
+          <th className="p-2.5 text-start">{uiLabel("date")}</th>
+          <th className="p-2.5 text-start">Product name</th>
+          <th className="p-2.5 text-end">{uiLabel("qty")}</th>
+          <th className="p-2.5 text-end">{uiLabel("weightKg")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {data.groups.map((group) => (
+          <tr key={group.date} className="border-t hover:bg-accent/30">
+            <td className="whitespace-nowrap px-2.5 py-2">{dateLabel(group.date)}</td>
+            <td className="px-2.5 py-2 font-medium">{group.productName}</td>
+            <td className="px-2.5 py-2 text-end font-semibold">{format(group.quantity)}</td>
+            <td className="px-2.5 py-2 text-end">{kg(group.weightKg)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </MobileCardsTable>
   );
 }

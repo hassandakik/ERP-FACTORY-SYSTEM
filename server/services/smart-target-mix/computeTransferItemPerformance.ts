@@ -89,8 +89,7 @@ export async function computeTransferItemPerformance(
     const historicalSourceLocationIds = Array.from(
       new Set(allLines.filter((line) => line.stockItemId === stockItemId).map((line) => line.sourceLocationId))
     );
-
-    itemPerformance.push({
+    const buildPerformanceEntry = () => ({
       stockItemId,
       stockItemName: identity.name,
       stockItemCode: identity.code,
@@ -131,6 +130,7 @@ export async function computeTransferItemPerformance(
         estimatedDaysOfStockRemaining
       ),
     });
+    itemPerformance.push(buildPerformanceEntry());
   }
 
   // --- Supplemental items: items selling at destination but not in recent transfers ---

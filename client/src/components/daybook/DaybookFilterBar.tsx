@@ -6,11 +6,12 @@
  * the page, so what is filtered and how stays with each company type.
  */
 import type { ReactNode } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CoreErpFilterGrid } from "@/components/ui/core-erp-mobile";
 import { ErpMobileFilters } from "@/components/ui/erp-mobile-filters";
-import { PeriodFilter, type PeriodFilterValue } from "@/components/ui/period-filter";
+import type { PeriodFilterValue } from "@/components/ui/period-filter";
+import { NavigablePeriodFilter } from "@/components/ui/navigable-period-filter";
 import { SearchField } from "@/components/ui/search-field";
 
 export interface DaybookFilterChip {
@@ -24,9 +25,7 @@ export interface DaybookFilterBarProps {
   period: PeriodFilterValue;
   onPeriodChange: (value: PeriodFilterValue) => void;
   periodTestId?: string;
-  /** Previous/next day buttons, shown on both sides of the period picker when given. */
-  onPrevDay?: () => void;
-  onNextDay?: () => void;
+  scopeKey: string;
   search: string;
   onSearchChange: (value: string) => void;
   searchPlaceholder: string;
@@ -47,8 +46,7 @@ export function DaybookFilterBar({
   period,
   onPeriodChange,
   periodTestId = "period-filter",
-  onPrevDay,
-  onNextDay,
+  scopeKey,
   search,
   onSearchChange,
   searchPlaceholder,
@@ -62,39 +60,7 @@ export function DaybookFilterBar({
   "data-testid": testId = "daybook-filters",
 }: DaybookFilterBarProps) {
   const periodControl = (
-    <div className="flex min-w-0 items-center gap-1">
-      {onPrevDay && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="h-9 w-9 shrink-0 rounded-lg"
-          onClick={onPrevDay}
-          title="Previous day (−)"
-          aria-label="Previous day"
-          data-testid="button-prev-day"
-        >
-          <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
-        </Button>
-      )}
-      <div className="min-w-0 flex-1">
-        <PeriodFilter value={period} onChange={onPeriodChange} data-testid={periodTestId} />
-      </div>
-      {onNextDay && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="h-9 w-9 shrink-0 rounded-lg"
-          onClick={onNextDay}
-          title="Next day (+)"
-          aria-label="Next day"
-          data-testid="button-next-day"
-        >
-          <ChevronRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
-        </Button>
-      )}
-    </div>
+    <NavigablePeriodFilter scopeKey={scopeKey} value={period} onChange={onPeriodChange} data-testid={periodTestId} />
   );
 
   const searchControl = (

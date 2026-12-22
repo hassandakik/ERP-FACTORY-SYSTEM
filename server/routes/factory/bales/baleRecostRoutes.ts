@@ -56,14 +56,13 @@ export function registerBaleRecostRoutes(app: Express) {
             : typeof req.query.orderId === "string"
               ? Number(req.query.orderId)
               : NaN;
-        if (
-          !Number.isSafeInteger(limit) ||
+        const hasLimitMustBe250 = () => !Number.isSafeInteger(limit) ||
           !Number.isSafeInteger(offset) ||
           limit < 1 ||
           limit > 250 ||
           offset < 0 ||
-          (orderId != null && (!Number.isSafeInteger(orderId) || orderId < 1))
-        ) {
+          (orderId != null && (!Number.isSafeInteger(orderId) || orderId < 1));
+        if (hasLimitMustBe250()) {
           return res
             .status(400)
             .json({ message: "limit must be 1–250; offset nonnegative; orderId a positive integer" });

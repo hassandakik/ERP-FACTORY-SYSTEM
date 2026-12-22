@@ -2,6 +2,14 @@
   "program": "6D",
   "classifications": [
     {
+      "id": "P6D-492f71b44288",
+      "reviewedAt": "2026-12-18",
+      "status": "intentional-full-read",
+      "rationale": "The retail photo sheet loads one image per variant sequentially to avoid retaining up to 1.4 GB of encoded images in a single query result. A missing or corrupt image must not suppress the remaining order.",
+      "maximumRows": 100,
+      "boundingEvidence": "onlineOrderPhotoSheet.ts limits the company and order allocation query to 100 variants. Each first-photo lookup has a validated integer primary key, the same company ID, an image MIME allowlist and a 14,000,000 character limit."
+    },
+    {
       "id": "P6D-7001266046bc",
       "reviewedAt": "2026-07-19",
       "status": "intentional-full-read",
@@ -7681,14 +7689,6 @@
       "status": "transaction-order-dependency",
       "rationale": "The approved rental contract IDs come from HADI_UNLINK_CONTRACT_IDS. Each contract acquires the advisory lock shared with payment allocation before reading its evidence.",
       "orderingDependency": "Take each contract advisory lock in list order before locking contracts, ledger rows and payments for the unlink transaction."
-    },
-    {
-      "id": "P6D-492f71b44288",
-      "reviewedAt": "2026-12-17",
-      "status": "intentional-full-read",
-      "rationale": "The staff order photo sheet loads each tile's catalog photo one at a time on purpose: a stored photo may be up to 14 MB of base64, so a batched preload would hold every image of the order in memory at once, while the sequential read keeps at most one decoded photo alive and lets one broken photo fail alone.",
-      "maximumRows": 100,
-      "boundingEvidence": "The outer allocation query is company- and order-scoped with LIMIT 100, so the loop issues at most 100 single-row primary-key reads (stored_files company_id AND id), each limited to image types and length(file_data)<=14000000."
     }
   ]
 }

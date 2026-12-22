@@ -79,18 +79,23 @@ export function registerAdminRebuildInventoryRoutes(app: Express) {
           .innerJoin(containers, eq(containers.id, containerOffloads.containerId))
           .where(eq(containers.companyId, companyId));
 
-        for (const offload of allOffloads) {
-          const offloadItems = await db
-            .select()
-            .from(containerOffloadItems)
-            .where(eq(containerOffloadItems.offloadId, offload.offloadId));
+        const applyOffloads = async () => {
+          for (const offload of allOffloads) {
+            const offloadItems = await db
+              .select()
+              .from(containerOffloadItems)
+              .where(eq(containerOffloadItems.offloadId, offload.offloadId));
 
-          if (offloadItems.length > 0) {
-            for (const item of offloadItems) {
-              const qty = toInventoryDecimal(item.quantity);
-              if (!qty.isZero()) addToExpected(offload.locationId, item.stockItemId, qty, item.totalValue);
+            if (offloadItems.length > 0) {
+              const applyOffloadItems = () => {
+                for (const item of offloadItems) {
+                  const qty = toInventoryDecimal(item.quantity);
+                  if (!qty.isZero()) addToExpected(offload.locationId, item.stockItemId, qty, item.totalValue);
+                }
+              };
+              applyOffloadItems();
+              continue;
             }
-          } else {
             const pos = await db
               .select()
               .from(purchaseOrders)
@@ -103,7 +108,8 @@ export function registerAdminRebuildInventoryRoutes(app: Express) {
               }
             }
           }
-        }
+        };
+        await applyOffloads();
 
         const activeTransfers = await db
           .select({
@@ -115,20 +121,23 @@ export function registerAdminRebuildInventoryRoutes(app: Express) {
           .innerJoin(vouchers, eq(vouchers.id, stockTransferVouchers.voucherId))
           .where(and(eq(vouchers.companyId, companyId), isNull(vouchers.deletedAt), eq(vouchers.optional, false)));
 
-        for (const transfer of activeTransfers) {
-          const items = await db
-            .select()
-            .from(stockTransferItems)
-            .where(eq(stockTransferItems.transferId, transfer.stId));
-          for (const item of items) {
-            const qty = toInventoryDecimal(item.quantity);
-            if (qty.isZero()) continue;
-            const value = multiplyInventoryValues(qty, item.rate);
-            const srcLoc = item.sourceLocationId || transfer.sourceLocationId;
-            if (srcLoc) addToExpected(srcLoc, item.stockItemId, qty.negated(), value.negated());
-            addToExpected(transfer.destinationLocationId, item.stockItemId, qty, value);
+        const applyTransfers = async () => {
+          for (const transfer of activeTransfers) {
+            const items = await db
+              .select()
+              .from(stockTransferItems)
+              .where(eq(stockTransferItems.transferId, transfer.stId));
+            for (const item of items) {
+              const qty = toInventoryDecimal(item.quantity);
+              if (qty.isZero()) continue;
+              const value = multiplyInventoryValues(qty, item.rate);
+              const srcLoc = item.sourceLocationId || transfer.sourceLocationId;
+              if (srcLoc) addToExpected(srcLoc, item.stockItemId, qty.negated(), value.negated());
+              addToExpected(transfer.destinationLocationId, item.stockItemId, qty, value);
+            }
           }
-        }
+        };
+        await applyTransfers();
 
         const activeAdjustments = await db
           .select({
@@ -140,19 +149,22 @@ export function registerAdminRebuildInventoryRoutes(app: Express) {
           .innerJoin(vouchers, eq(vouchers.id, stockAdjustmentVouchers.voucherId))
           .where(and(eq(vouchers.companyId, companyId), isNull(vouchers.deletedAt), eq(vouchers.optional, false)));
 
-        for (const adj of activeAdjustments) {
-          const items = await db
-            .select()
-            .from(stockAdjustmentItems)
-            .where(eq(stockAdjustmentItems.adjustmentId, adj.adjId));
-          for (const item of items) {
-            let qty = toInventoryDecimal(item.quantity);
-            if (adj.adjustmentType === "Consumption") qty = qty.abs().negated();
-            else if (adj.adjustmentType === "Production") qty = qty.abs();
-            if (!qty.isZero())
-              addToExpected(adj.locationId, item.stockItemId, qty, multiplyInventoryValues(qty, item.rate));
+        const applyAdjustments = async () => {
+          for (const adj of activeAdjustments) {
+            const items = await db
+              .select()
+              .from(stockAdjustmentItems)
+              .where(eq(stockAdjustmentItems.adjustmentId, adj.adjId));
+            for (const item of items) {
+              let qty = toInventoryDecimal(item.quantity);
+              if (adj.adjustmentType === "Consumption") qty = qty.abs().negated();
+              else if (adj.adjustmentType === "Production") qty = qty.abs();
+              if (!qty.isZero())
+                addToExpected(adj.locationId, item.stockItemId, qty, multiplyInventoryValues(qty, item.rate));
+            }
           }
-        }
+        };
+        await applyAdjustments();
 
         const activeSalesVouchers = await db
           .select({ vId: vouchers.id, locationId: vouchers.locationId })
@@ -195,16 +207,19 @@ export function registerAdminRebuildInventoryRoutes(app: Express) {
             )
           );
 
-        for (const note of activeCreditDebitVouchers) {
-          const items = await db.select().from(creditNoteItems).where(eq(creditNoteItems.voucherId, note.vId));
-          for (const item of items) {
-            const qty = toInventoryDecimal(item.quantity);
-            if (qty.isZero()) continue;
-            const value = multiplyInventoryValues(qty, item.inventoryCost || item.rate);
-            if (note.voucherType === "Credit Note") addToExpected(item.locationId, item.stockItemId, qty, value);
-            else addToExpected(item.locationId, item.stockItemId, qty.negated(), value.negated());
+        const applyCreditDebitNotes = async () => {
+          for (const note of activeCreditDebitVouchers) {
+            const items = await db.select().from(creditNoteItems).where(eq(creditNoteItems.voucherId, note.vId));
+            for (const item of items) {
+              const qty = toInventoryDecimal(item.quantity);
+              if (qty.isZero()) continue;
+              const value = multiplyInventoryValues(qty, item.inventoryCost || item.rate);
+              if (note.voucherType === "Credit Note") addToExpected(item.locationId, item.stockItemId, qty, value);
+              else addToExpected(item.locationId, item.stockItemId, qty.negated(), value.negated());
+            }
           }
-        }
+        };
+        await applyCreditDebitNotes();
 
         const { currentInventory, currentMap, discrepancies } = await findInventoryDiscrepancies(
           companyId,
@@ -242,23 +257,26 @@ export function registerAdminRebuildInventoryRoutes(app: Express) {
 
         const enrichedDiscrepancies = await enrichInventoryDiscrepancies(companyId, discrepancies);
 
-        res.json({
-          success: true,
-          dryRun,
-          staleFlagsFound: staleFlagsTotalCount,
-          staleFlagsFixed: dryRun ? 0 : staleFlagsTotalCount,
-          staleFlagDetails: {
-            optionalWithAppliedTrue: staleOptionalTrue.length,
-            nonOptionalWithAppliedFalse: staleNonOptionalFalse.length,
-          },
-          totalInventoryRecords: currentInventory.length,
-          discrepanciesFound: discrepancies.length,
-          fixesApplied,
-          discrepancies: enrichedDiscrepancies,
-          warnings: [
-            "Quick adjustments (manual add/subtract) are not backed by vouchers and cannot be replayed. They may appear as discrepancies.",
-          ],
-        });
+        const sendRebuildSummary = () => {
+          res.json({
+            success: true,
+            dryRun,
+            staleFlagsFound: staleFlagsTotalCount,
+            staleFlagsFixed: dryRun ? 0 : staleFlagsTotalCount,
+            staleFlagDetails: {
+              optionalWithAppliedTrue: staleOptionalTrue.length,
+              nonOptionalWithAppliedFalse: staleNonOptionalFalse.length,
+            },
+            totalInventoryRecords: currentInventory.length,
+            discrepanciesFound: discrepancies.length,
+            fixesApplied,
+            discrepancies: enrichedDiscrepancies,
+            warnings: [
+              "Quick adjustments (manual add/subtract) are not backed by vouchers and cannot be replayed. They may appear as discrepancies.",
+            ],
+          });
+        };
+        sendRebuildSummary();
       } catch (error: unknown) {
         if (sendInventoryCutoverRefusal(res, error)) return;
         logger.error("Rebuild inventory error:", { error });

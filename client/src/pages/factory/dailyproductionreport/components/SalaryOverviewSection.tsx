@@ -30,11 +30,81 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
         const attSalaryTotal = salaryKpi ? salaryKpi.totalExpected - (ms?.totalWorkerTransport ?? 0) : null;
         const attTransportTotal = ms ? ms.totalWorkerTransport : null;
         // Employee expected: total prorated salary for the period
-        const empExpected = ms ? ms.employeeBreakdown.reduce((sum, e) => sum + e.expected, 0) : null;
-        const presetLabel =
-          presets.find((p) => p.key === preset)?.label ?? (from && to && from !== to ? `${from} → ${to}` : from || "");
-        const dayRange = ms ? `Day ${ms.currentDay} / ${ms.daysInMonth}` : "";
+        const resolveSalaryPeriod = () => {
+          const empExpected = ms ? ms.employeeBreakdown.reduce((sum, e) => sum + e.expected, 0) : null;
+          const presetLabel =
+            presets.find((p) => p.key === preset)?.label ??
+            (from && to && from !== to ? `${from} → ${to}` : from || "");
+          const dayRange = ms ? `Day ${ms.currentDay} / ${ms.daysInMonth}` : "";
+          return { presetLabel, dayRange, empExpected };
+        };
+        const { presetLabel, dayRange, empExpected } = resolveSalaryPeriod();
 
+        const renderExpectedSalary = () =>
+          workerTotal !== null && empExpected !== null ? (
+            <>
+              <div className="flex items-baseline gap-3 flex-wrap">
+                <p className="text-xl font-bold tabular-nums text-foreground" data-testid="text-combined-total">
+                  {fmtSalary(workerTotal + empExpected)}
+                </p>
+                {ms && ms.currentDay > 0 && ms.daysInMonth > 0 && (
+                  <p className="text-sm font-semibold tabular-nums text-muted-foreground">
+                    {fmtSalary(workerTotal / ms.currentDay + ms.totalEmployeeMonthlySalary / ms.daysInMonth)}
+                    <span className="text-xs font-normal text-muted-foreground ms-1">/day</span>
+                  </p>
+                )}
+              </div>
+              {ms && (
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {fmtSalary(ms.totalEmployeeMonthlySalary)}{" "}
+                  <span className="text-muted-foreground">employee monthly</span>
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="text-xl font-bold tabular-nums text-muted-foreground">—</p>
+          );
+        const renderWorkerKpi = () =>
+          salaryKpi && salaryKpi.perWorker.length > 0 ? (
+            <>
+              <div className="grid grid-cols-[minmax(0,1.3fr)_1fr_1fr_1fr] gap-1 text-xs font-medium text-muted-foreground mb-1.5 px-0.5">
+                <span>Worker</span>
+                <span className="text-end">Salary</span>
+                <span className="text-end">Transport/d</span>
+                <span className="text-end">Daily</span>
+              </div>
+              {salaryKpi.perWorker.map((w) => {
+                const dailyTransport = ms && ms.daysInMonth > 0 ? w.transport / ms.daysInMonth : 0;
+                const daily = ms && ms.daysInMonth > 0 ? (w.baseSalary + w.transport) / ms.daysInMonth : 0;
+                return (
+                  <div key={w.code} className="grid grid-cols-[minmax(0,1.3fr)_1fr_1fr_1fr] gap-1 text-xs py-0.5">
+                    <span className="truncate text-foreground/90">{w.name}</span>
+                    <span className="text-end tabular-nums text-foreground">{fmtSalary(w.attendanceSalary)}</span>
+                    <span className="text-end tabular-nums text-muted-foreground">
+                      {w.transport > 0 ? fmtSalary(dailyTransport) : <span className="opacity-40">—</span>}
+                    </span>
+                    <span className="text-end tabular-nums text-sky-600 dark:text-sky-400">{fmtSalary(daily)}</span>
+                  </div>
+                );
+              })}
+              <div className="grid grid-cols-[minmax(0,1.3fr)_1fr_1fr_1fr] gap-1 text-xs pt-1.5 border-t mt-1">
+                <span className="font-medium text-muted-foreground">Total</span>
+                <span className="text-end tabular-nums font-semibold text-foreground">
+                  {fmtSalary(attSalaryTotal ?? 0)}
+                </span>
+                <span className="text-end tabular-nums font-semibold text-foreground">
+                  {ms && ms.daysInMonth > 0 ? fmtSalary((attTransportTotal ?? 0) / ms.daysInMonth) : "—"}
+                </span>
+                <span className="text-end tabular-nums font-semibold text-sky-600 dark:text-sky-400">
+                  {ms && ms.daysInMonth > 0
+                    ? fmtSalary((ms.totalWorkerBaseSalary + ms.totalWorkerTransport) / ms.daysInMonth)
+                    : "—"}
+                </span>
+              </div>
+            </>
+          ) : (
+            <p className="text-xs text-muted-foreground">No monthly workers found.</p>
+          );
         return (
           <div className="production-premium-payroll space-y-2">
             <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground px-0.5">
@@ -100,55 +170,7 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                     </div>
                   </CollapsibleTrigger>
                   <CollapsibleContent>
-                    <div className="border-t px-4 pb-3 pt-2 space-y-1">
-                      {salaryKpi && salaryKpi.perWorker.length > 0 ? (
-                        <>
-                          <div className="grid grid-cols-[minmax(0,1.3fr)_1fr_1fr_1fr] gap-1 text-xs font-medium text-muted-foreground mb-1.5 px-0.5">
-                            <span>Worker</span>
-                            <span className="text-end">Salary</span>
-                            <span className="text-end">Transport/d</span>
-                            <span className="text-end">Daily</span>
-                          </div>
-                          {salaryKpi.perWorker.map((w) => {
-                            const dailyTransport = ms && ms.daysInMonth > 0 ? w.transport / ms.daysInMonth : 0;
-                            const daily = ms && ms.daysInMonth > 0 ? (w.baseSalary + w.transport) / ms.daysInMonth : 0;
-                            return (
-                              <div
-                                key={w.code}
-                                className="grid grid-cols-[minmax(0,1.3fr)_1fr_1fr_1fr] gap-1 text-xs py-0.5"
-                              >
-                                <span className="truncate text-foreground/90">{w.name}</span>
-                                <span className="text-end tabular-nums text-foreground">
-                                  {fmtSalary(w.attendanceSalary)}
-                                </span>
-                                <span className="text-end tabular-nums text-muted-foreground">
-                                  {w.transport > 0 ? fmtSalary(dailyTransport) : <span className="opacity-40">—</span>}
-                                </span>
-                                <span className="text-end tabular-nums text-sky-600 dark:text-sky-400">
-                                  {fmtSalary(daily)}
-                                </span>
-                              </div>
-                            );
-                          })}
-                          <div className="grid grid-cols-[minmax(0,1.3fr)_1fr_1fr_1fr] gap-1 text-xs pt-1.5 border-t mt-1">
-                            <span className="font-medium text-muted-foreground">Total</span>
-                            <span className="text-end tabular-nums font-semibold text-foreground">
-                              {fmtSalary(attSalaryTotal ?? 0)}
-                            </span>
-                            <span className="text-end tabular-nums font-semibold text-foreground">
-                              {ms && ms.daysInMonth > 0 ? fmtSalary((attTransportTotal ?? 0) / ms.daysInMonth) : "—"}
-                            </span>
-                            <span className="text-end tabular-nums font-semibold text-sky-600 dark:text-sky-400">
-                              {ms && ms.daysInMonth > 0
-                                ? fmtSalary((ms.totalWorkerBaseSalary + ms.totalWorkerTransport) / ms.daysInMonth)
-                                : "—"}
-                            </span>
-                          </div>
-                        </>
-                      ) : (
-                        <p className="text-xs text-muted-foreground">No monthly workers found.</p>
-                      )}
-                    </div>
+                    <div className="border-t px-4 pb-3 pt-2 space-y-1">{renderWorkerKpi()}</div>
                   </CollapsibleContent>
                 </Card>
               </Collapsible>
@@ -161,29 +183,7 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
                     Total Payroll
                   </p>
-                  {workerTotal !== null && empExpected !== null ? (
-                    <>
-                      <div className="flex items-baseline gap-3 flex-wrap">
-                        <p className="text-xl font-bold tabular-nums text-foreground" data-testid="text-combined-total">
-                          {fmtSalary(workerTotal + empExpected)}
-                        </p>
-                        {ms && ms.currentDay > 0 && ms.daysInMonth > 0 && (
-                          <p className="text-sm font-semibold tabular-nums text-muted-foreground">
-                            {fmtSalary(workerTotal / ms.currentDay + ms.totalEmployeeMonthlySalary / ms.daysInMonth)}
-                            <span className="text-xs font-normal text-muted-foreground ms-1">/day</span>
-                          </p>
-                        )}
-                      </div>
-                      {ms && (
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          {fmtSalary(ms.totalEmployeeMonthlySalary)}{" "}
-                          <span className="text-muted-foreground">employee monthly</span>
-                        </p>
-                      )}
-                    </>
-                  ) : (
-                    <p className="text-xl font-bold tabular-nums text-muted-foreground">—</p>
-                  )}
+                  {renderExpectedSalary()}
                 </CardContent>
               </Card>
 

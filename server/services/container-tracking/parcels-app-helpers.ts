@@ -8,14 +8,14 @@ import { logAndConfirmEta, logEtaResolution, resolveEtaFromProvider } from "./et
 import { saveDirectEvents, saveTrackingCheck } from "./persistence";
 import { CMA_PREFIXES, ep } from "./validation-progress";
 
-export async function trackViaCmaCgmApiFallback(
-  containerId: number,
-  containerNumber: string,
-  detectedCarrier: string | null,
-  fallbackReason: string | null,
-  now: Date,
-  currentEta: string | null
-) {
+export async function trackViaCmaCgmApiFallback({
+  containerId,
+  containerNumber,
+  detectedCarrier,
+  fallbackReason,
+  now,
+  currentEta,
+}: CmaFallbackContext) {
   // ── CMA CGM API — leasing / unknown-carrier containers ───────────────────────
   // Leasing containers (TCNU, TIIU, UETU, ECNU…) may be shipped by CMA CGM.
   // The official DCSA API looks up by equipmentReference (container number) and
@@ -34,56 +34,63 @@ export async function trackViaCmaCgmApiFallback(
       cmaFallResult.error ?? null,
       cmaFallResult.raw ?? null
     );
-    if (cmaFallResult.success && (cmaFallResult.latestStatus || cmaFallResult.events.length > 0)) {
-      await saveDirectEvents(containerId, cmaFallResult);
-      const { eta: finalEta, source: etaSrc } = resolveEtaFromProvider(
-        cmaFallResult.eta ?? null,
-        cmaFallResult.events,
-        currentEta
-      );
-      logEtaResolution(containerNumber, "cma_cgm_api", currentEta, cmaFallResult.eta ?? null, finalEta, etaSrc);
-      const updateSet: Record<string, unknown> = {
-        trackingLastCheckedAt: now,
-        trackingLastStatus: cmaFallResult.latestStatus,
-        trackingLastEventDate: cmaFallResult.latestEventDate,
-        trackingLastDescription: cmaFallResult.latestDescription,
-        trackingError: null,
-        trackingChangedAt: now,
-        trackingProvider: "cma_cgm_api",
-        trackingDetectedCarrier: detectedCarrier,
-        trackingFallbackUsed: !!fallbackReason,
-        trackingFallbackReason: fallbackReason,
-      };
-      if (finalEta) {
-        updateSet.eta = finalEta;
-        updateSet.etaSource = etaSrc;
+    const applyCmaFallback = async () => {
+      if (cmaFallResult.success && (cmaFallResult.latestStatus || cmaFallResult.events.length > 0)) {
+        await saveDirectEvents(containerId, cmaFallResult);
+        const { eta: finalEta, source: etaSrc } = resolveEtaFromProvider(
+          cmaFallResult.eta ?? null,
+          cmaFallResult.events,
+          currentEta
+        );
+        logEtaResolution(containerNumber, "cma_cgm_api", currentEta, cmaFallResult.eta ?? null, finalEta, etaSrc);
+        const updateSet: Record<string, unknown> = {
+          trackingLastCheckedAt: now,
+          trackingLastStatus: cmaFallResult.latestStatus,
+          trackingLastEventDate: cmaFallResult.latestEventDate,
+          trackingLastDescription: cmaFallResult.latestDescription,
+          trackingError: null,
+          trackingChangedAt: now,
+          trackingProvider: "cma_cgm_api",
+          trackingDetectedCarrier: detectedCarrier,
+          trackingFallbackUsed: !!fallbackReason,
+          trackingFallbackReason: fallbackReason,
+        };
+        if (finalEta) {
+          updateSet.eta = finalEta;
+          updateSet.etaSource = etaSrc;
+        }
+        await db.update(containers).set(updateSet).where(eq(containers.id, containerId));
+        await logAndConfirmEta(
+          containerId,
+          containerNumber,
+          currentEta,
+          finalEta,
+          etaSrc,
+          "cma_cgm_api",
+          !finalEta ? "CMA API: no ETA returned" : undefined
+        );
+        ep(containerId, "CMA CGM API", "success", cmaFallResult.latestStatus ?? "got data");
+        logger.info(
+          `[ContainerTracking] ${containerNumber} → cma_cgm_api (leasing): status=${cmaFallResult.latestStatus ?? "?"}`
+        );
+        return {
+          value: {
+            done: true as const,
+            value: {
+              success: true,
+              lastStatus: cmaFallResult.latestStatus,
+              lastLocation: cmaFallResult.latestLocation,
+              lastDescription: cmaFallResult.latestDescription,
+              lastCheckedAt: now,
+              error: null,
+            },
+          },
+        };
       }
-      await db.update(containers).set(updateSet).where(eq(containers.id, containerId));
-      await logAndConfirmEta(
-        containerId,
-        containerNumber,
-        currentEta,
-        finalEta,
-        etaSrc,
-        "cma_cgm_api",
-        !finalEta ? "CMA API: no ETA returned" : undefined
-      );
-      ep(containerId, "CMA CGM API", "success", cmaFallResult.latestStatus ?? "got data");
-      logger.info(
-        `[ContainerTracking] ${containerNumber} → cma_cgm_api (leasing): status=${cmaFallResult.latestStatus ?? "?"}`
-      );
-      return {
-        done: true as const,
-        value: {
-          success: true,
-          lastStatus: cmaFallResult.latestStatus,
-          lastLocation: cmaFallResult.latestLocation,
-          lastDescription: cmaFallResult.latestDescription,
-          lastCheckedAt: now,
-          error: null,
-        },
-      };
-    }
+      return null;
+    };
+    const applyCmaFallbackResult = await applyCmaFallback();
+    if (applyCmaFallbackResult) return applyCmaFallbackResult.value;
     ep(containerId, "CMA CGM API", cmaFallResult.noData ? "skip" : "fail", cmaFallResult.error ?? "not on CMA ship");
     logger.info(
       `[ContainerTracking] ${containerNumber}: CMA API — not on CMA ship (${cmaFallResult.error ?? "no data"}) — proceeding`
@@ -91,3 +98,12 @@ export async function trackViaCmaCgmApiFallback(
   }
   return { done: false as const };
 }
+
+type CmaFallbackContext = {
+  containerId: number;
+  containerNumber: string;
+  detectedCarrier: string | null;
+  fallbackReason: string | null;
+  now: Date;
+  currentEta: string | null;
+};

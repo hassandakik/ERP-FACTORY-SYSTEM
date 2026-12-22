@@ -73,6 +73,64 @@ export function FactoryEmployeesTable({
     "Employee column filters"
   );
   const shown = canFilter ? rules.filteredRows : filtered;
+  function renderDirectoryRows() {
+    if (isLoading)
+      return [...Array(6)].map((_, i) => (
+        <TableRow key={i}>
+          <TableCell className="ps-3 pe-1">
+            <Skeleton className="mx-auto h-4 w-5" />
+          </TableCell>
+          <TableCell>
+            <div className="flex items-center gap-3">
+              <Skeleton className="h-8 w-8 rounded-full" />
+              <Skeleton className="h-4 w-36" />
+            </div>
+          </TableCell>
+          <TableCell>
+            <Skeleton className="h-4 w-20" />
+          </TableCell>
+          <TableCell>
+            <Skeleton className="h-4 w-20" />
+          </TableCell>
+          <TableCell>
+            <Skeleton className="ms-auto h-4 w-20" />
+          </TableCell>
+          <TableCell>
+            <Skeleton className="ms-auto h-4 w-20" />
+          </TableCell>
+          <TableCell>
+            <Skeleton className="h-5 w-16 rounded-full" />
+          </TableCell>
+          <TableCell></TableCell>
+        </TableRow>
+      ));
+    if (isError && !employeesData)
+      return (
+        <TableRow>
+          <TableCell colSpan={8}>
+            <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="border-0" />
+          </TableCell>
+        </TableRow>
+      );
+    if (!shown.length)
+      return (
+        <PeopleEmptyRow
+          colSpan={8}
+          title={rules.noMatches ? "No employees match the column filters" : "No employees found"}
+          hint={
+            rules.noMatches || search || statusFilter !== "All" || activeFilterCount > 0
+              ? "Try adjusting your search or filters"
+              : "Add your first employee to get started"
+          }
+        />
+      );
+    return shown.map((emp, idx) => (
+      <EmployeeDirectoryRow
+        key={emp.id}
+        {...{ emp, idx, navigate, recordChanges, openEdit, setEndingContractEmployee, reactivateMutation }}
+      />
+    ));
+  }
   return (
     <>
       {canFilter ? (
@@ -101,62 +159,7 @@ export function FactoryEmployeesTable({
               </TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              [...Array(6)].map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell className="ps-3 pe-1">
-                    <Skeleton className="mx-auto h-4 w-5" />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Skeleton className="h-8 w-8 rounded-full" />
-                      <Skeleton className="h-4 w-36" />
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-20" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-20" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="ms-auto h-4 w-20" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="ms-auto h-4 w-20" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-5 w-16 rounded-full" />
-                  </TableCell>
-                  <TableCell></TableCell>
-                </TableRow>
-              ))
-            ) : isError && !employeesData ? (
-              <TableRow>
-                <TableCell colSpan={8}>
-                  <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="border-0" />
-                </TableCell>
-              </TableRow>
-            ) : shown.length === 0 ? (
-              <PeopleEmptyRow
-                colSpan={8}
-                title={rules.noMatches ? "No employees match the column filters" : "No employees found"}
-                hint={
-                  rules.noMatches || search || statusFilter !== "All" || activeFilterCount > 0
-                    ? "Try adjusting your search or filters"
-                    : "Add your first employee to get started"
-                }
-              />
-            ) : (
-              shown.map((emp, idx) => (
-                <EmployeeDirectoryRow
-                  key={emp.id}
-                  {...{ emp, idx, navigate, recordChanges, openEdit, setEndingContractEmployee, reactivateMutation }}
-                />
-              ))
-            )}
-          </TableBody>
+          <TableBody>{renderDirectoryRows()}</TableBody>
         </Table>
       </div>
     </>

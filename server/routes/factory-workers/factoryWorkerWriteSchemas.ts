@@ -98,11 +98,15 @@ export const settleAndEndWorkerInput = {
   }),
 } satisfies RequestSchemas;
 
-/** Multipart: multer leaves the text fields in req.body as strings. */
+/**
+ * Multipart with only the file part. The company always comes from the
+ * session: a companyId form field is refused, because multer parses the form
+ * after the request-level company guard has already run.
+ */
 export const workerPhotoInput = {
   params: idParams,
   query: emptyQuery,
-  body: z.strictObject({ companyId: z.string().optional() }),
+  body: emptyBody,
 } satisfies RequestSchemas;
 
 /** Multipart with only the file part. */

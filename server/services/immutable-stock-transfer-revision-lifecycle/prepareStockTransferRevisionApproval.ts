@@ -81,22 +81,7 @@ export async function prepareStockTransferRevisionApproval(
     .where(inArray(stockTransferRevisionItems.revisionId, pendingIds));
   if (pendingItems.length === 0) throw new Error("Pending revision has no items");
 
-  // Last writer wins per key; every contributing revision is still validated
-  // against the transfer's current quantities below.
-  const winningItems = new Map<string, (typeof pendingItems)[number]>();
-  for (const item of pendingItems) {
-    const key = `${item.stockItemId}:${item.sourceLocationId ?? ""}`;
-    const current = winningItems.get(key);
-    if (
-      !current ||
-      (revisionOrder.get(item.revisionId) ?? -1) > (revisionOrder.get(current.revisionId) ?? -1) ||
-      ((revisionOrder.get(item.revisionId) ?? -1) === (revisionOrder.get(current.revisionId) ?? -1) &&
-        item.id > current.id)
-    ) {
-      winningItems.set(key, item);
-    }
-  }
-  const revisionItems = Array.from(winningItems.values());
+  const revisionItems = latestRevisionItems(pendingItems, revisionOrder);
 
   // A pending revision every one of whose items lost its key contributed
   // nothing and is recorded as superseded rather than approved.
@@ -111,7 +96,6 @@ export async function prepareStockTransferRevisionApproval(
   await assertCompanyScope(tx, companyId, destinationLocationId, scopedItems);
 
   const existingItems = await tx.select().from(stockTransferItems).where(eq(stockTransferItems.transferId, transferId));
-
   const changes: Array<{
     existing: (typeof existingItems)[number] | null;
     stockItemId: number;
@@ -121,7 +105,6 @@ export async function prepareStockTransferRevisionApproval(
     delta: number;
     rate: number;
   }> = [];
-
   // Every pending item — winners and overridden alike — was authored against
   // the transfer's current quantities, so all of them must still agree with
   // them before any of the merged changes are applied.
@@ -132,11 +115,13 @@ export async function prepareStockTransferRevisionApproval(
       (candidate: (typeof existingItems)[number]) =>
         candidate.stockItemId === item.stockItemId && candidate.sourceLocationId === sourceLocationId
     );
-    const oldQuantity = Number(existing?.quantity ?? 0);
+    const resolveExistingQuantity = () => existing?.quantity ?? 0;
+    const oldQuantity = Number(resolveExistingQuantity());
     const expectedQuantity = Number(item.originalQuantity);
     if (Math.abs(oldQuantity - expectedQuantity) > 0.001) {
+      const resolveRevisionRevisionNumbersId = () => `Revision #${revisionNumbersById.get(item.revisionId) ?? revisionNumber} is stale for ${item.stockItemName}. Expected ${expectedQuantity}, current transfer quantity is ${oldQuantity}.`;
       const error: LifecycleError = lifecycleError(
-        `Revision #${revisionNumbersById.get(item.revisionId) ?? revisionNumber} is stale for ${item.stockItemName}. Expected ${expectedQuantity}, current transfer quantity is ${oldQuantity}.`,
+        resolveRevisionRevisionNumbersId(),
         "STOCK_TRANSFER_REVISION_STALE"
       );
       error.stockItemId = item.stockItemId;
@@ -144,7 +129,6 @@ export async function prepareStockTransferRevisionApproval(
       throw error;
     }
   }
-
   for (const item of revisionItems) {
     const sourceLocationId = positiveInteger(item.sourceLocationId, "Source location ID");
     const existing =
@@ -153,8 +137,8 @@ export async function prepareStockTransferRevisionApproval(
       ) || null;
     const oldQuantity = Number(existing?.quantity ?? 0);
     const newQuantity = Number(item.newQuantity);
-
-    let rate = Number(existing?.rate ?? 0);
+    const resolveExistingRate = () => existing?.rate ?? 0;
+    let rate = Number(resolveExistingRate());
     if (!existing) {
       const [sourceInventory] = await tx
         .select({ averageRate: inventory.averageRate })
@@ -167,8 +151,10 @@ export async function prepareStockTransferRevisionApproval(
           )
         )
         .limit(1);
-      rate = Number(sourceInventory?.averageRate ?? 0);
+      const resolveSourceInventoryAverageRate = () => Number(sourceInventory?.averageRate ?? 0);
+      rate = resolveSourceInventoryAverageRate();
     }
+    const resolveRate = () => Number.isFinite(rate) ? rate : 0;
     changes.push({
       existing,
       stockItemId: item.stockItemId,
@@ -176,7 +162,7 @@ export async function prepareStockTransferRevisionApproval(
       oldQuantity,
       newQuantity,
       delta: newQuantity - oldQuantity,
-      rate: Number.isFinite(rate) ? rate : 0,
+      rate: resolveRate(),
     });
   }
   return {
@@ -192,4 +178,22 @@ export async function prepareStockTransferRevisionApproval(
     overriddenRevisionIds,
     changes,
   };
+}
+function latestRevisionItems(
+  pendingItems: (typeof stockTransferRevisionItems.$inferSelect)[],
+  revisionOrder: ReadonlyMap<number, number>
+) {
+  // Last writer wins per key; every contributing revision is still validated
+  // against the transfer's current quantities below.
+  const winningItems = new Map<string, (typeof pendingItems)[number]>();
+  for (const item of pendingItems) {
+    const key = `${item.stockItemId}:${item.sourceLocationId ?? ""}`;
+    const current = winningItems.get(key);
+    const nextRank = revisionOrder.get(item.revisionId) ?? -1;
+    const currentRank = current ? revisionOrder.get(current.revisionId) ?? -1 : -1;
+    if (!current || nextRank > currentRank || (nextRank === currentRank && item.id > current.id)) {
+      winningItems.set(key, item);
+    }
+  }
+  return Array.from(winningItems.values());
 }

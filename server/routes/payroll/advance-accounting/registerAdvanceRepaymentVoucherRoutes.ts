@@ -1,4 +1,5 @@
 // Extracted from ./repayment-audit.ts
+import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -56,12 +57,11 @@ export function registerAdvanceRepaymentVoucherRoutes(app: Express) {
 
         // Resolve or auto-create "Factory Workers Salary Payable" as the contra for salary-deduction repayments
         // (DR Salary Payable / CR Factory Worker Advances — salary deductions don't touch cash)
-        let [payableAcct] = await db
-          .select({ id: ledgerAccounts.id, name: ledgerAccounts.name })
-          .from(ledgerAccounts)
-          .where(
-            and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.name, "Factory Workers Salary Payable"))
-          );
+        let payableAcct: { id: number; name: string } | undefined = await findLedgerAccountByRoleName(
+          db,
+          companyId,
+          "Factory Workers Salary Payable"
+        );
         if (!payableAcct) {
           const [maxCodeRow] = await db
             .select({ maxCode: sql<string>`MAX(${ledgerAccounts.code})` })
@@ -117,11 +117,15 @@ export function registerAdvanceRepaymentVoucherRoutes(app: Express) {
             )
           );
 
-        const voucheredRepayIds = new Set<number>();
-        for (const v of repayVouchers) {
-          const m = v.voucherNumber.match(/^(?:RECEIPT-REPAY|REPAY-SAL)-(\d+)-/);
-          if (m) voucheredRepayIds.add(parseInt(m[1]));
-        }
+        const collectVoucheredRepayments = () => {
+          const voucheredRepayIds = new Set<number>();
+          for (const v of repayVouchers) {
+            const m = v.voucherNumber.match(/^(?:RECEIPT-REPAY|REPAY-SAL)-(\d+)-/);
+            if (m) voucheredRepayIds.add(parseInt(m[1]));
+          }
+          return voucheredRepayIds;
+        };
+        const voucheredRepayIds = collectVoucheredRepayments();
 
         const repaysByAdvId = new Map<number, typeof repayments>();
         for (const r of repayments) {
@@ -132,10 +136,11 @@ export function registerAdvanceRepaymentVoucherRoutes(app: Express) {
 
         const result = await db.transaction(async (tx) => {
           // Resolve/create Factory Worker Advances ledger account once
-          let [advancesAccount] = await tx
-            .select({ id: ledgerAccounts.id })
-            .from(ledgerAccounts)
-            .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.name, "Factory Worker Advances")));
+          let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(
+            tx,
+            companyId,
+            "Factory Worker Advances"
+          );
           if (!advancesAccount) {
             const maxCodeResult = await tx
               .select({ maxCode: sql<number | null>`MAX(CAST(code AS INTEGER))` })
@@ -204,29 +209,32 @@ export function registerAdvanceRepaymentVoucherRoutes(app: Express) {
               posted++;
             } else {
               // Case A: repayment records exist, re-create missing vouchers
-              const missingRepays = advRepays.filter((r) => !voucheredRepayIds.has(r.id));
-              for (const repay of missingRepays) {
-                const amount = toMoney(repay.amount);
-                if (amount.lte(0)) continue;
-                const rDate = repay.repaymentDate || repaymentDate;
-                const narration = `Salary deduction repayment — ${workerName}: $${amount.toFixed(2)} (advance #${adv.id})`;
-                const voucherNumber = `REPAY-SAL-${repay.id}-1`;
-                await await postErpVoucherTx(tx, {
-                  companyId,
-                  voucherNumber,
-                  voucherType: "Journal",
-                  voucherDate: rDate,
-                  description: narration,
-                  currency: "USD",
-                  sourceModule: "FACTORY",
-                  lines: [
-                    { ledgerAccountId: payableAcct.id, debit: amount.toFixed(2), narration: narration },
-                    { ledgerAccountId: advancesAccount.id, credit: amount.toFixed(2), narration: narration },
-                  ],
-                  source: { type: "advance-repayment-salary", id: repay.id },
-                });
-                posted++;
-              }
+              const findMissingRepayments = async () => {
+                const missingRepays = advRepays.filter((r) => !voucheredRepayIds.has(r.id));
+                for (const repay of missingRepays) {
+                  const amount = toMoney(repay.amount);
+                  if (amount.lte(0)) continue;
+                  const rDate = repay.repaymentDate || repaymentDate;
+                  const narration = `Salary deduction repayment — ${workerName}: $${amount.toFixed(2)} (advance #${adv.id})`;
+                  const voucherNumber = `REPAY-SAL-${repay.id}-1`;
+                  await await postErpVoucherTx(tx, {
+                    companyId,
+                    voucherNumber,
+                    voucherType: "Journal",
+                    voucherDate: rDate,
+                    description: narration,
+                    currency: "USD",
+                    sourceModule: "FACTORY",
+                    lines: [
+                      { ledgerAccountId: payableAcct.id, debit: amount.toFixed(2), narration: narration },
+                      { ledgerAccountId: advancesAccount.id, credit: amount.toFixed(2), narration: narration },
+                    ],
+                    source: { type: "advance-repayment-salary", id: repay.id },
+                  });
+                  posted++;
+                }
+              };
+              await findMissingRepayments();
             }
           }
 

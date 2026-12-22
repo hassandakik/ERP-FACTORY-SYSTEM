@@ -55,6 +55,36 @@ export function FactoryWorkerEndContractDialog({
   handleEndContract: (payNow: boolean) => Promise<void>;
   endSubmitting: boolean;
 }) {
+  const renderViewUsd = () => balance > 0 ? (
+      <>
+        <Button
+          className="flex-1"
+          onClick={voidAsync(() => handleEndContract(true))}
+          disabled={endSubmitting || !endCashAccountId}
+          data-testid="button-pay-now"
+        >
+          {endSubmitting ? "Processing..." : <ViewUsd prefix="Pay Now " value={balance} />}
+        </Button>
+        <Button
+          variant="outline"
+          className="flex-1"
+          onClick={voidAsync(() => handleEndContract(false))}
+          disabled={endSubmitting}
+          data-testid="button-pay-later"
+        >
+          Pay Later — End Contract
+        </Button>
+      </>
+    ) : (
+      <Button
+        className="flex-1"
+        onClick={voidAsync(() => handleEndContract(false))}
+        disabled={endSubmitting}
+        data-testid="button-end-contract-confirm"
+      >
+        {endSubmitting ? "Processing..." : "End Contract"}
+      </Button>
+    );
   return (
     <Dialog
       open={endContractWorker !== null}
@@ -151,7 +181,6 @@ export function FactoryWorkerEndContractDialog({
                 />
               </div>
             )}
-
             <div className="flex gap-2 flex-wrap">
               <Button
                 aria-label="Back"
@@ -165,36 +194,7 @@ export function FactoryWorkerEndContractDialog({
               >
                 <X className="h-4 w-4" />
               </Button>
-              {balance > 0 ? (
-                <>
-                  <Button
-                    className="flex-1"
-                    onClick={voidAsync(() => handleEndContract(true))}
-                    disabled={endSubmitting || !endCashAccountId}
-                    data-testid="button-pay-now"
-                  >
-                    {endSubmitting ? "Processing..." : <ViewUsd prefix="Pay Now " value={balance} />}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="flex-1"
-                    onClick={voidAsync(() => handleEndContract(false))}
-                    disabled={endSubmitting}
-                    data-testid="button-pay-later"
-                  >
-                    Pay Later — End Contract
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  className="flex-1"
-                  onClick={voidAsync(() => handleEndContract(false))}
-                  disabled={endSubmitting}
-                  data-testid="button-end-contract-confirm"
-                >
-                  {endSubmitting ? "Processing..." : "End Contract"}
-                </Button>
-              )}
+              {renderViewUsd()}
             </div>
           </div>
         )}

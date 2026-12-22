@@ -28,7 +28,7 @@ export function registerFactoryWorkerPhotoRoutes(app: Express, requireAuth: Requ
     validateRequest(workerPhotoInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.body.companyId || getFactoryCompanyId(req);
+        const companyId = getFactoryCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         if (!req.file) return res.status(400).json({ message: "No photo uploaded" });

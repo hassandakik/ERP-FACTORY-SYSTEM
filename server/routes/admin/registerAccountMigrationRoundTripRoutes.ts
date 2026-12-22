@@ -132,122 +132,125 @@ export function registerAccountMigrationRoundTripRoutes(app: Express) {
           }
 
           if (touchedVoucherIds.length > 0) {
-            const { intactPlans, sharedPlans } = await planRoundTripVouchersTx(tx, {
-              touchedVoucherIds,
-              destCompanyId,
-              temporaryCompany,
-              selectedAccountSet,
-            });
-            movedBackVoucherIds.push(...intactPlans.map((item) => item.plan.voucherId));
-
-            let temporaryClearingAccountId: number | null = null;
-            let originalClearingAccountId: number | null = null;
-            if (sharedPlans.length > 0) {
-              const temporaryClearing = await getOrCreateMigrationClearingAccount(tx, {
-                companyId: destCompanyId,
-                code: migrationClearingCode("AM-TO", originalCompany.code),
-                name: `Account Migration Clearing - ${originalCompany.name}`,
-                accountType: "Asset",
-                selectedAccountIds: selectedAccountSet,
+            const reconcileVoucherPlans = async () => {
+              const { intactPlans, sharedPlans } = await planRoundTripVouchersTx(tx, {
+                touchedVoucherIds,
+                destCompanyId,
+                temporaryCompany,
+                selectedAccountSet,
               });
-              const originalClearing = await getOrCreateMigrationClearingAccount(tx, {
-                companyId: srcCompanyId,
-                code: migrationClearingCode("AM-FROM", temporaryCompany.code),
-                name: `Account Migration Clearing - ${temporaryCompany.name}`,
-                accountType: "Liability",
-                selectedAccountIds: selectedAccountSet,
-              });
-              temporaryClearingAccountId = temporaryClearing.id;
-              originalClearingAccountId = originalClearing.id;
-            }
+              movedBackVoucherIds.push(...intactPlans.map((item) => item.plan.voucherId));
 
-            for (const item of sharedPlans) {
-              if (temporaryClearingAccountId === null || originalClearingAccountId === null) {
-                throw new AccountMigrationRoundTripConflict(
-                  "Account-migration clearing accounts were not initialized."
-                );
-              }
-              const { plan, sourceVoucher } = item;
-              const voucherNumber = `AMR-${saved.migrationId.slice(0, 8)}-${sourceVoucher.id}`;
-              const identity = infrastructurePostingIdentity(
-                "account-migration",
-                `return:${saved.migrationId}:${sourceVoucher.id}`,
-                "round-trip-voucher"
-              );
-              const { voucher: destinationVoucher } = await insertInfrastructureVoucherTx(
-                tx,
-                {
-                  companyId: srcCompanyId,
-                  locationId: null,
-                  locationName: sourceVoucher.locationName,
-                  voucherNumber,
-                  voucherType: "Journal",
-                  voucherDate: sourceVoucher.voucherDate,
-                  description: /* data-business-value */ `Account migration return from ${temporaryCompany.name}: ${sourceVoucher.description || sourceVoucher.voucherNumber}`,
-                  totalAmount: migrationDestinationTotal(plan),
-                  currency: sourceVoucher.currency || "USD",
-                  optional: sourceVoucher.optional ?? false,
-                  deletedAt: sourceVoucher.deletedAt,
-                  exchangeRate: sourceVoucher.exchangeRate,
-                  sourceModule: "ERP",
-                  isCreditSale: false,
-                  effectiveDate: sourceVoucher.effectiveDate,
-                },
-                identity,
-                {
-                  selectedEntryIds: plan.selectedEntries.map((entry) => entry.id).sort((a, b) => a - b),
-                  originalClearingAccountId,
-                }
-              );
-
-              if (plan.selectedEntries.length > 0) {
-                await tx.insert(voucherEntries).values(
-                  plan.selectedEntries.map((entry) => ({
-                    voucherId: destinationVoucher.id,
-                    ledgerAccountId: entry.ledgerAccountId,
-                    debitAmount: entry.debitAmount ?? "0",
-                    creditAmount: entry.creditAmount ?? "0",
-                    narration: entry.narration
-                      ? `Returned from ${sourceVoucher.voucherNumber} - ${entry.narration}`
-                      : `Returned from ${sourceVoucher.voucherNumber}`,
-                    transactionCurrency: entry.transactionCurrency,
-                    transactionDebitAmount: entry.transactionDebitAmount,
-                    transactionCreditAmount: entry.transactionCreditAmount,
-                    baseDebitAmount: entry.baseDebitAmount ?? baseAmount(entry.debitAmount),
-                    baseCreditAmount: entry.baseCreditAmount ?? baseAmount(entry.creditAmount),
-                    historicalExchangeRate: entry.historicalExchangeRate,
-                    rateConvention: entry.rateConvention,
-                  }))
-                );
-              }
-
-              const clearing = migrationClearingAmounts(plan);
-              if (clearing) {
-                await tx.insert(voucherEntries).values({
-                  voucherId: destinationVoucher.id,
-                  ledgerAccountId: originalClearingAccountId,
-                  debitAmount: clearing.debitAmount,
-                  creditAmount: clearing.creditAmount,
-                  narration: `Account migration return clearing for ${sourceVoucher.voucherNumber}`,
-                  transactionCurrency: "USD",
-                  transactionDebitAmount: baseAmount(clearing.debitAmount),
-                  transactionCreditAmount: baseAmount(clearing.creditAmount),
-                  baseDebitAmount: baseAmount(clearing.debitAmount),
-                  baseCreditAmount: baseAmount(clearing.creditAmount),
-                  historicalExchangeRate: "1.0000000000",
-                  rateConvention: "IDENTITY",
+              let temporaryClearingAccountId: number | null = null;
+              let originalClearingAccountId: number | null = null;
+              if (sharedPlans.length > 0) {
+                const temporaryClearing = await getOrCreateMigrationClearingAccount(tx, {
+                  companyId: destCompanyId,
+                  code: migrationClearingCode("AM-TO", originalCompany.code),
+                  name: `Account Migration Clearing - ${originalCompany.name}`,
+                  accountType: "Asset",
+                  selectedAccountIds: selectedAccountSet,
                 });
+                const originalClearing = await getOrCreateMigrationClearingAccount(tx, {
+                  companyId: srcCompanyId,
+                  code: migrationClearingCode("AM-FROM", temporaryCompany.code),
+                  name: `Account Migration Clearing - ${temporaryCompany.name}`,
+                  accountType: "Liability",
+                  selectedAccountIds: selectedAccountSet,
+                });
+                temporaryClearingAccountId = temporaryClearing.id;
+                originalClearingAccountId = originalClearing.id;
               }
 
-              const selectedEntryIds = plan.selectedEntries.map((entry) => entry.id);
-              if (selectedEntryIds.length > 0) {
-                await tx
-                  .update(voucherEntries)
-                  .set({ ledgerAccountId: temporaryClearingAccountId })
-                  .where(inArray(voucherEntries.id, selectedEntryIds));
+              for (const item of sharedPlans) {
+                if (temporaryClearingAccountId === null || originalClearingAccountId === null) {
+                  throw new AccountMigrationRoundTripConflict(
+                    "Account-migration clearing accounts were not initialized."
+                  );
+                }
+                const { plan, sourceVoucher } = item;
+                const voucherNumber = `AMR-${saved.migrationId.slice(0, 8)}-${sourceVoucher.id}`;
+                const identity = infrastructurePostingIdentity(
+                  "account-migration",
+                  `return:${saved.migrationId}:${sourceVoucher.id}`,
+                  "round-trip-voucher"
+                );
+                const { voucher: destinationVoucher } = await insertInfrastructureVoucherTx(
+                  tx,
+                  {
+                    companyId: srcCompanyId,
+                    locationId: null,
+                    locationName: sourceVoucher.locationName,
+                    voucherNumber,
+                    voucherType: "Journal",
+                    voucherDate: sourceVoucher.voucherDate,
+                    description: /* data-business-value */ `Account migration return from ${temporaryCompany.name}: ${sourceVoucher.description || sourceVoucher.voucherNumber}`,
+                    totalAmount: migrationDestinationTotal(plan),
+                    currency: sourceVoucher.currency || "USD",
+                    optional: sourceVoucher.optional ?? false,
+                    deletedAt: sourceVoucher.deletedAt,
+                    exchangeRate: sourceVoucher.exchangeRate,
+                    sourceModule: "ERP",
+                    isCreditSale: false,
+                    effectiveDate: sourceVoucher.effectiveDate,
+                  },
+                  identity,
+                  {
+                    selectedEntryIds: plan.selectedEntries.map((entry) => entry.id).sort((a, b) => a - b),
+                    originalClearingAccountId,
+                  }
+                );
+
+                if (plan.selectedEntries.length > 0) {
+                  await tx.insert(voucherEntries).values(
+                    plan.selectedEntries.map((entry) => ({
+                      voucherId: destinationVoucher.id,
+                      ledgerAccountId: entry.ledgerAccountId,
+                      debitAmount: entry.debitAmount ?? "0",
+                      creditAmount: entry.creditAmount ?? "0",
+                      narration: entry.narration
+                        ? `Returned from ${sourceVoucher.voucherNumber} - ${entry.narration}`
+                        : `Returned from ${sourceVoucher.voucherNumber}`,
+                      transactionCurrency: entry.transactionCurrency,
+                      transactionDebitAmount: entry.transactionDebitAmount,
+                      transactionCreditAmount: entry.transactionCreditAmount,
+                      baseDebitAmount: entry.baseDebitAmount ?? baseAmount(entry.debitAmount),
+                      baseCreditAmount: entry.baseCreditAmount ?? baseAmount(entry.creditAmount),
+                      historicalExchangeRate: entry.historicalExchangeRate,
+                      rateConvention: entry.rateConvention,
+                    }))
+                  );
+                }
+
+                const clearing = migrationClearingAmounts(plan);
+                if (clearing) {
+                  await tx.insert(voucherEntries).values({
+                    voucherId: destinationVoucher.id,
+                    ledgerAccountId: originalClearingAccountId,
+                    debitAmount: clearing.debitAmount,
+                    creditAmount: clearing.creditAmount,
+                    narration: `Account migration return clearing for ${sourceVoucher.voucherNumber}`,
+                    transactionCurrency: "USD",
+                    transactionDebitAmount: baseAmount(clearing.debitAmount),
+                    transactionCreditAmount: baseAmount(clearing.creditAmount),
+                    baseDebitAmount: baseAmount(clearing.debitAmount),
+                    baseCreditAmount: baseAmount(clearing.creditAmount),
+                    historicalExchangeRate: "1.0000000000",
+                    rateConvention: "IDENTITY",
+                  });
+                }
+
+                const selectedEntryIds = plan.selectedEntries.map((entry) => entry.id);
+                if (selectedEntryIds.length > 0) {
+                  await tx
+                    .update(voucherEntries)
+                    .set({ ledgerAccountId: temporaryClearingAccountId })
+                    .where(inArray(voucherEntries.id, selectedEntryIds));
+                }
+                splitBackVoucherIds.push(destinationVoucher.id);
               }
-              splitBackVoucherIds.push(destinationVoucher.id);
-            }
+            };
+            await reconcileVoucherPlans();
           }
 
           return await finishRoundTripReturnTx(tx, req, {

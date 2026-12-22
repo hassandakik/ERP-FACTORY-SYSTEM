@@ -33,6 +33,27 @@ export function WhatsappGroupDialog({
   testPending,
   savePending,
 }: WhatsappGroupDialogProps) {
+  const renderDialogFooter = () => <DialogFooter className="sm:justify-between gap-2">
+    <Button
+      type="button"
+      variant="outline"
+      onClick={onTest}
+      disabled={!selectedId || testPending || savePending}
+      data-testid="button-test-location-wa-group"
+    >
+      {testPending ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Send className="me-2 h-4 w-4" />}
+      Send Test
+    </Button>
+    <div className="flex gap-2">
+      <Button variant="outline" onClick={() => onOpenChange(false)} disabled={savePending || testPending}>
+        Cancel
+      </Button>
+      <Button onClick={onSave} disabled={savePending || testPending} data-testid="button-confirm-wa-group">
+        {savePending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+        Save Settings
+      </Button>
+    </div>
+  </DialogFooter>;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100vw-1.5rem)] sm:max-w-[520px] max-h-[90vh] overflow-y-auto">
@@ -170,28 +191,7 @@ export function WhatsappGroupDialog({
             />
           </div>
         </div>
-
-        <DialogFooter className="sm:justify-between gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onTest}
-            disabled={!selectedId || testPending || savePending}
-            data-testid="button-test-location-wa-group"
-          >
-            {testPending ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Send className="me-2 h-4 w-4" />}
-            Send Test
-          </Button>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)} disabled={savePending || testPending}>
-              Cancel
-            </Button>
-            <Button onClick={onSave} disabled={savePending || testPending} data-testid="button-confirm-wa-group">
-              {savePending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-              Save Settings
-            </Button>
-          </div>
-        </DialogFooter>
+        {renderDialogFooter()}
       </DialogContent>
     </Dialog>
   );

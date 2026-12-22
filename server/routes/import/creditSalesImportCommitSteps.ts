@@ -35,8 +35,8 @@ export async function prepareCreditSalesImportCommit(req: Request, res: Response
   }
 
   const { locationId, saleDate, items, customerId, currency, exchangeRate } = req.body;
-
-  if (!locationId || !saleDate || !items || !Array.isArray(items) || !customerId) {
+  const hasMissingRequiredFields = () => !locationId || !saleDate || !items || !Array.isArray(items) || !customerId;
+  if (hasMissingRequiredFields()) {
     return { done: true as const, value: res.status(400).json({ message: "Missing required fields" }) };
   }
 

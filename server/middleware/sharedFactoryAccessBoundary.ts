@@ -14,11 +14,116 @@ import {
   voucherRequirementsForType,
   existingVoucherRequirements,
   ownerMismatch,
+  rawMaterialAccountPickerRequirements,
   evaluateRequirement,
   type SharedFactoryRequirement,
 } from "./sharedFactoryAccessBoundaryHelpers";
 export type { SharedFactoryRequirement } from "./sharedFactoryAccessBoundaryHelpers";
 
+const accountingPrefixes = [
+  "/api/accounting/factory-production/",
+  "/api/accounting/rollout/",
+  "/api/accounting/unified-dashboard",
+  "/api/accounting/fiscal-review/",
+  "/api/accounting/statements/",
+  "/api/accounting/history/",
+  "/api/accounting/consolidation/",
+  "/api/accounting/rentals/",
+  "/api/accounting/monetary-fx/",
+  "/api/accounting/cash-bank/",
+];
+
+function matchesResource(path: string, resource: string) {
+  return path === resource || path.startsWith(resource + "/");
+}
+
+function accountRequirementsForRequest(req: Request, path: string, method: string): SharedFactoryRequirement[] {
+  if (path.startsWith("/api/accounts/voucher-sidebar")) {
+    return [page(ACCOUNTS_PAGE, "hide_tab_accounts_view"), page(VOUCHERS_PAGE)];
+  }
+  const accountRequirements = [
+    page(ACCOUNTS_PAGE, "hide_tab_accounts_view"),
+    page(VOUCHERS_PAGE),
+    page("factory/payroll-hub"),
+    page("factory/import"),
+    page("factory/settings"),
+    ...rawMaterialAccountPickerRequirements(req, path, method),
+  ];
+
+  // Factory Daybook's voucher details show current account balances. Allow
+  // only the single READ-ONLY ledger-balance endpoint from its Transactions
+  // tab; do not grant Daybook account catalogs, statements or write actions.
+  if (["GET", "HEAD"].includes(method) && /^\/api\/accounts\/ledger\/\d+\/balance$/.test(path)) {
+    accountRequirements.push(page(DAYBOOK_PAGE, "hide_tab_daybook_transactions"));
+  }
+
+  if (isAccountGroupOperation(path, method)) accountRequirements.push(page("factory/account-groups"));
+  if (isInvoiceAccountRead(path, method)) accountRequirements.push(page("factory/invoicing"));
+  if (isAgentAccountRead(path, method)) accountRequirements.push(page("factory/agents"));
+  return accountRequirements;
+}
+// The Factory Account Groups page is a separate admin/owner/developer
+// surface built on ledger accounts. Grant only its actual group operations,
+// not arbitrary account deletion, balance changes, bank APIs, or voucher APIs.
+
+function isAccountGroupOperation(path: string, method: string) {
+  return (
+    (path === "/api/ledger-accounts" && ["GET", "HEAD", "POST"].includes(method)) ||
+    (method === "PUT" && /^\/api\/ledger-accounts\/\d+$/.test(path)) ||
+    (method === "PATCH" && path === "/api/ledger-accounts/bulk-assign-parent")
+  );
+}
+// Invoicing needs read-only ledger/bank options for Freight & Charges and
+// invoice account pickers. Keep mutations excluded so Invoicing access
+// cannot create/edit/delete accounting records.
+
+function isInvoiceAccountRead(path: string, method: string) {
+  return (
+    ["GET", "HEAD", "OPTIONS"].includes(method) &&
+    (matchesResource(path, "/api/ledger-accounts") || matchesResource(path, "/api/bank-accounts"))
+  );
+}
+// Agent Ledger resolves pinned agent rows against the shared account catalog
+// and then reads the selected account's statement. Keep this strictly
+// read-only so Agent Ledger cannot gain normal account mutation access.
+
+function isAgentAccountRead(path: string, method: string) {
+  return (
+    ["GET", "HEAD", "OPTIONS"].includes(method) &&
+    (path === "/api/accounts/all" || /^\/api\/accounts\/[^/]+\/[^/]+\/(?:transactions|pre-period-balance)$/.test(path))
+  );
+}
+
+function voucherReadRequirements() {
+  return [
+    page(VOUCHERS_PAGE),
+    page(ACCOUNTS_PAGE, "hide_tab_accounts_view"),
+    page(ACCOUNTS_PAGE, "hide_tab_accounts_find_voucher"),
+    page(DAYBOOK_PAGE, "hide_tab_daybook_transactions"),
+  ];
+}
+
+function voucherPageRequirements(path: string, req: Request) {
+  if (path === "/api/vouchers/bulk-delete") {
+    return [page(VOUCHERS_PAGE), page(ACCOUNTS_PAGE, "hide_tab_accounts_view")];
+  }
+
+  if (matchesResource(path, "/api/vouchers/search")) {
+    return [page(ACCOUNTS_PAGE, "hide_tab_accounts_find_voucher"), page(VOUCHERS_PAGE)];
+  }
+
+  if (path === "/api/vouchers/payment-receipt" || /^\/api\/vouchers\/\d+\/payment-receipt$/.test(path)) {
+    const type = String(req.body?.voucherType ?? "").toLowerCase();
+    if (type === "payment") return [page(VOUCHERS_PAGE, VOUCHER_TABS.payment)];
+    if (type === "receipt") return [page(VOUCHERS_PAGE, VOUCHER_TABS.receipt)];
+    return [page(VOUCHERS_PAGE, VOUCHER_TABS.payment), page(VOUCHERS_PAGE, VOUCHER_TABS.receipt)];
+  }
+
+  if (matchesResource(path, "/api/vouchers/journal") || matchesResource(path, "/api/vouchers/journal-entries")) {
+    return [page(VOUCHERS_PAGE, VOUCHER_TABS.journal)];
+  }
+  return null;
+}
 /**
  * Classifies only shared ERP endpoints that are used by Factory Accounts/Vouchers.
  * Ordinary ERP/POS callers remain on their existing permission path unless they
@@ -32,117 +137,14 @@ export async function resolveSharedFactoryRequirements(req: Request): Promise<Sh
 
   // Shared cash/bank reconciliation is an accounting surface even though
   // its endpoints are mounted once for ERP, Factory and Properties.
-  if (path.startsWith("/api/accounting/factory-production/")) {
-    return [page(ACCOUNTS_PAGE, "hide_tab_accounts_view")];
-  }
 
-  if (path.startsWith("/api/accounting/rollout/")) {
+  if (accountingPrefixes.some((prefix) => path.startsWith(prefix)))
     return [page(ACCOUNTS_PAGE, "hide_tab_accounts_view")];
-  }
-
-  if (path.startsWith("/api/accounting/unified-dashboard")) {
-    return [page(ACCOUNTS_PAGE, "hide_tab_accounts_view")];
-  }
-
-  if (path.startsWith("/api/accounting/fiscal-review/")) {
-    return [page(ACCOUNTS_PAGE, "hide_tab_accounts_view")];
-  }
-
-  if (path.startsWith("/api/accounting/statements/")) {
-    return [page(ACCOUNTS_PAGE, "hide_tab_accounts_view")];
-  }
-
-  if (path.startsWith("/api/accounting/history/")) {
-    return [page(ACCOUNTS_PAGE, "hide_tab_accounts_view")];
-  }
-
-  if (path.startsWith("/api/accounting/consolidation/")) {
-    return [page(ACCOUNTS_PAGE, "hide_tab_accounts_view")];
-  }
-
-  if (path.startsWith("/api/accounting/rentals/")) {
-    return [page(ACCOUNTS_PAGE, "hide_tab_accounts_view")];
-  }
-
-  if (path.startsWith("/api/accounting/monetary-fx/")) {
-    return [page(ACCOUNTS_PAGE, "hide_tab_accounts_view")];
-  }
-
-  if (path.startsWith("/api/accounting/cash-bank/")) {
-    return [page(ACCOUNTS_PAGE, "hide_tab_accounts_view")];
-  }
-
   if (
-    path === "/api/accounts" ||
-    path.startsWith("/api/accounts/") ||
-    path === "/api/ledger-accounts" ||
-    path.startsWith("/api/ledger-accounts/") ||
-    path === "/api/bank-accounts" ||
-    path.startsWith("/api/bank-accounts/")
-  ) {
-    if (path.startsWith("/api/accounts/voucher-sidebar")) {
-      return [page(ACCOUNTS_PAGE, "hide_tab_accounts_view"), page(VOUCHERS_PAGE)];
-    }
-    const accountRequirements = [
-      page(ACCOUNTS_PAGE, "hide_tab_accounts_view"),
-      page(VOUCHERS_PAGE),
-      page("factory/payroll-hub"),
-      page("factory/import"),
-      page("factory/settings"),
-    ];
-
-    // Factory Daybook's voucher details show current account balances. Allow
-    // only the single READ-ONLY ledger-balance endpoint from its Transactions
-    // tab; do not grant Daybook account catalogs, statements or write actions.
-    if (["GET", "HEAD"].includes(method) && /^\/api\/accounts\/ledger\/\d+\/balance$/.test(path)) {
-      accountRequirements.push(page(DAYBOOK_PAGE, "hide_tab_daybook_transactions"));
-    }
-
-    // The Factory Account Groups page is a separate admin/owner/developer
-    // surface built on ledger accounts. Grant only its actual group operations,
-    // not arbitrary account deletion, balance changes, bank APIs, or voucher APIs.
-    const isAccountGroupsLedgerOperation =
-      (path === "/api/ledger-accounts" && ["GET", "HEAD", "POST"].includes(method)) ||
-      (method === "PUT" && /^\/api\/ledger-accounts\/\d+$/.test(path)) ||
-      (method === "PATCH" && path === "/api/ledger-accounts/bulk-assign-parent");
-
-    if (isAccountGroupsLedgerOperation) {
-      accountRequirements.push(page("factory/account-groups"));
-    }
-
-    // Invoicing needs read-only ledger/bank options for Freight & Charges and
-    // invoice account pickers. Keep mutations excluded so Invoicing access
-    // cannot create/edit/delete accounting records.
-    const isLedgerOrBankRead =
-      ["GET", "HEAD", "OPTIONS"].includes(method) &&
-      (path === "/api/ledger-accounts" ||
-        path.startsWith("/api/ledger-accounts/") ||
-        path === "/api/bank-accounts" ||
-        path.startsWith("/api/bank-accounts/"));
-
-    if (isLedgerOrBankRead) {
-      accountRequirements.push(page("factory/invoicing"));
-    }
-
-    // Agent Ledger resolves pinned agent rows against the shared account catalog
-    // and then reads the selected account's statement. Keep this strictly
-    // read-only so Agent Ledger cannot gain normal account mutation access.
-    const isAgentLedgerRead =
-      ["GET", "HEAD", "OPTIONS"].includes(method) &&
-      (path === "/api/accounts/all" ||
-        /^\/api\/accounts\/[^/]+\/[^/]+\/(?:transactions|pre-period-balance)$/.test(path));
-
-    if (isAgentLedgerRead) {
-      accountRequirements.push(page("factory/agents"));
-    }
-
-    return accountRequirements;
-  }
-
-  if (path === "/api/daybook" || path.startsWith("/api/daybook/")) {
-    return [page(DAYBOOK_PAGE, "hide_tab_daybook_transactions")];
-  }
-
+    ["/api/accounts", "/api/ledger-accounts", "/api/bank-accounts"].some((resource) => matchesResource(path, resource))
+  )
+    return accountRequirementsForRequest(req, path, method);
+  if (matchesResource(path, "/api/daybook")) return [page(DAYBOOK_PAGE, "hide_tab_daybook_transactions")];
   if (path.startsWith("/api/credit-notes")) {
     return [page(VOUCHERS_PAGE, VOUCHER_TABS.creditNote)];
   }
@@ -151,47 +153,16 @@ export async function resolveSharedFactoryRequirements(req: Request): Promise<Sh
     return [page(VOUCHERS_PAGE, VOUCHER_TABS.adjustment)];
   }
 
-  if (
-    path.startsWith("/api/stock-transfers") ||
-    path.startsWith("/api/stock-transfer-revisions") ||
-    path.startsWith("/api/stock-transfer-import")
-  ) {
+  const transferRoutes = ["/api/stock-transfers", "/api/stock-transfer-revisions", "/api/stock-transfer-import"];
+  if (transferRoutes.some((prefix) => path.startsWith(prefix))) {
     return [page(VOUCHERS_PAGE, VOUCHER_TABS.transfer), page(VOUCHERS_PAGE, VOUCHER_TABS.transferOrder)];
   }
 
   if (path.startsWith("/api/voucher-entries") || path.startsWith("/api/voucher-detail")) {
-    return [
-      page(VOUCHERS_PAGE),
-      page(ACCOUNTS_PAGE, "hide_tab_accounts_view"),
-      page(ACCOUNTS_PAGE, "hide_tab_accounts_find_voucher"),
-      page(DAYBOOK_PAGE, "hide_tab_daybook_transactions"),
-    ];
+    return voucherReadRequirements();
   }
-
-  if (path === "/api/vouchers/bulk-delete") {
-    return [page(VOUCHERS_PAGE), page(ACCOUNTS_PAGE, "hide_tab_accounts_view")];
-  }
-
-  if (path === "/api/vouchers/search" || path.startsWith("/api/vouchers/search/")) {
-    return [page(ACCOUNTS_PAGE, "hide_tab_accounts_find_voucher"), page(VOUCHERS_PAGE)];
-  }
-
-  if (path === "/api/vouchers/payment-receipt" || /^\/api\/vouchers\/\d+\/payment-receipt$/.test(path)) {
-    const type = String(req.body?.voucherType ?? "").toLowerCase();
-    if (type === "payment") return [page(VOUCHERS_PAGE, VOUCHER_TABS.payment)];
-    if (type === "receipt") return [page(VOUCHERS_PAGE, VOUCHER_TABS.receipt)];
-    return [page(VOUCHERS_PAGE, VOUCHER_TABS.payment), page(VOUCHERS_PAGE, VOUCHER_TABS.receipt)];
-  }
-
-  if (
-    path === "/api/vouchers/journal" ||
-    path.startsWith("/api/vouchers/journal/") ||
-    path === "/api/vouchers/journal-entries" ||
-    path.startsWith("/api/vouchers/journal-entries/")
-  ) {
-    return [page(VOUCHERS_PAGE, VOUCHER_TABS.journal)];
-  }
-
+  const requirement = voucherPageRequirements(path, req);
+  if (requirement) return requirement;
   if (path === "/api/vouchers/with-entries") {
     return voucherRequirementsForType(req.body?.voucher?.voucherType ?? req.body?.voucherType ?? "Journal");
   }
@@ -205,15 +176,9 @@ export async function resolveSharedFactoryRequirements(req: Request): Promise<Sh
     return existingVoucherRequirements(req, Number(voucherIdMatch[1]));
   }
 
-  if (path === "/api/vouchers" || path.startsWith("/api/vouchers/")) {
-    return [
-      page(VOUCHERS_PAGE),
-      page(ACCOUNTS_PAGE, "hide_tab_accounts_view"),
-      page(ACCOUNTS_PAGE, "hide_tab_accounts_find_voucher"),
-      page(DAYBOOK_PAGE, "hide_tab_daybook_transactions"),
-    ];
+  if (matchesResource(path, "/api/vouchers")) {
+    return voucherReadRequirements();
   }
-
   return null;
 }
 

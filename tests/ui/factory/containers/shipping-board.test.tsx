@@ -137,9 +137,12 @@ describe("Shipping containers board", () => {
 
     await page.user.click(screen.getByTestId("cell-shipping-2"));
     await page.user.keyboard("Ignored{Escape}");
+    await page.user.click(screen.getByTestId("cell-shipping-1"));
+    await page.user.clear(screen.getByRole("textbox", { name: "Enter company" }));
+    await page.user.keyboard("MAERSK{Enter}");
 
     expect(page.sent("PATCH", `${LIST}/2/sync-order`)).toEqual([{ containerNumber: "MSCU-202" }]);
-    expect(page.sent("PATCH", `${LIST}/1/sync-order`)).toEqual([{ destination: null }]);
+    expect(page.sent("PATCH", `${LIST}/1/sync-order`)).toEqual([{ destination: null }, { shippingCompany: "MAERSK" }]);
     expect(page.sent("PATCH", `${LIST}/1`)).toEqual([{ note: "Call the agent" }, { ciNumber: "CI-77" }]);
     expect(page.sent("PATCH", `${LIST}/2`)).toEqual([{ anything: null }, { eta: "2026-12-15" }]);
   });
@@ -213,6 +216,47 @@ describe("Shipping containers board", () => {
 
     await page.user.click(screen.getByTestId("button-shipping-open-invoicing"));
     expect(page.path()).toBe("/factory/sales/new");
+  });
+
+  it("saves blank inline edits as cleared fields and ignores a status click without an order", async () => {
+    const row = shippingRow({ id: 4, invoiceNumber: "INV-104", customerOrderId: undefined, orderDate: "2026-11-21" });
+    const page = openShipping({
+      rows: [row],
+      api: (api) => {
+        api.patch(`${LIST}/:id/sync-order`, { success: true });
+        api.patch(`${LIST}/:id`, { success: true });
+      },
+    });
+    await screen.findByTestId("row-record-4");
+
+    for (const cell of ["container", "shipping", "ci", "note"]) {
+      await page.user.click(screen.getByTestId(`cell-${cell}-4`));
+      await page.user.keyboard("{Enter}");
+    }
+    for (const [cell, label] of [
+      ["eta", "Set ETA"],
+      ["arrived", "Not arrived"],
+    ]) {
+      await page.user.click(screen.getByTestId(`cell-${cell}-4`));
+      fireEvent.keyDown(screen.getByLabelText(label), { key: "Enter" });
+    }
+    await page.user.click(screen.getByTestId("cell-shipping-4"));
+    await page.user.keyboard("CMA CGM{Enter}");
+
+    expect(page.sent("PATCH", `${LIST}/4/sync-order`)).toEqual([
+      { containerNumber: null },
+      { shippingCompany: null },
+      { shippingCompany: "CMA CGM" },
+    ]);
+    expect(page.sent("PATCH", `${LIST}/4`)).toEqual([
+      { ciNumber: null },
+      { note: null },
+      { eta: null },
+      { containerArrivedDate: null },
+    ]);
+
+    await page.user.click(screen.getByTestId("button-status-4"));
+    expect(page.path()).toBe("/factory/production-report");
   });
 });
 

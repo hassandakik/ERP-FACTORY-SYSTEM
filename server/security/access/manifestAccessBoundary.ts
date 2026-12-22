@@ -31,7 +31,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { enforcePermissionKey } from "../../lib/permissionMiddleware";
 import type { ActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { ACCESS_POLICIES, type AccessPolicy } from "./accessPolicies";
-import { authorizePathCompanyIds, establishCompanyScope } from "./companyScopeStage";
+import { authorizePathCompanyIdsAndActions, establishCompanyScope } from "./companyScopeStage";
 import { markOfflinePageRead } from "./offlinePageReadPolicy";
 import {
   ACCESS_POLICY_NAMES,
@@ -126,11 +126,10 @@ async function enforceCompanyRoles(
           .filter((entry) => hasRolePermission(entry.role, "system.admin") && entry.assignedLocationId == null)
           .map((entry) => entry.companyId)
       );
-      if (
-        context.assignedLocationId != null ||
+      const hasGlobalExportAdminScope = () => context.assignedLocationId != null ||
         !companies.length ||
-        !companies.every((company) => authorized.has(company.id))
-      ) {
+        !companies.every((company) => authorized.has(company.id));
+      if (hasGlobalExportAdminScope()) {
         logDenial(req, access, context, "operational_permission_denied", "GLOBAL_EXPORT_ADMIN_SCOPE_REQUIRED");
         res.status(403).json({
           code: "GLOBAL_EXPORT_ADMIN_SCOPE_REQUIRED",
@@ -244,7 +243,8 @@ export function createManifestAccessBoundary(options: ManifestAccessBoundaryOpti
       // role checks first, so a role that is refused a whole URL family
       // (settings for ERP Tester, writes for View Only) keeps getting that
       // refusal rather than learning which URLs exist. Then it is 404.
-      void establishCompanyScope(req, res, UNDECLARED_ROUTE_ACCESS, notFound, fail, notFound).catch(fail);
+      const callbacks = { proceed: notFound, fail, onCompanyUnavailable: notFound };
+      void establishCompanyScope(req, res, UNDECLARED_ROUTE_ACCESS, callbacks).catch(fail);
       return;
     }
     req.routeAccess = access;
@@ -260,11 +260,8 @@ export function createManifestAccessBoundary(options: ManifestAccessBoundaryOpti
       return;
     }
 
-    void establishCompanyScope(
-      req,
-      res,
-      access,
-      async (context) => {
+    void establishCompanyScope(req, res, access, {
+      proceed: async (context) => {
         try {
           if (!(await runPolicies(req, res, access, (name) => POLICIES_BEFORE_MODULE_PERMISSIONS.has(name)))) return;
           if (!(await enforcePermissions(req, res, access, context, true))) return;
@@ -281,7 +278,7 @@ export function createManifestAccessBoundary(options: ManifestAccessBoundaryOpti
           if (!(await enforceCompanyRoles(req, res, access, context))) return;
           if (!(await enforcePermissions(req, res, access, context, false))) return;
           if (!(await runPolicies(req, res, access, (name) => POLICIES_AFTER_PERMISSIONS.has(name)))) return;
-          if (!(await authorizePathCompanyIds(req, res, access, context))) return;
+          if (!(await authorizePathCompanyIdsAndActions(req, res, access, context))) return;
           markOfflinePageRead(req, res, access, context);
           if (finished) return;
           finished = true;
@@ -290,7 +287,7 @@ export function createManifestAccessBoundary(options: ManifestAccessBoundaryOpti
           fail(error);
         }
       },
-      fail
-    ).catch(fail);
+      fail,
+    }).catch(fail);
   };
 }

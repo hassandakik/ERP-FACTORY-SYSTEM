@@ -123,32 +123,35 @@ export async function holdLinkedReceiptTx(
   const { stockInput, priorHeldIds, base } = holdBasics(input, current, version);
   const flip = (ids: number[], optional: boolean) => flipLocalChargeVouchersTx(tx, input, ids, optional);
   if (input.action === "suspend") {
-    const completingOldHold = suspendHoldAllowed(current, periodic, stockInput, alreadyStockHeld);
-    const held = completingOldHold ? current.heldPostingDate : (current.postingDate ?? current.originalPostingDate);
-    if (!held) throw new Error("Original held date is missing");
-    const stock = periodic && stockInput ? await suspendPeriodicLinkedReceiptStockTx(tx, stockInput) : [];
-    // Every local charge payment of the receipt (or its single legacy journal).
-    const ids = current.localChargeVoucherId
-      ? rowsOf<{ id: number }>(
-          await tx.execute(sql`
+    const resolveExistingHold = async () => {
+      const completingOldHold = suspendHoldAllowed(current, periodic, stockInput, alreadyStockHeld);
+      const held = completingOldHold ? current.heldPostingDate : (current.postingDate ?? current.originalPostingDate);
+      if (!held) throw new Error("Original held date is missing");
+      const stock = periodic && stockInput ? await suspendPeriodicLinkedReceiptStockTx(tx, stockInput) : [];
+      // Every local charge payment of the receipt (or its single legacy journal).
+      const ids = current.localChargeVoucherId
+        ? rowsOf<{ id: number }>(
+            await tx.execute(sql`
       SELECT v.id FROM public.vouchers v
       WHERE v.company_id=${input.companyId} AND v.deleted_at IS NULL AND v.optional=false
         AND (v.id=${current.localChargeVoucherId} OR v.id IN (
           SELECT c.voucher_id FROM public.intercompany_receipt_local_charge_vouchers c
           WHERE c.trade_id=${current.tradeId} AND c.destination_company_id=${input.companyId} AND c.receipt_generation=${current.chargeGeneration}))
       ORDER BY v.id FOR UPDATE`)
-        ).map((row) => Number(row.id))
-      : [];
-    await flip(ids, true);
-    transition = {
-      ...base,
-      action: "suspend",
-      state: "suspended",
-      postingDate: null,
-      heldPostingDate: held,
-      optionalVoucherIds: completingOldHold ? [...new Set([...priorHeldIds, ...ids])] : ids,
-      ...(periodic && stockInput ? { stock, stockApplied: true, stockDay: stockInput.day } : {}),
+          ).map((row) => Number(row.id))
+        : [];
+      await flip(ids, true);
+      return {
+        ...base,
+        action: "suspend",
+        state: "suspended",
+        postingDate: null,
+        heldPostingDate: held,
+        optionalVoucherIds: completingOldHold ? [...new Set([...priorHeldIds, ...ids])] : ids,
+        ...(periodic && stockInput ? { stock, stockApplied: true, stockDay: stockInput.day } : {}),
+      };
     };
+    transition = await resolveExistingHold();
   } else {
     assertRestorableHold(current, periodic, stockInput, alreadyStockHeld);
     const held = priorHeldIds;

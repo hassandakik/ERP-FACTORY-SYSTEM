@@ -118,17 +118,16 @@ export function registerPosImportRoutes(app: Express) {
             validatedItem.currentStock = currentQty.toNumber();
             validatedItem.remainingStock = remainingQty.toNumber();
 
-            if (remainingQty.isNegative()) {
-              validatedItem.warning = `Stock will go negative (${remainingQty.toFixed(2)} ${stockItem.uom})`;
-              warnings.push(
-                `${stockItem.name}: Stock will go negative (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)}, Remaining: ${remainingQty.toFixed(2)} ${stockItem.uom})`
-              );
-            } else if (remainingQty.isZero()) {
-              validatedItem.warning = "Stock will reach zero";
-              warnings.push(
-                `${stockItem.name}: Stock will reach zero (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)} ${stockItem.uom})`
-              );
-            }
+            const warnAboutRemainingStock = () => {
+              if (remainingQty.isNegative()) {
+                validatedItem.warning = `Stock will go negative (${remainingQty.toFixed(2)} ${stockItem.uom})`;
+                warnings.push(`${stockItem.name}: Stock will go negative (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)}, Remaining: ${remainingQty.toFixed(2)} ${stockItem.uom})`);
+              } else if (remainingQty.isZero()) {
+                validatedItem.warning = "Stock will reach zero";
+                warnings.push(`${stockItem.name}: Stock will reach zero (Current: ${currentQty.toFixed(2)}, Selling: ${saleQty.toFixed(2)} ${stockItem.uom})`);
+              }
+            };
+            warnAboutRemainingStock();
           } else {
             validatedItem.currentStock = 0;
             validatedItem.remainingStock = toInventoryDecimal(item.quantity).negated().toNumber();

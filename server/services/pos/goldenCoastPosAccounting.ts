@@ -14,6 +14,7 @@ import {
   GOLDEN_COAST_POS_SETTLEMENT_SOURCE_TYPE,
   activeSingleAccount,
   digest,
+  cashTargetNames,
   findHadiPostingLocation,
   findMatchingHadiCashTarget,
   idempotencyKey,
@@ -69,6 +70,7 @@ export async function postGoldenCoastPosAccountingTx(input: {
   const { parentCompanyId } = await resolvePair(tx, companyId);
   await assertTransactionCompanyScope(tx, companyId);
   const sourceCash = await resolveCashTarget(tx, companyId, input.paymentAccountType, input.paymentAccountId);
+  const sourceNames = await cashTargetNames(tx, companyId, sourceCash);
   const gcSalesCash = await activeSingleAccount(
     tx,
     companyId,
@@ -85,7 +87,8 @@ export async function postGoldenCoastPosAccountingTx(input: {
   );
 
   await assertTransactionCompanyScope(tx, parentCompanyId);
-  const hadiCash = await findMatchingHadiCashTarget(tx, parentCompanyId, sourceCash.name);
+  const hadiCash = await findMatchingHadiCashTarget(tx, parentCompanyId, sourceNames);
+  const hadiNames = await cashTargetNames(tx, parentCompanyId, hadiCash);
   const hadiLocationId = await findHadiPostingLocation(tx, parentCompanyId);
   const hadiIntercompany = await activeSingleAccount(
     tx,
@@ -98,7 +101,7 @@ export async function postGoldenCoastPosAccountingTx(input: {
 
   const amount = money(input.amountUsd);
   const payable = money(input.payableAmountUsd);
-  const settlementDigest = digest({
+  const digestPayload = {
     companyId,
     parentCompanyId,
     locationId: input.locationId,
@@ -109,7 +112,29 @@ export async function postGoldenCoastPosAccountingTx(input: {
     hadiCash,
     gcSalesCash: gcSalesCash.id,
     supplierPayable: input.supplierPayableAccountId,
+  };
+  let settlementDigest = digest({
+    ...digestPayload,
+    sourceCash: { kind: sourceCash.kind, id: sourceCash.id },
+    hadiCash: { kind: hadiCash.kind, id: hadiCash.id },
   });
+  // Preserve replay compatibility with historical digests that included names.
+  // Match the exact stored source identity, never accept an arbitrary digest.
+  const [prior] = await tx.select({ sourceId: accountingPostingRequests.sourceId }).from(accountingPostingRequests)
+    .where(and(eq(accountingPostingRequests.companyId, companyId),
+      eq(accountingPostingRequests.idempotencyKey, idempotencyKey(companyId, input.clientSaleId, input.revision, "gc_cash_transfer")))).limit(1);
+  if (prior && prior.sourceId !== sourceId(input.clientSaleId, settlementDigest, input.revision, "gc_cash_transfer")) {
+    let verified = false;
+    for (const sourceName of sourceNames) for (const hadiName of hadiNames) {
+      const candidate = digest({ ...digestPayload,
+        sourceCash: { ...sourceCash, name: sourceName }, hadiCash: { ...hadiCash, name: hadiName } });
+      if (prior.sourceId === sourceId(input.clientSaleId, candidate, input.revision, "gc_cash_transfer")) {
+        settlementDigest = candidate;
+        verified = true;
+      }
+    }
+    if (!verified) throw new Error("Golden Coast POS settlement identity changed; refusing a conflicting replay");
+  }
   const label = input.revision;
   const actor = input.actor;
   const postings: Array<{ companyId: number; request: Promise<CentralPostingRequest> }> = [];

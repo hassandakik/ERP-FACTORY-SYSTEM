@@ -61,7 +61,7 @@ for (const token of [
   'aria-label={t("pos.posTransferOrders.transferOrderFilters")}',
   "sm:grid-cols-2",
   "min-h-11 w-full",
-  "grid grid-cols-2 gap-2",
+  "grid min-w-0 flex-1 grid-cols-2 gap-2",
 ]) {
   if (!transfers.includes(token)) failures.push(`POS transfer order contract missing: ${token}`);
 }

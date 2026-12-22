@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -153,7 +154,6 @@ export function RetailExchangeDialog({
       });
     }
   };
-
   const submit = async () => {
     if (!locationId) return;
     const returnItems = Object.entries(returnQty)
@@ -187,19 +187,18 @@ export function RetailExchangeDialog({
       toast({ title: t("pos.retailExchangeDialog.explainWhyAReturnedExchangeItem"), variant: "destructive" });
       return;
     }
-    if (refundAccount && (!canOverride || !accounts)) {
+    const matchesRefundAccountCanOverride = () => refundAccount && (!canOverride || !accounts);
+    if (matchesRefundAccountCanOverride()) {
       toast({ title: t("pos.retailExchangeDialog.aManagerMustSelectAValid"), variant: "destructive" });
       return;
     }
     const fingerprint = JSON.stringify({ sale: sale.id, shiftId, returnItems, items, payments, refundAccount, reason });
-    if (!attemptRef.current || attemptRef.current.fingerprint !== fingerprint) {
-      attemptRef.current = { fingerprint, key: makeKey("retail-exchange") };
-    }
+    const attemptKey = prepareAttempt(attemptRef, fingerprint);
     setBusy(true);
     try {
-      const chosenRefundAccount = refundAccount && accounts ? paymentFromAccount(refundAccount, 1, accounts) : null;
-      const response = await apiRequest("POST", "/api/pos/retail/exchanges", {
-        idempotencyKey: attemptRef.current.key,
+      const chosenRefundAccount = resolveRefundAccount(refundAccount, accounts);
+      const buildApiRequestInput = () => ({
+        idempotencyKey: attemptKey,
         saleId: sale.id,
         locationId,
         shiftId: shiftId ?? undefined,
@@ -211,16 +210,12 @@ export function RetailExchangeDialog({
         refundBankAccountId: chosenRefundAccount?.bankAccountId,
         notes: reason.trim() || undefined,
       });
+      const response = await apiRequest("POST", "/api/pos/retail/exchanges", buildApiRequestInput());
       const result = (await response.json()) as ExchangeResult;
       attemptRef.current = null;
       toast({
         title: result.replayed ? "Exchange already recorded" : "Exchange completed",
-        description:
-          result.balanceDue > 0
-            ? `Customer pays: ${money(result.balanceDue)}`
-            : result.balanceDue < 0
-              ? `Refund ${money(-result.balanceDue)}`
-              : "Even exchange",
+        description: describeBalance(result),
       });
       await onCompleted(result.sale);
     } catch (error) {
@@ -233,7 +228,6 @@ export function RetailExchangeDialog({
       setBusy(false);
     }
   };
-
   return (
     <RetailExchangeDialogContent
       sale={sale}
@@ -267,4 +261,24 @@ export function RetailExchangeDialog({
       busy={busy}
     />
   );
+}
+
+function describeBalance(result: ExchangeResult) {
+  return result.balanceDue > 0
+    ? `Customer pays: ${money(result.balanceDue)}`
+    : result.balanceDue < 0
+      ? `Refund ${money(-result.balanceDue)}`
+      : "Even exchange";
+}
+
+function resolveRefundAccount(refundAccount: string, accounts: RetailPaymentAccounts) {
+  const chosenRefundAccount = refundAccount && accounts ? paymentFromAccount(refundAccount, 1, accounts) : null;
+  return chosenRefundAccount;
+}
+
+function prepareAttempt(attemptRef: RefObject<{ fingerprint: string; key: string } | null>, fingerprint: string) {
+  if (!attemptRef.current || attemptRef.current.fingerprint !== fingerprint) {
+    attemptRef.current = { fingerprint, key: makeKey("retail-exchange") };
+  }
+return attemptRef.current.key;
 }

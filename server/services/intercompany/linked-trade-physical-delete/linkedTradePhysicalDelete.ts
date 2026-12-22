@@ -100,14 +100,7 @@ export async function deletePristineLinkedTrade(tradeId: number, expectedVersion
           .where(eq(intercompanyTradeCancellations.tradeId, tradeId))
           .limit(1),
       ]);
-      if (
-        receipt.length ||
-        allocations.length ||
-        shared.length ||
-        sharedPo.length ||
-        revisions.length ||
-        canceled.length
-      ) {
+      if (getReceiptAllocations(receipt, allocations, shared, sharedPo, revisions) || canceled.length) {
         rejectEdit(
           "Linked PO has receipts, payments, revised prices, charges or cancellation history. Physical deletion is unsafe.",
           "IC_DELETE_DEPENDENCY"
@@ -166,20 +159,17 @@ export async function deletePristineLinkedTrade(tradeId: number, expectedVersion
             .where(eq(intercompanyAuditEvents.eventKey, "ic-technical-profit-normalized:" + tradeId))
             .limit(1);
       const normalizationVoucherId = (normalization?.payload as { voucherId?: unknown } | null)?.voucherId;
-      if (normalization && (!Number.isSafeInteger(normalizationVoucherId) || Number(normalizationVoucherId) <= 0)) {
-        rejectEdit("Historical accounting normalization voucher evidence is invalid", "IC_DELETE_NETTING_EVIDENCE");
-      }
+      validateNormalization(normalization, normalizationVoucherId);
       const voucherIds = [...originalVoucherIds, ...(normalization ? [Number(normalizationVoucherId)] : [])];
       const expectedVoucherIds = linkedPos.map((po) => po.voucherId);
-      if (
-        !sourceAudit ||
+      const matchesSourceAuditLegacyImports = () => !sourceAudit ||
         // Legacy imports: one Purchase per source PO + Sales + Journal + destination.
         // Current imports: one combined source Purchase + destination.
         originalVoucherIds.length !==
           ((importPayload as Record<string, unknown> | null)?.sourcePurchaseVoucherId ? 2 : data.source.length + 3) ||
         expectedVoucherIds.some((id) => id == null || !voucherIds.includes(id)) ||
-        new Set(voucherIds).size !== voucherIds.length
-      ) {
+        new Set(voucherIds).size !== voucherIds.length;
+      if (matchesSourceAuditLegacyImports()) {
         rejectEdit("Cannot verify every original voucher. Nothing was deleted.", "IC_DELETE_VOUCHER_EVIDENCE");
       }
       const posted = await tx
@@ -267,4 +257,20 @@ export async function deletePristineLinkedTrade(tradeId: number, expectedVersion
       };
     })
   );
+}
+
+function validateNormalization(normalization: { payload: unknown }, normalizationVoucherId: unknown) {
+  if (normalization && (!Number.isSafeInteger(normalizationVoucherId) || Number(normalizationVoucherId) <= 0)) {
+    rejectEdit("Historical accounting normalization voucher evidence is invalid", "IC_DELETE_NETTING_EVIDENCE");
+  }
+}
+
+function getReceiptAllocations(
+  receipt: { id: number }[],
+  allocations: { id: number }[],
+  shared: { id: number }[],
+  sharedPo: { id: number }[],
+  revisions: { id: number }[]
+) {
+  return receipt.length || allocations.length || shared.length || sharedPo.length || revisions.length;
 }

@@ -74,20 +74,20 @@ export function registerOrderBaleSwapRoutes(app: Express) {
   // The current bale is returned to stock; the replacement bale takes its place in the order.
   app.post("/api/factory/bales/swap", requireAuth, validateRequest(swapInput), async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveCompanyId();
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-
       const { currentBaleRef, replacementBaleRef } = req.body;
-      if (!currentBaleRef || !replacementBaleRef) {
+      const hasBothBaleRefReplacement = () => !currentBaleRef || !replacementBaleRef;
+      if (hasBothBaleRefReplacement()) {
         return res.status(400).json({ message: "Both currentBaleRef and replacementBaleRef are required" });
       }
       if (currentBaleRef.trim().toUpperCase() === replacementBaleRef.trim().toUpperCase()) {
         return res.status(400).json({ message: "Replacement bale must be different from the current bale" });
       }
-
-      const userId = req.user?.id ? String(req.user.id) : null;
+      const resolveUserId = () => req.user?.id ? String(req.user.id) : null;
+      const userId = resolveUserId();
       const username = req.user?.username || null;
-
       // 1. Find current bale
       const [currentBale] = await db
         .select()

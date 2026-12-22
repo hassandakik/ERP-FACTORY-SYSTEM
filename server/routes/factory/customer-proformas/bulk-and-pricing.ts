@@ -134,11 +134,8 @@ export function registerFactoryCustomerProformaBulkPricingRoutes(app: Express) {
           .from(factoryBaleProducts)
           .where(eq(factoryBaleProducts.companyId, companyId));
         const priceByArticleCode = new Map<string, string>();
-        for (const p of products) {
-          if (p.articleCode && p.productionPrice && toMoney(p.productionPrice).toNumber() > 0) {
-            priceByArticleCode.set(p.articleCode.toLowerCase(), String(p.productionPrice));
-          }
-        }
+
+        indexProductionPrices();
 
         let updated = 0;
         let skipped = 0;
@@ -161,6 +158,14 @@ export function registerFactoryCustomerProformaBulkPricingRoutes(app: Express) {
         }
 
         res.json({ updated, skipped, fixed });
+
+        function indexProductionPrices() {
+          for (const p of products) {
+            if (p.articleCode && p.productionPrice && toMoney(p.productionPrice).toNumber() > 0) {
+              priceByArticleCode.set(p.articleCode.toLowerCase(), String(p.productionPrice));
+            }
+          }
+        }
       } catch (error: unknown) {
         logger.error("Error applying production prices:", { error: error });
         res.status(500).json({ message: getErrorMessage(error) });

@@ -73,9 +73,9 @@ export async function archiveCompanyLocation(input: {
   const location = await storage.getLocationById(locationId);
   if (!location || location.deletedAt) throw new LocationServiceError(404, "Location not found");
   if (location.companyId !== companyId) throw new LocationServiceError(403, "Access denied");
-
   const stock = await countLocationStock(locationId, companyId);
-  if (stock.inventoryRows > 0 || stock.inStockBales > 0 || stock.retailInventoryRows > 0 || stock.pendingSacks > 0) {
+  const matchesStockInventoryRowsStock = () => stock.inventoryRows > 0 || stock.inStockBales > 0 || stock.retailInventoryRows > 0 || stock.pendingSacks > 0;
+  if (matchesStockInventoryRowsStock()) {
     throw new LocationServiceError(
       409,
       "This location still has stock. Move or remove all stock before deleting the location.",

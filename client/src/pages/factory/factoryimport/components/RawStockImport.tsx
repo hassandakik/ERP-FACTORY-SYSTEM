@@ -77,9 +77,7 @@ export function RawStockImport() {
         const data = XLSX.utils.sheet_to_json(ws);
         const parsed: RawStockRow[] = data
           .map((row) => ({
-            containerNumber: String(
-              row.containerNumber || row.container_number || row["Container Number"] || ""
-            ).trim(),
+            containerNumber: String(readContainerNumber(row)).trim(),
             supplierName: String(row.supplierName || row.supplier_name || row["Supplier Name"] || "").trim(),
             receivedKg: String(row.receivedKg || row.received_kg || row["Received Kg"] || "").trim(),
             usedKg: String(row.usedKg || row.used_kg || row["Used Kg"] || "0").trim(),
@@ -254,4 +252,8 @@ export function RawStockImport() {
       )}
     />
   );
+}
+
+function readContainerNumber(row: Record<string, unknown>) {
+  return row.containerNumber || row.container_number || row["Container Number"] || "";
 }

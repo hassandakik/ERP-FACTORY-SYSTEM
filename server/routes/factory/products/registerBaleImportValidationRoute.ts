@@ -44,10 +44,14 @@ export function registerBaleImportValidationRoute(app: Express) {
           .select()
           .from(factoryBaleProducts)
           .where(eq(factoryBaleProducts.companyId, companyId));
-        const productByArticle = new Map();
-        for (const p of allProducts) {
-          if (p.articleCode) productByArticle.set(p.articleCode.trim().toUpperCase(), p);
-        }
+        const indexProducts = () => {
+          const productByArticle = new Map();
+          for (const p of allProducts) {
+            if (p.articleCode) productByArticle.set(p.articleCode.trim().toUpperCase(), p);
+          }
+          return productByArticle;
+        };
+        const productByArticle = indexProducts();
 
         const validRows: {
           rowIndex: number;
@@ -76,7 +80,8 @@ export function registerBaleImportValidationRoute(app: Express) {
             "ITEM NAME",
             "Item Name"
           );
-          const articleCode = rawCode ? String(rawCode).trim().toUpperCase() : "";
+          const readArticleCode = () => (rawCode ? String(rawCode).trim().toUpperCase() : "");
+          const articleCode = readArticleCode();
           if (!articleCode) {
             skippedRows.push({ rowIndex: i + 2, articleCode: "", reason: "Empty article code" });
             continue;
@@ -88,14 +93,15 @@ export function registerBaleImportValidationRoute(app: Express) {
             continue;
           }
 
-          const rawQty = parseInt(String(getVal(row, "QUANTITY", "Quantity", "quantity", "qty", "Qty") ?? "1"));
+          const readQuantity = () =>
+            parseInt(String(getVal(row, "QUANTITY", "Quantity", "quantity", "qty", "Qty") ?? "1"));
+          const rawQty = readQuantity();
           if (isNaN(rawQty) || rawQty <= 0) {
             skippedRows.push({ rowIndex: i + 2, articleCode, reason: "Invalid quantity (must be > 0)" });
             continue;
           }
           const weight = toMoney(product.weightPerBaleKg || "25").toNumber();
 
-          let prodDate: Date | null = null;
           const rawDate = getVal(
             row,
             "PRODUCTION DATE",
@@ -105,15 +111,20 @@ export function registerBaleImportValidationRoute(app: Express) {
             "date",
             "Date"
           );
-          if (rawDate instanceof Date && !isNaN(rawDate.getTime())) {
-            prodDate = rawDate;
-          } else if (rawDate) {
-            const dateStr = String(rawDate).trim();
-            const parsed = new Date(dateStr);
-            if (!isNaN(parsed.getTime())) {
-              prodDate = parsed;
+          const parseImportDate = () => {
+            if (rawDate instanceof Date && !isNaN(rawDate.getTime())) {
+              return rawDate;
+            } else if (rawDate) {
+              const dateStr = String(rawDate).trim();
+              const parsed = new Date(dateStr);
+              if (!isNaN(parsed.getTime())) {
+                return parsed;
+              }
             }
-          }
+            return null;
+          };
+
+          const prodDate = parseImportDate();
           if (!prodDate) {
             skippedRows.push({ rowIndex: i + 2, articleCode, reason: "No valid production date" });
             continue;

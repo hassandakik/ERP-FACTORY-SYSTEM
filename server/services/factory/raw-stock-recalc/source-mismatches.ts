@@ -108,53 +108,56 @@ export async function applyZeroCostMixBatchSourcesFix(
             )
           );
 
-        if (rawStock) {
-          correctedCostPerKgUsd = toMoney(rawStock.costPerKgUsd).toNumber();
-        } else {
-          // No active raw-stock: derive from container record
-          const [container] = await tx
-            .select()
-            .from(factoryContainers)
-            .where(and(eq(factoryContainers.id, src.containerId), eq(factoryContainers.companyId, companyId)));
-          if (container) {
-            const [addl, comms, ocs] = await Promise.all([
-              tx
-                .select()
-                .from(factoryOffloadAdditionalCharges)
-                .where(
-                  and(
-                    eq(factoryOffloadAdditionalCharges.containerId, src.containerId),
-                    eq(factoryOffloadAdditionalCharges.companyId, companyId)
-                  )
-                ),
-              tx
-                .select()
-                .from(factoryContainerCommissions)
-                .where(
-                  and(
-                    eq(factoryContainerCommissions.containerId, src.containerId),
-                    eq(factoryContainerCommissions.companyId, companyId)
-                  )
-                ),
-              tx
-                .select()
-                .from(factoryContainerOtherCharges)
-                .where(
-                  and(
-                    eq(factoryContainerOtherCharges.containerId, src.containerId),
-                    eq(factoryContainerOtherCharges.companyId, companyId)
-                  )
-                ),
-            ]);
-            const comm = comms.sort((a, b) => b.id - a.id)[0] || null;
-            const computed = computeCorrectContainerCost(container, addl, comm, ocs);
-            if (!computed.fxUnresolved && computed.costPerKgUsd > 0) {
-              correctedCostPerKgUsd = computed.costPerKgUsd;
+        const applyRawStock = async (containerId: number) => {
+          if (rawStock) {
+            correctedCostPerKgUsd = toMoney(rawStock.costPerKgUsd).toNumber();
+          } else {
+            // No active raw-stock: derive from container record
+            const [container] = await tx
+              .select()
+              .from(factoryContainers)
+              .where(and(eq(factoryContainers.id, containerId), eq(factoryContainers.companyId, companyId)));
+            if (container) {
+              const [addl, comms, ocs] = await Promise.all([
+                tx
+                  .select()
+                  .from(factoryOffloadAdditionalCharges)
+                  .where(
+                    and(
+                      eq(factoryOffloadAdditionalCharges.containerId, containerId),
+                      eq(factoryOffloadAdditionalCharges.companyId, companyId)
+                    )
+                  ),
+                tx
+                  .select()
+                  .from(factoryContainerCommissions)
+                  .where(
+                    and(
+                      eq(factoryContainerCommissions.containerId, containerId),
+                      eq(factoryContainerCommissions.companyId, companyId)
+                    )
+                  ),
+                tx
+                  .select()
+                  .from(factoryContainerOtherCharges)
+                  .where(
+                    and(
+                      eq(factoryContainerOtherCharges.containerId, containerId),
+                      eq(factoryContainerOtherCharges.companyId, companyId)
+                    )
+                  ),
+              ]);
+              const comm = comms.sort((a, b) => b.id - a.id)[0] || null;
+              const computed = computeCorrectContainerCost(container, addl, comm, ocs);
+              if (!computed.fxUnresolved && computed.costPerKgUsd > 0) {
+                correctedCostPerKgUsd = computed.costPerKgUsd;
+              }
             }
           }
-        }
+        };
+        await applyRawStock(src.containerId);
 
-        if (!correctedCostPerKgUsd || correctedCostPerKgUsd <= 0) {
+        if (!hasPositiveCost(correctedCostPerKgUsd)) {
           return {
             sourceId,
             batchId: batch.id,
@@ -169,38 +172,48 @@ export async function applyZeroCostMixBatchSourcesFix(
         // locked rate (set by recomputeSupplierRates after a recalc apply). Fall
         // back to a manually supplied rate if available.
         const manualRate = opts.manualRates?.[sourceId];
-        if (src.supplierId != null) {
-          const [supplierRow] = await tx
-            .select({ currentRawMaterialCostPerKgUsd: factorySuppliers.currentRawMaterialCostPerKgUsd })
-            .from(factorySuppliers)
-            .where(and(eq(factorySuppliers.id, src.supplierId), eq(factorySuppliers.companyId, companyId)));
-          const lockedRate = toMoney(supplierRow?.currentRawMaterialCostPerKgUsd as string).toNumber();
-          if (lockedRate > 0) {
-            correctedCostPerKgUsd = lockedRate;
+        const checkSupplier = async () => {
+          if (src.supplierId != null) {
+            const [supplierRow] = await tx
+              .select({ currentRawMaterialCostPerKgUsd: factorySuppliers.currentRawMaterialCostPerKgUsd })
+              .from(factorySuppliers)
+              .where(and(eq(factorySuppliers.id, src.supplierId), eq(factorySuppliers.companyId, companyId)));
+            const lockedRate = toMoney(supplierRow?.currentRawMaterialCostPerKgUsd as string).toNumber();
+            if (lockedRate > 0) {
+              correctedCostPerKgUsd = lockedRate;
+            } else if (manualRate && manualRate > 0) {
+              correctedCostPerKgUsd = manualRate;
+            } else {
+              return {
+                value: {
+                  sourceId,
+                  batchId: batch.id,
+                  batchCode: batch.batchCode,
+                  applied: false,
+                  skippedReason: "Supplier has no corrected locked rate yet — run Recompute Supplier Rates first.",
+                  affectedBales: 0,
+                } as ZeroCostSourceFixResult,
+              };
+            }
           } else if (manualRate && manualRate > 0) {
             correctedCostPerKgUsd = manualRate;
           } else {
             return {
-              sourceId,
-              batchId: batch.id,
-              batchCode: batch.batchCode,
-              applied: false,
-              skippedReason: "Supplier has no corrected locked rate yet — run Recompute Supplier Rates first.",
-              affectedBales: 0,
-            } as ZeroCostSourceFixResult;
+              value: {
+                sourceId,
+                batchId: batch.id,
+                batchCode: batch.batchCode,
+                applied: false,
+                skippedReason: "Direct-from-supplier source — requires a manually entered cost/kg.",
+                affectedBales: 0,
+              } as ZeroCostSourceFixResult,
+            };
           }
-        } else if (manualRate && manualRate > 0) {
-          correctedCostPerKgUsd = manualRate;
-        } else {
-          return {
-            sourceId,
-            batchId: batch.id,
-            batchCode: batch.batchCode,
-            applied: false,
-            skippedReason: "Direct-from-supplier source — requires a manually entered cost/kg.",
-            affectedBales: 0,
-          } as ZeroCostSourceFixResult;
-        }
+          return { cost: correctedCostPerKgUsd };
+        };
+        const checkSupplierResult = await checkSupplier();
+        if ("value" in checkSupplierResult) return checkSupplierResult.value;
+        correctedCostPerKgUsd = checkSupplierResult.cost;
       }
 
       // Idempotency check
@@ -254,3 +267,7 @@ export async function applyZeroCostMixBatchSourcesFix(
 // ─────────────────────────────────────────────────────────────────────────────
 // getFullAuditScan
 // ─────────────────────────────────────────────────────────────────────────────
+
+function hasPositiveCost(cost: number | null): cost is number {
+  return cost !== null && cost > 0;
+}

@@ -1,29 +1,25 @@
+import {
+  resolveTrackingAssignment,
+  loadStaff,
+  readPerson,
+  readTrackingText,
+  validatePerson,
+  readQuantities,
+} from "./staffTrackingRowValidation";
 // Extracted from ./registerStaffTrackingBulkRoute.ts
 import type { Request, Response } from "express";
-import { and, eq, inArray, sql } from "drizzle-orm";
-import { db } from "../../../db";
+
 import { factoryStaffTrackingMessages } from "../../../i18n/factoryStaffTrackingMessages";
 import { requireAttendanceEditApproval } from "../attendanceEditPolicy";
-import { employees, factoryAttendance, factoryWorkers } from "@shared/schema";
-import { loadActiveProductionWorkerLinks } from "../../../services/factory/production-worker-links/productionWorkerLinks";
-import {
-  isNew,
-  type NormalizedTrackingRow,
-  numberOrNull,
-  type PeriodType,
-  type PersonType,
-  type TrackingPage,
-  type TrackingStatus,
-} from "./factoryStaffTrackingValueHelpers";
+
+import { type NormalizedTrackingRow, type PeriodType, type TrackingPage } from "./factoryStaffTrackingValueHelpers";
 import {
   canAccessTrackingPage,
   getFactoryCompanyId,
   ISO_DATE,
   loadClosure,
-  loadWorkerGroupNames,
   PAGE_TYPES,
   PERIOD_TYPES,
-  STATUSES,
 } from "./factoryStaffTrackingQueries";
 
 export async function validateStaffTrackingBulkRequest(req: Request, res: Response) {
@@ -34,20 +30,8 @@ export async function validateStaffTrackingBulkRequest(req: Request, res: Respon
       value: res.status(400).json({ message: factoryStaffTrackingMessages.noFactoryCompany }),
     };
 
-  const page = String(req.body?.page || "") as TrackingPage;
-  const periodType = String(req.body?.periodType || "") as PeriodType;
-  const periodStart = String(req.body?.periodStart || "");
-  const periodEnd = String(req.body?.periodEnd || "");
-  const finalize = req.body?.finalize === true;
-  const records = Array.isArray(req.body?.records) ? req.body.records : [];
-
-  if (
-    !PAGE_TYPES.has(page) ||
-    !PERIOD_TYPES.has(periodType) ||
-    !ISO_DATE.test(periodStart) ||
-    !ISO_DATE.test(periodEnd) ||
-    periodEnd < periodStart
-  ) {
+  const { page, periodType, periodStart, periodEnd, finalize, records } = readPeriod(req);
+  if (!validPeriod(page, periodType, periodStart, periodEnd)) {
     return {
       done: true as const,
       value: res.status(400).json({ message: factoryStaffTrackingMessages.invalidPeriod }),
@@ -61,7 +45,15 @@ export async function validateStaffTrackingBulkRequest(req: Request, res: Respon
       }),
     };
   }
-  if (finalize && (page !== "production" || periodType !== "daily" || periodStart !== periodEnd)) {
+
+  const notesOnly = req.body?.notesOnly === true;
+  if (
+    notesOnly &&
+    (finalize || !isSingleProductionDay(page, periodType, periodStart, periodEnd) || !sharesOneNote(records))
+  ) {
+    return { done: true as const, value: res.status(400).json({ message: "Invalid daily production note" }) };
+  }
+  if (finalize && !isSingleProductionDay(page, periodType, periodStart, periodEnd)) {
     return {
       done: true as const,
       value: res.status(400).json({ message: "End Production is only available for a single daily production date" }),
@@ -97,160 +89,96 @@ export async function validateStaffTrackingBulkRequest(req: Request, res: Respon
     }
   }
 
-  const allWorkers = await db
-    .select({ id: factoryWorkers.id, dateJoined: factoryWorkers.dateJoined })
-    .from(factoryWorkers)
-    .where(eq(factoryWorkers.companyId, companyId));
-  const allEmployees = await db
-    .select({ id: employees.id })
-    .from(employees)
-    .where(
-      and(
-        eq(employees.companyId, companyId),
-        eq(employees.employeeType, "Employee"),
-        sql`${employees.deletedAt} IS NULL`
-      )
-    );
-  const workerIds = new Set(allWorkers.map((row) => row.id));
-  const workerJoinDates = new Map(allWorkers.map((row) => [row.id, row.dateJoined]));
-  const employeeIds = new Set(allEmployees.map((row) => row.id));
-  const workerGroupNames = await loadWorkerGroupNames(companyId);
-  const activeProductionLinks =
-    page === "production" && periodType === "daily"
-      ? await loadActiveProductionWorkerLinks(companyId, periodStart)
-      : [];
-  const productionAttendance = new Map<number, string>();
+  const staff = await loadStaff(companyId, page, periodType, periodStart);
+  const checkStaffAccess = () => {
+    const { activeProductionLinks } = staff;
+    const normalizedRecords: NormalizedTrackingRow[] = [];
+    const recordKeys = new Set<string>();
 
-  if (page === "production" && periodType === "daily" && workerIds.size > 0) {
-    const attendanceRows = await db
-      .select({ workerId: factoryAttendance.workerId, status: factoryAttendance.status })
-      .from(factoryAttendance)
-      .where(
-        and(
-          eq(factoryAttendance.companyId, companyId),
-          eq(factoryAttendance.attendanceDate, periodStart),
-          inArray(factoryAttendance.workerId, [...workerIds])
-        )
-      );
-    attendanceRows.forEach((row) => productionAttendance.set(row.workerId, row.status));
-  }
+    for (const raw of records) {
+      const person = readPerson(raw);
+      const error = validatePerson(person, staff, page);
+      if (error) return { done: true as const, value: res.status(400).json({ message: error }) };
+      const { personId, personType } = person;
+      const recordKey = `${personType}:${personId}`;
+      if (recordKeys.has(recordKey)) {
+        return {
+          done: true as const,
+          value: res.status(400).json({ message: factoryStaffTrackingMessages.duplicatePersonInBatch }),
+        };
+      }
+      recordKeys.add(recordKey);
 
-  const normalizedRecords: NormalizedTrackingRow[] = [];
-  const recordKeys = new Set<string>();
+      const { category, notes } = readTrackingText(raw, notesOnly);
+      const dailyProduction = page === "production" && periodType === "daily";
+      const categoryOverridden = dailyProduction && raw?.categoryOverridden === true;
+      const targetBalesOverridden = dailyProduction && raw?.targetBalesOverridden === true;
+      const quantities = readQuantities(raw, page);
+      if (!quantities) {
+        return {
+          done: true as const,
+          value: res.status(400).json({ message: factoryStaffTrackingMessages.invalidBaleNumbers }),
+        };
+      }
 
-  for (const raw of records) {
-    const personType = String(raw?.personType || "") as PersonType;
-    const personId = Number(raw?.personId);
-    const requestedStatus = String(raw?.status || "Present") as TrackingStatus;
-    if (!Number.isInteger(personId) || personId <= 0 || (page === "attendance" && !STATUSES.has(requestedStatus))) {
-      return { done: true as const, value: res.status(400).json({ message: factoryStaffTrackingMessages.invalidRow }) };
+      const { targetBales, producedBales } = quantities;
+      const { status, groupName } = resolveTrackingAssignment(person, staff, page, periodStart, periodEnd);
+      normalizedRecords.push({
+        personType,
+        personId,
+        groupName,
+        category: notesOnly ? null : category,
+        categoryOverridden: !notesOnly && categoryOverridden,
+        notes,
+        targetBales: notesOnly ? null : targetBales,
+        targetBalesOverridden: !notesOnly && targetBalesOverridden,
+        producedBales,
+        status,
+      });
     }
-    if (
-      (personType === "worker" && !workerIds.has(personId)) ||
-      (personType === "employee" && !employeeIds.has(personId))
-    ) {
-      return {
-        done: true as const,
-        value: res.status(400).json({ message: factoryStaffTrackingMessages.personOutsideFactory }),
-      };
-    }
-    if (personType !== "worker" && personType !== "employee") {
-      return {
-        done: true as const,
-        value: res.status(400).json({ message: factoryStaffTrackingMessages.invalidPersonType }),
-      };
-    }
-    if (page === "production" && personType !== "worker") {
-      return {
-        done: true as const,
-        value: res.status(400).json({ message: "Production Targets only supports factory workers" }),
-      };
-    }
-    if (page === "production" && personType === "worker" && !workerGroupNames.has(personId)) {
-      return {
-        done: true as const,
-        value: res.status(400).json({ message: "Worker is not assigned to a saved Production Planner group" }),
-      };
-    }
-
-    const recordKey = `${personType}:${personId}`;
-    if (recordKeys.has(recordKey)) {
-      return {
-        done: true as const,
-        value: res.status(400).json({ message: factoryStaffTrackingMessages.duplicatePersonInBatch }),
-      };
-    }
-    recordKeys.add(recordKey);
-
-    const category =
-      String(raw?.category || "")
-        .trim()
-        .slice(0, 150) || null;
-    const notes =
-      String(raw?.notes || "")
-        .trim()
-        .slice(0, 4000) || null;
-    const categoryOverridden = page === "production" && periodType === "daily" && raw?.categoryOverridden === true;
-    const targetBales = numberOrNull(raw?.targetBales);
-    const targetBalesOverridden =
-      page === "production" && periodType === "daily" && raw?.targetBalesOverridden === true;
-    const requestedProducedBales = numberOrNull(raw?.producedBales);
-    const producedBales = page === "production" ? null : requestedProducedBales;
-    if (
-      (raw?.targetBales !== null &&
-        raw?.targetBales !== undefined &&
-        raw?.targetBales !== "" &&
-        targetBales === null) ||
-      (page !== "production" &&
-        raw?.producedBales !== null &&
-        raw?.producedBales !== undefined &&
-        raw?.producedBales !== "" &&
-        requestedProducedBales === null)
-    ) {
-      return {
-        done: true as const,
-        value: res.status(400).json({ message: factoryStaffTrackingMessages.invalidBaleNumbers }),
-      };
-    }
-
-    const status: TrackingStatus =
-      page === "production"
-        ? isNew(workerJoinDates.get(personId), periodStart, periodEnd)
-          ? "New"
-          : productionAttendance.get(personId) === "Absent"
-            ? "Absent"
-            : "Present"
-        : requestedStatus;
-
-    normalizedRecords.push({
-      personType,
-      personId,
-      groupName:
-        personType === "worker"
-          ? page === "attendance"
-            ? "All Workers"
-            : (workerGroupNames.get(personId)?.[0] ?? null)
-          : null,
-      category,
-      categoryOverridden,
-      notes,
-      targetBales,
-      targetBalesOverridden,
-      producedBales,
-      status,
-    });
-  }
-  return {
-    done: false as const,
-    companyId,
-    page,
-    periodType,
-    periodStart,
-    periodEnd,
-    finalize,
-    records,
-    attendanceApprover,
-    activeProductionLinks,
-    normalizedRecords,
+    return {
+      done: false as const,
+      companyId,
+      page,
+      periodType,
+      periodStart,
+      periodEnd,
+      finalize,
+      notesOnly,
+      records,
+      attendanceApprover,
+      activeProductionLinks,
+      normalizedRecords,
+    };
   };
+  return checkStaffAccess();
+}
+
+function readPeriod(req: Request) {
+  const page = String(req.body?.page || "") as TrackingPage;
+  const periodType = String(req.body?.periodType || "") as PeriodType;
+  const periodStart = String(req.body?.periodStart || "");
+  const periodEnd = String(req.body?.periodEnd || "");
+  const finalize = req.body?.finalize === true;
+  const records = Array.isArray(req.body?.records) ? req.body.records : [];
+
+  return { page, periodType, periodStart, periodEnd, finalize, records };
+}
+function validPeriod(page: TrackingPage, periodType: PeriodType, start: string, end: string) {
+  return (
+    PAGE_TYPES.has(page) && PERIOD_TYPES.has(periodType) && ISO_DATE.test(start) && ISO_DATE.test(end) && end >= start
+  );
+}
+/** A notes-only save carries one identical, bounded note on every record. */
+function sharesOneNote(records: Array<{ notes?: unknown }>) {
+  return (
+    records.length > 0 &&
+    records.length <= 500 &&
+    records.every(
+      (record) => typeof record.notes === "string" && record.notes.length <= 4000 && record.notes === records[0].notes
+    )
+  );
+}
+function isSingleProductionDay(page: TrackingPage, periodType: PeriodType, start: string, end: string) {
+  return page === "production" && periodType === "daily" && start === end;
 }

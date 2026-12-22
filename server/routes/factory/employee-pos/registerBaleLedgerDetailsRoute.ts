@@ -1,11 +1,11 @@
 // Extracted from ./employeeLedgerWasteRoutes.ts to keep that module under the source-size cap.
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import type { Express,Request,Response } from "express";
-import { db,type RawQueryRow } from "../../../db";
+import type { Express, Request, Response } from "express";
+import { db, type RawQueryRow } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { factoryBaleProducts,factoryCategories } from "@shared/schema";
-import { eq,sql } from "drizzle-orm";
+import { factoryBaleProducts, factoryCategories } from "@shared/schema";
+import { eq, sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
 import { toMoney } from "../../../lib/money";
 import type { WasteLedgerBaleRow } from "./registerBaleLedgerRoute";
@@ -97,7 +97,7 @@ export function registerBaleLedgerDetailsRoute(app: Express) {
           .map((c) => c.id)
       );
       function isWasteProduct(pid: number | null, articleCode?: string | null): boolean {
-        if (articleCode?.startsWith("HMD16")) return true;
+        if (articleCode?.startsWith("HMD16") || articleCode?.startsWith("H&M16")) return true;
         if (!pid) return false;
         const p = productMap.get(pid);
         if (!p) return false;
@@ -109,15 +109,11 @@ export function registerBaleLedgerDetailsRoute(app: Express) {
       }
 
       function classify(bale: WasteLedgerBaleRow): string {
-        if (bale.status === "SOLD") {
-          return pendingOrderBaleIds.has(Number(bale.id)) ? "pendingLoading" : "sold";
-        } else if (bale.status === "FINALIZED") {
-          return "sold";
-        } else if (bale.status === "DISPATCHED" && bale.wasteDispatchId) {
-          return "wasteDispatched";
-        } else if (bale.status === "RESERVED_FOR_ORDER") {
-          return "pendingLoading";
-        } else if (bale.status === "IN_STOCK") {
+        if (bale.status === "SOLD") return pendingOrderBaleIds.has(Number(bale.id)) ? "pendingLoading" : "sold";
+        if (bale.status === "FINALIZED") return "sold";
+        if (bale.status === "DISPATCHED" && bale.wasteDispatchId) return "wasteDispatched";
+        if (bale.status === "RESERVED_FOR_ORDER") return "pendingLoading";
+        if (bale.status === "IN_STOCK") {
           if (pendingOrderBaleIds.has(Number(bale.id))) return "pendingLoading";
           if (staleOrderBaleIds.has(Number(bale.id))) return "sold";
           return isWasteProduct(bale.productId, bale.articleCode) ? "wasteStock" : "currentStock";

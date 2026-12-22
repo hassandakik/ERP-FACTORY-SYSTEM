@@ -80,20 +80,20 @@ function shouldPopulateAfterWrite(req: Request): boolean {
     req.path
   );
 }
-
 function scopeFromRequest(req: Request, payload: unknown, requestPath: string): FactoryBilingualSnapshotScope | null {
+  const resolveResponseRecord = () => payload && typeof payload === "object" && !Array.isArray(payload) ? (payload as Record<string, unknown>) : null;
   const responseRecord =
-    payload && typeof payload === "object" && !Array.isArray(payload) ? (payload as Record<string, unknown>) : null;
+    resolveResponseRecord();
   const responseId = positiveId(responseRecord?.id);
-
   // The compact bale-scan response tells us exactly which two snapshot rows
   // changed. Keep this synchronous post-write work row-scoped instead of
   // replaying every order-linked snapshot target before acknowledging a scan.
   if (/^\/customer-orders\/\d+\/bales$/.test(requestPath) && responseRecord?.compactBaleScan === true) {
+    const resolveBaleRecord = () => responseRecord.bale && typeof responseRecord.bale === "object" && !Array.isArray(responseRecord.bale)
+      ? (responseRecord.bale as Record<string, unknown>)
+      : null;
     const baleRecord =
-      responseRecord.bale && typeof responseRecord.bale === "object" && !Array.isArray(responseRecord.bale)
-        ? (responseRecord.bale as Record<string, unknown>)
-        : null;
+      resolveBaleRecord();
     const lineRecord =
       responseRecord.line && typeof responseRecord.line === "object" && !Array.isArray(responseRecord.line)
         ? (responseRecord.line as Record<string, unknown>)
@@ -108,31 +108,7 @@ function scopeFromRequest(req: Request, payload: unknown, requestPath: string): 
     }
   }
 
-  const pathRules: Array<{ pattern: RegExp; key: keyof FactoryBilingualSnapshotScope }> = [
-    { pattern: /^\/customer-orders\/(\d+)(?:\/|$)/, key: "orderId" },
-    { pattern: /^\/customer-proformas\/(\d+)(?:\/|$)/, key: "proformaId" },
-    { pattern: /^\/bales\/(\d+)(?:\/|$)/, key: "baleId" },
-    { pattern: /^\/factory-pos\/sales\/(\d+)(?:\/|$)/, key: "posSaleId" },
-    { pattern: /^\/invoice-loading(?:-sessions)?\/(\d+)(?:\/|$)/, key: "invoiceLoadingId" },
-    { pattern: /^\/dispatch(?:-batches)?\/(\d+)(?:\/|$)/, key: "dispatchBatchId" },
-    { pattern: /^\/bale-recode(?:-sessions)?\/(\d+)(?:\/|$)/, key: "recodeSessionId" },
-  ];
-
-  for (const rule of pathRules) {
-    const match = requestPath.match(rule.pattern);
-    const id = positiveId(match?.[1]);
-    if (id) return { [rule.key]: id } as FactoryBilingualSnapshotScope;
-  }
-
-  // Creation endpoints expose the newly-created resource id in their response.
-  if (responseId) {
-    if (requestPath === "/customer-orders" || requestPath === "/customer-orders-loading")
-      return { orderId: responseId };
-    if (requestPath === "/customer-proformas") return { proformaId: responseId };
-    if (requestPath === "/bales") return { baleId: responseId };
-  }
-
-  return null;
+  return matchPathRule(requestPath, responseId);
 }
 
 async function populateAfterSuccessfulWrite(req: Request, payload: unknown, requestPath: string): Promise<void> {
@@ -279,4 +255,32 @@ export function registerFactoryBilingualSnapshotRoutes(app: Express): void {
       }
     }
   );
+}
+
+function matchPathRule(requestPath: string, responseId: number | null) {
+  const pathRules: Array<{ pattern: RegExp; key: keyof FactoryBilingualSnapshotScope }> = [
+    { pattern: /^\/customer-orders\/(\d+)(?:\/|$)/, key: "orderId" },
+    { pattern: /^\/customer-proformas\/(\d+)(?:\/|$)/, key: "proformaId" },
+    { pattern: /^\/bales\/(\d+)(?:\/|$)/, key: "baleId" },
+    { pattern: /^\/factory-pos\/sales\/(\d+)(?:\/|$)/, key: "posSaleId" },
+    { pattern: /^\/invoice-loading(?:-sessions)?\/(\d+)(?:\/|$)/, key: "invoiceLoadingId" },
+    { pattern: /^\/dispatch(?:-batches)?\/(\d+)(?:\/|$)/, key: "dispatchBatchId" },
+    { pattern: /^\/bale-recode(?:-sessions)?\/(\d+)(?:\/|$)/, key: "recodeSessionId" },
+  ];
+
+  for (const rule of pathRules) {
+    const match = requestPath.match(rule.pattern);
+    const id = positiveId(match?.[1]);
+    if (id) return { [rule.key]: id } as FactoryBilingualSnapshotScope;
+  }
+
+  // Creation endpoints expose the newly-created resource id in their response.
+  if (responseId) {
+    if (requestPath === "/customer-orders" || requestPath === "/customer-orders-loading")
+      return { orderId: responseId };
+    if (requestPath === "/customer-proformas") return { proformaId: responseId };
+    if (requestPath === "/bales") return { baleId: responseId };
+  }
+
+  return null;
 }

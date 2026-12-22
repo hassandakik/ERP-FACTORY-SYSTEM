@@ -61,12 +61,7 @@ export default function FactoryPendingInvoices() {
         </ToggleGroup>
       </div>
 
-      {!isLoading && !hasLoadError && !listComplete && (
-        <p className="mb-3 text-sm text-warning-soft-foreground" role="status">
-          The complete invoice list could not be confirmed. Totals cover loaded orders only; column filters are
-          disabled.
-        </p>
-      )}
+      {renderIncompleteListWarning(isLoading, hasLoadError, listComplete)}
       {!isLoading && !hasLoadError && allOrders.length > 0 && <InvoiceSummaryBar orders={allOrders} />}
       {!isLoading && !hasLoadError && columnRules.controls}
 
@@ -194,23 +189,7 @@ export default function FactoryPendingInvoices() {
                         >
                           <FileSpreadsheet className="h-4 w-4" />
                         </Button>
-                        {isAdmin && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            title="Export Excel (Loading Status + Bale Refs)"
-                            aria-label={`Export Excel (Loading Status) for invoice ${order.invoiceNumber || order.id}`}
-                            onClick={() =>
-                              void downloadExport(
-                                `/api/factory/customer-orders/${order.id}/loading-status-export`,
-                                exportFileName(`loading status ${order.invoiceNumber || order.id}`, "xlsx")
-                              )
-                            }
-                            data-testid={`button-loading-status-${order.id}`}
-                          >
-                            <Container className="h-4 w-4" />
-                          </Button>
-                        )}
+                        {renderAdminExport(isAdmin, order, downloadExport)}
                         <ConfirmDialog
                           title="Delete Invoice"
                           tone="destructive"
@@ -272,5 +251,43 @@ function PendingInvoiceTableHead() {
         <TableHead className="w-[100px]">{uiLabel("actions")}</TableHead>
       </TableRow>
     </TableHeader>
+  );
+}
+
+function renderIncompleteListWarning(isLoading: boolean, hasLoadError: boolean, listComplete: boolean) {
+  return (
+    !isLoading &&
+    !hasLoadError &&
+    !listComplete && (
+      <p className="mb-3 text-sm text-warning-soft-foreground" role="status">
+        The complete invoice list could not be confirmed. Totals cover loaded orders only; column filters are disabled.
+      </p>
+    )
+  );
+}
+
+function renderAdminExport(
+  isAdmin: boolean,
+  order: { id: number; invoiceNumber?: string | null },
+  downloadExport: (url: string, fileName: string) => Promise<void>
+) {
+  return (
+    isAdmin && (
+      <Button
+        variant="ghost"
+        size="icon"
+        title="Export Excel (Loading Status + Bale Refs)"
+        aria-label={`Export Excel (Loading Status) for invoice ${order.invoiceNumber || order.id}`}
+        onClick={() =>
+          void downloadExport(
+            `/api/factory/customer-orders/${order.id}/loading-status-export`,
+            exportFileName(`loading status ${order.invoiceNumber || order.id}`, "xlsx")
+          )
+        }
+        data-testid={`button-loading-status-${order.id}`}
+      >
+        <Container className="h-4 w-4" />
+      </Button>
+    )
   );
 }

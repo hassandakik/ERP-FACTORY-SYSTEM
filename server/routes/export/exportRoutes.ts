@@ -70,13 +70,7 @@ function registerExportStatusRoutes(
         .catch(() => ({ rows: [] }));
 
       // Recent runs — full detail for all 10 so UI can render each independently
-      const recentQ = await pool
-        .query(
-          `
-        SELECT * FROM daily_export_runs ORDER BY created_at DESC LIMIT 10
-      `
-        )
-        .catch(() => ({ rows: [] }));
+      const recentQ = await readExportData();
 
       // Readiness data
       const esQ = await pool
@@ -106,12 +100,15 @@ function registerExportStatusRoutes(
       const issues: string[] = [];
       if (!es.schedule_enabled) issues.push("Email schedule is disabled.");
       if (!es.gmail_user || !es.gmail_app_password) issues.push("Gmail credentials are missing.");
-      if (recipientCount === 0) issues.push("No email recipients configured.");
-      if (!ws.enabled) issues.push("WhatsApp is disabled.");
-      if (ws.enabled && !ws.daily_auto_send) issues.push("WhatsApp daily auto-send is off.");
-      if (ws.enabled && !ws.daily_recipient_id) issues.push("No WhatsApp daily recipient selected.");
-      else if (ws.enabled && ws.daily_recipient_id && !waRecipientActive)
-        issues.push("Selected WhatsApp recipient is inactive or missing.");
+      const checkRecipientCount = () => {
+        if (recipientCount === 0) issues.push("No email recipients configured.");
+        if (!ws.enabled) issues.push("WhatsApp is disabled.");
+        if (ws.enabled && !ws.daily_auto_send) issues.push("WhatsApp daily auto-send is off.");
+        if (ws.enabled && !ws.daily_recipient_id) issues.push("No WhatsApp daily recipient selected.");
+        else if (ws.enabled && ws.daily_recipient_id && !waRecipientActive)
+          issues.push("Selected WhatsApp recipient is inactive or missing.");
+      };
+      checkRecipientCount();
       if (companiesCount === 0) issues.push("No companies found.");
 
       const row = latestQ.rows[0];
@@ -175,4 +172,14 @@ function registerExportStatusRoutes(
     }
   });
   return {};
+}
+
+function readExportData() {
+  return pool
+    .query(
+      `
+        SELECT * FROM daily_export_runs ORDER BY created_at DESC LIMIT 10
+      `
+    )
+    .catch(() => ({ rows: [] }));
 }

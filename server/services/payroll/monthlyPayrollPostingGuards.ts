@@ -2,7 +2,7 @@ import { and, eq, inArray, isNull, lte } from "drizzle-orm";
 import { companies, employeeGroupMembers, employeeGroups, employees } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { parseMoneyInput, toMoney } from "../../lib/money";
-import { latestQuote } from "../fx/exchangeRateService";
+import { getExchangeRateForDate } from "../../storage/accounting/exchange-rates";
 import type { MonthlyPayrollCalculation } from "./monthlySalaryCalculation";
 
 /**
@@ -146,14 +146,8 @@ async function assertRatesUnchanged(tx: DbTransaction, calculation: MonthlyPayro
   const nativeRows = rows.filter((row) => row.salaryCurrency === "ZMW");
   if (nativeRows.length > 0) {
     // The company's USD->ZMW rate (stored as ZMW per USD) dated on or before the payroll date.
-    const approvedRate = await latestQuote(tx, {
-      companyId,
-      store: "company",
-      quotedCurrency: "ZMW",
-      direction: "UNITS_PER_USD",
-      onOrBefore: payrollDate,
-    });
-    if (!approvedRate || nativeRows.some((row) => !toMoney(row.salaryExchangeRate).eq(approvedRate.storedRate))) {
+    const approvedRate = await getExchangeRateForDate(companyId, "USD", "ZMW", payrollDate, tx);
+    if (!approvedRate || nativeRows.some((row) => !toMoney(row.salaryExchangeRate).eq(approvedRate.rate))) {
       throw new Error("The approved USD/ZMW rate changed after payroll calculation; no payroll was posted.");
     }
   }

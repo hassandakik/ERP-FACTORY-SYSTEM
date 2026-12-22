@@ -154,20 +154,16 @@ describe("Correcting a finalized container's REFs", () => {
     await page.user.type(within(dialog).getByLabelText("Bale reference / barcode"), " REF-900 ");
     await page.user.type(within(dialog).getByLabelText("Unit selling price (optional)"), "310.5");
     await page.user.type(within(dialog).getByLabelText("Reason"), "Late");
-    await page.user.click(within(dialog).getByRole("checkbox"));
+    expect(within(dialog).getByText(/attest this physical REF belongs/)).toBeInTheDocument();
     expect(save).toBeDisabled();
     await page.user.type(within(dialog).getByLabelText("Reason"), " add");
-    expect(within(dialog).getByRole("checkbox")).not.toBeChecked();
-    await page.user.click(within(dialog).getByRole("checkbox", { name: /belongs in the container/ }));
     await page.user.clear(within(dialog).getByLabelText("Unit selling price (optional)"));
     await page.user.type(within(dialog).getByLabelText("Unit selling price (optional)"), "3.1234567");
-    await page.user.click(within(dialog).getByRole("checkbox"));
     expect(save).toBeDisabled();
     expect(page.writes()).toEqual([]);
 
     await page.user.clear(within(dialog).getByLabelText("Unit selling price (optional)"));
     await page.user.type(within(dialog).getByLabelText("Unit selling price (optional)"), "310.5");
-    await page.user.click(within(dialog).getByRole("checkbox"));
     await page.user.click(save);
     expect(await screen.findByText("REF added to finalized invoice")).toBeInTheDocument();
     expect(screen.getByText("REF-900 · Invoice total: 900.00 → 1210.00")).toBeInTheDocument();
@@ -190,8 +186,8 @@ describe("Correcting a finalized container's REFs", () => {
     await page.user.type(within(dialog).getByLabelText("Bale reference / barcode"), "ref-501");
     expect(within(dialog).getByText("Cream Rugs · 45 kg · 300")).toBeInTheDocument();
     await page.user.type(within(dialog).getByLabelText("Reason"), "Damaged bale");
-    await page.user.click(within(dialog).getByRole("checkbox", { name: /returned to stock/ }));
-    await page.user.click(within(dialog).getByRole("button", { name: "Remove REF & update invoice" }));
+    expect(within(dialog).getByText(/returned to stock/)).toBeInTheDocument();
+    await page.user.click(within(dialog).getByRole("button", { name: "Confirm Remove REF" }));
     expect(await screen.findByText("Invoice total changed")).toBeInTheDocument();
     expect(page.sent("POST", APPLY)).toEqual([
       {

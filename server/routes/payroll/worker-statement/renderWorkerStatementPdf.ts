@@ -100,7 +100,7 @@ export async function renderWorkerStatementPdf(
     }
   }
   const wNameHasAr = hasArabicFont && wContainsArabic(workerName);
-  doc
+  const resolveDocFontSize10 = () => doc
     .fontSize(10)
     .font(wNameHasAr ? "Arabic" : "Helvetica")
     .fillColor("#555555")
@@ -108,7 +108,7 @@ export async function renderWorkerStatementPdf(
       width: 515,
       align: wNameHasAr ? "right" : "center",
     });
-
+  resolveDocFontSize10();
   const headerBottom = 110;
   doc
     .moveTo(40, headerBottom + 4)

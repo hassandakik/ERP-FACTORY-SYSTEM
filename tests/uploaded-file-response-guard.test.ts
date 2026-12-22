@@ -26,6 +26,8 @@ function appServing(contentType: string, disposition?: string) {
   app.get("/api/factory/uploads/:folder/:filename", handler);
   app.get("/api/factory/uploads/workers/docs/:filename", handler);
   app.get("/api/tickets/:id/attachments/:attachmentId", handler);
+  app.get("/api/factory/shipping-container-docs/:filename", handler);
+  app.get("/api/factory/shipping-invoice-docs/:filename", handler);
   app.get("/api/factory/uploads-missing", (_req, res) => res.status(404).json({ message: "File not found" }));
   app.get("/api/reports/html", (_req, res) => res.type("html").send("<p>report</p>"));
   return app;
@@ -38,6 +40,8 @@ describe("uploaded file response guard", () => {
     ["image/svg+xml", "/api/tickets/1/attachments/2"],
     ["text/xml", "/api/factory/uploads/workers/docs/x.xml"],
     ["application/octet-stream", "/api/factory/uploads/chat/x.bin"],
+    ["application/javascript", "/api/factory/shipping-container-docs/1-a.js"],
+    ["text/html; charset=utf-8", "/api/factory/shipping-invoice-docs/1-a.html"],
   ])("forces %s uploads to a sandboxed download", async (contentType, url) => {
     const response = await request(appServing(contentType, 'inline; filename="x"')).get(url).expect(200);
 
@@ -128,5 +132,29 @@ describe("upload acceptance", () => {
       .post("/upload")
       .attach("file", Buffer.from("%PDF-1.4"), { filename: "x.pdf", contentType: "application/pdf" })
       .expect(200);
+  });
+});
+
+describe("shipping container document uploads", () => {
+  async function upload(name: string, contentType: string) {
+    const { scrUpload } = await import("../server/routes/factory/shipping-containers/_helpers");
+    const app = express();
+    app.post("/upload", scrUpload, (_req, res) => res.json({ ok: true }));
+    return request(app).post("/upload").attach("file", HTML_PAYLOAD, { filename: name, contentType });
+  }
+
+  it.each([
+    ["b.html", "application/pdf"],
+    ["a.js", "application/pdf"],
+    ["c.svg", "image/png"],
+  ])("refuses %s even when declared as %s", async (name, contentType) => {
+    const response = await upload(name, contentType);
+    expect(response.status).toBe(400);
+    expect(response.body.ok).toBeUndefined();
+  });
+
+  it("still accepts a PDF", async () => {
+    const response = await upload("invoice.pdf", "application/pdf");
+    expect(response.status).toBe(200);
   });
 });

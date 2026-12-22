@@ -88,6 +88,14 @@ async function verifyAccounting(tx: DbTransaction, sale: Sale): Promise<"deleted
     "POS cancellation accounting is incomplete or inconsistent");
   const entries = await tx.select().from(voucherEntries)
     .where(and(eq(voucherEntries.companyId, companyId), inArray(voucherEntries.voucherId, relatedIds)));
+  verifyOffsettingEntries(entries, active);
+  return "canceled";
+}
+
+function verifyOffsettingEntries(
+  entries: (typeof voucherEntries.$inferSelect)[],
+  active: { voucher: { id: number } }[]
+) {
   const net = new Map<string, ReturnType<typeof toMoney>>();
   for (const entry of entries) {
     const accounts = [
@@ -101,7 +109,29 @@ async function verifyAccounting(tx: DbTransaction, sale: Sale): Promise<"deleted
   }
   check(entries.length > 0 && active.every(row => entries.some(entry => entry.voucherId === row.voucher.id)) &&
     [...net.values()].every(value => value.isZero()), "POS cancellation does not fully offset original accounting");
-  return "canceled";
+}
+
+function verifiedStockPair(
+  rows: Movement[],
+  item: typeof retailPosSaleItems.$inferSelect,
+  sale: Sale,
+  variantId: number,
+  companyId: number
+) {
+  const saleId = sale.id;
+  const original = rows.filter(row => row.eventKey === "sale:" + saleId + ":" + item.id);
+  const restores = rows.filter(row => row.movementType === "cancellation" && row.metadata.saleItemId === item.id);
+  const out = original[0];
+  const restored = restores[0];
+  check(original.length === 1 && restores.length === 1 &&
+    out.movementType === "sale" && out.metadata.saleItemId === item.id &&
+    matchesSaleScope(out, sale.locationId, variantId, companyId) &&
+    matchesSaleScope(restored, sale.locationId, variantId, companyId) &&
+    out.id < restored.id && toMoney(item.quantity).gt(0) &&
+    toMoney(out.quantityDelta).eq(toMoney(item.quantity).negated()) &&
+    toMoney(restored.quantityDelta).eq(item.quantity),
+    "POS cancellation did not restore the exact original item and quantity");
+  return { out, restored };
 }
 
 /** The purchase correction holds the variant/inventory locks. Do not acquire
@@ -141,19 +171,7 @@ export async function verifyReversedRetailSaleMovementsTx(
       eq(retailStockOperations.companyId, companyId), eq(retailStockOperations.operationType, "cancellation"),
       eq(retailStockOperations.referenceId, String(saleId)))) : [];
     for (const item of affected) {
-      const original = rows.filter(row => row.eventKey === "sale:" + saleId + ":" + item.id);
-      const restores = rows.filter(row => row.movementType === "cancellation" && row.metadata.saleItemId === item.id);
-      const out = original[0];
-      const restored = restores[0];
-      check(original.length === 1 && restores.length === 1 &&
-        out.movementType === "sale" && out.metadata.saleItemId === item.id &&
-        out.locationId === sale.locationId && restored.locationId === sale.locationId &&
-        out.variantId === variantId && restored.variantId === variantId &&
-        out.companyId === companyId && restored.companyId === companyId &&
-        out.id < restored.id && toMoney(item.quantity).gt(0) &&
-        toMoney(out.quantityDelta).eq(toMoney(item.quantity).negated()) &&
-        toMoney(restored.quantityDelta).eq(item.quantity),
-        "POS cancellation did not restore the exact original item and quantity");
+      const { out, restored } = verifiedStockPair(rows, item, sale, variantId, companyId);
       if (mode === "deleted") {
         check(restored.eventKey === "retail-voucher-delete:" + sale.accountingVoucherId + ":" + item.id &&
           restored.metadata.voucherId === sale.accountingVoucherId, "stock restoration is not linked to the retired POS voucher");
@@ -167,4 +185,8 @@ export async function verifyReversedRetailSaleMovementsTx(
     check(rows.every(row => verified.has(row.id)), "unmatched POS stock movement");
   }
   return verified;
+}
+
+function matchesSaleScope(movement: Movement, locationId: Sale["locationId"], variantId: number, companyId: number) {
+  return movement.locationId === locationId && movement.variantId === variantId && movement.companyId === companyId;
 }

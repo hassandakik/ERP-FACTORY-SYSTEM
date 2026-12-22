@@ -72,6 +72,25 @@ export function InventoryTable({
       exactQuantity={Boolean(renderColumnHeader)}
     />
   );
+  const renderMovementCells = () =>
+    showMovement ? (
+      <>
+        <td className="px-3 text-end font-mono font-bold text-muted-foreground">
+          {Math.floor(totals.opening).toLocaleString()} BL
+        </td>
+        <td className="px-3 text-end font-mono font-bold">{Math.floor(totals.closing).toLocaleString()} BL</td>
+        <td className="px-3 text-end font-mono font-bold">
+          {`${totals.movement > 0 ? "+" : ""}${Math.floor(totals.movement).toLocaleString()} BL`}
+        </td>
+      </>
+    ) : (
+      <td className="px-3 text-end font-mono font-bold">
+        {renderColumnHeader
+          ? formatNumber(locationQuantityTotal(filteredStockItems), { maximumFractionDigits: 6 })
+          : Math.floor(totals.closing).toLocaleString()}
+        <span className="ms-3">BL</span>
+      </td>
+    );
   return (
     <Card className="overflow-hidden rounded-2xl border border-violet-200/60 bg-card shadow-sm dark:border-violet-400/20">
       {mobileCards.cards && renderColumnHeader && <LocationInventoryItemMobileHeaders render={renderColumnHeader} />}
@@ -111,26 +130,7 @@ export function InventoryTable({
               <tr className="h-12">
                 <td className="px-3 font-bold">{filteredLabel ? "Filtered total" : "Total"}</td>
                 <td className="px-3"></td>
-                {showMovement ? (
-                  <>
-                    <td className="px-3 text-end font-mono font-bold text-muted-foreground">
-                      {Math.floor(totals.opening).toLocaleString()} BL
-                    </td>
-                    <td className="px-3 text-end font-mono font-bold">
-                      {Math.floor(totals.closing).toLocaleString()} BL
-                    </td>
-                    <td className="px-3 text-end font-mono font-bold">
-                      {`${totals.movement > 0 ? "+" : ""}${Math.floor(totals.movement).toLocaleString()} BL`}
-                    </td>
-                  </>
-                ) : (
-                  <td className="px-3 text-end font-mono font-bold">
-                    {renderColumnHeader
-                      ? formatNumber(locationQuantityTotal(filteredStockItems), { maximumFractionDigits: 6 })
-                      : Math.floor(totals.closing).toLocaleString()}
-                    <span className="ms-3">BL</span>
-                  </td>
-                )}
+                {renderMovementCells()}
                 {canViewCost && (
                   <>
                     <td className="px-3"></td>

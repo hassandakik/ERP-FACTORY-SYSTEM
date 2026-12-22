@@ -30,6 +30,53 @@ export default function FactoryFinancialSnapshot() {
   const { computed } = m;
   const allLoading = m.isLoading || !computed;
 
+  const renderCardContent = (activeComputed: NonNullable<typeof computed>) => <CardContent className="p-4">
+                    <button
+                      className="w-full text-start"
+                      onClick={() => m.setCustomerExpanded((v) => !v)}
+                      data-testid="button-expand-customer"
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="mt-0.5 p-2 rounded-md bg-muted shrink-0 text-success-soft-foreground">
+                          <TrendingUp className="h-4 w-4" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs text-muted-foreground font-medium">Customer Credit</p>
+                          <p
+                            className="text-lg font-semibold font-mono mt-0.5 text-success-soft-foreground"
+                            data-testid="value-customer"
+                          >
+                            {usd(activeComputed.customerNet)}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            {activeComputed.customerCount === 0
+                              ? "No customer balances"
+                              : `${activeComputed.customerCount} customer${activeComputed.customerCount !== 1 ? "s" : ""} · Total owed by customers`}
+                          </p>
+                        </div>
+                        <div className="mt-1 text-muted-foreground shrink-0">
+                          {m.customerExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                        </div>
+                      </div>
+                    </button>
+                    {m.customerExpanded && activeComputed.customerList.length > 0 && (
+                      <div className="mt-3 pt-3 border-t space-y-1">
+                        {activeComputed.customerList.map((c, i) => (
+                          <div key={i} className="flex items-center justify-between gap-2 py-1.5 px-2 rounded-md">
+                            <span className="text-sm text-foreground truncate">{c.name}</span>
+                            <span className="text-sm font-mono font-medium text-success-soft-foreground shrink-0">
+                              {usd(c.value)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {m.customerExpanded && activeComputed.customerList.length === 0 && (
+                      <p className="mt-3 pt-3 border-t text-xs text-muted-foreground text-center">
+                        No customer balances found
+                      </p>
+                    )}
+                  </CardContent>;
   return (
     <>
       <div className="flex flex-col h-full">
@@ -101,59 +148,12 @@ export default function FactoryFinancialSnapshot() {
               ) : (
                 <FactoryFinancialSnapshotSupplierCard m={m} computed={computed} />
               )}
-
               {/* ── Customer Credit (auto: all Dr customers) ── */}
               {allLoading ? (
                 <KpiCard icon={TrendingUp} title="Customer Credit" value="—" color="green" loading />
               ) : (
                 <Card data-testid="kpi-card-customer">
-                  <CardContent className="p-4">
-                    <button
-                      className="w-full text-start"
-                      onClick={() => m.setCustomerExpanded((v) => !v)}
-                      data-testid="button-expand-customer"
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className="mt-0.5 p-2 rounded-md bg-muted shrink-0 text-success-soft-foreground">
-                          <TrendingUp className="h-4 w-4" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs text-muted-foreground font-medium">Customer Credit</p>
-                          <p
-                            className="text-lg font-semibold font-mono mt-0.5 text-success-soft-foreground"
-                            data-testid="value-customer"
-                          >
-                            {usd(computed.customerNet)}
-                          </p>
-                          <p className="text-xs text-muted-foreground mt-0.5">
-                            {computed.customerCount === 0
-                              ? "No customer balances"
-                              : `${computed.customerCount} customer${computed.customerCount !== 1 ? "s" : ""} · Total owed by customers`}
-                          </p>
-                        </div>
-                        <div className="mt-1 text-muted-foreground shrink-0">
-                          {m.customerExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                        </div>
-                      </div>
-                    </button>
-                    {m.customerExpanded && computed.customerList.length > 0 && (
-                      <div className="mt-3 pt-3 border-t space-y-1">
-                        {computed.customerList.map((c, i) => (
-                          <div key={i} className="flex items-center justify-between gap-2 py-1.5 px-2 rounded-md">
-                            <span className="text-sm text-foreground truncate">{c.name}</span>
-                            <span className="text-sm font-mono font-medium text-success-soft-foreground shrink-0">
-                              {usd(c.value)}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {m.customerExpanded && computed.customerList.length === 0 && (
-                      <p className="mt-3 pt-3 border-t text-xs text-muted-foreground text-center">
-                        No customer balances found
-                      </p>
-                    )}
-                  </CardContent>
+                  {renderCardContent(computed)}
                 </Card>
               )}
 

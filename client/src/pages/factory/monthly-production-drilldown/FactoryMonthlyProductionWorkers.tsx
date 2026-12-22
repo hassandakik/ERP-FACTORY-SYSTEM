@@ -47,14 +47,14 @@ export function FactoryMonthlyProductionWorkers() {
     setSearch,
   } = useFactoryMonthlyProductionWorkersState();
   const columns = useMemo(() => monthlyWorkerColumns(data?.months ?? []), [data?.months]);
+  const resolveLoadingFiltered = () => !error && !isLoading ? filtered : [];
   const rules = useToolbarColumnRules(
-    !error && !isLoading ? filtered : [],
+    resolveLoadingFiltered(),
     columns,
     filterScope,
     "monthly-production-worker",
     "Worker production column filters"
   );
-
   return (
     <main className="space-y-4 p-3 sm:p-5" data-testid="monthly-production-workers">
       <DrilldownBack onClick={backToMatrix} label="Back to monthly matrix" />

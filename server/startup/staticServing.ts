@@ -33,18 +33,23 @@ const LABEL_BANNER_PATH = /^\/labels(?:\/|$)/i;
 export function serveProductionStaticAssets(app: Express, distPath: string = builtClientPath()): void {
   // Serve static assets with cache control
   const staticAssets = express.static(distPath, {
-      setHeaders: (res, filePath) => {
-        if (filePath.endsWith("index.html") || filePath.endsWith("sw.js") || filePath.endsWith("manifest.json")) {
-          // Never cache index.html, sw.js, or manifest — must always be fresh
-          res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-          res.setHeader("Pragma", "no-cache");
-          res.setHeader("Expires", "0");
-        } else {
-          // Allow long-term caching for hashed assets
-          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-        }
-      },
-    });
+    setHeaders: (res, filePath) => {
+      if (
+        filePath.endsWith("index.html") ||
+        filePath.endsWith("sw.js") ||
+        filePath.endsWith("manifest.json") ||
+        filePath.endsWith("release-history.json")
+      ) {
+        // Never cache index.html, sw.js, manifest or the unhashed release history — must always be fresh
+        res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+        res.setHeader("Pragma", "no-cache");
+        res.setHeader("Expires", "0");
+      } else {
+        // Allow long-term caching for hashed assets
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      }
+    },
+  });
   app.use((req, res, next) => {
     if (LABEL_BANNER_PATH.test(req.path)) return next();
     return staticAssets(req, res, next);

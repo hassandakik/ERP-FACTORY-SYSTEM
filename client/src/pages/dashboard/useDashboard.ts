@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useMemo, useRef } from "react";
 
 import { queryClient } from "@/lib/queryClient";
@@ -57,7 +57,7 @@ export function useDashboard() {
     addPayableAccountMutation,
   } = dashboardData;
 
-  const removePayableAccountMutation = useMutation({
+  const removePayableAccountMutation = useRecordChangeMutation({
     mutationFn: async (id: number) => {
       return await modeApiRequest("DELETE", `/api/dashboard-payable-accounts/${id}`);
     },
@@ -83,7 +83,7 @@ export function useDashboard() {
   const dragCashRef = useRef<number | null>(null);
   const dragPayableRef = useRef<number | null>(null);
 
-  const reorderCashMutation = useMutation({
+  const reorderCashMutation = useRecordChangeMutation({
     mutationFn: async (orderedIds: number[]) => {
       await modeApiRequest("PATCH", "/api/dashboard-cash-accounts/reorder", {
         orderedIds,
@@ -96,7 +96,7 @@ export function useDashboard() {
     },
   });
 
-  const reorderPayableMutation = useMutation({
+  const reorderPayableMutation = useRecordChangeMutation({
     mutationFn: async (orderedIds: number[]) => {
       await modeApiRequest("PATCH", "/api/dashboard-payable-accounts/reorder", {
         orderedIds,

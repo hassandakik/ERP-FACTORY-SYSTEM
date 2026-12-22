@@ -106,3 +106,16 @@ export function VoucherNoteItems({ voucherType, items }: { voucherType: string; 
     </section>
   );
 }
+
+export function OwnerVoucherNoteItems({
+  open,
+  items,
+  voucherType,
+}: {
+  open: boolean;
+  items?: VoucherNoteItem[];
+  voucherType: string;
+}) {
+  if (!open || !items) return null;
+  return <VoucherNoteItems voucherType={voucherType} items={items} />;
+}

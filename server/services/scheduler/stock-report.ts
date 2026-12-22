@@ -50,13 +50,14 @@ export async function checkAndRunStockReport(): Promise<void> {
 
         if (xlsBuf) {
           const attempt = await beginScheduledWhatsAppAttachmentAttempt(claim, "excel");
-          if (attempt) {
-            const xlsName = `NetPosition_${company.name.replace(/[^a-z0-9]/gi, "_")}_${reportDate}.xlsx`;
+          const sendPositionWorkbook = async (attachment: NonNullable<typeof xlsBuf>) => {
+            if (!attempt) return;
+            const xlsName = workbookName(company.name, reportDate);
             let xlsRes: Awaited<ReturnType<typeof sendWhatsAppFileToChatId>> | null = null;
             try {
               xlsRes = await sendWhatsAppFileToChatId(
                 chatId,
-                xlsBuf,
+                attachment,
                 xlsName,
                 "",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -77,40 +78,39 @@ export async function checkAndRunStockReport(): Promise<void> {
                 error,
               });
             }
-
-            if (xlsRes) {
-              if (xlsRes.deliveryOutcome === "uncertain") {
-                await recordScheduledWhatsAppAttachmentUncertain({
-                  claim,
-                  attachmentKey: "excel",
-                  error: xlsRes.error,
-                });
-                await logScheduledWhatsAppAttachmentResult({
-                  claim,
-                  recipient: recipientKey,
-                  attachment: "excel",
-                  attempt,
-                  success: false,
-                  error: xlsRes.error,
-                });
-              } else {
-                await finishScheduledWhatsAppAttachmentAttempt({
-                  claim,
-                  attachmentKey: "excel",
-                  success: xlsRes.success,
-                  error: xlsRes.error,
-                });
-                await logScheduledWhatsAppAttachmentResult({
-                  claim,
-                  recipient: recipientKey,
-                  attachment: "excel",
-                  attempt,
-                  success: xlsRes.success,
-                  error: xlsRes.error,
-                });
-              }
+            if (!xlsRes) return;
+            if (xlsRes.deliveryOutcome === "uncertain") {
+              await recordScheduledWhatsAppAttachmentUncertain({
+                claim,
+                attachmentKey: "excel",
+                error: xlsRes.error,
+              });
+              await logScheduledWhatsAppAttachmentResult({
+                claim,
+                recipient: recipientKey,
+                attachment: "excel",
+                attempt,
+                success: false,
+                error: xlsRes.error,
+              });
+            } else {
+              await finishScheduledWhatsAppAttachmentAttempt({
+                claim,
+                attachmentKey: "excel",
+                success: xlsRes.success,
+                error: xlsRes.error,
+              });
+              await logScheduledWhatsAppAttachmentResult({
+                claim,
+                recipient: recipientKey,
+                attachment: "excel",
+                attempt,
+                success: xlsRes.success,
+                error: xlsRes.error,
+              });
             }
-          }
+          };
+          await sendPositionWorkbook(xlsBuf);
         }
       } finally {
         if (xlsBuf) await releaseManagedExportAttachment(xlsBuf);
@@ -157,13 +157,13 @@ export async function checkAndRunNetPositionExport(): Promise<void> {
     const row = r.rows[0];
 
     if (!row.enabled || !row.auto_send) return;
-
-    const cfg = {
+    const resolveCfg = () => ({
       frequency: (row.frequency ?? "daily") as string,
       sendHour: (row.send_hour ?? 18) as number,
       sendDayOfWeek: (row.send_day_of_week ?? null) as number | null,
       lastSentAt: row.last_sent_at ? new Date(row.last_sent_at) : null,
-    };
+    });
+    const cfg = resolveCfg();
 
     if (!shouldSendStockReport(cfg)) return;
 
@@ -201,7 +201,8 @@ export async function checkAndRunNetPositionExport(): Promise<void> {
               "",
               "application/zip"
             );
-            logger.info(`[NetPositionExport] WhatsApp: ${waRes.success ? "sent" : waRes.error}`);
+            const resolveWaSuccessSent = () => waRes.success ? "sent" : waRes.error;
+            logger.info(`[NetPositionExport] WhatsApp: ${resolveWaSuccessSent()}`);
           } else {
             logger.info("[NetPositionExport] WhatsApp not enabled — skipping WhatsApp send.");
           }
@@ -209,7 +210,6 @@ export async function checkAndRunNetPositionExport(): Promise<void> {
           logger.info(`[NetPositionExport] Recipient id=${row.recipient_id} inactive — skipping WhatsApp.`);
         }
       }
-
       const emailResult = await sendExportEmail(
         zipBuf,
         today,
@@ -225,4 +225,8 @@ export async function checkAndRunNetPositionExport(): Promise<void> {
   } catch (err: unknown) {
     logger.error("[NetPositionExport] Error:", { error: getErrorMessage(err) || err });
   }
+}
+
+function workbookName(companyName: string, reportDate: string) {
+  return `NetPosition_${companyName.replace(/[^a-z0-9]/gi, "_")}_${reportDate}.xlsx`;
 }

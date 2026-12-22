@@ -39,10 +39,7 @@ export function parseVoucherListQuery(
   if (endDate && !isStrictDate(endDate)) return { ok: false, message: "Invalid endDate" };
   if (startDate && endDate && startDate > endDate) return { ok: false, message: "startDate must be before endDate" };
 
-  const rawPage = Number.parseInt(String(raw.page ?? "1"), 10);
-  const rawPageSize = Number.parseInt(String(raw.pageSize ?? "100"), 10);
-  const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
-  const pageSize = Math.min(200, Number.isFinite(rawPageSize) && rawPageSize > 0 ? rawPageSize : 100);
+  const { page, pageSize } = parseVoucherPagination(raw);
   const profile = raw.profile == null ? undefined : String(raw.profile);
 
   return {
@@ -124,4 +121,12 @@ export function buildVoucherPage<T extends Record<string, unknown>>(rows: T[], p
       totalAmount: rows.reduce((sum, row) => plusMoney(sum, String(row.totalAmount ?? "")), 0),
     },
   };
+}
+
+function parseVoucherPagination(raw: Record<string, unknown>) {
+  const rawPage = Number.parseInt(String(raw.page ?? "1"), 10);
+  const rawPageSize = Number.parseInt(String(raw.pageSize ?? "100"), 10);
+  const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+  const pageSize = Math.min(200, Number.isFinite(rawPageSize) && rawPageSize > 0 ? rawPageSize : 100);
+  return { page, pageSize };
 }

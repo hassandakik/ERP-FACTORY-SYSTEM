@@ -26,18 +26,7 @@ export default function AiValidationPage() {
     validationType,
   } = useAiValidationPageState();
 
-  return (
-    <div className="flex flex-col h-full overflow-hidden">
-      <PageHeader title="AI Validation Center" />
-
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 sm:p-4 lg:flex-row lg:overflow-hidden">
-        {/* ── Left column: config ─────────────────────────────────────── */}
-        <div className="flex w-full flex-none flex-col gap-4 lg:w-72">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-semibold">Validation Setup</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
+  const renderSelectTrigger = () => <CardContent className="flex flex-col gap-4">
               {/* Validation type */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -87,7 +76,18 @@ export default function AiValidationPage() {
               >
                 {runMutation.isPending ? "Validating…" : "Run Validation"}
               </Button>
-            </CardContent>
+            </CardContent>;
+  return (
+    <div className="flex flex-col h-full overflow-hidden">
+      <PageHeader title="AI Validation Center" />
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 sm:p-4 lg:flex-row lg:overflow-hidden">
+        {/* ── Left column: config ─────────────────────────────────────── */}
+        <div className="flex w-full flex-none flex-col gap-4 lg:w-72">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold">Validation Setup</CardTitle>
+            </CardHeader>
+            {renderSelectTrigger()}
           </Card>
 
           {/* Info card */}

@@ -384,6 +384,8 @@ describe("bale cost from pressing and stock entry", () => {
     // The old rule was production price × kg: 25 × 40 = 1,000 per bale.
     expect(stockEntryBaleCost("40", "25").totalCost.toFixed(2)).toBe("40.00");
     expect(stockEntryBaleCost("40", "25", "HMD16-X").totalCost.toFixed(2)).toBe("0.00");
+    expect(stockEntryBaleCost("40", "25", "H&M16001").totalCost.toFixed(2)).toBe("0.00");
+    expect(stockEntryBaleCost("40", "25", "H&M11001").totalCost.toFixed(2)).toBe("40.00");
   });
 });
 

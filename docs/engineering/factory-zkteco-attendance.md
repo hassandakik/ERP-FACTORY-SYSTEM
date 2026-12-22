@@ -2,7 +2,7 @@
 
 Scope: Factory Mode only (company types factory and factory_v2). No ERP mode routes, attendance status changes, payroll calculation changes, or deployment. Target device: SpeedFace-V5L with TA Push/ADMS.
 
-Migration 0093 adds three FORCE-RLS tables:
+Migration 0100 adds three FORCE-RLS tables:
 - factory_attendance_devices: globally unique serial, factory company and its location, timezone, model/firmware, disabled by default, credential hash and heartbeat/sync timestamps.
 - factory_attendance_device_people: a device PIN links to exactly one existing worker or Employee in the same company. Preserve leading zeros. A PIN must never be reused for another person; Phase 4 must enforce immutable binding and retire (not delete) mappings. Unmapped scans are retained.
 - factory_attendance_scan_events: original wall-clock time, timezone snapshot, optional normalized UTC time, receipt time and punch/verification/work codes. Exact retransmissions are deduplicated by the unique tuple. Keep distinct events; do not infer attendance from scan order alone. Store no raw payloads, templates or facial images. Serialize bigint IDs as strings at API boundaries.
@@ -14,4 +14,4 @@ Phase 2 requirements:
 - Do not move a device to another company or location with pending uploads; create a new controlled enrollment if needed. Keep historical scans and employee mapping intact.
 - Add access control and retention/employee notice before production enrollment. No physical device or endpoint is enabled in this phase.
 
-Verification: run the numbered migrations against disposable PostgreSQL 18, regenerate/check the catalog manifest using the repository migration tool, run the factory-attendance schema test and typecheck. Do not apply to production from this branch. If main adds a migration numbered 0080 before merge, renumber this unapplied migration to the next available number and regenerate the manifest.
+Verification: run the numbered migrations against disposable PostgreSQL 18, regenerate/check the catalog manifest using the repository migration tool, run the factory-attendance schema test and typecheck. Do not apply to production from this branch. If main adds a migration numbered 0100 before merge, renumber this unapplied migration to the next available number and regenerate the manifest.

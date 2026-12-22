@@ -1,3 +1,4 @@
+import type { Line } from "./historicalPurchaseEvidenceTypes";
 import { defined } from "@shared/defined";
 import type {
   Evidence,
@@ -26,37 +27,26 @@ import {
 export type { HistoricalParentProof };
 /** Exact, read-only proof of the original periodic purchase. Not a posting plan. */
 export function verifyLegacyPeriodicPurchase(d: Evidence, po: Po & { poNumber: string }, landed: string, asOf: string) {
-  const cutovers = d.inventoryCutovers.filter((c) => c.companyId === po.companyId);
-  if (cutovers.length !== 1 || cutovers[0].cutover !== null)
-    throw new Error("Explicit absence of inventory cutover required");
-  if (
-    d.voucherRows.some((v) => v.companyId === po.companyId && v.voucherNumber === "GIT-PO-" + po.id) ||
-    d.postingMarkers.some(
-      (m) => m.companyId === po.companyId && m.sourceType === "perpetual-po-git" && m.sourceId === String(po.id)
-    )
-  )
-    throw new Error("Historical GIT evidence must not be treated as periodic");
-  if (
-    po.currency !== "USD" ||
-    po.nativeLineCount !== null ||
-    po.historicalExchangeRate !== null ||
-    !d.supplierMasters.some((s) => s.id === po.supplierId && s.companyId === po.companyId) ||
-    d.parentMarkers.some((m) => m.sourceId === po.companyId + ":" + po.poNumber + ":parent-intercompany")
-  )
-    throw new Error("Foreign supplier, FX or legacy parent journal requires separate review");
+  validateCutover(d, po);
   const gross = cents(landed);
   const original = d.voucherRows.filter((v) => v.id === po.voucherId);
   const v = original[0];
+  function invalidPurchaseBasis() {
+    return (
+      gross <= 0n ||
+      original.length !== 1 ||
+      !v ||
+      v.companyId !== po.companyId ||
+      v.voucherType !== "Purchase" ||
+      v.currency !== "USD" ||
+      v.optional ||
+      v.deletedAt ||
+      v.reversalOfVoucherId
+    );
+  }
+
   if (
-    gross <= 0n ||
-    original.length !== 1 ||
-    !v ||
-    v.companyId !== po.companyId ||
-    v.voucherType !== "Purchase" ||
-    v.currency !== "USD" ||
-    v.optional ||
-    v.deletedAt ||
-    v.reversalOfVoucherId ||
+    invalidPurchaseBasis() ||
     (v.effectiveDate ?? v.voucherDate) > asOf ||
     cents(v.totalAmount) !== gross ||
     d.pos.filter((p) => p.voucherId === v.id).length !== 1 ||
@@ -68,26 +58,9 @@ export function verifyLegacyPeriodicPurchase(d: Evidence, po: Po & { poNumber: s
   );
   if (purchases.length !== 1) throw new Error("Unique original Purchases account required");
   const purchaseId = purchases[0].id;
-  let freight = 0n;
-  let freightId: number | null = null;
-  if (po.freightPaidBy === "parent") {
-    freight = cents(po.freight);
-    freightId = po.freightParentAccountId;
-    if (
-      freight <= 0n ||
-      freight >= gross ||
-      po.freightOwnAccountId ||
-      !freightId ||
-      freightId === purchaseId ||
-      !d.ledgerMasters.some((a) => a.id === freightId && a.companyId === po.companyId && a.active && !a.deletedAt)
-    )
-      throw new Error("Original parent freight credit requires exact same-company account proof");
-  } else if (po.freightPaidBy !== "supplier" || po.freightOwnAccountId || po.freightParentAccountId) {
-    throw new Error("Unsupported freight payer or account");
-  }
+  const { freight, freightId } = purchaseFreight(d, po, gross, purchaseId);
   const lines = d.entries.filter((e) => e.voucherId === v.id);
-  if (lines.some((e) => e.companyId !== po.companyId) || lines.length !== (freightId === null ? 2 : 3))
-    throw new Error("Original periodic voucher has unexpected counterpart lines");
+  checkCompanyScope(lines, po, freightId);
   const amounts = lines.map((line) => ({ line, amount: signed(line) }));
   const supplierCredit = gross - freight;
   if (
@@ -126,15 +99,7 @@ export function verifyLegacySubsidiaryPurchase(
   const gross = cents(landed);
   if (gross <= 0n) throw new Error("Positive exact original landed amount required");
   const { purchaseId, childCreditId } = childPurchaseAccounts(d, po);
-  const single = approved?.localCorrectionVoucherIds?.length === 1;
-  if (approved?.previousContainerNumber !== undefined && !single)
-    throw new Error("Previous container number requires a reviewed single correction");
-  const corrected =
-    single && approved
-      ? verifySingleSubsidiaryTransfer(d, po, gross, purchaseId, childCreditId, asOf, approved)
-      : approved?.localCorrectionVoucherIds?.length
-        ? verifyCorrectedSubsidiaryLocal(d, po, { gross, purchaseId, childCreditId, asOf }, approved)
-        : null;
+  const { single, corrected } = findCorrection(d, po, approved, { gross, purchaseId, childCreditId, asOf });
   const local = corrected?.local ?? originalVoucher(d, po.voucherId, po.companyId, "Purchase", gross, asOf);
   if (d.pos.filter((p) => p.voucherId === local.id).length !== 1) throw new Error("Shared original purchase voucher");
   if (!corrected) assertOriginalChildLegs(d, po, local, { purchaseId, childCreditId, gross });
@@ -176,32 +141,28 @@ export function verifyLegacySubsidiaryPurchase(
     parentCompanyId: originalParentCompanyId,
     receivableId,
   });
-  if (pairLinks.some((l) => !matchesPair(l)))
-    throw new Error("Original credit account is linked to a different counterparty");
-  if (single && !pairLinks.some(matchesPair))
-    throw new Error("Verified linked credit pair required for reviewed single correction");
+  checkPairLinks(pairLinks, matchesPair, single);
   const { freight, freightId } = originalParentFreight(d, po, {
     parentCompanyId: originalParentCompanyId,
     receivableId,
     gross,
   });
-  if (
-    parentLines.length !== (freightId === null ? 2 : 3) ||
-    !parentLines.some((e) => e.supplierId === po.supplierId && signed(e) === -(gross - freight)) ||
-    (freightId !== null && !parentLines.some((e) => e.ledgerAccountId === freightId && signed(e) === -freight))
-  )
-    throw new Error("Original parent supplier and freight credit split does not reconcile");
-  if (reviewedCandidate && reviewedCandidate.receivableAccountId !== receivableId)
-    throw new Error("Phase 2 original account evidence changed");
-  if (
-    approved &&
-    (approved.voucherId !== parent.id ||
-      approved.receivableAccountId !== receivableId ||
-      approved.evidence.trim().length < 8 ||
-      approved.evidence.length > 2000)
-  )
-    throw new Error("Reviewed historical parent evidence differs from the original journals");
-  const needsExplicitParentProof = (!markers.length || !pairLinks.length || samePoKey.length !== 1) && !approved;
+  validateParentLines(parentLines, freightId, po, gross, freight);
+  function checkReviewedCandidate() {
+    if (reviewedCandidate && reviewedCandidate.receivableAccountId !== receivableId)
+      throw new Error("Phase 2 original account evidence changed");
+    if (
+      approved &&
+      (approved.voucherId !== parent.id ||
+        approved.receivableAccountId !== receivableId ||
+        approved.evidence.trim().length < 8 ||
+        approved.evidence.length > 2000)
+    )
+      throw new Error("Reviewed historical parent evidence differs from the original journals");
+  }
+
+  checkReviewedCandidate();
+  const needsExplicitParentProof = needsParentProof(markers.length, pairLinks.length, samePoKey.length, approved);
   return {
     mode: "legacy-subsidiary-periodic" as const,
     purchaseVoucherId: local.id,
@@ -219,4 +180,113 @@ export function verifyLegacySubsidiaryPurchase(
     localCorrectionVoucherIds: corrected?.localCorrectionVoucherIds ?? [],
     postingAuthorized: false as const,
   };
+}
+
+function validateParentLines(
+  parentLines: Line[],
+  freightId: number | null,
+  po: Po & { poNumber: string },
+  gross: bigint,
+  freight: bigint
+) {
+  if (
+    parentLines.length !== (freightId === null ? 2 : 3) ||
+    !parentLines.some((e) => e.supplierId === po.supplierId && signed(e) === -(gross - freight)) ||
+    (freightId !== null && !parentLines.some((e) => e.ledgerAccountId === freightId && signed(e) === -freight))
+  )
+    throw new Error("Original parent supplier and freight credit split does not reconcile");
+}
+
+function checkPairLinks(
+  pairLinks: {
+    sourceCompanyId: number;
+    destCompanyId: number;
+    sourceLedgerAccountId: number;
+    destLedgerAccountId: number;
+    active: boolean;
+  }[],
+  matchesPair: (l: SubsidiaryEvidence["links"][number]) => boolean,
+  single: boolean
+) {
+  if (pairLinks.some((l) => !matchesPair(l)))
+    throw new Error("Original credit account is linked to a different counterparty");
+  if (single && !pairLinks.some(matchesPair))
+    throw new Error("Verified linked credit pair required for reviewed single correction");
+}
+
+function resolveCorrectionVoucher(approved: HistoricalParentProof | undefined) {
+  const single = approved?.localCorrectionVoucherIds?.length === 1;
+  if (approved?.previousContainerNumber !== undefined && !single)
+    throw new Error("Previous container number requires a reviewed single correction");
+  return single;
+}
+
+function checkCompanyScope(lines: Line[], po: Po & { poNumber: string }, freightId: number | null) {
+  if (lines.some((e) => e.companyId !== po.companyId) || lines.length !== (freightId === null ? 2 : 3))
+    throw new Error("Original periodic voucher has unexpected counterpart lines");
+}
+
+function invalidFreightBasis(freight: bigint, gross: bigint, po: Po & { poNumber: string }) {
+  return freight <= 0n || freight >= gross || po.freightOwnAccountId;
+}
+
+function validateCutover(d: Evidence, po: Po & { poNumber: string }) {
+  const cutovers = d.inventoryCutovers.filter((c) => c.companyId === po.companyId);
+  if (cutovers.length !== 1 || cutovers[0].cutover !== null)
+    throw new Error("Explicit absence of inventory cutover required");
+  if (
+    d.voucherRows.some((v) => v.companyId === po.companyId && v.voucherNumber === "GIT-PO-" + po.id) ||
+    d.postingMarkers.some(
+      (m) => m.companyId === po.companyId && m.sourceType === "perpetual-po-git" && m.sourceId === String(po.id)
+    )
+  )
+    throw new Error("Historical GIT evidence must not be treated as periodic");
+  if (
+    po.currency !== "USD" ||
+    po.nativeLineCount !== null ||
+    po.historicalExchangeRate !== null ||
+    !d.supplierMasters.some((s) => s.id === po.supplierId && s.companyId === po.companyId) ||
+    d.parentMarkers.some((m) => m.sourceId === po.companyId + ":" + po.poNumber + ":parent-intercompany")
+  )
+    throw new Error("Foreign supplier, FX or legacy parent journal requires separate review");
+}
+
+function purchaseFreight(d: Evidence, po: Po & { poNumber: string }, gross: bigint, purchaseId: number) {
+  let freight = 0n;
+  let freightId: number | null = null;
+  if (po.freightPaidBy === "parent") {
+    freight = cents(po.freight);
+    freightId = po.freightParentAccountId;
+    if (
+      invalidFreightBasis(freight, gross, po) ||
+      !freightId ||
+      freightId === purchaseId ||
+      !d.ledgerMasters.some((a) => a.id === freightId && a.companyId === po.companyId && a.active && !a.deletedAt)
+    )
+      throw new Error("Original parent freight credit requires exact same-company account proof");
+  } else if (po.freightPaidBy !== "supplier" || po.freightOwnAccountId || po.freightParentAccountId) {
+    throw new Error("Unsupported freight payer or account");
+  }
+  return { freight, freightId };
+}
+
+function findCorrection(
+  d: SubsidiaryEvidence,
+  po: Po & { poNumber: string },
+  approved: HistoricalParentProof | undefined,
+  context: { gross: bigint; purchaseId: number; childCreditId: number; asOf: string }
+) {
+  const { gross, purchaseId, childCreditId, asOf } = context;
+  const single = resolveCorrectionVoucher(approved);
+  const corrected =
+    single && approved
+      ? verifySingleSubsidiaryTransfer(d, po, gross, purchaseId, childCreditId, asOf, approved)
+      : approved?.localCorrectionVoucherIds?.length
+        ? verifyCorrectedSubsidiaryLocal(d, po, { gross, purchaseId, childCreditId, asOf }, approved)
+        : null;
+  return { single, corrected };
+}
+
+function needsParentProof(markerCount: number, pairCount: number, poCount: number, approved?: HistoricalParentProof) {
+  return (!markerCount || !pairCount || poCount !== 1) && !approved;
 }

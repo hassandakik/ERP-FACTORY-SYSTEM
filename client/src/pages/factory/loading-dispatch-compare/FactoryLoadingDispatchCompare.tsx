@@ -1,5 +1,4 @@
 import { Loader2 } from "lucide-react";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -9,8 +8,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 
 import { printNumber } from "./FactoryLoadingDispatchCompareParts";
 import { useFactoryLoadingDispatchCompareState2 } from "./FactoryLoadingDispatchCompareCardSection";
@@ -29,8 +26,6 @@ export default function FactoryLoadingDispatchCompare() {
     navigate,
     orderId,
     refreshAllReconciliation,
-    removalReason,
-    removeConfirmed,
     removeOpen,
     removeSelected,
     removing,
@@ -43,8 +38,6 @@ export default function FactoryLoadingDispatchCompare() {
     selectedId,
     selectedKg,
     setFilter,
-    setRemovalReason,
-    setRemoveConfirmed,
     setRemoveOpen,
     setSearch,
     setSelectedMissing,
@@ -104,43 +97,18 @@ export default function FactoryLoadingDispatchCompare() {
               remains unchanged.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="dispatch-shortfall-reason">Reason for removing the unshipped bales</Label>
-            <Textarea
-              id="dispatch-shortfall-reason"
-              rows={3}
-              maxLength={1000}
-              value={removalReason}
-              onChange={(e) => setRemovalReason(e.target.value)}
-              placeholder="All trucks are closed; these bales were never physically loaded…"
-            />
-            <label className="flex items-start gap-2 rounded-md border p-3 text-xs">
-              <Checkbox checked={removeConfirmed} onCheckedChange={(v) => setRemoveConfirmed(v === true)} />
-              <span>
-                I reviewed the selected exact bale references and authorize returning only unshipped bales to stock as
-                one atomic correction.
-              </span>
-            </label>
-          </div>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" disabled={removing} onClick={() => setRemoveOpen(false)}>
               Cancel
             </Button>
             <Button
               variant="destructive"
-              disabled={
-                !canReconcile ||
-                removing ||
-                selectedCurrent.length === 0 ||
-                removalReason.trim().length < 10 ||
-                removalReason.trim().length > 1000 ||
-                !removeConfirmed
-              }
+              disabled={!canReconcile || removing || selectedCurrent.length === 0}
               onClick={() => void removeSelected()}
               data-testid="button-confirm-remove-missing-bales"
             >
               {removing && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-              Confirm removal
+              Confirm
             </Button>
           </DialogFooter>
         </DialogContent>

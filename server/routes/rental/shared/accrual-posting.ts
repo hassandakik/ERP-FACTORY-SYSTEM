@@ -16,7 +16,10 @@ import { writeAuditEvent } from "../../../services/audit";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
 import { attachKitweAccrualFx } from "../../../services/rental/kitweAccrualFx";
 import { isRentRecognitionHeld } from "../../../services/rental/rentRecognitionHold";
-import { postErpVoucherTx, type ErpVoucherLine } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
+import {
+  postErpVoucherTx,
+  type ErpVoucherLine,
+} from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 
 /** Who posts an accrual run, and from where (wave 18 A: audited in the posting transaction). */
 export interface RentAccrualPostingOptions {
@@ -135,13 +138,7 @@ export async function postAccrualPassTx(tx: DbTransaction, input: AccrualPassPos
     locked.length !== rowIds.length ||
     locked.some(
       (r, i) =>
-        Number(r.id) !== rowIds[i] ||
-        (input.kitweContractId !== undefined && Number(r.contract_id) !== input.kitweContractId) ||
-        r.accrual_voucher_id !== null ||
-        isRentRecognitionHeld(r.notes) ||
-        // Catch legacy orphan journals even if somebody cleared the month link.
-        (input.pass === "accrual" && r.prior_rent_accrual === true) ||
-        (input.pass === "accrual" && (r.used_prepaid_account || r.used_advance_account)) ||
+        isMismatchedAccrual(r, rowIds, i, input) ||
         (input.pass === "advance-recognition" && (!r.used_advance_account || r.used_prepaid_account)) ||
         ((input.pass === "prepaid-recognition" || input.pass === "deferred-recognition") &&
           (!r.used_prepaid_account || r.used_advance_account))
@@ -241,4 +238,16 @@ export async function postAccrualPassTx(tx: DbTransaction, input: AccrualPassPos
     tx
   );
   return voucher.id;
+}
+
+function isMismatchedAccrual(r: LockedAccrualRow, rowIds: number[], i: number, input: AccrualPassPosting) {
+  return (
+    Number(r.id) !== rowIds[i] ||
+    (input.kitweContractId !== undefined && Number(r.contract_id) !== input.kitweContractId) ||
+    r.accrual_voucher_id !== null ||
+    isRentRecognitionHeld(r.notes) ||
+    // Catch legacy orphan journals even if somebody cleared the month link.
+    (input.pass === "accrual" && r.prior_rent_accrual === true) ||
+    (input.pass === "accrual" && (r.used_prepaid_account || r.used_advance_account))
+  );
 }

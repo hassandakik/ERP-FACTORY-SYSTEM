@@ -1,3 +1,4 @@
+import { hasDistinctIds } from "./validSelection";
 // Extracted from ./posTransferDelegatedApprovalRoutes.ts to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
@@ -49,13 +50,7 @@ export function registerPosTransferDestinationApprovalRoutes(
         // destination. Never approve transfers added to the queue after the
         // button was clicked or rely on destination equality as an order link.
         const transferIds: unknown = req.body?.transferIds;
-        if (
-          !Array.isArray(transferIds) ||
-          transferIds.length < 1 ||
-          transferIds.length > 100 ||
-          new Set(transferIds).size !== transferIds.length ||
-          transferIds.some((value) => !Number.isSafeInteger(value) || value <= 0)
-        ) {
+        if (!hasDistinctIds(transferIds, 100)) {
           return res.status(400).json({ message: "Select between 1 and 100 valid transfer vouchers." });
         }
         const configured = await pool.query(
@@ -179,7 +174,6 @@ export function registerPosTransferDestinationApprovalRoutes(
               "Approval could not be completed for every selected transfer. All changes were rolled back; nothing was sent to WhatsApp. Refresh Orders and review the revisions.",
           });
         }
-
         try {
           // Read ONLY the successfully approved transfers from persisted stock.
           // Sum duplicates sharing a source and item into one cost-free Excel row.
@@ -242,7 +236,7 @@ export function registerPosTransferDestinationApprovalRoutes(
             transferCount: approvedIds.length,
             sent: outcome.success,
           });
-          return res.json({
+          const buildApprovedIdsTotalRecordsResponse = () => ({
             approved: approvedIds.length,
             total: records.rows.length,
             sent: outcome.success,
@@ -254,6 +248,7 @@ export function registerPosTransferDestinationApprovalRoutes(
                 ? "Transfers approved. WhatsApp delivery status is UNKNOWN — check the group before attempting a manual resend."
                 : "Transfers approved, but Green API did not accept the WhatsApp file. Ask an administrator to check and resend if needed.",
           });
+          return res.json(buildApprovedIdsTotalRecordsResponse());
         } catch (deliveryError) {
           logger.error("[PosTransferApproval] Destination approved, delivery failed", {
             companyId: actor.companyId,

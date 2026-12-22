@@ -1,3 +1,4 @@
+import { classifyCatalogRow, validateVariantIdentity, matchVariant } from "./supplierCatalogMatching";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { retailBrands, retailProducts, retailProductVariants } from "@shared/schema";
@@ -45,8 +46,8 @@ export type RetailSupplierCatalogSnapshot = {
   sku: string | null;
   barcode: string | null;
 };
-type Product = { id: number; code: string; name: string; brand: string; category: string | null };
-type Variant = { id: number; productId: number; color: string; size: string; sku: string; barcode: string };
+export type Product = { id: number; code: string; name: string; brand: string; category: string | null };
+export type Variant = { id: number; productId: number; color: string; size: string; sku: string; barcode: string };
 
 function makeProductCode(name: string, brand: string) {
   const identity = `${brand}-${name}`
@@ -69,7 +70,6 @@ export function planRetailSupplierCatalog(rows: RetailSupplierCatalogInput, exis
   const variantsBySku = new Map<string, Variant>();
   const variantsByBarcode = new Map<string, Variant>();
   const variantsByProduct = new Map<number, Map<string, Variant>>();
-
   for (const entry of existing) {
     if (!products.has(entry.productId)) {
       const product: Product = {
@@ -84,22 +84,25 @@ export function planRetailSupplierCatalog(rows: RetailSupplierCatalogInput, exis
       productsByIdentity.set(key, [...(productsByIdentity.get(key) ?? []), product]);
       productsByCode.set(normalize(product.code), product);
     }
-    if (entry.variantId && !variants.has(entry.variantId)) {
-      const variant: Variant = {
-        id: entry.variantId,
-        productId: entry.productId,
-        color: entry.color || "Default",
-        size: entry.size || "One Size",
-        sku: entry.sku ?? "",
-        barcode: entry.barcode ?? "",
-      };
-      variants.set(variant.id, variant);
-      if (variant.sku) variantsBySku.set(normalize(variant.sku), variant);
-      if (variant.barcode) variantsByBarcode.set(normalize(variant.barcode), variant);
-      const siblings = variantsByProduct.get(variant.productId) ?? new Map();
-      siblings.set(normVariant(variant.color, variant.size), variant);
-      variantsByProduct.set(variant.productId, siblings);
-    }
+    const updateVariants = () => {
+      if (entry.variantId && !variants.has(entry.variantId)) {
+        const variant: Variant = {
+          id: entry.variantId,
+          productId: entry.productId,
+          color: entry.color || "Default",
+          size: entry.size || "One Size",
+          sku: entry.sku ?? "",
+          barcode: entry.barcode ?? "",
+        };
+        variants.set(variant.id, variant);
+        if (variant.sku) variantsBySku.set(normalize(variant.sku), variant);
+        if (variant.barcode) variantsByBarcode.set(normalize(variant.barcode), variant);
+        const siblings = variantsByProduct.get(variant.productId) ?? new Map();
+        siblings.set(normVariant(variant.color, variant.size), variant);
+        variantsByProduct.set(variant.productId, siblings);
+      }
+    };
+    updateVariants();
   }
   const uploadKeys = new Set<string>();
   const uploadSkus = new Set<string>();
@@ -118,74 +121,37 @@ export function planRetailSupplierCatalog(rows: RetailSupplierCatalogInput, exis
     const barcodeKey = normalize(row.barcode || "");
     if (uploadKeys.has(identityKey)) errors.push("Duplicate brand/item/color/size within spreadsheet");
     uploadKeys.add(identityKey);
-    if (skuKey) {
-      if (uploadSkus.has(skuKey)) errors.push("Duplicate SKU within spreadsheet");
-      uploadSkus.add(skuKey);
-    }
+    const updateErrors = () => {
+      if (skuKey) {
+        if (uploadSkus.has(skuKey)) errors.push("Duplicate SKU within spreadsheet");
+        uploadSkus.add(skuKey);
+      }
+    };
+    updateErrors();
     if (barcodeKey) {
       if (uploadBarcodes.has(barcodeKey)) errors.push("Duplicate barcode within spreadsheet");
       uploadBarcodes.add(barcodeKey);
     }
 
     const candidates = productsByIdentity.get(identity) ?? [];
-    const skuVariant = skuKey ? variantsBySku.get(skuKey) : undefined;
-    const barcodeVariant = barcodeKey ? variantsByBarcode.get(barcodeKey) : undefined;
-    if (skuVariant && barcodeVariant && skuVariant.id !== barcodeVariant.id) {
-      errors.push("SKU and barcode belong to two different existing variants");
-    }
-    const identifiedVariant = skuVariant ?? barcodeVariant;
-    if (candidates.length > 1) errors.push("More than one existing style matches this brand/name; review manually");
-    let product: Product | undefined = candidates.length === 1 ? candidates[0] : undefined;
-    if (identifiedVariant) {
-      const owner = products.get(identifiedVariant.productId);
-      if (product && product.id !== identifiedVariant.productId) {
-        errors.push("Barcode/SKU belongs to a different style");
-      } else if (
-        !owner ||
-        normalize(owner.brand) !== normalize(row.brand || noBrand) ||
-        normalize(owner.name) !== normalize(row.name)
-      ) {
-        errors.push("Barcode/SKU is already used by a different brand or product");
-      } else product = owner;
-    }
+    const identifiedVariant = matchVariant(skuKey, variantsBySku, barcodeKey, variantsByBarcode, errors);
+    const product = findCatalogProduct(candidates, errors, identifiedVariant, products, row);
 
     const variant = product ? variantsByProduct.get(product.id)?.get(exactVariant) : undefined;
-    if (variant && identifiedVariant && variant.id !== identifiedVariant.id) {
-      errors.push("Barcode/SKU belongs to another color or size");
-    }
-    if (!variant && identifiedVariant) errors.push("Barcode/SKU belongs to another color or size");
-    if (variant) {
-      if (skuKey && normalize(variant.sku) !== skuKey && variant.sku) {
-        errors.push("Existing variant has a different SKU");
-      }
-      if (barcodeKey && normalize(variant.barcode) !== barcodeKey) {
-        errors.push("Existing variant has a different barcode; leave blank to reuse it");
-      }
-      if (usedExistingVariantIds.has(variant.id)) errors.push("Existing variant appears multiple times in this file");
-      usedExistingVariantIds.add(variant.id);
-      if (!variant.barcode) errors.push("Existing variant is missing its stored barcode");
-    }
+    validateVariantIdentity(variant, identifiedVariant, errors);
+    validateVariantFields(variant, skuKey, errors, barcodeKey, usedExistingVariantIds);
 
-    if (product && product.category && normalize(product.category) !== normalize(row.category)) {
+    const updateWarnings = () => {
+      if (product && product.category && normalize(product.category) !== normalize(row.category)) {
       warnings.push(`Existing category is "${product.category}"; it will be preserved`);
     }
+    };
+    updateWarnings();
 
     if (!product) {
-      const generatedCode = normalize(makeProductCode(row.name, row.brand || noBrand));
-      const collision = productsByCode.get(generatedCode);
-      if (collision) errors.push(`Generated style code is already used by "${collision.name}"`);
-      const previousCodeOwner = newCodeOwners.get(generatedCode);
-      if (previousCodeOwner && previousCodeOwner !== identity) {
-        errors.push("Two different styles in this spreadsheet generate the same internal product code");
-      }
-      if (!previousCodeOwner) newCodeOwners.set(generatedCode, identity);
+      resolveProductCode(row, productsByCode, errors, newCodeOwners, identity);
     }
-    let status: RetailSupplierCatalogStatus;
-    if (errors.length) status = "conflict";
-    else if (variant) status = "existing-variant";
-    else if (product || seenNewStyles.has(identity)) status = "new-variant";
-    else status = "new-product";
-    if (!product && !errors.length) seenNewStyles.add(identity);
+    const status = classifyCatalogRow(errors, variant, product, seenNewStyles, identity);
     if (status === "new-variant" && !product) warnings.push("Another row will create this new style");
 
     return {
@@ -239,4 +205,83 @@ export async function loadRetailSupplierCatalogSnapshot(
 export async function previewRetailSupplierCatalog(companyId: number, rows: RetailSupplierCatalogInput) {
   const existing = await loadRetailSupplierCatalogSnapshot(db, companyId);
   return planRetailSupplierCatalog(rows, existing);
+}
+
+function resolveProductCode(
+  row: {
+    rowNumber: number;
+    name: string;
+    brand: string;
+    category: string;
+    color: string;
+    size: string;
+    sku: string;
+    barcode: string;
+  },
+  productsByCode: Map<string, Product>,
+  errors: string[],
+  newCodeOwners: Map<string, string>,
+  identity: string
+) {
+  const generatedCode = normalize(makeProductCode(row.name, row.brand || noBrand));
+  const collision = productsByCode.get(generatedCode);
+  if (collision) errors.push(`Generated style code is already used by "${collision.name}"`);
+  const previousCodeOwner = newCodeOwners.get(generatedCode);
+  if (previousCodeOwner && previousCodeOwner !== identity) {
+    errors.push("Two different styles in this spreadsheet generate the same internal product code");
+  }
+  if (!previousCodeOwner) newCodeOwners.set(generatedCode, identity);
+}
+
+function validateVariantFields(
+  variant: Variant | undefined,
+  skuKey: string,
+  errors: string[],
+  barcodeKey: string,
+  usedExistingVariantIds: Set<number>
+) {
+  if (variant) {
+    if (skuKey && normalize(variant.sku) !== skuKey && variant.sku) {
+      errors.push("Existing variant has a different SKU");
+    }
+    if (barcodeKey && normalize(variant.barcode) !== barcodeKey) {
+      errors.push("Existing variant has a different barcode; leave blank to reuse it");
+    }
+    if (usedExistingVariantIds.has(variant.id)) errors.push("Existing variant appears multiple times in this file");
+    usedExistingVariantIds.add(variant.id);
+    if (!variant.barcode) errors.push("Existing variant is missing its stored barcode");
+  }
+}
+
+function findCatalogProduct(
+  candidates: Product[],
+  errors: string[],
+  identifiedVariant: Variant | undefined,
+  products: Map<number, Product>,
+  row: {
+    rowNumber: number;
+    name: string;
+    brand: string;
+    category: string;
+    color: string;
+    size: string;
+    sku: string;
+    barcode: string;
+  }
+) {
+  if (candidates.length > 1) errors.push("More than one existing style matches this brand/name; review manually");
+  let product: Product | undefined = candidates.length === 1 ? candidates[0] : undefined;
+  if (identifiedVariant) {
+    const owner = products.get(identifiedVariant.productId);
+    if (product && product.id !== identifiedVariant.productId) {
+      errors.push("Barcode/SKU belongs to a different style");
+    } else if (
+      !owner ||
+      normalize(owner.brand) !== normalize(row.brand || noBrand) ||
+      normalize(owner.name) !== normalize(row.name)
+    ) {
+      errors.push("Barcode/SKU is already used by a different brand or product");
+    } else product = owner;
+  }
+  return product;
 }

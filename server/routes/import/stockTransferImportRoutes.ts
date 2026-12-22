@@ -1,3 +1,4 @@
+import { scheduleTransferNotice } from "./scheduleTransferNotice";
 /**
  * Stock-transfer Excel-import routes.
  *
@@ -13,7 +14,6 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { getClientDate } from "../../lib/dateUtils";
-import { sendTransferWhatsApp } from "../../helpers/sendTransferWhatsApp";
 import { inventory, stockTransferVouchers, vouchers } from "@shared/schema";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { formatStockTransferNarration } from "../../services/inventory/stockTransferNarration";
@@ -34,7 +34,6 @@ import { registerStockTransferImportTemplateRoutes } from "./registerStockTransf
 import { registerStockTransferMultiSourceValidateRoutes } from "./registerStockTransferMultiSourceValidateRoutes";
 import { validateRequest } from "../../lib/validateRequest";
 import { importMultiSourceInput } from "./stockTransferImportRoutesHelpers";
-import { voidAsync } from "@shared/voidAsync";
 import { getSessionCompanyId } from "../../lib/requestContext";
 
 export function registerStockTransferImportRoutes(app: Express) {
@@ -58,18 +57,16 @@ function registerStockTransferImportCommitRoutes(app: Express) {
         }
 
         const { destinationLocationId, transferDate, notes, items } = req.body;
+        const effectiveDate = () => transferDate || getClientDate(req);
 
-        if (!destinationLocationId || !items || !Array.isArray(items)) {
+        if (!destinationLocationId || !Array.isArray(items)) {
           return res.status(400).json({ message: "Missing required fields" });
         }
 
-        // Validate all items have required fields
-        for (const item of items) {
-          if (!item.stockItemId || !item.sourceLocationId || !item.quantity || item.error) {
-            return res.status(400).json({
-              message: "Some items have validation errors. Please validate and fix before importing.",
-            });
-          }
+        if (items.some(hasInvalidTransferFields)) {
+          return res.status(400).json({
+            message: "Some items have validation errors. Please validate and fix before importing.",
+          });
         }
 
         // Get destination location for the name - verify it belongs to this company
@@ -97,56 +94,67 @@ function registerStockTransferImportCommitRoutes(app: Express) {
           provisional?: ProvisionalRateBasis;
         }> = [];
 
-        for (const item of items) {
-          // Validate source location belongs to this company
-          if (!validLocationIds.has(item.sourceLocationId)) {
-            return res.status(400).json({
-              message: `Source location ${item.sourceLocationId} not found or access denied`,
-            });
-          }
+        const applyTransferItems = async () => {
+          for (const item of items) {
+            // Validate source location belongs to this company
+            if (!validLocationIds.has(item.sourceLocationId)) {
+              return {
+                value: res.status(400).json({
+                  message: `Source location ${item.sourceLocationId} not found or access denied`,
+                }),
+              };
+            }
 
-          // Validate stock item exists and belongs to this company
-          const stockItem = await storage.getStockItemById(item.stockItemId);
-          if (!stockItem || stockItem.companyId !== req.session.currentCompanyId) {
-            return res.status(400).json({
-              message: `Stock item ${item.stockItemId} not found or access denied`,
-            });
-          }
+            // Validate stock item exists and belongs to this company
+            const stockItem = await storage.getStockItemById(item.stockItemId);
+            if (!stockItem || stockItem.companyId !== req.session.currentCompanyId) {
+              return {
+                value: res.status(400).json({
+                  message: `Stock item ${item.stockItemId} not found or access denied`,
+                }),
+              };
+            }
 
-          // Validate source != destination
-          if (item.sourceLocationId === destinationLocationId) {
-            return res.status(400).json({
-              message: "Source and destination locations cannot be the same",
-            });
-          }
+            // Validate source != destination
+            if (item.sourceLocationId === destinationLocationId) {
+              return {
+                value: res.status(400).json({
+                  message: "Source and destination locations cannot be the same",
+                }),
+              };
+            }
 
-          // Get inventory at source location to derive rate (don't trust client rate)
-          const sourceInv = await db
-            .select()
-            .from(inventory)
-            .where(
-              and(
-                eq(inventory.companyId, companyId),
-                eq(inventory.locationId, item.sourceLocationId),
-                eq(inventory.stockItemId, item.stockItemId)
+            // Get inventory at source location to derive rate (don't trust client rate)
+            const sourceInv = await db
+              .select()
+              .from(inventory)
+              .where(
+                and(
+                  eq(inventory.companyId, companyId),
+                  eq(inventory.locationId, item.sourceLocationId),
+                  eq(inventory.stockItemId, item.stockItemId)
+                )
               )
-            )
-            .limit(1);
+              .limit(1);
 
-          // Server-derived rate from the source's inventory; with no source row, the
-          // item's latest cost as a provisional cost (selling price only when it has none).
-          const provisional = sourceInv[0] ? null : await provisionalTransferImportRate(db, companyId, stockItem);
-          const serverRate = provisional ? provisional.rate : toMoney(sourceInv[0].averageRate);
-          const requestedQty = requestQuantity(item.quantity);
+            // Server-derived rate from the source's inventory; with no source row, the
+            // item's latest cost as a provisional cost (selling price only when it has none).
+            const provisional = sourceInv[0] ? null : await provisionalTransferImportRate(db, companyId, stockItem);
+            const serverRate = provisional ? provisional.rate : toMoney(sourceInv[0].averageRate);
+            const requestedQty = requestQuantity(item.quantity);
 
-          processedItems.push({
-            stockItemId: item.stockItemId,
-            sourceLocationId: item.sourceLocationId,
-            quantity: requestedQty,
-            rate: serverRate,
-            ...(provisional ? { provisional: provisional.basis } : {}),
-          });
-        }
+            processedItems.push({
+              stockItemId: item.stockItemId,
+              sourceLocationId: item.sourceLocationId,
+              quantity: requestedQty,
+              rate: serverRate,
+              ...(provisional ? { provisional: provisional.basis } : {}),
+            });
+          }
+          return null;
+        };
+        const applyTransferItemsResult = await applyTransferItems();
+        if (applyTransferItemsResult) return applyTransferItemsResult.value;
 
         // Calculate total value using server-derived rates
         let totalValue = new MoneyDecimal(0);
@@ -159,7 +167,7 @@ function registerStockTransferImportCommitRoutes(app: Express) {
           await importStockTransferOnLan(req, {
             companyId,
             destinationLocationId,
-            transferDate: transferDate || getClientDate(req),
+            transferDate: effectiveDate(),
             notes,
             lines: processedItems,
           });
@@ -200,7 +208,7 @@ function registerStockTransferImportCommitRoutes(app: Express) {
               companyId,
               voucherType: "Stock Transfer",
               voucherNumber,
-              voucherDate: transferDate || getClientDate(req),
+              voucherDate: effectiveDate(),
               description:
                 (typeof notes === "string" ? notes.trim() : "") ||
                 formatStockTransferNarration(
@@ -232,7 +240,7 @@ function registerStockTransferImportCommitRoutes(app: Express) {
             voucherId: voucher.id,
             transferId: transferRecord.id,
             destinationLocationId,
-            date: transferDate || getClientDate(req),
+            date: effectiveDate(),
             lines: processedItems,
             movementSourceType: "stock-transfer-import-multi-source",
             idempotencyPrefix: "stock-transfer-import-multi",
@@ -251,33 +259,14 @@ function registerStockTransferImportCommitRoutes(app: Express) {
           provisionalRates: provisionalRatesOf(processedItems),
         });
 
-        // Fire-and-forget: send transfer image to destination WA group
-        if (multiSourceVoucherNumber) {
-          const waItemsMs = processedItems.map((i) => ({
-            stockItemId: i.stockItemId,
-            quantity: i.quantity.toNumber(),
-          }));
-          const waVoucherMs = multiSourceVoucherNumber;
-          const waDstNameMs = destLocation.name;
-          const waDstIdMs = destinationLocationId;
-          const waDateMs = transferDate || getClientDate(req);
-          setImmediate(
-            voidAsync(async () => {
-              try {
-                await sendTransferWhatsApp({
-                  destinationLocationId: waDstIdMs,
-                  sourceLocationName: "Multiple Sources",
-                  destLocationName: waDstNameMs,
-                  items: waItemsMs,
-                  voucherNumber: waVoucherMs,
-                  voucherDate: waDateMs,
-                });
-              } catch (e: unknown) {
-                logger.error("[TransferWA] Failed to send:", { error: getErrorMessage(e) });
-              }
-            })
+        if (multiSourceVoucherNumber)
+          scheduleTransferNotice(
+            processedItems,
+            multiSourceVoucherNumber,
+            destinationLocationId,
+            destLocation,
+            effectiveDate()
           );
-        }
       } catch (error: unknown) {
         if (sendStockTransferImportRefusal(res, error)) return;
         logger.error("Stock Transfer Import error:", { error: error });
@@ -285,4 +274,13 @@ function registerStockTransferImportCommitRoutes(app: Express) {
       }
     }
   );
+}
+
+function hasInvalidTransferFields(item: {
+  stockItemId?: unknown;
+  sourceLocationId?: unknown;
+  quantity?: unknown;
+  error?: unknown;
+}) {
+  return !item.stockItemId || !item.sourceLocationId || !item.quantity || !!item.error;
 }

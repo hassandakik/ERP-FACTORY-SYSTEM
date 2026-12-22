@@ -30,7 +30,15 @@ test("Factory attendance manifest has fail-closed company policies and deduplica
     assert.equal(definition.forceRls, true);
     assert.ok(
       manifest.some(
-        (line) => line.startsWith(`policy\tpublic.${table}.`) && line.includes("erp_company_scope_matches(company_id)")
+        (line) =>
+          line.startsWith(`policy\tpublic.${table}.`) &&
+          ["using", "check"].every((clause) => {
+            const expression = JSON.parse(line.split("\t")[2])[clause];
+            return (
+              /company_id = \( SELECT erp_current_company_id\(\)/.test(expression) &&
+              /company_id = ANY \(\( SELECT erp_authorized_company_ids\(\)/.test(expression)
+            );
+          })
       )
     );
   }

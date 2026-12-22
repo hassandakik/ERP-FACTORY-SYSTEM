@@ -9,7 +9,11 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { parseId } from "../../lib/parseId";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { getActiveRecipients, sendWhatsAppFileToChatId, sendWhatsAppTextToChatId } from "../../services/whatsappService";
+import {
+  getActiveRecipients,
+  sendWhatsAppFileToChatId,
+  sendWhatsAppTextToChatId,
+} from "../../services/whatsappService";
 import { toPositiveInteger } from "@shared/typeGuards";
 import { MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
 import type Decimal from "decimal.js";
@@ -81,12 +85,16 @@ export function registerTransporterStatementWhatsappRoutes(app: Express) {
         WHERE company_id = ${companyId}
         GROUP BY credit_entry_id
       `);
-        const paidMap = new Map<number, Decimal>();
-        for (const a of allocRows.rows) {
-          const creditEntryId = toPositiveInteger(a.credit_entry_id);
-          if (creditEntryId === undefined) continue;
-          paidMap.set(creditEntryId, toMoney(a.paid_amount as string | number | null));
-        }
+        const buildPaidMap = () => {
+          const paidMap = new Map<number, Decimal>();
+          for (const a of allocRows.rows) {
+            const creditEntryId = toPositiveInteger(a.credit_entry_id);
+            if (creditEntryId === undefined) continue;
+            paidMap.set(creditEntryId, toMoney(a.paid_amount as string | number | null));
+          }
+          return paidMap;
+        };
+        const paidMap = buildPaidMap();
 
         const allRows = rawEntries.rows;
         const charged: Decimal[] = [];
@@ -95,20 +103,7 @@ export function registerTransporterStatementWhatsappRoutes(app: Express) {
         let overdueCount = 0;
         const now = new Date().toISOString().slice(0, 10);
 
-        for (const row of allRows) {
-          const debit = toMoney(row.debit_amount);
-          const credit = toMoney(row.credit_amount);
-          runningBalance = runningBalance.plus(credit).minus(debit);
-          const inRange = (!dateFrom || row.voucher_date >= dateFrom) && (!dateTo || row.voucher_date <= dateTo);
-          if (inRange) {
-            charged.push(credit);
-            paidOut.push(debit);
-          }
-          if (credit.gt(0)) {
-            const paid = paidMap.get(row.id) ?? new MoneyDecimal(0);
-            if (paid.lt(credit.minus(0.005)) && row.voucher_date <= now) overdueCount++;
-          }
-        }
+        calculateStatementTotals();
         const totalCharged = sumMoney(charged);
         const totalPaid = sumMoney(paidOut);
 
@@ -118,14 +113,7 @@ export function registerTransporterStatementWhatsappRoutes(app: Express) {
             .toNumber()
             .toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-        const periodLine =
-          dateFrom && dateTo
-            ? `Period: ${dateFrom} → ${dateTo}`
-            : dateFrom
-              ? `From: ${dateFrom}`
-              : dateTo
-                ? `To: ${dateTo}`
-                : "All time";
+        const periodLine = getPeriodLine(dateFrom, dateTo);
 
         const message = [
           `*Transporter Statement*`,
@@ -156,31 +144,76 @@ export function registerTransporterStatementWhatsappRoutes(app: Express) {
           const fileName = `TransporterStatement_${account.name}_${new Date().toISOString().substring(0, 10)}.png`;
           for (const r of recipients) {
             const result = await sendWhatsAppFileToChatId(r.chatId, buffer, fileName, message, "image/png");
-            if (result.success) {
-              sent++;
-            } else {
-              failed++;
-              if (result.error) errors.push(result.error);
+
+            recordDocumentResult();
+
+            function recordDocumentResult() {
+              if (result.success) {
+                sent++;
+              } else {
+                failed++;
+                if (result.error) errors.push(result.error);
+              }
             }
           }
         } else {
           // Fallback: send as text
           for (const r of recipients) {
             const result = await sendWhatsAppTextToChatId(r.chatId, message);
-            if (result.success) {
-              sent++;
-            } else {
-              failed++;
-              if (result.error) errors.push(result.error);
+
+            recordTextResult();
+
+            function recordTextResult() {
+              if (result.success) {
+                sent++;
+              } else {
+                failed++;
+                if (result.error) errors.push(result.error);
+              }
             }
           }
         }
 
         res.json({ ok: true, sent, failed, errors });
+
+        function calculateStatementTotals() {
+          for (const row of allRows) {
+            const debit = toMoney(row.debit_amount);
+            const credit = toMoney(row.credit_amount);
+            runningBalance = runningBalance.plus(credit).minus(debit);
+            const inRange = getInRange(dateFrom, row, dateTo);
+            if (inRange) {
+              charged.push(credit);
+              paidOut.push(debit);
+            }
+            if (credit.gt(0)) {
+              const paid = getPaid(paidMap, row);
+              if (paid.lt(credit.minus(0.005)) && row.voucher_date <= now) overdueCount++;
+            }
+          }
+        }
       } catch (err: unknown) {
         logger.error("[TransporterStatement/send-whatsapp]", { error: err });
         res.status(500).json({ message: getErrorMessage(err) });
       }
     }
   );
+}
+
+function getPeriodLine(dateFrom: string | undefined, dateTo: string | undefined) {
+  return dateFrom && dateTo
+    ? `Period: ${dateFrom} → ${dateTo}`
+    : dateFrom
+      ? `From: ${dateFrom}`
+      : dateTo
+        ? `To: ${dateTo}`
+        : "All time";
+}
+
+function getInRange(dateFrom: string | undefined, row: RawQueryRow<TransporterSummaryRow>, dateTo: string | undefined) {
+  return (!dateFrom || row.voucher_date >= dateFrom) && (!dateTo || row.voucher_date <= dateTo);
+}
+
+function getPaid(paidMap: Map<number, Decimal>, row: RawQueryRow<TransporterSummaryRow>) {
+  return paidMap.get(row.id) ?? new MoneyDecimal(0);
 }

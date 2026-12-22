@@ -33,18 +33,7 @@ export function buildDispatchCloseManifestSpec(
   report: Report,
   target: DispatchClosureTarget
 ): UniversalExcelWorkbookSpec {
-  if (
-    !report ||
-    report.source !== "CLOSURE" ||
-    report.loading?.orderId !== target.orderId ||
-    report.trip?.id !== String(target.dispatchId) ||
-    report.trip.status !== "CLOSED" ||
-    report.closure?.id !== target.closureId ||
-    report.closure.revision !== target.revision ||
-    report.manifestAvailable !== true ||
-    !Array.isArray(report.scans) ||
-    report.scans.length === 0
-  ) {
+  if (getReportSource(report, target)) {
     throw new Error("The exact closed dispatch manifest is unavailable.");
   }
 
@@ -103,4 +92,19 @@ export function buildDispatchCloseManifestSpec(
       },
     ],
   };
+}
+
+function getReportSource(report: Report, target: DispatchClosureTarget) {
+  return (
+    !report ||
+    report.source !== "CLOSURE" ||
+    report.loading?.orderId !== target.orderId ||
+    report.trip?.id !== String(target.dispatchId) ||
+    report.trip.status !== "CLOSED" ||
+    report.closure?.id !== target.closureId ||
+    report.closure.revision !== target.revision ||
+    report.manifestAvailable !== true ||
+    !Array.isArray(report.scans) ||
+    report.scans.length === 0
+  );
 }

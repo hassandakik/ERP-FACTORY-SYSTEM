@@ -7,9 +7,10 @@ import BaseStockTransferOrder from "./StockTransferOrder.tsx";
 import { confirmAction } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
 import { clientLog } from "@/lib/clientLog";
+import { useCompany } from "@/contexts/CompanyContext";
+import { DRAFT_KEY, hasRestorableStockTransferDraft, stockTransferDraftKey } from "../stocktransferorder/utils";
 
 const SOURCE_STORAGE_KEY = "stockTransferOrder_selectedLocations";
-const DRAFT_KEY = "stockTransferOrder_autosave_draft";
 const AUTO_RESTORE_KEY = "stockTransferOrder_smart_auto_restore";
 
 type SmartPreviewImport = {
@@ -42,6 +43,42 @@ async function recordSmartFeedbackImport(payload: SmartPreviewImport): Promise<s
   return feedbackSessionId;
 }
 
+/** Store a smart preview as this company's draft and reload the order form to restore it. */
+async function importSmartPreview(payload: SmartPreviewImport, draftKey: string | null) {
+  if (!draftKey) return;
+  const existingDraft = localStorage.getItem(draftKey) ?? localStorage.getItem(DRAFT_KEY);
+  if (hasRestorableStockTransferDraft(existingDraft)) {
+    const replace = await confirmAction({
+      title: "Importing this smart preview will replace the current unsaved stock transfer order. Continue?",
+    });
+    if (!replace) return;
+  }
+
+  const feedbackSessionId = await recordSmartFeedbackImport(payload);
+
+  localStorage.setItem(SOURCE_STORAGE_KEY, JSON.stringify(payload.sourceLocationIds));
+  localStorage.setItem(
+    draftKey,
+    JSON.stringify({
+      destinationLocationId: payload.destinationLocationId,
+      orderItems: payload.orderItems,
+      transferDate: new Date().toISOString(),
+      isOptional: true,
+      savedAt: new Date().toISOString(),
+      generatedBy: "smart-multi-source-transfer",
+      smartFeedbackSessionId: feedbackSessionId,
+    })
+  );
+  localStorage.removeItem(DRAFT_KEY);
+  sessionStorage.setItem(AUTO_RESTORE_KEY, "1");
+  // Preserve (or inject) tab=transferorder so that if the dialog was opened
+  // from the Vouchers page (/vouchers), reloading doesn't fall back to the
+  // default Payment tab.
+  const url = new URL(window.location.href);
+  url.searchParams.set("tab", "transferorder");
+  window.location.href = url.toString();
+}
+
 /**
  * Adds the Phase 5 smart generator to the established StockTransferOrder page
  * without duplicating or rewriting that large editor. The approved preview is
@@ -49,8 +86,15 @@ async function recordSmartFeedbackImport(payload: SmartPreviewImport): Promise<s
  * validation, editing, exporting and optional-voucher creation remain in one
  * place.
  */
+// Phones show it as a plain button after the order: floating, it sat on the order's action bar
+// and partly off-screen (round-3 audit).
+const smartGenerateClasses =
+  "fixed bottom-5 end-5 z-40 h-9 rounded-lg border-border/70 bg-background/90 px-3 text-xs font-medium text-muted-foreground shadow-xs backdrop-blur-sm transition-colors hover:bg-accent hover:text-foreground max-sm:static max-sm:mt-3 max-sm:mb-28 max-sm:w-full";
+
 export default function SmartStockTransferOrderPage() {
   const [generatorOpen, setGeneratorOpen] = useState(false);
+  const { selectedCompany } = useCompany();
+  const draftKey = stockTransferDraftKey(selectedCompany?.id);
   const isEditingExistingVoucher = new URLSearchParams(window.location.search).has("edit");
 
   useEffect(() => {
@@ -72,38 +116,7 @@ export default function SmartStockTransferOrderPage() {
     return () => window.clearInterval(timer);
   }, []);
 
-  const importPreview = async (payload: SmartPreviewImport) => {
-    const existingDraft = localStorage.getItem(DRAFT_KEY);
-    if (existingDraft) {
-      const replace = await confirmAction({
-        title: "Importing this smart preview will replace the current unsaved stock transfer order. Continue?",
-      });
-      if (!replace) return;
-    }
-
-    const feedbackSessionId = await recordSmartFeedbackImport(payload);
-
-    localStorage.setItem(SOURCE_STORAGE_KEY, JSON.stringify(payload.sourceLocationIds));
-    localStorage.setItem(
-      DRAFT_KEY,
-      JSON.stringify({
-        destinationLocationId: payload.destinationLocationId,
-        orderItems: payload.orderItems,
-        transferDate: new Date().toISOString(),
-        isOptional: true,
-        savedAt: new Date().toISOString(),
-        generatedBy: "smart-multi-source-transfer",
-        smartFeedbackSessionId: feedbackSessionId,
-      })
-    );
-    sessionStorage.setItem(AUTO_RESTORE_KEY, "1");
-    // Preserve (or inject) tab=transferorder so that if the dialog was opened
-    // from the Vouchers page (/vouchers), reloading doesn't fall back to the
-    // default Payment tab.
-    const url = new URL(window.location.href);
-    url.searchParams.set("tab", "transferorder");
-    window.location.href = url.toString();
-  };
+  const importPreview = (payload: SmartPreviewImport) => importSmartPreview(payload, draftKey);
 
   return (
     <>
@@ -115,8 +128,9 @@ export default function SmartStockTransferOrderPage() {
             type="button"
             variant="outline"
             size="sm"
-            className="fixed bottom-5 end-5 z-40 h-9 rounded-lg border-border/70 bg-background/90 px-3 text-xs font-medium text-muted-foreground shadow-xs backdrop-blur-sm transition-colors hover:bg-accent hover:text-foreground"
+            className={smartGenerateClasses}
             onClick={() => setGeneratorOpen(true)}
+            disabled={!draftKey}
             data-testid="button-open-smart-transfer-generator"
           >
             <Sparkles className="me-1.5 h-3.5 w-3.5" />

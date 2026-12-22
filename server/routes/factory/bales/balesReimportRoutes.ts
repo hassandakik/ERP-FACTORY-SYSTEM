@@ -60,7 +60,7 @@ function registerBaleNameBulkEditRoutes(app: Express) {
         // Phase 21 (B): the renames and their audit row commit together.
         await db.transaction(async (tx) => {
           for (const row of rows) {
-            const id = parseInt(String(row["ID (do not edit)"] ?? row["id"] ?? row["ID"] ?? ""), 10);
+            const id = readImportedBaleId(row);
             const productName = String(row["Product Name"] ?? row["productName"] ?? "").trim();
 
             if (!id || isNaN(id)) {
@@ -192,4 +192,8 @@ async function streamBaleNamesWorkbook(
   await sheet.protect("", { selectLockedCells: true, selectUnlockedCells: true });
   sheet.commit();
   await workbook.commit();
+}
+
+function readImportedBaleId(row: Record<string, unknown>) {
+  return parseInt(String(row["ID (do not edit)"] ?? row["id"] ?? row["ID"] ?? ""), 10);
 }

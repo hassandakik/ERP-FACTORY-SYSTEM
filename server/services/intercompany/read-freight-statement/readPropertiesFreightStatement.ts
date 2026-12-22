@@ -1,3 +1,4 @@
+import type { PartyBalance } from "../../accounting/balances/ledgerBalanceEngineTypes";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -26,11 +27,7 @@ const handover = z.object({
   originalVoucherOwnershipPreserved: z.literal(true),
 });
 
-function accountRows(
-  tx: DbTransaction,
-  ledger: number,
-  company: number,
-) {
+function accountRows(tx: DbTransaction, ledger: number, company: number) {
   return tx
     .select({ entry: voucherEntries, voucher: vouchers })
     .from(voucherEntries)
@@ -39,8 +36,8 @@ function accountRows(
       and(
         eq(voucherEntries.ledgerAccountId, ledger),
         eq(voucherEntries.companyId, company),
-        eq(vouchers.companyId, company),
-      ),
+        eq(vouchers.companyId, company)
+      )
     )
     .orderBy(voucherEntries.id)
     .limit(LIMIT + 1);
@@ -63,11 +60,8 @@ function visibleVoucherRows(hits: Awaited<ReturnType<typeof accountRows>>, origi
       credit: "0",
       origin,
     };
-    if (entry.narration?.trim()) {
-      const narratives = new Set((row.narration ?? "").split(" | ").filter(Boolean));
-      narratives.add(entry.narration.trim());
-      row.narration = [...narratives].join(" | ");
-    }
+
+    collectNarratives();
     row.debit = exactAmount(row.debit)
       .plus(exactAmount(entry.baseDebitAmount ?? entry.debitAmount ?? "0"))
       .toFixed(2);
@@ -75,6 +69,14 @@ function visibleVoucherRows(hits: Awaited<ReturnType<typeof accountRows>>, origi
       .plus(exactAmount(entry.baseCreditAmount ?? entry.creditAmount ?? "0"))
       .toFixed(2);
     rows.set(row.id, row);
+
+    function collectNarratives() {
+      if (entry.narration?.trim()) {
+        const narratives = new Set((row.narration ?? "").split(" | ").filter(Boolean));
+        narratives.add(entry.narration.trim());
+        row.narration = [...narratives].join(" | ");
+      }
+    }
   }
   return [...rows.values()];
 }
@@ -144,8 +146,7 @@ export async function readPropertiesFreightStatement(input: {
             )
           )
           .limit(1);
-        if (!original)
-          throw new Error("Original freight statement could not be verified");
+        if (!original) throw new Error("Original freight statement could not be verified");
         // Read the entire former ledger, not just the archived IDs. A later
         // pair of offsetting entries would otherwise be invisible in history.
         const formerRows = await accountRows(tx, info.originalAccountId, info.formerParentId);
@@ -154,47 +155,37 @@ export async function readPropertiesFreightStatement(input: {
         const originals = formerRows.filter(({ voucher }) => originalIds.has(voucher.id));
         const formerBridge = visibleVoucherRows(
           formerRows.filter(({ voucher }) => !originalIds.has(voucher.id)),
-          "original",
+          "original"
         );
         const hasBalance = !exactAmount(info.signedBalance).isZero();
         const bridge = formerBridge[0];
-        if (info.postedVoucherIds.length !== (hasBalance ? 2 : 0) ||
-            formerRows.some(({ voucher }) => !originalIds.has(voucher.id) && voucher.id !== info.postedVoucherIds[0]) ||
-            (hasBalance ? formerBridge.length !== 1 || !bridge || bridge.id !== info.postedVoucherIds[0] ||
-              bridge.date !== info.effectiveDate ||
-              !exactAmount(bridge.debit).minus(exactAmount(bridge.credit)).eq(exactAmount(info.signedBalance).negated())
-              : formerBridge.length !== 0))
-          throw new Error("Former freight handover or subsequent entries do not reconcile");
         if (
-          originals.length !== info.historyEntryCount ||
-          auditDigest(originals) !== info.historyDigest
+          info.postedVoucherIds.length !== (hasBalance ? 2 : 0) ||
+          formerRows.some(({ voucher }) => !originalIds.has(voucher.id) && voucher.id !== info.postedVoucherIds[0]) ||
+          isBridgeInconsistent(hasBalance, formerBridge, bridge, info)
         )
-          throw new Error(
-            "Original freight entries no longer match the verified handover",
-          );
+          throw new Error("Former freight handover or subsequent entries do not reconcile");
+        if (originals.length !== info.historyEntryCount || auditDigest(originals) !== info.historyDigest)
+          throw new Error("Original freight entries no longer match the verified handover");
         const current = await accountRows(tx, accountId, companyId);
         if (current.length > LIMIT) throw new Error("Freight history exceeds the safe preview limit");
-        const oldBalance = await getPartyBalance(tx, {
+        const previous = await getPartyBalance(tx, {
           companyId: info.formerParentId,
           kind: "ledger",
           id: info.originalAccountId,
         });
-        const newBalance = await getPartyBalance(tx, {
+        const next = await getPartyBalance(tx, {
           companyId,
           kind: "ledger",
           id: accountId,
         });
-        if (
-          !oldBalance ||
-          !newBalance ||
-          oldBalance.openingSideAssumed ||
-          !exactAmount(oldBalance.historicalBaseClosing).isZero() ||
-          !exactAmount(oldBalance.closing).isZero() ||
-          !exactAmount(newBalance.masterOpening).isZero()
-        )
-          throw new Error("Freight opening balances cannot be verified");
+
+        const { oldBalance, newBalance } = validateOpeningBalances(previous, next);
         const newRows = visibleVoucherRows(current, "properties");
-        if (hasBalance && !newRows.some(row => row.id === info.postedVoucherIds[1] && row.date === info.effectiveDate))
+        if (
+          hasBalance &&
+          !newRows.some((row) => row.id === info.postedVoucherIds[1] && row.date === info.effectiveDate)
+        )
           throw new Error("Properties freight bridge posting date does not reconcile");
         return {
           accountId,
@@ -216,4 +207,32 @@ export async function readPropertiesFreightStatement(input: {
       { isolationLevel: "repeatable read" }
     )
   );
+}
+
+function isBridgeInconsistent(
+  hasBalance: boolean,
+  formerBridge: FreightStatementVoucher[],
+  bridge: FreightStatementVoucher,
+  info: { postedVoucherIds: number[]; effectiveDate: string; signedBalance: string }
+) {
+  return hasBalance
+    ? formerBridge.length !== 1 ||
+        !bridge ||
+        bridge.id !== info.postedVoucherIds[0] ||
+        bridge.date !== info.effectiveDate ||
+        !exactAmount(bridge.debit).minus(exactAmount(bridge.credit)).eq(exactAmount(info.signedBalance).negated())
+    : formerBridge.length !== 0;
+}
+
+function validateOpeningBalances(oldBalance: PartyBalance | null, newBalance: PartyBalance | null) {
+  if (
+    !oldBalance ||
+    !newBalance ||
+    oldBalance.openingSideAssumed ||
+    !exactAmount(oldBalance.historicalBaseClosing).isZero() ||
+    !exactAmount(oldBalance.closing).isZero() ||
+    !exactAmount(newBalance.masterOpening).isZero()
+  )
+    throw new Error("Freight opening balances cannot be verified");
+  return { oldBalance, newBalance };
 }

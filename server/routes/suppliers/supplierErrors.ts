@@ -1,3 +1,4 @@
+import { CustomDeleteWindowRefusal } from "../../services/security/customBusinessActionGate";
 import type { Response } from "express";
 
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
@@ -14,6 +15,8 @@ export class SupplierRouteError extends Error {
 }
 
 export function sendSupplierRouteError(res: Response, error: unknown, fallbackStatus: number): Response {
+  if (error instanceof CustomDeleteWindowRefusal)
+    return res.status(403).json({ code: error.code, message: error.message });
   if (error instanceof SupplierRouteError) {
     return res.status(error.statusCode).json({ message: error.message });
   }

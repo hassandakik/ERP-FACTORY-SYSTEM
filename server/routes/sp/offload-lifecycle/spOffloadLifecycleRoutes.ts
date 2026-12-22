@@ -11,6 +11,12 @@ import {
   respondToSpLifecycleError,
   SpLifecycleError,
 } from "../../../services/sp/spLifecyclePolicy";
+import {
+  loadGoldenCoastReversalJournal,
+  reverseGoldenCoastJournal,
+  reverseGoldenCoastStock,
+} from "../../../services/sp/golden-coast-offload/reverseGoldenCoastOffload";
+import { actorFromRequest, respondKnownError } from "../spGoldenCoastRouteSupport";
 import { requireSpCompany } from "../spHelpers";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { reverseSpOffloadInput } from "../request-schemas/spOffloadRequestSchemas";
@@ -69,6 +75,8 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
         const reversalDate = lifecycleDate(req.body?.reversalDate);
 
         const result = await db.transaction(async (tx) => {
+          // Serialize with Phase 8 offload/reoffload before acquiring document locks.
+          await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`golden-coast-phase8:${companyId}`}))`);
           const [offload] = (
             await tx.execute<RawQueryRow<SpOffloadRow>>(sql`
             SELECT * FROM sp_offloads
@@ -82,7 +90,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
 
           const [duplicate] = (
             await tx.execute<RawQueryRow<{ id: number }>>(sql`
-            SELECT id FROM sp_offload_reversals WHERE offload_id = ${offloadId} FOR UPDATE
+            SELECT id FROM sp_offload_reversals WHERE company_id = ${companyId} AND offload_id = ${offloadId} FOR UPDATE
           `)
           ).rows;
           if (duplicate) {
@@ -96,18 +104,12 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
             FOR UPDATE
           `)
           ).rows;
-          if (!container || container.status !== "offloaded") {
-            throw new SpLifecycleError(
-              "Only the currently offloaded container can be reversed.",
-              "SP_LIFECYCLE_CONFLICT",
-              409
-            );
-          }
+          validateOffloadedContainer(container);
 
           const movements = await loadSpOffloadMovementsForReversal(tx, { companyId, offloadId, offload });
-
           for (const movement of movements) {
-            const qtyIn = Number(movement.qtyIn ?? 0);
+            const resolveMovementQty = () => movement.qtyIn ?? 0;
+            const qtyIn = Number(resolveMovementQty());
             const qtyRemaining = Number(movement.qtyRemaining ?? 0);
             if (Math.abs(qtyIn - qtyRemaining) > 0.0001) {
               throw new SpLifecycleError(
@@ -118,13 +120,14 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
             }
           }
 
+          const gcJournal = await loadGoldenCoastReversalJournal(tx, companyId, offload, movements);
           const charges = await tx
             .select()
             .from(spOffloadCharges)
             .where(and(eq(spOffloadCharges.companyId, companyId), eq(spOffloadCharges.offloadId, offloadId)));
-
           for (const charge of charges) {
-            if (charge.chargeType !== "prepaid_used" || !charge.prepaidChargeId) continue;
+            const matchesChargePrepaidUsedCharge = () => charge.chargeType !== "prepaid_used" || !charge.prepaidChargeId;
+            if (matchesChargePrepaidUsedCharge()) continue;
             const [prepaid] = (
               await tx.execute<RawQueryRow<SpPrepaidChargeRow>>(sql`
               SELECT * FROM sp_prepaid_charges
@@ -132,7 +135,8 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
               FOR UPDATE
             `)
             ).rows;
-            if (!prepaid || Number(prepaid.amount_used_usd ?? 0) + 0.0001 < Number(charge.amountUsd ?? 0)) {
+            const hasPrepaidChargePrepaidCharge = () => !prepaid || Number(prepaid.amount_used_usd ?? 0) + 0.0001 < Number(charge.amountUsd ?? 0);
+            if (hasPrepaidChargePrepaidCharge()) {
               throw new SpLifecycleError(
                 `Prepaid charge #${charge.prepaidChargeId} cannot be restored exactly.`,
                 "SP_LIFECYCLE_CONFLICT",
@@ -151,8 +155,11 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
             Number(offload.voucher_id_stock),
           ].filter((id) => Number.isInteger(id) && id > 0);
 
-          const parentVouchers = (
-            await tx.execute<RawQueryRow<VoucherIdRow>>(sql`
+          // Phase 8 charges are entirely in its own journal; do not match unrelated legacy agent vouchers.
+          const parentVouchers = gcJournal
+            ? []
+            : (
+                await tx.execute<RawQueryRow<VoucherIdRow>>(sql`
             SELECT id, company_id
             FROM vouchers
             WHERE source_module = 'SP'
@@ -162,10 +169,29 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
             ORDER BY id
             FOR UPDATE
           `)
-          ).rows;
+              ).rows;
 
           const reversalVoucherIds: number[] = [];
-          for (const originalVoucherId of originalVoucherIds) {
+          if (gcJournal) {
+            reversalVoucherIds.push(
+              await reverseGoldenCoastJournal(tx, {
+                companyId,
+                offloadId,
+                voucher: gcJournal,
+                reversalDate,
+                reason,
+                actor: actorFromRequest(req),
+              })
+            );
+            await reverseGoldenCoastStock(tx, {
+              companyId,
+              offloadId,
+              voucherId: gcJournal.id,
+              reason,
+              lots: movements,
+            });
+          }
+          for (const originalVoucherId of gcJournal ? [] : originalVoucherIds) {
             reversalVoucherIds.push(
               await createExactVoucherReversal(tx, {
                 companyId,
@@ -190,29 +216,24 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
           }
 
           for (const movement of movements) {
-            await adjustSpInventoryAtomic(tx, {
-              companyId,
-              locationId: Number(movement.locationId),
-              stockItemId: movement.stockItemId,
-              deltaQty: -Number(movement.qtyIn),
-              incomingRate: Number(movement.finalUnitCostUsd),
-              context: `SP offload reversal #${offloadId} lot #${movement.id}`,
-              sourceVoucherType: "SP_OFFLOAD_REVERSAL",
-              sourceVoucherId: offloadId,
-            });
+            if (!gcJournal)
+              await adjustSpInventoryAtomic(tx, {
+                companyId,
+                locationId: Number(movement.locationId),
+                stockItemId: movement.stockItemId,
+                deltaQty: -Number(movement.qtyIn),
+                incomingRate: Number(movement.finalUnitCostUsd),
+                context: `SP offload reversal #${offloadId} lot #${movement.id}`,
+                sourceVoucherType: "SP_OFFLOAD_REVERSAL",
+                sourceVoucherId: offloadId,
+              });
             await tx
               .update(spStockMovements)
               .set({ qtyRemaining: "0", sourceType: "offload_reversed" })
               .where(and(eq(spStockMovements.id, movement.id), eq(spStockMovements.companyId, companyId)));
           }
 
-          const notes = appendSpLifecycleNote({
-            existingNotes: container.notes,
-            action: "OFFLOAD REVERSED",
-            reason,
-            username: req.user?.username ?? req.session?.username,
-            date: reversalDate,
-          });
+          const notes = getNotes(container, reason, req, reversalDate);
           await tx
             .update(spContainers)
             .set({ status: "open", notes })
@@ -224,6 +245,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
             charges,
             parentVoucherIds: parentVouchers.map((voucher) => Number(voucher.id)),
           };
+          const resolveUserUsernameSession = () => req.user?.username ?? req.session?.username ?? null;
           const [reversalRow] = (
             await tx.execute<RawQueryRow<Record<string, unknown>>>(sql`
             INSERT INTO sp_offload_reversals (
@@ -231,7 +253,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
               voucher_ids_original, voucher_ids_reversal, snapshot
             ) VALUES (
               ${companyId}, ${offload.container_id}, ${offloadId}, ${reversalDate}, ${reason},
-              ${req.user?.username ?? req.session?.username ?? null},
+              ${resolveUserUsernameSession()},
               ${JSON.stringify(originalVoucherIds)}::jsonb,
               ${JSON.stringify(reversalVoucherIds)}::jsonb,
               ${JSON.stringify(snapshot)}::jsonb
@@ -239,7 +261,6 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
             RETURNING *
           `)
           ).rows;
-
           return {
             reversal: reversalRow,
             containerId: Number(offload.container_id),
@@ -253,6 +274,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
         res.json(result);
       } catch (error: unknown) {
         if (respondToSpLifecycleError(res, error)) return;
+        if (respondKnownError(res, error)) return;
         if (respondToSpInventoryIntegrityError(res, error)) return;
         res.status(500).json({ message: getErrorMessage(error) });
       }
@@ -287,5 +309,21 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
+  });
+}
+
+function validateOffloadedContainer(container: RawQueryRow<SpContainerRow>) {
+  if (!container || container.status !== "offloaded") {
+    throw new SpLifecycleError("Only the currently offloaded container can be reversed.", "SP_LIFECYCLE_CONFLICT", 409);
+  }
+}
+
+function getNotes(container: RawQueryRow<SpContainerRow>, reason: string, req: Request, reversalDate: string) {
+  return appendSpLifecycleNote({
+    existingNotes: container.notes,
+    action: "OFFLOAD REVERSED",
+    reason,
+    username: req.user?.username ?? req.session?.username,
+    date: reversalDate,
   });
 }

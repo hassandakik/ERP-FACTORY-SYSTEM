@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { MhdDraftEditor } from "./MhdDraftEditor";
 import { draftScope } from "./mhdDraftStorage";
 import { MhdSales } from "./MhdSales";
@@ -60,6 +61,19 @@ export function MhdToolbar(props: Props) {
         label: start ? start + " – " + end : "All time",
       }
     : null;
+  const renderCoverage = () => {
+    if (!ids.length) return "Select companies";
+    if (!url) return "Enter a valid date range";
+    if (!rows.length) return "Open inventory to check matches";
+    if (query.isError)
+      return (
+        <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
+          Comparison unavailable · Retry
+        </Button>
+      );
+    if (query.data?.sourceCompanyId !== active.id) return "Checking item codes…";
+    return <MhdCoverage data={query.data} companies={selected} rows={rows} />;
+  };
   return (
     <MhdSales.Provider value={view}>
       <div className="flex flex-wrap items-center gap-2 border-b px-3 py-1.5 text-xs">
@@ -92,38 +106,38 @@ export function MhdToolbar(props: Props) {
             </label>
             {period === "custom" && (
               <>
-                <Input
-                  className="h-8 w-36"
-                  type="date"
-                  aria-label="Sales from"
-                  value={from}
-                  onChange={(e) => setFrom(e.target.value)}
-                />
-                <Input
-                  className="h-8 w-36"
-                  type="date"
-                  aria-label="Sales through"
-                  value={to}
-                  onChange={(e) => setTo(e.target.value)}
-                />
+                <BrowseRangeNavigation
+                  from={from}
+                  to={to}
+                  onChange={(from, to) => {
+                    setFrom(from);
+                    setTo(to);
+                  }}
+                  scopeKey={JSON.stringify(["mhd-sales", active.id, ids])}
+                  primary={false}
+                  navigationLabel="MHD sales period"
+                >
+                  <div className="flex min-w-0 flex-wrap items-end gap-2">
+                    <Input
+                      className="h-8 w-36"
+                      type="date"
+                      aria-label="Sales from"
+                      value={from}
+                      onChange={(e) => setFrom(e.target.value)}
+                    />
+                    <Input
+                      className="h-8 w-36"
+                      type="date"
+                      aria-label="Sales through"
+                      value={to}
+                      onChange={(e) => setTo(e.target.value)}
+                    />
+                  </div>
+                </BrowseRangeNavigation>
               </>
             )}
             <div aria-live="polite" className="min-w-0 text-muted-foreground">
-              {!ids.length ? (
-                "Select companies"
-              ) : !url ? (
-                "Enter a valid date range"
-              ) : !rows.length ? (
-                "Open inventory to check matches"
-              ) : query.isError ? (
-                <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
-                  Comparison unavailable · Retry
-                </Button>
-              ) : query.data?.sourceCompanyId === active.id ? (
-                <MhdCoverage data={query.data} companies={selected} rows={rows} />
-              ) : (
-                "Checking item codes…"
-              )}
+              {renderCoverage()}
             </div>
           </>
         )}

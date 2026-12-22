@@ -1,139 +1,28 @@
+import { exportRequest, exportAccount } from "./statementExportRequest";
 // Extracted from ./accountStatementRoutes.ts: a stage of accountStatementRoutes.
-import { statementDateKey, validateStatementDateRange } from "../../lib/accountStatementExportSafety";
-import { eq, and } from "drizzle-orm";
+import { statementDateKey } from "../../lib/accountStatementExportSafety";
 import { db } from "../../db";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { storage } from "../../storage";
 import { getPartyBalance } from "../../services/accounting/balances/ledgerBalanceEngine";
 import { loadCustomerLedgerEntryRows } from "../../services/accounting/balances/customerLedgerStatement";
-import { getCustomerByLedgerId } from "../../lib/factoryCustomerLedger";
 import { projectCustomerStatementLines } from "../factory/customers-core/heldUnfinalizedCustomerCharges";
 import { projectExportCurrencyRow } from "../../services/accounting/exportCurrency";
-import { bankAccounts, companies, employees, fixedAssets, ledgerAccounts } from "@shared/schema";
 import type { AccountStatementEntryRow } from "../../storage/accounting/vouchers";
-import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import type { Request, Response } from "express";
 
 export async function accountStatementRoutesStep({ req, res }: { req: Request; res: Response }) {
   const companyId = req.session.currentCompanyId as number;
   if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
 
-  const accountTypeRaw = req.query.accountType;
-  const accountIdRaw = req.query.accountId;
-  const startDateRaw = req.query.startDate;
-  const endDateRaw = req.query.endDate;
-  if (accountTypeRaw !== undefined && typeof accountTypeRaw !== "string") {
-    return {
-      done: true as const,
-      value: res.status(400).json({ message: "accountType must be a single string value" }),
-    };
-  }
-  if (typeof accountIdRaw !== "string") {
-    return { done: true as const, value: res.status(400).json({ message: "Invalid accountId" }) };
-  }
-  if (startDateRaw !== undefined && typeof startDateRaw !== "string") {
-    return {
-      done: true as const,
-      value: res.status(400).json({ message: "startDate must be a single YYYY-MM-DD value" }),
-    };
-  }
-  if (endDateRaw !== undefined && typeof endDateRaw !== "string") {
-    return {
-      done: true as const,
-      value: res.status(400).json({ message: "endDate must be a single YYYY-MM-DD value" }),
-    };
-  }
+  const request = exportRequest(req, res);
+  if (request.done) return request;
+  const { accountId, accountType, startDate, endDate } = request;
+  const account = await exportAccount(companyId, accountType, accountId, res);
+  if (account.done) return account;
+  const { company, accountName, ownedCustomerId } = account;
 
-  const accountType = accountTypeRaw || "ledger";
-  const accountId = Number.parseInt(accountIdRaw, 10);
-  if (!Number.isSafeInteger(accountId) || accountId <= 0) {
-    return { done: true as const, value: res.status(400).json({ message: "Invalid accountId" }) };
-  }
-  const startDate = startDateRaw;
-  const endDate = endDateRaw;
-  const dateRange = validateStatementDateRange(startDate, endDate);
-  if (!dateRange.ok) return { done: true as const, value: res.status(400).json({ message: dateRange.message }) };
-
-  let accountName = "Account";
-  let ownedCustomerId: number | null = null;
-
-  const [company] = await db.select({ name: companies.name }).from(companies).where(eq(companies.id, companyId));
-
-  // Wave 18 C: every master is read with the company check, and every
-  // family opens at the balance engine's period opening (the on-screen
-  // statement's pre-period balance): the master's opening with the
-  // engine's side rule (sideless by account type) plus the lines the engine
-  // attributes to it before startDate, in this company's vouchers, by
-  // COALESCE(effective_date, voucher_date). Bank, fixed-asset and employee
-  // exports carry that opening forward (they opened at zero).
-  if (accountType === "ledger") {
-    const [acct] = await db
-      .select({ name: ledgerAccounts.name })
-      .from(ledgerAccounts)
-      .where(and(eq(ledgerAccounts.id, accountId), eq(ledgerAccounts.companyId, companyId)));
-    if (!acct) return { done: true as const, value: res.status(404).json({ message: "Account not found" }) };
-    accountName = acct.name;
-    // A ledger a customer owns exports that customer's ledger statement
-    // (balance engine lines and the customer-owned opening).
-    const owner = await getCustomerByLedgerId(accountId);
-    if (owner && owner.companyId === companyId) ownedCustomerId = owner.id;
-  } else if (accountType === "bank") {
-    const [acct] = await db
-      .select({ name: bankAccounts.name })
-      .from(bankAccounts)
-      .where(and(eq(bankAccounts.id, accountId), eq(bankAccounts.companyId, companyId)));
-    if (!acct) return { done: true as const, value: res.status(404).json({ message: "Bank account not found" }) };
-    accountName = acct.name;
-  } else if (accountType === "fixed-asset") {
-    const [acct] = await db
-      .select({ name: fixedAssets.name })
-      .from(fixedAssets)
-      .where(and(eq(fixedAssets.id, accountId), eq(fixedAssets.companyId, companyId)));
-    if (!acct) return { done: true as const, value: res.status(404).json({ message: "Fixed asset not found" }) };
-    accountName = acct.name;
-  } else if (accountType === "supplier") {
-    const [acct] = await db
-      .select({ name: companyScopedSuppliers.legalName, companyId: companyScopedSuppliers.companyId })
-      .from(companyScopedSuppliers)
-      .where(eq(companyScopedSuppliers.id, accountId));
-    // A supplier of another company is exported only when this company posted to it.
-    const postedHere =
-      acct && acct.companyId && acct.companyId !== companyId
-        ? (await getPartyBalance(db, { companyId, kind: "supplier", id: accountId })) !== null
-        : true;
-    if (!acct || !postedHere)
-      return { done: true as const, value: res.status(404).json({ message: "Supplier not found" }) };
-    accountName = acct.name ?? "Supplier";
-  } else if (accountType === "employee") {
-    const [acct] = await db
-      .select({ firstName: employees.firstName, lastName: employees.lastName })
-      .from(employees)
-      .where(and(eq(employees.id, accountId), eq(employees.companyId, companyId)));
-    if (!acct) return { done: true as const, value: res.status(404).json({ message: "Employee not found" }) };
-    accountName = `${acct.firstName} ${acct.lastName}`.trim();
-  }
-
-  const engineKind =
-    ownedCustomerId !== null
-      ? ("customer" as const)
-      : (
-          {
-            ledger: "ledger",
-            bank: "bank",
-            "fixed-asset": "fixedAsset",
-            supplier: "supplier",
-            employee: "employee",
-          } as const
-        )[accountType as "ledger" | "bank" | "fixed-asset" | "supplier" | "employee"];
-  const party = engineKind
-    ? await getPartyBalance(db, {
-        companyId,
-        kind: engineKind,
-        id: ownedCustomerId ?? accountId,
-        from: startDate ?? null,
-        asOf: endDate ?? null,
-      })
-    : null;
+  const party = await exportBalance(request, companyId, ownedCustomerId);
   // Dr positive (the worksheet's balance column).
   const masterOpening = toMoney(party?.masterOpening);
   const openingBalanceExact = masterOpening.abs();
@@ -157,24 +46,35 @@ export async function accountStatementRoutesStep({ req, res }: { req: Request; r
     );
     txRows = projected.rows;
     heldBeforeExport = projected.heldBefore;
-  } else if (accountType === "ledger") {
-    txRows = await storage.getVoucherEntriesByLedger(accountId, startDate, endDate, companyId);
-  } else if (accountType === "bank") {
-    txRows = await storage.getVoucherEntriesByBankAccount(accountId, startDate, endDate, companyId, {
-      ownedOnly: true,
-    });
-  } else if (accountType === "fixed-asset") {
-    txRows = await storage.getVoucherEntriesByFixedAsset(accountId, startDate, endDate, companyId, {
-      ownedOnly: true,
-    });
-  } else if (accountType === "supplier") {
-    txRows = await storage.getVoucherEntriesBySupplier(accountId, companyId, startDate, endDate, {
-      ownedOnly: true,
-    });
-  } else if (accountType === "employee") {
-    txRows = await storage.getVoucherEntriesByEmployee(accountId, companyId, startDate, endDate, {
-      ownedOnly: true,
-    });
+  } else {
+    const loadAccountActivity = async () => {
+      switch (accountType) {
+        case "ledger":
+          txRows = await storage.getVoucherEntriesByLedger(accountId, startDate, endDate, companyId);
+          break;
+        case "bank":
+          txRows = await storage.getVoucherEntriesByBankAccount(accountId, startDate, endDate, companyId, {
+            ownedOnly: true,
+          });
+          break;
+        case "fixed-asset":
+          txRows = await storage.getVoucherEntriesByFixedAsset(accountId, startDate, endDate, companyId, {
+            ownedOnly: true,
+          });
+          break;
+        case "supplier":
+          txRows = await storage.getVoucherEntriesBySupplier(accountId, companyId, startDate, endDate, {
+            ownedOnly: true,
+          });
+          break;
+        case "employee":
+          txRows = await storage.getVoucherEntriesByEmployee(accountId, companyId, startDate, endDate, {
+            ownedOnly: true,
+          });
+          break;
+      }
+    };
+    await loadAccountActivity();
   }
   // The supplier and employee lists come newest first; the running balance needs them in date order.
   txRows = [...txRows].sort(
@@ -266,4 +166,32 @@ export async function accountStatementRoutesStep({ req, res }: { req: Request; r
     workbook,
     sheet,
   };
+}
+
+async function exportBalance(
+  { accountId, accountType, startDate, endDate }: Extract<ReturnType<typeof exportRequest>, { done: false }>,
+  companyId: number,
+  ownedCustomerId: number | null
+) {
+  const engineKind =
+    ownedCustomerId !== null
+      ? ("customer" as const)
+      : (
+          {
+            ledger: "ledger",
+            bank: "bank",
+            "fixed-asset": "fixedAsset",
+            supplier: "supplier",
+            employee: "employee",
+          } as const
+        )[accountType as "ledger" | "bank" | "fixed-asset" | "supplier" | "employee"];
+  return engineKind
+    ? await getPartyBalance(db, {
+        companyId,
+        kind: engineKind,
+        id: ownedCustomerId ?? accountId,
+        from: startDate ?? null,
+        asOf: endDate ?? null,
+      })
+    : null;
 }

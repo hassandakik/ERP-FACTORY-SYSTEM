@@ -1,6 +1,7 @@
 // Extracted from ./PropertiesWhatsAppStatement.tsx
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequestPrivileged } from "@/lib/queryClient";
 
@@ -130,7 +131,7 @@ export function usePropertiesWhatsAppStatementState(
     [chats, filter, search]
   );
 
-  const saveMutation = useMutation({
+  const saveMutation = useRecordChangeMutation({
     mutationFn: async (settingsToSave: PropertiesWaSettings) => jsonRequest(endpoint, "PUT", settingsToSave),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: settingsKey });
@@ -143,7 +144,7 @@ export function usePropertiesWhatsAppStatementState(
         variant: "destructive",
       }),
   });
-  const sendMutation = useMutation({
+  const sendMutation = useRecordChangeMutation({
     mutationFn: async () => {
       // One-click manual delivery also saves the chosen recipient. The selected
       // automatic schedule is not silently enabled; it uses the checkbox below.

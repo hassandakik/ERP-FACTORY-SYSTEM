@@ -176,16 +176,18 @@ export function registerPosShiftRoutes(app: Express): void {
         company?.companyType === "retail"
           ? await getRetailCashDrawerBalance(companyId, locationId, requestedAccountId)
           : null;
-      const shift = await storage.openShift({
-        companyId: companyId,
-        locationId,
-        userId,
-        username,
-        cashAccountId: drawer?.cashAccountId ?? cashAccountId ?? null,
-        posStation: posStation || null,
-        openingCash: drawer?.balance ?? openingCash ?? "0",
-        status: "open",
-      });
+      const openPosShift = () =>
+        storage.openShift({
+          companyId: companyId,
+          locationId,
+          userId,
+          username,
+          cashAccountId: drawer?.cashAccountId ?? cashAccountId ?? null,
+          posStation: posStation || null,
+          openingCash: drawer?.balance ?? openingCash ?? "0",
+          status: "open",
+        });
+      const shift = await openPosShift();
 
       res.json(shift);
     } catch (error: unknown) {

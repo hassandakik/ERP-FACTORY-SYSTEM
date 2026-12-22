@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { PeriodFilter, type PeriodFilterValue } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
+import { type PeriodFilterValue } from "@/components/ui/period-filter";
 import { SearchField } from "@/components/ui/search-field";
 import { MobileFilters } from "@/components/ui/mobile-filters";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -95,7 +96,7 @@ export function MasterBaleFilters({
           </div>
           <div className="space-y-1">
             <span className="text-sm font-medium">Period</span>
-            <PeriodFilter value={period} onChange={changePeriod} />
+            <ReportPeriodFilter value={period} onChange={changePeriod} />
           </div>
           {layout === "inline" && (
             <Button

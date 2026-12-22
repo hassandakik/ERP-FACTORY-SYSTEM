@@ -27,7 +27,6 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
   setConfirmOpen,
   setReverseRow,
   setReversalDate,
-  setReason,
 }: {
   isLoading: boolean;
   rows: WeeklyRow[];
@@ -37,7 +36,6 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
   setConfirmOpen: Dispatch<SetStateAction<boolean>>;
   setReverseRow: Dispatch<SetStateAction<WeeklyRow | null>>;
   setReversalDate: Dispatch<SetStateAction<string>>;
-  setReason: Dispatch<SetStateAction<string>>;
 }) {
   return (
     <div className="overflow-x-auto rounded-md border">
@@ -99,17 +97,7 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
                   {r.targetBales} / {r.creditedBales}
                 </td>
                 <td className="px-3 py-2 text-end font-semibold tabular-nums">{usd(r.approvedAmount)}</td>
-                <td className="px-3 py-2">
-                  <Badge variant={r.paymentStatus === "POSTED" ? "default" : "secondary"}>
-                    {r.paymentStatus === "POSTED"
-                      ? "Paid"
-                      : r.paymentStatus === "REVERSED"
-                        ? "Reversed · locked"
-                        : r.decisionStatus === "rejected"
-                          ? "Rejected"
-                          : "Approved · unpaid"}
-                  </Badge>
-                </td>
+                <td className="px-3 py-2">{renderPaymentStatus(r)}</td>
                 <td className="px-3 py-2 text-xs text-muted-foreground">
                   {r.paymentDate ? r.paymentDate + " · " + (r.cashAccountName ?? "") : "Not posted"}
                   {r.voucherId && <p>Voucher #{r.voucherId}</p>}
@@ -136,7 +124,6 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
                       onClick={() => {
                         setReverseRow(r);
                         setReversalDate(localDateStr(new Date()));
-                        setReason("");
                       }}
                     >
                       <RotateCcw className="me-1 h-3.5 w-3.5" /> Reverse
@@ -149,5 +136,19 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
         </tbody>
       </MobileCardsTable>
     </div>
+  );
+}
+
+function renderPaymentStatus(r: WeeklyRow) {
+  return (
+    <Badge variant={r.paymentStatus === "POSTED" ? "default" : "secondary"}>
+      {r.paymentStatus === "POSTED"
+        ? "Paid"
+        : r.paymentStatus === "REVERSED"
+          ? "Reversed · locked"
+          : r.decisionStatus === "rejected"
+            ? "Rejected"
+            : "Approved · unpaid"}
+    </Badge>
   );
 }

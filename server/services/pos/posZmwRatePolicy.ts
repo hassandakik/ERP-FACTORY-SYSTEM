@@ -67,8 +67,7 @@ export async function resolveLockedZmwPosCurrency(
     throw new PosZmwRateError("No approved USD/ZMW exchange rate exists on or before the sale date.");
   }
   const locked = new Decimal(String(dated.rate));
-  const submitted =
-    suppliedRate === undefined || suppliedRate === null || suppliedRate === "" ? null : String(suppliedRate);
+  const submitted = getSubmitted(suppliedRate);
   // An old browser tab or an intentionally backdated form must reload the rate
   // instead of posting USD lines calculated using a mismatched current rate.
   if (!submitted || !companyRateValueSchema.safeParse(submitted).success || !new Decimal(submitted).eq(locked)) {
@@ -149,4 +148,8 @@ export function checkedPosNativeSaleAmounts(
 ): { nativeTotal: string; usdTotal: number } | null {
   assertZmwImportPrices(lines, lockedCurrency);
   return posNativeSaleAmounts(lines, lockedCurrency, keepUsdPosting);
+}
+
+function getSubmitted(suppliedRate: string | number | null | undefined) {
+  return suppliedRate === undefined || suppliedRate === null || suppliedRate === "" ? null : String(suppliedRate);
 }

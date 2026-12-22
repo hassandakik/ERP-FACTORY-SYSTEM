@@ -65,23 +65,6 @@ export function RetailReceipt({
 }) {
   const taxEnabled = Boolean(sale.taxEnabled);
   const hasDiscount = Number(sale.discountTotal ?? 0) > 0;
-  const collected = (sale.payments ?? []).reduce(
-    (sum, payment) =>
-      payment.method === "credit" || payment.method === "store_credit"
-        ? sum
-        : sum + (payment.paymentType === "refund" ? -payment.amount : payment.amount),
-    0
-  );
-  const customerCreditIssued = (sale.payments ?? []).reduce(
-    (sum, payment) =>
-      payment.method === "store_credit" && payment.paymentType === "refund" ? sum + payment.amount : sum,
-    0
-  );
-  const onAccount = (sale.payments ?? []).reduce(
-    (sum, payment) =>
-      payment.method !== "credit" ? sum : sum + (payment.paymentType === "refund" ? -payment.amount : payment.amount),
-    0
-  );
   return (
     <div data-no-translate>
       <div className="rr-center rr-title">{companyName ?? "Receipt"}</div>
@@ -96,8 +79,12 @@ export function RetailReceipt({
         const discounted = paidUnit < listUnit - 0.000001 || Number(item.lineDiscountAmount ?? 0) > 0;
         return (
           <div key={item.id} className="rr-item">
-            <div className="rr-item-name">{item.brand} · {item.name}</div>
-            <div className="rr-item-details">{item.color} / {item.size}</div>
+            <div className="rr-item-name">
+              {item.brand} · {item.name}
+            </div>
+            <div className="rr-item-details">
+              {item.color} / {item.size}
+            </div>
             <div className="rr-item-details rr-muted">{item.barcode}</div>
             <div className="rr-line">
               <span>
@@ -110,13 +97,7 @@ export function RetailReceipt({
               <div className="rr-line rr-muted">
                 <span>
                   Discount
-                  {item.lineDiscountType === "percent"
-                    ? ` ${item.lineDiscountValue ?? 0}%`
-                    : item.lineDiscountType === "promotion"
-                      ? " (promotion)"
-                      : item.lineDiscountType === "override"
-                        ? " (override)"
-                        : ""}
+                  {discountDetail(item)}
                 </span>
                 <span>-{money(item.lineDiscountAmount ?? 0)}</span>
               </div>
@@ -160,58 +141,7 @@ export function RetailReceipt({
         <span>TOTAL</span>
         <span>{money(sale.totalAmount)}</span>
       </div>
-      {sale.payments?.length ? (
-        <>
-          <div className="rr-rule" />
-          {sale.payments.map((payment) => (
-            <div className="rr-line" key={payment.id}>
-              <span>
-                {payment.method === "store_credit"
-                  ? "CREDIT TO CUSTOMER ACCOUNT"
-                  : payment.method === "credit"
-                    ? payment.paymentType === "refund"
-                      ? "REVERSED CREDIT"
-                      : "ON ACCOUNT"
-                    : payment.paymentType === "refund"
-                      ? `REFUND ${payment.method.toUpperCase()}`
-                      : payment.method.toUpperCase()}
-              </span>
-              <span>
-                {payment.paymentType === "refund" ? "-" : ""}
-                {money(payment.amount)}
-              </span>
-            </div>
-          ))}
-          {customerCreditIssued > 0 && (
-            <div className="rr-line">
-              <span>CUSTOMER CREDIT ISSUED</span>
-              <span>{money(customerCreditIssued)}</span>
-            </div>
-          )}
-          {sale.payments.some((payment) => payment.method === "credit") && (
-            <>
-              <div className="rr-line">
-                <span>NET COLLECTED</span>
-                <span>{money(collected)}</span>
-              </div>
-              <div className="rr-line">
-                <strong>UNPAID ON ACCOUNT</strong>
-                <strong>{money(Math.max(0, onAccount))}</strong>
-              </div>
-            </>
-          )}
-          {sale.payments
-            .filter(
-              (payment) => payment.paymentType === "payment" && payment.method === "cash" && payment.changeAmount > 0
-            )
-            .map((payment) => (
-              <div className="rr-line" key={`change-${payment.id}`}>
-                <span>CHANGE</span>
-                <span>{money(payment.changeAmount)}</span>
-              </div>
-            ))}
-        </>
-      ) : null}
+      <ReceiptPayments sale={sale} />
       {sale.approvedByName && <div className="rr-center rr-muted">Discount approved by {sale.approvedByName}</div>}
       {sale.status !== "completed" && <div className="rr-center">*** {sale.status.toUpperCase()} ***</div>}
       <div className="rr-rule" />
@@ -221,6 +151,84 @@ export function RetailReceipt({
 }
 
 /** Prints on thermal roll paper (80mm default, optional persistent 58mm). */
+function discountDetail(item: RetailSale["items"][number]) {
+  switch (item.lineDiscountType) {
+    case "percent":
+      return ` ${item.lineDiscountValue ?? 0}%`;
+    case "promotion":
+      return " (promotion)";
+    case "override":
+      return " (override)";
+    default:
+      return "";
+  }
+}
+
+function ReceiptPayments({ sale }: { sale: RetailSale }) {
+  if (!sale.payments?.length) return null;
+  let collected = 0;
+  let onAccount = 0;
+  let customerCreditIssued = 0;
+  for (const payment of sale.payments) {
+    const refund = payment.paymentType === "refund";
+    const signed = refund ? -payment.amount : payment.amount;
+    if (payment.method === "credit") onAccount += signed;
+    else if (payment.method === "store_credit") {
+      if (refund) customerCreditIssued += payment.amount;
+    } else collected += signed;
+  }
+  return (
+    <>
+      <div className="rr-rule" />
+      {sale.payments.map((payment) => (
+        <div className="rr-line" key={payment.id}>
+          <span>
+            {payment.method === "store_credit"
+              ? "CREDIT TO CUSTOMER ACCOUNT"
+              : payment.method === "credit"
+                ? payment.paymentType === "refund"
+                  ? "REVERSED CREDIT"
+                  : "ON ACCOUNT"
+                : payment.paymentType === "refund"
+                  ? `REFUND ${payment.method.toUpperCase()}`
+                  : payment.method.toUpperCase()}
+          </span>
+          <span>
+            {payment.paymentType === "refund" ? "-" : ""}
+            {money(payment.amount)}
+          </span>
+        </div>
+      ))}
+      {customerCreditIssued > 0 && (
+        <div className="rr-line">
+          <span>CUSTOMER CREDIT ISSUED</span>
+          <span>{money(customerCreditIssued)}</span>
+        </div>
+      )}
+      {sale.payments.some((payment) => payment.method === "credit") && (
+        <>
+          <div className="rr-line">
+            <span>NET COLLECTED</span>
+            <span>{money(collected)}</span>
+          </div>
+          <div className="rr-line">
+            <strong>UNPAID ON ACCOUNT</strong>
+            <strong>{money(Math.max(0, onAccount))}</strong>
+          </div>
+        </>
+      )}
+      {sale.payments
+        .filter((payment) => payment.paymentType === "payment" && payment.method === "cash" && payment.changeAmount > 0)
+        .map((payment) => (
+          <div className="rr-line" key={`change-${payment.id}`}>
+            <span>CHANGE</span>
+            <span>{money(payment.changeAmount)}</span>
+          </div>
+        ))}
+    </>
+  );
+}
+
 export function useRetailReceiptPrinter(companyName?: string, locationName?: string) {
   const [job, setJob] = useState<{ sale: RetailSale; width: RetailReceiptPaperWidth } | null>(null);
   const [paperWidth, setPaperWidth] = useState<RetailReceiptPaperWidth>(readPaperWidth);
@@ -252,7 +260,7 @@ export function useRetailReceiptPrinter(companyName?: string, locationName?: str
         finish();
         return;
       }
-      const heightMm = root.getBoundingClientRect().height * 25.4 / 96;
+      const heightMm = (root.getBoundingClientRect().height * 25.4) / 96;
       const paperHeightMm = Math.max(45, Math.ceil(heightMm + 4));
       style.textContent = RECEIPT_CSS + "\n@page { size: " + job.width + "mm " + paperHeightMm + "mm; margin: 0; }";
       window.print();
@@ -270,12 +278,14 @@ export function useRetailReceiptPrinter(companyName?: string, locationName?: str
     ? createPortal(
         <div
           id="retail-receipt-print-root"
-          style={{
-            "--rr-paper-width": job.width + "mm",
-            "--rr-side-padding": job.width === 80 ? "3.5mm" : "2.5mm",
-            "--rr-font-size": job.width === 80 ? "10pt" : "8.5pt",
-            "--rr-title-size": job.width === 80 ? "14pt" : "12pt",
-          } as CSSProperties}
+          style={
+            {
+              "--rr-paper-width": job.width + "mm",
+              "--rr-side-padding": job.width === 80 ? "3.5mm" : "2.5mm",
+              "--rr-font-size": job.width === 80 ? "10pt" : "8.5pt",
+              "--rr-title-size": job.width === 80 ? "14pt" : "12pt",
+            } as CSSProperties
+          }
         >
           <RetailReceipt sale={job.sale} companyName={companyName} locationName={locationName} />
         </div>,

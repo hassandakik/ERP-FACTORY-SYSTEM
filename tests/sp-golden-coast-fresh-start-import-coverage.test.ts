@@ -172,6 +172,39 @@ describe("Fresh Start Excel import refusals", () => {
 });
 
 describe("Fresh Start Excel import posting", () => {
+  it("revises the open PO and funding once, retaining discounts, fees and duplicate products", () =>
+    withFactoryWorld(async (w) => {
+      const { item } = await goldenCoast(w);
+      const imported = await post(w, body(item));
+      const { container, lines } = imported.body;
+      const { poSnapshot } = await import("../shared/freshStartPo");
+      const replacement = await w.one(
+        "INSERT INTO stock_items (company_id, code, name, uom) VALUES ($1, $2, 'New', 'pcs') RETURNING id",
+        [w.companyId, w.tag + "NEW"]
+      );
+      const edit = {
+        action: "revise-po",
+        containerId: container.id,
+        expected: poSnapshot(container, lines),
+        lines: [
+          { id: lines[0].id, stockItemId: replacement, qty: "2", unitRateUsd: "25.3125" },
+          { id: null, stockItemId: replacement, qty: "1", unitRateUsd: "10" },
+        ],
+      };
+      const saved = await post(w, edit);
+      expect(saved.status, saved.text).toBe(200);
+      expect(saved.body.invoiceTotalUsd).toBe("64.56");
+      expect((await post(w, edit)).status).toBe(409);
+      const entries = await w.q(
+        "SELECT debit_amount AS dr, credit_amount AS cr FROM voucher_entries WHERE voucher_id = $1 ORDER BY debit_amount DESC",
+        [container.goodsOtwVoucherId]
+      );
+      expect(entries.map((entry) => [Number(entry.dr), Number(entry.cr)])).toEqual([[64.56, 0], [0, 64.56]]);
+      const result = await w.q("SELECT id, stock_item_id FROM sp_container_lines WHERE container_id = $1 ORDER BY id", [container.id]);
+      expect(result).toHaveLength(2);
+      expect(result[0]).toMatchObject({ id: lines[0].id, stock_item_id: replacement });
+    }));
+
   it("posts the funding voucher, replays the same key and refuses a duplicate container", () =>
     withFactoryWorld(async (w) => {
       const { item, otw, clearing } = await goldenCoast(w);

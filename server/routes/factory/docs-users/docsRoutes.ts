@@ -122,14 +122,13 @@ export function registerFactoryDocsRoutes(app: Express) {
       const filename = String(req.params.filename);
 
       // Reject any path-traversal attempts
-      if (
-        folder.includes("..") ||
+      const hasInvalidFilePath = () => folder.includes("..") ||
         folder.includes("/") ||
         folder.includes("\\") ||
         filename.includes("..") ||
         filename.includes("/") ||
-        filename.includes("\\")
-      ) {
+        filename.includes("\\");
+      if (hasInvalidFilePath()) {
         return res.status(400).json({ message: "Invalid file path" });
       }
 
@@ -164,13 +163,13 @@ export function registerFactoryDocsRoutes(app: Express) {
         const ct = doc.mimeType || "application/octet-stream";
         res.setHeader("Content-Type", ct);
         const isInline = ct.startsWith("image/") || ct === "application/pdf";
+        const resolveContentDispositionSanitiseFilename = () => contentDisposition(sanitiseFilename(doc.fileName || "download"), isInline ? "inline" : "attachment");
         res.setHeader(
           "Content-Disposition",
-          contentDisposition(sanitiseFilename(doc.fileName || "download"), isInline ? "inline" : "attachment")
+          resolveContentDispositionSanitiseFilename()
         );
         return res.send(buffer);
       }
-
       safeSendFile(res, folder, filename);
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });

@@ -1,3 +1,11 @@
+import {
+  describeScrapeFailure,
+  summarizePageEvents,
+  resolvePageEta,
+  buildApiResult,
+  summarizeLatestEvents,
+  selectTrackingPayload,
+} from "./maerskTrackingResults";
 /**
  * maerskDirectScraper.ts — Puppeteer-based Maersk tracking.
  *
@@ -22,12 +30,12 @@
  */
 
 import type { HTTPResponse, Page } from "puppeteer";
-import { getErrorMessage } from "../lib/httpHandlers";
+
 import { logger } from "./logger";
-import type { CarrierTrackResult, TrackingEvent } from "./trackingProviders/types";
-import { getSharedBrowser, invalidateSharedBrowser, scheduleBrowserIdleShutdown } from "./maerskDirectBrowser";
+import type { CarrierTrackResult } from "./trackingProviders/types";
+import { getSharedBrowser, scheduleBrowserIdleShutdown } from "./maerskDirectBrowser";
 import { deepScanForEta, extractFromJson } from "./maerskDirectParsing";
-import { acquireMaerskScraperSlot, emptyResult } from "./acquireMaerskScraperSlot";
+import { acquireMaerskScraperSlot } from "./acquireMaerskScraperSlot";
 import { readMaerskEtaFromDom } from "./readMaerskEtaFromDom";
 import { voidAsync } from "@shared/voidAsync";
 
@@ -154,73 +162,18 @@ export async function scrapeMaerskDirect(containerNumber: string): Promise<Carri
     logger.info(`[MaerskDirect] ${containerNumber}: captured ${capturedPayloads.length} JSON response(s) total`);
 
     // ── Parse captured API responses ──────────────────────────────────────────
-    // Maersk's SPA fires several JSON calls per page (schedules, autocomplete,
-    // the real tracking payload). Returning on the FIRST payload that has any
-    // data risks locking onto a partial response whose ETA is missing or stale,
-    // while the authoritative tracking payload arrives a moment later. Instead
-    // we score EVERY captured payload and keep the richest/most authoritative
-    // one: the structured "synergy" schema wins over ad-hoc shapes, a real ETA
-    // beats none, and more events break ties.
-    let best: {
-      score: number;
-      events: TrackingEvent[];
-      eta: string | null;
-      latestStatus: string | null;
-      url: string;
-      data: unknown;
-      deepPath?: string;
-    } | null = null;
-
-    for (const payload of capturedPayloads) {
-      const {
-        events,
-        eta: jsonEta,
-        latestStatus: parsedStatus,
-        synergy,
-      } = extractFromJson(payload.data, containerNumber);
-
-      // Also try the deep recursive scan in case extractFromJson missed a nested ETA key
-      const deepEta = !jsonEta ? deepScanForEta(payload.data) : null;
-      const eta = jsonEta ?? deepEta?.value ?? null;
-
-      if (events.length === 0 && !eta) continue;
-
-      const score = (synergy ? 1_000_000 : 0) + (eta ? 10_000 : 0) + events.length;
-      if (!best || score > best.score) {
-        best = {
-          score,
-          events,
-          eta,
-          latestStatus: parsedStatus,
-          url: payload.url,
-          data: payload.data,
-          deepPath: deepEta?.path,
-        };
-      }
-    }
-
+    const best = selectTrackingPayload(capturedPayloads, containerNumber);
     if (best) {
-      const latest = best.events[0] ?? null;
-      const latestActual = best.events.find((e) => e.date && e.date <= new Date()) ?? latest;
-      const status = best.latestStatus ?? latestActual?.status ?? latest?.status ?? null;
-      logger.info(
-        `[MaerskDirect] ${containerNumber}: success from ${best.url.slice(0, 80)} — ` +
-          `status=${status ?? "?"} events=${best.events.length} eta=${best.eta ?? "none"} score=${best.score}` +
-          (best.deepPath ? ` (deep-scan path=${best.deepPath})` : "")
-      );
-      return {
-        success: true,
-        provider: "maersk_scraper",
-        carrier: "MAERSK",
-        containerNumber,
-        latestStatus: status,
-        latestLocation: latestActual?.location ?? latest?.location ?? null,
-        latestEventDate: latestActual?.date ?? latest?.date ?? null,
-        latestDescription: latestActual?.description ?? latest?.description ?? null,
-        eta: best.eta,
-        events: best.events,
-        raw: best.data,
+      const { latest, latestActual, status } = summarizeLatestEvents(best);
+      const logCapturedShipment = () => {
+        logger.info(
+          `[MaerskDirect] ${containerNumber}: success from ${best.url.slice(0, 80)} — ` +
+            `status=${status ?? "?"} events=${best.events.length} eta=${best.eta ?? "none"} score=${best.score}` +
+            (best.deepPath ? ` (deep-scan path=${best.deepPath})` : "")
+        );
       };
+      logCapturedShipment();
+      return buildApiResult(containerNumber, best, status, latestActual, latest);
     }
 
     // ── Fallback A: __NEXT_DATA__ embedded in page ────────────────────────────
@@ -240,29 +193,35 @@ export async function scrapeMaerskDirect(containerNumber: string): Promise<Carri
 
     if (nextDataRaw && typeof nextDataRaw === "object") {
       const { events, eta: ndEta, latestStatus: ndStatus } = extractFromJson(nextDataRaw, containerNumber);
-      const deepEta = !ndEta ? deepScanForEta(nextDataRaw) : null;
-      const eta = ndEta ?? deepEta?.value ?? null;
+      const { deepEta, eta } = resolvePageEta(ndEta, nextDataRaw);
       if (events.length > 0 || eta) {
-        logger.info(
-          `[MaerskDirect] ${containerNumber}: __NEXT_DATA__ hit — ` +
-            `events=${events.length} eta=${eta ?? "none"}` +
-            (deepEta ? ` (deep-scan path=${deepEta.path})` : "")
-        );
-        const latest = events[0] ?? null;
-        const latestActual = events.find((e) => e.date && e.date <= new Date()) ?? latest;
-        return {
-          success: true,
-          provider: "maersk_scraper",
-          carrier: "MAERSK",
-          containerNumber,
-          latestStatus: ndStatus ?? latestActual?.status ?? latest?.status ?? null,
-          latestLocation: latestActual?.location ?? latest?.location ?? null,
-          latestEventDate: latestActual?.date ?? latest?.date ?? null,
-          latestDescription: latestActual?.description ?? latest?.description ?? null,
-          eta,
-          events,
-          raw: { source: "__NEXT_DATA__" },
-        };
+        logEmbeddedShipment();
+        const { latest, latestActual } = summarizePageEvents(events);
+        function buildPageResult() {
+          return {
+            success: true,
+            provider: "maersk_scraper",
+            carrier: "MAERSK",
+            containerNumber,
+            latestStatus: ndStatus ?? latestActual?.status ?? latest?.status ?? null,
+            latestLocation: latestActual?.location ?? latest?.location ?? null,
+            latestEventDate: latestActual?.date ?? latest?.date ?? null,
+            latestDescription: latestActual?.description ?? latest?.description ?? null,
+            eta,
+            events,
+            raw: { source: "__NEXT_DATA__" },
+          };
+        }
+
+        return buildPageResult();
+
+        function logEmbeddedShipment() {
+          logger.info(
+            `[MaerskDirect] ${containerNumber}: __NEXT_DATA__ hit — ` +
+              `events=${events.length} eta=${eta ?? "none"}` +
+              (deepEta ? ` (deep-scan path=${deepEta.path})` : "")
+          );
+        }
       }
       logger.info(`[MaerskDirect] ${containerNumber}: __NEXT_DATA__ present but no useful data`);
     } else {
@@ -271,16 +230,7 @@ export async function scrapeMaerskDirect(containerNumber: string): Promise<Carri
 
     return await readMaerskEtaFromDom(page, containerNumber);
   } catch (err: unknown) {
-    const msg = getErrorMessage(err) ?? String(err);
-    logger.error(`[MaerskDirect] ${containerNumber}: unexpected error`, { error: msg });
-
-    // If the browser crashed mid-scrape, clear the shared instance so next
-    // call gets a fresh one
-    if (/Protocol error|Target closed|Session closed|disconnected/i.test(msg)) {
-      invalidateSharedBrowser();
-    }
-
-    return emptyResult(containerNumber, `unexpected: ${msg}`);
+    return describeScrapeFailure(err, containerNumber);
   } finally {
     clearTimeout(hardStop);
     // Close just the tab, not the whole browser

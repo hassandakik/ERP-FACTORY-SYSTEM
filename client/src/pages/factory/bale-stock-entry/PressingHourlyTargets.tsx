@@ -107,6 +107,7 @@ export default function PressingHourlyTargets(props: {
       data-testid="pressing-hourly-targets"
     >
       <PressingHourlyTargetsHeader
+        navigationActive={props.active && !state.savingHour && !state.scheduleOpen && !state.hours.some(state.dirty)}
         data={state.data}
         openDailySchedule={openDailySchedule}
         maxDay={state.maxDay}

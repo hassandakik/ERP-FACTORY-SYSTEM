@@ -22,7 +22,6 @@ export function useJournalFormModel(props: JournalFormProps) {
     formatAmount,
     hasJournalDraft,
     hydratedVoucherIdRef,
-    isPOS,
     journalDraft,
     journalDraftAge,
     journalEffectiveDate,
@@ -132,8 +131,8 @@ export function useJournalFormModel(props: JournalFormProps) {
     });
 
   return {
-    isPOS,
     voucherIdToEdit,
+    hydratedVoucherIdRef,
     selectedCompany,
     modeApiRequest,
     selectedCurrency,
@@ -221,40 +220,43 @@ function useJournalFormRowActions({
         element?.focus();
         if (select) element?.select();
       }, delay);
-    if (fieldName === "amount") {
-      if (event.key === "ArrowUp") {
-        event.preventDefault();
-        if (rowIndex > 0) focus(`[data-testid="input-journal-amount-${rowIndex - 1}"]`, true);
-        return;
-      }
-      if (event.key === "ArrowDown") {
-        event.preventDefault();
-        if (rowIndex < journalFields.length - 1) focus(`[data-testid="input-journal-amount-${rowIndex + 1}"]`, true);
-        return;
-      }
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        focus(`[data-testid="input-journal-account-${rowIndex}"]`);
-        return;
-      }
-      if (event.key === "ArrowRight") {
-        event.preventDefault();
-        if (rowIndex < journalFields.length - 1) focus(`[data-testid="input-journal-type-${rowIndex + 1}"]`);
-        return;
-      }
+    if (fieldName !== "amount") return;
+    const nextRow = rowIndex + 1;
+    if (event.key === "Tab" || event.key === "Enter") {
+      advanceRow();
+      return;
     }
-    if (fieldName === "amount" && event.key === "Tab" && !event.shiftKey) {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      focus(`[data-testid="input-journal-account-${rowIndex}"]`);
+      return;
+    }
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      if (!isLastRow) focus(`[data-testid="input-journal-type-${nextRow}"]`);
+      return;
+    }
+    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+      moveVertically();
+    }
+    function advanceRow() {
+      if (event.key === "Tab" && event.shiftKey) return;
       event.preventDefault();
       if (isLastRow)
-        appendJournal({ type: "DR", accountType: "ledger", accountId: 0, accountName: "", amount: "", narration: "" });
-      focus(`[data-testid="input-journal-type-${rowIndex + 1}"]`, false, 100);
+        appendJournal({
+          type: "DR",
+          accountType: "ledger",
+          accountId: 0,
+          accountName: "",
+          amount: "",
+          narration: "",
+        });
+      focus(`[data-testid="input-journal-type-${nextRow}"]`, false, event.key === "Tab" || isLastRow ? 100 : 50);
     }
-    if (fieldName === "amount" && event.key === "Enter") {
-      event.preventDefault();
-      if (isLastRow) {
-        appendJournal({ type: "DR", accountType: "ledger", accountId: 0, accountName: "", amount: "", narration: "" });
-        focus(`[data-testid="input-journal-type-${rowIndex + 1}"]`, false, 100);
-      } else focus(`[data-testid="input-journal-type-${rowIndex + 1}"]`);
+    function moveVertically() {
+      const target = event.key === "ArrowUp" ? rowIndex - 1 : nextRow;
+      if (target >= 0 && target < journalFields.length) focus(`[data-testid="input-journal-amount-${target}"]`, true);
     }
   };
 

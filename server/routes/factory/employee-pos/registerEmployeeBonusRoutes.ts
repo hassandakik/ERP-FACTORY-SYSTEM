@@ -4,10 +4,16 @@ import type { Request, Response, Express } from "express";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { ledgerAccounts, employees } from "@shared/schema";
-import { factorySessionActor, postFactoryVoucherTx } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import {
+  factorySessionActor,
+  postFactoryVoucherTx,
+} from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { eq, and, sql } from "drizzle-orm";
 import { moneyString, parseMoneyInput, toMoney } from "../../../lib/money";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { employeeAdvancesBonusRoutesStep } from "./employeeAdvancesBonusRoutesStep";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
@@ -205,11 +211,8 @@ export function registerEmployeeBonusRoutes({ app }: { app: Express }) {
       // Production Targets payments are a separate authoritative payment source.
       // Display them on the Workers > Bonuses history without duplicating a worker_bonuses
       // record, creating another payable, or exposing the legacy pay/delete actions.
-      const productionHistory =
-        status === "pending"
-          ? []
-          : (
-              await db.execute(sql`
+      const loadBonusPayments = () =>
+        db.execute(sql`
         SELECT p.id, p.worker_id AS "workerId", p.payment_date::text AS "bonusDate",
           p.amount_usd::text AS amount,
           'Manual Production Bonus - week ' || p.week_start::text AS notes,
@@ -250,8 +253,8 @@ export function registerEmployeeBonusRoutes({ app }: { app: Express }) {
         WHERE p.company_id=${companyId}
           ${workerId ? sql`AND p.worker_id=${parseInt(workerId)}` : sql``}
           ${status === "paid" ? sql`AND p.status='POSTED'` : sql``}
-      `)
-            ).rows;
+      `);
+      const productionHistory = status === "pending" ? [] : (await loadBonusPayments()).rows;
       const legacy = result.rows.map((row) => ({ ...row, source: "worker" }));
       res.json(
         ([...legacy, ...productionHistory] as Array<Record<string, unknown>>).sort(

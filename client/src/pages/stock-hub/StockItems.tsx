@@ -1,3 +1,8 @@
+import {
+  useStockItemActionPolicy,
+  restrictStockRecordChanges,
+  type StockItemActionPolicy,
+} from "../stockitems/useStockItemActionPolicy";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
@@ -15,7 +20,12 @@ import { StockItemRecordDialogs, useStockItemRecordDialogs } from "../stockitems
 import { StockItemsFilterBar, type StockItemsViewMode } from "../stockitems/StockItemsFilterBar";
 import { StockItemsToolbar } from "../stockitems/StockItemsToolbar";
 import { StockItemsListContent, StockItemsMetrics } from "../stockitems/StockItemsView";
-import type { StockItemsListProps, StockItemsToolbarActions } from "../stockitems/stockItemsFeatureTypes";
+import type {
+  StockItemsListProps,
+  StockItemsToolbarActions,
+  StockItemSelection,
+  StockItemLookups,
+} from "../stockitems/stockItemsFeatureTypes";
 import {
   useStockItemLookups,
   useStockItemSelection,
@@ -35,6 +45,7 @@ export default function StockItems() {
   const [viewMode, setViewMode] = useView<StockItemsViewMode>("viewMode", "list");
   // View Only and Create Only roles cannot change existing stock items.
   const recordChanges = useExistingRecordChangeAccess();
+  const actionPolicy = useStockItemActionPolicy(companyId, selectedCompany?.role);
 
   const rates = useStockRateVisibility(companyId);
   const filters = useStockItemsFilters(companyId);
@@ -42,12 +53,8 @@ export default function StockItems() {
   const lookups = useStockItemLookups();
   const selection = useStockItemSelection(page.displayItems);
 
-  const records = useStockItemRecordDialogs();
-  const deleteDialog = useDeleteStockItemsDialog(selection);
-  const assignDialog = useAssignCategoryDialog(selection, lookups.stockCategories);
-  const adjustDialog = useAdjustStockDialog(lookups.locations);
-  const gradesDialog = useManageGradesDialog(lookups.stockGrades);
-  const categoriesDialog = useManageCategoriesDialog(lookups.stockCategories);
+  const { records, deleteDialog, assignDialog, adjustDialog, gradesDialog, categoriesDialog, actions } =
+    useStockItemPageDialogs(selection, lookups, actionPolicy);
   const exports = useStockItemsExports({
     companyName: selectedCompany?.name,
     filters,
@@ -55,22 +62,13 @@ export default function StockItems() {
     allowStockRates: rates.accessLoaded && !rates.hideStockRates,
   });
 
-  const actions: StockItemsToolbarActions = {
-    openAssignCategory: assignDialog.open,
-    openDelete: deleteDialog.open,
-    openCreate: records.openCreate,
-    openImport: records.openImport,
-    openAdjust: adjustDialog.open,
-    openManageGrades: gradesDialog.open,
-    openManageCategories: categoriesDialog.open,
-  };
   const list: StockItemsListProps = {
     page,
     filters,
     lookups,
     selection,
     rowActions: { openDetails: records.openDetails, openEdit: records.openEdit },
-    recordChanges,
+    recordChanges: restrictStockRecordChanges(recordChanges, actionPolicy?.edit),
   };
 
   return (
@@ -97,7 +95,7 @@ export default function StockItems() {
         hideStockRates={rates.hideStockRates}
       />
 
-      <StockItemRecordDialogs {...records.dialogProps} />
+      <StockItemRecordDialogs {...records.dialogProps} financialFields={rates.financialFields} companyId={companyId} />
       <DeleteStockItemsDialog {...deleteDialog.dialogProps} />
       <AssignCategoryDialog {...assignDialog.dialogProps} />
       <AdjustStockDialog {...adjustDialog.dialogProps} />
@@ -105,4 +103,28 @@ export default function StockItems() {
       <ManageCategoriesDialog {...categoriesDialog.dialogProps} />
     </div>
   );
+}
+
+function useStockItemPageDialogs(
+  selection: StockItemSelection,
+  lookups: StockItemLookups,
+  actionPolicy: StockItemActionPolicy | undefined
+) {
+  const records = useStockItemRecordDialogs();
+  const deleteDialog = useDeleteStockItemsDialog(selection, actionPolicy !== undefined);
+  const assignDialog = useAssignCategoryDialog(selection, lookups.stockCategories);
+  const adjustDialog = useAdjustStockDialog(lookups.locations);
+  const gradesDialog = useManageGradesDialog(lookups.stockGrades);
+  const categoriesDialog = useManageCategoriesDialog(lookups.stockCategories);
+  const actions: StockItemsToolbarActions = {
+    pilot: actionPolicy,
+    openAssignCategory: assignDialog.open,
+    openDelete: deleteDialog.open,
+    openCreate: records.openCreate,
+    openImport: records.openImport,
+    openAdjust: adjustDialog.open,
+    openManageGrades: gradesDialog.open,
+    openManageCategories: categoriesDialog.open,
+  };
+  return { records, deleteDialog, assignDialog, adjustDialog, gradesDialog, categoriesDialog, actions };
 }

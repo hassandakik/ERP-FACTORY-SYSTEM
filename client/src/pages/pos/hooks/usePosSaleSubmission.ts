@@ -81,17 +81,17 @@ export function usePosSaleSubmission({
       ) {
         throw new Error("This sale requires a live connection to verify its shift, company or original receipt.");
       }
-      return await submitPosSale(
+      return await submitPosSale({
         writesDisabled,
-        { voucherId: editVoucherId, closedPeriodCorrectionRevision: pinnedCorrectionRevision() },
+        edit: { voucherId: editVoucherId, closedPeriodCorrectionRevision: pinnedCorrectionRevision() },
         saleData,
         posUser,
         goldenCoastParentCompanyId,
         isSpCompany,
         isGoldenCoastPhase6,
         activeLocation,
-        rows
-      );
+        rows,
+      });
     },
     onSuccess: async (data) => {
       clientSaleIdRef.current = crypto.randomUUID();

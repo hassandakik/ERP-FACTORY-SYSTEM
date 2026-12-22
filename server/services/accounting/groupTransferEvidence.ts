@@ -101,13 +101,7 @@ export async function intercompanyTransferEvidence(input: {
   allowedCompanyIds: ReadonlySet<number>;
   asOfDate: string;
 }) {
-  const allowed = new Set(input.companyIds);
-  if (
-    input.companyIds.length === 0 ||
-    input.companyIds.length > 50 ||
-    input.companyIds.some((id) => !Number.isSafeInteger(id) || !input.allowedCompanyIds.has(id))
-  )
-    throw new Error("Intercompany transfer audit only accepts authorized group members");
+  const allowed = allowedEvidence(input);
   const all: TransferSource[] = [];
   let truncated = false;
   for (const companyId of input.companyIds) {
@@ -121,8 +115,7 @@ export async function intercompanyTransferEvidence(input: {
   for (const r of all) {
     const fromCompanyId = Number(r.from_company_id),
       toCompanyId = Number(r.to_company_id);
-    const fromVoucherId = r.from_voucher_id === null ? null : Number(r.from_voucher_id);
-    const toVoucherId = r.to_voucher_id === null ? null : Number(r.to_voucher_id);
+    const { fromVoucherId, toVoucherId } = voucherEndpoints(r);
     const from =
       fromVoucherId === null
         ? null
@@ -135,7 +128,7 @@ export async function intercompanyTransferEvidence(input: {
         : await runWithGroupCompanyScope(toCompanyId, input.allowedCompanyIds, () =>
             voucherTx(toCompanyId, toVoucherId, Number(r.to_ledger_account_id), input.asOfDate)
           );
-    const base = {
+    const baseEvidence = () => ({
       transferId: Number(r.id),
       type: r.transfer_type,
       fromCompanyId,
@@ -148,35 +141,36 @@ export async function intercompanyTransferEvidence(input: {
       toVoucherNumber: to?.voucher_number ?? null,
       sourceSideUsd: from?.ledger_signed === null || !from ? null : fmt(usd(from.ledger_signed)),
       destinationSideUsd: to?.ledger_signed === null || !to ? null : fmt(usd(to.ledger_signed)),
+    });
+    const base = baseEvidence();
+    const checkLegs = (): Pick<TransferEvidence, "status" | "explanation"> => {
+      if (!from) {
+        return { status: "missing_from_voucher", explanation: "Source company's voucher leg is missing, out of date scope or inaccessible" };
+      }
+      if (!to) {
+        return { status: "missing_to_voucher", explanation: "Destination company's linked voucher leg is missing, out of date scope or inaccessible" };
+      }
+      if (from.deleted_at || to.deleted_at || from.optional || to.optional) {
+        return { status: "retired_leg", explanation: "One or both source vouchers are deleted/optional; not a live paired transfer" };
+      }
+      if (from.ledger_signed === null || to.ledger_signed === null) {
+        return { status: "missing_ledger_leg", explanation: "At least one voucher lacks the specifically linked intercompany ledger account" };
+      }
+      if (from.booked_on !== r.transfer_date || to.booked_on !== r.transfer_date) {
+        return { status: "date_mismatch", explanation: "A voucher's effective posting date differs from the intercompany transfer's date" };
+      }
+      if (usd(from.ledger_signed).times(usd(to.ledger_signed)).gte(0)) {
+        return { status: "direction_mismatch", explanation: "Intercompany account legs must have opposite debit/credit signs" };
+      }
+      if (
+        usd(from.ledger_signed).plus(to.ledger_signed).abs().gt("0.01") ||
+        usd(from.ledger_signed).abs().minus(r.amount).abs().gt("0.01")
+      ) {
+        return { status: "amount_mismatch", explanation: "One or both ledger-side USD amounts differ from the transfer source record" };
+      }
+      return { status: "matched", explanation: "Both live same-day linked transfer legs have opposite equal historical USD balances" };
     };
-    let status: TransferEvidence["status"] = "matched",
-      explanation = "Both live same-day linked transfer legs have opposite equal historical USD balances";
-    if (!from) {
-      status = "missing_from_voucher";
-      explanation = "Source company's voucher leg is missing, out of date scope or inaccessible";
-    } else if (!to) {
-      status = "missing_to_voucher";
-      explanation = "Destination company's linked voucher leg is missing, out of date scope or inaccessible";
-    } else if (from.deleted_at || to.deleted_at || from.optional || to.optional) {
-      status = "retired_leg";
-      explanation = "One or both source vouchers are deleted/optional; not a live paired transfer";
-    } else if (from.ledger_signed === null || to.ledger_signed === null) {
-      status = "missing_ledger_leg";
-      explanation = "At least one voucher lacks the specifically linked intercompany ledger account";
-    } else if (from.booked_on !== r.transfer_date || to.booked_on !== r.transfer_date) {
-      status = "date_mismatch";
-      explanation = "A voucher's effective posting date differs from the intercompany transfer's date";
-    } else if (usd(from.ledger_signed).times(usd(to.ledger_signed)).gte(0)) {
-      status = "direction_mismatch";
-      explanation = "Intercompany account legs must have opposite debit/credit signs";
-    } else if (
-      usd(from.ledger_signed).plus(to.ledger_signed).abs().gt("0.01") ||
-      usd(from.ledger_signed).abs().minus(r.amount).abs().gt("0.01")
-    ) {
-      status = "amount_mismatch";
-      explanation = "One or both ledger-side USD amounts differ from the transfer source record";
-    }
-    results.push({ ...base, status, explanation });
+    results.push({ ...base, ...checkLegs() });
   }
   return {
     asOfDate: input.asOfDate,
@@ -191,4 +185,25 @@ export async function intercompanyTransferEvidence(input: {
     policy:
       "Read-only audit of explicit Cash/Loan transfer source vouchers and their linked ledger account lines. Other intercompany POS, parent credits, rental links and cross-company invoices are reconciled by account pair but require independent source-specific certification. No vouchers were changed.",
   };
+}
+
+function allowedEvidence(input: {
+  companyIds: readonly number[];
+  allowedCompanyIds: ReadonlySet<number>;
+  asOfDate: string;
+}) {
+  const allowed = new Set(input.companyIds);
+  if (
+    input.companyIds.length === 0 ||
+    input.companyIds.length > 50 ||
+    input.companyIds.some((id) => !Number.isSafeInteger(id) || !input.allowedCompanyIds.has(id))
+  )
+    throw new Error("Intercompany transfer audit only accepts authorized group members");
+  return allowed;
+}
+
+function voucherEndpoints(r: TransferSource) {
+  const fromVoucherId = r.from_voucher_id === null ? null : Number(r.from_voucher_id);
+  const toVoucherId = r.to_voucher_id === null ? null : Number(r.to_voucher_id);
+  return { fromVoucherId, toVoucherId };
 }

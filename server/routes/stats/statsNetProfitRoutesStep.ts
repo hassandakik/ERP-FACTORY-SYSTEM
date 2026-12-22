@@ -131,38 +131,14 @@ export async function statsNetProfitRoutesStep({
   // Exclude ledger-based "Accrued Rent Payable" — the computed rentPayable
   // (expected − paid up to asOf) is always more accurate than the accrual-
   // scheduler-dependent ledger account. Strip it here before any totals are used.
-  for (let i = onUsAccounts.length - 1; i >= 0; i--) {
-    const a = onUsAccounts[i];
-    const nameLower = (a.name || "").toLowerCase();
-    const code = (a.code || "").toUpperCase();
-    if (nameLower.includes("accrued rent") || code === "ACCR-RENT-PAY" || code === "ACCRUED_RENT_PAYABLE") {
-      onUsTotal = round2(minusMoney(onUsTotal, a.value));
-      const catKey = `liability_${a.category || a.name}`;
-      if (categoryTotals[catKey] !== undefined) {
-        categoryTotals[catKey] = round2(minusMoney(categoryTotals[catKey], a.value));
-        if (Math.abs(categoryTotals[catKey]) < 0.01) delete categoryTotals[catKey];
-      }
-      onUsAccounts.splice(i, 1);
-    }
-  }
+
+  removeExcludedLiabilities();
 
   // Exclude ledger-based "Prepaid Rent" accounts — the rental-shops calculation
   // below (propertyContracts: paid − expected) is always the authoritative source
   // for prepaid rent. Keeping both would double-count it.
-  for (let i = forUsAccounts.length - 1; i >= 0; i--) {
-    const a = forUsAccounts[i];
-    const nameLower = (a.name || "").toLowerCase();
-    if (nameLower.includes("prepaid rent")) {
-      forUsTotal = round2(minusMoney(forUsTotal, a.value));
-      // Subtract from whichever category bucket it landed in (typically "asset_Asset")
-      const catKey = `asset_${a.category}`;
-      if (categoryTotals[catKey] !== undefined) {
-        categoryTotals[catKey] = round2(minusMoney(categoryTotals[catKey], a.value));
-        if (Math.abs(categoryTotals[catKey]) < 0.01) delete categoryTotals[catKey];
-      }
-      forUsAccounts.splice(i, 1);
-    }
-  }
+
+  removeExcludedAssets();
 
   // CFA revaluation: Cash accounts hold physical CFA units whose USD worth changes with the rate.
   // Expenses, loans, receivables are locked at their historical CFA values — do NOT revalue them.
@@ -218,6 +194,43 @@ export async function statsNetProfitRoutesStep({
     expensesAccounts,
     incomeAccounts,
   };
+
+  function removeExcludedAssets() {
+    for (let i = forUsAccounts.length - 1; i >= 0; i--) {
+      const a = forUsAccounts[i];
+      const nameLower = (a.classificationName ?? a.name ?? "").toLowerCase();
+      if (nameLower.includes("prepaid rent") || /^(?:PREPAID-RENT|PREP-RENT)(?:-|$)/i.test(a.code || "")) {
+        forUsTotal = round2(minusMoney(forUsTotal, a.value));
+        // Subtract from whichever category bucket it landed in (typically "asset_Asset")
+        const catKey = `asset_${a.category}`;
+        if (categoryTotals[catKey] !== undefined) {
+          categoryTotals[catKey] = round2(minusMoney(categoryTotals[catKey], a.value));
+          if (Math.abs(categoryTotals[catKey]) < 0.01) delete categoryTotals[catKey];
+        }
+        forUsAccounts.splice(i, 1);
+      }
+    }
+  }
+
+  function removeExcludedLiabilities() {
+    for (let i = onUsAccounts.length - 1; i >= 0; i--) {
+      const a = onUsAccounts[i];
+      const nameLower = (a.classificationName ?? a.name ?? "").toLowerCase();
+      const code = (a.code || "").toUpperCase();
+      if (
+        nameLower.includes("accrued rent") ||
+        /^(?:ACCR-RENT-PAY|ACC-RENT-PAY|ACCRUED_RENT_PAYABLE)(?:-|$)/.test(code)
+      ) {
+        onUsTotal = round2(minusMoney(onUsTotal, a.value));
+        const catKey = `liability_${a.category || a.name}`;
+        if (categoryTotals[catKey] !== undefined) {
+          categoryTotals[catKey] = round2(minusMoney(categoryTotals[catKey], a.value));
+          if (Math.abs(categoryTotals[catKey]) < 0.01) delete categoryTotals[catKey];
+        }
+        onUsAccounts.splice(i, 1);
+      }
+    }
+  }
 }
 
 function buildLocalDateParts() {

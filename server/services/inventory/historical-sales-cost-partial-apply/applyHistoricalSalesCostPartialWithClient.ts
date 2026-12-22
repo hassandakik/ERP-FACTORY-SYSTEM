@@ -52,8 +52,7 @@ export async function applyHistoricalSalesCostPartialWithClient(
 
     const runResult = await client.query<RunRow>(`${RUN_SQL} FOR UPDATE`, [input.runId]);
     const run = runResult.rows[0];
-    if (!run) throw hscrError("HSCR_RUN_NOT_FOUND");
-    if (!run.audit_hash || run.audit_hash !== input.auditHash) throw hscrError("HSCR_AUDIT_HASH_MISMATCH");
+    validateRepairRun(run, input);
 
     // Idempotency: a retry of the same approved apply is a no-op.
     const existing = await client.query<{ id: number; status: string; target_hash: string; target_rows: number }>(
@@ -65,8 +64,7 @@ export async function applyHistoricalSalesCostPartialWithClient(
     );
     if (existing.rows[0]) {
       const record = existing.rows[0];
-      if (record.status === "rolled_back") throw hscrError("HSCR_PARTIAL_APPLY_ALREADY_ROLLED_BACK");
-      if (record.target_hash !== input.targetHash) throw hscrError("HSCR_PARTIAL_TARGET_HASH_MISMATCH");
+      validateRollbackStatus(record, input);
       await client.query("ROLLBACK");
       return {
         runId: input.runId,
@@ -78,10 +76,7 @@ export async function applyHistoricalSalesCostPartialWithClient(
       };
     }
 
-    if (run.algorithm_version !== algorithmVersion) throw hscrError("HSCR_ALGORITHM_VERSION_MISMATCH");
-    if (!["blocked", "ready"].includes(run.status) || !run.completed_at) {
-      throw hscrError(`HSCR_PARTIAL_RUN_STATUS_INVALID:${run.status}`);
-    }
+    validateAlgorithmVersion(run, algorithmVersion);
     const others = await client.query<{ run_id: number }>(
       `SELECT run_id FROM historical_sales_cost_repair_partial_applies WHERE status='applied' ORDER BY run_id`
     );
@@ -89,8 +84,7 @@ export async function applyHistoricalSalesCostPartialWithClient(
       throw hscrError(`HSCR_PARTIAL_APPLY_ANOTHER_ACTIVE:${others.rows.map((row) => row.run_id).join(",")}`);
     }
 
-    const companyIds = (run.requested_company_ids ?? []).map(Number);
-    if (companyIds.length === 0) throw hscrError("HSCR_RUN_SCOPE_EMPTY");
+    const companyIds = collectCompanyIds(run);
     await enableRunCompanyScope(client, companyIds);
     await assertSalesCostTargetsInOpenPeriods(client, { kind: "run", runId: input.runId });
 
@@ -120,8 +114,10 @@ export async function applyHistoricalSalesCostPartialWithClient(
         FOR UPDATE OF si`,
       [input.runId]
     );
-    if ((locked.rowCount ?? 0) !== targetRows) {
-      throw hscrError(`HSCR_PARTIAL_TARGET_ROWS_MISSING:${locked.rowCount ?? 0}/${targetRows}`);
+    const resolveLockedCount = () => locked.rowCount ?? 0;
+    if ((resolveLockedCount()) !== targetRows) {
+      const resolveHscrHscrPartialTarget = () => hscrError(`HSCR_PARTIAL_TARGET_ROWS_MISSING:${locked.rowCount ?? 0}/${targetRows}`);
+      throw resolveHscrHscrPartialTarget();
     }
     const drift = await liveTargetDrift(client, input.runId);
     if (drift.count !== 0) {
@@ -129,10 +125,8 @@ export async function applyHistoricalSalesCostPartialWithClient(
     }
     const nonTargetDriftBefore = await nonTargetDriftCount(client, input.runId);
     if (nonTargetDriftBefore !== 0) throw hscrError(`HSCR_PARTIAL_NON_TARGET_ROWS_CHANGED:${nonTargetDriftBefore}`);
-
     const inventoryBefore = await inventoryEvidenceFingerprint(client, companyIds);
     const recon = await reconciliation(client, input.runId);
-
     const record = await client.query<{ id: number }>(
       `INSERT INTO historical_sales_cost_repair_partial_applies
        (run_id,audit_hash,algorithm_version,target_hash,target_rows,status,applied_by,report)
@@ -165,8 +159,8 @@ export async function applyHistoricalSalesCostPartialWithClient(
         WHERE r.run_id=$1 AND r.status='ready'`,
       [input.runId, input.appliedBy, HISTORICAL_SALES_COST_PARTIAL_APPLY_LOG_MODE, partialApplyId, input.auditHash]
     );
-    if ((logged.rowCount ?? 0) !== targetRows) throw hscrError("HSCR_PARTIAL_SNAPSHOT_COUNT_MISMATCH");
-
+    const resolveLoggedCount = () => logged.rowCount ?? 0;
+    if ((resolveLoggedCount()) !== targetRows) throw hscrError("HSCR_PARTIAL_SNAPSHOT_COUNT_MISMATCH");
     const updated = await client.query(
       `UPDATE sales_items si
           SET cost_price=l.after_cost_price,
@@ -180,10 +174,10 @@ export async function applyHistoricalSalesCostPartialWithClient(
           AND si.profit=l.before_profit`,
       [partialApplyId]
     );
-    if ((updated.rowCount ?? 0) !== targetRows) {
+    const resolveUpdatedCount = () => updated.rowCount ?? 0;
+    if ((resolveUpdatedCount()) !== targetRows) {
       throw hscrError(`HSCR_PARTIAL_UPDATE_COUNT_MISMATCH:${updated.rowCount ?? 0}/${targetRows}`);
     }
-
     const post = await client.query<{ mismatched: number; rows: number; cogs: string; profit: string }>(
       `SELECT (COUNT(*) FILTER (
                 WHERE si.id IS NULL
@@ -199,22 +193,24 @@ export async function applyHistoricalSalesCostPartialWithClient(
         WHERE l.partial_apply_id=$1`,
       [partialApplyId]
     );
-    const postRow = post.rows[0];
-    if (
-      Number(postRow.mismatched) !== 0 ||
-      Number(postRow.rows) !== targetRows ||
-      postRow.cogs !== recon.target.proposedCogs ||
-      postRow.profit !== recon.target.proposedProfit
-    ) {
-      throw hscrError("HSCR_POST_APPLY_VERIFY_FAILED");
-    }
+    const buildPostRow = () => {
+      const postRow = post.rows[0];
+      if (
+        Number(postRow.mismatched) !== 0 ||
+        Number(postRow.rows) !== targetRows ||
+        postRow.cogs !== recon.target.proposedCogs ||
+        postRow.profit !== recon.target.proposedProfit
+      ) {
+        throw hscrError("HSCR_POST_APPLY_VERIFY_FAILED");
+      }
+      return postRow;
+    };
+    const postRow = buildPostRow();
     const nonTargetDriftAfter = await nonTargetDriftCount(client, input.runId);
     if (nonTargetDriftAfter !== 0) throw hscrError(`HSCR_PARTIAL_NON_TARGET_ROWS_WRITTEN:${nonTargetDriftAfter}`);
 
     const inventoryAfter = await inventoryEvidenceFingerprint(client, companyIds);
-    if (inventoryAfter.hash !== inventoryBefore.hash || inventoryAfter.rowCount !== inventoryBefore.rowCount) {
-      throw hscrError("HSCR_INVENTORY_CHANGED_DURING_APPLY");
-    }
+    validateAfterHash(inventoryAfter, inventoryBefore);
 
     await client.query(
       `UPDATE historical_sales_cost_repair_partial_applies
@@ -262,5 +258,40 @@ export async function applyHistoricalSalesCostPartialWithClient(
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);
     throw error;
+  }
+}
+
+function validateAlgorithmVersion(run: RunRow, algorithmVersion: string) {
+  if (run.algorithm_version !== algorithmVersion) throw hscrError("HSCR_ALGORITHM_VERSION_MISMATCH");
+  if (!["blocked", "ready"].includes(run.status) || !run.completed_at) {
+    throw hscrError(`HSCR_PARTIAL_RUN_STATUS_INVALID:${run.status}`);
+  }
+}
+
+function validateRepairRun(run: RunRow, input: PartialApplyInput) {
+  if (!run) throw hscrError("HSCR_RUN_NOT_FOUND");
+  if (!run.audit_hash || run.audit_hash !== input.auditHash) throw hscrError("HSCR_AUDIT_HASH_MISMATCH");
+}
+
+function collectCompanyIds(run: RunRow) {
+  const companyIds = (run.requested_company_ids ?? []).map(Number);
+  if (companyIds.length === 0) throw hscrError("HSCR_RUN_SCOPE_EMPTY");
+  return companyIds;
+}
+
+function validateRollbackStatus(
+  record: { id: number; status: string; target_hash: string; target_rows: number },
+  input: PartialApplyInput
+) {
+  if (record.status === "rolled_back") throw hscrError("HSCR_PARTIAL_APPLY_ALREADY_ROLLED_BACK");
+  if (record.target_hash !== input.targetHash) throw hscrError("HSCR_PARTIAL_TARGET_HASH_MISMATCH");
+}
+
+function validateAfterHash(
+  inventoryAfter: { hash: string; rowCount: number },
+  inventoryBefore: { hash: string; rowCount: number }
+) {
+  if (inventoryAfter.hash !== inventoryBefore.hash || inventoryAfter.rowCount !== inventoryBefore.rowCount) {
+    throw hscrError("HSCR_INVENTORY_CHANGED_DURING_APPLY");
   }
 }

@@ -1,4 +1,3 @@
-import { searchAny } from "@shared/searchNormalization";
 /**
  * gitHelpers.ts — Shared helpers for GIT (Global In-Transit) read routes.
  *
@@ -9,24 +8,12 @@ import { searchAny } from "@shared/searchNormalization";
 import { db } from "../db";
 import { fetchSpGitContainers } from "./spGitTracking";
 import { hasIntercompanyTradesTable } from "./intercompanyTradeAvailability";
-import {
-  containers,
-  companies,
-  suppliers,
-  intercompanyTrades,
-  intercompanyDestinationReceipts,
-} from "../../shared/schema";
-import { activeLinkedReceipt } from "../services/intercompany/activeLinkedReceipt";
-import { linkedReceiptEffectiveDate } from "../services/intercompany/linkedReceiptEffectiveFields";
+import { containers, companies, suppliers } from "../../shared/schema";
 import { hasLinkedOffloadReadSchema } from "../services/intercompany/linked-offload-read-model/linkedOffloadReadModel";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import {
-  ACTIVE_STATUSES,
-  INACTIVE_STATUSES,
-  type RawContainerRow,
-  type EnrichedContainer,
-  type GitFilterQuery,
-} from "./gitHelpersHelpers";
+import { ACTIVE_STATUSES, INACTIVE_STATUSES, type RawContainerRow } from "./gitHelpersHelpers";
+import { excludeReceivedLinkedContainers } from "./containerFilters";
+export { applyGitFilters } from "./containerFilters";
 export {
   INACTIVE_SET,
   calcMaxOffloadDate,
@@ -238,64 +225,4 @@ export async function loadCompanyNames(ids: number[]): Promise<Record<number, st
     .from(companies)
     .where(inArray(companies.id, ids));
   return Object.fromEntries(rows.map((r) => [r.id, r.name]));
-}
-
-// ── Filter ────────────────────────────────────────────────────────────────────
-
-export function applyGitFilters(rows: EnrichedContainer[], f: GitFilterQuery): EnrichedContainer[] {
-  let out = rows;
-
-  if (f.status) {
-    const s = f.status.toLowerCase();
-    out = out.filter((r) => r.status.toLowerCase() === s);
-  }
-  if (f.transporter) {
-    const t = f.transporter.toLowerCase();
-    out = out.filter((r) => (r.transporter ?? "").toLowerCase().includes(t));
-  }
-  if (f.agent) {
-    const a = f.agent.toLowerCase();
-    out = out.filter((r) => (r.agent ?? "").toLowerCase().includes(a));
-  }
-  if (f.location) {
-    const l = f.location.toLowerCase();
-    out = out.filter((r) => (r.trackingLocation ?? "").toLowerCase().includes(l));
-  }
-
-  const term = f.search || f.q;
-  if (term) {
-    out = out.filter((r) => searchAny(term, r.containerNumber, r.shopName, r.agent, r.transporter));
-  }
-
-  if (f.docsReady === "true") {
-    out = out.filter((r) => r.docsReadyNotSent);
-  }
-  if (f.delayed === "true") {
-    out = out.filter((r) => r.daysDelayed !== null && r.daysDelayed > 0);
-  }
-  if (f.overdue === "true") {
-    out = out.filter((r) => r.isOverdue);
-  }
-
-  return out;
-}
-
-// ── Summary builder ───────────────────────────────────────────────────────────
-
-function excludeReceivedLinkedContainers(companyIds: number[]) {
-  const trade = intercompanyTrades;
-  const receipt = intercompanyDestinationReceipts;
-  return sql`NOT EXISTS (
-      SELECT 1 FROM ${trade}
-      INNER JOIN ${receipt}
-        ON ${receipt.tradeId} = ${trade.id}
-        AND ${receipt.relationshipId} = ${trade.relationshipId}
-        AND ${receipt.destinationCompanyId} = ${trade.destinationCompanyId}
-      WHERE ${trade.physicalContainerId} = ${containers.id}
-        AND ${trade.sourceCompanyId} = ${containers.companyId}
-        AND ${trade.state} = 'active'
-        AND (${inArray(trade.sourceCompanyId, companyIds)} OR ${inArray(trade.destinationCompanyId, companyIds)})
-        AND ${activeLinkedReceipt()}
-        AND ${linkedReceiptEffectiveDate} IS NOT NULL
-    )`;
 }

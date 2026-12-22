@@ -18,38 +18,24 @@ import { ReturnToStockDialog } from "./BarcodeAdminReturnDialog";
 import { API } from "@/lib/api/endpoints";
 
 export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
-  const referenceNumber = model.referenceResult?.labelPrint?.referenceNumber;
-  const legacyMissingRecord = model.referenceResult?.legacyMissingRecord === true;
-  const recoverRecordOnly = legacyMissingRecord || model.referenceResult?.baleInfo?.archivedRecord === true;
-  const restoreBaleId =
-    model.referenceResult?.baleInfo?.id ??
-    (legacyMissingRecord ? model.referenceResult?.labelPrint?.productionBaleId : null);
-  const { selectedCompany } = useCompany();
-  const [locationId, setLocationId] = useState("");
-  const [weightKg, setWeightKg] = useState("");
-  const [totalCost, setTotalCost] = useState("");
-  const [stockEntryDate, setStockEntryDate] = useState("");
-  const [confirmedStock, setConfirmedStock] = useState(false);
-  const { data: recoveryLocations = [] } = useQuery<{ id: number; name: string; active?: boolean }[]>({
-    queryKey: companyQueryKey(API.locations.list.path, selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id && legacyMissingRecord && model.showRestoreDeletedDialog),
-  });
-  const labelWeightKg = model.referenceResult?.labelPrint?.approxWeightKg;
-  useEffect(() => {
-    setLocationId("");
-    setWeightKg(legacyMissingRecord ? String(labelWeightKg ?? "") : "");
-    setTotalCost("");
-    setStockEntryDate("");
-    setConfirmedStock(false);
-  }, [referenceNumber, legacyMissingRecord, labelWeightKg, selectedCompany?.id, model.showRestoreDeletedDialog]);
-  const reconstructionReady =
-    !legacyMissingRecord ||
-    (Number(locationId) > 0 &&
-      /^\d{1,10}(\.\d{1,3})?$/.test(weightKg) &&
-      Number(weightKg) > 0 &&
-      /^\d{1,10}(\.\d{1,7})?$/.test(totalCost) &&
-      !!stockEntryDate &&
-      confirmedStock);
+  const {
+    referenceNumber,
+    legacyMissingRecord,
+    recoverRecordOnly,
+    restoreBaleId,
+    locationId,
+    setLocationId,
+    weightKg,
+    setWeightKg,
+    totalCost,
+    setTotalCost,
+    stockEntryDate,
+    setStockEntryDate,
+    confirmedStock,
+    setConfirmedStock,
+    recoveryLocations,
+    reconstructionReady,
+  } = useBaleRecovery(model);
 
   return (
     <>
@@ -150,19 +136,21 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
               </label>
             </div>
           )}
-          <div className="space-y-2">
-            <label htmlFor="bale-restore-reason" className="text-sm font-medium">
-              Reason for restoration
-            </label>
-            <Textarea
-              id="bale-restore-reason"
-              value={model.restoreReason}
-              onChange={(event) => model.setRestoreReason(event.target.value)}
-              placeholder="Why is this bale being returned to inventory?"
-              maxLength={500}
-              data-testid="input-restore-bale-reason"
-            />
-          </div>
+          {recoverRecordOnly && (
+            <div className="space-y-2">
+              <label htmlFor="bale-restore-reason" className="text-sm font-medium">
+                Reason for restoration
+              </label>
+              <Textarea
+                id="bale-restore-reason"
+                value={model.restoreReason}
+                onChange={(event) => model.setRestoreReason(event.target.value)}
+                placeholder="Why is this bale being returned to inventory?"
+                maxLength={500}
+                data-testid="input-restore-bale-reason"
+              />
+            </div>
+          )}
           <DialogFooter className="gap-2 flex-wrap">
             <Button
               variant="outline"
@@ -174,16 +162,18 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
             <Button
               disabled={
                 model.restoreDeletedMutation.isPending ||
-                !model.restoreReason.trim() ||
+                (recoverRecordOnly && !model.restoreReason.trim()) ||
                 !restoreBaleId ||
                 !reconstructionReady
               }
               onClick={() => {
                 const baleId = restoreBaleId;
-                if (baleId && model.restoreReason.trim() && reconstructionReady) {
+                if (baleId && (!recoverRecordOnly || model.restoreReason.trim()) && reconstructionReady) {
                   model.restoreDeletedMutation.mutate({
                     baleId,
-                    reason: model.restoreReason.trim(),
+                    reason: recoverRecordOnly
+                      ? model.restoreReason.trim()
+                      : "Deleted bale restoration to stock confirmed by the operator",
                     ...(recoverRecordOnly ? { recoverRecordOnly: true } : {}),
                     ...(legacyMissingRecord
                       ? {
@@ -247,5 +237,69 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
 
       <ReturnToStockDialog model={model} referenceNumber={referenceNumber} />
     </>
+  );
+}
+
+function useBaleRecovery(model: BarcodeLookupModel) {
+  const referenceNumber = model.referenceResult?.labelPrint?.referenceNumber;
+  const legacyMissingRecord = model.referenceResult?.legacyMissingRecord === true;
+  const recoverRecordOnly = legacyMissingRecord || model.referenceResult?.baleInfo?.archivedRecord === true;
+  const restoreBaleId =
+    model.referenceResult?.baleInfo?.id ??
+    (legacyMissingRecord ? model.referenceResult?.labelPrint?.productionBaleId : null);
+  const { selectedCompany } = useCompany();
+  const [locationId, setLocationId] = useState("");
+  const [weightKg, setWeightKg] = useState("");
+  const [totalCost, setTotalCost] = useState("");
+  const [stockEntryDate, setStockEntryDate] = useState("");
+  const [confirmedStock, setConfirmedStock] = useState(false);
+  const { data: recoveryLocations = [] } = useQuery<{ id: number; name: string; active?: boolean }[]>({
+    queryKey: companyQueryKey(API.locations.list.path, selectedCompany?.id),
+    enabled: Boolean(selectedCompany?.id && legacyMissingRecord && model.showRestoreDeletedDialog),
+  });
+  const labelWeightKg = model.referenceResult?.labelPrint?.approxWeightKg;
+  useEffect(() => {
+    setLocationId("");
+    setWeightKg(legacyMissingRecord ? String(labelWeightKg ?? "") : "");
+    setTotalCost("");
+    setStockEntryDate("");
+    setConfirmedStock(false);
+  }, [referenceNumber, legacyMissingRecord, labelWeightKg, selectedCompany?.id, model.showRestoreDeletedDialog]);
+  const reconstructionReady =
+    !legacyMissingRecord || validStockEvidence(locationId, weightKg, totalCost, stockEntryDate, confirmedStock);
+  return {
+    referenceNumber,
+    legacyMissingRecord,
+    recoverRecordOnly,
+    restoreBaleId,
+    locationId,
+    setLocationId,
+    weightKg,
+    setWeightKg,
+    totalCost,
+    setTotalCost,
+    stockEntryDate,
+    setStockEntryDate,
+    confirmedStock,
+    setConfirmedStock,
+    recoveryLocations,
+    reconstructionReady,
+  };
+}
+
+function validStockEvidence(
+  locationId: string,
+  weightKg: string,
+  totalCost: string,
+  stockEntryDate: string,
+  confirmedStock: boolean
+) {
+  return (
+    Number(locationId) > 0 &&
+    /^\d{1,10}(\.\d{1,3})?$/.test(weightKg) &&
+    Number(weightKg) > 0 &&
+    /^\d{1,10}(\.\d{1,7})?$/.test(totalCost) &&
+    !!stockEntryDate &&
+    confirmedStock
   );
 }

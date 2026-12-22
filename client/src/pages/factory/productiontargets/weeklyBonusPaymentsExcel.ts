@@ -44,9 +44,7 @@ function setup(
   name: string,
   title: string,
   subtitle: string,
-  headers: string[],
-  widths: number[],
-  currencyCols: number[]
+  { headers, widths, currencyCols }: SheetColumns
 ): ExcelJS.Worksheet {
   const sheet = book.addWorksheet(name);
   sheet.mergeCells(1, 1, 2, headers.length);
@@ -121,12 +119,8 @@ export function buildWeeklyBonusPaymentsWorkbook(
   const book = new WorkbookCtor();
   book.creator = "Factory Production Targets";
   const subtitle = "Monday production weeks: " + start + " to " + end + " | USD · approved and paid are separate";
-  const detail = setup(
-    book,
-    "Weekly Bonus Audit",
-    "PRODUCTION TARGETS | WEEKLY FLAT BONUSES",
-    subtitle,
-    [
+  const detail = setup(book, "Weekly Bonus Audit", "PRODUCTION TARGETS | WEEKLY FLAT BONUSES", subtitle, {
+    headers: [
       "Week Start",
       "Week End",
       "Worker",
@@ -146,9 +140,9 @@ export function buildWeeklyBonusPaymentsWorkbook(
       "Reviewer",
       "Reviewed At",
     ],
-    [16, 16, 32, 13, 17, 17, 17, 45, 19, 15, 17, 16, 26, 18, 18, 15, 26, 22],
-    [9]
-  );
+    widths: [16, 16, 32, 13, 17, 17, 17, 45, 19, 15, 17, 16, 26, 18, 18, 15, 26, 22],
+    currencyCols: [9],
+  });
   const ordered = [...rows].sort(
     (a, b) =>
       a.weekStart.localeCompare(b.weekStart) || a.workerName.localeCompare(b.workerName) || a.workerId - b.workerId
@@ -157,6 +151,7 @@ export function buildWeeklyBonusPaymentsWorkbook(
     const categories = (item.snapshot?.categories ?? [])
       .map((c) => c.categoryLabel + " (" + c.creditedBales + ")")
       .join(", ");
+    const resolvePaymentDecisionApprovedUnpaid = () => item.paymentStatus ?? (item.decisionStatus === "approved" ? "UNPAID" : "NOT PAYABLE");
     row(detail, [
       item.weekStart,
       item.weekEnd,
@@ -168,7 +163,7 @@ export function buildWeeklyBonusPaymentsWorkbook(
       categories,
       money(item.approvedAmount),
       item.decisionStatus,
-      item.paymentStatus ?? (item.decisionStatus === "approved" ? "UNPAID" : "NOT PAYABLE"),
+      resolvePaymentDecisionApprovedUnpaid(),
       item.paymentDate,
       item.cashAccountName,
       item.voucherId,
@@ -183,13 +178,8 @@ export function buildWeeklyBonusPaymentsWorkbook(
     18,
     "Every row is one immutable reviewed worker/week, even when workers switched categories. A REVERSED payment is not a fresh entitlement."
   );
-
-  const totals = setup(
-    book,
-    "Worker Totals",
-    "WEEKLY BONUSES | WORKER TOTALS",
-    subtitle,
-    [
+  const totals = setup(book, "Worker Totals", "WEEKLY BONUSES | WORKER TOTALS", subtitle, {
+    headers: [
       "Worker",
       "Worker ID",
       "Reviewed Weeks",
@@ -199,9 +189,9 @@ export function buildWeeklyBonusPaymentsWorkbook(
       "Approved Decisions",
       "Rejected Decisions",
     ],
-    [33, 15, 18, 24, 18, 23, 20, 20],
-    [4, 5, 6]
-  );
+    widths: [33, 15, 18, 24, 18, 23, 20, 20],
+    currencyCols: [4, 5, 6],
+  });
   const byWorker = new Map<
     number,
     { name: string; count: number; unpaid: number; paid: number; reversed: number; approved: number; rejected: number }
@@ -268,3 +258,9 @@ export async function exportWeeklyBonusPaymentsExcel(
   });
   downloadBlob(blob, exportFileName("weekly production bonuses", "xlsx", { from: start, to: end }));
 }
+
+type SheetColumns = {
+  headers: string[];
+  widths: number[];
+  currencyCols: number[];
+};

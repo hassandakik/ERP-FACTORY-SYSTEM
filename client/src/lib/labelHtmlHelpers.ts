@@ -1,4 +1,5 @@
 // Extracted from ./labelHtml.ts
+import { labelBannerCompanyScope } from "./labelBannerCompanyState";
 import { getPriorityScanLetter, getPriorityScanLetterInk } from "@shared/priorityScanColors";
 
 export function formatLabelNum(val: string | number): string {
@@ -15,6 +16,8 @@ export type LabelData = {
   productName: string;
   designColor?: A4DesignColor | null;
   customerLogoUrl?: string;
+  /** Company wordmark, supplied by the print entry point rather than the article code. */
+  defaultLogo?: "H&M";
   barcodeDataUrl?: string;
   /** Immutable assigned Priority Scan color; omitted for ordinary labels. */
   priorityColor?: string | null;
@@ -97,20 +100,24 @@ export function escapePriorityText(value: string | number | null | undefined): s
  * Ordinary labels retain their original HMD logo instead.
  */
 export function renderPriorityColorBox(
-  label: Pick<LabelData, "referenceNumber" | "priorityColor">,
+  label: Pick<LabelData, "referenceNumber" | "priorityColor" | "defaultLogo">,
   cssClass = "priority-color-box",
-  showPaperLetter = false
+  showPaperLetter = false,
+  showDefaultWordmark = true
 ): string {
   const color = validatePriorityLabelColor(label as LabelData);
   if (!color) return "";
   // The fixed letter belongs to the exact saved color, not a priority position.
-  // Legacy colors without an M-W assignment retain the original HMD text.
+  // Legacy colors without an M-W assignment retain the company wordmark.
+  const wordmark = escapePriorityText(label.defaultLogo ?? (showDefaultWordmark ? "HMD" : ""));
   const letter = showPaperLetter ? getPriorityScanLetter(color) : null;
   const ink = letter ? getPriorityScanLetterInk(color) : "#000000";
   const content = letter
     ? `<span class="priority-color-box-letter" data-priority-letter="${letter}" style="color: ${ink} !important; -webkit-text-fill-color: ${ink} !important;">${letter}</span>`
-    : '<span class="priority-color-box-text">HMD</span>';
-  return `<div class="${cssClass}" style="background-color: ${color} !important; -webkit-print-color-adjust: exact; print-color-adjust: exact;" data-priority-color="${color}" role="img" aria-label="${letter ? `Priority letter ${letter}, color ${color}` : `HMD priority color ${color}`}">${content}</div>`;
+    : wordmark
+      ? `<span class="priority-color-box-text">${wordmark}</span>`
+      : "";
+  return `<div class="${cssClass}" style="background-color: ${color} !important; -webkit-print-color-adjust: exact; print-color-adjust: exact;" data-priority-color="${color}" role="img" aria-label="${letter ? `Priority letter ${letter}, color ${color}` : `${wordmark ? `${wordmark} ` : ""}priority color ${color}`}">${content}</div>`;
 }
 
 /**
@@ -138,7 +145,6 @@ export const detailBlockCss = `
     .label-top { display: flex; justify-content: space-between; align-items: center; }
     .logo-section { flex-shrink: 0; }
     .logo-img { height: 14mm; width: auto; object-fit: contain; display: block; }
-    .hmd-default-logo { background: #fff !important; filter: contrast(3) !important; }
     ${priorityColorBoxCss(25, 14)}
     .info-section { text-align: right; font-size: 8pt; line-height: 1.4; }
     .info-key { font-weight: 900; }
@@ -171,10 +177,25 @@ let missingBanners = new Set<string>();
 // In-memory base64 cache: slug → data URL. Avoids slow image fetch in print window.
 export const _bannerBase64Cache: Record<string, string> = {};
 
-export function getLabelBannerImageUrl(design: string, timestamp?: number | null): string {
-  // New URL namespace bypasses the old immutable HTTP/service-worker entries.
+let bannerScope: ReturnType<typeof labelBannerCompanyScope> | undefined;
+function resetBannerCacheAfterCompanySwitch() {
+  const scope = labelBannerCompanyScope();
+  if (scope === bannerScope) return;
+  bannerScope = scope;
+  _bannerTimestamps = {};
+  missingBanners = new Set();
+  for (const slug of Object.keys(_bannerBase64Cache)) delete _bannerBase64Cache[slug];
+}
+
+export function getLabelBannerImageUrl(
+  design: string,
+  timestamp?: number | null,
+  companyId = labelBannerCompanyScope().companyId
+): string {
+  // Scope the URL as well as the in-memory artwork; an old print window may fetch after a switch.
   const path = `/labels/hmd-${encodeURIComponent(design)}.jpg`;
-  return timestamp ? `${path}?t=${timestamp}&banner=v3` : `${path}?banner=v3`;
+  const company = companyId ? `&c=${companyId}` : "";
+  return timestamp ? `${path}?t=${timestamp}&banner=v3${company}` : `${path}?banner=v3${company}`;
 }
 
 export function _getBannerNetworkUrl(design: string): string {
@@ -182,7 +203,9 @@ export function _getBannerNetworkUrl(design: string): string {
 }
 
 export function _prefetchBanner(slug: string): void {
-  if (missingBanners.has(slug) || _bannerBase64Cache[slug]) return;
+  resetBannerCacheAfterCompanySwitch();
+  if (labelBannerCompanyScope().transitioning || missingBanners.has(slug) || _bannerBase64Cache[slug]) return;
+  const scope = labelBannerCompanyScope();
   const url = _getBannerNetworkUrl(slug);
   fetch(url, { credentials: "include" })
     .then((r) => (r.ok ? r.blob() : Promise.reject()))
@@ -198,7 +221,8 @@ export function _prefetchBanner(slug: string): void {
     )
     .then((b64) => {
       // A replaced/reverted banner may have finished its older fetch late.
-      if (!missingBanners.has(slug) && _getBannerNetworkUrl(slug) === url) _bannerBase64Cache[slug] = b64;
+      if (scope === labelBannerCompanyScope() && !missingBanners.has(slug) && _getBannerNetworkUrl(slug) === url)
+        _bannerBase64Cache[slug] = b64;
     })
     .catch(() => {
       // Banner prefetch is a cache warm-up; labels fall back to the network URL.
@@ -206,6 +230,7 @@ export function _prefetchBanner(slug: string): void {
 }
 
 export function setBannerTimestamps(ts: Record<string, number | null>, missingSlugs: string[] = []) {
+  resetBannerCacheAfterCompanySwitch();
   _bannerTimestamps = ts;
   missingBanners = new Set(missingSlugs);
   // Clear stale base64 cache for any slug whose timestamp changed.
@@ -220,12 +245,14 @@ export function setBannerTimestamps(ts: Record<string, number | null>, missingSl
  */
 export function prefetchBannersForPrint(): void {
   if (typeof window === "undefined") return;
+  resetBannerCacheAfterCompanySwitch();
   const allSlugs = new Set([...A4_DESIGN_OPTIONS.map((o) => o.value), ...Object.keys(_bannerTimestamps)]);
   for (const slug of allSlugs) _prefetchBanner(slug);
 }
 
 export function getDesignBannerUrl(design: string): string {
+  resetBannerCacheAfterCompanySwitch();
   // Known empty slots keep the printed banner area blank.
-  if (missingBanners.has(design)) return "";
+  if (labelBannerCompanyScope().transitioning || missingBanners.has(design)) return "";
   return _bannerBase64Cache[design] ?? _getBannerNetworkUrl(design);
 }

@@ -5,7 +5,7 @@ import { type DatabaseOrTransaction, db } from "../../db";
 import { normalizeVoucherEntryAmounts } from "../../services/accounting/currencyAmounts";
 import type { LockedPosCurrency } from "../../services/pos/posZmwRatePolicy";
 import { ledgerAccounts } from "@shared/schema";
-import { and, eq, ilike, or } from "drizzle-orm";
+import { and, eq, ilike, or, sql, isNull } from "drizzle-orm";
 import { createDatabaseStockMovementAdapter } from "../../services/inventory/databaseStockMovementAdapter";
 import { defined } from "@shared/defined";
 
@@ -20,24 +20,24 @@ export async function getOrCreateSalesReturnsAccount(
   companyId: number,
   txOrDb: DatabaseOrTransaction = db
 ): Promise<number | null> {
-  const byName = await txOrDb
-    .select({ id: ledgerAccounts.id })
-    .from(ledgerAccounts)
-    .where(
-      and(
-        eq(ledgerAccounts.companyId, companyId),
-        or(ilike(ledgerAccounts.name, "%sales return%"), ilike(ledgerAccounts.name, "%return%allowance%"))
-      )
-    )
-    .limit(1);
-  if (byName.length > 0) return byName[0].id;
-
-  const byCode = await txOrDb
-    .select({ id: ledgerAccounts.id })
-    .from(ledgerAccounts)
-    .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.code, "SALES-RETURNS")))
-    .limit(1);
-  if (byCode.length > 0) return byCode[0].id;
+  const [byCode] = await txOrDb.select().from(ledgerAccounts)
+    .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.code, "SALES-RETURNS"))).limit(1);
+  if (byCode) {
+    if (byCode.deletedAt || !byCode.active) throw new Error("Sales returns account is inactive");
+    return byCode.id;
+  }
+  const byName = await txOrDb.select({ id: ledgerAccounts.id }).from(ledgerAccounts)
+    .where(and(eq(ledgerAccounts.companyId, companyId), isNull(ledgerAccounts.deletedAt), eq(ledgerAccounts.active, true),
+      or(
+        ilike(ledgerAccounts.name, "%sales return%"), ilike(ledgerAccounts.name, "%return%allowance%"),
+        sql`EXISTS (SELECT 1 FROM audit_log a WHERE a.company_id = ${companyId}
+          AND a.table_name = 'ledger_accounts' AND a.action = 'update'
+          AND a.record_id = ${ledgerAccounts.id}
+          AND (a.changes->'name'->>'old' ILIKE '%sales return%' OR a.changes->'name'->>'old' ILIKE '%return%allowance%'))`
+      )))
+    .limit(2);
+  if (byName.length > 1) throw new Error("Multiple sales returns ledgers; select the correct account");
+  if (byName.length === 1) return byName[0].id;
 
   const [created] = await txOrDb
     .insert(ledgerAccounts)

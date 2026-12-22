@@ -1,7 +1,10 @@
 import type { DbTransaction } from "../../../db";
 import type Decimal from "decimal.js";
 import { sumMoney } from "../../../lib/money";
-import { postFactoryPartyLineVoucherTx, postFactoryVoucherTx } from "../../factory/factory-voucher-posting/factoryVoucherPosting";
+import {
+  postFactoryPartyLineVoucherTx,
+  postFactoryVoucherTx,
+} from "../../factory/factory-voucher-posting/factoryVoucherPosting";
 import { and, eq, isNull } from "drizzle-orm";
 import * as schema from "@shared/schema";
 
@@ -44,12 +47,12 @@ export async function postSupplierPartnerJournals(
     .filter((line) => line.amount.greaterThan(0));
   const totalAgentAmount = sumMoney(validAgentLines.map((line) => line.amount));
   const totalOtw = amount(container.grandTotal).toDecimalPlaces(2);
-
   const otw = await getSpAccount(tx, container.companyId, "sp_goods_otw");
   const otwClearing = await getSpAccount(tx, container.companyId, "sp_otw_clearing");
   const stock = await getSpAccount(tx, container.companyId, "sp_stock");
   const costClearing = await getSpAccount(tx, container.companyId, "sp_cost_clearing");
-  if (!otw || !otwClearing || !stock || !costClearing) {
+  const hasSpOtwStockCost = () => !otw || !otwClearing || !stock || !costClearing;
+  if (hasSpOtwStockCost()) {
     throw new ContainerOffloadLifecycleError(
       "SP OTW, Stock, or Cost Clearing accounts are not configured. Run SP Setup first.",
       400,
@@ -95,25 +98,7 @@ export async function postSupplierPartnerJournals(
     // journal goes through the party-line writer (identity, Decimal, a
     // deterministic number) until the control-account model (C9) decides how a
     // party rides on a control-account line.
-    type ReversalLine = { supplierId: number | null; debit: Decimal };
-    const reversalLines: ReversalLine[] = [];
-    if (poTotals.length === 0) {
-      reversalLines.push({ supplierId: null, debit: totalOtw });
-    } else {
-      const calculatedTotal = sumMoney(poTotals.map((row) => row.value));
-      for (let index = 0; index < poTotals.length; index += 1) {
-        const row = poTotals[index];
-        const debit = index === poTotals.length - 1 ? row.value.plus(totalOtw.minus(calculatedTotal)) : row.value;
-        if (debit.lessThanOrEqualTo(0)) {
-          throw new ContainerOffloadLifecycleError(
-            "SP purchase-order totals do not reconcile to the container OTW value.",
-            409,
-            "CONTAINER_OFFLOAD_SP_OTW_MISMATCH"
-          );
-        }
-        reversalLines.push({ supplierId: row.supplierId ?? null, debit });
-      }
-    }
+    const reversalLines = buildReversalLines(poTotals, totalOtw);
     await postFactoryPartyLineVoucherTx(tx, {
       companyId: container.companyId,
       voucherNumber: (generation) => `SP-OTW-REV-ERP-${container.id}-${generation}`,
@@ -209,4 +194,27 @@ export async function postSupplierPartnerJournals(
       ],
     });
   }
+}
+
+function buildReversalLines(poTotals: { supplierId: number; value: Decimal }[], totalOtw: Decimal) {
+  type ReversalLine = { supplierId: number | null; debit: Decimal };
+  const reversalLines: ReversalLine[] = [];
+  if (poTotals.length === 0) {
+    reversalLines.push({ supplierId: null, debit: totalOtw });
+  } else {
+    const calculatedTotal = sumMoney(poTotals.map((row) => row.value));
+    for (let index = 0; index < poTotals.length; index += 1) {
+      const row = poTotals[index];
+      const debit = index === poTotals.length - 1 ? row.value.plus(totalOtw.minus(calculatedTotal)) : row.value;
+      if (debit.lessThanOrEqualTo(0)) {
+        throw new ContainerOffloadLifecycleError(
+          "SP purchase-order totals do not reconcile to the container OTW value.",
+          409,
+          "CONTAINER_OFFLOAD_SP_OTW_MISMATCH"
+        );
+      }
+      reversalLines.push({ supplierId: row.supplierId ?? null, debit });
+    }
+  }
+  return reversalLines;
 }

@@ -1,3 +1,16 @@
+import { codeIsCritical } from "./criticalMixCodes";
+import { reportLifecycleIssues } from "./reportLifecycleIssues";
+type AddFinding = (
+  domain: string,
+  id: number,
+  code: string,
+  severity: MixMonitorSeverity,
+  title: string,
+  detail: string,
+  entityType: MixMonitorFinding["entityType"],
+  entityId: number,
+  metric?: MixMonitorFinding["metric"]
+) => void;
 // Extracted from ./mixIntegrityMonitor.ts to keep that module under the source-size cap.
 import Decimal from "decimal.js";
 import type { HistoricalMixAuditReport } from "../historical-mix-batch-reconciliation/historicalMixBatchReconciliation";
@@ -57,25 +70,6 @@ export const MAX_FINDINGS = 20_000;
 
 export const severityLevel: Record<MixMonitorSeverity, number> = { review: 1, warning: 2, critical: 3 };
 
-const codeIsCritical = new Set([
-  "SOURCE_WEIGHT_INVALID",
-  "SOURCE_VALUE_MATH_MISMATCH",
-  "HEADER_SOURCE_WEIGHT_MISMATCH",
-  "HEADER_SOURCE_COST_MISMATCH",
-  "HEADER_BLENDED_RATE_MISMATCH",
-  "CROSS_COMPANY_REFERENCE",
-  "OVERUSED",
-  "NEGATIVE_USED",
-  "NEGATIVE_OR_ZERO_TOTAL",
-  "CARRY_PARENT_MISSING",
-  "CARRY_PARENT_CROSS_COMPANY",
-  "CARRY_PARENT_DELETED",
-  "CARRY_PARENT_SELF",
-  "CARRY_SOURCE_INCONSISTENT",
-  "UNBACKED_SHORTAGE",
-  "LINKED_BALE_COST_MISMATCH",
-]);
-
 const suppressHistoricalRateChange = new Set([
   "CURRENT_SUPPLIER_RATE_CHANGED",
   "CURRENT_SUPPLIER_RATE_MISSING",
@@ -124,54 +118,58 @@ export function buildMixMonitorSnapshot(
     }
     if (findings.size > MAX_FINDINGS) throw new Error("Too many Factory mix findings for safe monitoring");
   }
-  for (const batch of history.batches) {
-    if (batch.deleted) continue;
-    for (const issue of batch.issues) {
-      if (suppressHistoricalRateChange.has(issue.code)) continue;
-      const id = issue.sourceId ?? batch.batchId;
-      let metric: MixMonitorFinding["metric"];
-      try {
-        let delta: Decimal | null = null;
-        let unit: "kg" | "usd" = "usd";
-        if (issue.code === "HEADER_SOURCE_WEIGHT_MISMATCH") {
-          delta = new Decimal(batch.recordedWeightKg).minus(batch.sourceWeightKg).abs();
-          unit = "kg";
-        } else if (issue.code === "HEADER_SOURCE_COST_MISMATCH") {
-          delta = new Decimal(batch.recordedTotalUsd).minus(batch.sourceTotalUsd).abs();
-        } else if (issue.code === "SOURCE_VALUE_MATH_MISMATCH" && issue.sourceId != null) {
-          const source = batch.sources.find((s) => s.sourceId === issue.sourceId);
-          if (source)
-            delta = new Decimal(source.recordedTotalUsd)
-              .minus(new Decimal(source.weightKg).times(source.recordedRateUsdPerKg))
-              .abs();
-        } else if (issue.code === "HEADER_BLENDED_RATE_MISMATCH" && batch.reconstructedBlendedUsdPerKg != null) {
-          // Convert rate-only drift to the corresponding batch USD difference so
-          // the monitor's 2-cent threshold has the correct unit.
-          delta = new Decimal(batch.recordedBlendedUsdPerKg)
-            .minus(batch.reconstructedBlendedUsdPerKg)
-            .abs()
-            .times(batch.recordedWeightKg);
-        }
-        if (delta?.isFinite()) metric = { value: delta.toFixed(7), unit };
-      } catch {
-        /* keep invalid historical numeric inputs as issues, never fake a zero magnitude */
-      }
-      add(
-        issue.sourceId != null ? "source" : "mix",
-        id,
-        issue.code,
-        codeIsCritical.has(issue.code) || issue.severity === "error" ? "critical" : "warning",
-        batch.batchCode + " — " + issue.code,
-        issue.detail +
-          " Saved USD/kg: " +
-          batch.recordedBlendedUsdPerKg +
-          ". Current supplier price is NOT an authorized repair value.",
-        issue.sourceId != null ? "mix_source" : "mix_batch",
-        id,
-        metric
-      );
+  reportHistoricalIssues(history, add);
+  reportStockIssues(stock, add);
+  reportDownstreamIssues(downstream, add);
+  reportLifecycleIssues(lifecycle, add);
+  const result = [...findings.values()].sort(
+    (a, b) => severityLevel[b.severity] - severityLevel[a.severity] || a.key.localeCompare(b.key)
+  );
+  return {
+    companyId,
+    generatedAt: new Date().toISOString(),
+    findings: result,
+    summary: {
+      critical: result.filter((f) => f.severity === "critical").length,
+      warning: result.filter((f) => f.severity === "warning").length,
+      review: result.filter((f) => f.severity === "review").length,
+      total: result.length,
+      suppressedCurrentRateDrift: true,
+    },
+  };
+}
+
+function historicalIssueMetric(
+  batch: HistoricalMixAuditReport["batches"][number],
+  issue: HistoricalMixAuditReport["batches"][number]["issues"][number]
+) {
+  let metric: MixMonitorFinding["metric"];
+  try {
+    let delta: Decimal | null = null;
+    let unit: "kg" | "usd" = "usd";
+    if (issue.code === "HEADER_SOURCE_WEIGHT_MISMATCH") {
+      delta = new Decimal(batch.recordedWeightKg).minus(batch.sourceWeightKg).abs();
+      unit = "kg";
+    } else if (issue.code === "HEADER_SOURCE_COST_MISMATCH") {
+      delta = new Decimal(batch.recordedTotalUsd).minus(batch.sourceTotalUsd).abs();
+    } else if (issue.code === "SOURCE_VALUE_MATH_MISMATCH" && issue.sourceId != null) {
+      delta = sourceValueDifference(batch, issue);
+    } else if (issue.code === "HEADER_BLENDED_RATE_MISMATCH" && batch.reconstructedBlendedUsdPerKg != null) {
+      // Convert rate-only drift to the corresponding batch USD difference so
+      // the monitor's 2-cent threshold has the correct unit.
+      delta = new Decimal(batch.recordedBlendedUsdPerKg)
+        .minus(batch.reconstructedBlendedUsdPerKg)
+        .abs()
+        .times(batch.recordedWeightKg);
     }
+    if (delta?.isFinite()) metric = { value: delta.toFixed(7), unit };
+  } catch {
+    /* keep invalid historical numeric inputs as issues, never fake a zero magnitude */
   }
+  return metric;
+}
+
+function reportStockIssues(stock: Phase4SourceProvenanceReport, add: AddFinding) {
   for (const row of stock.rawStockExceptions) {
     const code =
       row.supplierCoverage === "UNBACKED_SHORTAGE" ? "UNBACKED_SHORTAGE" : "ADJUSTMENT_BACKED_OVERDRAW_REVIEW";
@@ -222,6 +220,46 @@ export function buildMixMonitorSnapshot(
       adj.adjustmentId
     );
   }
+}
+
+function sourceValueDifference(
+  batch: HistoricalMixAuditReport["batches"][number],
+  issue: HistoricalMixAuditReport["batches"][number]["issues"][number]
+) {
+  const source = batch.sources.find((s) => s.sourceId === issue.sourceId);
+  if (source)
+    return new Decimal(source.recordedTotalUsd)
+      .minus(new Decimal(source.weightKg).times(source.recordedRateUsdPerKg))
+      .abs();
+  return null;
+}
+
+function reportHistoricalIssues(history: HistoricalMixAuditReport, add: AddFinding) {
+  for (const batch of history.batches) {
+    if (batch.deleted) continue;
+    for (const issue of batch.issues) {
+      if (suppressHistoricalRateChange.has(issue.code)) continue;
+      const id = issue.sourceId ?? batch.batchId;
+      const metric = historicalIssueMetric(batch, issue);
+      add(
+        issue.sourceId != null ? "source" : "mix",
+        id,
+        issue.code,
+        codeIsCritical.has(issue.code) || issue.severity === "error" ? "critical" : "warning",
+        batch.batchCode + " — " + issue.code,
+        issue.detail +
+          " Saved USD/kg: " +
+          batch.recordedBlendedUsdPerKg +
+          ". Current supplier price is NOT an authorized repair value.",
+        issue.sourceId != null ? "mix_source" : "mix_batch",
+        id,
+        metric
+      );
+    }
+  }
+}
+
+function reportDownstreamIssues(downstream: Phase5DownstreamReconciliation, add: AddFinding) {
   for (const batch of downstream.batches) {
     if (batch.deleted) continue;
     // Missing old links are a visibility/repair blocker, not a proved new
@@ -241,51 +279,4 @@ export function buildMixMonitorSnapshot(
       );
     }
   }
-  for (const batch of lifecycle.batches) {
-    if (batch.deleted) continue;
-    for (const issue of batch.issues) {
-      let metric: MixMonitorFinding["metric"];
-      if (["OVERUSED", "COMPLETED_WITH_REMAINDER", "CLOSED_WITH_REMAINDER"].includes(issue.code)) {
-        try {
-          const total = new Decimal(batch.totalKg),
-            used = new Decimal(batch.usedKg);
-          const amount = issue.code === "OVERUSED" ? used.minus(total) : total.minus(used);
-          if (amount.gt(0)) metric = { value: amount.toFixed(3), unit: "kg" };
-        } catch {
-          /* original invalid quantity remains an error with no inferred amount */
-        }
-      }
-      add(
-        "lifecycle",
-        batch.batchId,
-        issue.code,
-        codeIsCritical.has(issue.code) || issue.severity === "error" ? "critical" : "warning",
-        batch.batchCode + " — " + issue.code,
-        issue.detail +
-          " Recorded: " +
-          batch.usedKg +
-          " kg used / " +
-          batch.totalKg +
-          " kg total; no automatic correction.",
-        "mix_batch",
-        batch.batchId,
-        metric
-      );
-    }
-  }
-  const result = [...findings.values()].sort(
-    (a, b) => severityLevel[b.severity] - severityLevel[a.severity] || a.key.localeCompare(b.key)
-  );
-  return {
-    companyId,
-    generatedAt: new Date().toISOString(),
-    findings: result,
-    summary: {
-      critical: result.filter((f) => f.severity === "critical").length,
-      warning: result.filter((f) => f.severity === "warning").length,
-      review: result.filter((f) => f.severity === "review").length,
-      total: result.length,
-      suppressedCurrentRateDrift: true,
-    },
-  };
 }

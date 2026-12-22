@@ -32,6 +32,8 @@ export async function assertStandalone(tx: DbTransaction, companyId: number, vou
       OR EXISTS(SELECT 1 FROM accounting_rental_expense_links WHERE voucher_id=${voucherId})
       OR EXISTS(SELECT 1 FROM employee_bonuses WHERE voucher_id=${voucherId})
       OR EXISTS(SELECT 1 FROM salary_advances WHERE voucher_id=${voucherId})
+      OR EXISTS(SELECT 1 FROM employee_advances WHERE voucher_id=${voucherId})
+      OR EXISTS(SELECT 1 FROM employee_advance_repayments WHERE voucher_id=${voucherId})
       OR EXISTS(SELECT 1 FROM factory_worker_advances WHERE voucher_id=${voucherId})
       OR EXISTS(SELECT 1 FROM customer_order_charges WHERE voucher_id=${voucherId})
       OR EXISTS(SELECT 1 FROM inter_company_transfers WHERE from_voucher_id=${voucherId} OR to_voucher_id=${voucherId})

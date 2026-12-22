@@ -1,10 +1,17 @@
 import { focusScopedTestId } from "@/lib/scopedFocus";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
+import { useCloseLookupOnBlur } from "./useCloseLookupOnBlur";
 
 const focusInput = (id: string) => focusScopedTestId(id, { select: true, delay: 50 });
 
 export function StockTransferDesktopItemCell({ model, index }: { model: StockTransferFormModel; index: number }) {
   const m = model;
+  const closeOnBlur = useCloseLookupOnBlur(m, 200, () => {
+    m.setActiveTransferRow(null);
+    m.setActiveFieldType(null);
+    m.setTransferSearchTerm("");
+    m.setShowItemSidebar(false);
+  });
   const entry = m.transferEntries[index];
 
   const chooseHighlightedItem = () => {
@@ -71,29 +78,24 @@ export function StockTransferDesktopItemCell({ model, index }: { model: StockTra
           else if (m.isPOS && m.posSelectedSourceId) m.setTransferInventorySource(m.posSelectedSourceId);
           else m.setTransferInventorySource(0);
         }}
-        onBlur={() => {
-          const focusId = m.transferFocusIdRef.current;
-          setTimeout(() => {
-            if (m.transferFocusIdRef.current === focusId) {
-              m.setActiveTransferRow(null);
-              m.setActiveFieldType(null);
-              m.setTransferSearchTerm("");
-              m.setShowItemSidebar(false);
-            }
-          }, 200);
-        }}
+        onBlur={closeOnBlur}
         onKeyDown={(event) => {
           const items = m.filteredTransferInventory;
           if (event.key === "ArrowUp" && !event.shiftKey) {
             event.preventDefault();
-            if (m.showItemSidebar && items.length > 0)
-              m.setTransferHighlightedIndex(Math.max(0, m.transferHighlightedIndex - 1));
-            else if (index > 0)
-              focusScopedTestId(`input-item-name-${index - 1}`, {
-                select: true,
-                delay: 50,
-                anchor: event.currentTarget,
-              });
+
+            moveItemHighlight();
+
+            function moveItemHighlight() {
+              if (m.showItemSidebar && items.length > 0)
+                m.setTransferHighlightedIndex(Math.max(0, m.transferHighlightedIndex - 1));
+              else if (index > 0)
+                focusScopedTestId(`input-item-name-${index - 1}`, {
+                  select: true,
+                  delay: 50,
+                  anchor: event.currentTarget,
+                });
+            }
           } else if (event.key === "ArrowDown" && !event.shiftKey) {
             event.preventDefault();
             if (m.showItemSidebar && items.length > 0)
@@ -104,21 +106,28 @@ export function StockTransferDesktopItemCell({ model, index }: { model: StockTra
                 delay: 50,
                 anchor: event.currentTarget,
               });
-          } else if (event.key === "ArrowLeft" && !m.isPOS) {
-            event.preventDefault();
-            m.setShowItemSidebar(false);
-            m.setTransferSearchTerm("");
-            focusScopedTestId(`input-source-${index}`, { select: true, delay: 50, anchor: event.currentTarget });
-          } else if (event.key === "ArrowRight" || (event.key === "Tab" && !event.shiftKey)) {
-            event.preventDefault();
-            focusScopedTestId(`input-transfer-quantity-${index}`, {
-              select: true,
-              delay: 50,
-              anchor: event.currentTarget,
-            });
-          } else if (event.key === "Enter") {
-            event.preventDefault();
-            chooseHighlightedItem();
+            return;
+          }
+
+          openItemSelector();
+
+          function openItemSelector() {
+            if (event.key === "ArrowLeft" && !m.isPOS) {
+              event.preventDefault();
+              m.setShowItemSidebar(false);
+              m.setTransferSearchTerm("");
+              focusScopedTestId(`input-source-${index}`, { select: true, delay: 50, anchor: event.currentTarget });
+            } else if (event.key === "ArrowRight" || (event.key === "Tab" && !event.shiftKey)) {
+              event.preventDefault();
+              focusScopedTestId(`input-transfer-quantity-${index}`, {
+                select: true,
+                delay: 50,
+                anchor: event.currentTarget,
+              });
+            } else if (event.key === "Enter") {
+              event.preventDefault();
+              chooseHighlightedItem();
+            }
           }
         }}
         placeholder="Type to search..."

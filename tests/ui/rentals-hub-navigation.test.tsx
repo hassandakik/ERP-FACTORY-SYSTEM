@@ -40,6 +40,8 @@ describe("Phase 9f rentals hub", () => {
     expect(await screen.findByText("Payments panel")).toBeInTheDocument();
     await waitFor(() => expect(window.location.search).toBe("?tab=payments"));
 
+    expect(screen.queryByRole("tab", { name: "Former Tenants" })).not.toBeInTheDocument();
+
     act(() => screen.getByRole("tab", { name: "Warehouses" }).click());
     expect(await screen.findByText("Warehouses panel")).toBeInTheDocument();
     await waitFor(() => expect(window.location.search).toBe(""));

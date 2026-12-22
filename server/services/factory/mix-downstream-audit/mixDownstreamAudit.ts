@@ -36,15 +36,16 @@ export function classifyDownstreamMixLine(row: DbBatchLine): Phase5MixBatchLine 
   const dailyCount = int(row.linked_daily_usages);
   const mismatchCount = int(row.mismatch_bales);
   const hasLineage = baleCount > 0 || pressingCount > 0 || dailyCount > 0;
+  const resolveUsedKgGtHas = () => value(row.used_kg).gt(0) && !hasLineage
+    ? "NO_RECORDED_PRODUCTION_LINEAGE"
+    : mismatchCount > 0
+      ? "LINKED_BALE_COST_MISMATCH"
+      : hasLineage
+        ? "LINKED_PRODUCTION_EVIDENCE"
+        : "NOT_YET_CONSUMED";
   const classification: DownstreamLineageClassification = deleted
     ? "DELETED_HISTORY"
-    : value(row.used_kg).gt(0) && !hasLineage
-      ? "NO_RECORDED_PRODUCTION_LINEAGE"
-      : mismatchCount > 0
-        ? "LINKED_BALE_COST_MISMATCH"
-        : hasLineage
-          ? "LINKED_PRODUCTION_EVIDENCE"
-          : "NOT_YET_CONSUMED";
+    : resolveUsedKgGtHas();
   return {
     batchId: row.id,
     batchCode: row.batch_code,

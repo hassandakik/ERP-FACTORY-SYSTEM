@@ -31,11 +31,11 @@ export function buildCustomerOrdersAnalyticsQuery(req: Request, res: Response) {
   const orderChargesSql = includeOrderCharges
     ? sql`COALESCE(MAX(co.freight_amount::numeric), 0) + COALESCE(MAX(co.other_charges_total::numeric), 0)`
     : sql`0`;
-
-  const safePage = Math.max(1, Number.parseInt(page, 10) || 1);
-  const safePageSize = Math.min(100, Math.max(10, Number.parseInt(pageSize, 10) || 50));
+  const resolveIntPage10 = () => Number.parseInt(page, 10) || 1;
+  const safePage = Math.max(1, resolveIntPage10());
+  const resolveMax10IntPage = () => Math.max(10, Number.parseInt(pageSize, 10) || 50);
+  const safePageSize = Math.min(100, resolveMax10IntPage());
   const offset = (safePage - 1) * safePageSize;
-
   const orderFilters = [
     sql`co.company_id = ${companyId}`,
     sql`co.deleted_at IS NULL`,

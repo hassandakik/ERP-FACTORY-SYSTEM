@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { NavigablePeriodFilter } from "@/components/ui/navigable-period-filter";
 import { ErpMobileFilters } from "@/components/ui/erp-mobile-filters";
 
 import { PageHeader } from "@/components/PageHeader";
@@ -74,19 +74,14 @@ export default function SalesReport() {
               </span>
             </div>
             <div className="flex items-center gap-1.5 rounded-lg border bg-muted/40 px-3 py-1.5 text-sm">
-              {sr.displayedCostProfit >= 0 ? (
-                <TrendingUp className="h-3.5 w-3.5 text-success-soft-foreground" />
-              ) : (
-                <TrendingDown className="h-3.5 w-3.5 text-destructive-soft-foreground" />
-              )}
+              <ProfitIndicator value={sr.displayedCostProfit} />
               <span className="text-muted-foreground text-xs">Cost Profit</span>
               <span
                 className={`font-semibold font-mono text-sm ${sr.displayedCostProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                 data-testid="text-cost-profit"
                 title={sr.isAllTimeReconciliationView ? sr.cogsReconciliation?.formula : undefined}
               >
-                {sr.displayedCostProfit < 0 ? "-" : ""}
-                {sr.formatAmount(Math.abs(sr.displayedCostProfit))}
+                {signedProfit(sr.displayedCostProfit, sr.formatAmount)}
               </span>
             </div>
             <div className="flex items-center gap-1.5 rounded-lg border bg-muted/40 px-3 py-1.5 text-sm">
@@ -96,18 +91,13 @@ export default function SalesReport() {
               </span>
             </div>
             <div className="flex items-center gap-1.5 rounded-lg border bg-muted/40 px-3 py-1.5 text-sm">
-              {sr.totals.configuredProfit >= 0 ? (
-                <TrendingUp className="h-3.5 w-3.5 text-success-soft-foreground" />
-              ) : (
-                <TrendingDown className="h-3.5 w-3.5 text-destructive-soft-foreground" />
-              )}
+              <ProfitIndicator value={sr.totals.configuredProfit} />
               <span className="text-muted-foreground text-xs">Hassan's Profit</span>
               <span
                 className={`font-semibold font-mono text-sm ${sr.totals.configuredProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                 data-testid="text-configured-profit"
               >
-                {sr.totals.configuredProfit < 0 ? "-" : ""}
-                {sr.formatAmount(Math.abs(sr.totals.configuredProfit))}
+                {signedProfit(sr.totals.configuredProfit, sr.formatAmount)}
               </span>
             </div>
           </>
@@ -118,7 +108,13 @@ export default function SalesReport() {
       <ErpMobileFilters
         label="Sales report filters"
         primary={
-          <PeriodFilter
+          <NavigablePeriodFilter
+            scopeKey={JSON.stringify([
+              "sales-report",
+              sr.selectedCompany?.id,
+              sr.isMultiCompanyMode,
+              sr.selectedCompanies,
+            ])}
             value={sr.periodFilter}
             onChange={sr.setPeriodFilter}
             data-testid="period-filter-sales-report"
@@ -145,7 +141,13 @@ export default function SalesReport() {
           ) : (
             <div className="flex flex-wrap items-center gap-2">
               {/* Date period */}
-              <PeriodFilter
+              <NavigablePeriodFilter
+                scopeKey={JSON.stringify([
+                  "sales-report",
+                  sr.selectedCompany?.id,
+                  sr.isMultiCompanyMode,
+                  sr.selectedCompanies,
+                ])}
                 value={sr.periodFilter}
                 onChange={sr.setPeriodFilter}
                 data-testid="period-filter-sales-report"
@@ -208,4 +210,16 @@ export default function SalesReport() {
       `}</style>
     </div>
   );
+}
+
+function ProfitIndicator({ value }: { value: number }) {
+  return value >= 0 ? (
+    <TrendingUp className="h-3.5 w-3.5 text-success-soft-foreground" />
+  ) : (
+    <TrendingDown className="h-3.5 w-3.5 text-destructive-soft-foreground" />
+  );
+}
+
+function signedProfit(value: number, format: (amount: number) => string) {
+  return (value < 0 ? "-" : "") + format(Math.abs(value));
 }

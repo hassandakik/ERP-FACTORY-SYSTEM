@@ -15,6 +15,7 @@ import type {
   StockItemData,
 } from "../stocktransferorder/types";
 import { SESSION_STATE_KEY, STORAGE_KEY } from "../stocktransferorder/utils";
+import { useStockTransferDraftState } from "./useStockTransferDraftState";
 import { API } from "@/lib/api/endpoints";
 
 function readEditVoucherId(): number | null {
@@ -52,7 +53,7 @@ function takeSessionSnapshot(editVoucherId: number | null) {
 }
 
 async function fetchExistingTransfer(editVoucherId: number | null) {
-  const response = await fetch(`/api/stock-transfers?voucherId=${editVoucherId}`, {
+  const response = await fetch(`/api/stock-transfers?voucherId=${editVoucherId}&chargeDetails=1`, {
     credentials: "include",
   });
   if (!response.ok) throw new Error("Failed to fetch transfer");
@@ -99,9 +100,7 @@ export function useStockTransferOrderFormState() {
   const [focusedCell, setFocusedCell] = useState<{ row: number; col: number } | null>(null);
   const prevDialogOpen = useRef(false);
 
-  const [autosaveStatus, setAutosaveStatus] = useState<"idle" | "saving" | "saved" | "failed">("idle");
-  const [hasDraft, setHasDraft] = useState(false);
-  const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const draft = useStockTransferDraftState(selectedCompany?.id, editVoucherId);
   const [revisionsExpanded, setRevisionsExpanded] = useState(false);
 
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
@@ -228,11 +227,8 @@ export function useStockTransferOrderFormState() {
     focusedCell,
     setFocusedCell,
     prevDialogOpen,
-    autosaveStatus,
-    setAutosaveStatus,
-    hasDraft,
-    setHasDraft,
-    autosaveTimer,
+    draft,
+    ...draft,
     revisionsExpanded,
     setRevisionsExpanded,
     mobileSheetOpen,

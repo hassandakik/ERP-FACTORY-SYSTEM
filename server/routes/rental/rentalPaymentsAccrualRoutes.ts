@@ -86,7 +86,7 @@ export function registerRentalPaymentsAccrualRoutes(
   shopExpenseAccountName: string = "Rent Expense - Shops"
 ) {
   const { tag } = registerRentalPaymentRoutes(app, module, urlPrefix, incomeAccountName, shopExpenseAccountName);
-  registerRentalBulkPaymentRoutes({ tag }, app, module, urlPrefix, incomeAccountName, shopExpenseAccountName);
+  registerRentalBulkPaymentRoutes({ tag }, { app, module, urlPrefix, incomeAccountName, shopExpenseAccountName });
   registerRentalUnitDetailRoutes({ tag }, app, module, urlPrefix);
   registerRentalPaymentLogRoutes({ tag }, app, module, urlPrefix);
   registerRentalAccrualPostingRoutes({ tag }, app, module, urlPrefix, incomeAccountName, shopExpenseAccountName);
@@ -224,14 +224,14 @@ function registerRentalAccrualPostingRoutes(
           const closedThrough = await companyClosedThrough(companyId);
           return {
             asOf: businessDate,
-            result: await postDueScheduledRentalPaymentsDetailed(
+            result: await postDueScheduledRentalPaymentsDetailed({
               companyId,
               module,
-              businessDate,
+              asOfDate: businessDate,
               shopExpenseAccountName,
               incomeAccountName,
-              { closedThrough, actor: requestActor(req), trigger: "route" }
-            ),
+              options: { closedThrough, actor: requestActor(req), trigger: "route" },
+            }),
           };
         });
         res.json({ posted: result.posted, failed: result.failed, skipped: result.skipped, asOf });

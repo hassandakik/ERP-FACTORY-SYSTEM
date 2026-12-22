@@ -81,25 +81,7 @@ export function DetailDialog(props: DetailDialogProps) {
     "transfer-movement-detail"
   );
 
-  return (
-    <Dialog open={props.detailOpen} onOpenChange={props.setDetailOpen}>
-      <DialogContent className="max-w-2xl flex flex-col" style={{ maxHeight: "75vh" }}>
-        <DialogHeader className="shrink-0">
-          {renderDialogTitle(props.detailDirection, props.detailMonthName, props.detailYear)}
-          <DialogDescription>
-            {props.historyItem?.name} · {props.historyLocation?.name}
-          </DialogDescription>
-        </DialogHeader>
-
-        {!props.detailLoading && typedDetailData && <StockReportColumnControls menus={menus} allSurfaces />}
-        <div className="flex-1 overflow-auto min-h-0 border rounded-md">
-          {props.detailLoading ? (
-            <div className="space-y-2 p-4">
-              {[1, 2, 3].map((value) => (
-                <Skeleton key={value} className="h-8 w-full" />
-              ))}
-            </div>
-          ) : !rows.length ? (
+  const renderMobileCardsTable = () => !rows.length ? (
             <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
               No transactions found for this period.
             </div>
@@ -160,7 +142,25 @@ export function DetailDialog(props: DetailDialogProps) {
                 </tr>
               </tfoot>
             </MobileCardsTable>
-          )}
+          );
+  return (
+    <Dialog open={props.detailOpen} onOpenChange={props.setDetailOpen}>
+      <DialogContent className="max-w-2xl flex flex-col" style={{ maxHeight: "75vh" }}>
+        <DialogHeader className="shrink-0">
+          {renderDialogTitle(props.detailDirection, props.detailMonthName, props.detailYear)}
+          <DialogDescription>
+            {props.historyItem?.name} · {props.historyLocation?.name}
+          </DialogDescription>
+        </DialogHeader>
+        {!props.detailLoading && typedDetailData && <StockReportColumnControls menus={menus} allSurfaces />}
+        <div className="flex-1 overflow-auto min-h-0 border rounded-md">
+          {props.detailLoading ? (
+            <div className="space-y-2 p-4">
+              {[1, 2, 3].map((value) => (
+                <Skeleton key={value} className="h-8 w-full" />
+              ))}
+            </div>
+          ) : renderMobileCardsTable()}
         </div>
 
         <DialogFooter className="shrink-0 pt-2">

@@ -37,21 +37,7 @@ export function registerOffloadDiagnosticsRoutes(app: Express) {
         // Get all POs for this container
         const pos = await storage.getPurchaseOrdersByContainer(containerId);
 
-        const lineItemDetails: Array<{
-          poId: number;
-          poNumber: string;
-          lineItemId: number;
-          stockItemId: number | null;
-          stockItemCode: string | null;
-          stockItemName: string | null;
-          quantity: string;
-          quantityParsed: number;
-          rate: string;
-          isValid: boolean;
-          issues: string[];
-        }> = buildLineItemDetails();
-
-        const duplicateCheck = new Map<string, number[]>(); // stockItemId -> [lineItemIds]
+        const { duplicateCheck, lineItemDetails } = compareLineItems(); // stockItemId -> [lineItemIds]
         let totalQuantity = 0;
         let invalidLineItems = 0;
         let blankQuantities = 0;
@@ -68,36 +54,42 @@ export function registerOffloadDiagnosticsRoutes(app: Express) {
               issues.push("No stock item assigned");
               invalidLineItems++;
             }
-
-            if (isNaN(quantityParsed) || item.quantity === "" || item.quantity === null) {
-              issues.push("Blank or invalid quantity");
-              blankQuantities++;
-            } else if (quantityParsed <= 0) {
-              issues.push("Zero or negative quantity");
-            } else {
-              totalQuantity += quantityParsed;
-            }
-
+            const updateIssues = () => {
+              if (isNaN(quantityParsed) || item.quantity === "" || item.quantity === null) {
+                issues.push("Blank or invalid quantity");
+                blankQuantities++;
+              } else if (quantityParsed <= 0) {
+                issues.push("Zero or negative quantity");
+              } else {
+                totalQuantity += quantityParsed;
+              }
+            };
+            updateIssues();
             // Track for duplicate detection
-            if (item.stockItemId && item.stockItemId !== 0) {
+            const updateIds = () => {
+              if (item.stockItemId && item.stockItemId !== 0) {
               const key = `${po.id}-${item.stockItemId}`;
               const ids = duplicateCheck.get(key);
               if (ids) ids.push(item.id);
               else duplicateCheck.set(key, [item.id]);
             }
+            };
+            updateIds();
 
             // Get stock item details
             let stockItemCode: string | null = null;
             let stockItemName: string | null = null;
             if (item.stockItemId) {
               const stockItem = await storage.getStockItemById(item.stockItemId);
-              if (stockItem) {
-                stockItemCode = stockItem.code;
-                stockItemName = stockItem.name;
-              }
+              const applyStock = () => {
+                if (stockItem) {
+                  stockItemCode = stockItem.code;
+                  stockItemName = stockItem.name;
+                }
+              };
+              applyStock();
             }
-
-            lineItemDetails.push({
+            const buildLineDetailsEntry = () => ({
               poId: po.id,
               poNumber: po.poNumber || `PO-${po.id}`,
               lineItemId: item.id,
@@ -105,47 +97,52 @@ export function registerOffloadDiagnosticsRoutes(app: Express) {
               stockItemCode,
               stockItemName,
               quantity: item.quantity,
-              quantityParsed: isNaN(quantityParsed) ? 0 : quantityParsed,
+              quantityParsed: parseQuantity(quantityParsed),
               rate: item.rate,
               isValid: issues.length === 0,
               issues,
             });
+            lineItemDetails.push(buildLineDetailsEntry());
           }
         }
 
         // Check for duplicates
-        const duplicates: Array<{ stockItemId: number; poId: number; lineItemIds: number[] }> = [];
-        for (const [key, lineItemIds] of Array.from(duplicateCheck.entries())) {
-          if (lineItemIds.length > 1) {
-            const [poId, stockItemId] = key.split("-").map(Number);
-            duplicates.push({ stockItemId, poId, lineItemIds });
+        const initializeDiagnostics = () => {
+          const duplicates: Array<{ stockItemId: number; poId: number; lineItemIds: number[] }> = [];
+          for (const [key, lineItemIds] of Array.from(duplicateCheck.entries())) {
+            if (lineItemIds.length > 1) {
+              const [poId, stockItemId] = key.split("-").map(Number);
+              duplicates.push({ stockItemId, poId, lineItemIds });
 
-            // Mark duplicates in lineItemDetails
-            for (const detail of lineItemDetails) {
-              if (lineItemIds.includes(detail.lineItemId)) {
-                detail.issues.push(`Duplicate: ${lineItemIds.length} entries for same stock item in same PO`);
-                detail.isValid = false;
+              // Mark duplicates in lineItemDetails
+              for (const detail of lineItemDetails) {
+                if (lineItemIds.includes(detail.lineItemId)) {
+                  detail.issues.push(`Duplicate: ${lineItemIds.length} entries for same stock item in same PO`);
+                  detail.isValid = false;
+                }
               }
             }
           }
-        }
 
-        // Check existing inventory for pre-sales
-        const inventoryWarnings: Array<{
-          stockItemId: number;
-          stockItemCode: string;
-          currentQty: number;
-          incomingQty: number;
-          resultQty: number;
-        }> = [];
+          // Check existing inventory for pre-sales
+          const inventoryWarnings: Array<{
+            stockItemId: number;
+            stockItemCode: string;
+            currentQty: number;
+            incomingQty: number;
+            resultQty: number;
+          }> = [];
 
-        // Group by stock item
-        const stockItemTotals = new Map<number, number>();
-        for (const item of lineItemDetails) {
-          if (item.stockItemId && item.isValid) {
-            stockItemTotals.set(item.stockItemId, (stockItemTotals.get(item.stockItemId) || 0) + item.quantityParsed);
+          // Group by stock item
+          const stockItemTotals = new Map<number, number>();
+          for (const item of lineItemDetails) {
+            if (item.stockItemId && item.isValid) {
+              stockItemTotals.set(item.stockItemId, (stockItemTotals.get(item.stockItemId) || 0) + item.quantityParsed);
+            }
           }
-        }
+          return { duplicates, inventoryWarnings };
+        };
+        const { duplicates, inventoryWarnings } = initializeDiagnostics();
 
         res.json({
           containerId,
@@ -160,7 +157,7 @@ export function registerOffloadDiagnosticsRoutes(app: Express) {
           duplicates,
           lineItems: lineItemDetails,
           inventoryWarnings,
-          hasIssues: invalidLineItems > 0 || blankQuantities > 0 || duplicates.length > 0,
+          hasIssues: resolveHasIssues(invalidLineItems, blankQuantities, duplicates),
           summary: {
             valid: lineItemDetails.filter((i) => i.isValid).length,
             invalid: lineItemDetails.filter((i) => !i.isValid).length,
@@ -214,4 +211,35 @@ function buildLineItemDetails(): {
   issues: string[];
 }[] {
   return [];
+}
+
+function compareLineItems() {
+  const lineItemDetails: Array<{
+    poId: number;
+    poNumber: string;
+    lineItemId: number;
+    stockItemId: number | null;
+    stockItemCode: string | null;
+    stockItemName: string | null;
+    quantity: string;
+    quantityParsed: number;
+    rate: string;
+    isValid: boolean;
+    issues: string[];
+  }> = buildLineItemDetails();
+
+  const duplicateCheck = new Map<string, number[]>();
+  return { duplicateCheck, lineItemDetails };
+}
+
+function resolveHasIssues(
+  invalidLineItems: number,
+  blankQuantities: number,
+  duplicates: Array<{ stockItemId: number; poId: number; lineItemIds: number[] }>
+) {
+  return invalidLineItems > 0 || blankQuantities > 0 || duplicates.length > 0;
+}
+
+function parseQuantity(quantityParsed: number) {
+  return isNaN(quantityParsed) ? 0 : quantityParsed;
 }

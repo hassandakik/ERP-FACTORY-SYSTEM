@@ -97,9 +97,7 @@ async function captureEntry(
   req: Request,
   res: Response,
   next: () => void,
-  kind: string | null,
-  connect: Connect,
-  connectTransaction?: () => Promise<PoolClient>
+  { kind, connect, connectTransaction }: CaptureTarget
 ) {
   const userId = req.session?.userId == null ? "" : String(req.session.userId);
   const companyId = Number(req.session?.currentCompanyId);
@@ -142,94 +140,90 @@ async function captureEntry(
       }
       return captureFactoryRequest(req, res, next, match, done, connectTransaction);
     }
-    if (kind === null) {
-      // Only Payment / Receipt edits and deletes, POS sale edits and
-      // cancellations, and transfer finalizes, can be replayed in the cloud. Several handlers serve these paths, so refuse any
-      // other voucher here, before any of them can change it without recording it.
-      const target = /^\/api\/vouchers\/(\d+)(\/payment-receipt|\/finalize|\/sales)?$/.exec(
-        req.originalUrl.split("?")[0]
-      );
-      if (target) {
-        const found = await conn.query("SELECT voucher_type FROM vouchers WHERE id = $1", [Number(target[1])]);
-        const type = String(found.rows[0]?.voucher_type ?? "");
-        const allowed =
-          target[2] === "/finalize"
-            ? TRANSFER_VOUCHER_TYPES
-            : target[2] === "/sales"
-              ? SALE_VOUCHER_TYPES
-              : target[2] === "/payment-receipt"
-                ? PAYMENT_VOUCHER_TYPES
-                : DELETE_VOUCHER_TYPES;
-        if (found.rows.length && !allowed.has(type)) {
-          await done();
-          return refuse(
-            res,
-            req.method.toUpperCase() === "DELETE"
-              ? "OFFLINE_PC_LOCAL_DELETE_NOT_SUPPORTED"
-              : "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED"
-          );
+    const captureSupportedEntry = async () => {
+      if (kind === null) {
+        // Only Payment / Receipt edits and deletes, POS sale edits and
+        // cancellations, and transfer finalizes, can be replayed in the cloud. Several handlers serve these paths, so refuse any
+        // other voucher here, before any of them can change it without recording it.
+        const target = /^\/api\/vouchers\/(\d+)(\/payment-receipt|\/finalize|\/sales)?$/.exec(
+          req.originalUrl.split("?")[0]
+        );
+        if (target) {
+          const found = await conn.query("SELECT voucher_type FROM vouchers WHERE id = $1", [Number(target[1])]);
+          const type = String(found.rows[0]?.voucher_type ?? "");
+          const allowed = allowedVoucherTypes(target[2]);
+          if (found.rows.length && !allowed.has(type)) {
+            await done();
+            return refuse(
+              res,
+              req.method.toUpperCase() === "DELETE"
+                ? "OFFLINE_PC_LOCAL_DELETE_NOT_SUPPORTED"
+                : "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED"
+            );
+          }
         }
+        // The live route writes its own finished envelope in its transaction
+        // (pcCapture.ts); the lock only has to cover the request.
+        let released = false;
+        const release = () => {
+          if (released) return;
+          released = true;
+          void done();
+        };
+        res.on("finish", release);
+        res.on("close", release);
+        return next();
       }
-      // The live route writes its own finished envelope in its transaction
-      // (pcCapture.ts); the lock only has to cover the request.
-      let released = false;
-      const release = () => {
-        if (released) return;
-        released = true;
-        void done();
-      };
-      res.on("finish", release);
-      res.on("close", release);
-      return next();
-    }
-    const operationId = randomUUID();
-    await conn.query(
-      `INSERT INTO pc_local.outbox (operation_id, kind, input, user_id, company_id, status)
+      const operationId = randomUUID();
+      await conn.query(
+        `INSERT INTO pc_local.outbox (operation_id, kind, input, user_id, company_id, status)
        VALUES ($1::uuid, $2, $3::jsonb, $4, $5, 'capturing')`,
-      [operationId, kind, JSON.stringify(req.body ?? {}), userId, companyId]
-    );
-    let responseBody: unknown = null;
-    const json = res.json.bind(res);
-    res.json = (payload: unknown) => {
-      responseBody = payload;
-      return json(payload);
-    };
-    let settled = false;
-    const settle = (finished: boolean) => {
-      if (settled) return;
-      settled = true;
-      // A request cut off before its answer leaves the entry "capturing"; the
-      // sync process turns it into "unconfirmed" for a person to decide.
-      // A repeat of a save the PC already made (the route answers "replayed")
-      // is delivered by the first save's entry, never a second time.
-      const replayed = (responseBody as { replayed?: unknown } | null)?.replayed === true;
-      const update = !finished
-        ? Promise.resolve()
-        : res.statusCode >= 200 && res.statusCode < 300 && !replayed
-          ? withRetries(() => {
-              // New stock items, payments and transfers keep their own local id
-              // as the reference, so later entries naming them resolve in the cloud.
-              const body = (responseBody ?? {}) as Record<string, unknown>;
-              const createdId = Number(OWN_ID_KINDS.get(kind)?.(body));
-              const ownId = Number.isSafeInteger(createdId) && createdId >= PC_LOCAL_ID_BASE ? createdId : null;
-              return conn.query(
-                `UPDATE pc_local.outbox
+        [operationId, kind, JSON.stringify(req.body ?? {}), userId, companyId]
+      );
+      let responseBody: unknown = null;
+      const json = res.json.bind(res);
+      res.json = (payload: unknown) => {
+        responseBody = payload;
+        return json(payload);
+      };
+      let settled = false;
+      const settle = (finished: boolean) => {
+        if (settled) return;
+        settled = true;
+        // A request cut off before its answer leaves the entry "capturing"; the
+        // sync process turns it into "unconfirmed" for a person to decide.
+        // A repeat of a save the PC already made (the route answers "replayed")
+        // is delivered by the first save's entry, never a second time.
+        const replayed = (responseBody as { replayed?: unknown } | null)?.replayed === true;
+        const update = !finished
+          ? Promise.resolve()
+          : res.statusCode >= 200 && res.statusCode < 300 && !replayed
+            ? withRetries(() => {
+                // New stock items, payments and transfers keep their own local id
+                // as the reference, so later entries naming them resolve in the cloud.
+                const body = (responseBody ?? {}) as Record<string, unknown>;
+                const createdId = Number(OWN_ID_KINDS.get(kind)?.(body));
+                const ownId = Number.isSafeInteger(createdId) && createdId >= PC_LOCAL_ID_BASE ? createdId : null;
+                return conn.query(
+                  `UPDATE pc_local.outbox
                     SET status = 'pending', updated_at = now(),
                         local_ref = COALESCE($2::integer, nextval('pc_local.local_ref_seq')::integer)
                   WHERE operation_id = $1::uuid`,
-                [operationId, ownId]
-              );
-            })
-          : withRetries(() => conn.query("DELETE FROM pc_local.outbox WHERE operation_id = $1::uuid", [operationId]));
-      update
-        .catch((error: unknown) =>
-          logger.error("[pc-local] outbox update failed", { operationId, error: String(error) })
-        )
-        .finally(() => done());
+                  [operationId, ownId]
+                );
+              })
+            : withRetries(() => conn.query("DELETE FROM pc_local.outbox WHERE operation_id = $1::uuid", [operationId]));
+        update
+          .catch((error: unknown) =>
+            logger.error("[pc-local] outbox update failed", { operationId, error: String(error) })
+          )
+          .finally(() => done());
+      };
+      res.on("finish", () => settle(true));
+      res.on("close", () => settle(res.writableFinished));
+      return next();
     };
-    res.on("finish", () => settle(true));
-    res.on("close", () => settle(res.writableFinished));
-    return next();
+    return await captureSupportedEntry();
   } catch (error) {
     await done();
     throw error;
@@ -267,9 +261,25 @@ export function makePcLocalReadOnlyGuard(
     } else {
       return refuse(res, "OFFLINE_PC_LOCAL_READ_ONLY");
     }
-    captureEntry(req, res, next, kind, connect, connectTransaction).catch((error: unknown) => {
+    captureEntry(req, res, next, { kind, connect, connectTransaction }).catch((error: unknown) => {
       logger.error("[pc-local] could not record an offline entry", { error: String(error) });
       if (!res.headersSent) res.status(503).json({ code: "OFFLINE_PC_LOCAL_CAPTURE_FAILED" });
     });
   };
 }
+
+function allowedVoucherTypes(suffix: string | undefined) {
+  return suffix === "/finalize"
+    ? TRANSFER_VOUCHER_TYPES
+    : suffix === "/sales"
+      ? SALE_VOUCHER_TYPES
+      : suffix === "/payment-receipt"
+        ? PAYMENT_VOUCHER_TYPES
+        : DELETE_VOUCHER_TYPES;
+}
+
+type CaptureTarget = {
+  kind: string | null;
+  connect: Connect;
+  connectTransaction?: () => Promise<PoolClient>;
+};

@@ -1,6 +1,6 @@
 // Extracted from ./durableOutbox.ts
 import { db } from "../db";
-import { isValidOfflineActor, type OfflineActor, type OfflineMode } from "./operationContract";
+import { isValidOfflineActor, type OfflineActor, type OfflineOperation, type OfflineMode } from "./operationContract";
 import { API } from "@/lib/api/endpoints";
 
 const DEVICE_ID_KEY = "erp_offline_device_id";
@@ -67,4 +67,20 @@ export async function countLegacyOfflineOperations(): Promise<{
     // Corrupt legacy data stays in place for recovery, never silently cleared.
   }
   return { indexedDb, localStorage: localStorageCount };
+}
+
+export function sendOfflineWrite(item: OfflineOperation, transport: typeof fetch) {
+  return transport(item.url, {
+    method: item.method,
+    headers: {
+      "Content-Type": "application/json",
+      "X-Idempotency-Key": item.id,
+      "X-Offline-Operation-Id": item.id,
+      "X-Offline-Company-Id": String(item.companyId),
+      "X-Offline-User-Id": item.userId,
+      "X-Client-Date": item.clientDate,
+    },
+    credentials: "include",
+    body: item.payload,
+  });
 }

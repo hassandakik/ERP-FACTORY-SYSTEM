@@ -121,16 +121,18 @@ export function registerFactoryWorkerExcelImportRoutes(app: Express, requireAuth
           const d = new Date(s);
           return isNaN(d.getTime()) ? null : d.toISOString().split("T")[0];
         };
-
         for (let i = 0; i < rows.length; i++) {
           const raw = rows[i];
           try {
             // Map raw keys to field names
             const mapped: Record<string, unknown> = {};
-            for (const [rawKey, rawVal] of Object.entries(raw)) {
-              const key = colMap[normalize(rawKey)];
-              if (key) mapped[key] = rawVal;
-            }
+            const processObjectentriesraw = () => {
+              for (const [rawKey, rawVal] of Object.entries(raw)) {
+                const key = colMap[normalize(rawKey)];
+                if (key) mapped[key] = rawVal;
+              }
+            };
+            processObjectentriesraw();
             if (!mapped.fullName) {
               skipped++;
               errors.push(`Row ${i + 2}: missing Full Name`);
@@ -138,37 +140,13 @@ export function registerFactoryWorkerExcelImportRoutes(app: Express, requireAuth
             }
 
             // Date fields
-            for (const f of [
-              "dateOfBirth",
-              "dateJoined",
-              "contractStartDate",
-              "visaExpiry",
-              "workPermitExpiry",
-              "residentialPermitExpiry",
-            ]) {
-              if (mapped[f] !== undefined) mapped[f] = parseDate(mapped[f]);
-            }
-            // Numeric fields
-            for (const f of [
-              "baseSalary",
-              "perBaleRate",
-              "perKgRate",
-              "hourlyRate",
-              "weeklySalary",
-              "biWeeklySalary",
-            ]) {
-              if (mapped[f] === undefined) continue;
-              // A blank cell must not reach a numeric column as "": drop it, so
-              // an update keeps the stored value and an insert takes the default.
-              if (mapped[f] === null || String(mapped[f]).trim() === "") delete mapped[f];
-              else mapped[f] = String(toMoney(String(mapped[f])).toNumber());
-            }
-
+            normalizeEmployeeDates(mapped, parseDate);
             // Find existing worker
+            const resolveExisting = () => (typeof mapped.employeeCode === "string" ? byCode.get(mapped.employeeCode) : undefined) ||
+            (typeof mapped.passportNumber === "string" ? byPassport.get(mapped.passportNumber) : undefined) ||
+            (typeof mapped.nationalId === "string" ? byNationalId.get(mapped.nationalId) : undefined);
             const existing =
-              (typeof mapped.employeeCode === "string" ? byCode.get(mapped.employeeCode) : undefined) ||
-              (typeof mapped.passportNumber === "string" ? byPassport.get(mapped.passportNumber) : undefined) ||
-              (typeof mapped.nationalId === "string" ? byNationalId.get(mapped.nationalId) : undefined);
+              resolveExisting();
             if (existing) {
               await db
                 .update(factoryWorkers)
@@ -215,4 +193,25 @@ export function registerFactoryWorkerExcelImportRoutes(app: Express, requireAuth
       }
     }
   );
+}
+
+function normalizeEmployeeDates(mapped: Record<string, unknown>, parseDate: (v: unknown) => string | null) {
+  for (const f of [
+    "dateOfBirth",
+    "dateJoined",
+    "contractStartDate",
+    "visaExpiry",
+    "workPermitExpiry",
+    "residentialPermitExpiry",
+  ]) {
+    if (mapped[f] !== undefined) mapped[f] = parseDate(mapped[f]);
+  }
+  // Numeric fields
+  for (const f of ["baseSalary", "perBaleRate", "perKgRate", "hourlyRate", "weeklySalary", "biWeeklySalary"]) {
+    if (mapped[f] === undefined) continue;
+    // A blank cell must not reach a numeric column as "": drop it, so
+    // an update keeps the stored value and an insert takes the default.
+    if (mapped[f] === null || String(mapped[f]).trim() === "") delete mapped[f];
+    else mapped[f] = String(toMoney(String(mapped[f])).toNumber());
+  }
 }

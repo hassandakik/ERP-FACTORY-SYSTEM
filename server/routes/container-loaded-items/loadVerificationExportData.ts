@@ -49,6 +49,23 @@ export async function loadVerificationExportData(req: Request, res: Response) {
 
   const comparison = await loadComparison(proformaId, containerId, companyId, proforma);
 
+  const { overloaded, lessLoaded, notRequested, priceDiffs, fullComparison } = buildComparisonRows(comparison);
+  return {
+    done: false as const,
+    supplierId,
+    containerId,
+    proforma,
+    container,
+    supplier,
+    overloaded,
+    lessLoaded,
+    notRequested,
+    priceDiffs,
+    fullComparison,
+  };
+}
+
+function buildComparisonRows(comparison: Awaited<ReturnType<typeof loadComparison>>) {
   const overloaded = [];
   const lessLoaded = [];
   const notRequested = [];
@@ -126,19 +143,7 @@ export async function loadVerificationExportData(req: Request, res: Response) {
       });
     }
   }
-  return {
-    done: false as const,
-    supplierId,
-    containerId,
-    proforma,
-    container,
-    supplier,
-    overloaded,
-    lessLoaded,
-    notRequested,
-    priceDiffs,
-    fullComparison,
-  };
+  return { overloaded, lessLoaded, notRequested, priceDiffs, fullComparison };
 }
 
 async function loadComparison(

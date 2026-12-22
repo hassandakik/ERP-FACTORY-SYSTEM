@@ -49,6 +49,49 @@ export default function ChatbotSettings() {
     viewAllChats,
   } = useChatbotSettingsState();
 
+  const renderTableHeader = () => usersLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                </div>
+              ) : usersError && users.length === 0 ? (
+                <ErrorState onAction={() => void refetchUsers()} actionLabel="Try again" className="py-8" />
+              ) : users.length === 0 ? (
+                <EmptyState title="No users found." className="py-8" />
+              ) : (
+                <div className="table-responsive">
+                  <Table mobileLayout="cards">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Username</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="text-end">Chatbot Access</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {users.map((user) => (
+                        <TableRow key={user.id} data-testid={`row-user-${user.id}`}>
+                          <TableCell className="font-medium">{user.username}</TableCell>
+                          <TableCell>
+                            <Badge variant={user.active ? "default" : "secondary"}>
+                              {user.active ? "Active" : "Inactive"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-end">
+                            <Switch
+                              checked={user.chatbotEnabled || false}
+                              onCheckedChange={(checked) =>
+                                toggleMutation.mutate({ userId: user.id, enabled: checked })
+                              }
+                              disabled={toggleMutation.isPending}
+                              data-testid={`switch-chatbot-${user.id}`}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              );
   return (
     <div className="container mx-auto space-y-6 px-0 py-0 sm:px-6 sm:py-6">
       <PageHeader
@@ -144,7 +187,6 @@ export default function ChatbotSettings() {
             Patch History
           </TabsTrigger>
         </TabsList>
-
         <TabsContent value="users" className="space-y-4">
           <Card>
             <CardHeader>
@@ -158,49 +200,7 @@ export default function ChatbotSettings() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {usersLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                </div>
-              ) : usersError && users.length === 0 ? (
-                <ErrorState onAction={() => void refetchUsers()} actionLabel="Try again" className="py-8" />
-              ) : users.length === 0 ? (
-                <EmptyState title="No users found." className="py-8" />
-              ) : (
-                <div className="table-responsive">
-                  <Table mobileLayout="cards">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Username</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-end">Chatbot Access</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {users.map((user) => (
-                        <TableRow key={user.id} data-testid={`row-user-${user.id}`}>
-                          <TableCell className="font-medium">{user.username}</TableCell>
-                          <TableCell>
-                            <Badge variant={user.active ? "default" : "secondary"}>
-                              {user.active ? "Active" : "Inactive"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-end">
-                            <Switch
-                              checked={user.chatbotEnabled || false}
-                              onCheckedChange={(checked) =>
-                                toggleMutation.mutate({ userId: user.id, enabled: checked })
-                              }
-                              disabled={toggleMutation.isPending}
-                              data-testid={`switch-chatbot-${user.id}`}
-                            />
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
+              {renderTableHeader()}
             </CardContent>
           </Card>
         </TabsContent>

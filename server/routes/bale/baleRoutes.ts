@@ -10,6 +10,7 @@ import { registerBaleReprintAndSettingsRoutes } from "./registerBaleReprintAndSe
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { defined } from "@shared/defined";
+import { factoryBaleReferenceMaxSql } from "../../lib/factoryBaleReferenceMax";
 
 const numberOrString = z.union([z.number(), z.string()]);
 
@@ -70,11 +71,8 @@ export function registerBaleRoutes(app: Express) {
   ): Promise<string> {
     // Find the true max numeric ref already in use for this company
     const [maxRow] = await tx
-      .select({
-        m: sql<number>`COALESCE(MAX(CAST(REGEXP_REPLACE(reference_number, '[^0-9]', '', 'g') AS BIGINT)), 0)`,
-      })
-      .from(factoryBales)
-      .where(and(eq(factoryBales.companyId, companyId), sql`reference_number ~ '^REF[0-9]+'`));
+      .execute<{ m: number | string }>(sql`SELECT ${factoryBaleReferenceMaxSql(companyId, 0)} AS m`)
+      .then((r) => r.rows);
     const dbMax = Number(maxRow?.m) || 0;
 
     // Also check both sequence tables
@@ -203,55 +201,59 @@ export function registerBaleRoutes(app: Express) {
           `);
           }
 
-          const results = [];
-          for (const bale of bales) {
-            let referenceNumber: string;
+          const processBales = async () => {
+            const results = [];
+            for (const bale of bales) {
+              let referenceNumber: string;
 
-            // If the bale already has a reference number (assigned by stock-entry),
-            // reuse it — do NOT generate a new one or we'll collide with factory_bales unique constraint.
-            if (bale.productionBaleId) {
-              const baleCompanyId = defined(ownerById.get(Number(bale.productionBaleId)), "physical bale owner");
-              const [existingBale] = await tx
-                .select({ referenceNumber: factoryBales.referenceNumber })
-                .from(factoryBales)
-                .where(and(eq(factoryBales.id, bale.productionBaleId), eq(factoryBales.companyId, baleCompanyId)));
-
-              if (existingBale?.referenceNumber) {
-                // Bale already has a reference (e.g. assigned by stock-entry) — reuse it
-                referenceNumber = existingBale.referenceNumber;
-              } else {
-                // Bale has no ref yet (e.g. pressing batch bale) — generate one safely
-                referenceNumber = await generateSafeRef(tx, companyId);
-                await tx
-                  .update(factoryBales)
-                  .set({ referenceNumber })
+              // If the bale already has a reference number (assigned by stock-entry),
+              // reuse it — do NOT generate a new one or we'll collide with factory_bales unique constraint.
+              if (bale.productionBaleId) {
+                const baleCompanyId = defined(ownerById.get(Number(bale.productionBaleId)), "physical bale owner");
+                const [existingBale] = await tx
+                  .select({ referenceNumber: factoryBales.referenceNumber })
+                  .from(factoryBales)
                   .where(and(eq(factoryBales.id, bale.productionBaleId), eq(factoryBales.companyId, baleCompanyId)));
+
+                if (existingBale?.referenceNumber) {
+                  // Bale already has a reference (e.g. assigned by stock-entry) — reuse it
+                  referenceNumber = existingBale.referenceNumber;
+                } else {
+                  // Bale has no ref yet (e.g. pressing batch bale) — generate one safely
+                  referenceNumber = await generateSafeRef(tx, companyId);
+                  await tx
+                    .update(factoryBales)
+                    .set({ referenceNumber })
+                    .where(and(eq(factoryBales.id, bale.productionBaleId), eq(factoryBales.companyId, baleCompanyId)));
+                }
+              } else if (bale.referenceNumber) {
+                // Pre-allocated offline ref — use it directly (sequence was already advanced)
+                referenceNumber = bale.referenceNumber;
+              } else {
+                // No productionBaleId — standalone label print, generate from sequence
+                referenceNumber = await generateSafeRef(tx, companyId);
               }
-            } else if (bale.referenceNumber) {
-              // Pre-allocated offline ref — use it directly (sequence was already advanced)
-              referenceNumber = bale.referenceNumber;
-            } else {
-              // No productionBaleId — standalone label print, generate from sequence
-              referenceNumber = await generateSafeRef(tx, companyId);
+
+              const [labelPrint] = await tx
+                .insert(baleLabelPrints)
+                .values({
+                  companyId,
+                  productionBaleId: bale.productionBaleId || null,
+                  productId: bale.productId || null,
+                  articleCode: bale.articleCode,
+                  referenceNumber,
+                  pieces: bale.pieces || 1,
+                  approxWeightKg: String(bale.approxWeightKg),
+                  printedByUserId: req.session.userId || null,
+                  printedAt: new Date(),
+                })
+                .returning();
+
+              results.push(labelPrint);
             }
-
-            const [labelPrint] = await tx
-              .insert(baleLabelPrints)
-              .values({
-                companyId,
-                productionBaleId: bale.productionBaleId || null,
-                productId: bale.productId || null,
-                articleCode: bale.articleCode,
-                referenceNumber,
-                pieces: bale.pieces || 1,
-                approxWeightKg: String(bale.approxWeightKg),
-                printedByUserId: req.session.userId || null,
-                printedAt: new Date(),
-              })
-              .returning();
-
-            results.push(labelPrint);
-          }
+            return results;
+          };
+          const results = await processBales();
 
           // Resolve priority assignments in the SAME transaction as the print
           // records, after every bale has its reference: either both commit or

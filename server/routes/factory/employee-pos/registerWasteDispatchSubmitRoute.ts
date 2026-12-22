@@ -132,52 +132,55 @@ export function registerWasteDispatchSubmitRoute(app: Express) {
           const stockItemCache = new Map<string, number>();
 
           for (const bale of balesToDispose) {
-            await tx.execute(
-              sql`UPDATE factory_bales SET status = 'DISPATCHED', waste_dispatch_id = ${dispatch.id}, updated_at = ${now} WHERE id = ${bale.id}`
-            );
+            const updateDispatch = async () => {
+              await tx.execute(
+                sql`UPDATE factory_bales SET status = 'DISPATCHED', waste_dispatch_id = ${dispatch.id}, updated_at = ${now} WHERE id = ${bale.id}`
+              );
 
-            const product = productMap.get(bale.productId as number);
-            const itemCode = product?.articleCode || product?.code || bale.articleCode || bale.baleCode;
-            if (itemCode && bale.erpLocationId) {
-              let erpStockItemId = stockItemCache.get(itemCode);
-              if (!erpStockItemId) {
-                const [existing] = await tx
-                  .select({ id: stockItems.id })
-                  .from(stockItems)
-                  .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, itemCode)));
-                if (existing) {
-                  erpStockItemId = existing.id;
-                  stockItemCache.set(itemCode, erpStockItemId);
+              const product = productMap.get(bale.productId as number);
+              const itemCode = product?.articleCode || product?.code || bale.articleCode || bale.baleCode;
+              if (itemCode && bale.erpLocationId) {
+                let erpStockItemId = stockItemCache.get(itemCode);
+                if (!erpStockItemId) {
+                  const [existing] = await tx
+                    .select({ id: stockItems.id })
+                    .from(stockItems)
+                    .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, itemCode)));
+                  if (existing) {
+                    erpStockItemId = existing.id;
+                    stockItemCache.set(itemCode, erpStockItemId);
+                  }
+                }
+                if (erpStockItemId) {
+                  const adjustment = await adjustInventory(tx, bale.erpLocationId, erpStockItemId, -1, companyId);
+                  await postStockMovementTx(
+                    tx,
+                    {
+                      companyId,
+                      stockItemId: erpStockItemId,
+                      kind: "adjustment",
+                      quantity: "1",
+                      unitCost: String(Math.max(adjustment.averageRate || 0, 0)),
+                      fromLocationId: bale.erpLocationId,
+                      occurredAt: now.toISOString(),
+                      source: {
+                        sourceType: "factory_waste_dispatch",
+                        sourceId: String(dispatch.id),
+                        idempotencyKey: `factory-waste-dispatch:${companyId}:${dispatch.id}:${bale.id}`,
+                      },
+                      actor: {
+                        userId: userId ?? undefined,
+                        username: req.session.username,
+                        reason: notes || `Waste dispatch ${dispatchNumber}`,
+                      },
+                      allowNegativeStock: true,
+                    },
+                    canonicalStockMovementAdapter
+                  );
                 }
               }
-              if (erpStockItemId) {
-                const adjustment = await adjustInventory(tx, bale.erpLocationId, erpStockItemId, -1, companyId);
-                await postStockMovementTx(
-                  tx,
-                  {
-                    companyId,
-                    stockItemId: erpStockItemId,
-                    kind: "adjustment",
-                    quantity: "1",
-                    unitCost: String(Math.max(adjustment.averageRate || 0, 0)),
-                    fromLocationId: bale.erpLocationId,
-                    occurredAt: now.toISOString(),
-                    source: {
-                      sourceType: "factory_waste_dispatch",
-                      sourceId: String(dispatch.id),
-                      idempotencyKey: `factory-waste-dispatch:${companyId}:${dispatch.id}:${bale.id}`,
-                    },
-                    actor: {
-                      userId: userId ?? undefined,
-                      username: req.session.username,
-                      reason: notes || `Waste dispatch ${dispatchNumber}`,
-                    },
-                    allowNegativeStock: true,
-                  },
-                  canonicalStockMovementAdapter
-                );
-              }
-            }
+            };
+            await updateDispatch();
           }
 
           return { dispatch, totalWeightKg, totalCostWrittenOff, bales: balesToDispose };

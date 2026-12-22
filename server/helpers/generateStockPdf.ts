@@ -31,6 +31,9 @@ export interface StockPdfResult {
 }
 
 // ── Main export ───────────────────────────────────────────────────────────────
+const GROUP_H = 18;
+const ITEM_H = 19;
+
 export async function generateStockPdf(
   companyId: number,
   companyName: string,
@@ -182,40 +185,8 @@ export async function generateStockPdf(
   });
 
   // ── Group + item rows ─────────────────────────────────────────────────────────
-  const GROUP_H = 18;
-  const ITEM_H = 19;
 
-  for (const { groupName, items } of grouped) {
-    const groupQty = items.reduce((s, r) => s + r.qty, 0);
-    const groupValue = items.reduce((s, r) => s + r.totalValue, 0);
-    const firstUom = items[0]?.uom || "BL";
-    const isGroupNeg = groupQty < 0;
-
-    ensureSpace(GROUP_H + ITEM_H);
-
-    // ── Group header — dark brand row ─────────────────────────────────────────
-    const gY = doc.y;
-    doc.save();
-    doc.rect(X_LEFT, gY, CONTENT_W, GROUP_H).fill(isGroupNeg ? CLR_NEG_TEXT : CLR_BRAND);
-    doc.restore();
-
-    doc.font("Helvetica-Bold").fontSize(9).fillColor(CLR_WHITE);
-    doc.text(groupName, X_LEFT + 8, gY + 5, { lineBreak: false });
-
-    // group qty number
-    doc.text(fmtQty(groupQty), X_NUM - COL_NUM_W, gY + 5, { width: COL_NUM_W, align: "right", lineBreak: false });
-    // group uom — muted
-    doc.font("Helvetica").fontSize(8).fillColor(CLR_MUTED);
-    doc.text(firstUom, X_NUM + 4, gY + 6, { width: COL_UOM_W, lineBreak: false });
-
-    if (includeCost) {
-      doc.font("Helvetica-Bold").fontSize(9).fillColor(CLR_WHITE);
-      doc.text(fmtAmt(groupValue), X_VAL - COL_VAL_W, gY + 5, { width: COL_VAL_W, align: "right", lineBreak: false });
-    }
-
-    doc.y = gY + GROUP_H;
-
-    // ── Item rows ─────────────────────────────────────────────────────────────
+  const drawItems = (items: (typeof grouped)[number]["items"]) => {
     for (const item of items) {
       ensureSpace(ITEM_H);
 
@@ -270,7 +241,39 @@ export async function generateStockPdf(
 
       doc.y = iY + ITEM_H;
       rowIndex++;
+    }};
+  for (const { groupName, items } of grouped) {
+    const groupQty = items.reduce((s, r) => s + r.qty, 0);
+    const groupValue = items.reduce((s, r) => s + r.totalValue, 0);
+    const firstUom = items[0]?.uom || "BL";
+    const isGroupNeg = groupQty < 0;
+
+    ensureSpace(GROUP_H + ITEM_H);
+
+    // ── Group header — dark brand row ─────────────────────────────────────────
+    const gY = doc.y;
+    doc.save();
+    doc.rect(X_LEFT, gY, CONTENT_W, GROUP_H).fill(isGroupNeg ? CLR_NEG_TEXT : CLR_BRAND);
+    doc.restore();
+
+    doc.font("Helvetica-Bold").fontSize(9).fillColor(CLR_WHITE);
+    doc.text(groupName, X_LEFT + 8, gY + 5, { lineBreak: false });
+
+    // group qty number
+    doc.text(fmtQty(groupQty), X_NUM - COL_NUM_W, gY + 5, { width: COL_NUM_W, align: "right", lineBreak: false });
+    // group uom — muted
+    doc.font("Helvetica").fontSize(8).fillColor(CLR_MUTED);
+    doc.text(firstUom, X_NUM + 4, gY + 6, { width: COL_UOM_W, lineBreak: false });
+
+    if (includeCost) {
+      doc.font("Helvetica-Bold").fontSize(9).fillColor(CLR_WHITE);
+      doc.text(fmtAmt(groupValue), X_VAL - COL_VAL_W, gY + 5, { width: COL_VAL_W, align: "right", lineBreak: false });
     }
+
+    doc.y = gY + GROUP_H;
+
+    // ── Item rows ─────────────────────────────────────────────────────────────
+    drawItems(items);
   }
 
   drawStockPdfGrandTotal(

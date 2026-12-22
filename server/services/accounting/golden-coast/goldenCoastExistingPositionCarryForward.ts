@@ -103,11 +103,8 @@ export function buildGoldenCoastExistingPositionCarryForwardPlan(input: {
 }): ExistingPositionCarryForwardPlan {
   const companyId = positiveId(input.companyId, "companyId");
   const accountIds = Object.entries(input.accounts).map(([label, value]) => positiveId(value, label));
-  if (new Set(accountIds).size !== accountIds.length) {
-    throw new GoldenCoastExistingPositionCarryForwardError(
-      "Stock in Hand, Stock OTW, and Opening Balance Clearing must be distinct accounts"
-    );
-  }
+
+  validateDistinctAccounts();
 
   const seenInventoryIds = new Set<number>();
   const seenItemLocations = new Set<string>();
@@ -140,11 +137,8 @@ export function buildGoldenCoastExistingPositionCarryForwardPlan(input: {
 
     const rowQuantity = decimal(row.quantity, `inventory ${inventoryId} quantity`);
     const rate = decimal(row.averageRate, `inventory ${inventoryId} averageRate`);
-    if (rowQuantity.isNegative() || rate.isNegative()) {
-      throw new GoldenCoastExistingPositionCarryForwardError(
-        `inventory ${inventoryId} quantity and average rate cannot be negative`
-      );
-    }
+
+    validateOpeningValue();
 
     const location = locationTotals.get(locationId) ?? {
       locationName: String(row.locationName ?? `Location #${locationId}`),
@@ -180,6 +174,14 @@ export function buildGoldenCoastExistingPositionCarryForwardPlan(input: {
       landedUnitCostUsd: finalUnitCost,
       finalUnitCostUsd: finalUnitCost,
     });
+
+    function validateOpeningValue() {
+      if (rowQuantity.isNegative() || rate.isNegative()) {
+        throw new GoldenCoastExistingPositionCarryForwardError(
+          `inventory ${inventoryId} quantity and average rate cannot be negative`
+        );
+      }
+    }
   }
 
   const seenContainerIds = new Set<number>();
@@ -209,22 +211,10 @@ export function buildGoldenCoastExistingPositionCarryForwardPlan(input: {
 
   const description = `Golden Coast existing position carry-forward — ${GOLDEN_COAST_CUTOVER_DATE}`;
   const journalEntries: ExistingPositionCarryForwardPlan["journalEntries"] = [];
-  if (stockInHand.gt(0)) {
-    journalEntries.push({
-      ledgerAccountId: input.accounts.stockInHandAccountId,
-      debitAmount: money(stockInHand),
-      creditAmount: "0.00",
-      narration: `${description} — Stock in Hand from existing ERP inventory`,
-    });
-  }
-  if (stockOtw.gt(0)) {
-    journalEntries.push({
-      ledgerAccountId: input.accounts.stockOtwAccountId,
-      debitAmount: money(stockOtw),
-      creditAmount: "0.00",
-      narration: `${description} — Stock OTW from existing active containers`,
-    });
-  }
+
+  postStockInHand();
+
+  postStockInTransit();
   journalEntries.push({
     ledgerAccountId: input.accounts.openingBalanceClearingAccountId,
     debitAmount: "0.00",
@@ -254,4 +244,34 @@ export function buildGoldenCoastExistingPositionCarryForwardPlan(input: {
     journalEntries,
     fifoMovements,
   };
+
+  function postStockInTransit() {
+    if (stockOtw.gt(0)) {
+      journalEntries.push({
+        ledgerAccountId: input.accounts.stockOtwAccountId,
+        debitAmount: money(stockOtw),
+        creditAmount: "0.00",
+        narration: `${description} — Stock OTW from existing active containers`,
+      });
+    }
+  }
+
+  function postStockInHand() {
+    if (stockInHand.gt(0)) {
+      journalEntries.push({
+        ledgerAccountId: input.accounts.stockInHandAccountId,
+        debitAmount: money(stockInHand),
+        creditAmount: "0.00",
+        narration: `${description} — Stock in Hand from existing ERP inventory`,
+      });
+    }
+  }
+
+  function validateDistinctAccounts() {
+    if (new Set(accountIds).size !== accountIds.length) {
+      throw new GoldenCoastExistingPositionCarryForwardError(
+        "Stock in Hand, Stock OTW, and Opening Balance Clearing must be distinct accounts"
+      );
+    }
+  }
 }

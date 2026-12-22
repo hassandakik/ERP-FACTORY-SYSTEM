@@ -99,8 +99,8 @@ export async function buildSmartTransferForecastPreview(
     : wholeNonNegative(targetQuantity);
   const totalCapacity = candidates.reduce((sum, candidate) => sum + candidate.allocationCapacity, 0);
   requestedTarget = Math.max(0, requestedTarget);
-  const fairShareCap = candidates.length > 0 ? Math.ceil((requestedTarget / candidates.length) * 3) : requestedTarget;
-
+  const resolveFairShareCap = () => candidates.length > 0 ? Math.ceil((requestedTarget / candidates.length) * 3) : requestedTarget;
+  const fairShareCap = resolveFairShareCap();
   const itemAllocations = allocateWholeUnitsByWeight(
     candidates.map((candidate) => ({
       id: String(candidate.representative.stockItemId),
@@ -113,9 +113,9 @@ export async function buildSmartTransferForecastPreview(
 
   const lines: SmartTransferForecastPreviewLine[] = [];
   for (const candidate of candidates) {
-    const itemSuggestedTotal = itemAllocations.get(String(candidate.representative.stockItemId)) ?? 0;
+    const resolveItemSuggestedTotal = () => itemAllocations.get(String(candidate.representative.stockItemId)) ?? 0;
+    const itemSuggestedTotal = resolveItemSuggestedTotal();
     if (itemSuggestedTotal <= 0) continue;
-
     const sourceAllocations = allocateWholeUnitsByWeight(
       candidate.sourceStocks.map((source) => ({
         id: String(source.sourceLocationId),
@@ -125,11 +125,12 @@ export async function buildSmartTransferForecastPreview(
       })),
       itemSuggestedTotal
     );
-
     for (const source of candidate.sourceStocks) {
-      const suggestedQuantity = sourceAllocations.get(String(source.sourceLocationId)) ?? 0;
+      const resolveSuggestedQuantity = () => sourceAllocations.get(String(source.sourceLocationId)) ?? 0;
+      const suggestedQuantity = resolveSuggestedQuantity();
       if (suggestedQuantity <= 0) continue;
       const representative = candidate.representative;
+      const resolveDaysUntilStockout = () => candidate.daysUntilStockout === null ? null : roundNumber(candidate.daysUntilStockout, 1);
       lines.push({
         ...representative,
         sourceLocationId: source.sourceLocationId,
@@ -157,14 +158,13 @@ export async function buildSmartTransferForecastPreview(
         forecastTrendRatio: candidate.sales.trendRatio,
         weightedOtwQty: candidate.otw.weightedQty,
         reliableOtwBeforeStockoutQty: candidate.otw.reliableBeforeStockoutQty,
-        daysUntilStockout: candidate.daysUntilStockout === null ? null : roundNumber(candidate.daysUntilStockout, 1),
+        daysUntilStockout: resolveDaysUntilStockout(),
         itemScore: candidate.itemScore,
         urgencyBand: candidate.urgencyBand,
         scoreBreakdown: candidate.scoreBreakdown,
       });
     }
   }
-
   lines.sort(
     (a, b) =>
       b.itemScore - a.itemScore ||

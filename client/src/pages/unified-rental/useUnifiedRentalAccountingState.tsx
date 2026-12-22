@@ -1,3 +1,4 @@
+import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 // Extracted from ./UnifiedRentalAccounting.tsx to keep that module under the source-size cap.
 import { useState } from "react";
 import { useLocation } from "wouter";
@@ -45,7 +46,6 @@ export function useUnifiedRentalAccountingState() {
   const [voucher, setVoucher] = useState("");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
-  const [voidReason, setVoidReason] = useState("");
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [showPayments, setShowPayments] = useState(false);
   const list = useQuery<Contracts>({
@@ -90,13 +90,12 @@ export function useUnifiedRentalAccountingState() {
   const voidLink = useMutation({
     mutationFn: async (linkId: number) => {
       const r = await apiRequest("POST", `/api/accounting/rentals/expense-links/${linkId}/void`, {
-        reason: voidReason,
+        reason: `Remove rental expense allocation #${linkId}`,
       });
       return r.json();
     },
     onSuccess: async () => {
       toast({ title: "Expense link cancelled", description: "Original financial voucher preserved" });
-      setVoidReason("");
       await client.invalidateQueries({ queryKey: ["/api/accounting/rentals/contracts"] });
     },
     onError: (e: Error) => toast({ title: "Cannot cancel link", description: e.message, variant: "destructive" }),
@@ -124,12 +123,10 @@ export function useUnifiedRentalAccountingState() {
     setNote,
     setRequestId,
     setShowPayments,
-    setVoidReason,
     setVoucher,
     showPayments,
     totals,
     voidLink,
-    voidReason,
     voucher,
     voucherLink,
   };
@@ -243,7 +240,9 @@ export function UnifiedRentalAccountingCardSection({
         </div>
         <div className="space-y-1">
           <Label htmlFor="rent-accounting-date">As-of date</Label>
-          <Input id="rent-accounting-date" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
+          <BrowseDateNavigation value={asOf} onChange={setAsOf} scopeKey={`rental-accounting:${id}`}>
+            <Input id="rent-accounting-date" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
+          </BrowseDateNavigation>
         </div>
         {list.isError && <p className="text-destructive text-sm">{(list.error as Error).message}</p>}
         <div className="sm:col-span-3">

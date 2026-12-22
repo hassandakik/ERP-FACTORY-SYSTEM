@@ -186,9 +186,9 @@ export async function updatePosSale(
 
   const spContextResult = await fetchSpEditAccountingContext(currentCompanyId);
   if ("error" in spContextResult) return err(spContextResult.error);
-
   const { items, isCreditSale, voucherDate, locationId: newLocationId } = body;
-  if (!items || !Array.isArray(items) || items.length === 0) {
+  const hasLeastOneRequired = () => !items || !Array.isArray(items) || items.length === 0;
+  if (hasLeastOneRequired()) {
     return { status: 400, body: { message: "At least one item is required" } };
   }
   validateItemsPositive(items);

@@ -18,7 +18,7 @@ export function ManagementPeriodLockCard({ companyId, canReopen }: { companyId: 
         in movement reports. Corrections post in the open period.
       </p>
       <ManagementPeriodLockStatusLine status={lock.status} />
-      <ManagementPeriodLockFields lock={lock} />
+      <ManagementPeriodLockFields lock={lock} canReopen={canReopen} />
       <ManagementPeriodLockActions lock={lock} canReopen={canReopen} />
       {lock.preview && <ManagementPeriodLockPreviewSummary preview={lock.preview} />}
     </Card>

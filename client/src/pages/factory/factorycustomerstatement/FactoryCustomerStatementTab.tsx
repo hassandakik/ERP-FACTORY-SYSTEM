@@ -6,7 +6,7 @@ import { TabsContent } from "@/components/ui/tabs";
 import { X } from "lucide-react";
 import { fmtMoney, fmtNum } from "./statementHelpers";
 import { FactoryCustomerStatementTransactionsTable } from "./FactoryCustomerStatementTransactionsTable";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { BalanceEntry } from "@/pages/factory/factorycustomerstatement/statementHelpers";
@@ -178,7 +178,7 @@ export function FactoryCustomerStatementFilters(
       </div>
       <div className="flex flex-col gap-1">
         <label className="text-xs text-muted-foreground font-medium">Period</label>
-        <PeriodFilter
+        <ReportPeriodFilter
           value={{
             fromDate: props.filterDateFrom,
             toDate: props.filterDateTo,

@@ -4,7 +4,6 @@ import type { BonusSheetDay } from "@/pages/factory/productiontargets/Production
 import type { BonusSheetWorker } from "@/pages/factory/productiontargets/ProductionBonusWeeklySheetLinkedDailyProgressHelpers";
 import type { ReactNode } from "react";
 import type { useProductionBonusWeeklySheetState } from "./ProductionBonusWeeklySheetLinkedDailyProgress";
-
 export function ProductionBonusWeeklySheetDayCell({
   span,
   day,
@@ -39,11 +38,7 @@ export function ProductionBonusWeeklySheetDayCell({
         <div
           className={
             "relative flex min-h-[84px] w-[14rem] max-w-full min-w-0 flex-col justify-center gap-2 rounded-lg border px-3 py-3 transition-colors " +
-            (achieved
-              ? "border-success-soft-border bg-success-soft"
-              : day.linkedMemberIds.length > 1
-                ? "border-violet-500/30 bg-violet-500/[0.07] dark:bg-violet-500/[0.12]"
-                : "border-border/60 bg-muted/30 hover:bg-muted/60")
+            bonusCellClass(achieved, day)
           }
           style={span > 1 ? { minHeight: span * 80 - 4 } : undefined}
         >
@@ -52,15 +47,7 @@ export function ProductionBonusWeeklySheetDayCell({
               <span className="text-lg">{day.produced}</span>
               <span className="ms-1 text-sm font-normal text-muted-foreground">/ {day.target}</span>
             </div>
-            {achieved ? (
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success-soft text-success-soft-foreground">
-                <Check className="h-4 w-4" strokeWidth={3} aria-label="Target met" />
-              </span>
-            ) : (
-              <span className="text-sm font-medium tabular-nums text-muted-foreground">
-                {day.target > 0 ? percent + "%" : "—"}
-              </span>
-            )}
+            {renderBonusProgress(achieved, day, percent)}
           </div>
           {day.target > 0 && (
             <div
@@ -116,4 +103,24 @@ export function ProductionBonusWeeklySheetDayCell({
       )}
     </td>
   );
+}
+
+function renderBonusProgress(achieved: boolean, day: BonusSheetDay & { linkedMemberIds: number[] }, percent: number) {
+  return achieved ? (
+    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success-soft text-success-soft-foreground">
+      <Check className="h-4 w-4" strokeWidth={3} aria-label="Target met" />
+    </span>
+  ) : (
+    <span className="text-sm font-medium tabular-nums text-muted-foreground">
+      {day.target > 0 ? percent + "%" : "—"}
+    </span>
+  );
+}
+
+function bonusCellClass(achieved: boolean, day: BonusSheetDay & { linkedMemberIds: number[] }) {
+  return achieved
+    ? "border-success-soft-border bg-success-soft"
+    : day.linkedMemberIds.length > 1
+      ? "border-violet-500/30 bg-violet-500/[0.07] dark:bg-violet-500/[0.12]"
+      : "border-border/60 bg-muted/30 hover:bg-muted/60";
 }

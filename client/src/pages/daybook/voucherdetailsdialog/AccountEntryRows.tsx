@@ -42,11 +42,7 @@ export function AccountEntryRows({
         <TableRow key={entry.id}>
           <TableCell>
             <div className="font-medium">{resolveEntryName(entry)}</div>
-            {(isSingleAmount || showEntryBalances) && entryBalances[entry.id] !== undefined && (
-              <div className="text-xs text-muted-foreground mt-0.5">
-                Balance: {formatAmount(entryBalances[entry.id] ?? "0")}
-              </div>
-            )}
+            {renderEntryBalance(isSingleAmount, showEntryBalances, entryBalances, entry, formatAmount)}
             {entry.narration && <div className="text-xs text-muted-foreground/80 mt-0.5 italic">{entry.narration}</div>}
           </TableCell>
           {isSingleAmount ? (
@@ -63,16 +59,7 @@ export function AccountEntryRows({
                 className="text-end font-mono"
                 data-mobile-cell={parseFloat(entry.debitAmount) > 0 ? undefined : "hidden"}
               >
-                {parseFloat(entry.debitAmount) > 0 ? (
-                  <div>
-                    {formatAmount(entry.debitAmount)}
-                    {txCurrencyLabel(entry) && parseFloat(entry.transactionDebitAmount || "0") > 0 && (
-                      <div className="text-xs text-muted-foreground mt-0.5">{txCurrencyLabel(entry)}</div>
-                    )}
-                  </div>
-                ) : (
-                  "-"
-                )}
+                {getEntryDebitAmount(entry, formatAmount)}
               </TableCell>
               <TableCell
                 className="text-end font-mono"
@@ -105,5 +92,38 @@ export function AccountEntryRows({
         </TableRow>
       ))}
     </>
+  );
+}
+
+function getEntryDebitAmount(
+  entry: ViewVoucherEntry,
+  formatAmount: (amt: number | string | null | undefined) => string
+) {
+  return parseFloat(entry.debitAmount) > 0 ? (
+    <div>
+      {formatAmount(entry.debitAmount)}
+      {txCurrencyLabel(entry) && parseFloat(entry.transactionDebitAmount || "0") > 0 && (
+        <div className="text-xs text-muted-foreground mt-0.5">{txCurrencyLabel(entry)}</div>
+      )}
+    </div>
+  ) : (
+    "-"
+  );
+}
+
+function renderEntryBalance(
+  isSingleAmount: boolean,
+  showEntryBalances: boolean,
+  entryBalances: Record<number, string>,
+  entry: ViewVoucherEntry,
+  formatAmount: (amt: number | string | null | undefined) => string
+) {
+  return (
+    (isSingleAmount || showEntryBalances) &&
+    entryBalances[entry.id] !== undefined && (
+      <div className="text-xs text-muted-foreground mt-0.5">
+        Balance: {formatAmount(entryBalances[entry.id] ?? "0")}
+      </div>
+    )
   );
 }

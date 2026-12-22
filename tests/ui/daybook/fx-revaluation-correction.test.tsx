@@ -101,7 +101,7 @@ describe("FX revaluation correction dialog", () => {
     expect(within(dialog).getByLabelText("Audit reason")).toBeDisabled();
   });
 
-  it("defaults Zambia amount edits to the original date and does not require a new reason", async () => {
+  it("defaults Zambia amount edits to the original date and requires a manual explanation", async () => {
     const cash = line({ accountName: "Zambia cash", currency: "ZMW" });
     const { page, dialog } = open((api) => {
       let calls = 0;
@@ -120,6 +120,11 @@ describe("FX revaluation correction dialog", () => {
     await page.user.clear(amount);
     await page.user.type(amount, "10.25");
     await page.user.click(within(dialog).getByRole("button", { name: "Recalculate edited amounts" }));
+    await within(dialog).findByText(/Update Audit reason/);
+    expect(confirmButton()).toBeDisabled();
+    const note = within(dialog).getByLabelText("Audit reason");
+    await page.user.clear(note);
+    await page.user.type(note, "Correct USD amount using closing bank statement");
     await waitFor(() => expect(confirmButton()).toBeEnabled());
     await page.user.click(confirmButton());
     await waitFor(() =>
@@ -127,7 +132,7 @@ describe("FX revaluation correction dialog", () => {
         {
           targetDate: "2026-11-30",
           previewKey: "pk-1",
-          reason: "Manual USD FX revaluation adjustment",
+          reason: "Correct USD amount using closing bank statement",
           amountOverrides: [{ accountKind: "bank", accountId: 5, adjustmentUsd: "10.25" }],
         },
       ])

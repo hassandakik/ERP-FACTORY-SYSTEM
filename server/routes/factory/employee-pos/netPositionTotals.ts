@@ -89,17 +89,17 @@ export async function computeFactoryNetPositionTotals({
     (a) =>
       !PERPETUAL_STOCK_ACCOUNT_CODES.has((a.code || "").trim().toUpperCase()) &&
       !inventoryCategoryRx.test(a.category) &&
-      !inventoryCategoryRx.test(a.name) &&
-      (a.name || "").toLowerCase().trim().replace(/\s+/g, " ") !== "factory worker advances" &&
+      !inventoryCategoryRx.test(a.classificationName ?? a.name) &&
+      (a.classificationName ?? a.name ?? "").toLowerCase().trim().replace(/\s+/g, " ") !== "factory worker advances" &&
       // Exclude per-worker insurance liability accounts (e.g. "Insurance - أحمد علي رمضان")
       // — these are tracked separately via the Insurance section, not Net Position assets
-      !/^Insurance\s*[-–]/i.test(a.name || "") &&
+      !/^Insurance\s*[-–]/i.test(a.classificationName ?? a.name ?? "") &&
       // Exclude ledger-based "Prepaid Rent" accounts — the property-contract
       // calculation below (paid − expected per contract) is the authoritative source.
       // Keeping both would show Prepaid Rent twice: once from the ledger account
       // and once from the rental calculation. statsNetProfitRoutes.ts applies the
       // same exclusion for the same reason.
-      !(a.name || "").toLowerCase().includes("prepaid rent")
+      !(a.classificationName ?? a.name ?? "").toLowerCase().includes("prepaid rent")
   );
   const cleanLedgerForUsTotal = round2(cleanLedgerForUs.reduce((s, a) => s + a.value, 0));
   // Only count wallet FX when its source account actually survives the
@@ -182,15 +182,15 @@ export async function computeFactoryNetPositionTotals({
   const customerCrItems = customerItems.filter((c) => c.balanceUsd < 0);
   const totalCustomerDr = round2(customerDrItems.reduce((s, c) => s + c.balanceUsd, 0));
   const totalCustomerCr = round2(customerCrItems.reduce((s, c) => s + Math.abs(c.balanceUsd), 0));
-
   // ── Factory shop rent: prepaid asset versus unpaid-rent liability ─────
   // Match Shop Rentals' credit by counting only POSTED rent paid in excess
   // of billing-day-aware expected rent. Do not add outstanding rent to
   // Prepaid Rent: unpaid contracts belong in Rent Payable on the other side.
   const liveRent = historicalAssets ? null : await computeLiveFactoryRentalPositions(companyId, asOf);
-  const prepaidRent = historicalAssets?.prepaidRent ?? liveRent?.prepaidRent ?? 0;
-  const rentPayable = historicalAssets?.rentPayable ?? liveRent?.rentPayable ?? 0;
-
+  const resolvePrepaidRent = () => historicalAssets?.prepaidRent ?? liveRent?.prepaidRent ?? 0;
+  const prepaidRent = resolvePrepaidRent();
+  const resolveRentPayable = () => historicalAssets?.rentPayable ?? liveRent?.rentPayable ?? 0;
+  const rentPayable = resolveRentPayable();
   // One signed, dated Employee projection shared with payroll-breakdown.
   // Current dates use the authoritative accounting ledger; historical dates
   // replay opening + recorded vouchers at the requested cutoff.

@@ -1,3 +1,4 @@
+import { lookupBaleLocation, lookupBaleWorker } from "./baleLookupDetails";
 // Extracted from ./baleLookupRoutes.ts: a stage of baleLookupRoutes.
 import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { db } from "../../db";
@@ -11,8 +12,6 @@ import {
   factoryMixBatches,
   factoryPressingBatches,
   factorySuppliers,
-  factoryWorkers,
-  locations,
 } from "@shared/schema";
 import type { baleLookupRoutesStep, BaleLookupInfo } from "./baleLookupRoutesStep";
 import type { Response } from "express";
@@ -63,16 +62,7 @@ export async function lookupBaleByReference({
     // Use the name stored on the bale row directly — this matches what the bale history page shows.
     const resolvedProductName = factoryBale.productName;
 
-    // Use stored workerName first (denormalized); fall back to join if not yet populated
-    let workerName: string | null = factoryBale.workerName ?? null;
-    if (!workerName && factoryBale.finalizedBy) {
-      const [wk] = await db
-        .select({ fullName: factoryWorkers.fullName })
-        .from(factoryWorkers)
-        .where(eq(factoryWorkers.id, factoryBale.finalizedBy))
-        .limit(1);
-      if (wk) workerName = wk.fullName;
-    }
+    const workerName = await lookupBaleWorker(factoryBale);
 
     baleInfo = {
       id: factoryBale.id,
@@ -94,15 +84,7 @@ export async function lookupBaleByReference({
       deletedAt: factoryBale.deletedAt,
     };
 
-    // Get location
-    if (factoryBale.erpLocationId) {
-      const [loc] = await db
-        .select({ id: locations.id, name: locations.name, city: locations.city, state: locations.state })
-        .from(locations)
-        .where(eq(locations.id, factoryBale.erpLocationId))
-        .limit(1);
-      if (loc) locationInfo = loc;
-    }
+    locationInfo = await lookupBaleLocation(factoryBale.erpLocationId);
 
     // Get pressing batch
     if (factoryBale.pressingBatchId) {
@@ -120,63 +102,66 @@ export async function lookupBaleByReference({
           notes: pb.notes,
         };
 
-        // Get mix batch
-        if (pb.mixBatchId) {
-          const [mb] = await db
-            .select()
-            .from(factoryMixBatches)
-            .where(eq(factoryMixBatches.id, pb.mixBatchId))
-            .limit(1);
-          if (mb) {
-            mixBatch = {
-              id: mb.id,
-              batchCode: mb.batchCode,
-              batchNumber: mb.batchNumber,
-              name: mb.name,
-              batchDate: mb.batchDate,
-              totalWeightKg: mb.totalWeightKg,
-              costPerKg: mb.costPerKg,
-              status: mb.status,
-              operatorUser: mb.operatorUser,
-            };
-
-            // Get container sources for this mix batch
-            const sources = await db
+        const loadMixBatchSources = async () => {
+          // Get mix batch
+          if (pb.mixBatchId) {
+            const [mb] = await db
               .select()
-              .from(factoryMixBatchSources)
-              .where(eq(factoryMixBatchSources.mixBatchId, mb.id));
+              .from(factoryMixBatches)
+              .where(eq(factoryMixBatches.id, pb.mixBatchId))
+              .limit(1);
+            if (mb) {
+              mixBatch = {
+                id: mb.id,
+                batchCode: mb.batchCode,
+                batchNumber: mb.batchNumber,
+                name: mb.name,
+                batchDate: mb.batchDate,
+                totalWeightKg: mb.totalWeightKg,
+                costPerKg: mb.costPerKg,
+                status: mb.status,
+                operatorUser: mb.operatorUser,
+              };
 
-            const containerIds = [...new Set(sources.flatMap((s) => (s.containerId ? [s.containerId] : [])))];
-            if (containerIds.length > 0) {
-              const containerRows = await db
+              // Get container sources for this mix batch
+              const sources = await db
                 .select()
-                .from(factoryContainers)
-                .where(inArray(factoryContainers.id, containerIds));
+                .from(factoryMixBatchSources)
+                .where(eq(factoryMixBatchSources.mixBatchId, mb.id));
 
-              const supplierIds = [...new Set(containerRows.flatMap((c) => (c.supplierId ? [c.supplierId] : [])))];
-              const supplierRows =
-                supplierIds.length > 0
-                  ? await db.select().from(factorySuppliers).where(inArray(factorySuppliers.id, supplierIds))
-                  : [];
-              const supplierMap = new Map(supplierRows.map((s) => [s.id, s.name]));
+              const containerIds = [...new Set(sources.flatMap((s) => (s.containerId ? [s.containerId] : [])))];
+              if (containerIds.length > 0) {
+                const containerRows = await db
+                  .select()
+                  .from(factoryContainers)
+                  .where(inArray(factoryContainers.id, containerIds));
 
-              containers_used = containerRows.map((c) => {
-                const src = sources.find((s) => s.containerId === c.id);
-                return {
-                  id: c.id,
-                  containerNumber: c.containerNumber,
-                  origin: c.origin,
-                  arrivalDate: c.arrivalDate,
-                  status: c.status,
-                  supplierName: c.supplierId ? supplierMap.get(c.supplierId) || null : null,
-                  weightKgUsed: src?.weightKg || null,
-                  currencyCode: c.currencyCode,
-                  ratePerKg: c.ratePerKg,
-                };
-              });
+                const supplierIds = [...new Set(containerRows.flatMap((c) => (c.supplierId ? [c.supplierId] : [])))];
+                const supplierRows =
+                  supplierIds.length > 0
+                    ? await db.select().from(factorySuppliers).where(inArray(factorySuppliers.id, supplierIds))
+                    : [];
+                const supplierMap = new Map(supplierRows.map((s) => [s.id, s.name]));
+
+                containers_used = containerRows.map((c) => {
+                  const src = sources.find((s) => s.containerId === c.id);
+                  return {
+                    id: c.id,
+                    containerNumber: c.containerNumber,
+                    origin: c.origin,
+                    arrivalDate: c.arrivalDate,
+                    status: c.status,
+                    supplierName: c.supplierId ? supplierMap.get(c.supplierId) || null : null,
+                    weightKgUsed: src?.weightKg || null,
+                    currencyCode: c.currencyCode,
+                    ratePerKg: c.ratePerKg,
+                  };
+                });
+              }
             }
           }
-        }
+        };
+        await loadMixBatchSources();
       }
     }
   }
@@ -215,38 +200,41 @@ export async function lookupBaleByReference({
           isNull(customerOrders.deletedAt)
         )
       );
-
-    if (orders.length > 0) {
-      // Pick the order with the best (lowest priority number) status
-      const bestOrder = orders.sort((a, b) => {
-        const pa = statusPriority[a.customer_orders.status] ?? 99;
-        const pb = statusPriority[b.customer_orders.status] ?? 99;
-        return pa - pb;
-      })[0];
-      const matchingBaleRow = orderBaleRows.find((r) => r.orderId === bestOrder.customer_orders.id);
-      if (matchingBaleRow) {
-        loadedOnOrder = {
-          orderId: bestOrder.customer_orders.id,
-          invoiceNumber: bestOrder.customer_orders.invoiceNumber,
-          orderDate: bestOrder.customer_orders.orderDate,
-          status: bestOrder.customer_orders.status,
-          containerNumber: bestOrder.customer_orders.containerNumber,
-          shippingCompany: bestOrder.customer_orders.shippingCompany,
-          containerNotes: bestOrder.customer_orders.containerNotes,
-          destination: bestOrder.customer_orders.destination,
-          bookingInfo: bookingInfoVisible ? bestOrder.customer_orders.bookingInfo : null,
-          canViewBookingInfo: bookingInfoVisible,
-          loadingStartedAt: bestOrder.customer_orders.loadingStartedAt,
-          loadingFinalizedAt: bestOrder.customer_orders.loadingFinalizedAt,
-          grandTotal: bestOrder.customer_orders.grandTotal,
-          totalQtyBales: bestOrder.customer_orders.totalQtyBales,
-          customerName: bestOrder.customers?.legalName || null,
-          priceUsed: matchingBaleRow.priceUsed,
-          baleWeight: matchingBaleRow.weight,
-          scannedBy: matchingBaleRow.scannedBy || null,
-        };
+    const selectHighestPriorityOrder = () => {
+      if (orders.length > 0) {
+        // Pick the order with the best (lowest priority number) status
+        const bestOrder = orders.sort((a, b) => {
+          const pa = statusPriority[a.customer_orders.status] ?? 99;
+          const pb = statusPriority[b.customer_orders.status] ?? 99;
+          return pa - pb;
+        })[0];
+        const matchingBaleRow = orderBaleRows.find((r) => r.orderId === bestOrder.customer_orders.id);
+        if (matchingBaleRow) {
+          return {
+            orderId: bestOrder.customer_orders.id,
+            invoiceNumber: bestOrder.customer_orders.invoiceNumber,
+            orderDate: bestOrder.customer_orders.orderDate,
+            status: bestOrder.customer_orders.status,
+            containerNumber: bestOrder.customer_orders.containerNumber,
+            shippingCompany: bestOrder.customer_orders.shippingCompany,
+            containerNotes: bestOrder.customer_orders.containerNotes,
+            destination: bestOrder.customer_orders.destination,
+            bookingInfo: bookingInfoVisible ? bestOrder.customer_orders.bookingInfo : null,
+            canViewBookingInfo: bookingInfoVisible,
+            loadingStartedAt: bestOrder.customer_orders.loadingStartedAt,
+            loadingFinalizedAt: bestOrder.customer_orders.loadingFinalizedAt,
+            grandTotal: bestOrder.customer_orders.grandTotal,
+            totalQtyBales: bestOrder.customer_orders.totalQtyBales,
+            customerName: bestOrder.customers?.legalName || null,
+            priceUsed: matchingBaleRow.priceUsed,
+            baleWeight: matchingBaleRow.weight,
+            scannedBy: matchingBaleRow.scannedBy || null,
+          };
+        }
       }
-    }
+      return null;
+    };
+    loadedOnOrder = selectHighestPriorityOrder();
   }
 
   if (baleInfo) {

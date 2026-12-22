@@ -157,3 +157,38 @@
     }
   }
 }
+
+/*
+ * Native date, month and time inputs on phones (round-3 audit X3). In a narrow flex cell they
+ * shrank until the value and the calendar icon were cut ("12/10/2026 ["). These widths fit the
+ * longest localized value plus the picker icon; wider layouts are unchanged.
+ */
+@layer utilities {
+  @media (max-width: 639px) {
+    :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      input:is([type="date"], [type="datetime-local"]) {
+      min-width: 9.5rem;
+    }
+
+    :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"]) input[type="month"] {
+      min-width: 8rem;
+    }
+
+    :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"]) input[type="time"] {
+      min-width: 6.5rem;
+    }
+  }
+}
+
+/*
+ * Long placeholders ("Search by name, code or barcode") were cut mid-word on phones ("Search by na",
+ * round-3 audit X10). An ellipsis shows the text was shortened.
+ */
+@layer utilities {
+  @media (max-width: 639px) {
+    :is(#main-content, [role="dialog"], [data-slot="sheet-content"])
+      input:not([type="date"], [type="month"], [type="time"]) {
+      text-overflow: ellipsis;
+    }
+  }
+}

@@ -65,25 +65,8 @@ export async function updateLockedPurchaseOrder({
           .limit(1)
       ).length > 0
     : false;
-  if (lockedContainer?.status === "OFFLOADED" || hasActiveOffload) {
-    if (String(req.body.currency ?? lockedPO.currency).toUpperCase() !== String(lockedPO.currency).toUpperCase()) {
-      throw new HttpError(409, "Cannot change purchase currency after stock has been received.");
-    }
-    assertOffloadedPurchaseOrderChargesUnchanged(lockedPO, {
-      freight: newFreight.toFixed(2),
-      surcharge: newSurcharge.toFixed(2),
-      fumigation: newFumigation.toFixed(2),
-      documentCharges: newDocumentCharges.toFixed(2),
-      discount: newDiscount.toFixed(2),
-      otherCharges: newOtherCharges.toFixed(2),
-    });
-    if (!toMoney(lockedPO.itemsTotal).toDecimalPlaces(2).equals(newItemsTotal.toDecimalPlaces(2))) {
-      throw new HttpError(
-        409,
-        "This container is offloaded. Its purchase item total is locked to its posted inventory receipt."
-      );
-    }
-  }
+
+  assertOffloadEditable();
 
   // Update PO
   const [updated] =
@@ -123,4 +106,26 @@ export async function updateLockedPurchaseOrder({
   const _freightNarration = `Freight - ${existingPO.poNumber}${_poContainerNum ? ` (${_poContainerNum})` : ""}`;
 
   return { updated, voucherTotalMismatch, _pfParentId, _isSameCompanyOrNoInterco, _freightNarration };
+
+  function assertOffloadEditable() {
+    if (lockedContainer?.status === "OFFLOADED" || hasActiveOffload) {
+      if (String(req.body.currency ?? lockedPO.currency).toUpperCase() !== String(lockedPO.currency).toUpperCase()) {
+        throw new HttpError(409, "Cannot change purchase currency after stock has been received.");
+      }
+      assertOffloadedPurchaseOrderChargesUnchanged(lockedPO, {
+        freight: newFreight.toFixed(2),
+        surcharge: newSurcharge.toFixed(2),
+        fumigation: newFumigation.toFixed(2),
+        documentCharges: newDocumentCharges.toFixed(2),
+        discount: newDiscount.toFixed(2),
+        otherCharges: newOtherCharges.toFixed(2),
+      });
+      if (!toMoney(lockedPO.itemsTotal).toDecimalPlaces(2).equals(newItemsTotal.toDecimalPlaces(2))) {
+        throw new HttpError(
+          409,
+          "This container is offloaded. Its purchase item total is locked to its posted inventory receipt."
+        );
+      }
+    }
+  }
 }

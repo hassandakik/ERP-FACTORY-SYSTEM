@@ -36,7 +36,6 @@ export function useIntercompanyLifecycleContentState({
   const [locationId, setLocationId] = useState("");
   const [date, setDate] = useState(dateNow);
   const [evidence, setEvidence] = useState("");
-  const [reason, setReason] = useState("");
   const [arrivalVerified, setArrivalVerified] = useState(false);
   const [costVerified, setCostVerified] = useState(false);
   const [goodsNotReceived, setGoodsNotReceived] = useState(false);
@@ -46,7 +45,6 @@ export function useIntercompanyLifecycleContentState({
   const [cancelKey, setCancelKey] = useState(newKey);
   const [deleteBothConfirmed, setDeleteBothConfirmed] = useState(false);
   const [profitNettingConfirmed, setProfitNettingConfirmed] = useState(false);
-
   const query = useQuery({
     queryKey: companyQueryKey(API, companyId),
     enabled: companyId > 0,
@@ -57,12 +55,7 @@ export function useIntercompanyLifecycleContentState({
     ? (query.data?.trades ?? []).filter((row) => row.physicalContainerId === physicalContainerId)
     : (query.data?.trades ?? []);
   const trade = visibleTrades.find((row) => row.tradeId === selectedTradeId);
-  const receivingOptions = useQuery<{
-    destinationCompanyId: number;
-    locations: Array<{ id: number; name: string }>;
-    inventoryAccountId: number | null;
-    inventoryAccountStatus: "ready" | "ambiguous" | "missing";
-  }>({
+  const buildUseQueryInput = () => ({
     queryKey: companyQueryKey(API + "/" + trade?.tradeId + "/receiving-options", companyId),
     enabled: Boolean(
       trade &&
@@ -81,11 +74,16 @@ export function useIntercompanyLifecycleContentState({
     },
     retry: false,
   });
+  const receivingOptions = useQuery<{
+    destinationCompanyId: number;
+    locations: Array<{ id: number; name: string }>;
+    inventoryAccountId: number | null;
+    inventoryAccountStatus: "ready" | "ambiguous" | "missing";
+  }>(buildUseQueryInput());
   useEffect(() => {
     setSelectedTradeId(null);
     setLocationId("");
     setEvidence("");
-    setReason("");
     setArrivalVerified(false);
     setCostVerified(false);
     setGoodsNotReceived(false);
@@ -112,7 +110,7 @@ export function useIntercompanyLifecycleContentState({
         locationId: Number(locationId),
         inventoryAccountId: Number(receivingOptions.data?.inventoryAccountId),
         arrivalEvidence: evidence.trim(),
-        reason: reason.trim(),
+        reason: "Receive linked trade into destination inventory",
         confirmPhysicalArrival: arrivalVerified,
         confirmNoAdditionalUnpostedCharges: costVerified,
       });
@@ -141,7 +139,7 @@ export function useIntercompanyLifecycleContentState({
         requestKey: cancelKey,
         postingDate: date,
         cancellationEvidence: evidence.trim(),
-        reason: reason.trim(),
+        reason: "Cancel unreceived linked trade",
         sharedChargeDecision: trade.hasSharedInvoices ? "redistributed" : "none",
         confirmGoodsNotReceived: goodsNotReceived,
         confirmNoRealCashReversal: cashUnchanged,
@@ -220,7 +218,7 @@ export function useIntercompanyLifecycleContentState({
     onError: (error: Error) =>
       toast({ title: "Linked deletion refused", description: error.message, variant: "destructive" }),
   });
-  const canReceive = Boolean(
+  const activeTradeState = () =>
     trade &&
     trade.state === "active" &&
     !trade.received &&
@@ -229,13 +227,9 @@ export function useIntercompanyLifecycleContentState({
     Boolean(receivingOptions.data?.locations.some((loc) => String(loc.id) === locationId)) &&
     locationId &&
     date &&
-    evidence.trim().length >= 8 &&
-    reason.trim().length >= 3 &&
-    arrivalVerified &&
-    costVerified &&
-    !receive.isPending
-  );
-  const canCancel = Boolean(
+    evidence.trim().length >= 8;
+  const canReceive = Boolean(activeTradeState() && arrivalVerified && costVerified && !receive.isPending);
+  const getTradeState = () =>
     trade &&
     trade.state === "active" &&
     !trade.received &&
@@ -243,13 +237,8 @@ export function useIntercompanyLifecycleContentState({
     ["Owner", "Developer"].includes(selectedCompany?.role ?? "") &&
     !trade.pendingSharedAllocation &&
     (!trade.hasSharedInvoices || redistributed) &&
-    evidence.trim().length >= 8 &&
-    reason.trim().length >= 3 &&
-    goodsNotReceived &&
-    cashUnchanged &&
-    date &&
-    !cancel.isPending
-  );
+    evidence.trim().length >= 8;
+  const canCancel = Boolean(getTradeState() && goodsNotReceived && cashUnchanged && date && !cancel.isPending);
   return {
     arrivalVerified,
     canCancel,
@@ -269,7 +258,6 @@ export function useIntercompanyLifecycleContentState({
     normalizeInternalProfit,
     profitNettingConfirmed,
     query,
-    reason,
     receive,
     receivingOptions,
     redistributed,
@@ -284,7 +272,6 @@ export function useIntercompanyLifecycleContentState({
     setGoodsNotReceived,
     setLocationId,
     setProfitNettingConfirmed,
-    setReason,
     setReceiptKey,
     setRedistributed,
     setSelectedTradeId,

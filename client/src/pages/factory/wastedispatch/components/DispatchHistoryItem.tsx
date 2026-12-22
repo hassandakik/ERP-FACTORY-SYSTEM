@@ -55,7 +55,29 @@ export function DispatchHistoryItem({
     refetchOnReconnect: false,
   });
   const bales = detailQuery.data ?? [];
-
+  const renderHistoryBaleTable = () => <div className="bg-slate-50/80 px-4 pb-4 pt-2 dark:bg-slate-950/35">
+    {dispatch.notes && (
+      <p className="mb-2 text-xs text-muted-foreground">
+        <span className="font-medium">Note:</span> {dispatch.notes}
+      </p>
+    )}
+    {!nearViewport || detailQuery.isLoading || detailQuery.isPending ? (
+      <div className="py-4 text-center" role="status" aria-label="Loading bale details">
+        <Loader2 className="mx-auto h-4 w-4 animate-spin" />
+      </div>
+    ) : detailQuery.isError ? (
+      <div className="flex items-center gap-2 text-xs text-destructive">
+        Could not load bale details.
+        <Button variant="outline" size="sm" onClick={() => void detailQuery.refetch()}>
+          Retry
+        </Button>
+      </div>
+    ) : bales.length === 0 ? (
+      <p className="text-xs text-muted-foreground">No bale details available.</p>
+    ) : (
+      <HistoryBaleTable bales={bales} />
+    )}
+  </div>;
   return (
     <div ref={itemRef}>
       <div
@@ -112,29 +134,7 @@ export function DispatchHistoryItem({
         </div>
       </div>
       {isOpen && (
-        <div className="bg-slate-50/80 px-4 pb-4 pt-2 dark:bg-slate-950/35">
-          {dispatch.notes && (
-            <p className="mb-2 text-xs text-muted-foreground">
-              <span className="font-medium">Note:</span> {dispatch.notes}
-            </p>
-          )}
-          {!nearViewport || detailQuery.isLoading || detailQuery.isPending ? (
-            <div className="py-4 text-center" role="status" aria-label="Loading bale details">
-              <Loader2 className="mx-auto h-4 w-4 animate-spin" />
-            </div>
-          ) : detailQuery.isError ? (
-            <div className="flex items-center gap-2 text-xs text-destructive">
-              Could not load bale details.
-              <Button variant="outline" size="sm" onClick={() => void detailQuery.refetch()}>
-                Retry
-              </Button>
-            </div>
-          ) : bales.length === 0 ? (
-            <p className="text-xs text-muted-foreground">No bale details available.</p>
-          ) : (
-            <HistoryBaleTable bales={bales} />
-          )}
-        </div>
+        renderHistoryBaleTable()
       )}
     </div>
   );

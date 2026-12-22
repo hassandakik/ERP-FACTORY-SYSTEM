@@ -145,6 +145,34 @@ export function WhatsAppModal({
   const checkedCount = files.filter((f) => f.checked).length;
   const p = preview?.row;
 
+  const renderClient = (invoice: NonNullable<typeof p>) => <div className="grid grid-cols-2 gap-3 text-sm rounded-md border bg-muted/30 p-3">
+    <div>
+      <span className="text-xs text-muted-foreground">Client</span>
+      <p className="font-medium">{invoice.clientName || "—"}</p>
+    </div>
+    <div>
+      <span className="text-xs text-muted-foreground">Invoice</span>
+      <p className="font-mono font-medium">{invoice.invoiceNumber || "—"}</p>
+    </div>
+    <div>
+      <span className="text-xs text-muted-foreground">Container</span>
+      <p className="font-mono">{invoice.containerNumber || "—"}</p>
+    </div>
+    <div>
+      <span className="text-xs text-muted-foreground">Destination</span>
+      <p>{invoice.destination || "—"}</p>
+    </div>
+    <div>
+      <span className="text-xs text-muted-foreground">Shipping Company</span>
+      <p>{invoice.shippingCompany || "—"}</p>
+    </div>
+    <div>
+      <span className="text-xs text-muted-foreground">WhatsApp Contact</span>
+      <p>
+        {preview?.whatsappContact || <span className="text-muted-foreground italic text-xs">Not set</span>}
+      </p>
+    </div>
+  </div>;
   return (
     <Dialog
       open={open}
@@ -159,7 +187,6 @@ export function WhatsAppModal({
             WhatsApp Package Preview
           </DialogTitle>
         </DialogHeader>
-
         {isError && !preview ? (
           <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-12" />
         ) : isLoading || !initialised ? (
@@ -167,34 +194,7 @@ export function WhatsAppModal({
         ) : (
           p && (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3 text-sm rounded-md border bg-muted/30 p-3">
-                <div>
-                  <span className="text-xs text-muted-foreground">Client</span>
-                  <p className="font-medium">{p.clientName || "—"}</p>
-                </div>
-                <div>
-                  <span className="text-xs text-muted-foreground">Invoice</span>
-                  <p className="font-mono font-medium">{p.invoiceNumber || "—"}</p>
-                </div>
-                <div>
-                  <span className="text-xs text-muted-foreground">Container</span>
-                  <p className="font-mono">{p.containerNumber || "—"}</p>
-                </div>
-                <div>
-                  <span className="text-xs text-muted-foreground">Destination</span>
-                  <p>{p.destination || "—"}</p>
-                </div>
-                <div>
-                  <span className="text-xs text-muted-foreground">Shipping Company</span>
-                  <p>{p.shippingCompany || "—"}</p>
-                </div>
-                <div>
-                  <span className="text-xs text-muted-foreground">WhatsApp Contact</span>
-                  <p>
-                    {preview?.whatsappContact || <span className="text-muted-foreground italic text-xs">Not set</span>}
-                  </p>
-                </div>
-              </div>
+              {renderClient(p)}
 
               <Separator />
 

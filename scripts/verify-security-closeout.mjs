@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import process from "node:process";
+import { COMPANY_SCOPE_POLICY } from "../server/schema/companyScopePolicy.mjs";
 
 const failures = [];
 
@@ -100,7 +101,7 @@ for (const table of [
     failures.push("Schema no longer enables and forces row-level security on tenant table: " + table);
   }
   const policy = manifestEntries.get(`policy\tpublic.${table}.${table}_company_scope_policy`);
-  if (!policy || !String(policy.using ?? "").includes("erp_company_scope_matches(company_id)")) {
+  if (!policy || policy.using !== COMPANY_SCOPE_POLICY || policy.check !== COMPANY_SCOPE_POLICY) {
     failures.push("Schema no longer scopes tenant table by company: " + table);
   }
 }

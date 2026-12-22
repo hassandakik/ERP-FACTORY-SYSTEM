@@ -64,7 +64,6 @@ function view(detail: boolean, privileged = false, status = "OPEN") {
     refresh: vi.fn(),
     setFilter: vi.fn(),
     setDeleteOpen: vi.fn(),
-    setDeleteReason: vi.fn(),
   };
   const props = state as DetailState;
   render(
@@ -106,7 +105,6 @@ describe("dispatch management", () => {
     expect(screen.getByText("Posting panel")).toBeVisible();
     expect(screen.getByTestId("button-edit-dispatch")).toBeVisible();
     fireEvent.click(screen.getByTestId("button-delete-dispatch"));
-    expect(state.setDeleteReason).toHaveBeenCalledWith("");
     expect(state.setDeleteOpen).toHaveBeenCalledWith(true);
     expect(screen.queryByText(/ERP PO Excel export/i)).toBeNull();
   });

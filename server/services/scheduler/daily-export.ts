@@ -1,5 +1,8 @@
+import { hasTodayExportSucceeded, isTodayExportRunning } from "./dailyExportRunStatus";
+import { logExportError, summarizeDelivery, recordDeliveryStatus, readDeliverySettings } from "./dailyExportDelivery";
+
 import { finishExportRunWithError } from "./finishExportRunWithError";
-import { getErrorMessage, getErrorStack } from "../../lib/httpHandlers";
+import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { fetchAllCompanies } from "../export-data";
 import { sendExportEmail } from "../emailService";
@@ -15,37 +18,7 @@ import { runDailyWhatsAppSend } from "./whatsapp-send";
 import { getTodayLabel } from "./daily-export-helpers";
 export { WHATSAPP_ATTACHMENT_LIMIT_MB, getTodayLabel, buildNetPositionZip } from "./daily-export-helpers";
 
-// ── Helpers: check today's scheduled export state (UTC-agnostic: last 23 h) ───
-
-export async function hasTodayExportSucceeded(): Promise<boolean> {
-  try {
-    const r = await pool.query(`
-      SELECT id FROM daily_export_runs
-       WHERE run_type = 'scheduled'
-         AND status   IN ('success', 'partial_failed')
-         AND started_at >= NOW() - INTERVAL '23 hours'
-       LIMIT 1
-    `);
-    return (r.rowCount ?? 0) > 0;
-  } catch {
-    return false;
-  }
-}
-
-export async function isTodayExportRunning(): Promise<boolean> {
-  try {
-    const r = await pool.query(`
-      SELECT id FROM daily_export_runs
-       WHERE run_type = 'scheduled'
-         AND status   = 'running'
-         AND started_at >= NOW() - INTERVAL '23 hours'
-       LIMIT 1
-    `);
-    return (r.rowCount ?? 0) > 0;
-  } catch {
-    return false;
-  }
-}
+export { hasTodayExportSucceeded, isTodayExportRunning };
 
 /**
  * Re-runs the daily export if today's scheduled run hasn't succeeded yet.
@@ -106,9 +79,7 @@ export async function runDailyExport(): Promise<boolean> {
 
   const emailEnabled = await isScheduleEnabled();
   const waSettings = await getWaSettings();
-  const whatsappReady = !!(waSettings?.enabled && waSettings?.dailyAutoSend && waSettings?.dailyRecipientId);
-
-  logger.info(`[DailyExport] Email enabled: ${emailEnabled} | WhatsApp ready: ${whatsappReady}`);
+  const whatsappReady = readDeliverySettings(waSettings, emailEnabled);
 
   if (!emailEnabled && !whatsappReady) return recordDisabledSchedule();
   const runId = await createExportRun("scheduled");
@@ -221,26 +192,18 @@ export async function runDailyExport(): Promise<boolean> {
         waAttempts = waRes.attempts;
         waError = waRes.result.error || waRes.result.skipReason;
 
-        if (waSuccess) {
-          logger.info(`[DailyExport] WhatsApp sent successfully (attempt ${waAttempts}).`);
-        } else if (waRes.result.skipped) {
-          logger.info(`[DailyExport] WhatsApp skipped: ${waError}.`);
-        } else {
-          logger.error(`[DailyExport] WhatsApp failed after ${waAttempts} attempt(s): ${waError}`);
-        }
+        recordDeliveryStatus(waSuccess, waAttempts, waRes, waError);
       } else {
         logger.info("[DailyExport] WhatsApp not ready — skipping WhatsApp send.");
       }
 
-      const bothSucceeded = (!emailEnabled || emailSuccess) && (!whatsappReady || waSuccess);
-      const atLeastOne = (emailEnabled && emailSuccess) || (whatsappReady && waSuccess);
-      const finalStatus = bothSucceeded ? "success" : atLeastOne ? "partial_failed" : "failed";
-
-      logger.info(
+      const finalStatus = summarizeDelivery(emailEnabled, emailSuccess, whatsappReady, waSuccess);
+      const resolveLoggerInfoDailyExport = () => logger.info(
         `[DailyExport] Run ${runId} finished — status: ${finalStatus}` +
           ` | email: ${emailEnabled ? (emailSuccess ? "ok" : "failed") : "n/a"}` +
           ` | wa: ${whatsappReady ? (waSuccess ? "ok" : "failed") : "n/a"}`
       );
+      resolveLoggerInfoDailyExport();
 
       await finishExportRunWithError({
         runId,
@@ -258,9 +221,7 @@ export async function runDailyExport(): Promise<boolean> {
       await artifact.dispose();
     }
   } catch (err: unknown) {
-    logger.error(`[DailyExport] Unexpected error in run ${runId}:`, {
-      error: getErrorStack(err) || getErrorMessage(err) || err,
-    });
+    logExportError(runId, err);
     await finishExportRun(runId, {
       status: "failed",
       skippedReason: getErrorMessage(err) || "Unexpected error",

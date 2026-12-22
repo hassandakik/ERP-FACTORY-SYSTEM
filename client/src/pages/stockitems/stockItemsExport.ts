@@ -42,18 +42,7 @@ export async function loadStockItemsForExport(
     if (!response.ok) throw new Error("Failed to load stock items for export");
 
     const batch = (await response.json()) as PagedStockItemsResponse;
-    if (
-      !Array.isArray(batch.data) ||
-      !Number.isSafeInteger(batch.total) ||
-      batch.total < 0 ||
-      batch.page !== page ||
-      !Number.isSafeInteger(batch.pageSize) ||
-      batch.pageSize < 1 ||
-      batch.pageSize > EXPORT_PAGE_SIZE ||
-      !Number.isSafeInteger(batch.totalPages)
-    ) {
-      throw new Error("Invalid stock items export response");
-    }
+    validateBatchShape(batch, page);
 
     if (page === 1) {
       expectedTotal = batch.total;
@@ -74,4 +63,19 @@ export async function loadStockItemsForExport(
     throw new Error("Stock items export was incomplete. Please try again");
   }
   return items;
+}
+
+function validateBatchShape(batch: PagedStockItemsResponse, page: number) {
+  if (
+    !Array.isArray(batch.data) ||
+    !Number.isSafeInteger(batch.total) ||
+    batch.total < 0 ||
+    batch.page !== page ||
+    !Number.isSafeInteger(batch.pageSize) ||
+    batch.pageSize < 1 ||
+    batch.pageSize > EXPORT_PAGE_SIZE ||
+    !Number.isSafeInteger(batch.totalPages)
+  ) {
+    throw new Error("Invalid stock items export response");
+  }
 }

@@ -158,10 +158,10 @@ export async function matchGoldenCoastOwnerWithdrawalJournal(input: {
   entries: ManualJournalEntryLike[];
 }): Promise<GoldenCoastOwnerWithdrawalMatch | null> {
   const { companyId, entries } = input;
-  if (!Number.isInteger(companyId) || companyId <= 0 || !Array.isArray(entries) || entries.length !== 2) {
+  const matchesIntegerCompanyIdEntries = () => !Number.isInteger(companyId) || companyId <= 0 || !Array.isArray(entries) || entries.length !== 2;
+  if (matchesIntegerCompanyIdEntries()) {
     return null;
   }
-
   const ledgerEntries = entries.filter(
     (entry) =>
       entry?.accountType === "ledger" && Number.isInteger(Number(entry.accountId)) && Number(entry.accountId) > 0

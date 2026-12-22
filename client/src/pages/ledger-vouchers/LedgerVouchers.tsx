@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { ErpListTable } from "@/erp-core";
 import { FileText } from "lucide-react";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -45,8 +45,8 @@ export default function LedgerVouchers() {
     "ledger-vouchers-column"
   );
   const visibleRows = menus.filteredRows;
-
-  if (!accountId || !year || !month) {
+  const matchesAccountId = () => !accountId || !year || !month;
+  if (matchesAccountId()) {
     return (
       <div className="p-6">
         <p className="text-muted-foreground">Invalid parameters</p>
@@ -69,17 +69,18 @@ export default function LedgerVouchers() {
         })),
       ]
     : [];
-
-  return (
-    <div className="min-h-dvh bg-background">
-      {/* Header */}
-      <div className="sm:px-4 sm:pt-4">
-        <PageHeader
+  const renderRowsExportMenu = () => <PageHeader
           title={data?.account?.name || "Loading..."}
           onBack={() => navigate(`${routePrefix}/ledger-monthly/${accountId}`)}
           meta={<span>Ledger Vouchers</span>}
         >
-          <PeriodFilter value={periodFilter} onChange={setPeriodFilter} data-testid="ledger-vouchers-period-filter" />
+          <ReportPeriodFilter
+            jumpMode="day"
+            initialUnit="month"
+            value={periodFilter}
+            onChange={setPeriodFilter}
+            data-testid="ledger-vouchers-period-filter"
+          />
           <RowsExportMenu
             title={`${data?.account?.name ?? "Ledger"} Vouchers`}
             sheetName="Ledger Vouchers"
@@ -113,7 +114,12 @@ export default function LedgerVouchers() {
             period={data ? { from: data.startDate, to: data.endDate } : undefined}
             resource="erp.accounts"
           />
-        </PageHeader>
+        </PageHeader>;
+  return (
+    <div className="min-h-dvh bg-background">
+      {/* Header */}
+      <div className="sm:px-4 sm:pt-4">
+        {renderRowsExportMenu()}
       </div>
 
       <div className="space-y-6 sm:p-4">

@@ -115,17 +115,13 @@ export async function commitAndPush(params: {
     const raw: string = getErrorMessage(e) ?? String(e);
     // Sanitize: strip any credential-bearing URLs before surfacing to callers/logs
     const msg = raw.replace(/https?:\/\/[^@\s]+@[^\s]*/gi, "<redacted-url>");
-    if (
-      msg.includes("Authentication failed") ||
-      msg.includes("Invalid username") ||
-      msg.includes("could not read Username")
-    ) {
+    if (isAuthenticationFailure(msg)) {
       return { success: false, error: "Authentication failed. Check your GitHub token in Chatbot Settings." };
     }
-    if (msg.includes("rejected") || msg.includes("non-fast-forward")) {
+    if (isRejectedPush(msg)) {
       return { success: false, error: "Push rejected — the remote has conflicting changes. Pull and merge first." };
     }
-    if (msg.includes("Repository not found") || msg.includes("not found")) {
+    if (isMissingRepository(msg)) {
       return { success: false, error: "Repository not found. Check your GitHub URL in Chatbot Settings." };
     }
     if (msg.includes("Permission denied") || msg.includes("403")) {
@@ -134,4 +130,18 @@ export async function commitAndPush(params: {
     // Safe fallback: return sanitized message (credentials already stripped above)
     return { success: false, error: msg };
   }
+}
+
+function isAuthenticationFailure(msg: string) {
+  return (
+    msg.includes("Authentication failed") || msg.includes("Invalid username") || msg.includes("could not read Username")
+  );
+}
+
+function isRejectedPush(msg: string) {
+  return msg.includes("rejected") || msg.includes("non-fast-forward");
+}
+
+function isMissingRepository(msg: string) {
+  return msg.includes("Repository not found") || msg.includes("not found");
 }

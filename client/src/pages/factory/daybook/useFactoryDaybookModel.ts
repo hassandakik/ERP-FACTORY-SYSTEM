@@ -1,3 +1,4 @@
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * Controller hook for the Factory Daybook page.
@@ -8,7 +9,6 @@ import type { ClientErrorLike } from "@/lib/clientError";
  * mutations all keep their original semantics in one place.
  */
 import { type MouseEvent as ReactMouseEvent } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import type { DaybookEntry } from "./types";
@@ -38,7 +38,7 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
   const deleteMutation = useFactoryDaybookDelete(fd);
 
   const isCostEditable = (entry: DaybookEntry) => canEditCost(entry, fd.isAdminOrOwner);
-  const costEditMutation = useMutation({
+  const costEditMutation = useRecordChangeMutation({
     mutationFn: async ({ entryId, newAmount, reason }: { entryId: number; newAmount: string; reason: string }) => {
       const res = await factoryApiRequest("PATCH", `/api/factory/daybook/${entryId}/cost-edit`, { newAmount, reason });
       if (!res.ok) {
@@ -54,7 +54,6 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
       void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       fd.setCostEditEntry(null);
       fd.setCostEditAmount("");
-      fd.setCostEditReason("");
       fd.toast({ title: "Cost updated", description: data.message || "Container costs recalculated and cascaded." });
     },
     onError: (e: ClientErrorLike) => {
@@ -69,7 +68,6 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
     fd.setEditAmountCurrency(entry.amountCurrency);
     fd.setEditAmountUsd(entry.amountUsd);
     fd.setEditTxDate(entry.txDate);
-    fd.setEditReason("");
   };
 
   const handleEntryClick = (entry: DaybookEntry, e: ReactMouseEvent) => {
@@ -92,7 +90,7 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
   };
 
   const handleEditSubmit = () => {
-    if (!fd.editEntry || !fd.editReason.trim()) return;
+    if (!fd.editEntry) return;
     const isVoucherBacked = fd.editEntry.referenceTable === "vouchers" || fd.editEntry.id < 0;
     editMutation.mutate({
       entryId: fd.editEntry.id,
@@ -100,15 +98,15 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
         description: fd.editDescription,
         ...(!isVoucherBacked && { amountCurrency: fd.editAmountCurrency, amountUsd: fd.editAmountUsd }),
         ...(fd.editTxDate !== fd.editEntry.txDate && { txDate: fd.editTxDate }),
-        reason: fd.editReason.trim(),
+        reason: "Factory daybook entry edit confirmed by the operator",
       },
     });
   };
 
   const periodControls = {
+    companyId: fd.companyId,
     periodFilter: fd.periodFilter,
     setPeriodFilter: fd.setPeriodFilter,
-    stepPeriod: fd.stepPeriod,
   };
   return {
     // identity / permissions
@@ -157,8 +155,6 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
     setEditAmountUsd: fd.setEditAmountUsd,
     editTxDate: fd.editTxDate,
     setEditTxDate: fd.setEditTxDate,
-    editReason: fd.editReason,
-    setEditReason: fd.setEditReason,
     handleEditSubmit,
     openEditDialog,
     viewEntry: fd.viewEntry,
@@ -171,8 +167,6 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
     setCostEditEntry: fd.setCostEditEntry,
     costEditAmount: fd.costEditAmount,
     setCostEditAmount: fd.setCostEditAmount,
-    costEditReason: fd.costEditReason,
-    setCostEditReason: fd.setCostEditReason,
     isCostEditable,
     // mutations
     editMutation,
@@ -188,7 +182,7 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
 export type FactoryDaybookModel = ReturnType<typeof useFactoryDaybookModel>;
 
 function useFactoryDaybookDelete(fd: ReturnType<typeof useFactoryDaybookActions>["fd"]) {
-  const deleteMutation = useMutation({
+  const deleteMutation = useRecordChangeMutation({
     mutationFn: async (entryId: number) => {
       const res = await factoryApiRequest("DELETE", `/api/factory/daybook/entry/${entryId}`);
       const result = await res.json().catch(() => ({}));

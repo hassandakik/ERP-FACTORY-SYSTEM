@@ -1,0 +1,7 @@
+# HMD Connector Phase 10 Retail stock-count read
+
+The bounded `stock_count` binding calls the canonical `loadRetailStockCountSession` service. It accepts one persisted Retail stock-count session only when the current connector actor remains an active company member, the company is Retail, the requested active location is within the actor's current assignment, the legacy POS module/page grants remain enabled, and the exact Permissions V2 `retail.stock_items:view` decision allows access.
+
+The connector exposes only `review` or `finalized` sessions with 1–100 lines and a non-null count on every line. It returns the requested company, session and location identities, status, immutable state revision, and exact expected/counted quantities. Draft, counting, canceled, empty, incomplete, oversized, foreign-company, foreign-location and mismatched-location sessions fail closed. It does not expose product metadata, cost, selling price, notes, users, events, variances or unrelated sessions, and it performs no business write.
+
+The PostgreSQL 18 qualification invokes `hmd_remaining_stock_count` through the public MCP registry and transaction/security service. The synthetic fixture proves canonical service parity, stable repeat reads, unchanged business table counts, company and location isolation, incomplete-session refusal, active-membership revocation, exact named V2 denial and legacy POS-module revocation. This does not bind stock-count creation, counting, review transitions, finalization, variance reports or history/export operations.

@@ -1,3 +1,4 @@
+import { collectMovementItemIds } from "./locationEvidenceTotals";
 // Extracted from ./calculateHistoricalLocationInventory.ts
 import { type DatabaseOrTransaction } from "../../db";
 import {
@@ -130,9 +131,7 @@ export async function collectLocationInventoryMovements(
   const datedEvidence = await loadDatedEvidence(executor, companyId, locationId, cutoffDateStr);
   const linkedReceiptEvidence = await readLegacyLinkedReceiptMovementsAfter(executor, companyId, locationId, asOfDate);
   const evidenceAfterDate = [...datedEvidence, ...linkedReceiptEvidence];
-  for (const movement of evidenceAfterDate) {
-    if (movement.stockItemId !== null) seedStockItemIds.add(movement.stockItemId);
-  }
+  collectMovementItemIds(evidenceAfterDate, seedStockItemIds);
 
   // Posted supplier returns remove stock outside sales/credit-note documents.
   // Reverse the exact saved relief (not the supplier credit) for dated stock.
@@ -209,15 +208,14 @@ export async function collectLocationInventoryMovements(
     // The persisted relief is the signed change in the cost subledger.
     // A negative relief (legacy valuation anomaly) must not become a
     // positive issue merely because the reader takes an absolute value.
+    const resolveValue = () => sale.valueMoved == null
+      ? exactMovementValue(sale.totalCost, qty, toMoney(sale.costPrice))
+      : toMoney(sale.valueMoved);
     const value =
-      sale.valueMoved == null
-        ? exactMovementValue(sale.totalCost, qty, toMoney(sale.costPrice))
-        : toMoney(sale.valueMoved);
+      resolveValue();
     applyHistoricalMovement(inventoryMap, sale.stockItemId, qty, value);
   }
-
   const adjustmentsAfterDate = await loadAdjustmentsAfterDate(executor, companyId, locationId, cutoffDateStr);
-
   for (const adj of adjustmentsAfterDate) {
     // The line's direction is the writer's: a Production receives, a
     // Consumption issues (its quantity is stored as entered, unsigned), and a
@@ -229,9 +227,11 @@ export async function collectLocationInventoryMovements(
     const isProductionAdjustment = () =>
       adjustmentType === "production" || (adjustmentType !== "consumption" && !rawQty.lessThan(0));
     const inward = isProductionAdjustment();
-    const qty = inward ? rawQty.abs() : rawQty.abs().negated();
+    const resolveQty = () => inward ? rawQty.abs() : rawQty.abs().negated();
+    const qty = resolveQty();
     const absoluteValue = exactMovementValue(adj.totalAmount, qty, toMoney(adj.rate), adj.valueMoved);
-    const signedValue = inward ? absoluteValue : absoluteValue.negated();
+    const resolveSignedValue = () => inward ? absoluteValue : absoluteValue.negated();
+    const signedValue = resolveSignedValue();
     applyHistoricalMovement(inventoryMap, adj.stockItemId, qty.negated(), signedValue.negated());
   }
   return {
@@ -243,7 +243,6 @@ export async function collectLocationInventoryMovements(
     adjustmentsAfterDate,
   };
 }
-
 async function loadDatedEvidence(
   executor: DatabaseOrTransaction,
   companyId: number,

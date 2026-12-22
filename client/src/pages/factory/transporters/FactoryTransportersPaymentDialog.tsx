@@ -1,9 +1,10 @@
 // Extracted from ./FactoryTransporters.tsx to keep that module under the source-size cap.
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useAdminOverride } from "@/hooks/use-admin-override";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -47,7 +48,7 @@ export function ChargeDialog({
     enabled: open && Boolean(selectedCompany?.id),
   });
 
-  const charge = useMutation({
+  const charge = useRecordChangeMutation({
     mutationFn: () =>
       apiRequest("POST", `${API}/${transporterId}/charges`, {
         amount,
@@ -158,7 +159,7 @@ export function PaymentDialog({
     enabled: open && Boolean(selectedCompany?.id),
   });
 
-  const pay = useMutation({
+  const pay = useRecordChangeMutation({
     mutationFn: () =>
       apiRequest("POST", `${API}/${transporterId}/payments`, {
         amount,

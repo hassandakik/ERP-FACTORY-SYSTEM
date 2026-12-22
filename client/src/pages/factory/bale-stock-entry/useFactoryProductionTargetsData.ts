@@ -100,7 +100,6 @@ export function useFactoryProductionTargetsData() {
       targetBalesOverridden: row.targetBalesOverridden === true,
       producedBales: null,
       status: row.status,
-      notes: "",
     }));
 
   const sendProductionWhatsappImage = async (reportDate: string) => {

@@ -56,11 +56,10 @@ export function resolveOffloadMaterialFxRate(fields: OffloadFormFields): string 
     if (rate) return String(rate);
   }
 
-  if (
-    fields.commissionPersonName.trim() &&
+  const matchesFieldsCommissionPersonName = () => fields.commissionPersonName.trim() &&
     parseFloat(fields.commissionRate || "0") > 0 &&
-    fields.containerCommissionCcy.toUpperCase() === containerCcy
-  ) {
+    fields.containerCommissionCcy.toUpperCase() === containerCcy;
+  if (matchesFieldsCommissionPersonName()) {
     const rate = positiveRate(fields.commissionFxRate);
     if (rate) return String(rate);
   }
@@ -270,10 +269,9 @@ export function buildOffloadPayload(fields: OffloadFormFields, idempotencyKey: s
         weightKg: a.weightKg,
       })),
   };
-
   if (fields.commissionPersonName.trim() && parseFloat(fields.commissionRate || "0") > 0) {
     const commCcy = (fields.commissionFromContainer ? fields.containerCommissionCcy : "USD").toUpperCase();
-    payload.commission = {
+    const resolvePersonNameFieldsCommission = () => ({
       personName: fields.commissionPersonName.trim(),
       commissionType: fields.commissionType,
       commissionRate: fields.commissionRate,
@@ -283,7 +281,8 @@ export function buildOffloadPayload(fields: OffloadFormFields, idempotencyKey: s
       fxRateToUsd: commCcy === "USD" ? "1" : fields.commissionFxRate,
       fxRateDate: fields.commissionFxEffectiveDate,
       ledgerAccountId: fields.commissionLedgerAccountId || null,
-    };
+    });
+    payload.commission = resolvePersonNameFieldsCommission();
   }
 
   payload.idempotencyKey = idempotencyKey;

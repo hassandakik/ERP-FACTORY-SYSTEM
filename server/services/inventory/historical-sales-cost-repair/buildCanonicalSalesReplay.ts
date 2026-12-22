@@ -62,15 +62,8 @@ export function buildCanonicalSalesReplay(
   }["canonical"]
 ) {
   const directCanonicalProposals = new Map<number, HistoricalSalesRepairProposal>();
-  const saleQuantityByEvidenceKey = new Map<string, Decimal>();
-  for (const sale of sales) {
-    if (!sale.location_id) continue;
-    const key = `${sale.voucher_id}:${sale.location_id}:${sale.stock_item_id}`;
-    saleQuantityByEvidenceKey.set(
-      key,
-      repairQuantity((saleQuantityByEvidenceKey.get(key) ?? new Decimal(0)).plus(d(sale.quantity).abs()))
-    );
-  }
+
+  const saleQuantityByEvidenceKey = sumSaleQuantities(sales);
 
   const canonicalSaleLifecycleCorrections: HistoricalSalesRepairMovement[] = [];
 
@@ -117,62 +110,53 @@ export function buildCanonicalSalesReplay(
     const desiredSignedQuantity = repairQuantity(expectedQuantity.negated());
     const correctionDelta = repairQuantity(desiredSignedQuantity.minus(evidence.totalSignedQuantity));
     if (!correctionDelta.isZero()) {
-      const rateSource = correctionDelta.lt(0)
-        ? evidence.latestNegativeMovements
-        : evidence.latestPositiveMovements.length > 0
-          ? evidence.latestPositiveMovements
-          : evidence.latestNegativeMovements;
-      // V47: edit legs journal the old sale-line cost, not the live rate the
-      // missing effect was executed at, so such a correction is unpriced.
-      const correctionAtLiveRate =
-        rateSource.length > 0 && rateSource.every((rateMovement) => posJournalCostIsNotInventoryRate(rateMovement));
-      const correctionRate = correctionDelta.lt(0)
-        ? evidence.latestNegativeRate
-        : (evidence.latestPositiveRate ?? evidence.latestNegativeRate);
-      const anchorMovement =
-        evidence.latestNegativeMovements[evidence.latestNegativeMovements.length - 1] ??
-        evidence.latestPositiveMovements[evidence.latestPositiveMovements.length - 1] ??
-        evidence.movements[evidence.movements.length - 1];
+      const { correctionAtLiveRate, correctionRate, anchorMovement } = resolveCorrectionPricing(
+        correctionDelta,
+        evidence
+      );
 
-      if (!correctionRate || evidence.anchorCanonicalId <= 0 || !anchorMovement) {
-        checks.push({
-          companyId,
-          locationId: Number(locationIdText),
-          stockItemId: Number(stockItemIdText),
-          code: "CANONICAL_SALE_LIFECYCLE_CORRECTION_UNPROVEN",
-          status: "block",
-          expected: desiredSignedQuantity.toFixed(3),
-          actual: evidence.totalSignedQuantity.toFixed(3),
-          detail: `Voucher ${voucherIdText} canonical lifecycle differs from the current sale but has no direct rate anchor for the missing inventory effect`,
-        });
-      } else {
-        canonicalSaleLifecycleCorrections.push({
-          movementId: `canonical-correction:${evidence.anchorCanonicalId}:${voucherIdText}:${locationIdText}:${stockItemIdText}`,
-          companyId,
-          locationId: Number(locationIdText),
-          stockItemId: Number(stockItemIdText),
-          occurredAt: anchorMovement.occurredAt,
-          createdAt: new Date(evidence.latestMutationAt).toISOString(),
-          sequence: evidence.anchorCanonicalId * 10 + 9,
-          quantityDelta: correctionDelta.toFixed(3),
-          unitCost: correctionAtLiveRate ? null : correctionRate.toFixed(2),
-          sourceType: "canonical-sale-lifecycle-correction",
-          sourceId: voucherIdText,
-          evidence: "canonical",
-        });
-        checks.push({
-          companyId,
-          locationId: Number(locationIdText),
-          stockItemId: Number(stockItemIdText),
-          code: "CANONICAL_SALE_LIFECYCLE_CORRECTION",
-          status: "pass",
-          expected: desiredSignedQuantity.toFixed(3),
-          actual: evidence.totalSignedQuantity.toFixed(3),
-          detail: `Voucher ${voucherIdText} replay adds ${correctionDelta.toFixed(
-            3
-          )} units at its latest canonical mutation to match the current immutable sale state`,
-        });
-      }
+      const recordCorrection = () => {
+        if (!correctionRate || evidence.anchorCanonicalId <= 0 || !anchorMovement) {
+          checks.push({
+            companyId,
+            locationId: Number(locationIdText),
+            stockItemId: Number(stockItemIdText),
+            code: "CANONICAL_SALE_LIFECYCLE_CORRECTION_UNPROVEN",
+            status: "block",
+            expected: desiredSignedQuantity.toFixed(3),
+            actual: evidence.totalSignedQuantity.toFixed(3),
+            detail: `Voucher ${voucherIdText} canonical lifecycle differs from the current sale but has no direct rate anchor for the missing inventory effect`,
+          });
+        } else {
+          canonicalSaleLifecycleCorrections.push({
+            movementId: `canonical-correction:${evidence.anchorCanonicalId}:${voucherIdText}:${locationIdText}:${stockItemIdText}`,
+            companyId,
+            locationId: Number(locationIdText),
+            stockItemId: Number(stockItemIdText),
+            occurredAt: anchorMovement.occurredAt,
+            createdAt: new Date(evidence.latestMutationAt).toISOString(),
+            sequence: evidence.anchorCanonicalId * 10 + 9,
+            quantityDelta: correctionDelta.toFixed(3),
+            unitCost: correctionAtLiveRate ? null : correctionRate.toFixed(2),
+            sourceType: "canonical-sale-lifecycle-correction",
+            sourceId: voucherIdText,
+            evidence: "canonical",
+          });
+          checks.push({
+            companyId,
+            locationId: Number(locationIdText),
+            stockItemId: Number(stockItemIdText),
+            code: "CANONICAL_SALE_LIFECYCLE_CORRECTION",
+            status: "pass",
+            expected: desiredSignedQuantity.toFixed(3),
+            actual: evidence.totalSignedQuantity.toFixed(3),
+            detail: `Voucher ${voucherIdText} replay adds ${correctionDelta.toFixed(
+              3
+            )} units at its latest canonical mutation to match the current immutable sale state`,
+          });
+        }
+      };
+      recordCorrection();
     }
   }
 
@@ -190,4 +174,42 @@ export function buildCanonicalSalesReplay(
     (movement) => movement.sourceType !== "pos-sale"
   );
   return { directCanonicalProposals, saleQuantityByEvidenceKey, canonicalForReplay, normalizedCanonicalPosReplay };
+}
+
+function getAnchorMovement(evidence: CanonicalSaleEvidence) {
+  return (
+    evidence.latestNegativeMovements[evidence.latestNegativeMovements.length - 1] ??
+    evidence.latestPositiveMovements[evidence.latestPositiveMovements.length - 1] ??
+    evidence.movements[evidence.movements.length - 1]
+  );
+}
+
+function sumSaleQuantities(sales: SaleRow[]) {
+  const saleQuantityByEvidenceKey = new Map<string, Decimal>();
+  for (const sale of sales) {
+    if (!sale.location_id) continue;
+    const key = `${sale.voucher_id}:${sale.location_id}:${sale.stock_item_id}`;
+    saleQuantityByEvidenceKey.set(
+      key,
+      repairQuantity((saleQuantityByEvidenceKey.get(key) ?? new Decimal(0)).plus(d(sale.quantity).abs()))
+    );
+  }
+  return saleQuantityByEvidenceKey;
+}
+
+function resolveCorrectionPricing(correctionDelta: Decimal, evidence: CanonicalSaleEvidence) {
+  const rateSource = correctionDelta.lt(0)
+    ? evidence.latestNegativeMovements
+    : evidence.latestPositiveMovements.length > 0
+      ? evidence.latestPositiveMovements
+      : evidence.latestNegativeMovements;
+  // V47: edit legs journal the old sale-line cost, not the live rate the
+  // missing effect was executed at, so such a correction is unpriced.
+  const correctionAtLiveRate =
+    rateSource.length > 0 && rateSource.every((rateMovement) => posJournalCostIsNotInventoryRate(rateMovement));
+  const correctionRate = correctionDelta.lt(0)
+    ? evidence.latestNegativeRate
+    : (evidence.latestPositiveRate ?? evidence.latestNegativeRate);
+  const anchorMovement = getAnchorMovement(evidence);
+  return { correctionAtLiveRate, correctionRate, anchorMovement };
 }

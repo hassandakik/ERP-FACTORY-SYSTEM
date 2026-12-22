@@ -126,44 +126,10 @@ function DailyProductionOverview({
     clearKeys: ["tab"],
   });
   const show = (tab: OverviewTab) => visibleTabs.includes(tab);
-  const activeTab = show(requestedTab) ? requestedTab : show("production") ? "production" : visibleTabs[0];
+  const activeTab = getActiveTab(show, requestedTab, visibleTabs);
   const report = useDailyProductionReport(activeTab === "production");
 
-  return (
-    <div
-      className={`flex h-full min-w-0 flex-col overflow-hidden ${activeTab === "shipping" ? "shipping-overview-shell" : ""}`}
-    >
-      <div
-        className={
-          activeTab === "shipping"
-            ? "shipping-overview-header shrink-0 px-5 pt-5 pb-4"
-            : "shrink-0 border-b px-4 pt-4 pb-3"
-        }
-      >
-        <PageHeader
-          title="Overview"
-          subtitle="Manufacturing overview — output metrics & bale lifecycle"
-          icon={
-            activeTab === "shipping" ? (
-              <span className="shipping-overview-icon">
-                <Ship className="h-5 w-5" />
-              </span>
-            ) : undefined
-          }
-        />
-      </div>
-
-      {visibleTabs.length === 0 ? (
-        <RestrictedTabsState />
-      ) : (
-        <Tabs
-          value={activeTab}
-          onValueChange={(value) => {
-            if (value !== activeTab) setActiveTab(value as OverviewTab);
-          }}
-          className="flex min-h-0 flex-1 flex-col overflow-hidden"
-        >
-          <TabsList
+  const renderTableProperties = () => <TabsList
             className={`mx-4 mt-3 w-auto shrink-0 ${activeTab === "shipping" ? "shipping-overview-tabs" : ""}`}
             aria-label="Factory overview"
             data-testid="tabs-production-analytics"
@@ -210,7 +176,41 @@ function DailyProductionOverview({
                 <TableProperties className="me-1.5 h-4 w-4" /> Sheets
               </TabsTrigger>
             )}
-          </TabsList>
+          </TabsList>;
+  return (
+    <div
+      className={`flex h-full min-w-0 flex-col overflow-hidden ${activeTab === "shipping" ? "shipping-overview-shell" : ""}`}
+    >
+      <div
+        className={
+          activeTab === "shipping"
+            ? "shipping-overview-header shrink-0 px-5 pt-5 pb-4"
+            : "shrink-0 border-b px-4 pt-4 pb-3"
+        }
+      >
+        <PageHeader
+          title="Overview"
+          subtitle="Manufacturing overview — output metrics & bale lifecycle"
+          icon={
+            activeTab === "shipping" ? (
+              <span className="shipping-overview-icon">
+                <Ship className="h-5 w-5" />
+              </span>
+            ) : undefined
+          }
+        />
+      </div>
+      {visibleTabs.length === 0 ? (
+        <RestrictedTabsState />
+      ) : (
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => {
+            if (value !== activeTab) setActiveTab(value as OverviewTab);
+          }}
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        >
+          {renderTableProperties()}
 
           {show("otw-tracking") && (
             <TabsContent value="otw-tracking" className="mt-0 flex-1 overflow-y-auto p-4 data-[state=inactive]:hidden">
@@ -262,4 +262,8 @@ function DailyProductionOverview({
       )}
     </div>
   );
+}
+
+function getActiveTab(show: (tab: OverviewTab) => boolean, requestedTab: OverviewTab, visibleTabs: OverviewTab[]) {
+  return show(requestedTab) ? requestedTab : show("production") ? "production" : visibleTabs[0];
 }

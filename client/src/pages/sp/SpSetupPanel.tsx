@@ -1,14 +1,11 @@
+import { renderMissingLinks, renderAccountStatus, countSetupIssues } from "./spSetupStatus";
+
 import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, AlertCircle, Loader2, Zap, ShieldCheck, Landmark, ArrowLeftRight } from "lucide-react";
-import {
-  requestSetupConfirmation,
-  IntercompanyReadinessRow,
-  type GoldenCoastRoleStatus,
-  type GoldenCoastSetupStatus,
-} from "./SpSetupPanelParts";
+import { requestSetupConfirmation, IntercompanyReadinessRow, type GoldenCoastRoleStatus } from "./SpSetupPanelParts";
 import { useSpSetupPanelState } from "./useSpSetupPanelState";
 import { voidAsync } from "@/lib/voidAsync";
 
@@ -31,108 +28,77 @@ export default function SpSetupPanel() {
     );
   }
 
-  const requiredAccountCount = status?.requiredAccountCount ?? status?.spAccounts?.length ?? 0;
-  const supplierLinkGapCount = Number(status?.supplierVoucherLinkGapCount ?? 0);
-  const goldenCoast: GoldenCoastSetupStatus | undefined = goldenCoastScoped ?? goldenCoastBase ?? status?.goldenCoast;
+  const { requiredAccountCount, supplierLinkGapCount, goldenCoast } = countSetupIssues(
+    status,
+    goldenCoastScoped,
+    goldenCoastBase
+  );
   const goldenCoastRoles: GoldenCoastRoleStatus[] = goldenCoast?.roles ?? [];
   const phase13 = goldenCoast?.phase13;
   const goldenCoastReady = goldenCoast?.isConfigured === true && phase13?.isConfigured === true;
+  const renderCardDescription = () => <Card>
+    <CardHeader>
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <CardTitle className="text-base">Chart of Accounts</CardTitle>
+          <CardDescription className="text-xs mt-1">
+            {requiredAccountCount} accounts required for the complete SP accounting flow
+          </CardDescription>
+        </div>
+        {status?.isConfigured ? (
+          <Badge variant="success">
+            <CheckCircle2 className="h-3 w-3 me-1" /> Configured
+          </Badge>
+        ) : (
+          <Badge variant="warning">
+            <AlertCircle className="h-3 w-3 me-1" /> Not set up
+          </Badge>
+        )}
+      </div>
+    </CardHeader>
+    <CardContent className="space-y-4">
+      {renderAccountStatus(status)}
 
+      {status?.locations && status.locations.length > 0 && (
+        <div className="text-sm">
+          <span className="text-muted-foreground">Warehouse: </span>
+          <span className="font-medium">{status.locations[0].name}</span>
+        </div>
+      )}
+
+      {status?.bankAccounts?.length === 0 && (
+        <div className="flex items-start gap-2 text-sm text-warning-soft-foreground bg-warning-soft rounded-md p-3">
+          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+          <span>
+            No bank accounts found. Add at least one bank account for prepaid payments and sales receipts.
+          </span>
+        </div>
+      )}
+
+      {renderMissingLinks(supplierLinkGapCount)}
+
+      <Button
+        onClick={voidAsync(async () => {
+          const payload = await requestSetupConfirmation(
+            status?.isConfigured ? "Repair and re-run Supplier Partner setup" : "Initialize Supplier Partner setup"
+          );
+          if (payload) setupMutation.mutate(payload);
+        })}
+        disabled={setupMutation.isPending}
+        data-testid="button-sp-setup"
+      >
+        {setupMutation.isPending ? (
+          <Loader2 className="h-4 w-4 me-2 animate-spin" />
+        ) : (
+          <Zap className="h-4 w-4 me-2" />
+        )}
+        {status?.isConfigured ? "Repair & Re-run Setup" : "Initialize Setup"}
+      </Button>
+    </CardContent>
+  </Card>;
   return (
     <div className="max-w-2xl space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <div>
-              <CardTitle className="text-base">Chart of Accounts</CardTitle>
-              <CardDescription className="text-xs mt-1">
-                {requiredAccountCount} accounts required for the complete SP accounting flow
-              </CardDescription>
-            </div>
-            {status?.isConfigured ? (
-              <Badge variant="success">
-                <CheckCircle2 className="h-3 w-3 me-1" /> Configured
-              </Badge>
-            ) : (
-              <Badge variant="warning">
-                <AlertCircle className="h-3 w-3 me-1" /> Not set up
-              </Badge>
-            )}
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {status?.spAccounts && status.spAccounts.length > 0 && (
-            <div className="grid gap-1.5">
-              {status.spAccounts.map((acct) => (
-                <div
-                  key={acct.id}
-                  className="flex items-center justify-between text-sm py-1 border-b border-border/40 last:border-0"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs text-muted-foreground w-24">{acct.code}</span>
-                    <span>{acct.name}</span>
-                    {acct.isHidden && (
-                      <Badge variant="secondary" className="text-xs py-0">
-                        hidden
-                      </Badge>
-                    )}
-                  </div>
-                  <span className="text-xs text-muted-foreground">{acct.accountType}</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {status?.locations && status.locations.length > 0 && (
-            <div className="text-sm">
-              <span className="text-muted-foreground">Warehouse: </span>
-              <span className="font-medium">{status.locations[0].name}</span>
-            </div>
-          )}
-
-          {status?.bankAccounts?.length === 0 && (
-            <div className="flex items-start gap-2 text-sm text-warning-soft-foreground bg-warning-soft rounded-md p-3">
-              <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-              <span>
-                No bank accounts found. Add at least one bank account for prepaid payments and sales receipts.
-              </span>
-            </div>
-          )}
-
-          {supplierLinkGapCount > 0 ? (
-            <div className="flex items-start gap-2 text-sm text-warning-soft-foreground bg-warning-soft rounded-md p-3">
-              <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-              <span>
-                {supplierLinkGapCount} Goods-OTW voucher{supplierLinkGapCount === 1 ? "" : "s"} need supplier-ledger
-                repair. Re-run Setup to fix them safely.
-              </span>
-            </div>
-          ) : (
-            <div className="flex items-start gap-2 text-sm text-success-soft-foreground bg-success-soft rounded-md p-3">
-              <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />
-              <span>Container suppliers and Goods-OTW voucher headers are synchronized.</span>
-            </div>
-          )}
-
-          <Button
-            onClick={voidAsync(async () => {
-              const payload = await requestSetupConfirmation(
-                status?.isConfigured ? "Repair and re-run Supplier Partner setup" : "Initialize Supplier Partner setup"
-              );
-              if (payload) setupMutation.mutate(payload);
-            })}
-            disabled={setupMutation.isPending}
-            data-testid="button-sp-setup"
-          >
-            {setupMutation.isPending ? (
-              <Loader2 className="h-4 w-4 me-2 animate-spin" />
-            ) : (
-              <Zap className="h-4 w-4 me-2" />
-            )}
-            {status?.isConfigured ? "Repair & Re-run Setup" : "Initialize Setup"}
-          </Button>
-        </CardContent>
-      </Card>
+      {renderCardDescription()}
 
       <Card>
         <CardHeader>

@@ -62,13 +62,13 @@ export function registerRentalPaymentLogRoutes(
           .select({ code: companies.code, type: companies.companyType, currency: companies.baseCurrency })
           .from(companies)
           .where(eq(companies.id, companyId));
-        if (company?.code !== "HP" || company.type !== "properties" || company.currency !== "USD") {
+        const hasWarehouseBalanceSummaryUnavailable = () => company?.code !== "HP" || company.type !== "properties" || company.currency !== "USD";
+        if (hasWarehouseBalanceSummaryUnavailable()) {
           return res.status(404).json({ message: "Warehouse balance summary is unavailable." });
         }
         res.setHeader("Cache-Control", "no-store");
         return res.json(await readPropertiesRentCashBalance(companyId));
       }
-
       const statusFilter = req.query.status as string | undefined;
       // This is exclusively a read-side reporting view. Payments are still posted,
       // owned, and deleted using their original module, company, and vouchers.
@@ -99,7 +99,13 @@ export function registerRentalPaymentLogRoutes(
           amount: propertyPayments.amount,
           forYear: propertyPayments.forYear,
           forMonth: propertyPayments.forMonth,
-          notes: propertyPayments.notes,
+          notes: module === "PROPERTIES"
+            ? sql<string | null>`CASE
+                WHEN ${propertyPayments.ledgerRowId} IS NULL
+                  AND starts_with(${propertyPayments.notes}, '[Guarantee release]')
+                THEN '[Guarantee Received]' || substr(${propertyPayments.notes}, length('[Guarantee release]') + 1)
+                ELSE ${propertyPayments.notes} END`
+            : propertyPayments.notes,
           contractId: propertyPayments.contractId,
           unitId: propertyPayments.unitId,
           currency: propertyPayments.currency,
@@ -134,16 +140,16 @@ export function registerRentalPaymentLogRoutes(
 
       // Guarantee-to-statement creates a balanced Receipt voucher (Dr cash,
       // Cr Tenant Deposits) but intentionally does not insert a property_payments
-      // record. Include those real receipts only in the warehouse reconciliation
-      // read model, never by inserting/backfilling a payment or journal.
+      // record. Include those real receipts in both Properties payment views,
+      // without inserting/backfilling a payment or journal.
       //
       // Read-only negative IDs cannot collide with property_payments IDs.
       // Restrict to the GUAR-{sequence}-{contractId} family, its matching
-      // Properties contract and warehouse, and both posted voucher legs.
+      // Properties contract and unit, and both posted voucher legs.
       // Exclude voucher IDs already represented in property_payments.
       let combinedPayments: Array<Record<string, unknown>> = payments;
-      if (warehouseReconciliation && (!statusFilter || statusFilter === "POSTED")) {
-        const receiptResult = await loadReceiptResult(companyId);
+      if (module === "PROPERTIES" && (!statusFilter || statusFilter === "POSTED")) {
+        const receiptResult = await loadReceiptResult(companyId, warehouseReconciliation);
         const receiptRows = receiptResult.rows as Array<Record<string, unknown>>;
         combinedPayments = [...payments, ...receiptRows].sort(
           (left, right) =>
@@ -183,7 +189,7 @@ export function registerRentalPaymentLogRoutes(
   return {};
 }
 
-async function loadReceiptResult(companyId: number) {
+async function loadReceiptResult(companyId: number, warehouseReconciliation: boolean) {
   return await db.execute(sql`
           WITH guarantee_vouchers AS MATERIALIZED (
             SELECT id, company_id, voucher_date, voucher_number, currency
@@ -192,8 +198,7 @@ async function loadReceiptResult(companyId: number) {
               AND deleted_at IS NULL
               AND optional = FALSE
               AND voucher_type = 'Receipt'
-              AND voucher_number ~ ('^GUAR-[0-9]+-[0-9]+' || chr(36))
-              AND description LIKE 'Guarantee deposit - %'
+              AND voucher_number ~ ('^GUAR-[0-9]+(-[a-zA-Z0-9]+)?-[0-9]+' || chr(36))
           )
           SELECT DISTINCT ON (v.id)
             -v.id::integer AS id,
@@ -202,7 +207,7 @@ async function loadReceiptResult(companyId: number) {
             cash_line.debit_amount::text AS amount,
             EXTRACT(YEAR FROM v.voucher_date)::integer AS "forYear",
             EXTRACT(MONTH FROM v.voucher_date)::integer AS "forMonth",
-            'Guarantee deposit (voucher-backed, read-only)'::text AS notes,
+            ('[Guarantee Received] ' || unit.location_group || '/' || unit.unit_number)::text AS notes,
             contract.id::integer AS "contractId",
             unit.id::integer AS "unitId",
             COALESCE(v.currency, 'USD')::text AS currency,
@@ -222,15 +227,14 @@ async function loadReceiptResult(companyId: number) {
             unit.location_group::text AS "locationGroup"
           FROM guarantee_vouchers v
           JOIN property_contracts contract
-            ON contract.id = split_part(v.voucher_number, '-', 3)::integer
+            ON contract.id = reverse(split_part(reverse(v.voucher_number), '-', 1))::integer
            AND contract.company_id = v.company_id
            AND contract.module = 'PROPERTIES'
           JOIN property_units unit
             ON unit.id = contract.unit_id
            AND unit.company_id = v.company_id
            AND unit.module = 'PROPERTIES'
-           AND unit.unit_type = 'WAREHOUSE'
-           AND unit.active = TRUE
+           AND (${!warehouseReconciliation} OR (unit.unit_type = 'WAREHOUSE' AND unit.active = TRUE))
           JOIN voucher_entries cash_line
             ON cash_line.voucher_id = v.id
            AND cash_line.company_id = v.company_id
@@ -247,7 +251,23 @@ async function loadReceiptResult(companyId: number) {
             ON deposit_account.id = deposit_line.ledger_account_id
            AND deposit_account.company_id = v.company_id
            AND deposit_account.account_type = 'Liability'
-           AND deposit_account.name = 'Tenant Deposits'
+           AND (upper(btrim(deposit_account.code)) = 'TENANT-DEP'
+             OR upper(btrim(deposit_account.code)) LIKE 'TENANT-DEP-%'
+             OR (
+               (deposit_account.name = 'Tenant Deposits' OR EXISTS (
+                 SELECT 1 FROM audit_log rename
+                 WHERE rename.company_id = v.company_id
+                   AND rename.table_name = 'ledger_accounts' AND rename.action = 'update'
+                   AND rename.record_id = deposit_account.id
+                   AND rename.changes->'name'->>'old' = 'Tenant Deposits'
+               ))
+               AND NOT EXISTS (
+                 SELECT 1 FROM ledger_accounts protected_account
+                 WHERE protected_account.company_id = v.company_id AND protected_account.deleted_at IS NULL
+                   AND (upper(btrim(protected_account.code)) = 'TENANT-DEP'
+                     OR upper(btrim(protected_account.code)) LIKE 'TENANT-DEP-%')
+               )
+             ))
           WHERE NOT EXISTS (
             SELECT 1 FROM property_payments previous
             WHERE previous.company_id = v.company_id

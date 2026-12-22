@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { Label } from "@/components/ui/label";
 import { CalendarDays, Save, FileDown, Loader2, MessageCircle } from "lucide-react";
 import { AttendanceActionsMenu } from "../factoryattendance/components/AttendanceActionsMenu";
@@ -110,7 +110,8 @@ function AttendanceRangeExport({ state }: { state: AttendanceControlsState }) {
       <div className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
           <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Period</Label>
-          <PeriodFilter
+          <ReportPeriodFilter
+            primary={false}
             value={{
               fromDate: rangeStart,
               toDate: rangeEnd,

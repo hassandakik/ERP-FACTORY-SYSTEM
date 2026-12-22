@@ -69,26 +69,11 @@ export function applyFortuneStyleToCell(excelCell: ExcelJS.Cell, v: SyncedFortun
   }
 
   // Value / formula
-  if (v.f) {
-    excelCell.value = { formula: v.f, result: v.v ?? undefined } as ExcelJS.CellValue;
-  } else if (v.v !== undefined && v.v !== null) {
-    excelCell.value = v.v;
-  } else if (v.m !== undefined && v.m !== "") {
-    excelCell.value = v.m;
-  } else {
-    excelCell.value = null;
-  }
+  assignExcelValue(v, excelCell);
 
   // Font
   if (v.bl || v.it || v.un || v.cl || v.fs || v.fc || v.ff) {
-    const font: Partial<ExcelJS.Font> = {};
-    if (v.bl) font.bold = true;
-    if (v.it) font.italic = true;
-    if (v.un) font.underline = true;
-    if (v.cl) font.strike = true;
-    if (v.fs) font.size = Number(v.fs);
-    if (v.fc) font.color = { argb: hexToArgb(v.fc) };
-    if (v.ff) font.name = String(v.ff);
+    const font = buildCellFont(v);
     excelCell.font = font as ExcelJS.Font;
   }
 
@@ -102,16 +87,7 @@ export function applyFortuneStyleToCell(excelCell: ExcelJS.Cell, v: SyncedFortun
   }
 
   // Alignment
-  const ht = v.ht !== undefined ? FS_TO_XL_H[Number(v.ht)] : undefined;
-  const vt = v.vt !== undefined ? FS_TO_XL_V[Number(v.vt)] : undefined;
-  const wrap = v.tb === 2 || v.tb === "2";
-  if (ht || vt || wrap) {
-    const alignment: Partial<ExcelJS.Alignment> = {};
-    if (ht) alignment.horizontal = ht;
-    if (vt) alignment.vertical = vt;
-    if (wrap) alignment.wrapText = true;
-    excelCell.alignment = alignment as ExcelJS.Alignment;
-  }
+  applyCellFormatting(v, excelCell);
 
   // Borders
   if (v.b) {
@@ -141,5 +117,42 @@ export function applyFortuneStyleToCell(excelCell: ExcelJS.Cell, v: SyncedFortun
   const fa = v.ct?.fa;
   if (fa && fa !== "General" && fa !== "@") {
     excelCell.numFmt = fa;
+  }
+}
+
+function applyCellFormatting(v: SyncedFortuneCell, excelCell: ExcelJS.Cell) {
+  const ht = v.ht !== undefined ? FS_TO_XL_H[Number(v.ht)] : undefined;
+  const vt = v.vt !== undefined ? FS_TO_XL_V[Number(v.vt)] : undefined;
+  const wrap = v.tb === 2 || v.tb === "2";
+  if (ht || vt || wrap) {
+    const alignment: Partial<ExcelJS.Alignment> = {};
+    if (ht) alignment.horizontal = ht;
+    if (vt) alignment.vertical = vt;
+    if (wrap) alignment.wrapText = true;
+    excelCell.alignment = alignment as ExcelJS.Alignment;
+  }
+}
+
+function buildCellFont(v: SyncedFortuneCell) {
+  const font: Partial<ExcelJS.Font> = {};
+  if (v.bl) font.bold = true;
+  if (v.it) font.italic = true;
+  if (v.un) font.underline = true;
+  if (v.cl) font.strike = true;
+  if (v.fs) font.size = Number(v.fs);
+  if (v.fc) font.color = { argb: hexToArgb(v.fc) };
+  if (v.ff) font.name = String(v.ff);
+  return font;
+}
+
+function assignExcelValue(v: SyncedFortuneCell, excelCell: ExcelJS.Cell) {
+  if (v.f) {
+    excelCell.value = { formula: v.f, result: v.v ?? undefined } as ExcelJS.CellValue;
+  } else if (v.v !== undefined && v.v !== null) {
+    excelCell.value = v.v;
+  } else if (v.m !== undefined && v.m !== "") {
+    excelCell.value = v.m;
+  } else {
+    excelCell.value = null;
   }
 }

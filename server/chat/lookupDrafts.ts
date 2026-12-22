@@ -72,12 +72,15 @@ If intent is not about an account query, respond with exactly: null`;
         .replace(/```json\n?|```/g, "")
         .trim();
 
-      if (rawAcct !== "null" && rawAcct.startsWith("{")) {
-        const parsed = JSON.parse(rawAcct);
-        if (parsed && parsed.accountId && parsed.queryType) {
-          const acct = accounts.find((a) => a.id === parsed.accountId);
-          if (!acct) throw new Error("Account not found");
-
+      const parsed = rawAcct !== "null" && rawAcct.startsWith("{") ? JSON.parse(rawAcct) : null;
+      if (parsed && parsed.accountId && parsed.queryType) {
+        const requireAccount = () => {
+          const account = accounts.find((a) => a.id === parsed.accountId);
+          if (!account) throw new Error("Account not found");
+          return account;
+        };
+        const acct = requireAccount();
+        const loadAccountDetails = async () => {
           if (parsed.queryType === "balance") {
             // Compute current balance from voucher entries
             const rows = await db
@@ -107,7 +110,9 @@ If intent is not about an account query, respond with exactly: null`;
               accountName: acct.name,
               balance: toMoney(balance.toFixed(2)).toNumber(),
             };
-          } else if (parsed.queryType === "transactions") {
+            return { value: { voucherSearchResults, stockItemDraft, priceUpdateDraft, accountQueryResult } };
+          }
+          if (parsed.queryType === "transactions") {
             // Search transactions by description and/or amount
             const conditions: (SQL | undefined)[] = [
               eq(schema.voucherEntries.ledgerAccountId, parsed.accountId),
@@ -133,19 +138,7 @@ If intent is not about an account query, respond with exactly: null`;
                 )
               );
             }
-            const txRows = await db
-              .select({
-                voucherId: schema.voucherEntries.voucherId,
-                voucherNumber: schema.vouchers.voucherNumber,
-                voucherType: schema.vouchers.voucherType,
-                voucherDate: schema.vouchers.voucherDate,
-                description: schema.vouchers.description,
-                narration: schema.voucherEntries.narration,
-                debitAmount: schema.voucherEntries.debitAmount,
-                creditAmount: schema.voucherEntries.creditAmount,
-                totalAmount: schema.vouchers.totalAmount,
-              })
-              .from(schema.voucherEntries)
+            const txRows = await voucherIdentity()
               .innerJoin(schema.vouchers, and(eq(schema.voucherEntries.voucherId, schema.vouchers.id)))
               .where(and(...conditions))
               .orderBy(desc(schema.vouchers.voucherDate))
@@ -159,7 +152,14 @@ If intent is not about an account query, respond with exactly: null`;
               searchAmount: parsed.searchAmount,
               transactions: txRows,
             };
-          } else if (parsed.queryType === "balance_history") {
+            return { value: { voucherSearchResults, stockItemDraft, priceUpdateDraft, accountQueryResult } };
+          }
+          return null;
+        };
+        const loadAccountDetailsResult = await loadAccountDetails();
+        if (loadAccountDetailsResult) return loadAccountDetailsResult.value;
+        const describeBalanceHistory = async () => {
+          if (parsed.queryType === "balance_history") {
             // Get all transactions sorted by date, compute running balance, find when it crossed target
             const allRows = await db
               .select({
@@ -183,22 +183,26 @@ If intent is not about an account query, respond with exactly: null`;
               .where(eq(schema.voucherEntries.ledgerAccountId, parsed.accountId))
               .orderBy(asc(schema.vouchers.voucherDate));
 
-            const ob = toMoney(acct.openingBalance).toNumber();
-            const obSide = acct.openingBalanceSide || "Dr";
-            let running = obSide === "Cr" ? -ob : ob;
-            // A missing or invalid extracted target stays NaN, so it matches nothing
-            // instead of searching for a zero balance.
-            const target = parseMoneyInput(parsed.targetBalance)?.toNumber() ?? NaN;
-            const tolerance = Math.max(Math.abs(target) * 0.01, 1); // 1% or ±1
+            const findMatchingTargets = () => {
+              const ob = toMoney(acct.openingBalance).toNumber();
+              const obSide = acct.openingBalanceSide || "Dr";
+              let running = obSide === "Cr" ? -ob : ob;
+              // A missing or invalid extracted target stays NaN, so it matches nothing
+              // instead of searching for a zero balance.
+              const target = parseMoneyInput(parsed.targetBalance)?.toNumber() ?? NaN;
+              const tolerance = Math.max(Math.abs(target) * 0.01, 1); // 1% or ±1
 
-            const matches = [];
-            for (const row of allRows) {
-              running = plusMoney(running, toMoney(row.debitAmount).minus(toMoney(row.creditAmount)));
-              if (Math.abs(running - target) <= tolerance) {
-                matches.push({ ...row, balanceAfter: toMoney(running.toFixed(2)).toNumber() });
-                if (matches.length >= 5) break;
+              const matches = [];
+              for (const row of allRows) {
+                running = plusMoney(running, toMoney(row.debitAmount).minus(toMoney(row.creditAmount)));
+                if (Math.abs(running - target) <= tolerance) {
+                  matches.push({ ...row, balanceAfter: toMoney(running.toFixed(2)).toNumber() });
+                  if (matches.length >= 5) break;
+                }
               }
-            }
+              return { target, matches };
+            };
+            const { target, matches } = findMatchingTargets();
             accountQueryResult = {
               queryType: "balance_history",
               accountId: parsed.accountId,
@@ -207,7 +211,8 @@ If intent is not about an account query, respond with exactly: null`;
               matches,
             };
           }
-        }
+        };
+        await describeBalanceHistory();
       }
     } catch (_) {
       // Account query failed silently
@@ -215,4 +220,20 @@ If intent is not about an account query, respond with exactly: null`;
   }
 
   return { voucherSearchResults, stockItemDraft, priceUpdateDraft, accountQueryResult };
+}
+
+function voucherIdentity() {
+  return db
+    .select({
+      voucherId: schema.voucherEntries.voucherId,
+      voucherNumber: schema.vouchers.voucherNumber,
+      voucherType: schema.vouchers.voucherType,
+      voucherDate: schema.vouchers.voucherDate,
+      description: schema.vouchers.description,
+      narration: schema.voucherEntries.narration,
+      debitAmount: schema.voucherEntries.debitAmount,
+      creditAmount: schema.voucherEntries.creditAmount,
+      totalAmount: schema.vouchers.totalAmount,
+    })
+    .from(schema.voucherEntries);
 }

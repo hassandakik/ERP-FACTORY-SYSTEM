@@ -95,11 +95,15 @@ export async function enforceCompanyResourceScope(req: Request, res: Response): 
       })
     );
 
-    const notFound = error.code === "RESOURCE_NOT_FOUND" || error.code === "CROSS_COMPANY_ACCESS_DENIED";
-    res.status(notFound ? 404 : 403).json({
-      message: notFound ? "Record not found" : "Forbidden",
-      code: error.code,
-    });
-    return false;
+    return denyResourceAccess(res, error);
   }
+}
+
+function denyResourceAccess(res: Response, error: CompanyIsolationError): false {
+  const notFound = error.code === "RESOURCE_NOT_FOUND" || error.code === "CROSS_COMPANY_ACCESS_DENIED";
+  res.status(notFound ? 404 : 403).json({
+    message: notFound ? "Record not found" : "Forbidden",
+    code: error.code,
+  });
+  return false;
 }

@@ -74,6 +74,9 @@ export async function checkBaleScanEligibilityTx(
       ? await resolvePriorityScanArticleTarget(tx, companyId, effectiveArticleCode)
       : null;
     if (!authoritativeTarget || authoritativeTarget.orderId !== orderId) {
+      const resolveMessage = () => authoritativeTarget
+              ? `Priority Scan routing changed to Loading #${authoritativeTarget.orderId}. Routing again.`
+              : "This reference is no longer required by an active Priority Scan loading.";
       return {
         done: true as const,
         value: {
@@ -81,9 +84,7 @@ export async function checkBaleScanEligibilityTx(
           httpStatus: 409,
           body: {
             code: "PRIORITY_SCAN_ROUTE_CHANGED",
-            message: authoritativeTarget
-              ? `Priority Scan routing changed to Loading #${authoritativeTarget.orderId}. Routing again.`
-              : "This reference is no longer required by an active Priority Scan loading.",
+            message: resolveMessage(),
           },
         },
       };
@@ -93,6 +94,5 @@ export async function checkBaleScanEligibilityTx(
       color: authoritativeTarget.color,
     };
   }
-
   return { done: false as const, effectiveArticleCode, normalizedEffectiveArticleCode, priorityScanSnapshot };
 }

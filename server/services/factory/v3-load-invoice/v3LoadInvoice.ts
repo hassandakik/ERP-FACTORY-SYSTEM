@@ -138,14 +138,14 @@ export async function finalizeV3LoadTx(
   )) {
     const key = line.article_code.toLowerCase();
     if (!pricing.has(key)) {
-      pricing.set(key, {
+      const buildSetInput = () => ({
         pricingMode: line.pricing_mode ?? "per_bale",
         pricePerBale: line.price_per_bale,
         pricePerKg: line.price_per_kg,
       });
+      pricing.set(key, buildSetInput());
     }
   }
-
   const bales = resultRows<LoadBaleRow>(
     await tx.execute(sql`
       SELECT lb.bale_id, lb.bale_reference, b.status, b.deleted_at::text AS deleted_at, b.erp_location_id,
@@ -234,12 +234,12 @@ export async function finalizeV3LoadTx(
     UPDATE factory_bales SET status = 'SOLD', updated_at = now()
      WHERE company_id = ${companyId} AND id = ANY(${`{${baleIds.join(",")}}`}::int[])
   `);
-
   const [totals] = await tx
     .select({ grandTotal: customerOrders.grandTotal })
     .from(customerOrders)
     .where(eq(customerOrders.id, order.id));
-  const grandTotal = toMoney(totals?.grandTotal ?? 0).toFixed(2);
+  const resolveMoneyTotalsGrandTotal = () => toMoney(totals?.grandTotal ?? 0);
+  const grandTotal = resolveMoneyTotalsGrandTotal().toFixed(2);
   await tx.insert(customerBalances).values({
     companyId,
     customerId: proforma.customer_id,
@@ -267,9 +267,7 @@ export async function finalizeV3LoadTx(
     })
     .where(and(eq(factoryV3Loads.id, loadId), eq(factoryV3Loads.companyId, companyId)))
     .returning();
-
-  await writeAuditEvent(
-    {
+  const buildWriteAuditEventInput = (): Parameters<typeof writeAuditEvent>[0] => ({
       action: "update",
       tableName: "factory_v3_loads",
       recordId: loadId,
@@ -285,7 +283,9 @@ export async function finalizeV3LoadTx(
           new: { invoiceNumber, grandTotal, bales: baleIds.length, journalId, customerId: proforma.customer_id },
         },
       },
-    },
+    });
+  await writeAuditEvent(
+    buildWriteAuditEventInput(),
     tx
   );
 

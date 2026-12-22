@@ -95,67 +95,98 @@ export async function updateIntercoParentVoucherAmount(
       }
 
       if (freightOpts && hasFreight) {
-        // Split the INTERCO-PARENT: DR subsidiary receivable (grossTotal),
-        //   CR supplier (intercoTotal — goods only), CR freightAccount (freight)
-        const intercoAmtStr = intercoTotal.toFixed(2);
-        const freightAmtStr = freight.toFixed(2);
-        let freightEntryFound = false;
-
-        for (const entry of parentEntries) {
-          if (toMoney(entry.debitAmount).greaterThan(0)) {
-            await tx.update(voucherEntries).set(usdLineAmounts(amountStr, 0)).where(eq(voucherEntries.id, entry.id));
-          } else if (toMoney(entry.creditAmount).greaterThan(0)) {
-            if (entry.ledgerAccountId === freightOpts.freightParentAccountId) {
-              freightEntryFound = true;
-              await tx
-                .update(voucherEntries)
-                .set({
-                  ...usdLineAmounts(0, freightAmtStr),
-                  narration: `Freight - ${nums.join(", ")}${containerNumber ? ` (${containerNumber})` : ""}`,
-                })
-                .where(eq(voucherEntries.id, entry.id));
-            } else {
-              // Supplier CR → intercoTotal (goods share only)
-              await tx
-                .update(voucherEntries)
-                .set(usdLineAmounts(0, intercoAmtStr))
-                .where(eq(voucherEntries.id, entry.id));
-            }
-          }
-        }
-        if (!freightEntryFound) {
-          // voucher_entries has no company_id column — scope comes from the parent voucher.
-          await tx.insert(voucherEntries).values({
-            voucherId: parentVoucherId,
-            ledgerAccountId: freightOpts.freightParentAccountId,
-            ...usdLineAmounts(0, freightAmtStr),
-            narration: `Freight - ${nums.join(", ")}${containerNumber ? ` (${containerNumber})` : ""}`,
-          });
-        }
+        await applySplitFreightTx(tx, parentEntries, freightOpts, {
+          intercoTotal,
+          freight,
+          amountStr,
+          parentVoucherId,
+          nums,
+          containerNumber,
+        });
       } else {
-        // Reversing parent-paid freight must remove its old freight credit;
-        // merely scaling every credit would double-count the payable.
-        if (staleFreightEntries.length) {
-          await tx.delete(voucherEntries).where(
-            sql`${voucherEntries.id} IN (${sql.join(
-              staleFreightEntries.map((entry) => sql`${entry.id}`),
-              sql`, `
-            )})`
-          );
-        }
-        // No freight split — update the purchase debit and supplier credit.
-        const staleIds = new Set(staleFreightEntries.map((entry) => entry.id));
-        for (const entry of parentEntries) {
-          if (staleIds.has(entry.id)) continue;
-          if (toMoney(entry.debitAmount).greaterThan(0)) {
-            await tx.update(voucherEntries).set(usdLineAmounts(amountStr, 0)).where(eq(voucherEntries.id, entry.id));
-          } else if (toMoney(entry.creditAmount).greaterThan(0)) {
-            await tx.update(voucherEntries).set(usdLineAmounts(0, amountStr)).where(eq(voucherEntries.id, entry.id));
-          }
-        }
+        await removeFreightSplitTx(tx, parentEntries, staleFreightEntries, amountStr);
       }
     }
   );
 
   return { found: true, updated: true, voucherId: parentVoucher.id, amount: amountStr, oldAmount: oldAmountStr };
+}
+
+async function applySplitFreightTx(
+  tx: DbTransaction,
+  parentEntries: (typeof voucherEntries.$inferSelect)[],
+  freightOpts: IntercoFreightOpts,
+  details: {
+    intercoTotal: Decimal;
+    freight: Decimal;
+    amountStr: string;
+    parentVoucherId: number;
+    nums: string[];
+    containerNumber?: string;
+  }
+) {
+  const { intercoTotal, freight, amountStr, parentVoucherId, nums, containerNumber } = details;
+  // Split the INTERCO-PARENT: DR subsidiary receivable (grossTotal),
+  //   CR supplier (intercoTotal — goods only), CR freightAccount (freight)
+  const intercoAmtStr = intercoTotal.toFixed(2);
+  const freightAmtStr = freight.toFixed(2);
+  let freightEntryFound = false;
+
+  for (const entry of parentEntries) {
+    if (toMoney(entry.debitAmount).greaterThan(0)) {
+      await tx.update(voucherEntries).set(usdLineAmounts(amountStr, 0)).where(eq(voucherEntries.id, entry.id));
+      continue;
+    }
+    if (!toMoney(entry.creditAmount).greaterThan(0)) continue;
+    if (entry.ledgerAccountId === freightOpts.freightParentAccountId) {
+      freightEntryFound = true;
+      await tx
+        .update(voucherEntries)
+        .set({
+          ...usdLineAmounts(0, freightAmtStr),
+          narration: `Freight - ${nums.join(", ")}${containerNumber ? ` (${containerNumber})` : ""}`,
+        })
+        .where(eq(voucherEntries.id, entry.id));
+    } else {
+      // Supplier CR → intercoTotal (goods share only)
+      await tx.update(voucherEntries).set(usdLineAmounts(0, intercoAmtStr)).where(eq(voucherEntries.id, entry.id));
+    }
+  }
+  if (!freightEntryFound) {
+    // voucher_entries has no company_id column — scope comes from the parent voucher.
+    await tx.insert(voucherEntries).values({
+      voucherId: parentVoucherId,
+      ledgerAccountId: freightOpts.freightParentAccountId,
+      ...usdLineAmounts(0, freightAmtStr),
+      narration: `Freight - ${nums.join(", ")}${containerNumber ? ` (${containerNumber})` : ""}`,
+    });
+  }
+}
+
+async function removeFreightSplitTx(
+  tx: DbTransaction,
+  parentEntries: (typeof voucherEntries.$inferSelect)[],
+  staleFreightEntries: (typeof voucherEntries.$inferSelect)[],
+  amountStr: string
+) {
+  // Reversing parent-paid freight must remove its old freight credit;
+  // merely scaling every credit would double-count the payable.
+  if (staleFreightEntries.length) {
+    await tx.delete(voucherEntries).where(
+      sql`${voucherEntries.id} IN (${sql.join(
+        staleFreightEntries.map((entry) => sql`${entry.id}`),
+        sql`, `
+      )})`
+    );
+  }
+  // No freight split — update the purchase debit and supplier credit.
+  const staleIds = new Set(staleFreightEntries.map((entry) => entry.id));
+  for (const entry of parentEntries) {
+    if (staleIds.has(entry.id)) continue;
+    if (toMoney(entry.debitAmount).greaterThan(0)) {
+      await tx.update(voucherEntries).set(usdLineAmounts(amountStr, 0)).where(eq(voucherEntries.id, entry.id));
+    } else if (toMoney(entry.creditAmount).greaterThan(0)) {
+      await tx.update(voucherEntries).set(usdLineAmounts(0, amountStr)).where(eq(voucherEntries.id, entry.id));
+    }
+  }
 }

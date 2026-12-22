@@ -32,36 +32,30 @@ export function makeFactoryEdgeWriteGuard(
   const guard: RequestHandler = async (req, res, next) => {
     const path = req.originalUrl.split("?")[0];
     if (edgeBlocksWrite(config, req.method, path)) {
-      const code =
-        config.mode === "cloud"
-          ? "CLOUD_WRITES_FENCED"
-          : config.primary
-            ? "EDGE_SYNC_UNSUPPORTED_OPERATION"
-            : "EDGE_READ_ONLY";
+      const code = resolveBoundaryCode(config);
       return res.status(423).json({ code, message: code });
+    }
+    function isLanPrimary() {
+      return (
+        config.mode === "lan" &&
+        config.primary &&
+        req.method.toUpperCase() === "POST" &&
+        path === "/api/vouchers/with-entries" &&
+        !supportsPhase8LanVoucherCapture(req.body)
+      );
     }
 
     // Phase 8 supports only the protected central USD journal route.
     // Do not let the legacy compatibility fallback or arbitrary voucher
     // payloads create local records that Phase 8 cannot safely replay.
-    if (
-      config.mode === "lan" &&
-      config.primary &&
-      req.method.toUpperCase() === "POST" &&
-      path === "/api/vouchers/with-entries" &&
-      !supportsPhase8LanVoucherCapture(req.body)
-    ) {
+    if (isLanPrimary()) {
       return res.status(423).json({ code: "EDGE_PHASE8_CAPTURE_UNSUPPORTED" });
     }
 
     // Phase 9: the pressing route is approved ONLY where the reviewed,
     // DBA-installed capture + receipt schema exists. Refuse up front rather
     // than letting a scan fail inside its transaction.
-    if (
-      config.mode === "lan" &&
-      config.primary &&
-      `${req.method.toUpperCase()} ${path}` === PHASE9_PRESSING_CONFIRM_ROUTE
-    ) {
+    if (isPrimaryWriter(config) && `${req.method.toUpperCase()} ${path}` === PHASE9_PRESSING_CONFIRM_ROUTE) {
       try {
         if (!(await hasPressingCapture())) {
           return res.status(503).json({ code: "EDGE_PHASE9_PRESSING_CAPTURE_NOT_INSTALLED" });
@@ -70,10 +64,14 @@ export function makeFactoryEdgeWriteGuard(
         return res.status(503).json({ code: "EDGE_PHASE9_PRESSING_CAPTURE_NOT_INSTALLED" });
       }
     }
+    function captureRoute() {
+      const routeKey = config.mode === "lan" && config.primary ? phase9ApprovedCaptureRoute(req.method, path) : null;
+      const capture = routeKey ? routeCaptures[routeKey] : undefined;
+      return capture;
+    }
 
     // Same rule for every other approved Phase 9 route and its own outbox.
-    const routeKey = config.mode === "lan" && config.primary ? phase9ApprovedCaptureRoute(req.method, path) : null;
-    const capture = routeKey ? routeCaptures[routeKey] : undefined;
+    const capture = captureRoute();
     if (capture) {
       try {
         if (!(await capture.installed())) return res.status(503).json({ code: capture.code });
@@ -84,27 +82,46 @@ export function makeFactoryEdgeWriteGuard(
 
     // When operator cutover was explicitly acknowledged, still reject writes
     // against a blank/unprovisioned local database.
-    if (config.mode === "lan" && config.primary && !["GET", "HEAD", "OPTIONS"].includes(req.method.toUpperCase())) {
-      try {
-        if (!(await hasApprovedData())) {
-          return res.status(503).json({ code: "EDGE_DATABASE_NOT_PROVISIONED" });
+    const checkWriteOwnership = async () => {
+      if (config.mode === "lan" && config.primary && !["GET", "HEAD", "OPTIONS"].includes(req.method.toUpperCase())) {
+        try {
+          if (!(await hasApprovedData())) {
+            return { value: res.status(503).json({ code: "EDGE_DATABASE_NOT_PROVISIONED" }) };
+          }
+        } catch {
+          return { value: res.status(503).json({ code: "EDGE_DATABASE_NOT_PROVISIONED" }) };
         }
-      } catch {
-        return res.status(503).json({ code: "EDGE_DATABASE_NOT_PROVISIONED" });
       }
-    }
-    // Phase 7: even a populated database + manual operator ACK must not
-    // unlock transactions unless an independently installed DB fence is live.
-    if (config.mode === "lan" && config.primary && !["GET", "HEAD", "OPTIONS"].includes(req.method.toUpperCase())) {
-      try {
-        if (!(await hasWriterAuthority())) {
-          return res.status(503).json({ code: "EDGE_PHASE7_WRITER_AUTHORITY_UNVERIFIED" });
+      // Phase 7: even a populated database + manual operator ACK must not
+      // unlock transactions unless an independently installed DB fence is live.
+      if (config.mode === "lan" && config.primary && !["GET", "HEAD", "OPTIONS"].includes(req.method.toUpperCase())) {
+        try {
+          if (!(await hasWriterAuthority())) {
+            return { value: res.status(503).json({ code: "EDGE_PHASE7_WRITER_AUTHORITY_UNVERIFIED" }) };
+          }
+        } catch {
+          return { value: res.status(503).json({ code: "EDGE_PHASE7_WRITER_AUTHORITY_UNVERIFIED" }) };
         }
-      } catch {
-        return res.status(503).json({ code: "EDGE_PHASE7_WRITER_AUTHORITY_UNVERIFIED" });
       }
-    }
+      return null;
+    };
+    const checkWriteOwnershipResult = await checkWriteOwnership();
+    if (checkWriteOwnershipResult) return checkWriteOwnershipResult.value;
     next();
   };
   return [limiter, guard];
+}
+
+function isPrimaryWriter(config: EdgeConfiguration) {
+  return config.mode === "lan" && config.primary;
+}
+
+function resolveBoundaryCode(config: EdgeConfiguration) {
+  const code =
+    config.mode === "cloud"
+      ? "CLOUD_WRITES_FENCED"
+      : config.primary
+        ? "EDGE_SYNC_UNSUPPORTED_OPERATION"
+        : "EDGE_READ_ONLY";
+  return code;
 }

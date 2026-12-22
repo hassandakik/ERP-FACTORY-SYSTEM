@@ -190,13 +190,13 @@ export function registerV5ContainerPlanOptimizerRoutes(app: Express): void {
           planId,
           companyId,
         ]);
-
         for (const container of suggestion.containers) {
-          const label = container.customerName
+          const resolveLabel = () => container.customerName
             ? `${container.label} · ${container.customerName}`
             : container.kind === "SINGLE_PRODUCT"
               ? `${container.label} · ${container.lines[0]?.productName ?? "Single product"}`
               : `${container.label} · Mixed`;
+          const label = resolveLabel();
 
           const inserted = await client.query<{ id: number }>(
             `INSERT INTO factory_container_plan_containers

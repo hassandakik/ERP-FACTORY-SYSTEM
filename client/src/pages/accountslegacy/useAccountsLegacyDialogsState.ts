@@ -14,7 +14,6 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { erpPageAccessQueryOptions } from "@/app/erpAccessQuery";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
-import { useDateJump } from "@/hooks/use-date-jump";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { useDebounce } from "@/hooks/use-debounce";
 import { getDefaultPeriodValue, PeriodFilterValue } from "@/components/ui/period-filter";
@@ -111,11 +110,10 @@ export function useAccountsLegacyDialogsState() {
     window.history.replaceState(null, "", nextUrl);
   }, []);
 
-  useDateJump((date) => {
-    const jumped = { fromDate: date, toDate: date, preset: "custom" as const };
-    setPeriodFilter(jumped);
-    updateUrlParams({ startDate: date, endDate: date });
-  });
+  const onPeriodNavigate = (value: PeriodFilterValue) => {
+    setPeriodFilter(value);
+    updateUrlParams({ startDate: value.fromDate, endDate: value.toDate });
+  };
 
   const [expandedParents, setExpandedParents] = useView("expandedParents", new Set<string>());
   const [selectedVoucherIds, setSelectedVoucherIds] = useState<Set<number>>(new Set());
@@ -168,6 +166,7 @@ export function useAccountsLegacyDialogsState() {
     setSearchTerm,
     periodFilter,
     setPeriodFilter,
+    onPeriodNavigate,
     accountToEdit,
     setAccountToEdit,
     supplierToEdit,

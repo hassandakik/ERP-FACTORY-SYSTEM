@@ -1,6 +1,7 @@
 import { eq, and, isNull, asc } from "drizzle-orm";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
+import { findLedgerAccountByRoleName } from "../../services/accounting/ledgerRoleIdentity";
 import { db } from "../../db";
 import * as schema from "@shared/schema";
 import type { LedgerAccount, InsertLedgerAccount } from "@shared/schema";
@@ -39,17 +40,7 @@ export async function getLedgerAccountByCode(code: string, companyId: number): P
 }
 
 export async function getLedgerAccountByName(name: string, companyId: number): Promise<LedgerAccount | undefined> {
-  const [account] = await db
-    .select()
-    .from(schema.ledgerAccounts)
-    .where(
-      and(
-        eq(schema.ledgerAccounts.name, name),
-        eq(schema.ledgerAccounts.companyId, companyId),
-        isNull(schema.ledgerAccounts.deletedAt)
-      )
-    );
-  return account;
+  return findLedgerAccountByRoleName(db, companyId, name);
 }
 
 /**
@@ -92,21 +83,21 @@ export async function getOrCreateLedgerAccount(account: InsertLedgerAccount): Pr
     }
     return existingByCode;
   }
-
   try {
+    const buildValuesInput = () => ({
+      companyId: account.companyId,
+      code,
+      name: account.name,
+      accountType: account.accountType,
+      subType: account.subType ?? null,
+      parentId: account.parentId ?? null,
+      openingBalance: account.openingBalance ?? "0",
+      openingBalanceSide: account.openingBalanceSide ?? "Dr",
+      active: account.active ?? true,
+    });
     const [created] = await db
       .insert(schema.ledgerAccounts)
-      .values({
-        companyId: account.companyId,
-        code,
-        name: account.name,
-        accountType: account.accountType,
-        subType: account.subType ?? null,
-        parentId: account.parentId ?? null,
-        openingBalance: account.openingBalance ?? "0",
-        openingBalanceSide: account.openingBalanceSide ?? "Dr",
-        active: account.active ?? true,
-      })
+      .values(buildValuesInput())
       .returning();
     return created;
   } catch (insertErr: unknown) {

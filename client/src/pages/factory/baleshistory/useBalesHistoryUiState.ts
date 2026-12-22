@@ -14,7 +14,6 @@ import { getApiRequest } from "@/lib/factoryApi";
 import type { LabelData } from "@/lib/labelHtml";
 import { useLabelDesignColors } from "@/hooks/useLabelDesignColors";
 import type { WeightEditBale } from "@/components/BaleWeightEditDialog";
-import { useBalesHistoryDateKeyboard } from "./pagePolicies";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { useBalesHistoryPage } from "./useBalesHistoryPage";
 import type { BaleRow } from "./useBalesHistoryModelTypes";
@@ -53,7 +52,6 @@ export function useBalesHistoryUiState() {
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false);
   const [supervisorUsername, setSupervisorUsername] = useState("");
   const [supervisorPassword, setSupervisorPassword] = useState("");
-  const [removalReason, setRemovalReason] = useState("");
   const [authError, setAuthError] = useState("");
   const [importingNames, setImportingNames] = useState(false);
   const [reimporting, setReimporting] = useState(false);
@@ -62,7 +60,6 @@ export function useBalesHistoryUiState() {
   const modeApiRequest = getApiRequest(appMode);
   const [weightEditBale, setWeightEditBale] = useState<WeightEditBale | null>(null);
 
-  useBalesHistoryDateKeyboard(setDateFilter);
   const pageState = useBalesHistoryPage(selectedCompany?.id, dateFilter, statusFilter, batchFilter, searchTerm);
 
   // Never reuse previous-company (or hidden by a new column rule) selected bale IDs or pending edits.
@@ -156,8 +153,6 @@ export function useBalesHistoryUiState() {
     setSupervisorUsername,
     supervisorPassword,
     setSupervisorPassword,
-    removalReason,
-    setRemovalReason,
     authError,
     setAuthError,
     importingNames,

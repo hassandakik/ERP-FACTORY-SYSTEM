@@ -1,3 +1,4 @@
+import { API } from "@/lib/api/endpoints";
 // Extracted from ./DailyScan.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
@@ -35,7 +36,7 @@ export function useDailyScanState() {
   }, [selectedDate]);
 
   const isToday = selectedDate === today;
-  const dailyQueryKey = ["/api/factory/daily-bale-scans", "day", selectedDate] as const;
+  const dailyQueryKey = [API.factory.dailyBaleScans.path, "day", selectedDate] as const;
 
   // One compact request replaces the old pair of 1,000-row produced + scan-log
   // requests. Local scan/remove mutations patch this cache directly, while a
@@ -49,7 +50,10 @@ export function useDailyScanState() {
     queryKey: dailyQueryKey,
     queryFn: async () => {
       const params = new URLSearchParams({ date: selectedDate, profile: "day" });
-      const response = await fetch(`/api/factory/daily-bale-scans?${params.toString()}`, { credentials: "include" });
+      const response = await fetch(`${API.factory.dailyBaleScans.path}?${params.toString()}`, {
+        credentials: "include",
+        cache: "no-cache",
+      });
       if (!response.ok) throw new Error("Failed to load daily bale scan");
       return response.json();
     },
@@ -72,27 +76,15 @@ export function useDailyScanState() {
     const ref = code.trim().toUpperCase();
     if (!ref) return;
 
-    // Client-side validation: must be from this day's production
+    // The selected day is a view filter. Other production days need a server lookup.
     const bale = baleByReference.get(ref);
-    if (!bale) {
-      showFeedback({
-        type: "error",
-        refCode: ref,
-        message: `Not produced on ${formatDisplay(selectedDate)}`,
-      });
-      setScanInput("");
-      setTimeout(() => scanRef.current?.focus(), 50);
-      return;
-    }
-
-    // Already scanned?
-    if (bale.scan_id != null) {
+    if (bale?.scan_id != null) {
       showFeedback({
         type: "warn",
         refCode: ref,
-        productName: bale.product_name,
-        articleCode: bale.article_code,
-        message: "Already scanned today",
+        productName: bale?.product_name,
+        articleCode: bale?.article_code,
+        message: `Already scanned for ${formatDisplay(selectedDate)}`,
       });
       setScanInput("");
       setTimeout(() => scanRef.current?.focus(), 50);
@@ -103,47 +95,52 @@ export function useDailyScanState() {
     setScanInput("");
 
     try {
-      // The server resolves article/name/weight from the authoritative bale row,
-      // so the scan request only sends the two identifiers it actually needs.
       if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
-        if (!bale.company_id || bale.is_deleted || bale.date_bale_produced !== selectedDate)
+        if (!bale?.company_id || bale.is_deleted || bale.date_bale_produced !== selectedDate)
           throw new Error("Prepare this production day online first.");
         await queueFactoryBrowserScan({
           scanType: "daily",
           companyId: bale.company_id,
-          businessDate: selectedDate,
+          businessDate: bale.date_bale_produced,
           baleId: bale.id,
           referenceNumber: ref,
         });
       }
-      const saveRes = await apiRequest("POST", "/api/factory/daily-bale-scans", {
-        scanDate: selectedDate,
+      const saveRes = await apiRequest("POST", API.factory.dailyBaleScans.path, {
         referenceNumber: ref,
       });
       const savedScan = (await saveRes.json()) as SavedScan;
 
-      queryClient.setQueryData<DayBale[]>(dailyQueryKey, (current = []) =>
-        current.map((row) =>
-          row.reference_number === savedScan.reference_number
-            ? { ...row, scan_id: savedScan.id, scanned_at: savedScan.scanned_at }
-            : row
-        )
-      );
+      if (!bale || savedScan.scan_date !== selectedDate) {
+        // Refresh the actual production day without creating an empty cached day.
+        void queryClient.invalidateQueries({
+          queryKey: [API.factory.dailyBaleScans.path, "day", savedScan.scan_date],
+          exact: true,
+        });
+      } else {
+        queryClient.setQueryData<DayBale[]>(dailyQueryKey, (current = []) =>
+          current.map((row) =>
+            row.reference_number === savedScan.reference_number
+              ? { ...row, scan_id: savedScan.id, scanned_at: savedScan.scanned_at }
+              : row
+          )
+        );
+      }
 
       showFeedback({
         type: "success",
         refCode: ref,
-        productName: bale.product_name,
-        articleCode: bale.article_code,
-        message: `${bale.weight_kg ? formatNumber(parseFloat(bale.weight_kg)) + " kg · " : ""}Verified`,
+        productName: bale?.product_name,
+        articleCode: bale?.article_code,
+        message: `${bale?.weight_kg ? formatNumber(parseFloat(bale.weight_kg)) + " kg · " : ""}Verified for ${formatDisplay(savedScan.scan_date)}`,
       });
     } catch (error) {
       if (error instanceof Error && error.name === "OfflineQueued") {
         showFeedback({
           type: "warn",
           refCode: ref,
-          productName: bale.product_name,
-          articleCode: bale.article_code,
+          productName: bale?.product_name,
+          articleCode: bale?.article_code,
           message: "Saved offline — pending verification (not counted as scanned yet)",
         });
         return;
@@ -161,7 +158,7 @@ export function useDailyScanState() {
 
   const removeMutation = useMutation({
     mutationFn: async (id: number) => {
-      await apiRequest("DELETE", `/api/factory/daily-bale-scans/${id}`);
+      await apiRequest("DELETE", `${API.factory.dailyBaleScans.path}/${id}`);
       return id;
     },
     onSuccess: (id) =>

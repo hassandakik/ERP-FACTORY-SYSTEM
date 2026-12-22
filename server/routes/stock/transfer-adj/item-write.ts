@@ -1,15 +1,15 @@
+import type { Request as HttpRequest, Response as HttpResponse } from "express";
 /**
  * stockTransferAdjRoutes: StockItemWrite endpoints.
  *
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { projectStockItem } from "../../../services/security/customFinancialProjection";
 import { offlineEdgeText } from "../../../i18n/offlineEdgeMessages";
 import { isPhase9LanPrimary } from "../../../edge/posOutbox";
 import { pcLocalEntryMode } from "../../../offline/pcLocal/pcCapture";
-import { capturePhase9StockItemDeleteTx } from "../../../edge/stockOutbox";
-import { stockItemDeleteEvidence } from "../../../services/inventory/stockItemLifecycleCapture";
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
@@ -28,6 +28,7 @@ import {
 } from "../../../services/inventory/stockItemEditCapture";
 import { validateRequest } from "../../../lib/validateRequest";
 import { deleteByIdInput, updateStockItemInput } from "./transferAdjRouteSchemas";
+import { deleteStockItemWithEvidence, sendStockItemDeleteError } from "./stockItemDeletion";
 import { getSessionUserId } from "../../../lib/requestContext";
 
 export function registerStockItemWriteRoutes(app: Express) {
@@ -39,44 +40,9 @@ export function registerStockItemWriteRoutes(app: Express) {
     validateRequest(updateStockItemInput),
     async (req, res) => {
       try {
-        const stockItemId = parseInt(req.params.id);
-        if (isNaN(stockItemId)) {
-          return res.status(400).json({ message: "Invalid stock item ID" });
-        }
-
-        const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-        // Verify stock item exists and belongs to current company
-        const existingItem = await storage.getStockItemById(stockItemId);
-        if (!existingItem) {
-          return res.status(404).json({ message: "Stock item not found" });
-        }
-
-        if (existingItem.companyId !== companyId) {
-          return res.status(403).json({
-            message: "Access denied: Stock item belongs to a different company",
-          });
-        }
-
-        // Trim and validate required fields
-        const updates: Partial<InsertStockItem> = {};
-
-        if (req.body.code !== undefined) {
-          const trimmedCode = String(req.body.code).trim();
-          if (trimmedCode === "") {
-            return res.status(400).json({ message: "Code is required" });
-          }
-          updates.code = trimmedCode;
-        }
-
-        if (req.body.name !== undefined) {
-          const trimmedName = String(req.body.name).trim();
-          if (trimmedName === "") {
-            return res.status(400).json({ message: "Name is required" });
-          }
-          updates.name = trimmedName;
-        }
+        const inputCheck = await prepareStockItemUpdate(req, res);
+        if (inputCheck.done) return inputCheck.value;
+        const { stockItemId, companyId, existingItem, updates } = inputCheck;
 
         if (req.body.uom !== undefined) {
           const trimmedUom = String(req.body.uom).trim();
@@ -100,21 +66,7 @@ export function registerStockItemWriteRoutes(app: Express) {
           updates.stockGroupId = req.body.stockGroupId;
         }
 
-        if (req.body.sellingPrice !== undefined) {
-          updates.sellingPrice = req.body.sellingPrice ? String(req.body.sellingPrice) : "0";
-        }
-
-        if (req.body.active !== undefined) {
-          updates.active = req.body.active;
-        }
-
-        if (req.body.gradeId !== undefined) {
-          updates.gradeId = req.body.gradeId === null ? null : parseInt(req.body.gradeId);
-        }
-
-        if (req.body.categoryId !== undefined) {
-          updates.categoryId = req.body.categoryId === null ? null : parseInt(req.body.categoryId);
-        }
+        applyItemAttributes(req, updates);
 
         // If updating code, check for duplicates
         if (updates.code && updates.code !== existingItem.code) {
@@ -160,7 +112,7 @@ export function registerStockItemWriteRoutes(app: Express) {
           );
           return written;
         });
-        res.json(updated);
+        res.json(projectStockItem(req, updated));
       } catch (error: unknown) {
         if (sendStockItemEditRefusal(res, error)) return;
         res.status(500).json({ message: getErrorMessage(error) });
@@ -171,13 +123,9 @@ export function registerStockItemWriteRoutes(app: Express) {
   // Delete stock item
   app.delete("/api/stock-items/:id", requireAuth, requireNonPOS, validateRequest(deleteByIdInput), async (req, res) => {
     try {
-      const stockItemId = parseInt(req.params.id);
-      if (isNaN(stockItemId)) {
-        return res.status(400).json({ message: "Invalid stock item ID" });
-      }
-
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const inputCheck = readStockItemScope(req, res);
+      if (inputCheck.done) return inputCheck.value;
+      const { stockItemId, companyId } = inputCheck;
 
       // Verify stock item exists and belongs to current company
       const existingItem = await storage.getStockItemById(stockItemId);
@@ -218,32 +166,81 @@ export function registerStockItemWriteRoutes(app: Express) {
         }
       }
 
-      // Phase 21 (B): the write and its audit commit together.
-      await db.transaction(async (tx) => {
-        await storage.deleteStockItem(stockItemId, tx);
-        if (lanCapture) await capturePhase9StockItemDeleteTx(tx, stockItemDeleteEvidence(req, existingItem));
-        await logAudit(
-          {
-            userId: getSessionUserId(req),
-            username: req.session.username || "unknown",
-            companyId,
-            action: "delete",
-            tableName: "stock_items",
-            recordId: existingItem.id,
-            recordIdentifier: existingItem.name,
-            changes: {
-              name: { old: existingItem.name },
-              code: { old: existingItem.code },
-              uom: { old: existingItem.uom },
-              sellingPrice: { old: existingItem.sellingPrice || "0" },
-            },
-          },
-          tx
-        );
-      });
+      await deleteStockItemWithEvidence(req, companyId, existingItem, lanCapture);
       res.json({ message: "Stock item deleted successfully" });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendStockItemDeleteError(res, error);
     }
   });
+}
+
+function applyItemAttributes(req: Request, updates: Partial<InsertStockItem>) {
+  if (req.body.sellingPrice !== undefined) {
+    updates.sellingPrice = req.body.sellingPrice ? String(req.body.sellingPrice) : "0";
+  }
+  if (req.body.active !== undefined) {
+    updates.active = req.body.active;
+  }
+  if (req.body.gradeId !== undefined) {
+    updates.gradeId = req.body.gradeId === null ? null : parseInt(req.body.gradeId);
+  }
+  if (req.body.categoryId !== undefined) {
+    updates.categoryId = req.body.categoryId === null ? null : parseInt(req.body.categoryId);
+  }
+}
+
+async function prepareStockItemUpdate(req: HttpRequest, res: HttpResponse) {
+  const stockItemId = parseInt(req.params.id);
+  if (isNaN(stockItemId)) {
+    return { done: true as const, value: res.status(400).json({ message: "Invalid stock item ID" }) };
+  }
+
+  const companyId = req.session.currentCompanyId;
+  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+
+  // Verify stock item exists and belongs to current company
+  const existingItem = await storage.getStockItemById(stockItemId);
+  if (!existingItem) {
+    return { done: true as const, value: res.status(404).json({ message: "Stock item not found" }) };
+  }
+
+  if (existingItem.companyId !== companyId) {
+    return {
+      done: true as const,
+      value: res.status(403).json({
+        message: "Access denied: Stock item belongs to a different company",
+      }),
+    };
+  }
+
+  // Trim and validate required fields
+  const updates: Partial<InsertStockItem> = {};
+
+  if (req.body.code !== undefined) {
+    const trimmedCode = String(req.body.code).trim();
+    if (trimmedCode === "") {
+      return { done: true as const, value: res.status(400).json({ message: "Code is required" }) };
+    }
+    updates.code = trimmedCode;
+  }
+
+  if (req.body.name !== undefined) {
+    const trimmedName = String(req.body.name).trim();
+    if (trimmedName === "") {
+      return { done: true as const, value: res.status(400).json({ message: "Name is required" }) };
+    }
+    updates.name = trimmedName;
+  }
+  return { done: false as const, stockItemId, companyId, existingItem, updates };
+}
+
+function readStockItemScope(req: HttpRequest, res: HttpResponse) {
+  const stockItemId = parseInt(req.params.id);
+  if (isNaN(stockItemId)) {
+    return { done: true as const, value: res.status(400).json({ message: "Invalid stock item ID" }) };
+  }
+
+  const companyId = req.session.currentCompanyId;
+  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  return { done: false as const, stockItemId, companyId };
 }

@@ -107,6 +107,8 @@ describe("Pending loadings", () => {
       "aria-expanded",
       "false",
     );
+    await page.user.click(screen.getByRole("button", { name: "Expand Lusaka Traders loadings" }));
+    expect(await screen.findByTestId("card-load-42")).toBeInTheDocument();
   });
 
   it("enables column filters only for a complete response and keeps unfiltered totals", async () => {
@@ -184,6 +186,17 @@ describe("Pending loadings", () => {
       ]),
     );
     expect(await screen.findByText("Note saved")).toBeInTheDocument();
+  });
+
+  it("keeps the note editor open when the note is refused", async () => {
+    const page = openPending({
+      api: (api) => api.patch(`${ORDERS}/:id/loading-note`, respond(409, { message: "Loading is closed" })),
+    });
+    await page.user.click(await screen.findByRole("button", { name: "Edit note for loading 42" }));
+    await page.user.type(screen.getByTestId("input-note-42"), "!");
+    await page.user.click(screen.getByTestId("button-save-note-42"));
+    expect(await screen.findByText("Failed to save note")).toBeInTheDocument();
+    expect(screen.getByTestId("input-note-42")).toHaveValue("Gate 2!");
   });
 
   it("links a different proforma to a loading", async () => {
@@ -279,5 +292,41 @@ describe("Pending loadings", () => {
     page.api.get(ORDERS, loads);
     await page.user.click(retry);
     expect(await screen.findByTestId("card-load-42")).toBeInTheDocument();
+  });
+
+  it("expands a collapsed customer's group again", async () => {
+    const page = openPending();
+    await page.user.click(await screen.findByRole("button", { name: "Collapse Lusaka Traders loadings" }));
+    await page.user.click(screen.getByRole("button", { name: "Expand Lusaka Traders loadings" }));
+    expect(screen.getByTestId("card-load-42")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Collapse Lusaka Traders loadings" })).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    );
+  });
+
+  it("shows a dash for a loading with no start time", async () => {
+    openPending({ api: (api) => api.get(ORDERS, [load({ loadingStartedAt: null })]) });
+    expect(await screen.findByTestId("card-load-42")).toHaveTextContent("Started: —");
+  });
+
+  it("keeps the note editor open when saving the note is refused", async () => {
+    const page = openPending({
+      api: (api) => api.patch(`${ORDERS}/:id/loading-note`, respond(409, { message: "Loading is locked" })),
+    });
+    await page.user.click(await screen.findByRole("button", { name: "Edit note for loading 42" }));
+    await page.user.click(screen.getByTestId("button-save-note-42"));
+    expect(await screen.findByText("Failed to save note")).toBeInTheDocument();
+    expect(screen.getByText("Loading is locked")).toBeInTheDocument();
+    expect(screen.getByTestId("input-note-42")).toBeInTheDocument();
+  });
+
+  it("offers no proformas to link when the customer's proformas cannot load", async () => {
+    const page = openPending({
+      api: (api) => api.get("/api/factory/customer-proformas", respond(500, { message: "down" })),
+    });
+    await page.user.click(await screen.findByTestId("button-link-proforma-42"));
+    const dialog = await screen.findByRole("dialog", { name: "Link Proforma to Loading #42" });
+    expect(await within(dialog).findByText("No proformas found for this customer.")).toBeInTheDocument();
   });
 });

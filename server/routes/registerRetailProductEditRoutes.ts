@@ -94,20 +94,20 @@ export function registerRetailProductEditRoutes(app: Express) {
           if (duplicateCode && duplicateCode.id !== productId) {
             throw new Error(`Product code already exists: ${input.code}`);
           }
-
           const brand = await resolveBrand(tx, companyId, input);
+          const buildSetInput = () => ({
+            code: input.code,
+            name: input.name,
+            brandId: brand.id,
+            category: input.category || null,
+            description: input.description || null,
+            imageUrls: input.imageUrls,
+            active: input.active,
+            updatedAt: new Date(),
+          });
           await tx
             .update(retailProducts)
-            .set({
-              code: input.code,
-              name: input.name,
-              brandId: brand.id,
-              category: input.category || null,
-              description: input.description || null,
-              imageUrls: input.imageUrls,
-              active: input.active,
-              updatedAt: new Date(),
-            })
+            .set(buildSetInput())
             .where(and(eq(retailProducts.id, productId), eq(retailProducts.companyId, companyId)));
 
           const existingVariants = await tx
@@ -154,28 +154,28 @@ export function registerRetailProductEditRoutes(app: Express) {
                 })
                 .where(and(eq(retailProductVariants.id, variantId), eq(retailProductVariants.companyId, companyId)));
             } else {
+              const buildValuesInput = () => ({
+                companyId,
+                productId,
+                color: variantInput.color,
+                size: variantInput.size,
+                barcode: variantInput.barcode || defined(generatedBarcodes.shift(), "allocated retail barcode"),
+                barcodeSource: variantInput.barcode ? "manual" : "generated",
+                imageUrls: variantInput.imageUrls,
+                sku: variantInput.sku || null,
+                cost: String(variantInput.cost),
+                sellingPrice: String(variantInput.sellingPrice),
+                lowStockThreshold: String(variantInput.lowStockThreshold),
+                active: variantInput.active,
+              });
               const [createdVariant] = await tx
                 .insert(retailProductVariants)
-                .values({
-                  companyId,
-                  productId,
-                  color: variantInput.color,
-                  size: variantInput.size,
-                  barcode: variantInput.barcode || defined(generatedBarcodes.shift(), "allocated retail barcode"),
-                  barcodeSource: variantInput.barcode ? "manual" : "generated",
-                  imageUrls: variantInput.imageUrls,
-                  sku: variantInput.sku || null,
-                  cost: String(variantInput.cost),
-                  sellingPrice: String(variantInput.sellingPrice),
-                  lowStockThreshold: String(variantInput.lowStockThreshold),
-                  active: variantInput.active,
-                })
+                .values(buildValuesInput())
                 .returning({ id: retailProductVariants.id });
               variantId = createdVariant.id;
               submittedIds.add(variantId);
             }
-
-            await writeVariantInventoryWithMovement(tx, {
+            const buildWriteVariantInventoryWithMovementInput = (): Parameters<typeof writeVariantInventoryWithMovement>[1] => ({
               companyId,
               variantId,
               cost: variantInput.cost,
@@ -188,8 +188,8 @@ export function registerRetailProductEditRoutes(app: Express) {
               referenceId: String(productId),
               eventPrefix: productEditKey,
             });
+            await writeVariantInventoryWithMovement(tx, buildWriteVariantInventoryWithMovementInput());
           }
-
           const omitted = existingVariants.filter((variant) => !submittedIds.has(variant.id));
           for (const variant of omitted) {
             await tx

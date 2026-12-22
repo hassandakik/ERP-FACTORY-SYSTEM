@@ -1,6 +1,6 @@
 // Extracted from ./usePosPriceListDataModel.ts
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useCallback, useMemo } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { POSPriceListProps, PriceListRow } from "./types";
 import type { usePosPriceListQueries } from "./usePosPriceListQueries";
@@ -186,7 +186,7 @@ export function usePosPriceListDerived(
 
   const selectedLocation = locations.find((l) => l.id === selectedLocationId);
 
-  const updatePriceMutation = useMutation({
+  const updatePriceMutation = useRecordChangeMutation({
     mutationFn: async ({
       stockItemId,
       locationId,

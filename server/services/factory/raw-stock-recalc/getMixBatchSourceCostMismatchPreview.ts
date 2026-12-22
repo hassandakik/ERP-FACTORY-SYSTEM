@@ -1,19 +1,17 @@
+import { stockRemaining, loadCorrectedCosts } from "./correctedSourceCosts";
 // Extracted from ./source-mismatches.ts to keep that module under the source-size cap.
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { db } from "../../../db";
-import { MoneyDecimal, toMoney } from "../../../lib/money";
+import { toMoney } from "../../../lib/money";
 import {
-  factoryContainerCommissions,
-  factoryContainerOtherCharges,
   factoryContainers,
   factoryMixBatches,
   factoryMixBatchSources,
-  factoryOffloadAdditionalCharges,
   factoryRawStock,
   factorySuppliers,
 } from "@shared/schema";
-import { computeCorrectContainerCost, COST_SCALE, costEquals } from "./cost-math";
+import { COST_SCALE, costEquals } from "./cost-math";
 
 export interface MixBatchSourceCostMismatchRow {
   sourceId: number;
@@ -95,53 +93,7 @@ export async function getMixBatchSourceCostMismatchPreview(
     : [];
   const rawStockByContainer = new Map(rawStockRows.map((r) => [r.containerId as number, r]));
 
-  // Load charges for corrected-cost computation
-  const [allAdditionalCharges, allCommissions, allOtherCharges] = containerIds.length
-    ? await Promise.all([
-        db
-          .select()
-          .from(factoryOffloadAdditionalCharges)
-          .where(inArray(factoryOffloadAdditionalCharges.containerId, containerIds)),
-        db
-          .select()
-          .from(factoryContainerCommissions)
-          .where(inArray(factoryContainerCommissions.containerId, containerIds)),
-        db
-          .select()
-          .from(factoryContainerOtherCharges)
-          .where(inArray(factoryContainerOtherCharges.containerId, containerIds)),
-      ])
-    : [[], [], []];
-
-  const chargesByContainer = new Map();
-  for (const c of allAdditionalCharges) {
-    if (!chargesByContainer.get(c.containerId)?.push(c)) chargesByContainer.set(c.containerId, [c]);
-  }
-  const commissionByContainer = new Map();
-  for (const c of allCommissions) {
-    const ex = commissionByContainer.get(c.containerId);
-    if (!ex || c.id > ex.id) commissionByContainer.set(c.containerId, c);
-  }
-  const otherChargesByContainer = new Map();
-  for (const oc of allOtherCharges) {
-    if (!otherChargesByContainer.get(oc.containerId)?.push(oc)) otherChargesByContainer.set(oc.containerId, [oc]);
-  }
-
-  // Compute corrected USD cost per container
-  const correctedUsdByContainer = new Map<number, { costPerKgUsd: number; fxUnresolved: boolean }>();
-  const uniqueContainers = new Map();
-  for (const { container } of rows) {
-    if (container && !uniqueContainers.has(container.id)) uniqueContainers.set(container.id, container);
-  }
-  for (const [cid, container] of uniqueContainers) {
-    const computed = computeCorrectContainerCost(
-      container,
-      chargesByContainer.get(cid) || [],
-      commissionByContainer.get(cid) || null,
-      otherChargesByContainer.get(cid) || []
-    );
-    correctedUsdByContainer.set(cid, { costPerKgUsd: computed.costPerKgUsd, fxUnresolved: computed.fxUnresolved });
-  }
+  const correctedUsdByContainer = await loadCorrectedCosts(containerIds, rows);
 
   const result: MixBatchSourceCostMismatchRow[] = [];
 
@@ -156,37 +108,39 @@ export async function getMixBatchSourceCostMismatchPreview(
       // after a recalc apply. If the locked rate differs from the stored source cost,
       // the source is stale and can be auto-fixed.
       const lockedRate = toMoney(supplierLockedRate as string).toNumber();
-      const newTotalCost =
-        lockedRate > 0
-          ? new Decimal(weightKg).times(new Decimal(lockedRate)).toDecimalPlaces(COST_SCALE).toNumber()
-          : 0;
-      const isStale = lockedRate > 0 && !costEquals(oldCostPerKgUsd, lockedRate);
+      const { newTotalCost, isStale } = compareLockedRate(weightKg, lockedRate, oldCostPerKgUsd);
       if (!isStale) {
         // Source cost matches the current supplier locked rate — no mismatch to report.
         continue;
       }
-      result.push({
-        sourceId: src.id,
-        batchId: batch.id,
-        batchCode: batch.batchCode,
-        batchStatus: batch.status,
-        containerId: null,
-        containerNumber: null,
-        containerStatus: null,
-        supplierId: src.supplierId,
-        supplierName: supplierName || null,
-        weightKg,
-        oldCostPerKgUsd,
-        newCostPerKgUsd: lockedRate,
-        oldTotalCost,
-        newTotalCost,
-        difference: new Decimal(lockedRate).minus(new Decimal(oldCostPerKgUsd)).toDecimalPlaces(COST_SCALE).toNumber(),
-        fixable: true,
-        reason: `Source cost differs from supplier's corrected locked rate (diff: ${(lockedRate - oldCostPerKgUsd).toFixed(COST_SCALE)}).`,
-        rawStockExists: false,
-        remainingKg: 0,
-        fullyUsed: false,
-      });
+      const appendFallbackSource = () => {
+        result.push({
+          sourceId: src.id,
+          batchId: batch.id,
+          batchCode: batch.batchCode,
+          batchStatus: batch.status,
+          containerId: null,
+          containerNumber: null,
+          containerStatus: null,
+          supplierId: src.supplierId,
+          supplierName: supplierName || null,
+          weightKg,
+          oldCostPerKgUsd,
+          newCostPerKgUsd: lockedRate,
+          oldTotalCost,
+          newTotalCost,
+          difference: new Decimal(lockedRate)
+            .minus(new Decimal(oldCostPerKgUsd))
+            .toDecimalPlaces(COST_SCALE)
+            .toNumber(),
+          fixable: true,
+          reason: `Source cost differs from supplier's corrected locked rate (diff: ${(lockedRate - oldCostPerKgUsd).toFixed(COST_SCALE)}).`,
+          rawStockExists: false,
+          remainingKg: 0,
+          fullyUsed: false,
+        });
+      };
+      appendFallbackSource();
       continue;
     }
 
@@ -194,28 +148,31 @@ export async function getMixBatchSourceCostMismatchPreview(
     if (!corrected) continue;
 
     if (corrected.fxUnresolved) {
-      result.push({
-        sourceId: src.id,
-        batchId: batch.id,
-        batchCode: batch.batchCode,
-        batchStatus: batch.status,
-        containerId: src.containerId,
-        containerNumber: containerNumber || null,
-        containerStatus: containerStatus || null,
-        supplierId: src.supplierId,
-        supplierName: supplierName || null,
-        weightKg,
-        oldCostPerKgUsd,
-        newCostPerKgUsd: 0,
-        oldTotalCost,
-        newTotalCost: 0,
-        difference: 0,
-        fixable: false,
-        reason: "Container FX rate is unresolved — cannot determine authoritative USD cost.",
-        rawStockExists: rawStockByContainer.has(src.containerId),
-        remainingKg: 0,
-        fullyUsed: false,
-      });
+      const appendContainerSource = (containerId: number) => {
+        result.push({
+          sourceId: src.id,
+          batchId: batch.id,
+          batchCode: batch.batchCode,
+          batchStatus: batch.status,
+          containerId,
+          containerNumber: containerNumber || null,
+          containerStatus: containerStatus || null,
+          supplierId: src.supplierId,
+          supplierName: supplierName || null,
+          weightKg,
+          oldCostPerKgUsd,
+          newCostPerKgUsd: 0,
+          oldTotalCost,
+          newTotalCost: 0,
+          difference: 0,
+          fixable: false,
+          reason: "Container FX rate is unresolved — cannot determine authoritative USD cost.",
+          rawStockExists: rawStockByContainer.has(containerId),
+          remainingKg: 0,
+          fullyUsed: false,
+        });
+      };
+      appendContainerSource(src.containerId);
       continue;
     }
 
@@ -228,41 +185,47 @@ export async function getMixBatchSourceCostMismatchPreview(
     if (costEquals(oldCostPerKgUsd, newCostPerKgUsd) && costEquals(oldTotalCost, newTotalCost)) continue;
 
     const rawStock = rawStockByContainer.get(src.containerId);
-    const containerReceivedKg = toMoney(container?.actualReceivedKg).toNumber();
-    const rawStockUsedKg = rawStock ? toMoney(rawStock.usedKg).toNumber() : containerReceivedKg;
-    const remainingKg = rawStock
-      ? MoneyDecimal.max(0, toMoney(rawStock.receivedKg).minus(rawStockUsedKg)).toNumber()
-      : 0;
+    const { containerReceivedKg, remainingKg } = stockRemaining(container, rawStock);
 
-    result.push({
-      sourceId: src.id,
-      batchId: batch.id,
-      batchCode: batch.batchCode,
-      batchStatus: batch.status,
-      containerId: src.containerId,
-      containerNumber: containerNumber || null,
-      containerStatus: containerStatus || null,
-      supplierId: src.supplierId,
-      supplierName: supplierName || null,
-      weightKg,
-      oldCostPerKgUsd,
-      newCostPerKgUsd,
-      oldTotalCost,
-      newTotalCost,
-      difference: new Decimal(newCostPerKgUsd)
-        .minus(new Decimal(oldCostPerKgUsd))
-        .toDecimalPlaces(COST_SCALE)
-        .toNumber(),
-      fixable: newCostPerKgUsd > 0,
-      reason:
-        oldCostPerKgUsd === 0
-          ? "Source has zero cost — container's authoritative USD landed cost is known."
-          : `Source cost differs from container's authoritative USD landed cost (diff: ${(newCostPerKgUsd - oldCostPerKgUsd).toFixed(COST_SCALE)}).`,
-      rawStockExists: !!rawStock,
-      remainingKg,
-      fullyUsed: containerReceivedKg > 0 && remainingKg === 0,
-    });
+    const appendSupplierSource = () => {
+      result.push({
+        sourceId: src.id,
+        batchId: batch.id,
+        batchCode: batch.batchCode,
+        batchStatus: batch.status,
+        containerId: src.containerId,
+        containerNumber: containerNumber || null,
+        containerStatus: containerStatus || null,
+        supplierId: src.supplierId,
+        supplierName: supplierName || null,
+        weightKg,
+        oldCostPerKgUsd,
+        newCostPerKgUsd,
+        oldTotalCost,
+        newTotalCost,
+        difference: new Decimal(newCostPerKgUsd)
+          .minus(new Decimal(oldCostPerKgUsd))
+          .toDecimalPlaces(COST_SCALE)
+          .toNumber(),
+        fixable: newCostPerKgUsd > 0,
+        reason:
+          oldCostPerKgUsd === 0
+            ? "Source has zero cost — container's authoritative USD landed cost is known."
+            : `Source cost differs from container's authoritative USD landed cost (diff: ${(newCostPerKgUsd - oldCostPerKgUsd).toFixed(COST_SCALE)}).`,
+        rawStockExists: !!rawStock,
+        remainingKg,
+        fullyUsed: containerReceivedKg > 0 && remainingKg === 0,
+      });
+    };
+    appendSupplierSource();
   }
 
   return result.sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference));
+}
+
+function compareLockedRate(weightKg: number, lockedRate: number, oldCostPerKgUsd: number) {
+  const newTotalCost =
+    lockedRate > 0 ? new Decimal(weightKg).times(new Decimal(lockedRate)).toDecimalPlaces(COST_SCALE).toNumber() : 0;
+  const isStale = lockedRate > 0 && !costEquals(oldCostPerKgUsd, lockedRate);
+  return { newTotalCost, isStale };
 }

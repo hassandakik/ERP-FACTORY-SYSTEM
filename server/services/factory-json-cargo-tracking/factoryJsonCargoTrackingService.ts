@@ -41,10 +41,10 @@ export async function refreshFactoryContainerEta(
   containerId: number,
   opts: { forceRefresh?: boolean; companyId?: number } = {}
 ): Promise<JsonCargoRefreshResult> {
-  const whereClause = opts.companyId
+  const resolveWhereClause = () => opts.companyId
     ? and(eq(factoryContainers.id, containerId), eq(factoryContainers.companyId, opts.companyId))
     : eq(factoryContainers.id, containerId);
-
+  const whereClause = resolveWhereClause();
   const [row] = await db
     .select({
       id: factoryContainers.id,
@@ -63,18 +63,18 @@ export async function refreshFactoryContainerEta(
   if (!row) {
     throw new Error("Container not found");
   }
-
-  const base = { containerId: row.id, containerNumber: row.containerNumber, oldEta: row.arrivalDate ?? null };
-
-  if (INACTIVE_STATUSES.includes((row.status || "").toLowerCase())) {
-    return { ...base, status: "inactive", newEta: row.arrivalDate ?? null, message: friendlyMessage("inactive", null) };
+  const resolveOldEta = () => row.arrivalDate ?? null;
+  const base = { containerId: row.id, containerNumber: row.containerNumber, oldEta: resolveOldEta() };
+  const resolveLowerCase = () => (row.status || "").toLowerCase();
+  if (INACTIVE_STATUSES.includes(resolveLowerCase())) {
+    return { ...base, status: "inactive", newEta: base.oldEta, message: friendlyMessage("inactive", null) };
   }
 
   if (row.trackingEnabled === false && !opts.forceRefresh) {
     return {
       ...base,
       status: "inactive",
-      newEta: row.arrivalDate ?? null,
+      newEta: base.oldEta,
       message: "Tracking is disabled for this container.",
     };
   }
@@ -84,7 +84,7 @@ export async function refreshFactoryContainerEta(
     return {
       ...base,
       status: "unsupported_carrier",
-      newEta: row.arrivalDate ?? null,
+      newEta: base.oldEta,
       message: friendlyMessage("unsupported_carrier", null),
     };
   }
@@ -93,7 +93,7 @@ export async function refreshFactoryContainerEta(
     return {
       ...base,
       status: "invalid_container_number",
-      newEta: row.arrivalDate ?? null,
+      newEta: base.oldEta,
       message: friendlyMessage("invalid_container_number", null),
     };
   }
@@ -105,7 +105,7 @@ export async function refreshFactoryContainerEta(
       return {
         ...base,
         status: "skipped_recent",
-        newEta: row.arrivalDate ?? null,
+        newEta: base.oldEta,
         message: friendlyMessage("skipped_recent", null),
       };
     }
@@ -115,7 +115,7 @@ export async function refreshFactoryContainerEta(
     return {
       ...base,
       status: "not_configured",
-      newEta: row.arrivalDate ?? null,
+      newEta: base.oldEta,
       message: friendlyMessage("not_configured", null),
     };
   }
@@ -132,7 +132,7 @@ export async function refreshFactoryContainerEta(
       return {
         ...base,
         status: "not_found",
-        newEta: row.arrivalDate ?? null,
+        newEta: base.oldEta,
         message: friendlyMessage("not_found", null),
       };
     }
@@ -145,7 +145,7 @@ export async function refreshFactoryContainerEta(
         jsonCargoError: result.errorCategory,
       })
       .where(eq(factoryContainers.id, row.id));
-    return { ...base, status: "error", newEta: row.arrivalDate ?? null, message: friendlyMessage("error", null) };
+    return { ...base, status: "error", newEta: base.oldEta, message: friendlyMessage("error", null) };
   }
 
   if (!result.eta) {
@@ -153,9 +153,8 @@ export async function refreshFactoryContainerEta(
       .update(factoryContainers)
       .set({ jsonCargoLastCheckedAt: now, jsonCargoTrackingStatus: "NO_ETA", jsonCargoError: null })
       .where(eq(factoryContainers.id, row.id));
-    return { ...base, status: "no_eta", newEta: row.arrivalDate ?? null, message: friendlyMessage("no_eta", null) };
+    return { ...base, status: "no_eta", newEta: base.oldEta, message: friendlyMessage("no_eta", null) };
   }
-
   const changed = result.eta !== row.arrivalDate;
   await db
     .update(factoryContainers)
@@ -166,12 +165,13 @@ export async function refreshFactoryContainerEta(
       jsonCargoError: null,
     })
     .where(eq(factoryContainers.id, row.id));
-
+  const resolveStatus = () => changed ? "updated" : "unchanged";
+  const resolveMessage = () => friendlyMessage(changed ? "updated" : "unchanged", result.eta);
   return {
     ...base,
-    status: changed ? "updated" : "unchanged",
+    status: resolveStatus(),
     newEta: result.eta,
-    message: friendlyMessage(changed ? "updated" : "unchanged", result.eta),
+    message: resolveMessage(),
   };
 }
 

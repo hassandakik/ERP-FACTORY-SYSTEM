@@ -117,21 +117,14 @@ export async function loadContainerUniverse(
     const container = containerMap.get(row.id);
     if (!container) continue;
 
-    let scanReason: ScanReason;
-    if (row.has_active_rs) scanReason = "ACTIVE_RAW_STOCK";
-    else if (row.has_deleted_rs) scanReason = "DELETED_RAW_STOCK";
-    else if (row.has_receipt_history) scanReason = "RECEIPT_HISTORY";
-    else if (row.has_offload_daybook) scanReason = "OFFLOAD_DAYBOOK";
-    else if (row.has_mix_source) scanReason = "MIX_SOURCE_LINK";
-    else scanReason = "CONTAINER_RECEIVED_FIELD";
+    const scanReason = receiptReason(row);
 
     const offloadDate = row.earliest_offload_date
       ? String(row.earliest_offload_date).slice(0, 10)
       : row.offloaded_at
         ? String(row.offloaded_at).slice(0, 10)
         : null;
-
-    result.push({
+    const buildResultEntry = () => ({
       container,
       supplierName: row.supplier_name ?? null,
       activeRawStock: activeRawStock.get(row.id) ?? null,
@@ -142,6 +135,7 @@ export async function loadContainerUniverse(
       scanReason,
       offloadDate,
     });
+    result.push(buildResultEntry());
   }
   return result;
 }
@@ -209,4 +203,13 @@ export async function computeCanonicalCosts(
       reason: calculation.fxUnresolved ? "UNRESOLVED_FX" : null,
     };
   });
+}
+
+function receiptReason(row: Record<string, unknown>): ScanReason {
+  if (row.has_active_rs) return "ACTIVE_RAW_STOCK";
+  if (row.has_deleted_rs) return "DELETED_RAW_STOCK";
+  if (row.has_receipt_history) return "RECEIPT_HISTORY";
+  if (row.has_offload_daybook) return "OFFLOAD_DAYBOOK";
+  if (row.has_mix_source) return "MIX_SOURCE_LINK";
+  return "CONTAINER_RECEIVED_FIELD";
 }

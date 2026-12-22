@@ -46,9 +46,7 @@ export function PaginationBar({
   const sizes = [...new Set([...pageSizeOptions, pageSize])]
     .filter((size) => Number.isInteger(size) && size > 0)
     .sort((a, b) => a - b);
-
-  return (
-    <nav
+  const renderSelectTrigger = () => <nav
       aria-label={ariaLabel ?? `Pagination for ${noun}`}
       className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t px-2 py-3"
       data-testid={testId}
@@ -112,6 +110,8 @@ export function PaginationBar({
           </>
         )}
       </div>
-    </nav>
+    </nav>;
+  return (
+    renderSelectTrigger()
   );
 }

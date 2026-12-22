@@ -1,4 +1,5 @@
 import { FactoryMachineAttendanceCard } from "../factoryattendance/machine/FactoryMachineAttendanceCard";
+import { BalePrefixCard } from "./BalePrefixCard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { LoadingState } from "@/components/ui/page-state";
@@ -11,9 +12,9 @@ import { AutomaticPriorityPrintingCard } from "./AutomaticPriorityPrintingCard";
 import { RecalculateBaleCostsCard } from "./components/RecalculateBaleCostsCard";
 import { DeveloperChristmasModePanel } from "@/pages/settings/DeveloperChristmasModePanel";
 import {
-FactorySettingsCostConfigCard,
-FactorySettingsAttendanceWaGroupCard,
-type Props,
+  FactorySettingsCostConfigCard,
+  FactorySettingsAttendanceWaGroupCard,
+  type Props,
 } from "./FactorySettingsCostAndAttendanceCards";
 import { FactorySettingsWeeklyReportWaGroupCard } from "./FactorySettingsWaGroupCards";
 import { useFactorySettingsViewBindings } from "./useFactorySettingsViewBindings";
@@ -92,6 +93,8 @@ export function FactorySettingsView(props: Props) {
       <FactorySettingsEnableAllButton handleEnableAll={handleEnableAll} mutation={mutation} />
 
       <DeveloperChristmasModePanel />
+
+      <BalePrefixCard model={model} />
 
       <AutomaticPriorityPrintingCard />
 

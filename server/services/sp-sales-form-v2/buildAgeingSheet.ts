@@ -74,11 +74,7 @@ export function buildAgeingSheet(
     let basis: string;
     if (lastMoveStr) {
       const days = Math.floor((toDateMs - toUtcDate(lastMoveStr).getTime()) / 86_400_000);
-      if (days <= 30) bucket = 0;
-      else if (days <= 60) bucket = 1;
-      else if (days <= 90) bucket = 2;
-      else if (days <= 120) bucket = 3;
-      else bucket = 4;
+      bucket = ageingBucket(days);
       basis = `Last stock-in ${lastMoveStr} (${Math.max(days, 0)}d)`;
     } else {
       basis = "No movement record — defaulted to 121+";
@@ -143,4 +139,12 @@ export function buildAgeingSheet(
   ws.getCell(totRow, 11).fill = fill(GREEN_HDR);
   ws.getCell(totRow, 11).border = thin;
   ws.getRow(totRow).height = 16;
+}
+
+function ageingBucket(days: number) {
+  if (days <= 30) return 0;
+  if (days <= 60) return 1;
+  if (days <= 90) return 2;
+  if (days <= 120) return 3;
+  return 4;
 }

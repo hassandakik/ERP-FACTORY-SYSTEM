@@ -110,15 +110,14 @@ export async function applyPostOffloadPhase6Repair(params: {
     companyId: params.companyId,
     requestedSupplierIds: payload.supplierIds,
   });
-  if (
-    !fresh.readiness.productionControl.enabled ||
+  const matchesFreshReadinessProductionControl = () => !fresh.readiness.productionControl.enabled ||
     fresh.readiness.productionControl.releaseId !== payload.releaseId ||
     !fresh.readiness.schema.ready ||
     !fresh.readiness.safety.allSafetyGatesPassed ||
     fresh.readiness.fingerprint !== payload.fingerprint ||
     fresh.readiness.stateFingerprint !== payload.stateFingerprint ||
-    !replayWriteScopesEqual(signedScope, fresh.scope)
-  ) {
+    !replayWriteScopesEqual(signedScope, fresh.scope);
+  if (matchesFreshReadinessProductionControl()) {
     throw new StalePostOffloadPhase6TokenError();
   }
   const tokenHash = sha256(String(params.confirmationToken));

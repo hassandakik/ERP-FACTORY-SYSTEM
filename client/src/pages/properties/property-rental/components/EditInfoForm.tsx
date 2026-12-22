@@ -86,15 +86,22 @@ function EditInfoForm({
     onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
   });
 
-  const contractChanged =
+  const contractTenant = () =>
     tenantName !== contract.tenantName ||
     startDate !== (contract.startDate ? new Date(contract.startDate).toISOString().slice(0, 10) : "") ||
     guaranteeAmount !== (contract.guaranteeAmount ?? "") ||
     guaranteePeriod !== (contract.guaranteePeriod ?? "") ||
-    isInternal !== (contract.isInternal ?? false) ||
-    linkedCompanyId !== (contract.linkedCompanyId ?? null);
-  const unitChanged = unitNumber !== unit.unitNumber || dimensions !== (unit.dimensions ?? "");
+    isInternal !== (contract.isInternal ?? false);
+  const contractChanged = contractTenant() || linkedCompanyId !== (contract.linkedCompanyId ?? null);
+  const unitChanged = hasUnitChanged(unitNumber, unit, dimensions);
 
+  const renderButton = () => <Button
+            onClick={() => saveUnit.mutate()}
+            disabled={!unitChanged || !unitNumber || saveUnit.isPending}
+            data-testid={`button-${testIdPrefix}-save-unit`}
+          >
+            {saveUnit.isPending ? "Saving…" : "Save Unit Info"}
+          </Button>;
   return (
     <div className="space-y-5 pt-3">
       <div className="space-y-3">
@@ -119,16 +126,9 @@ function EditInfoForm({
           </div>
         </div>
         <div className="flex justify-end">
-          <Button
-            onClick={() => saveUnit.mutate()}
-            disabled={!unitChanged || !unitNumber || saveUnit.isPending}
-            data-testid={`button-${testIdPrefix}-save-unit`}
-          >
-            {saveUnit.isPending ? "Saving…" : "Save Unit Info"}
-          </Button>
+          {renderButton()}
         </div>
       </div>
-
       <div className="border-t pt-4 space-y-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Contract</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -222,7 +222,7 @@ function EditInfoForm({
         <DialogFooter>
           <Button
             onClick={() => saveContract.mutate()}
-            disabled={!contractChanged || !tenantName || !startDate || saveContract.isPending}
+            disabled={hasContractChanged(contractChanged, tenantName, startDate, saveContract)}
             data-testid={`button-${testIdPrefix}-save-info`}
           >
             {saveContract.isPending ? "Saving…" : "Save Contract Info"}
@@ -236,3 +236,16 @@ function EditInfoForm({
 // ──────────────────────────────────────────────────────────
 // LEDGER VIEW / STATEMENT
 // ──────────────────────────────────────────────────────────
+
+function hasUnitChanged(unitNumber: string, unit: Unit, dimensions: string) {
+  return unitNumber !== unit.unitNumber || dimensions !== (unit.dimensions ?? "");
+}
+
+function hasContractChanged(
+  contractChanged: boolean,
+  tenantName: string,
+  startDate: string,
+  saveContract: import("@tanstack/react-query").UseMutationResult<Response, ClientErrorLike, void, unknown>
+) {
+  return !contractChanged || !tenantName || !startDate || saveContract.isPending;
+}

@@ -1,86 +1,100 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CalendarDays } from "lucide-react";
 import { format, parse, isValid } from "date-fns";
-import { dispatchDateJump } from "@/hooks/use-date-jump";
 
-function parseFlexibleDate(raw: string): Date | null {
-  const s = raw.trim();
-  if (!s) return null;
+import { getFormatSettings, type DateFormatPreference } from "@/lib/format/formatSettings";
 
-  // YYYY-MM-DD
-  let d = parse(s, "yyyy-MM-dd", new Date());
-  if (isValid(d) && d.getFullYear() > 1900) return d;
-
-  // DD/MM/YYYY
-  d = parse(s, "dd/MM/yyyy", new Date());
-  if (isValid(d) && d.getFullYear() > 1900) return d;
-
-  // D/M/YYYY
-  d = parse(s, "d/M/yyyy", new Date());
-  if (isValid(d) && d.getFullYear() > 1900) return d;
-
-  // DD-MM-YYYY
-  d = parse(s, "dd-MM-yyyy", new Date());
-  if (isValid(d) && d.getFullYear() > 1900) return d;
-
-  // DDMMYYYY (no separator — fast keyboard entry)
-  if (/^\d{8}$/.test(s)) {
-    d = parse(s, "ddMMyyyy", new Date());
-    if (isValid(d) && d.getFullYear() > 1900) return d;
+function parseFlexibleDate(raw: string, preference: DateFormatPreference): Date | null {
+  const input = raw.trim();
+  if (!input) return null;
+  const order = preference === "MM/DD/YYYY" ? "MM/dd" : "dd/MM";
+  const patterns = ["yyyy-MM-dd", order + "/yyyy", order.replace("/", "-") + "-yyyy", order + "/yy"];
+  if (/^\d{8}$/.test(input)) patterns.unshift(order.replace("/", "") + "yyyy");
+  for (const pattern of patterns) {
+    const date = parse(input, pattern, new Date());
+    if (isValid(date) && date.getFullYear() > 1900) return date;
   }
-
-  // DD/MM/YY
-  d = parse(s, "dd/MM/yy", new Date());
-  if (isValid(d) && d.getFullYear() > 1900) return d;
-
-  // D/M/YY
-  d = parse(s, "d/M/yy", new Date());
-  if (isValid(d) && d.getFullYear() > 1900) return d;
-
   return null;
 }
 
-export function DateJumpDialog() {
-  const [open, setOpen] = useState(false);
+function DateJumpHint({
+  displayDate,
+  value,
+  valid,
+  preference,
+}: {
+  preference: DateFormatPreference;
+  displayDate: string | null;
+  value: string;
+  valid: boolean;
+}) {
+  if (displayDate && !valid) return <span className="text-destructive">Date is outside the permitted range</span>;
+  if (displayDate) return <span className="text-foreground font-medium">{displayDate}</span>;
+  if (value.trim()) return <span className="text-destructive">Unrecognised date — try {preference}</span>;
+  return "Type a date and press Enter";
+}
+
+function DateJumpActions({
+  disabled,
+  onCancel,
+  onConfirm,
+}: {
+  disabled: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <div className="flex gap-2 justify-end">
+      <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+        Cancel
+      </Button>
+      <Button type="button" size="sm" disabled={disabled} onClick={onConfirm} data-testid="button-date-jump-go">
+        Go
+      </Button>
+    </div>
+  );
+}
+
+export function DateJumpDialogView({
+  open,
+  onOpenChange,
+  onConfirm,
+  canConfirm = () => true,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onConfirm: (date: string) => void;
+  canConfirm?: (date: string) => boolean;
+}) {
   const [value, setValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
-
-  const parsed = parseFlexibleDate(value);
+  // Each F2 opening mounts a fresh view. Keep the displayed order stable while typing.
+  const [preference] = useState(() => getFormatSettings().dateFormat);
+  const parsed = parseFlexibleDate(value, preference);
   const isoDate = parsed ? format(parsed, "yyyy-MM-dd") : null;
-  const displayDate = parsed ? format(parsed, "dd MMM yyyy") : null;
-
-  const handleConfirm = useCallback(() => {
-    if (!isoDate) return;
-    dispatchDateJump(isoDate);
-    setOpen(false);
-    setValue("");
-  }, [isoDate]);
-
-  const handleOpen = useCallback(() => {
-    setValue("");
-    setOpen(true);
-    setTimeout(() => inputRef.current?.focus(), 50);
-  }, []);
+  const displayDate = parsed ? format(parsed, preference === "MM/DD/YYYY" ? "MM/dd/yyyy" : "dd/MM/yyyy") : null;
 
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "F2") {
-        e.preventDefault();
-        handleOpen();
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [handleOpen]);
+    if (!open) return;
+    const timeout = setTimeout(() => inputRef.current?.focus(), 50);
+    return () => clearTimeout(timeout);
+  }, [open]);
+
+  const handleConfirm = () => {
+    if (!isoDate || !canConfirm(isoDate)) return;
+    onConfirm(isoDate);
+    onOpenChange(false);
+    setValue("");
+  };
 
   return (
     <Dialog
       open={open}
       onOpenChange={(o) => {
-        setOpen(o);
+        onOpenChange(o);
         if (!o) setValue("");
       }}
     >
@@ -98,11 +112,16 @@ export function DateJumpDialog() {
               ref={inputRef}
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              placeholder="DD/MM/YYYY or DDMMYYYY"
+              placeholder={preference + " or " + preference.replaceAll("/", "")}
+              aria-label="Date to jump to"
               onKeyDown={(e) => {
-                if (e.key === "Enter") handleConfirm();
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleConfirm();
+                }
                 if (e.key === "Escape") {
-                  setOpen(false);
+                  onOpenChange(false);
                   setValue("");
                 }
               }}
@@ -110,33 +129,31 @@ export function DateJumpDialog() {
               className="text-base"
             />
             <p className="text-xs text-muted-foreground min-h-5">
-              {displayDate ? (
-                <span className="text-foreground font-medium">{displayDate}</span>
-              ) : value.trim() ? (
-                <span className="text-destructive">Unrecognised date — try DD/MM/YYYY</span>
-              ) : (
-                "Type a date and press Enter"
-              )}
+              <DateJumpHint
+                preference={preference}
+                displayDate={displayDate}
+                value={value}
+                valid={Boolean(isoDate && canConfirm(isoDate))}
+              />
             </p>
           </div>
 
-          <div className="flex gap-2 justify-end">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setOpen(false);
-                setValue("");
-              }}
-            >
-              Cancel
-            </Button>
-            <Button size="sm" disabled={!isoDate} onClick={handleConfirm} data-testid="button-date-jump-go">
-              Go
-            </Button>
-          </div>
+          <DateJumpActions
+            disabled={!isoDate || !canConfirm(isoDate)}
+            onConfirm={handleConfirm}
+            onCancel={() => {
+              onOpenChange(false);
+              setValue("");
+            }}
+          />
         </div>
       </DialogContent>
     </Dialog>
   );
+}
+
+// The pinned authenticated shell still lazily mounts this compatibility entry.
+// The scoped date navigation owns all keyboard handling; the shell mount is inert.
+export function DateJumpDialog() {
+  return null;
 }

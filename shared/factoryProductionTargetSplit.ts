@@ -103,24 +103,33 @@ export function resolveUnlinkBaleAllocations(
   const allocations = new Map<number, number>();
   let sum = 0;
   for (const entry of requested) {
-    if (
-      entry === null ||
-      typeof entry !== "object" ||
-      !Number.isSafeInteger(entry.workerId) ||
-      !expectedIds.has(entry.workerId) ||
-      allocations.has(entry.workerId) ||
-      !isValidBaleTarget(entry.targetBales) ||
-      (Number.isSafeInteger(total) && !Number.isSafeInteger(entry.targetBales))
-    ) {
-      throw new ProductionTargetSplitError(
-        "Allocations require unique workers and non-negative bale counts with valid precision"
-      );
-    }
-    allocations.set(entry.workerId, entry.targetBales);
+    validateEntryObject(entry, expectedIds, allocations, total);
     sum += Math.round(entry.targetBales * 100);
   }
   if (!Number.isSafeInteger(sum) || sum !== Math.round(total * 100)) {
     throw new ProductionTargetSplitError(`Worker allocations must add up to ${total} bales`);
   }
   return allocations;
+}
+
+function validateEntryObject(
+  entry: WorkerBaleAllocation,
+  expectedIds: Set<number>,
+  allocations: Map<number, number>,
+  total: number | null
+) {
+  if (
+    entry === null ||
+    typeof entry !== "object" ||
+    !Number.isSafeInteger(entry.workerId) ||
+    !expectedIds.has(entry.workerId) ||
+    allocations.has(entry.workerId) ||
+    !isValidBaleTarget(entry.targetBales) ||
+    (Number.isSafeInteger(total) && !Number.isSafeInteger(entry.targetBales))
+  ) {
+    throw new ProductionTargetSplitError(
+      "Allocations require unique workers and non-negative bale counts with valid precision"
+    );
+  }
+  allocations.set(entry.workerId, entry.targetBales);
 }

@@ -1,3 +1,4 @@
+import type { Row } from "exceljs";
 // Extracted from ./registerBaleReimportRoute.ts
 import type { Response } from "express";
 import { toMoney } from "../../../lib/money";
@@ -61,21 +62,18 @@ export async function readBaleReimportWorkbook(res: Response, fileBuffer: Buffer
 
     rows.push({
       referenceNumber: refNum,
-      articleCode: articleIdx >= 0 ? String(row.getCell(articleIdx + 1).value || "").trim() : "",
-      productName: nameIdx >= 0 ? String(row.getCell(nameIdx + 1).value || "").trim() : "",
-      category: catIdx >= 0 ? String(row.getCell(catIdx + 1).value || "").trim() : "",
-      weightKg:
-        weightIdx >= 0 ? String(toMoney(String(row.getCell(weightIdx + 1).value ?? "")).toNumber() || "0") : "0",
-      costPerKg:
-        costPerKgIdx >= 0 ? String(toMoney(String(row.getCell(costPerKgIdx + 1).value ?? "")).toNumber() || "0") : "0",
-      totalCost:
-        totalCostIdx >= 0 ? String(toMoney(String(row.getCell(totalCostIdx + 1).value ?? "")).toNumber() || "0") : "0",
-      erpLocationId: locIdIdx >= 0 ? parseInt(String(row.getCell(locIdIdx + 1).value || "0")) || null : null,
+      articleCode: textCell(row, articleIdx),
+      productName: textCell(row, nameIdx),
+      category: textCell(row, catIdx),
+      weightKg: moneyCell(row, weightIdx),
+      costPerKg: moneyCell(row, costPerKgIdx),
+      totalCost: moneyCell(row, totalCostIdx),
+      erpLocationId: idCell(row, locIdIdx),
       status: statusIdx >= 0 ? String(row.getCell(statusIdx + 1).value || "IN_STOCK").trim() : "IN_STOCK",
-      mixBatchId: mixBatchIdx >= 0 ? parseInt(String(row.getCell(mixBatchIdx + 1).value || "0")) || null : null,
-      baleCode: baleCodeIdx >= 0 ? String(row.getCell(baleCodeIdx + 1).value || "").trim() : "",
-      grade: gradeIdx >= 0 ? String(row.getCell(gradeIdx + 1).value || "").trim() : "",
-      finalizedAt: finalizedIdx >= 0 ? String(row.getCell(finalizedIdx + 1).value || "").trim() : "",
+      mixBatchId: idCell(row, mixBatchIdx),
+      baleCode: textCell(row, baleCodeIdx),
+      grade: textCell(row, gradeIdx),
+      finalizedAt: textCell(row, finalizedIdx),
     });
   });
 
@@ -93,4 +91,14 @@ export async function readBaleReimportWorkbook(res: Response, fileBuffer: Buffer
   }
 
   return { done: false as const, rows };
+}
+
+function textCell(row: Row, index: number) {
+  return index >= 0 ? String(row.getCell(index + 1).value || "").trim() : "";
+}
+function moneyCell(row: Row, index: number) {
+  return index >= 0 ? String(toMoney(String(row.getCell(index + 1).value ?? "")).toNumber() || "0") : "0";
+}
+function idCell(row: Row, index: number) {
+  return index >= 0 ? parseInt(String(row.getCell(index + 1).value || "0")) || null : null;
 }

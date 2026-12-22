@@ -14,13 +14,13 @@ export async function bulkImportStep({ req, res }: { req: Request; res: Response
   if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
 
   const orderId = parseId(req.params.id);
-
   if (orderId === null) return { done: true as const, value: res.status(400).json({ message: "Invalid id" }) };
   const { locationId, items, refNumbers: refNumbersRaw } = req.body;
   const ignoreProforma = req.body.allowBypassProforma === true;
   const hasRefNumbers = Array.isArray(refNumbersRaw) && refNumbersRaw.length > 0;
   const hasItems = Array.isArray(items) && items.length > 0;
-  if (!locationId || (!hasItems && !hasRefNumbers)) {
+  const hasLocationIdEitherItems = () => !locationId || (!hasItems && !hasRefNumbers);
+  if (hasLocationIdEitherItems()) {
     return {
       done: true as const,
       value: res.status(400).json({ message: "locationId and either items or refNumbers are required" }),
@@ -33,12 +33,12 @@ export async function bulkImportStep({ req, res }: { req: Request; res: Response
   if (!operationalLocationAllowed(locationPolicy, locationId))
     return { done: true as const, value: res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE }) };
   const scannerName = resolveOperator(req);
-
   const [order] = await db
     .select()
     .from(customerOrders)
     .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)));
-  if (!order || order.deletedAt)
+  const hasOrderFound = () => !order || order.deletedAt;
+  if (hasOrderFound())
     return { done: true as const, value: res.status(404).json({ message: "Order not found" }) };
   if (!["DRAFT", "LOADING", "PENDING_VERIFICATION"].includes(order.status)) {
     return {
@@ -46,11 +46,11 @@ export async function bulkImportStep({ req, res }: { req: Request; res: Response
       value: res.status(400).json({ message: "Can only add bales to DRAFT, LOADING, or PENDING_VERIFICATION orders" }),
     };
   }
-
   // V5 guard: proformaIdUsed IS NOT NULL
   // V5 bales are SOLD once the order reaches PENDING_VERIFICATION — no further bulk scanning allowed.
   // Legacy V2/V3 behavior (PENDING_VERIFICATION scan allowed) is unchanged.
-  if (order.proformaIdUsed && order.status === "PENDING_VERIFICATION") {
+  const hasCannotAddBalesV5 = () => order.proformaIdUsed && order.status === "PENDING_VERIFICATION";
+  if (hasCannotAddBalesV5()) {
     return {
       done: true as const,
       value: res
@@ -58,8 +58,8 @@ export async function bulkImportStep({ req, res }: { req: Request; res: Response
         .json({ message: "Cannot add bales to a V5 order that is already in PENDING_VERIFICATION" }),
     };
   }
-
-  if (order.locationId != null && !operationalLocationAllowed(locationPolicy, order.locationId)) {
+  const matchesOrderLocationIdOperational = () => order.locationId != null && !operationalLocationAllowed(locationPolicy, order.locationId);
+  if (matchesOrderLocationIdOperational()) {
     return { done: true as const, value: res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE }) };
   }
   if (ignoreProforma) {

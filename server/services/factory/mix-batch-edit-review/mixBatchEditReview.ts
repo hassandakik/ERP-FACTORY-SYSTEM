@@ -1,3 +1,5 @@
+import { buildReviewState, calculateFreeStock, indexRawStock, rejectLinkedProduction } from "./mixBatchConstraints";
+
 /**
  * Phase 2: read-only review of a proposed mix-batch source edit.
  *
@@ -55,12 +57,7 @@ function proposedSourceWeights(proposed: MixEditSelection, recordedSupplierIds: 
 
 export async function prepareMixSourceEditReview(
   executor: DatabaseOrTransaction,
-  companyId: number,
-  batch: MixBatchForSourceReview,
-  oldSources: readonly MixSourceForReview[],
-  proposed: MixEditSelection,
-  reason: string,
-  opts: { forUpdate?: boolean; proposedBatchDate?: string | null } = {}
+  { companyId, batch, oldSources, proposed, reason, opts = {} }: SourceReviewInput
 ): Promise<MixSourceEditReview> {
   const { changed, warnings, snapshot, recordedCost, oldByContainer, oldBySupplier, oldByBatch } = diffMixSourceEdit(
     batch,
@@ -119,54 +116,20 @@ export async function prepareMixSourceEditReview(
       .where(and(eq(factoryMixBatchSources.sourceBatchId, batch.id), isNull(factoryMixBatches.deletedAt)))
       .limit(1),
   ]);
-  if (linkedBales.length || linkedPressing.length || linkedUsage.length || linkedDownstreamMix.length) {
-    warnings.push(
-      "This mix has dependent bale, pressing, consumption or downstream mix records; reconcile them before editing sources."
-    );
-  }
+  rejectLinkedProduction(linkedBales, linkedPressing, linkedUsage, linkedDownstreamMix, warnings);
   const { supplierIds, proposedSuppliers, proposedBatches } = proposedSourceWeights(proposed, oldBySupplier.keys());
   let estimatedCost = new MoneyDecimal(0);
   let costAvailable = true;
-
   // Every old source must be reversible from the exact inventory row that
   // originally carried it. Legacy supplier-only rows are not safe to reverse
   // by guessing which container to credit.
   for (const supplierId of supplierIds) {
     const rate = await supplierLockedUsdRate(executor, companyId, supplierId);
     const raw = await getStableSupplierCost(executor, companyId, supplierId, opts);
-    const rowByContainer = new Map(raw.rows.map((row) => [row.containerId, row]));
-    let releasedKg = new MoneyDecimal(0);
-    for (const old of oldBySupplier.get(supplierId) ?? []) {
-      if (old.containerId === null) {
-        warnings.push(
-          `Supplier #${supplierId} has unallocated legacy/manual sources; their original stock impact cannot be proven for automatic reversal.`
-        );
-        continue;
-      }
-      const row = rowByContainer.get(old.containerId);
-      if (!row) {
-        warnings.push(`Supplier #${supplierId} has a source/container ownership mismatch; correct that link first.`);
-        continue;
-      }
-      if (toMoney(row.usedKg).lessThan(toMoney(oldByContainer.get(old.containerId) ?? 0))) {
-        warnings.push(`Supplier #${supplierId} has insufficient recorded consumption to reverse safely.`);
-      }
-      releasedKg = releasedKg.plus(old.weightKg);
-    }
-    const free = raw.rows.reduce(
-      (sum, row) => sum.plus(toMoney(row.receivedKg).minus(toMoney(row.usedKg))),
-      new MoneyDecimal(0)
-    );
-    const nextKg = proposedSuppliers.get(supplierId) ?? new MoneyDecimal(0);
-    if (!raw.rows.length && nextKg.gt(0)) {
-      warnings.push(
-        `Supplier #${supplierId} has no raw-stock allocation rows; its edit needs a separately reviewed manual-material reconciliation.`
-      );
-    }
-    if (raw.rows.length && nextKg.gt(free.plus(releasedKg).plus(0.001))) {
-      warnings.push(`Supplier #${supplierId} does not have enough available kilograms for the proposed allocation.`);
-    }
-    if (nextKg.gt(0)) {
+    const releasedKg = indexRawStock(raw, oldBySupplier, supplierId, warnings, oldByContainer);
+    const nextKg = calculateFreeStock(raw, proposedSuppliers, supplierId, warnings, releasedKg);
+    const updateWarnings = () => {
+      if (nextKg.gt(0)) {
       if (rate === null) {
         warnings.push(`Supplier #${supplierId} has no current locked USD rate; confirm its rate before editing.`);
         costAvailable = false;
@@ -174,6 +137,8 @@ export async function prepareMixSourceEditReview(
         estimatedCost = estimatedCost.plus(nextKg.times(rate));
       }
     }
+    };
+    updateWarnings();
     snapshot.push({
       kind: "supplier",
       id: supplierId,
@@ -187,7 +152,6 @@ export async function prepareMixSourceEditReview(
       })),
     });
   }
-
   const upstreamIds = [...new Set([...oldByBatch.keys(), ...proposedBatches.keys()])].sort((a, b) => a - b);
   for (const upstreamId of upstreamIds) {
     if (upstreamId === batch.id) {
@@ -204,24 +168,29 @@ export async function prepareMixSourceEditReview(
           isNull(factoryMixBatches.deletedAt)
         )
       );
-    const [upstream] = await (opts.forUpdate ? q.for("update") : q);
+    const resolveOptsUpdateUpdate = () => opts.forUpdate ? q.for("update") : q;
+    const [upstream] = await (resolveOptsUpdateUpdate());
     if (!upstream) {
       warnings.push(`Source batch #${upstreamId} is unavailable or belongs to a different company.`);
       continue;
     }
-    const oldKg = oldByBatch.get(upstreamId) ?? new MoneyDecimal(0);
-    const requestedKg = proposedBatches.get(upstreamId) ?? new MoneyDecimal(0);
-    if (!["OPEN", "ACTIVE", "CARRY_FORWARD"].includes(upstream.status) && !requestedKg.eq(oldKg)) {
-      warnings.push(
-        `Source batch ${upstream.batchCode} is completed/closed; its historical usage cannot be changed in this workflow.`
-      );
+    function calculateUpstreamAdjustment() {
+      const oldKg = oldByBatch.get(upstreamId) ?? new MoneyDecimal(0);
+      const requestedKg = proposedBatches.get(upstreamId) ?? new MoneyDecimal(0);
+      if (!["OPEN", "ACTIVE", "CARRY_FORWARD"].includes(upstream.status) && !requestedKg.eq(oldKg)) {
+        warnings.push(
+          `Source batch ${upstream.batchCode} is completed/closed; its historical usage cannot be changed in this workflow.`
+        );
+      }
+      if (toMoney(upstream.usedKg).lt(oldKg)) {
+        warnings.push(`Source batch ${upstream.batchCode} has less used material than this mix references.`);
+      }
+      if (requestedKg.gt(toMoney(upstream.totalWeightKg).minus(toMoney(upstream.usedKg)).plus(oldKg).plus(0.001))) {
+        warnings.push(`Source batch ${upstream.batchCode} has insufficient remaining kilograms.`);
+      }
+      return requestedKg;
     }
-    if (toMoney(upstream.usedKg).lt(oldKg)) {
-      warnings.push(`Source batch ${upstream.batchCode} has less used material than this mix references.`);
-    }
-    if (requestedKg.gt(toMoney(upstream.totalWeightKg).minus(toMoney(upstream.usedKg)).plus(oldKg).plus(0.001))) {
-      warnings.push(`Source batch ${upstream.batchCode} has insufficient remaining kilograms.`);
-    }
+    const requestedKg = calculateUpstreamAdjustment();
     if (requestedKg.gt(0)) {
       if (toMoney(upstream.costPerKg).lessThanOrEqualTo(0)) {
         warnings.push(`Source batch ${upstream.batchCode} has no recorded USD cost.`);
@@ -230,7 +199,7 @@ export async function prepareMixSourceEditReview(
         estimatedCost = estimatedCost.plus(requestedKg.times(upstream.costPerKg));
       }
     }
-    snapshot.push({
+    const buildSnapshotEntry = () => ({
       kind: "batch",
       id: upstreamId,
       updatedAt: upstream.updatedAt?.toISOString() ?? null,
@@ -238,8 +207,8 @@ export async function prepareMixSourceEditReview(
       used: upstream.usedKg,
       rate: upstream.costPerKg,
     });
+    snapshot.push(buildSnapshotEntry());
   }
-
   const allowed = warnings.length === 0;
   const normalizedOld = [...oldSources]
     .sort((a, b) => a.id - b.id)
@@ -252,26 +221,18 @@ export async function prepareMixSourceEditReview(
       rate: row.costPerKg,
       cost: row.totalCost,
     }));
-  const reviewHash = mixEditReviewHash({
+  const buildMixEditReviewHashInput = () => ({
     companyId,
     batchId: batch.id,
-    state: {
-      status: batch.status,
-      updatedAt: batch.updatedAt?.toISOString() ?? null,
-      kg: batch.totalWeightKg,
-      used: batch.usedKg,
-      cost: batch.totalCost,
-      date: batch.batchDate ?? null,
-      name: batch.name ?? null,
-      notes: batch.notes ?? null,
-    },
+    state: buildReviewState(batch),
     old: normalizedOld,
     proposed,
     live: snapshot,
     reason: reason.trim(),
     proposedBatchDate: opts.proposedBatchDate ?? batch.batchDate ?? null,
   });
-  return {
+  const reviewHash = mixEditReviewHash(buildMixEditReviewHashInput());
+  const buildMixSourceEditReviewResult = () => ({
     changed,
     allowed,
     reviewHash,
@@ -282,5 +243,15 @@ export async function prepareMixSourceEditReview(
     estimatedCostPerKg: costAvailable ? estimatedCost.div(proposed.totalWeightKg).toFixed(7) : null,
     estimatedDeltaUsd: costAvailable ? estimatedCost.minus(recordedCost).toFixed(7) : null,
     warnings,
-  };
+  });
+  return buildMixSourceEditReviewResult();
 }
+
+type SourceReviewInput = {
+  companyId: number;
+  batch: MixBatchForSourceReview;
+  oldSources: readonly MixSourceForReview[];
+  proposed: MixEditSelection;
+  reason: string;
+  opts?: { forUpdate?: boolean; proposedBatchDate?: string | null };
+};

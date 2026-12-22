@@ -14,7 +14,11 @@ const eventColumns = defineLoadedTableColumns(
   ["source", "trip", "event"] as const,
   { source: "Source", trip: "Trip", event: "Event" },
   { source: "text", trip: "text", event: "text" },
-  { source: (r: EventRow) => r.source, trip: (r: EventRow) => r.dispatchId ?? "Order", event: (r: EventRow) => r.eventType }
+  {
+    source: (r: EventRow) => r.source,
+    trip: (r: EventRow) => r.dispatchId ?? "Order",
+    event: (r: EventRow) => r.eventType,
+  }
 );
 
 /** History tab: source and truck filters, paginated signed audit events. */
@@ -46,11 +50,24 @@ export function DispatchDashboardHistoryPanel({
   | "source"
 > & { value: NonNullable<DashboardState["value"]>; filterScope: string; canFilter: boolean }) {
   const pages = history.data?.pages ?? [];
-  const complete = canFilter && history.isSuccess && !history.isError && !history.isPlaceholderData && !history.hasNextPage && pages[pages.length - 1]?.hasMore === false && new Set(historyRows.map((r) => r.source + ":" + r.id)).size === historyRows.length;
-  const rules = useToolbarColumnRules(complete ? historyRows : [], eventColumns, JSON.stringify([filterScope, source, filterTrip, complete]), "dispatch-overview-history", "Audit event column filters");
+  const complete =
+    canFilter &&
+    history.isSuccess &&
+    !history.isError &&
+    !history.isPlaceholderData &&
+    !history.hasNextPage &&
+    pages[pages.length - 1]?.hasMore === false &&
+    new Set(historyRows.map((r) => r.source + ":" + r.id)).size === historyRows.length;
+  const rules = useToolbarColumnRules(
+    complete ? historyRows : [],
+    eventColumns,
+    JSON.stringify([filterScope, source, filterTrip, complete]),
+    "dispatch-overview-history",
+    "Audit event column filters"
+  );
   const shown = complete ? rules.filteredRows : historyRows;
-  return (
-    <div className="space-y-3">
+  function renderHistoryFilters() {
+    return (
       <div className="flex flex-wrap gap-2">
         <Select
           value={source}
@@ -92,6 +109,27 @@ export function DispatchDashboardHistoryPanel({
           <RefreshCw className={"me-1.5 h-4 w-4 " + (history.isFetching ? "animate-spin" : "")} /> Refresh history
         </Button>
       </div>
+    );
+  }
+  function renderLoadMore() {
+    return (
+      history.hasNextPage && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void history.fetchNextPage()}
+          disabled={history.isFetchingNextPage}
+          className="w-full"
+        >
+          {history.isFetchingNextPage && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
+          Load older events
+        </Button>
+      )
+    );
+  }
+  return (
+    <div className="space-y-3">
+      {renderHistoryFilters()}
       {history.isPending && (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading signed audit history…
@@ -103,7 +141,9 @@ export function DispatchDashboardHistoryPanel({
         </p>
       )}
       {rules.controls}
-      {history.hasNextPage && <p className="text-xs text-muted-foreground">Load all older events before using column filters.</p>}
+      {history.hasNextPage && (
+        <p className="text-xs text-muted-foreground">Load all older events before using column filters.</p>
+      )}
       {!history.isPending && !shown.length && (
         <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
           No history events match this filter.
@@ -116,18 +156,7 @@ export function DispatchDashboardHistoryPanel({
         label={label}
         setExpanded={setExpanded}
       />
-      {history.hasNextPage && (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => void history.fetchNextPage()}
-          disabled={history.isFetchingNextPage}
-          className="w-full"
-        >
-          {history.isFetchingNextPage && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
-          Load older events
-        </Button>
-      )}
+      {renderLoadMore()}
       <p className="text-[11px] text-muted-foreground">
         Activity is paginated, with original audit events preserved. Excel exports include up to the latest 1,000 events
         and disclose if older history exists.

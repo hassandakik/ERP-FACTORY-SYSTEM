@@ -18,6 +18,7 @@ const bulkTrackingInput = {
     periodType: z.string().optional(),
     periodStart: z.string().optional(),
     periodEnd: z.string().optional(),
+    notesOnly: z.boolean().optional(),
     finalize: z.boolean().optional(),
     adminUsername: z.string().nullable().optional(),
     adminPassword: z.string().nullable().optional(),

@@ -55,9 +55,8 @@ export async function loadLegacyManualAdjustments(
     ids.push(Number(location.id));
     locationsByName.set(location.name, ids);
   }
-
   for (const row of rows.rows) {
-    if (!row.stock_item_id || !row.location_name || row.old_quantity === null || row.new_quantity === null) {
+    if (!hasAdjustmentFields(row)) {
       checks.push({
         companyId,
         locationId: null,
@@ -98,4 +97,15 @@ export async function loadLegacyManualAdjustments(
     });
   }
   return { movements, checks };
+}
+
+function hasAdjustmentFields(
+  row: AuditInventoryRow
+): row is AuditInventoryRow & {
+  location_name: string;
+  old_quantity: string;
+  new_quantity: string;
+  stock_item_id: number;
+} {
+  return Boolean(row.stock_item_id && row.location_name && row.old_quantity !== null && row.new_quantity !== null);
 }

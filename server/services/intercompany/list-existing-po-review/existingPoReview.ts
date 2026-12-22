@@ -43,20 +43,7 @@ export function classifyExistingPo(e: ExistingPoEvidence): ExistingPoReviewCateg
   if (e.usesPropertiesSupplier) return "possible-centralized";
   const baseCost = cents(e.baseCost);
   const voucherTotal = cents(e.voucherTotal);
-  if (
-    !e.containerOwnedByErp ||
-    e.containerDeleted ||
-    !e.supplierActive ||
-    !e.purchaseVoucherValid ||
-    e.purchaseVoucherReversed ||
-    e.poStatus !== "Open" ||
-    e.lineCount < 1 ||
-    e.siblingPoCount < 1 ||
-    baseCost === null ||
-    baseCost <= 0n ||
-    voucherTotal === null ||
-    voucherTotal <= 0n
-  ) {
+  if (getOwnedContainer(e, baseCost) || voucherTotal === null || voucherTotal <= 0n) {
     return "evidence-review";
   }
   if (e.offloadDate || e.hasOffloadEvidence || e.containerStatus !== "OTW") return "received-review";
@@ -76,4 +63,19 @@ export function existingPoTransferScope(
   }
   if (evidence.containerStatus !== "OTW" || evidence.containerDeleted) return "held";
   return review === "unreceived-review" ? "otw-review" : "held";
+}
+
+function getOwnedContainer(e: ExistingPoEvidence, baseCost: bigint | null) {
+  return (
+    !e.containerOwnedByErp ||
+    e.containerDeleted ||
+    !e.supplierActive ||
+    !e.purchaseVoucherValid ||
+    e.purchaseVoucherReversed ||
+    e.poStatus !== "Open" ||
+    e.lineCount < 1 ||
+    e.siblingPoCount < 1 ||
+    baseCost === null ||
+    baseCost <= 0n
+  );
 }

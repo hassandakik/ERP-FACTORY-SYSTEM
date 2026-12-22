@@ -53,12 +53,7 @@ export function registerOrderVerificationSummaryRoutes(app: Express) {
           count: number | null;
           total_weight: string | null;
         }>(inStockRaw);
-        for (const r of inStockRows) {
-          if (r.articleCode) {
-            stockQtyMap[r.articleCode] = Number(r.count);
-            stockWeightMap[r.articleCode] = Number(r.total_weight ?? 0);
-          }
-        }
+        indexStockRows(inStockRows, stockQtyMap, stockWeightMap);
 
         // Subtract bales already scanned into any active LOADING order
         // (V5 bales stay IN_STOCK during loading, so we must deduct them manually)
@@ -82,15 +77,7 @@ export function registerOrderVerificationSummaryRoutes(app: Express) {
           count: number | null;
           total_weight: string | null;
         }>(loadingRaw);
-        for (const r of loadingRows) {
-          if (r.articleCode && stockQtyMap[r.articleCode] !== undefined) {
-            stockQtyMap[r.articleCode] = Math.max(0, stockQtyMap[r.articleCode] - Number(r.count));
-            stockWeightMap[r.articleCode] = Math.max(
-              0,
-              (stockWeightMap[r.articleCode] ?? 0) - Number(r.total_weight ?? 0)
-            );
-          }
-        }
+        indexLoadingRows(loadingRows, stockQtyMap, stockWeightMap);
       }
 
       const allArticles = new Set([...Object.keys(loadedByArticle), ...Object.keys(proformaByArticle)]);
@@ -102,33 +89,40 @@ export function registerOrderVerificationSummaryRoutes(app: Express) {
         const loadedQty = loaded?.qty || 0;
         const expectedQty = proforma?.expectedQty || 0;
 
-        let status: string;
-        if (!proforma && loadedQty > 0) {
-          status = "LOADED_NOT_IN_PROFORMA";
-        } else if (proforma && loadedQty === 0) {
-          status = "MISSING_FROM_LOADED";
-        } else if (expectedQty > 0 && loadedQty < expectedQty) {
-          status = "UNDER_LOADED";
-        } else if (expectedQty > 0 && loadedQty > expectedQty) {
-          status = "OVER_LOADED";
-        } else {
-          status = "MATCH";
-        }
+        const loadingStatus = () => {
+          if (!proforma && loadedQty > 0) {
+            return "LOADED_NOT_IN_PROFORMA";
+          }
+          if (proforma && loadedQty === 0) {
+            return "MISSING_FROM_LOADED";
+          }
+          if (expectedQty > 0 && loadedQty < expectedQty) {
+            return "UNDER_LOADED";
+          }
+          if (expectedQty > 0 && loadedQty > expectedQty) {
+            return "OVER_LOADED";
+          }
+          return "MATCH";
+        };
+        const status = loadingStatus();
 
-        comparison.push({
-          articleCode: code,
-          productName: loaded?.productName || proforma?.productName || code,
-          loadedQty,
-          expectedQty,
-          diff: loadedQty - expectedQty,
-          totalWeight: loaded?.totalWeight || 0,
-          totalPrice: loaded?.totalPrice || 0,
-          pricePerBale: proforma?.pricePerBale || "0",
-          inProforma: !!proforma,
-          status,
-          stockQty: stockQtyMap[code] ?? 0,
-          stockTotalWeight: stockWeightMap[code] ?? 0,
-        });
+        const compareArticle = () => {
+          comparison.push({
+            articleCode: code,
+            productName: loaded?.productName || proforma?.productName || code,
+            loadedQty,
+            expectedQty,
+            diff: loadedQty - expectedQty,
+            totalWeight: loaded?.totalWeight || 0,
+            totalPrice: loaded?.totalPrice || 0,
+            pricePerBale: proforma?.pricePerBale || "0",
+            inProforma: !!proforma,
+            status,
+            stockQty: stockQtyMap[code] ?? 0,
+            stockTotalWeight: stockWeightMap[code] ?? 0,
+          });
+        };
+        compareArticle();
       }
 
       const proformaLinesWithStock = Object.values(proformaByArticle).map((pl) => ({
@@ -155,4 +149,30 @@ export function registerOrderVerificationSummaryRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function indexLoadingRows(
+  loadingRows: { articleCode: string | null; count: number | null; total_weight: string | null }[],
+  stockQtyMap: Record<string, number>,
+  stockWeightMap: Record<string, number>
+) {
+  for (const r of loadingRows) {
+    if (r.articleCode && stockQtyMap[r.articleCode] !== undefined) {
+      stockQtyMap[r.articleCode] = Math.max(0, stockQtyMap[r.articleCode] - Number(r.count));
+      stockWeightMap[r.articleCode] = Math.max(0, (stockWeightMap[r.articleCode] ?? 0) - Number(r.total_weight ?? 0));
+    }
+  }
+}
+
+function indexStockRows(
+  inStockRows: { articleCode: string | null; count: number | null; total_weight: string | null }[],
+  stockQtyMap: Record<string, number>,
+  stockWeightMap: Record<string, number>
+) {
+  for (const r of inStockRows) {
+    if (r.articleCode) {
+      stockQtyMap[r.articleCode] = Number(r.count);
+      stockWeightMap[r.articleCode] = Number(r.total_weight ?? 0);
+    }
+  }
 }

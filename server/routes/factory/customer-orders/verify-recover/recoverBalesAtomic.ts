@@ -1,3 +1,11 @@
+import {
+  RecoverBalesError,
+  assertOrderUnchanged,
+  recordRejectedBale,
+  evaluatePendingQuantity,
+  rejectExistingBales,
+} from "./recoveryDecisions";
+
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { db } from "../../../../db";
 import { customerOrderBales, customerOrders, customerProformaLines, factoryBales } from "@shared/schema";
@@ -5,19 +13,9 @@ import { recalculateOrderTotals } from "../../helpers/_helpers";
 import { firstRow } from "../../../../lib/queryResult";
 import { getProformaCapacitySnapshot } from "../proforma-capacity/proformaCapacity";
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
-import { allocateRemainingProformaLines, evaluateProformaArticleCapacity } from "../proformaCapacityEnforcement";
+import { allocateRemainingProformaLines } from "../proformaCapacityEnforcement";
 import { normalizeLoadingArticleCode } from "../bale-scanning/proformaScanPolicy";
-import { RECOVERABLE_STATUSES, activeBaleLinkExists } from "./recoverBalesAtomicActiveBaleLinkExists";
-
-export class RecoverBalesError extends Error {
-  constructor(
-    message: string,
-    readonly status: 400 | 404 = 400
-  ) {
-    super(message);
-    this.name = "RecoverBalesError";
-  }
-}
+import { activeBaleLinkExists } from "./recoverBalesAtomicActiveBaleLinkExists";
 
 async function loadOrderBeforeLock(companyId: number, orderId: number) {
   const [order] = await db
@@ -27,22 +25,6 @@ async function loadOrderBeforeLock(companyId: number, orderId: number) {
     .limit(1);
   if (!order) throw new RecoverBalesError("Order not found", 404);
   return order;
-}
-
-function assertOrderUnchanged(
-  before: typeof customerOrders.$inferSelect,
-  locked: typeof customerOrders.$inferSelect | undefined
-) {
-  if (!locked) throw new RecoverBalesError("Order not found", 404);
-  if (locked.proformaIdUsed !== before.proformaIdUsed || locked.status !== before.status) {
-    throw new RecoverBalesError("Order changed while recovery was starting. Please retry.");
-  }
-  if (!RECOVERABLE_STATUSES.includes(locked.status)) {
-    throw new RecoverBalesError(
-      "Recovery is only available for LOADING, PENDING_VERIFICATION, VERIFIED, or FINALIZED orders"
-    );
-  }
-  return locked;
 }
 
 export async function recoverBalesByReferencesAtomically(input: {
@@ -73,11 +55,7 @@ export async function recoverBalesByReferencesAtomically(input: {
         await tx.execute(sql`SELECT COUNT(*)::int AS count FROM customer_order_bales WHERE order_id = ${input.orderId}`)
       )?.count ?? 0
     );
-    if (existingCount > 0) {
-      throw new RecoverBalesError(
-        `Order already has ${existingCount} bale(s) linked. Recovery is only for orders with 0 linked bales.`
-      );
-    }
+    rejectExistingBales(existingCount);
 
     const proformaLines = order.proformaIdUsed
       ? await tx.select().from(customerProformaLines).where(eq(customerProformaLines.proformaId, order.proformaIdUsed))
@@ -98,92 +76,102 @@ export async function recoverBalesByReferencesAtomically(input: {
     const pendingByArticle = new Map<string, number>();
 
     let linked = 0;
-    const notFound: string[] = [];
+    const collectMissingBales = async () => {
+      const notFound: string[] = [];
 
-    for (const rawRef of input.baleReferences) {
-      const refClean = String(rawRef ?? "").trim();
-      if (!refClean) continue;
+      for (const rawRef of input.baleReferences) {
+        const refClean = String(rawRef ?? "").trim();
+        if (!refClean) continue;
 
-      const [bale] = await tx
-        .select({
-          id: factoryBales.id,
-          referenceNumber: factoryBales.referenceNumber,
-          baleCode: factoryBales.baleCode,
-          articleCode: factoryBales.articleCode,
-          productName: factoryBales.productName,
-          productId: factoryBales.productId,
-          weightKg: factoryBales.weightKg,
-          erpLocationId: factoryBales.erpLocationId,
-          status: factoryBales.status,
-          costPerKg: factoryBales.costPerKg,
-          productArticleCode: sql<string | null>`(
+        const [bale] = await tx
+          .select({
+            id: factoryBales.id,
+            referenceNumber: factoryBales.referenceNumber,
+            baleCode: factoryBales.baleCode,
+            articleCode: factoryBales.articleCode,
+            productName: factoryBales.productName,
+            productId: factoryBales.productId,
+            weightKg: factoryBales.weightKg,
+            erpLocationId: factoryBales.erpLocationId,
+            status: factoryBales.status,
+            costPerKg: factoryBales.costPerKg,
+            productArticleCode: sql<string | null>`(
             SELECT fbp.article_code
             FROM factory_bale_products fbp
             WHERE fbp.id = ${factoryBales.productId}
               AND fbp.company_id = ${input.companyId}
             LIMIT 1
           )`,
-        })
-        .from(factoryBales)
-        .where(
-          and(
-            eq(factoryBales.companyId, input.companyId),
-            or(
-              sql`LOWER(${factoryBales.referenceNumber}) = ${refClean.toLowerCase()}`,
-              sql`LOWER(${factoryBales.baleCode}) = ${refClean.toLowerCase()}`
+          })
+          .from(factoryBales)
+          .where(
+            and(
+              eq(factoryBales.companyId, input.companyId),
+              or(
+                sql`LOWER(${factoryBales.referenceNumber}) = ${refClean.toLowerCase()}`,
+                sql`LOWER(${factoryBales.baleCode}) = ${refClean.toLowerCase()}`
+              )
             )
           )
-        )
-        .orderBy(factoryBales.id)
-        .limit(1)
-        .for("update");
+          .orderBy(factoryBales.id)
+          .limit(1)
+          .for("update");
 
-      if (!bale) {
-        notFound.push(refClean);
-        continue;
-      }
-      if (await activeBaleLinkExists(tx, bale.id, input.orderId)) {
-        notFound.push(`${refClean} (already linked to active order)`);
-        continue;
-      }
-
-      const effectiveArticleCode = String(bale.articleCode || bale.productArticleCode || "").trim();
-      const normalized = normalizeLoadingArticleCode(effectiveArticleCode);
-      if (capacity) {
-        const proposed = (pendingByArticle.get(normalized) || 0) + 1;
-        const decision = evaluateProformaArticleCapacity(capacity, effectiveArticleCode, proposed);
-        if (!decision.allowed) {
-          notFound.push(
-            decision.reason === "not_in_proforma"
-              ? `${refClean} (article not on linked proforma)`
-              : `${refClean} (proforma quantity exceeded)`
-          );
+        if (!bale) {
+          notFound.push(refClean);
           continue;
         }
-        pendingByArticle.set(normalized, proposed);
-      }
+        if (await activeBaleLinkExists(tx, bale.id, input.orderId)) {
+          notFound.push(`${refClean} (already linked to active order)`);
+          continue;
+        }
 
-      const priceUsed = priceByArticle.get(normalized) || bale.costPerKg || "0";
-      await tx.insert(customerOrderBales).values({
-        orderId: input.orderId,
-        baleId: bale.id,
-        baleReference: bale.referenceNumber,
-        locationId: bale.erpLocationId ?? 1,
-        weight: bale.weightKg,
-        articleCode: effectiveArticleCode || bale.articleCode,
-        baleName: bale.productName || effectiveArticleCode || bale.baleCode,
-        priceUsed,
-        scannedBy: input.scannerName,
-      });
+        const resolveArticleCode = () => String(bale.articleCode || bale.productArticleCode || "").trim();
+        const effectiveArticleCode = resolveArticleCode();
+        const normalized = normalizeLoadingArticleCode(effectiveArticleCode);
+        if (capacity) {
+          const { proposed, decision } = evaluatePendingQuantity(
+            pendingByArticle,
+            normalized,
+            capacity,
+            effectiveArticleCode
+          );
+          if (!decision.allowed) {
+            recordRejectedBale(notFound, decision, refClean);
+            continue;
+          }
+          pendingByArticle.set(normalized, proposed);
+        }
 
-      if (bale.status !== "SOLD") {
-        await tx
-          .update(factoryBales)
-          .set({ status: "SOLD", updatedAt: new Date() })
-          .where(eq(factoryBales.id, bale.id));
+        const resolvePrice = () => priceByArticle.get(normalized) || bale.costPerKg || "0";
+        const priceUsed = resolvePrice();
+        function buildOrderBale() {
+          return {
+            orderId: input.orderId,
+            baleId: bale.id,
+            baleReference: bale.referenceNumber,
+            locationId: bale.erpLocationId ?? 1,
+            weight: bale.weightKg,
+            articleCode: effectiveArticleCode || bale.articleCode,
+            baleName: bale.productName || effectiveArticleCode || bale.baleCode,
+            priceUsed,
+            scannedBy: input.scannerName,
+          };
+        }
+
+        await tx.insert(customerOrderBales).values(buildOrderBale());
+
+        if (bale.status !== "SOLD") {
+          await tx
+            .update(factoryBales)
+            .set({ status: "SOLD", updatedAt: new Date() })
+            .where(eq(factoryBales.id, bale.id));
+        }
+        linked++;
       }
-      linked++;
-    }
+      return notFound;
+    };
+    const notFound = await collectMissingBales();
 
     await recalculateOrderTotals(tx, input.orderId);
     return { linked, notFound };
@@ -295,3 +283,5 @@ export async function autoRecoverBalesAtomically(input: {
     return { linked: totalLinked, summary };
   });
 }
+
+export { RecoverBalesError };

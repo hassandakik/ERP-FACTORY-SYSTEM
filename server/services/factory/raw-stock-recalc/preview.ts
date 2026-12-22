@@ -144,120 +144,136 @@ export async function getRawStockRecalcPreview(companyId: number): Promise<Recal
   for (const oc of allOtherCharges) {
     if (!otherChargesByContainer.get(oc.containerId)?.push(oc)) otherChargesByContainer.set(oc.containerId, [oc]);
   }
-  const sourceCountByContainer = new Map<
-    number,
-    { source_count: number; open_batch_count: number; completed_batch_count: number }
-  >();
-  for (const r of sourceCountResult.rows) {
-    sourceCountByContainer.set(Number(r.container_id), {
-      source_count: Number(r.source_count),
-      open_batch_count: Number(r.open_batch_count),
-      completed_batch_count: Number(r.completed_batch_count),
-    });
-  }
+  const countSources = () => {
+    const sourceCountByContainer = new Map<
+      number,
+      { source_count: number; open_batch_count: number; completed_batch_count: number }
+    >();
+    for (const r of sourceCountResult.rows) {
+      sourceCountByContainer.set(Number(r.container_id), {
+        source_count: Number(r.source_count),
+        open_batch_count: Number(r.open_batch_count),
+        completed_batch_count: Number(r.completed_batch_count),
+      });
+    }
+    return sourceCountByContainer;
+  };
+  const sourceCountByContainer = countSources();
   const deletedRsContainerIds = new Set(deletedRsRows.map((r) => r.containerId as number));
 
   const results: RecalcRow[] = [];
 
   // Process containers with active raw-stock
   for (const row of rowsWithStock) {
-    const container = row.container;
-    const additionalCharges = chargesByContainer.get(container.id) || [];
-    const commissionRecord = commissionByContainer.get(container.id) || null;
-    const ocRows = otherChargesByContainer.get(container.id) || [];
-    const next = computeCorrectContainerCost(container, additionalCharges, commissionRecord, ocRows);
+    const readContainer = () => {
+      const container = row.container;
+      const additionalCharges = chargesByContainer.get(container.id) || [];
+      const commissionRecord = commissionByContainer.get(container.id) || null;
+      const ocRows = otherChargesByContainer.get(container.id) || [];
+      const next = computeCorrectContainerCost(container, additionalCharges, commissionRecord, ocRows);
 
-    const oldCostPerKg = toMoney(row.costPerKg).toNumber();
-    const oldCostPerKgUsd = toMoney(row.costPerKgUsd).toNumber();
-    const changed =
-      !next.fxUnresolved &&
-      (!costEquals(next.costPerKg, oldCostPerKg) || !costEquals(next.costPerKgUsd, oldCostPerKgUsd));
-    const diffPct = oldCostPerKgUsd > 0 ? ((next.costPerKgUsd - oldCostPerKgUsd) / oldCostPerKgUsd) * 100 : 0;
+      const oldCostPerKg = toMoney(row.costPerKg).toNumber();
+      const oldCostPerKgUsd = toMoney(row.costPerKgUsd).toNumber();
+      const changed =
+        !next.fxUnresolved &&
+        (!costEquals(next.costPerKg, oldCostPerKg) || !costEquals(next.costPerKgUsd, oldCostPerKgUsd));
+      const diffPct = oldCostPerKgUsd > 0 ? ((next.costPerKgUsd - oldCostPerKgUsd) / oldCostPerKgUsd) * 100 : 0;
 
-    const receivedKg = toMoney(row.receivedKg).toNumber();
-    const usedKg = toMoney(row.usedKg).toNumber();
-    const remainingKg = MoneyDecimal.max(0, toMoney(row.receivedKg).minus(toMoney(row.usedKg))).toNumber();
-    const sc = sourceCountByContainer.get(container.id);
+      const receivedKg = toMoney(row.receivedKg).toNumber();
+      const usedKg = toMoney(row.usedKg).toNumber();
+      const remainingKg = MoneyDecimal.max(0, toMoney(row.receivedKg).minus(toMoney(row.usedKg))).toNumber();
+      const sc = sourceCountByContainer.get(container.id);
 
-    const rawStockValuationKg = toMoney(
-      container.totalKg || container.declaredKg || container.actualReceivedKg || "0"
-    ).toNumber();
-    results.push({
-      containerId: container.id,
-      rawStockId: row.rawStockId,
-      containerStatus: container.status,
-      containerNumber: container.containerNumber,
-      supplierId: container.supplierId,
-      supplierName: row.supplierName || "Unknown Supplier",
-      currencyCode: container.currencyCode || "USD",
-      receivedKg,
-      usedKg,
-      remainingKg,
-      fullyUsed: receivedKg > 0 && remainingKg === 0,
-      activeRawStockRowExists: true,
-      rawStockDeleted: deletedRsContainerIds.has(container.id),
-      mixSourceCount: sc?.source_count || 0,
-      affectedOpenBatchCount: sc?.open_batch_count || 0,
-      affectedCompletedBatchCount: sc?.completed_batch_count || 0,
-      old: { costPerKg: oldCostPerKg, costPerKgUsd: oldCostPerKgUsd },
-      next: { costPerKg: next.costPerKg, costPerKgUsd: next.costPerKgUsd },
-      diffPct: next.fxUnresolved ? 0 : diffPct,
-      changed,
-      fxUnresolved: next.fxUnresolved,
-      valuationKg: rawStockValuationKg,
-      actualReceivedKg: receivedKg,
-      wasPartialReceipt: receivedKg > 0 && receivedKg < rawStockValuationKg - 0.001,
-    });
+      const rawStockValuationKg = toMoney(
+        container.totalKg || container.declaredKg || container.actualReceivedKg || "0"
+      ).toNumber();
+      const appendContainerPreview = () => {
+        results.push({
+          containerId: container.id,
+          rawStockId: row.rawStockId,
+          containerStatus: container.status,
+          containerNumber: container.containerNumber,
+          supplierId: container.supplierId,
+          supplierName: row.supplierName || "Unknown Supplier",
+          currencyCode: container.currencyCode || "USD",
+          receivedKg,
+          usedKg,
+          remainingKg,
+          fullyUsed: receivedKg > 0 && remainingKg === 0,
+          activeRawStockRowExists: true,
+          rawStockDeleted: deletedRsContainerIds.has(container.id),
+          mixSourceCount: sc?.source_count || 0,
+          affectedOpenBatchCount: sc?.open_batch_count || 0,
+          affectedCompletedBatchCount: sc?.completed_batch_count || 0,
+          old: { costPerKg: oldCostPerKg, costPerKgUsd: oldCostPerKgUsd },
+          next: { costPerKg: next.costPerKg, costPerKgUsd: next.costPerKgUsd },
+          diffPct: next.fxUnresolved ? 0 : diffPct,
+          changed,
+          fxUnresolved: next.fxUnresolved,
+          valuationKg: rawStockValuationKg,
+          actualReceivedKg: receivedKg,
+          wasPartialReceipt: receivedKg > 0 && receivedKg < rawStockValuationKg - 0.001,
+        });
+      };
+      appendContainerPreview();
+    };
+    readContainer();
   }
 
   // Process historical containers without active raw-stock
   for (const { container, supplierName } of historicalRows) {
-    const additionalCharges = chargesByContainer.get(container.id) || [];
-    const commissionRecord = commissionByContainer.get(container.id) || null;
-    const ocRows = otherChargesByContainer.get(container.id) || [];
-    const next = computeCorrectContainerCost(container, additionalCharges, commissionRecord, ocRows);
+    const calculateCharges = () => {
+      const additionalCharges = chargesByContainer.get(container.id) || [];
+      const commissionRecord = commissionByContainer.get(container.id) || null;
+      const ocRows = otherChargesByContainer.get(container.id) || [];
+      const next = computeCorrectContainerCost(container, additionalCharges, commissionRecord, ocRows);
 
-    // For historical containers compare against ratePerKgUsd snapshot
-    const oldCostPerKgUsd = toMoney(container.ratePerKgUsd).toNumber();
-    const oldCostPerKg = toMoney(container.ratePerKg).toNumber();
-    const changed =
-      !next.fxUnresolved &&
-      (!costEquals(next.costPerKg, oldCostPerKg) || !costEquals(next.costPerKgUsd, oldCostPerKgUsd));
-    const diffPct = oldCostPerKgUsd > 0 ? ((next.costPerKgUsd - oldCostPerKgUsd) / oldCostPerKgUsd) * 100 : 0;
+      // For historical containers compare against ratePerKgUsd snapshot
+      const oldCostPerKgUsd = toMoney(container.ratePerKgUsd).toNumber();
+      const oldCostPerKg = toMoney(container.ratePerKg).toNumber();
+      const changed =
+        !next.fxUnresolved &&
+        (!costEquals(next.costPerKg, oldCostPerKg) || !costEquals(next.costPerKgUsd, oldCostPerKgUsd));
+      const diffPct = oldCostPerKgUsd > 0 ? ((next.costPerKgUsd - oldCostPerKgUsd) / oldCostPerKgUsd) * 100 : 0;
 
-    const receivedKg = toMoney(container.actualReceivedKg).toNumber();
-    const sc = sourceCountByContainer.get(container.id);
+      const receivedKg = toMoney(container.actualReceivedKg).toNumber();
+      const sc = sourceCountByContainer.get(container.id);
 
-    const histValuationKg = toMoney(
-      container.totalKg || container.declaredKg || container.actualReceivedKg || "0"
-    ).toNumber();
-    results.push({
-      containerId: container.id,
-      rawStockId: null,
-      containerStatus: container.status,
-      containerNumber: container.containerNumber,
-      supplierId: container.supplierId,
-      supplierName: supplierName || "Unknown Supplier",
-      currencyCode: container.currencyCode || "USD",
-      receivedKg,
-      usedKg: receivedKg,
-      remainingKg: 0,
-      fullyUsed: true,
-      activeRawStockRowExists: false,
-      rawStockDeleted: deletedRsContainerIds.has(container.id),
-      mixSourceCount: sc?.source_count || 0,
-      affectedOpenBatchCount: sc?.open_batch_count || 0,
-      affectedCompletedBatchCount: sc?.completed_batch_count || 0,
-      old: { costPerKg: oldCostPerKg, costPerKgUsd: oldCostPerKgUsd },
-      next: { costPerKg: next.costPerKg, costPerKgUsd: next.costPerKgUsd },
-      diffPct: next.fxUnresolved ? 0 : diffPct,
-      // Historical containers always need review if they have sources
-      changed: changed || (sc?.source_count || 0) > 0,
-      fxUnresolved: next.fxUnresolved,
-      valuationKg: histValuationKg,
-      actualReceivedKg: receivedKg,
-      wasPartialReceipt: receivedKg > 0 && receivedKg < histValuationKg - 0.001,
-    });
+      const histValuationKg = toMoney(
+        container.totalKg || container.declaredKg || container.actualReceivedKg || "0"
+      ).toNumber();
+      const appendSkippedContainer = () => {
+        results.push({
+          containerId: container.id,
+          rawStockId: null,
+          containerStatus: container.status,
+          containerNumber: container.containerNumber,
+          supplierId: container.supplierId,
+          supplierName: supplierName || "Unknown Supplier",
+          currencyCode: container.currencyCode || "USD",
+          receivedKg,
+          usedKg: receivedKg,
+          remainingKg: 0,
+          fullyUsed: true,
+          activeRawStockRowExists: false,
+          rawStockDeleted: deletedRsContainerIds.has(container.id),
+          mixSourceCount: sc?.source_count || 0,
+          affectedOpenBatchCount: sc?.open_batch_count || 0,
+          affectedCompletedBatchCount: sc?.completed_batch_count || 0,
+          old: { costPerKg: oldCostPerKg, costPerKgUsd: oldCostPerKgUsd },
+          next: { costPerKg: next.costPerKg, costPerKgUsd: next.costPerKgUsd },
+          diffPct: next.fxUnresolved ? 0 : diffPct,
+          // Historical containers always need review if they have sources
+          changed: changed || (sc?.source_count || 0) > 0,
+          fxUnresolved: next.fxUnresolved,
+          valuationKg: histValuationKg,
+          actualReceivedKg: receivedKg,
+          wasPartialReceipt: receivedKg > 0 && receivedKg < histValuationKg - 0.001,
+        });
+      };
+      appendSkippedContainer();
+    };
+    calculateCharges();
   }
 
   results.sort((a, b) => {

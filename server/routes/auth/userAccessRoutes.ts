@@ -113,7 +113,6 @@ export function registerUserAccessRoutes(app: Express) {
 
   registerUserLocationPreferenceRoutes(app);
 
-  const MHD_PREFERENCE_ERROR = "Invalid Factory MHD view preference";
   app.put("/api/user-preferences", requireAuth, validateRequest(updateUserPreferencesInput), async (req, res) => {
     try {
       if (!req.user) return res.status(401).json(apiError("AUTH_REQUIRED"));
@@ -127,47 +126,14 @@ export function registerUserAccessRoutes(app: Express) {
         factoryMhdViewDefault,
         hiddenTransactionJournalVoucherIds,
       } = req.body;
-      if (dateFormat && !["MM/DD/YYYY", "DD/MM/YYYY"].includes(dateFormat)) {
-        return res.status(400).json({ message: "Invalid date format" });
-      }
-      if (preferredCurrency && !["USD", "CFA"].includes(preferredCurrency)) {
-        return res.status(400).json({ message: "Invalid currency" });
-      }
-      if (
-        factoryNetPositionValuationMode !== undefined &&
-        !["cost", "selling"].includes(factoryNetPositionValuationMode)
-      ) {
-        return res.status(400).json({ message: "Invalid factory net position valuation mode" });
-      }
-      if (factoryMhdViewDefault !== undefined && typeof factoryMhdViewDefault !== "boolean") {
-        return res.status(400).json({ message: MHD_PREFERENCE_ERROR });
-      }
-      let normalizedHiddenTransactionJournalVoucherIds: number[] | undefined;
-      if (hiddenTransactionJournalVoucherIds !== undefined) {
-        if (
-          !Array.isArray(hiddenTransactionJournalVoucherIds) ||
-          hiddenTransactionJournalVoucherIds.length > 5000 ||
-          hiddenTransactionJournalVoucherIds.some(
-            (value: unknown) => !Number.isSafeInteger(value) || Number(value) <= 0
-          )
-        ) {
-          return res.status(400).json({ message: "Invalid hidden transaction journal voucher IDs" });
-        }
-        normalizedHiddenTransactionJournalVoucherIds = Array.from(
-          new Set(hiddenTransactionJournalVoucherIds.map((value: number) => Number(value)))
-        );
+      const error = preferenceError(req.body);
+      if (error) return res.status(400).json({ message: error });
+      const normalizedHiddenTransactionJournalVoucherIds = normalizeHiddenVouchers(hiddenTransactionJournalVoucherIds);
+      if (normalizedHiddenTransactionJournalVoucherIds === null) {
+        return res.status(400).json({ message: "Invalid hidden transaction journal voucher IDs" });
       }
       const existing = await db.select().from(userPreferences).where(eq(userPreferences.userId, req.user.id));
-      const updateFields: PgUpdateSetSource<typeof userPreferences> = { updatedAt: new Date() };
-      if (dateFormat) updateFields.dateFormat = dateFormat;
-      if (preferredCurrency !== undefined) updateFields.preferredCurrency = preferredCurrency;
-      if (showProfitComparisonOnPOS !== undefined) updateFields.showProfitComparisonOnPOS = showProfitComparisonOnPOS;
-      if (showChatWidget !== undefined) updateFields.showChatWidget = showChatWidget;
-      if (showNotesPanel !== undefined) updateFields.showNotesPanel = showNotesPanel;
-      if (factoryNetPositionValuationMode !== undefined) {
-        updateFields.factoryNetPositionValuationMode = factoryNetPositionValuationMode;
-      }
-      if (factoryMhdViewDefault !== undefined) updateFields.factoryMhdViewDefault = factoryMhdViewDefault;
+      const updateFields = displayPreferenceChanges(req.body);
       if (normalizedHiddenTransactionJournalVoucherIds !== undefined) {
         updateFields.hiddenTransactionJournalVoucherIds = normalizedHiddenTransactionJournalVoucherIds;
       }
@@ -199,4 +165,59 @@ export function registerUserAccessRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function preferenceError({
+  dateFormat,
+  preferredCurrency,
+  factoryNetPositionValuationMode,
+  factoryMhdViewDefault,
+}: z.infer<typeof updateUserPreferencesInput.body>) {
+  const MHD_PREFERENCE_ERROR = "Invalid Factory MHD view preference";
+  if (dateFormat && !["MM/DD/YYYY", "DD/MM/YYYY"].includes(dateFormat)) {
+    return "Invalid date format";
+  }
+  if (preferredCurrency && !["USD", "CFA"].includes(preferredCurrency)) {
+    return "Invalid currency";
+  }
+  if (factoryNetPositionValuationMode !== undefined && !["cost", "selling"].includes(factoryNetPositionValuationMode)) {
+    return "Invalid factory net position valuation mode";
+  }
+  if (factoryMhdViewDefault !== undefined && typeof factoryMhdViewDefault !== "boolean") {
+    return MHD_PREFERENCE_ERROR;
+  }
+  return null;
+}
+
+function normalizeHiddenVouchers(ids: unknown) {
+  if (ids === undefined) return undefined;
+  if (
+    !Array.isArray(ids) ||
+    ids.length > 5000 ||
+    ids.some((value: unknown) => !Number.isSafeInteger(value) || Number(value) <= 0)
+  )
+    return null;
+  return Array.from(new Set(ids.map((value: unknown) => Number(value))));
+}
+
+function displayPreferenceChanges({
+  dateFormat,
+  preferredCurrency,
+  showProfitComparisonOnPOS,
+  showChatWidget,
+  showNotesPanel,
+  factoryNetPositionValuationMode,
+  factoryMhdViewDefault,
+}: z.infer<typeof updateUserPreferencesInput.body>) {
+  const updateFields: PgUpdateSetSource<typeof userPreferences> = { updatedAt: new Date() };
+  if (dateFormat) updateFields.dateFormat = dateFormat;
+  if (preferredCurrency !== undefined) updateFields.preferredCurrency = preferredCurrency;
+  if (showProfitComparisonOnPOS !== undefined) updateFields.showProfitComparisonOnPOS = showProfitComparisonOnPOS;
+  if (showChatWidget !== undefined) updateFields.showChatWidget = showChatWidget;
+  if (showNotesPanel !== undefined) updateFields.showNotesPanel = showNotesPanel;
+  if (factoryNetPositionValuationMode !== undefined) {
+    updateFields.factoryNetPositionValuationMode = factoryNetPositionValuationMode;
+  }
+  if (factoryMhdViewDefault !== undefined) updateFields.factoryMhdViewDefault = factoryMhdViewDefault;
+  return updateFields;
 }

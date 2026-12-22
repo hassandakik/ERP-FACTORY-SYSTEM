@@ -1,3 +1,4 @@
+import { restoredInventoryCost } from "./restoredInventoryCost";
 /**
  * server/services/pos/edit/reverseOriginalSaleInventory.ts
  *
@@ -156,37 +157,13 @@ export async function restorePosSaleInventoryForReversal(
 
   await releaseResolvedNegativeLayers(tx, companyId, locationId, stockItemId, voucherId, shortageResolved);
 
-  let newValue = ZERO;
-  let newRate = currentRate;
-
-  if (params.value !== undefined && params.exact !== false) {
-    // Wave 11: the stock comes back with exactly the value the sale relieved,
-    // whatever the row's state (a short row's negative value moves up by it,
-    // as the negative-stock policy carries it), because the sale's COGS
-    // journal leaves the ledger with exactly that value.
-    const storedValue = decimal(existing.total_value).toDecimalPlaces(VALUE_DP);
-    newValue = storedValue.plus(Decimal.max(params.value, ZERO)).toDecimalPlaces(VALUE_DP);
-    if (newQty.gt(ZERO) && newValue.gt(ZERO)) newRate = newValue.dividedBy(newQty);
-    else if (newQty.isNegative() && newValue.isNegative()) newRate = newValue.dividedBy(newQty);
-  } else if (newQty.gt(ZERO)) {
-    if (params.value !== undefined) {
-      // A legacy estimate (no value_moved): value only what the row can hold.
-      const value = Decimal.max(params.value, ZERO);
-      newValue = currentQty.gt(ZERO)
-        ? currentValue.plus(value)
-        : newQty.times(restoreQty.gt(ZERO) ? value.dividedBy(restoreQty) : currentRate);
-    } else if (currentQty.gt(ZERO)) {
-      // Add back at the current stored cost. Re-issuing the same quantity then
-      // subtracts the same amount, so an unchanged edit is valuation-neutral.
-      newValue = currentValue.plus(restoreQty.times(currentRate));
-    } else {
-      // Negative/zero stock carries no asset value. If the reversal crosses
-      // positive, value only the newly positive quantity at cost-memory rate.
-      newValue = newQty.times(currentRate);
-    }
-    newValue = newValue.toDecimalPlaces(VALUE_DP);
-    newRate = newValue.dividedBy(newQty);
-  }
+  const { newRate, newValue } = restoredInventoryCost(params, decimal(existing.total_value), {
+    currentQty,
+    currentRate,
+    currentValue,
+    restoreQty,
+    newQty,
+  });
 
   await tx.execute(sql`
     UPDATE inventory

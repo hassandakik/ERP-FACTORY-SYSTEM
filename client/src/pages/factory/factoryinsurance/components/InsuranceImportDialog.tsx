@@ -159,72 +159,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
             </Button>
           </div>
 
-          {preview && (
-            <div className="space-y-3" data-testid="insurance-import-preview">
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="secondary">{preview.recognizedSheets.length} month sheet(s)</Badge>
-                <Badge variant="secondary">{preview.rows.length} valid row(s)</Badge>
-                {preview.errors.length > 0 && <Badge variant="destructive">{preview.errors.length} error(s)</Badge>}
-                {preview.warnings.length > 0 && <Badge variant="outline">{preview.warnings.length} warning(s)</Badge>}
-              </div>
-
-              {preview.recognizedSheets.length > 0 && (
-                <div className="rounded-md border p-3">
-                  <p className="text-sm font-medium">Recognized months</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {preview.recognizedSheets.map((sheet) => (
-                      <Badge key={sheet.sheetName} variant="outline">
-                        {sheet.sheetName}: {sheet.rowCount}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {preview.errors.length > 0 && (
-                <Alert variant="destructive">
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertTitle>Workbook errors</AlertTitle>
-                  <AlertDescription>
-                    <ul className="mt-1 list-disc space-y-1 ps-5">
-                      {preview.errors.slice(0, 20).map((issue, index) => (
-                        <li key={`${issue.sheetName}-${issue.row}-${index}`}>
-                          {issue.sheetName || "Workbook"}
-                          {issue.row ? ` row ${issue.row}` : ""}: {issue.message}
-                        </li>
-                      ))}
-                    </ul>
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              {preview.warnings.length > 0 && (
-                <Alert>
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertTitle>Warnings</AlertTitle>
-                  <AlertDescription>
-                    <ul className="mt-1 list-disc space-y-1 ps-5">
-                      {preview.warnings.slice(0, 20).map((issue, index) => (
-                        <li key={`${issue.sheetName}-${index}`}>
-                          {issue.sheetName || "Workbook"}: {issue.message}
-                        </li>
-                      ))}
-                    </ul>
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              {preview.errors.length === 0 && preview.rows.length > 0 && (
-                <Alert className="border-success-soft-border text-success-soft-foreground">
-                  <CheckCircle2 className="h-4 w-4" />
-                  <AlertTitle>Ready to import</AlertTitle>
-                  <AlertDescription>
-                    The workbook is valid. Importing saves each amount for its worksheet month.
-                  </AlertDescription>
-                </Alert>
-              )}
-            </div>
-          )}
+          {renderPreview(preview)}
         </div>
 
         <DialogFooter>
@@ -244,5 +179,76 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function renderPreview(preview: InsuranceImportPreview | null) {
+  return (
+    preview && (
+      <div className="space-y-3" data-testid="insurance-import-preview">
+        <div className="flex flex-wrap gap-2">
+          <Badge variant="secondary">{preview.recognizedSheets.length} month sheet(s)</Badge>
+          <Badge variant="secondary">{preview.rows.length} valid row(s)</Badge>
+          {preview.errors.length > 0 && <Badge variant="destructive">{preview.errors.length} error(s)</Badge>}
+          {preview.warnings.length > 0 && <Badge variant="outline">{preview.warnings.length} warning(s)</Badge>}
+        </div>
+
+        {preview.recognizedSheets.length > 0 && (
+          <div className="rounded-md border p-3">
+            <p className="text-sm font-medium">Recognized months</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {preview.recognizedSheets.map((sheet) => (
+                <Badge key={sheet.sheetName} variant="outline">
+                  {sheet.sheetName}: {sheet.rowCount}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {preview.errors.length > 0 && (
+          <Alert variant="destructive">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertTitle>Workbook errors</AlertTitle>
+            <AlertDescription>
+              <ul className="mt-1 list-disc space-y-1 ps-5">
+                {preview.errors.slice(0, 20).map((issue, index) => (
+                  <li key={`${issue.sheetName}-${issue.row}-${index}`}>
+                    {issue.sheetName || "Workbook"}
+                    {issue.row ? ` row ${issue.row}` : ""}: {issue.message}
+                  </li>
+                ))}
+              </ul>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {preview.warnings.length > 0 && (
+          <Alert>
+            <AlertTriangle className="h-4 w-4" />
+            <AlertTitle>Warnings</AlertTitle>
+            <AlertDescription>
+              <ul className="mt-1 list-disc space-y-1 ps-5">
+                {preview.warnings.slice(0, 20).map((issue, index) => (
+                  <li key={`${issue.sheetName}-${index}`}>
+                    {issue.sheetName || "Workbook"}: {issue.message}
+                  </li>
+                ))}
+              </ul>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {preview.errors.length === 0 && preview.rows.length > 0 && (
+          <Alert className="border-success-soft-border text-success-soft-foreground">
+            <CheckCircle2 className="h-4 w-4" />
+            <AlertTitle>Ready to import</AlertTitle>
+            <AlertDescription>
+              The workbook is valid. Importing saves each amount for its worksheet month.
+            </AlertDescription>
+          </Alert>
+        )}
+      </div>
+    )
   );
 }

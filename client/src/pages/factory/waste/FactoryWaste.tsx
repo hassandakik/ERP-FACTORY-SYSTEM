@@ -1,4 +1,4 @@
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { NavigablePeriodFilter } from "@/components/ui/navigable-period-filter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,7 @@ import { FactoryWasteCard } from "./FactoryWasteCard";
 
 export default function FactoryWaste() {
   const {
+    companyId,
     formatDisplayDate,
     recordChanges,
     canAddWaste,
@@ -85,7 +86,7 @@ export default function FactoryWaste() {
           <PageHeader title="Factory Waste" subtitle="Track and manage waste entries" />
         </div>
         <div className="flex items-center gap-3 flex-wrap">
-          <PeriodFilter value={period} onChange={setPeriod} />
+          <NavigablePeriodFilter scopeKey={`factory-waste:${companyId}`} value={period} onChange={setPeriod} />
           <RowsExportMenu
             title="Factory Waste"
             rows={wasteQuery.data ?? []}

@@ -1,3 +1,5 @@
+import { isOrderUnavailable, buildMatchConditions, buildProposedForThisArticle } from "./bulkImportMatching";
+import { importedBaleIdentity } from "./importedBaleIdentity";
 /**
  * baleScanningRoutes: OrderBaleBulkImport endpoints.
  *
@@ -16,12 +18,13 @@ import { advanceSatisfiedPriorityScanConfigs } from "../priority-scan-queue/prio
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
 import { evaluateProformaArticleCapacity } from "../proformaCapacityEnforcement";
 import { factoryBales, customerProformaLines, customerOrders, customerOrderBales } from "@shared/schema";
-import { eq, and, or, sql, inArray } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { resultRows, firstRow } from "../../../../lib/queryResult";
 import { resolveScannedBalePrice, type ScannedBaleProformaPrice } from "./scannedBalePrice";
 import { bulkImportOrderBales } from "./bulkImportOrderBales";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { bulkImportInput } from "./bulkImportSchemas";
+import { balesNotOnOrderTx } from "./orderBaleMembershipTx";
 import { loadBlockedRows } from "../../../../services/factory/customer-orders/bale-scanning/loadBlockedRows";
 
 export function registerOrderBaleBulkImportRoutes(app: Express) {
@@ -106,15 +109,7 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
               .from(customerOrders)
               .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)))
               .for("update");
-            const isOrderUnavailable = () =>
-              !currentOrder ||
-              currentOrder.deletedAt ||
-              currentOrder.proformaIdUsed !== order.proformaIdUsed ||
-              (currentOrder.proformaIdUsed && currentOrder.status === "PENDING_VERIFICATION") ||
-              !["DRAFT", "LOADING", "PENDING_VERIFICATION"].includes(currentOrder.status);
-            if (isOrderUnavailable()) {
-              return [] as number[];
-            }
+            if (isOrderUnavailable(currentOrder, order.proformaIdUsed)) return [] as number[];
 
             // Find available bales, oldest first
             const availableBales = await tx
@@ -132,11 +127,11 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
               .limit(qty * 5)
               .for("update");
 
-            // Filter out bales already in this order, or (V5 only) bales we
-            // already know are claimed by another active order from the snapshot
-            // taken before this tx. Note: the snapshot can be stale, so for V5
-            // we re-verify each candidate inside the tx below before inserting.
-            const candidateBales = availableBales.filter(
+            // Drop bales already in this order (re-read under the order row lock,
+            // so a concurrent import cannot add one twice) and, V5 only, bales the
+            // pre-tx snapshot shows claimed by another active order. That snapshot
+            // can be stale, so for V5 each candidate is re-verified below.
+            const candidateBales = (await balesNotOnOrderTx(tx, orderId, availableBales)).filter(
               (b) => !alreadyAddedBaleIds.has(b.id) && !v5BlockedBaleIds.has(b.id)
             );
 
@@ -151,20 +146,21 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
             if (order.proformaIdUsed && !ignoreProforma && !capacity) return [];
             const pendingByArticle = new Map<string, number>();
 
-            const addedIds: number[] = [];
-            for (const bale of candidateBales) {
-              if (addedIds.length >= qty) break;
+            const addBales = async () => {
+              const addedIds: number[] = [];
+              for (const bale of candidateBales) {
+                if (addedIds.length >= qty) break;
 
-              // V5 guard: proformaIdUsed IS NOT NULL
-              // The outer v5BlockedBaleIds snapshot can race with concurrent V5
-              // imports — re-verify inside the tx that no other active order
-              // has linked this bale since we took the snapshot. Without this
-              // recheck, two concurrent ARTICLE imports could both claim the
-              // same V5 bale (V5 keeps bale IN_STOCK so the FOR UPDATE lock
-              // alone does not block the second tx from picking it up).
-              if (order.proformaIdUsed) {
-                const v5DupCheck = await tx.execute(
-                  sql`SELECT cob.order_id FROM customer_order_bales cob
+                // V5 guard: proformaIdUsed IS NOT NULL
+                // The outer v5BlockedBaleIds snapshot can race with concurrent V5
+                // imports — re-verify inside the tx that no other active order
+                // has linked this bale since we took the snapshot. Without this
+                // recheck, two concurrent ARTICLE imports could both claim the
+                // same V5 bale (V5 keeps bale IN_STOCK so the FOR UPDATE lock
+                // alone does not block the second tx from picking it up).
+                if (order.proformaIdUsed) {
+                  const v5DupCheck = await tx.execute(
+                    sql`SELECT cob.order_id FROM customer_order_bales cob
                     JOIN customer_orders co ON co.id = cob.order_id
                     WHERE cob.bale_id = ${bale.id}
                       AND co.status != 'CANCELLED'
@@ -172,96 +168,108 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
                       AND co.deleted_at IS NULL
                       AND cob.order_id != ${orderId}
                     LIMIT 1`
-                );
-                if (firstRow(v5DupCheck)) continue;
-              }
-
-              const baleProductForCapacity = bale.productId ? allProducts.find((p) => p.id === bale.productId) : null;
-              const effectiveArticleCode = String(bale.articleCode || baleProductForCapacity?.articleCode || "").trim();
-              if (capacity) {
-                const normalized = normalizeLoadingArticleCode(effectiveArticleCode);
-                const proposedForThisArticle = buildProposedForThisArticle(pendingByArticle, normalized);
-                const decision = evaluateProformaArticleCapacity(
-                  capacity,
-                  effectiveArticleCode,
-                  proposedForThisArticle,
-                  "per_loading"
-                );
-                if (!decision.allowed) continue;
-                pendingByArticle.set(normalized, proposedForThisArticle);
-              }
-
-              // Determine price
-              let proformaPrice: ScannedBaleProformaPrice | null = null;
-              if (order.proformaIdUsed) {
-                const [pl] = await tx
-                  .select()
-                  .from(customerProformaLines)
-                  .where(
-                    and(
-                      eq(customerProformaLines.proformaId, order.proformaIdUsed),
-                      sql`LOWER(TRIM(${customerProformaLines.articleCode})) = ${normalizeLoadingArticleCode(effectiveArticleCode)}`
-                    )
                   );
-                proformaPrice = pl ?? null;
-              }
-              let containerPrice: string | undefined;
-              if (order.proformaIdUsed && effectiveArticleCode) {
-                const extra = resultRows<{ price: string }>(
-                  await tx.execute(sql`
+                  if (firstRow(v5DupCheck)) continue;
+                }
+
+                const identity = importedBaleIdentity(bale, allProducts);
+                const { effectiveArticleCode } = identity;
+                if (capacity) {
+                  const normalized = normalizeLoadingArticleCode(effectiveArticleCode);
+                  const proposedForThisArticle = buildProposedForThisArticle(pendingByArticle, normalized);
+                  const decision = evaluateProformaArticleCapacity(
+                    capacity,
+                    effectiveArticleCode,
+                    proposedForThisArticle,
+                    "per_loading"
+                  );
+                  if (!decision.allowed) continue;
+                  pendingByArticle.set(normalized, proposedForThisArticle);
+                }
+
+                // Determine price
+                const resolveProformaPrice = async () => {
+                  let proformaPrice: ScannedBaleProformaPrice | null = null;
+                  if (order.proformaIdUsed) {
+                    const [pl] = await tx
+                      .select()
+                      .from(customerProformaLines)
+                      .where(
+                        and(
+                          eq(customerProformaLines.proformaId, order.proformaIdUsed),
+                          sql`LOWER(TRIM(${customerProformaLines.articleCode})) = ${normalizeLoadingArticleCode(effectiveArticleCode)}`
+                        )
+                      );
+                    proformaPrice = pl ?? null;
+                  }
+                  return proformaPrice;
+                };
+                const proformaPrice = await resolveProformaPrice();
+                let containerPrice: string | undefined;
+                const applyProforma = async () => {
+                  if (order.proformaIdUsed && effectiveArticleCode) {
+                    const extra = resultRows<{ price: string }>(
+                      await tx.execute(sql`
                 SELECT price_per_bale::text AS price
                 FROM customer_order_extra_expected_lines
                 WHERE company_id = ${companyId} AND order_id = ${orderId}
                   AND UPPER(TRIM(article_code)) = UPPER(TRIM(${effectiveArticleCode}))
                 LIMIT 1
               `)
-                )[0];
-                // Container-local agreed price wins over the reusable proforma.
-                containerPrice = extra?.price;
+                    )[0];
+                    // Container-local agreed price wins over the reusable proforma.
+                    containerPrice = extra?.price;
+                  }
+                };
+                await applyProforma();
+
+                const priceUsed = resolveScannedBalePrice({
+                  weightKg: bale.weightKg,
+                  containerPrice,
+                  proformaPrice,
+                  sellingPrice: identity.sellingPrice,
+                });
+
+                await tx.insert(customerOrderBales).values({
+                  orderId,
+                  baleId: bale.id,
+                  baleReference: bale.referenceNumber,
+                  locationId: parsedLocationId,
+                  weight: bale.weightKg,
+                  articleCode: identity.articleCode,
+                  baleName: identity.baleName,
+                  priceUsed,
+                  scannedBy: scannerName,
+                });
+
+                // V5 guard: proformaIdUsed IS NOT NULL
+                // V5 bales remain IN_STOCK during loading — only legacy V2/V3 orders set RESERVED_FOR_ORDER.
+                if (!order.proformaIdUsed) {
+                  await tx
+                    .update(factoryBales)
+                    .set({ status: "RESERVED_FOR_ORDER", updatedAt: new Date() })
+                    .where(eq(factoryBales.id, bale.id));
+                }
+
+                addedIds.push(bale.id);
               }
-
-              const baleProductForName2 = bale.productId ? allProducts.find((p) => p.id === bale.productId) : null;
-              const priceUsed = resolveScannedBalePrice({
-                weightKg: bale.weightKg,
-                containerPrice,
-                proformaPrice,
-                sellingPrice: baleProductForName2?.sellingPrice,
-              });
-
-              await tx.insert(customerOrderBales).values({
-                orderId,
-                baleId: bale.id,
-                baleReference: bale.referenceNumber,
-                locationId: parsedLocationId,
-                weight: bale.weightKg,
-                articleCode: effectiveArticleCode || bale.articleCode,
-                baleName: baleProductForName2?.name || bale.productName || effectiveArticleCode || bale.baleCode,
-                priceUsed,
-                scannedBy: scannerName,
-              });
-
-              // V5 guard: proformaIdUsed IS NOT NULL
-              // V5 bales remain IN_STOCK during loading — only legacy V2/V3 orders set RESERVED_FOR_ORDER.
-              if (!order.proformaIdUsed) {
-                await tx
-                  .update(factoryBales)
-                  .set({ status: "RESERVED_FOR_ORDER", updatedAt: new Date() })
-                  .where(eq(factoryBales.id, bale.id));
-              }
-
-              addedIds.push(bale.id);
-            }
+              return addedIds;
+            };
+            const addedIds = await addBales();
 
             return addedIds;
           });
 
-          if (articleResult.length < qty) {
-            notFound.push({ articleCode, requestedQty: qty, foundQty: articleResult.length });
-          }
-          for (const id of articleResult) {
-            alreadyAddedBaleIds.add(id);
-            bulkImportCounters.totalAdded++;
-          }
+          const checkArticleQuantity = () => {
+            if (articleResult.length < qty) {
+              notFound.push({ articleCode, requestedQty: qty, foundQty: articleResult.length });
+            }
+            for (const id of articleResult) {
+              alreadyAddedBaleIds.add(id);
+              bulkImportCounters.totalAdded++;
+            }
+          };
+          checkArticleQuantity();
         }
 
         await recalculateOrderTotals(db, orderId);
@@ -285,14 +293,4 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
       }
     }
   );
-}
-
-function buildMatchConditions(matchingProductIds: number[], codeLower: string) {
-  return matchingProductIds.length > 0
-    ? or(sql`LOWER(${factoryBales.articleCode}) = ${codeLower}`, inArray(factoryBales.productId, matchingProductIds))
-    : sql`LOWER(${factoryBales.articleCode}) = ${codeLower}`;
-}
-
-function buildProposedForThisArticle(pendingByArticle: Map<string, number>, normalized: string) {
-  return (pendingByArticle.get(normalized) || 0) + 1;
 }

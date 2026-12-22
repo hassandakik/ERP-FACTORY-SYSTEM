@@ -17,7 +17,6 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { ErpField, ErpFormActions, ErpPendingButton, useErpDateFormat } from "@/erp-core";
 import { erpCompanyDataKey, erpRequestUrl, invalidateErpDataFamilies } from "@/erp-core/erpData";
 import { getDefaultPeriodValue, PeriodFilterValue } from "@/components/ui/period-filter";
-import { useDateJump } from "@/hooks/use-date-jump";
 import { usePaginatedFilterState } from "@/hooks/use-paginated-filter-state";
 import { useCompany } from "@/contexts/CompanyContext";
 import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
@@ -53,7 +52,6 @@ export function useStockTransfersState({ hideVoucherNotes = false }: StockTransf
     createInitialFilters: createStockTransferFilters,
     storageKey: selectedCompany?.id ? `erp-stock-transfers-filters-v1:${selectedCompany.id}` : undefined,
   });
-  useDateJump((date) => setFilter("period", { fromDate: date, toDate: date, preset: "custom" }));
   const debouncedSearch = useDebounce(search, 300);
   const [editingTransfer, setEditingTransfer] = useState<StockTransferRow | null>(null);
   const [editNotes, setEditNotes] = useState("");

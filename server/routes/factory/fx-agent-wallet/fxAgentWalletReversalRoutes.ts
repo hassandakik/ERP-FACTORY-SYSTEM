@@ -111,12 +111,11 @@ export function registerFactoryFxAgentReversalRoutes(app: Express) {
           `);
           if (existing.rows.length) {
             const row = existing.rows[0];
-            if (
-              row.kind !== "EUR_TO_USD_REVERSAL" ||
+            const hasRequestKeyWasUsed = () => row.kind !== "EUR_TO_USD_REVERSAL" ||
               Number(row.walletId) !== walletId ||
               Number(row.conversionId) !== conversionId ||
-              String(row.narration || "").trim() !== reason
-            ) {
+              String(row.narration || "").trim() !== reason;
+            if (hasRequestKeyWasUsed()) {
               throw new Error("Request key was used for a different operation");
             }
             return { id: Number(row.id), replayed: true };

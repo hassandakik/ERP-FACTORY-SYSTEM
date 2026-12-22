@@ -204,14 +204,14 @@ export function usePOSContainerTrackingState({ posUser }: { posUser?: PosUserCon
     () =>
       containers.filter((row) => {
         if (!containsSearch(row, normalizedSearch)) return false;
-        if (supplierFilter !== "all" && supplierLabel(row) !== supplierFilter) return false;
+        if (excludedBySupplierFilter(supplierFilter, row)) return false;
         if (statusFilter !== "all" && row.status !== statusFilter) return false;
         if (transporterFilter !== "all" && row.transporter !== transporterFilter) return false;
         if (agentFilter !== "all" && row.agent !== agentFilter) return false;
         if (docsFilter === "received" && !row.docReceived) return false;
         if (docsFilter === "missing" && row.docReceived) return false;
         if (docsFilter === "sent" && !row.docsSentDate) return false;
-        if (docsFilter === "ready-not-sent" && !(row.docReceived && !row.docsSentDate)) return false;
+        if (excludedByReadyToSendFilter(docsFilter, row)) return false;
         return true;
       }),
     [agentFilter, containers, docsFilter, normalizedSearch, statusFilter, supplierFilter, transporterFilter]
@@ -289,4 +289,12 @@ export function usePOSContainerTrackingState({ posUser }: { posUser?: PosUserCon
     visibleColumns,
     visibleContainers,
   };
+}
+
+function excludedBySupplierFilter(supplierFilter: string, row: PosContainerRow) {
+  return supplierFilter !== "all" && supplierLabel(row) !== supplierFilter;
+}
+
+function excludedByReadyToSendFilter(docsFilter: string, row: PosContainerRow) {
+  return docsFilter === "ready-not-sent" && !(row.docReceived && !row.docsSentDate);
 }

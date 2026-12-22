@@ -94,13 +94,9 @@ export function readFinalizedVarianceRows(
     )
       return null;
     ids.add(line.id);
-    const name = typeof line.productName === "string" ? line.productName : line.name;
     rows.push({
       id: line.id,
-      name: typeof name === "string" ? name : "",
-      color: typeof line.color === "string" ? line.color : "",
-      size: typeof line.size === "string" ? line.size : "",
-      barcode: typeof line.barcode === "string" ? line.barcode : "",
+      ...varianceItemDetails(line),
       expectedQuantity: line.expectedQuantity,
       countedQuantity: line.countedQuantity,
       varianceQuantity: line.varianceQuantity,
@@ -109,4 +105,14 @@ export function readFinalizedVarianceRows(
     });
   }
   return rows;
+}
+
+function varianceItemDetails(line: Record<string, unknown>) {
+  const name = typeof line.productName === "string" ? line.productName : line.name;
+  return {
+    name: typeof name === "string" ? name : "",
+    color: typeof line.color === "string" ? line.color : "",
+    size: typeof line.size === "string" ? line.size : "",
+    barcode: typeof line.barcode === "string" ? line.barcode : "",
+  };
 }

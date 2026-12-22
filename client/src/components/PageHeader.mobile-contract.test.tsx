@@ -96,6 +96,51 @@ describe("PageHeader ERP mobile contract", () => {
     expect(actions.querySelectorAll("button")).toHaveLength(2);
   });
 
+  it("keeps up to three actions on the row", () => {
+    render(
+      <PageHeader title="Stock">
+        <button type="button">Export</button>
+        <button type="button">Print</button>
+        <button type="button">Add</button>
+      </PageHeader>
+    );
+
+    expect(screen.queryByTestId("button-page-header-more")).toBeNull();
+    expect(screen.queryByTestId("page-header-more-actions")).toBeNull();
+  });
+
+  it("puts the primary (last) action and a More toggle first when there are more than three", () => {
+    render(
+      <PageHeader title="Retail Inventory">
+        <button type="button">Refresh</button>
+        <button type="button">Profitability</button>
+        <button type="button">By sack</button>
+        <button type="button">Supplier import</button>
+        <button type="button">Add Product</button>
+      </PageHeader>
+    );
+
+    const more = screen.getByTestId("button-page-header-more");
+    const extra = screen.getByTestId("page-header-more-actions");
+    // Phones: the four secondary actions wait behind "More"; from `sm` the wrapper is `contents`.
+    expect(extra.className).toContain("hidden");
+    expect(extra.className).toContain("sm:contents");
+    expect(extra.querySelectorAll("button")).toHaveLength(4);
+    expect(more.className).toContain("sm:hidden");
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    expect(more.getAttribute("aria-controls")).toBe(extra.id);
+    // Source order is unchanged, so desktop shows the actions exactly as before.
+    const labels = Array.from(screen.getByTestId("page-header-actions").querySelectorAll("button")).map(
+      (b) => b.textContent
+    );
+    expect(labels.slice(0, 5)).toEqual(["Refresh", "Profitability", "By sack", "Supplier import", "Add Product"]);
+
+    fireEvent.click(more);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    expect(extra.className).not.toMatch(/(^|\s)hidden(\s|$)/);
+    expect(extra.className).toContain("grid");
+  });
+
   it.each(["factory", "properties", "pos"])("uses the shared phone header in the %s shell", (mode) => {
     mocks.mode = mode;
     render(

@@ -1,0 +1,139 @@
+import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
+import type { ExistingStockTransfer, ExistingVoucherHeader, OrderItem } from "../stocktransferorder/types";
+import { chargeAmountUsd, isTransferBaleUnit, type StockTransferCharge } from "./stockTransferCharges";
+
+export function transferChargeRows(charges: readonly StockTransferCharge[]) {
+  const rows = charges.map((charge) => ({
+    description: charge.description.trim(),
+    debitAccountId: Number(charge.debitAccountId),
+    creditAccountId: Number(charge.creditAccountId),
+    amount: charge.amount,
+    currency: charge.currency,
+    fxRateToUsd: charge.fxRateToUsd,
+  }));
+  if (
+    rows.some(
+      (row, index) =>
+        !row.description ||
+        !row.debitAccountId ||
+        !row.creditAccountId ||
+        row.debitAccountId === row.creditAccountId ||
+        chargeAmountUsd(charges[index]) === null
+    )
+  ) {
+    throw new Error(stockTransferChargeText("requiredCharge"));
+  }
+  return rows;
+}
+
+function storedChargeRequestId(key: string) {
+  const id = localStorage.getItem(key) || crypto.randomUUID();
+  localStorage.setItem(key, id);
+  return id;
+}
+
+export function newTransferChargeRequest(
+  charges: readonly StockTransferCharge[],
+  orderItems: OrderItem[],
+  draftKey: string | null
+) {
+  if (charges.length === 0) {
+    try {
+      const existingId = draftKey ? localStorage.getItem(`${draftKey}:charge-request`) : null;
+      return existingId ? { clientRequestId: existingId } : {};
+    } catch {
+      return {};
+    }
+  }
+  if (!navigator.onLine) throw new Error(stockTransferChargeText("onlineSave"));
+  if (!orderItems.every((item) => isTransferBaleUnit(item.uom))) throw new Error(stockTransferChargeText("baleItems"));
+  if (!draftKey) throw new Error(stockTransferChargeText("retryId"));
+  return { charges: transferChargeRows(charges), clientRequestId: storedChargeRequestId(`${draftKey}:charge-request`) };
+}
+
+export interface ChargeOrderForm {
+  orderItems: OrderItem[];
+  destinationLocationId: number;
+  voucherDate: string;
+  optional: boolean;
+  reverseCharges?: boolean;
+}
+
+function orderShape(items: NonNullable<ExistingStockTransfer["items"]>) {
+  return items
+    .map((item) => `${item.sourceLocationId}:${item.stockItemId}:${Number(item.quantity)}`)
+    .sort()
+    .join("|");
+}
+
+/** A posted or draft charged order may change only its charges: same destination, lines and date. */
+function assertChargesOnlyChange(
+  transfer: ExistingStockTransfer,
+  originalVoucher: ExistingVoucherHeader | undefined,
+  data: ChargeOrderForm
+) {
+  if (data.reverseCharges) return;
+  const changedOrder =
+    data.destinationLocationId !== transfer.destinationLocationId ||
+    orderShape(data.orderItems) !== orderShape(transfer.items ?? []) ||
+    data.voucherDate !== originalVoucher?.voucherDate?.slice(0, 10);
+  if (changedOrder) throw new Error(stockTransferChargeText("chargesOnly"));
+}
+
+function chargeLifecycleAction(status: ExistingStockTransfer["chargeLifecycleStatus"], data: ChargeOrderForm) {
+  if (data.reverseCharges) {
+    if (status !== "posted") throw new Error(stockTransferChargeText("postedOnly"));
+    return "reverse" as const;
+  }
+  if (status === "posted") return "revise" as const;
+  return data.optional ? ("save-draft" as const) : ("finalize" as const);
+}
+
+export function transferChargeLifecycleRequest(
+  transfer: ExistingStockTransfer,
+  originalVoucher: ExistingVoucherHeader | undefined,
+  data: ChargeOrderForm,
+  charges: readonly StockTransferCharge[],
+  draftKey: string | null
+) {
+  const { chargeRevision, chargeLifecycleStatus } = transfer;
+  if (!navigator.onLine) throw new Error(stockTransferChargeText("onlineChange"));
+  if (!chargeLifecycleStatus && !transfer.chargeVoucherId && !chargeRevision && draftKey && charges.length) {
+    if (transfer.workflowOrigin !== "stock_transfer_order" || data.reverseCharges) {
+      throw new Error(stockTransferChargeText("readOnly"));
+    }
+    assertChargesOnlyChange(transfer, originalVoucher, data);
+    if (data.optional && !originalVoucher?.optional) throw new Error(stockTransferChargeText("chargesOnly"));
+    return {
+      chargeLifecycle: {
+        transferId: transfer.id,
+        action: "attach",
+        expectedRevision: 0,
+        expectedOrder: {
+          voucherDate: data.voucherDate,
+          destinationLocationId: data.destinationLocationId,
+          optional: originalVoucher?.optional === true,
+          lines: orderShape(data.orderItems),
+        },
+        keepDraft: data.optional,
+        requestId: storedChargeRequestId(`${draftKey}:charge-request:0:attach`),
+        charges: transferChargeRows(charges),
+      },
+    };
+  }
+  if (!chargeRevision || !chargeLifecycleStatus || chargeLifecycleStatus === "reversed" || !draftKey) {
+    throw new Error(stockTransferChargeText("readOnly"));
+  }
+  assertChargesOnlyChange(transfer, originalVoucher, data);
+  const action = chargeLifecycleAction(chargeLifecycleStatus, data);
+  const key = `${draftKey}:charge-request:${chargeRevision}:${action}`;
+  return {
+    chargeLifecycle: {
+      transferId: transfer.id,
+      action,
+      expectedRevision: chargeRevision,
+      requestId: storedChargeRequestId(key),
+      ...(data.reverseCharges ? {} : { charges: transferChargeRows(charges) }),
+    },
+  };
+}

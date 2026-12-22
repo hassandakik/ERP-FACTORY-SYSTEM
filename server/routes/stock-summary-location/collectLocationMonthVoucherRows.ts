@@ -26,34 +26,7 @@ export async function collectLocationMonthVoucherRows({
   "companyId" | "locationId" | "month" | "stockItemId" | "transactions" | "year"
 >) {
   // 1. Stock Transfers involving this location
-  const transferItems = await db
-    .select({
-      voucherDate: vouchers.voucherDate,
-      voucherId: vouchers.id,
-      quantity: stockTransferItems.quantity,
-      rate: stockTransferItems.rate,
-      totalAmount: stockTransferItems.totalAmount,
-      sourceLocationId: stockTransferItems.sourceLocationId,
-      destinationLocationId: stockTransferVouchers.destinationLocationId,
-    })
-    .from(stockTransferItems)
-    .innerJoin(stockTransferVouchers, eq(stockTransferItems.transferId, stockTransferVouchers.id))
-    .innerJoin(vouchers, eq(stockTransferVouchers.voucherId, vouchers.id))
-    .where(
-      and(
-        eq(stockTransferItems.stockItemId, stockItemId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
-        sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`,
-        sql`EXTRACT(MONTH FROM ${vouchers.voucherDate}) = ${month}`,
-        or(
-          eq(stockTransferItems.sourceLocationId, locationId),
-          eq(stockTransferVouchers.destinationLocationId, locationId)
-        )
-      )
-    )
-    .orderBy(vouchers.voucherDate);
+  const transferItems = await resolveVoucherDate(stockItemId, companyId, year, month, locationId);
 
   // Get location names for transfers
   const locationIds = new Set<number>();
@@ -67,14 +40,14 @@ export async function collectLocationMonthVoucherRows({
     const loc = await storage.getLocationById(locId);
     if (loc) locationMap[locId] = loc.name;
   }
-
   for (const item of transferItems) {
     const qty = toMoney(item.quantity).toNumber();
     const rate = toMoney(item.rate).toNumber();
     const val = toMoney(item.totalAmount).toNumber();
-    const sourceName = item.sourceLocationId ? locationMap[item.sourceLocationId] || "Unknown" : "Unknown";
-    const destName = locationMap[item.destinationLocationId] || "Unknown";
-
+    const resolveSourceName = () => item.sourceLocationId ? locationMap[item.sourceLocationId] || "Unknown" : "Unknown";
+    const sourceName = resolveSourceName();
+    const resolveDestName = () => locationMap[item.destinationLocationId] || "Unknown";
+    const destName = resolveDestName();
     // Transfer OUT from this location
     if (item.sourceLocationId === locationId) {
       transactions.push({
@@ -135,25 +108,28 @@ export async function collectLocationMonthVoucherRows({
     .orderBy(vouchers.voucherDate);
 
   for (const item of adjustmentItems) {
-    const rawQty = toMoney(item.quantity);
-    const rawValue = toMoney(item.totalAmount).toNumber();
-    const qty = rawQty.abs().toNumber();
-    const rate = toMoney(item.rate).toNumber();
-    const value = Math.abs(rawValue);
-    const isProduction = rawQty.gt(0);
+    const accumulateQuantity = () => {
+      const rawQty = toMoney(item.quantity);
+      const rawValue = toMoney(item.totalAmount).toNumber();
+      const qty = rawQty.abs().toNumber();
+      const rate = toMoney(item.rate).toNumber();
+      const value = Math.abs(rawValue);
+      const isProduction = rawQty.gt(0);
 
-    transactions.push({
-      date: item.voucherDate,
-      particulars: isProduction ? "Production" : "Consumption",
-      vchType: isProduction ? "Production" : "Consumption",
-      voucherId: item.voucherId,
-      inwardQty: isProduction ? qty : 0,
-      inwardRate: isProduction ? rate : 0,
-      inwardValue: isProduction ? rawValue : 0,
-      outwardQty: isProduction ? 0 : qty,
-      outwardRate: isProduction ? 0 : rate,
-      outwardValue: isProduction ? 0 : value,
-    });
+      transactions.push({
+        date: item.voucherDate,
+        particulars: isProduction ? "Production" : "Consumption",
+        vchType: isProduction ? "Production" : "Consumption",
+        voucherId: item.voucherId,
+        inwardQty: isProduction ? qty : 0,
+        inwardRate: isProduction ? rate : 0,
+        inwardValue: isProduction ? rawValue : 0,
+        outwardQty: isProduction ? 0 : qty,
+        outwardRate: isProduction ? 0 : rate,
+        outwardValue: isProduction ? 0 : value,
+      });
+    };
+    accumulateQuantity();
   }
 
   // 3. Sales at this location
@@ -181,14 +157,14 @@ export async function collectLocationMonthVoucherRows({
       )
     )
     .orderBy(vouchers.voucherDate);
-
   for (const item of salesData) {
     const qty = toMoney(item.quantity);
     const storedCostValue = toMoney(item.totalCost);
     const storedCostRate = toMoney(item.costPrice);
-    const inventoryValue = storedCostValue.gt(0) ? storedCostValue : storedCostRate.times(qty);
-    const inventoryRate = qty.gt(0) ? inventoryValue.div(qty) : storedCostRate;
-
+    const resolveInventoryValue = () => storedCostValue.gt(0) ? storedCostValue : storedCostRate.times(qty);
+    const inventoryValue = resolveInventoryValue();
+    const resolveInventoryRate = () => qty.gt(0) ? inventoryValue.div(qty) : storedCostRate;
+    const inventoryRate = resolveInventoryRate();
     transactions.push({
       date: item.voucherDate,
       particulars: "Cash",
@@ -230,4 +206,35 @@ export async function collectLocationMonthVoucherRows({
     )
     .orderBy(vouchers.voucherDate);
   return { noteData };
+}
+
+function resolveVoucherDate(stockItemId: number, companyId: number, year: number, month: number, locationId: number) {
+  return db
+    .select({
+      voucherDate: vouchers.voucherDate,
+      voucherId: vouchers.id,
+      quantity: stockTransferItems.quantity,
+      rate: stockTransferItems.rate,
+      totalAmount: stockTransferItems.totalAmount,
+      sourceLocationId: stockTransferItems.sourceLocationId,
+      destinationLocationId: stockTransferVouchers.destinationLocationId,
+    })
+    .from(stockTransferItems)
+    .innerJoin(stockTransferVouchers, eq(stockTransferItems.transferId, stockTransferVouchers.id))
+    .innerJoin(vouchers, eq(stockTransferVouchers.voucherId, vouchers.id))
+    .where(
+      and(
+        eq(stockTransferItems.stockItemId, stockItemId),
+        eq(vouchers.companyId, companyId),
+        isNull(vouchers.deletedAt),
+        eq(vouchers.optional, false),
+        sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`,
+        sql`EXTRACT(MONTH FROM ${vouchers.voucherDate}) = ${month}`,
+        or(
+          eq(stockTransferItems.sourceLocationId, locationId),
+          eq(stockTransferVouchers.destinationLocationId, locationId)
+        )
+      )
+    )
+    .orderBy(vouchers.voucherDate);
 }

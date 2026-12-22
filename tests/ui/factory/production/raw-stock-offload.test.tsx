@@ -45,6 +45,35 @@ describe("Offload a container", () => {
     expect(page.writes()).toEqual([]);
   });
 
+  it("shows visible postable ledger accounts and suppliers in the extra charge picker", async () => {
+    const page = openRawStock({
+      api(api) {
+        api.get("/api/factory/raw-stock/available-containers", [FIRST]);
+        api.get("/api/ledger-accounts", ({ url }) =>
+          new URL(url, "https://example.test").search === "?profile=picker"
+            ? [
+                { id: 10, name: "Factory Cash", accountType: "Cash" },
+                { id: 20, name: "Transport Payable", accountType: "Liability" },
+              ]
+            : respond(403, { message: "Factory page cannot read the full account directory" })
+        );
+      },
+    });
+    await page.user.click(await screen.findByTestId("button-offload-container"));
+    const dialog = await screen.findByRole("dialog", { name: "Offload Container" });
+    await page.user.click(within(dialog).getByRole("combobox", { name: "Select Container" }));
+    await page.user.click(await screen.findByRole("option", { name: /MSKU4100/ }));
+    await page.user.click(within(dialog).getByRole("button", { name: "Add" }));
+    const accountPickers = within(dialog).getAllByRole("combobox", { name: "Select account" });
+    await page.user.click(accountPickers[accountPickers.length - 1]);
+    expect(await screen.findByRole("option", { name: "Factory Cash" })).toBeVisible();
+    expect(screen.getByRole("option", { name: "Transport Payable" })).toBeVisible();
+    expect(screen.getByRole("option", { name: "Atlas Rags" })).toBeVisible();
+    await page.user.click(screen.getByRole("option", { name: "Transport Payable" }));
+    expect(within(dialog).getByText("Transport Payable")).toBeVisible();
+    expect(page.sent("POST", "/api/factory/raw-stock/offload")).toHaveLength(0);
+  });
+
   it("offloads the received weight at the container rate", async () => {
     const { page, dialog } = await openOffload([FIRST]);
     await page.user.click(within(dialog).getByRole("combobox", { name: "Select Container" }));

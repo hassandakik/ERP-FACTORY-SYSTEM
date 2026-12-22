@@ -96,8 +96,7 @@ export function registerOrderFinalizeRoutes(app: Express) {
           amountCurrency: toMoney(result.grandTotal).toNumber(),
           amountUsd: toMoney(result.grandTotal).toNumber(),
         });
-
-        dispatchNotification({
+        const buildDispatchNotificationInput = (): Parameters<typeof dispatchNotification>[0] => ({
           eventType: "INVOICE_FINALIZED",
           title: "Invoice Finalized",
           message: `Invoice ${result.invoiceNumber} finalized for ${result.customerName || "customer"}`,
@@ -105,7 +104,8 @@ export function registerOrderFinalizeRoutes(app: Express) {
           entityId: result.id,
           triggeredByUserId: req.session?.userId ?? null,
           companyId: result.companyId ?? companyId,
-        }).catch(() => {
+        });
+        dispatchNotification(buildDispatchNotificationInput()).catch(() => {
           // Notifications are best-effort; the invoice is already finalized.
         });
 

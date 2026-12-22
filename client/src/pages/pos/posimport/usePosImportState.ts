@@ -102,8 +102,7 @@ export function usePosImportState() {
     setSaleCurrency(displayCurrency === "CFA" || displayCurrency === "ZMW" ? displayCurrency : "USD");
     setValidationResult(null);
   }, [selectedCompany?.id, displayCurrency]);
-
-  const { data: datedZmwRate, isFetching: isFetchingZmwRate } = useQuery<{ rate: string } | null>({
+  const buildUseQueryInput = () => ({
     queryKey: ["/api/exchange-rates/latest", selectedCompany?.id, "USD", "ZMW", saleDate, "pos-import"],
     queryFn: async () => {
       const query = new URLSearchParams({
@@ -119,6 +118,7 @@ export function usePosImportState() {
     enabled: !!selectedCompany?.id && displayCurrency === "ZMW" && !!saleDate,
     staleTime: 0,
   });
+  const { data: datedZmwRate, isFetching: isFetchingZmwRate } = useQuery<{ rate: string } | null>(buildUseQueryInput());
   const datedZmwNumber = Number(datedZmwRate?.rate);
   const applicableExchangeRate =
     saleCurrency === "ZMW"

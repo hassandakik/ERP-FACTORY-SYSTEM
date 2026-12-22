@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { EmployeeLedgerAmounts } from "../server/services/accounting/employeeLedgerAmounts";
 
 const fake = vi.hoisted(() => ({
   rows: [] as Record<string, unknown>[],
   currentRows: [] as Array<{ id: number; firstName: string; lastName: string; code: string; currentBalance?: string }>,
-  ledgerAmounts: new Map<number, { currentBalance: string; totalDeposits: string; totalWithdrawals: string }>(),
+  ledgerAmounts: new Map<number, EmployeeLedgerAmounts>(),
   querySql: "",
   params: [] as unknown[],
 }));
@@ -30,7 +31,6 @@ vi.mock("../server/db", async () => {
   };
 });
 
-import * as employeeLedgerAmounts from "../server/services/accounting/employeeLedgerAmounts";
 import { loadFactoryNetPositionEmployees } from "../server/services/factory/netPositionEmployees";
 import type { FactoryNetPositionAsOf } from "../shared/factoryNetPositionAsOf";
 
@@ -55,7 +55,6 @@ describe("Factory Net Position dated employees", () => {
     fake.rows = [];
     fake.currentRows = [];
     fake.ledgerAmounts = new Map();
-    vi.spyOn(employeeLedgerAmounts, "loadEmployeeLedgerAmounts").mockImplementation(async () => fake.ledgerAmounts);
     fake.querySql = "";
     fake.params = [];
   });
@@ -70,7 +69,9 @@ describe("Factory Net Position dated employees", () => {
       [2, { currentBalance: "0.00", totalDeposits: "0.00", totalWithdrawals: "0.00" }],
     ]);
 
-    const result = await loadFactoryNetPositionEmployees(12, current);
+    const loadLedgerAmounts = vi.fn(async () => fake.ledgerAmounts);
+    const result = await loadFactoryNetPositionEmployees(12, current, loadLedgerAmounts);
+    expect(loadLedgerAmounts).toHaveBeenCalledWith(12);
     expect(result).toEqual([
       { id: 1, name: "Hassan Dakik", code: "HASDAK", balance: 0 },
       { id: 2, name: "Hadi Dakik", code: "HADDAK", balance: 0 },

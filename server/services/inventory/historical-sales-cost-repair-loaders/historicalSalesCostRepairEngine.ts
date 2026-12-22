@@ -140,7 +140,7 @@ function applySafetyClampInventoryMovement(
     const effectiveRate = repairRate(Decimal.max(previousRate, ZERO));
     newValue = repairMoney(previousValue.minus(delta.abs().times(effectiveRate)));
     if (newQty.gt(ZERO)) {
-      if (newValue.lt(ZERO)) newValue = ZERO;
+      newValue = clampInventoryValue(newValue);
       newRate = repairRate(newValue.dividedBy(newQty));
     } else {
       newValue = ZERO;
@@ -223,8 +223,7 @@ export function applyHistoricalForwardReplayMovement(
 
   if (delta.gt(ZERO)) {
     const effectiveRate = historicalIncomingRate(movement, previousRate);
-    const shouldSettleLayers = mutationAt < STALE_LAYER_SETTLEMENT_FIX_AT || previousQty.lt(ZERO);
-    const settled = shouldSettleLayers ? Decimal.min(layerQty, delta) : ZERO;
+    const settled = incomingLayerSettlement(mutationAt, previousQty, layerQty, delta);
     layerQty = repairQuantity(Decimal.max(layerQty.minus(settled), ZERO));
     const remaining = repairQuantity(delta.minus(settled));
     let newValue = repairMoney(Decimal.max(previousValue.plus(remaining.times(effectiveRate)), ZERO));
@@ -262,4 +261,13 @@ export function applyHistoricalForwardReplayMovement(
     inventory: rawHistoricalInventoryState(previousQty, previousRate, previousValue),
     negativeLayerQuantity: layerQty,
   };
+}
+
+function clampInventoryValue(value: Decimal) {
+  return value.lt(ZERO) ? ZERO : value;
+}
+
+function incomingLayerSettlement(mutationAt: number, previousQty: Decimal, layerQty: Decimal, delta: Decimal) {
+  const settle = mutationAt < STALE_LAYER_SETTLEMENT_FIX_AT || previousQty.lt(ZERO);
+  return settle ? Decimal.min(layerQty, delta) : ZERO;
 }

@@ -104,12 +104,59 @@ export function BalesHistoryTableBodySection({
               mhd={mhd}
               uniqueStatuses={uniqueStatuses}
             />,
-
             // ── Expanded individual bale rows ──
             ...(isExpanded
               ? group.rows.map((row) => {
                   const bale = row.bale;
                   const product = row.product;
+                  const renderEditableName = () =>
+                    editingNameId === bale.id ? (
+                      <div className="flex items-center gap-1">
+                        <Input
+                          ref={nameInputRef}
+                          value={editingNameValue}
+                          onChange={(e) => setEditingNameValue(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") saveEditName(bale.id);
+                            if (e.key === "Escape") setEditingNameId(null);
+                          }}
+                          className="h-7 text-xs w-[160px]"
+                          data-testid={`input-edit-name-${bale.id}`}
+                        />
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => saveEditName(bale.id)}
+                          {...saveNameProps(bale.id)}
+                        >
+                          <Check className="h-3 w-3" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => setEditingNameId(null)}
+                          {...cancelNameProps(bale.id)}
+                        >
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <div
+                        className="flex items-center gap-1 group cursor-pointer text-sm text-muted-foreground"
+                        {...activationProps(() => {
+                          if (canChangeExistingRecords) startEditName(bale.id, product?.name || bale.productName || "");
+                        })}
+                        data-testid={`text-product-name-${bale.id}`}
+                      >
+                        <span>{mhd.nameFor(product?.articleCode || "", product?.name || bale.productName || "-")}</span>
+                        {canChangeExistingRecords && (
+                          <Pencil className="h-3 w-3 text-muted-foreground visible md:invisible md:group-hover:visible touch:visible" />
+                        )}
+                      </div>
+                    );
+                  const renderTableCell = () => <TableCell className="font-mono text-xs ps-6">
+                    {bale.referenceNumber || bale.baleCode || "-"}
+                  </TableCell>;
                   return (
                     <TableRow key={bale.id} className="bg-background" data-testid={`row-bale-${bale.id}`}>
                       <TableCell className="ps-6">
@@ -119,58 +166,8 @@ export function BalesHistoryTableBodySection({
                           {...baleCheckboxProps(bale.id)}
                         />
                       </TableCell>
-                      <TableCell className="font-mono text-xs ps-6">
-                        {bale.referenceNumber || bale.baleCode || "-"}
-                      </TableCell>
-                      <TableCell className="ps-8">
-                        {editingNameId === bale.id ? (
-                          <div className="flex items-center gap-1">
-                            <Input
-                              ref={nameInputRef}
-                              value={editingNameValue}
-                              onChange={(e) => setEditingNameValue(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") saveEditName(bale.id);
-                                if (e.key === "Escape") setEditingNameId(null);
-                              }}
-                              className="h-7 text-xs w-[160px]"
-                              data-testid={`input-edit-name-${bale.id}`}
-                            />
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => saveEditName(bale.id)}
-                              {...saveNameProps(bale.id)}
-                            >
-                              <Check className="h-3 w-3" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => setEditingNameId(null)}
-                              {...cancelNameProps(bale.id)}
-                            >
-                              <X className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        ) : (
-                          <div
-                            className="flex items-center gap-1 group cursor-pointer text-sm text-muted-foreground"
-                            {...activationProps(() => {
-                              if (canChangeExistingRecords)
-                                startEditName(bale.id, product?.name || bale.productName || "");
-                            })}
-                            data-testid={`text-product-name-${bale.id}`}
-                          >
-                            <span>
-                              {mhd.nameFor(product?.articleCode || "", product?.name || bale.productName || "-")}
-                            </span>
-                            {canChangeExistingRecords && (
-                              <Pencil className="h-3 w-3 text-muted-foreground visible md:invisible md:group-hover:visible touch:visible" />
-                            )}
-                          </div>
-                        )}
-                      </TableCell>
+                      {renderTableCell()}
+                      <TableCell className="ps-8">{renderEditableName()}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {product?.articleCode || bale.category || "-"}
                       </TableCell>

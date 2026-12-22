@@ -17,7 +17,8 @@ import { loadFactoryLoadingDispatchComparisonSnapshot } from "../loadingDispatch
 import { defined } from "@shared/defined";
 import {
   archivedManifest,
-  archivedTrip,
+  historicalMetadata,
+  addReportNotices,
   closureFromRecord,
   reportLoading,
   str,
@@ -148,12 +149,8 @@ export async function loadFactoryDispatchReport(input: {
        ORDER BY dispatch_number
     `)
     );
-    const selected =
-      input.dispatchId === undefined ? null : (tripRows.find((t) => str(t.id) === String(input.dispatchId)) ?? null);
-    if (input.dispatchId !== undefined && !selected) {
-      throw new DispatchReportError(404, "DISPATCH_NOT_FOUND", "Trip not found for this loading");
-    }
 
+    const selected = selectDispatch(tripRows, input);
     let trip = selected ? toTrip(selected) : null;
 
     const notices: string[] = [];
@@ -163,11 +160,11 @@ export async function loadFactoryDispatchReport(input: {
     let frozenScans: ComparisonScan[] | null = null;
     let manifestAvailable = true;
     let archivedLoading: Raw | null = null;
-
     if (input.closureId !== undefined && !selected) {
       throw new DispatchReportError(400, "CLOSURE_REQUIRES_TRIP", "A historical closure must specify its truck");
     }
-    if (selected && (str(selected.status) === "CLOSED" || input.closureId !== undefined)) {
+    const matchesClosureId = () => selected && (str(selected.status) === "CLOSED" || input.closureId !== undefined);
+    if (matchesClosureId()) {
       const closeRows = results(
         await tx.execute(sql`
         SELECT id, revision, close_fingerprint AS "fingerprint",
@@ -186,41 +183,14 @@ export async function loadFactoryDispatchReport(input: {
          ORDER BY revision DESC LIMIT 1
       `)
       );
-      const record = closeRows[0];
-      if (!record) {
-        throw new DispatchReportError(404, "CLOSURE_NOT_FOUND", "No matching completed dispatch report exists");
-      }
+
       source = "CLOSURE";
-      closure = closureFromRecord(record);
-      frozenComparison = record.comparison as LoadingDispatchComparison;
-      if (!frozenComparison || !frozenComparison.summary || !Array.isArray(frozenComparison.articles)) {
-        throw new DispatchReportError(409, "CLOSURE_SNAPSHOT_UNAVAILABLE", "This historical comparison is incomplete");
-      }
-      // Historical trip metadata must come from the closure, not from a later
-      // re-edit. Phase 7+ closures capture the full truck detail snapshot.
-      const oldTruck =
-        record.truck && typeof record.truck === "object" && !Array.isArray(record.truck) ? (record.truck as Raw) : null;
-      if (oldTruck && trip) {
-        const labels = oldTruck.loadingMetadata;
-        if (labels && typeof labels === "object" && !Array.isArray(labels)) {
-          archivedLoading = labels as Raw;
-        }
-        trip = archivedTrip(trip, oldTruck, closure);
-      } else {
-        notices.push("This closure predates saved truck metadata. Current truck details may have changed.");
-        if (trip)
-          trip = { ...trip, status: "CLOSED", closedAt: closure.closedAt, closedByUsername: closure.closedByUsername };
-      }
-      if (Array.isArray(record.manifest)) {
-        frozenScans = archivedManifest(record.manifest, input.dispatchId, trip?.dispatchNumber ?? 0);
-      } else {
-        // Do not misrepresent live rows as an archived manifest.
-        frozenScans = [];
-        manifestAvailable = false;
-        notices.push(
-          "Bale-level historical manifest was not saved for this earlier closure. Its historical item comparison remains available."
-        );
-      }
+      ({ closure, frozenComparison, frozenScans, manifestAvailable, archivedLoading, trip } = readArchive(
+        closeRows[0],
+        trip,
+        input.dispatchId,
+        notices
+      ));
     }
 
     const comparison =
@@ -256,12 +226,7 @@ export async function loadFactoryDispatchReport(input: {
     );
     const auditTruncated = auditRows.length > 10000;
     const audit = auditRows.slice(0, 10000).map(toAudit);
-    if (auditTruncated) notices.push("Activity sheet contains the 10,000 most recent events only.");
-
-    if (source === "LIVE")
-      notices.push("Live verification report; its counts may change until the truck dispatch is ended.");
-    if (closure?.reopenedAt)
-      notices.push("Historical closure was later reopened. This report represents the earlier signed revision.");
+    addReportNotices(notices, auditTruncated, source, closure);
     return {
       source,
       generatedAt: new Date().toISOString(),
@@ -276,4 +241,43 @@ export async function loadFactoryDispatchReport(input: {
       auditTruncated,
     };
   });
+}
+
+function selectDispatch(tripRows: Raw[], input: { dispatchId?: number }) {
+  const selected =
+    input.dispatchId === undefined ? null : (tripRows.find((t) => str(t.id) === String(input.dispatchId)) ?? null);
+  if (input.dispatchId !== undefined && !selected) {
+    throw new DispatchReportError(404, "DISPATCH_NOT_FOUND", "Trip not found for this loading");
+  }
+  return selected;
+}
+function readArchive(
+  record: Raw | undefined,
+  trip: DispatchReportTrip | null,
+  dispatchId: number | undefined,
+  notices: string[]
+) {
+  if (!record) {
+    throw new DispatchReportError(404, "CLOSURE_NOT_FOUND", "No matching completed dispatch report exists");
+  }
+  const closure = closureFromRecord(record);
+  const frozenComparison = record.comparison as LoadingDispatchComparison;
+  if (!frozenComparison || !frozenComparison.summary || !Array.isArray(frozenComparison.articles)) {
+    throw new DispatchReportError(409, "CLOSURE_SNAPSHOT_UNAVAILABLE", "This historical comparison is incomplete");
+  }
+
+  const metadata = historicalMetadata(record, trip, closure, notices);
+  let frozenScans: ComparisonScan[];
+  let manifestAvailable = true;
+  if (Array.isArray(record.manifest)) {
+    frozenScans = archivedManifest(record.manifest, dispatchId, metadata.trip?.dispatchNumber ?? 0);
+  } else {
+    // Do not misrepresent live rows as an archived manifest.
+    frozenScans = [];
+    manifestAvailable = false;
+    notices.push(
+      "Bale-level historical manifest was not saved for this earlier closure. Its historical item comparison remains available."
+    );
+  }
+  return { closure, frozenComparison, frozenScans, manifestAvailable, ...metadata };
 }

@@ -1,5 +1,6 @@
 import {
   Book,
+  ScrollText,
   Boxes,
   FolderPlus,
   Receipt,
@@ -100,6 +101,7 @@ export const PROPERTIES_PINNED_DEFAULTS: NavItem[] = [
   { title: "Agent Ledger", url: "/properties/agents", icon: UserRound },
   { title: "Global Ledger", url: "/properties/global-ledger", icon: UserRound },
   { title: "Daybook", url: "/properties/daybook", icon: Book },
+  { title: "All Daybook", url: "/properties/transaction-journal", icon: ScrollText },
   { title: "Vouchers", url: "/properties/vouchers", icon: Receipt },
 ];
 

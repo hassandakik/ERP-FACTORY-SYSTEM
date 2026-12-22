@@ -46,17 +46,7 @@ export function StockTransferOrderRecentApprovalRequests({
                   {batch.deliveries?.map((delivery) => (
                     <span key={delivery.recipientKind} className="block">
                       {delivery.recipientKind === "approval_group" ? "Approval group" : "Destination"}:{" "}
-                      {delivery.status === "accepted"
-                        ? "Accepted by GREEN API"
-                        : delivery.status === "verified"
-                          ? "Manually verified in WhatsApp"
-                          : delivery.status === "sending"
-                            ? "Sending…"
-                            : delivery.status === "uncertain"
-                              ? "Outcome unknown — verify in WhatsApp; no automatic retry"
-                              : delivery.status === "failed"
-                                ? "Upload rejected — retry queued if attempts remain"
-                                : "Awaiting Excel"}
+                      {deliveryLabel(delivery.status)}
                       {delivery.status === "uncertain" && (
                         <AlertTriangle className="inline h-3 w-3 ms-1 text-warning-soft-foreground" />
                       )}
@@ -105,4 +95,13 @@ export function StockTransferOrderRecentApprovalRequests({
         )}
     </div>
   );
+}
+
+function deliveryLabel(status: string) {
+  if (status === "accepted") return "Accepted by GREEN API";
+  if (status === "verified") return "Manually verified in WhatsApp";
+  if (status === "sending") return "Sending…";
+  if (status === "uncertain") return "Outcome unknown — verify in WhatsApp; no automatic retry";
+  if (status === "failed") return "Upload rejected — retry queued if attempts remain";
+  return "Awaiting Excel";
 }

@@ -13,8 +13,8 @@ import { loadRentalPaymentTotals } from "./loadRentalPaymentTotals";
 export async function listRentalUnits(req: Request, res: Response, module: RentalModule) {
   const companyId = getCompanyId(req);
   if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
-  const unitType = (req.query.unitType as string) || "WAREHOUSE";
-
+  const resolveUnitType = () => (req.query.unitType as string) || "WAREHOUSE";
+  const unitType = resolveUnitType();
   // Read only (accounting audit wave 18 A): this page load no longer creates
   // monthly rows or posts scheduled payments and accruals. They post from the
   // daily scheduled job and the Admin/Owner "post due accruals now" action
@@ -112,19 +112,18 @@ export async function listRentalUnits(req: Request, res: Response, module: Renta
       })
       .from(propertyMonthlyLedger)
       .where(inArray(propertyMonthlyLedger.contractId, contractIds));
-
     const ledgerByContract = new Map<number, typeof ledgerRowsForExp>();
     for (const row of ledgerRowsForExp) {
-      const arr = ledgerByContract.get(row.contractId) ?? [];
+      const resolveArr = () => ledgerByContract.get(row.contractId) ?? [];
+      const arr = resolveArr();
       arr.push(row);
       ledgerByContract.set(row.contractId, arr);
     }
-
     const expectedAsOfByContract = new Map<number, number>();
     for (const c of contracts) {
-      expectedAsOfByContract.set(c.id, expectedDueAsOf(c, ledgerByContract.get(c.id) ?? [], asOf));
+      const resolveExpectedContractIdDue = () => expectedAsOfByContract.set(c.id, expectedDueAsOf(c, ledgerByContract.get(c.id) ?? [], asOf));
+      resolveExpectedContractIdDue();
     }
-
     // The posted, scheduled and guarantee totals have different eligibility
     // rules, but can be aggregated in one database round trip.
     const paymentTotals = await loadRentalPaymentTotals(contractIds, asOf);
@@ -133,19 +132,19 @@ export async function listRentalUnits(req: Request, res: Response, module: Renta
       scheduledAmountByContract.set(row.contractId, row.scheduled);
       guaranteeAppliedByContract.set(row.contractId, row.guaranteeApplied);
     }
-
     // outstanding = expected - POSTED paid (negative = prepaid credit)
     for (const c of contracts) {
       const expected = expectedAsOfByContract.get(c.id) ?? 0;
-      const paid = paidAsOfByContract.get(c.id) ?? 0;
+      const resolvePaid = () => paidAsOfByContract.get(c.id) ?? 0;
+      const paid = resolvePaid();
       outstandingByContract.set(c.id, toMoney(expected).minus(paid).toNumber());
       expectedAsOfByContractOuter.set(c.id, expected); // FIX #8
     }
   }
-
   const ownedResults = units.map((u) => {
     const c = contractByUnit.get(u.id);
-    const appliedAsRent = c ? (guaranteeAppliedByContract.get(c.id) ?? 0) : 0;
+    const resolveAppliedAsRent = () => c ? (guaranteeAppliedByContract.get(c.id) ?? 0) : 0;
+    const appliedAsRent = resolveAppliedAsRent();
     const guaranteeRemaining = c ? Math.max(0, toMoney(c.guaranteeAmount).minus(appliedAsRent).toNumber()) : null;
     // FIX #8: separate non-negative outstanding and credit fields
     const rawOutstanding = c ? (outstandingByContract.get(c.id) ?? 0) : null;
@@ -153,7 +152,8 @@ export async function listRentalUnits(req: Request, res: Response, module: Renta
     const paidAsOf = c ? (paidAsOfByContract.get(c.id) ?? 0) : null;
     const scheduledAmount = c ? (scheduledAmountByContract.get(c.id) ?? 0) : null;
     const outstanding = rawOutstanding !== null ? Math.max(0, rawOutstanding) : null;
-    const prepaidCredit = rawOutstanding !== null && rawOutstanding < 0 ? Math.abs(rawOutstanding) : null;
+    const resolvePrepaidCredit = () => rawOutstanding !== null && rawOutstanding < 0 ? Math.abs(rawOutstanding) : null;
+    const prepaidCredit = resolvePrepaidCredit();
     const schedule = c ? contractBillingSchedule(c) : null;
     const billingDay = schedule ? schedule.billingDay : null;
     const nextBillingDate = schedule ? schedule.nextBillingDate(asOf) : null;

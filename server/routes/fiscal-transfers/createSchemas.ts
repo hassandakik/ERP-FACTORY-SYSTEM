@@ -19,8 +19,34 @@ const transferLine = z.strictObject({
   stockItemName: z.unknown().optional(), // sent by client/src/pages/pos/postransferorders/components/CreateTransferDialog.tsx; not used
 });
 
+const transferCharge = z.strictObject({
+  description: z.string().trim().min(1).max(250),
+  debitAccountId: z.number().int().positive(),
+  creditAccountId: z.number().int().positive(),
+  amount: z.string().max(30),
+  currency: z.string().max(10),
+  fxRateToUsd: z.string().max(30),
+});
+
 export const createStockTransferInput = {
   body: z.strictObject({
+    charges: z.array(transferCharge).min(1).max(250).optional(),
+    chargeLifecycle: z
+      .strictObject({
+        transferId: z.number().int().positive(),
+        action: z.enum(["attach", "save-draft", "finalize", "revise", "reverse"]),
+        expectedRevision: z.number().int().nonnegative(),
+        expectedOrder: z.strictObject({
+          voucherDate: z.string().date(),
+          destinationLocationId: z.number().int().positive(),
+          optional: z.boolean(),
+          lines: z.string().min(1).max(500000),
+        }).optional(),
+        keepDraft: z.boolean().optional(),
+        requestId: z.string().regex(/^[A-Za-z0-9.:-]{1,120}$/),
+        charges: z.array(transferCharge).max(250).optional(),
+      })
+      .optional(),
     voucherId: idValue.nullable().optional(),
     sourceLocationId: idValue.nullable().optional(),
     destinationLocationId: idValue.nullable().optional(),

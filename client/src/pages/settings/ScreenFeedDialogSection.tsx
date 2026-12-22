@@ -37,6 +37,35 @@ export function ScreenFeedDialogSection({
   | "username"
   | "viewerSurfaceRef"
 >) {
+  const renderRefreshCw = () => frame?.imageUrl ? (
+            <img
+              src={frame.imageUrl}
+              alt={`${t("Live screen for")} ${username}`}
+              className={displayMode === "fit" ? "h-full w-full object-contain" : "max-h-none max-w-none object-none"}
+              draggable={false}
+              onLoad={() => reportScreenFeedFrameRendered(frame.capturedAt, selectedTabId)}
+              data-testid="img-screen-feed"
+              data-frame-viewport-width={frame.viewport?.width ?? ""}
+              data-frame-viewport-height={frame.viewport?.height ?? ""}
+              data-frame-viewport-scroll-x={frame.viewport?.scrollX ?? ""}
+              data-frame-viewport-scroll-y={frame.viewport?.scrollY ?? ""}
+              data-frame-viewport-visual-scale={frame.viewport?.visualScale ?? ""}
+              data-frame-captured-at={frame.capturedAt}
+            />
+          ) : (
+            <div className="flex max-w-sm flex-col items-center gap-3 px-6 text-center">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-700 bg-slate-900 text-slate-400">
+                <Monitor className="h-8 w-8" />
+              </div>
+              <p className="text-sm font-semibold text-slate-200">
+                {selectedTabId ? t("Preparing live screen…") : t("Waiting for an active ERP tab…")}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {selectedTabId ? t("Waiting for the first binary frame from this ERP tab…") : t("No active tabs")}
+              </p>
+              <RefreshCw className="h-4 w-4 animate-spin text-blue-400" aria-hidden="true" />
+            </div>
+          );
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 lg:flex-row lg:gap-4 lg:p-4">
       <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-700/80 bg-card shadow-[0_8px_32px_rgba(0,0,0,0.24)]">
@@ -100,41 +129,12 @@ export function ScreenFeedDialogSection({
             </Button>
           </div>
         </div>
-
         <div
           ref={viewerSurfaceRef}
           className={`relative flex min-h-[38vh] min-w-0 flex-1 bg-black ${displayMode === "fit" ? "items-center justify-center overflow-hidden" : "items-start justify-start overflow-auto"}`}
           data-testid="screen-feed-viewport"
         >
-          {frame?.imageUrl ? (
-            <img
-              src={frame.imageUrl}
-              alt={`${t("Live screen for")} ${username}`}
-              className={displayMode === "fit" ? "h-full w-full object-contain" : "max-h-none max-w-none object-none"}
-              draggable={false}
-              onLoad={() => reportScreenFeedFrameRendered(frame.capturedAt, selectedTabId)}
-              data-testid="img-screen-feed"
-              data-frame-viewport-width={frame.viewport?.width ?? ""}
-              data-frame-viewport-height={frame.viewport?.height ?? ""}
-              data-frame-viewport-scroll-x={frame.viewport?.scrollX ?? ""}
-              data-frame-viewport-scroll-y={frame.viewport?.scrollY ?? ""}
-              data-frame-viewport-visual-scale={frame.viewport?.visualScale ?? ""}
-              data-frame-captured-at={frame.capturedAt}
-            />
-          ) : (
-            <div className="flex max-w-sm flex-col items-center gap-3 px-6 text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-700 bg-slate-900 text-slate-400">
-                <Monitor className="h-8 w-8" />
-              </div>
-              <p className="text-sm font-semibold text-slate-200">
-                {selectedTabId ? t("Preparing live screen…") : t("Waiting for an active ERP tab…")}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {selectedTabId ? t("Waiting for the first binary frame from this ERP tab…") : t("No active tabs")}
-              </p>
-              <RefreshCw className="h-4 w-4 animate-spin text-blue-400" aria-hidden="true" />
-            </div>
-          )}
+          {renderRefreshCw()}
         </div>
       </section>
 

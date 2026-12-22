@@ -112,11 +112,11 @@ function registerDashboardPayableAccountRoutes(app: Express) {
                 )
               )
               .execute();
-
             // Opening balance (Dr positive) plus the account's lines, exactly.
+            const resolveAccountOpeningBalanceSide = () => account.openingBalanceSide === "Cr" ? "Cr" : "Dr";
             const balance = signedOpeningBalance(
               account.openingBalance,
-              account.openingBalanceSide === "Cr" ? "Cr" : "Dr"
+              resolveAccountOpeningBalanceSide()
             )
               .plus(debitMinusCredit(entries))
               .toNumber();

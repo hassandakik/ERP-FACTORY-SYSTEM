@@ -83,24 +83,7 @@ export function registerVoucherPaginationRoutes(app: Express): void {
 
       const conditions: (SQL | undefined)[] = buildConditions(companyId, startDate, endDate, req);
 
-      const voucherType = typeof req.query.voucherType === "string" ? req.query.voucherType.trim() : "";
-      if (voucherType && voucherType !== "all") {
-        conditions.push(eq(vouchers.voucherType, voucherType));
-      }
-
-      const statusFilter = typeof req.query.statusFilter === "string" ? req.query.statusFilter : "all";
-      if (statusFilter === "active") conditions.push(eq(vouchers.optional, false));
-      else if (statusFilter === "optional") conditions.push(eq(vouchers.optional, true));
-
-      const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
-      if (search) {
-        conditions.push(
-          or(
-            punctuationInsensitiveSearch(vouchers.voucherNumber, search),
-            punctuationInsensitiveSearch(vouchers.description, search)
-          )
-        );
-      }
+      filterVoucherType(req, conditions);
 
       // Filter in SQL before counting/pagination, never filter one client page.
       const ccRaw = req.query.costCenterId;
@@ -126,36 +109,30 @@ export function registerVoucherPaginationRoutes(app: Express): void {
         )`);
       }
 
-      const liveContext = await getActiveCompanyPermissionContext(req);
-      const isPos = hasRolePermission(liveContext.role, "pos.terminal");
-      // Transfer values are hidden from POS: numeric filters must use the same
-      // zero amount, or a cashier could infer costs by varying min/max ranges.
-      const amountForFilter = isPos
-        ? sql`CASE WHEN ${vouchers.voucherType} IN ('Stock Transfer', 'StockTransfer', 'Transfer')
-              THEN 0 ELSE ${vouchers.totalAmount}::numeric END`
-        : sql`${vouchers.totalAmount}::numeric`;
-      const minAmount = parseMoneyInput(String(req.query.minAmount ?? ""))?.toNumber() ?? NaN;
-      const maxAmount = parseMoneyInput(String(req.query.maxAmount ?? ""))?.toNumber() ?? NaN;
-      if (Number.isFinite(minAmount)) conditions.push(sql`${amountForFilter} >= ${minAmount}`);
-      if (Number.isFinite(maxAmount)) conditions.push(sql`${amountForFilter} <= ${maxAmount}`);
-      if (isPos) {
-        const allowed = [...(await getPosDaybookLocations(liveContext)).keys()];
-        if (!allowed.length) {
-          conditions.push(sql`false`);
-        } else {
-          const ids = sql.join(
-            allowed.map((id) => sql`${id}`),
-            sql`, `
-          );
-          // Apply the stock-leg predicate BEFORE counting and pagination.
-          // A receiving location sees an incoming transfer regardless of
-          // which warehouse was used as the voucher's header location.
-          conditions.push(
-            or(
-              and(eq(vouchers.voucherType, "Sales"), inArray(vouchers.locationId, allowed)),
-              and(
-                sql`${vouchers.voucherType} IN ('Stock Transfer', 'StockTransfer', 'Transfer')`,
-                sql`EXISTS (
+      const loadLiveContext = async () => {
+        const liveContext = await getActiveCompanyPermissionContext(req);
+        const isPos = hasRolePermission(liveContext.role, "pos.terminal");
+        // Transfer values are hidden from POS: numeric filters must use the same
+        // zero amount, or a cashier could infer costs by varying min/max ranges.
+        applyAmountFilter(isPos, req, conditions);
+        if (isPos) {
+          const allowed = [...(await getPosDaybookLocations(liveContext)).keys()];
+          if (!allowed.length) {
+            conditions.push(sql`false`);
+          } else {
+            const ids = sql.join(
+              allowed.map((id) => sql`${id}`),
+              sql`, `
+            );
+            // Apply the stock-leg predicate BEFORE counting and pagination.
+            // A receiving location sees an incoming transfer regardless of
+            // which warehouse was used as the voucher's header location.
+            conditions.push(
+              or(
+                and(eq(vouchers.voucherType, "Sales"), inArray(vouchers.locationId, allowed)),
+                and(
+                  sql`${vouchers.voucherType} IN ('Stock Transfer', 'StockTransfer', 'Transfer')`,
+                  sql`EXISTS (
                   SELECT 1 FROM stock_transfer_vouchers stv
                   LEFT JOIN stock_transfer_items sti ON sti.transfer_id = stv.id
                   WHERE stv.voucher_id = ${vouchers.id}
@@ -164,48 +141,50 @@ export function registerVoucherPaginationRoutes(app: Express): void {
                       OR COALESCE(sti.source_location_id, stv.source_location_id) IN (${ids})
                     )
                 )`
+                )
               )
-            )
-          );
+            );
+          }
         }
-      }
 
-      const { page, limit, offset } = parsePagination(req);
-      const where = and(...conditions);
-      const dateSort = sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate})`;
-      const ascending = req.query.sortOrder === "asc";
+        const { page, limit, offset } = parsePagination(req);
+        const where = and(...conditions);
+        const dateSort = sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate})`;
+        const ascending = req.query.sortOrder === "asc";
 
-      const [countRows, data] = await Promise.all([
-        db
-          .select({ total: sql<number>`count(*)::int` })
-          .from(vouchers)
-          .where(where),
-        db
-          .select()
-          .from(vouchers)
-          .where(where)
-          .orderBy(ascending ? asc(dateSort) : desc(dateSort), ascending ? asc(vouchers.id) : desc(vouchers.id))
-          .limit(limit)
-          .offset(offset),
-      ]);
+        const [countRows, data] = await Promise.all([
+          db
+            .select({ total: sql<number>`count(*)::int` })
+            .from(vouchers)
+            .where(where),
+          db
+            .select()
+            .from(vouchers)
+            .where(where)
+            .orderBy(ascending ? asc(dateSort) : desc(dateSort), ascending ? asc(vouchers.id) : desc(vouchers.id))
+            .limit(limit)
+            .offset(offset),
+        ]);
 
-      const total = countRows[0]?.total ?? 0;
-      const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
-      const narrated = await withStockTransferNarrations(companyId, data);
-      const withTenants = await withPropertiesRentalTenantNames(companyId, narrated);
-      const scoped = isPos ? await scopePosDaybookVouchers(withTenants, liveContext) : withTenants;
-      const items = await withPosZmwNativeTotals(scoped);
-      applyPaginationHeaders(res, total, page, limit, totalPages);
-      return res.json({
-        items,
-        total,
-        page,
-        limit,
-        totalPages,
-        hasNextPage: page < totalPages,
-        hasPreviousPage: page > 1 && totalPages > 0,
-        routineViewFiltered: filterRoutineCorrection(companyId, req.session.currentRole),
-      });
+        const total = countRows[0]?.total ?? 0;
+        const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
+        const narrated = await withStockTransferNarrations(companyId, data);
+        const withTenants = await withPropertiesRentalTenantNames(companyId, narrated);
+        const scoped = isPos ? await scopePosDaybookVouchers(withTenants, liveContext) : withTenants;
+        const items = await withPosZmwNativeTotals(scoped);
+        applyPaginationHeaders(res, total, page, limit, totalPages);
+        return res.json({
+          items,
+          total,
+          page,
+          limit,
+          totalPages,
+          hasNextPage: page < totalPages,
+          hasPreviousPage: page > 1 && totalPages > 0,
+          routineViewFiltered: filterRoutineCorrection(companyId, req.session.currentRole),
+        });
+      };
+      return await loadLiveContext();
     } catch (error: unknown) {
       return res.status(500).json({ message: getErrorMessage(error) });
     }
@@ -234,4 +213,36 @@ function buildConditions(
     // in accounting statements, audit history and supplier statements.
     sql.raw(operationalHistoricalSupplierExclusionSql(companyId, "vouchers")),
   ];
+}
+
+function filterVoucherType(req: Request, conditions: (SQL | undefined)[]) {
+  const voucherType = typeof req.query.voucherType === "string" ? req.query.voucherType.trim() : "";
+  if (voucherType && voucherType !== "all") {
+    conditions.push(eq(vouchers.voucherType, voucherType));
+  }
+
+  const statusFilter = typeof req.query.statusFilter === "string" ? req.query.statusFilter : "all";
+  if (statusFilter === "active") conditions.push(eq(vouchers.optional, false));
+  else if (statusFilter === "optional") conditions.push(eq(vouchers.optional, true));
+
+  const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+  if (search) {
+    conditions.push(
+      or(
+        punctuationInsensitiveSearch(vouchers.voucherNumber, search),
+        punctuationInsensitiveSearch(vouchers.description, search)
+      )
+    );
+  }
+}
+
+function applyAmountFilter(isPos: boolean, req: Request, conditions: (SQL | undefined)[]) {
+  const amountForFilter = isPos
+    ? sql`CASE WHEN ${vouchers.voucherType} IN ('Stock Transfer', 'StockTransfer', 'Transfer')
+              THEN 0 ELSE ${vouchers.totalAmount}::numeric END`
+    : sql`${vouchers.totalAmount}::numeric`;
+  const minAmount = parseMoneyInput(String(req.query.minAmount ?? ""))?.toNumber() ?? NaN;
+  const maxAmount = parseMoneyInput(String(req.query.maxAmount ?? ""))?.toNumber() ?? NaN;
+  if (Number.isFinite(minAmount)) conditions.push(sql`${amountForFilter} >= ${minAmount}`);
+  if (Number.isFinite(maxAmount)) conditions.push(sql`${amountForFilter} <= ${maxAmount}`);
 }

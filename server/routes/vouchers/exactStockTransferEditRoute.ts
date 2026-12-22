@@ -55,14 +55,14 @@ export function registerExactStockTransferEditRoute(app: Express): void {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-
         const voucherId = Number(req.params.id);
-        if (!Number.isInteger(voucherId) || voucherId <= 0) {
+        const hasInvalidVoucherId = () => !Number.isInteger(voucherId) || voucherId <= 0;
+        if (hasInvalidVoucherId()) {
           return res.status(400).json({ message: "Invalid voucher ID" });
         }
-
         const [voucher] = await db.select().from(vouchers).where(eq(vouchers.id, voucherId)).limit(1);
-        if (!voucher || !isStockTransferType(voucher.voucherType)) return next();
+        const matchesVoucherStockTransfer = () => !voucher || !isStockTransferType(voucher.voucherType);
+        if (matchesVoucherStockTransfer()) return next();
         if (voucher.companyId !== companyId) {
           return res.status(403).json({ message: "Voucher belongs to a different company" });
         }

@@ -162,9 +162,20 @@ describe("offline preparation data packs", () => {
       vi.stubGlobal("fetch", fetchMock);
       const progress = vi.fn();
 
+      harness.supplierRows.mockResolvedValue([
+        { id: 31, data: JSON.stringify({ id: 31, name: "Supplier A" }) },
+        { id: 32, data: "invalid JSON" },
+      ]);
       const result = await runOfflinePrep(4, progress);
 
       expect(result.phase).toBe("done");
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/factory/suppliers/31/broker-statement",
+        expect.objectContaining({ credentials: "include" })
+      );
+      expect(result.results.filter((entry) => entry.datasetId.startsWith("ledger_"))).toEqual([
+        expect.objectContaining({ datasetId: "ledger_31", label: "Supplier A", success: true }),
+      ]);
       expect(result.percent).toBe(100);
       expect(result.failedDatasets).toBe(0);
       expect(result.completedDatasets).toBe(result.totalDatasets);

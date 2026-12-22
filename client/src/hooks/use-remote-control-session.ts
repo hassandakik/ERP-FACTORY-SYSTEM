@@ -82,9 +82,27 @@ function isUnauthorized(error: unknown): boolean {
   );
 }
 
+// The route travels in a ref so navigation does not restart the heartbeat
+// interval or reopen the status event stream.
+function useCurrentRouteRef() {
+  const [currentLocation] = useLocation();
+  const routeRef = useRef(currentLocation || window.location.pathname);
+  routeRef.current = currentLocation || window.location.pathname;
+  return { routeRef, currentLocation };
+}
+
+// A navigation sends one heartbeat so a supporter still sees the new page promptly.
+function useAnnounceRouteChange(authAvailable: boolean, currentLocation: string, heartbeat: () => Promise<void>) {
+  const announcedRoute = useRef(currentLocation);
+  useEffect(() => {
+    if (!authAvailable || announcedRoute.current === currentLocation) return;
+    announcedRoute.current = currentLocation;
+    void heartbeat();
+  }, [authAvailable, currentLocation, heartbeat]);
+}
+
 export function useRemoteControlSession() {
   const tabId = useMemo(() => getRemoteSupportTabId(), []);
-  const [currentLocation] = useLocation();
   const [session, setSession] = useState<RemoteControlSessionView | null>(null);
   const [stopping, setStopping] = useState(false);
   const [authAvailable, setAuthAvailable] = useState(Boolean(tabId));
@@ -97,12 +115,13 @@ export function useRemoteControlSession() {
     markRemoteSupportAuthLost();
   }, []);
 
+  const { routeRef, currentLocation } = useCurrentRouteRef();
   const heartbeat = useCallback(async () => {
     if (!authAvailable) return;
     try {
       const response = await apiRequest("POST", "/api/screen-feed/control/tab-heartbeat", {
         tabId,
-        route: currentLocation || window.location.pathname,
+        route: routeRef.current,
       });
       if (response.status === 204) {
         setSession(null);
@@ -114,7 +133,7 @@ export function useRemoteControlSession() {
       if (isUnauthorized(error)) handleUnauthorized();
       // The event stream or next heartbeat will restore non-auth failures.
     }
-  }, [authAvailable, currentLocation, handleUnauthorized, tabId]);
+  }, [authAvailable, handleUnauthorized, routeRef, tabId]);
 
   useEffect(() => {
     if (!authAvailable) return;
@@ -139,10 +158,7 @@ export function useRemoteControlSession() {
     if (!authAvailable) return;
     let eventSource: EventSource | null = null;
     try {
-      const params = new URLSearchParams({
-        tabId,
-        route: currentLocation || window.location.pathname,
-      });
+      const params = new URLSearchParams({ tabId, route: routeRef.current });
       eventSource = new EventSource(`/api/screen-feed/control/status?${params.toString()}`, {
         withCredentials: true,
       });
@@ -158,7 +174,9 @@ export function useRemoteControlSession() {
       eventSource = null;
     }
     return () => eventSource?.close();
-  }, [authAvailable, currentLocation, tabId]);
+  }, [authAvailable, routeRef, tabId]);
+
+  useAnnounceRouteChange(authAvailable, currentLocation, heartbeat);
 
   const stop = useCallback(async () => {
     if (!session || stopping || !authAvailable) return;

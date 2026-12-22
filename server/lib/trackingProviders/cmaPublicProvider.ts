@@ -139,15 +139,7 @@ function parseResponse(containerNumber: string, data: unknown, base: CarrierTrac
     return { ...base, noData: true, error: "empty_response" };
   }
 
-  const d = data as Record<string, unknown>;
-
-  // CMA response shapes vary — be defensive
-  const shipment =
-    d.shipment ??
-    d.tracking ??
-    (Array.isArray(d.shipments) ? d.shipments[0] : null) ??
-    (Array.isArray(d) ? d[0] : null) ??
-    d;
+  const { shipment, d } = parseShipment(data);
 
   const rawEvents: unknown[] = shipment?.events ?? shipment?.milestones ?? shipment?.containerEvents ?? d.events ?? [];
 
@@ -184,22 +176,38 @@ function parseResponse(containerNumber: string, data: unknown, base: CarrierTrac
   const etaDate = parseDate(etaRaw);
   const eta = etaDate ? etaDate.toISOString().slice(0, 10) : null;
 
-  if (!latest && !eta) {
-    logger.info(`[CMAPublic] ${containerNumber}: response parseable but no useful data`);
-    return { ...base, noData: true, error: "no_useful_data", raw: data };
-  }
+  const resolveLatestEta = () => {
+    if (!latest && !eta) {
+      logger.info(`[CMAPublic] ${containerNumber}: response parseable but no useful data`);
+      return { ...base, noData: true, error: "no_useful_data", raw: data };
+    }
 
-  logger.info(`[CMAPublic] ${containerNumber}: success — status=${latest?.status ?? "?"} events=${events.length}`);
+    logger.info(`[CMAPublic] ${containerNumber}: success — status=${latest?.status ?? "?"} events=${events.length}`);
 
-  return {
-    ...base,
-    success: true,
-    latestStatus: latest?.status ?? shipment?.statusCode ?? shipment?.status ?? null,
-    latestLocation: latest?.location ?? null,
-    latestEventDate: latest?.date ?? null,
-    latestDescription: latest?.description ?? null,
-    eta,
-    events,
-    raw: data,
+    return {
+      ...base,
+      success: true,
+      latestStatus: latest?.status ?? shipment?.statusCode ?? shipment?.status ?? null,
+      latestLocation: latest?.location ?? null,
+      latestEventDate: latest?.date ?? null,
+      latestDescription: latest?.description ?? null,
+      eta,
+      events,
+      raw: data,
+    };
   };
+  return resolveLatestEta();
+}
+
+function parseShipment(data: object) {
+  const d = data as Record<string, unknown>;
+
+  // CMA response shapes vary — be defensive
+  const shipment =
+    d.shipment ??
+    d.tracking ??
+    (Array.isArray(d.shipments) ? d.shipments[0] : null) ??
+    (Array.isArray(d) ? d[0] : null) ??
+    d;
+  return { shipment, d };
 }

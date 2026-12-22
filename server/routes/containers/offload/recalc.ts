@@ -1,3 +1,4 @@
+import { reverseOffloadInput } from "./reverseOffloadInput";
 /**
  * containerOffloadRoutes: ContainerOffloadRecalc endpoints.
  *
@@ -13,8 +14,8 @@ import { storage } from "../../../storage";
 import { requireAuth, requireRole } from "../../../auth";
 import { containers, containerOffloads, containerOffloadItems, vouchers } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
-import { z } from "zod";
-import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+
+import { validateRequest } from "../../../lib/validateRequest";
 import Decimal from "decimal.js";
 import { reverseInventoryByExactValue } from "../../../inventoryHelper";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
@@ -46,13 +47,6 @@ import {
 } from "../../../services/containers/offload-lifecycle/reverseUnrecordedOffloadTx";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
-
-// The handler parses the id with parseId and answers its own 400.
-const reverseOffloadInput = {
-  params: z.strictObject({ id: stringParam }),
-  query: emptyQuery,
-  body: emptyBody,
-} satisfies RequestSchemas;
 
 export function registerContainerOffloadRecalcRoutes(app: Express) {
   // Reverse container offload — ERP only (Admin, Owner, or Manager)
@@ -121,90 +115,93 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
             .from(containerOffloadItems)
             .where(eq(containerOffloadItems.offloadId, offloadRecord.id));
           const occurredAt = new Date().toISOString();
-          const actor = reverseOffloadActor(req, container.containerNumber);
+          const reverseContainerPostings = async () => {
+            const actor = reverseOffloadActor(req, container.containerNumber);
 
-          // The stock comes back out at exactly the value the offload moved
-          // into the sub-ledger (value_moved; the line value on a legacy
-          // line), with the company so a reversal into shortage records its
-          // negative layer (wave 11).
-          if (storedOffloadItems.length > 0) {
-            for (const offloadItem of storedOffloadItems) {
-              const quantity = toMoney(offloadItem.quantity);
-              const totalValue = toMoney(offloadItem.valueMoved ?? offloadItem.totalValue);
-              const reversed = await reverseInventoryByExactValue(
-                tx,
-                offloadRecord.locationId,
-                offloadItem.stockItemId,
-                quantity.toNumber(),
-                totalValue.toFixed(2),
-                container.companyId,
-                `container-reverse-offload:${offloadRecord.id}`
-              );
-              if (reversed) subLedgerDelta = subLedgerDelta.plus(toMoney(reversed.valueDelta));
-              await postStockMovementTx(
-                tx,
-                {
-                  companyId: container.companyId,
-                  stockItemId: offloadItem.stockItemId,
-                  kind: "adjustment",
-                  quantity: quantity.abs().toString(),
-                  unitCost: reverseUnitCost(totalValue, quantity),
-                  fromLocationId: offloadRecord.locationId,
-                  occurredAt,
-                  source: {
-                    sourceType: "container-reverse-offload",
-                    sourceId: String(offloadRecord.id),
-                    idempotencyKey: `container-reverse-offload:${container.companyId}:${offloadRecord.id}:${offloadItem.id}`,
+            // The stock comes back out at exactly the value the offload moved
+            // into the sub-ledger (value_moved; the line value on a legacy
+            // line), with the company so a reversal into shortage records its
+            // negative layer (wave 11).
+            if (storedOffloadItems.length > 0) {
+              for (const offloadItem of storedOffloadItems) {
+                const quantity = toMoney(offloadItem.quantity);
+                const totalValue = toMoney(offloadItem.valueMoved ?? offloadItem.totalValue);
+                const reversed = await reverseInventoryByExactValue(
+                  tx,
+                  offloadRecord.locationId,
+                  offloadItem.stockItemId,
+                  quantity.toNumber(),
+                  totalValue.toFixed(2),
+                  container.companyId,
+                  `container-reverse-offload:${offloadRecord.id}`
+                );
+                if (reversed) subLedgerDelta = subLedgerDelta.plus(toMoney(reversed.valueDelta));
+                await postStockMovementTx(
+                  tx,
+                  {
+                    companyId: container.companyId,
+                    stockItemId: offloadItem.stockItemId,
+                    kind: "adjustment",
+                    quantity: quantity.abs().toString(),
+                    unitCost: reverseUnitCost(totalValue, quantity),
+                    fromLocationId: offloadRecord.locationId,
+                    occurredAt,
+                    source: {
+                      sourceType: "container-reverse-offload",
+                      sourceId: String(offloadRecord.id),
+                      idempotencyKey: `container-reverse-offload:${container.companyId}:${offloadRecord.id}:${offloadItem.id}`,
+                    },
+                    actor,
+                    allowNegativeStock: true,
                   },
-                  actor,
-                  allowNegativeStock: true,
-                },
-                canonicalStockMovementAdapter
-              );
-            }
-            await tx.delete(containerOffloadItems).where(eq(containerOffloadItems.offloadId, offloadRecord.id));
-          } else {
-            const pos = await storage.getPurchaseOrdersByContainerForCompany(containerId, getSessionCompanyId(req));
-            const allLineItems = [];
-            for (const po of pos) allLineItems.push(...(await storage.getLineItemsByPO(po.id)));
+                  canonicalStockMovementAdapter
+                );
+              }
+              await tx.delete(containerOffloadItems).where(eq(containerOffloadItems.offloadId, offloadRecord.id));
+            } else {
+              const pos = await storage.getPurchaseOrdersByContainerForCompany(containerId, getSessionCompanyId(req));
+              const allLineItems = [];
+              for (const po of pos) allLineItems.push(...(await storage.getLineItemsByPO(po.id)));
 
-            const additionalCostPerBale = toMoney(offloadRecord.additionalCostPerBale);
-            const itemsMap = legacyReverseItemMap(allLineItems);
+              const additionalCostPerBale = toMoney(offloadRecord.additionalCostPerBale);
+              const itemsMap = legacyReverseItemMap(allLineItems);
 
-            for (const [stockItemId, data] of Array.from(itemsMap)) {
-              const estimatedValue = legacyEstimatedValue(data, additionalCostPerBale);
-              const reversed = await reverseInventoryByExactValue(
-                tx,
-                offloadRecord.locationId,
-                stockItemId,
-                data.totalQuantity.toNumber(),
-                estimatedValue.toFixed(2),
-                container.companyId,
-                `container-reverse-offload:${offloadRecord.id}`
-              );
-              if (reversed) subLedgerDelta = subLedgerDelta.plus(toMoney(reversed.valueDelta));
-              await postStockMovementTx(
-                tx,
-                {
-                  companyId: container.companyId,
+              for (const [stockItemId, data] of Array.from(itemsMap)) {
+                const estimatedValue = legacyEstimatedValue(data, additionalCostPerBale);
+                const reversed = await reverseInventoryByExactValue(
+                  tx,
+                  offloadRecord.locationId,
                   stockItemId,
-                  kind: "adjustment",
-                  quantity: data.totalQuantity.abs().toString(),
-                  unitCost: reverseUnitCost(estimatedValue, data.totalQuantity),
-                  fromLocationId: offloadRecord.locationId,
-                  occurredAt,
-                  source: {
-                    sourceType: "container-reverse-offload-legacy",
-                    sourceId: String(offloadRecord.id),
-                    idempotencyKey: `container-reverse-offload:legacy:${container.companyId}:${offloadRecord.id}:${stockItemId}`,
+                  data.totalQuantity.toNumber(),
+                  estimatedValue.toFixed(2),
+                  container.companyId,
+                  `container-reverse-offload:${offloadRecord.id}`
+                );
+                if (reversed) subLedgerDelta = subLedgerDelta.plus(toMoney(reversed.valueDelta));
+                await postStockMovementTx(
+                  tx,
+                  {
+                    companyId: container.companyId,
+                    stockItemId,
+                    kind: "adjustment",
+                    quantity: data.totalQuantity.abs().toString(),
+                    unitCost: reverseUnitCost(estimatedValue, data.totalQuantity),
+                    fromLocationId: offloadRecord.locationId,
+                    occurredAt,
+                    source: {
+                      sourceType: "container-reverse-offload-legacy",
+                      sourceId: String(offloadRecord.id),
+                      idempotencyKey: `container-reverse-offload:legacy:${container.companyId}:${offloadRecord.id}:${stockItemId}`,
+                    },
+                    actor,
+                    allowNegativeStock: true,
                   },
-                  actor,
-                  allowNegativeStock: true,
-                },
-                canonicalStockMovementAdapter
-              );
+                  canonicalStockMovementAdapter
+                );
+              }
             }
-          }
+          };
+          await reverseContainerPostings();
 
           // Include already-soft-deleted voucher shells. Older reverse-offload
           // runs removed their entries and hid the voucher but left the durable

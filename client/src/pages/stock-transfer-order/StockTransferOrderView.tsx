@@ -1,3 +1,4 @@
+import { useStockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
 import { useState } from "react";
 import { AlertCircle, Check, GitBranch } from "lucide-react";
 import { VoucherActionBar } from "@/pages/vouchers/VoucherActionBar";
@@ -11,11 +12,13 @@ import { DetailDialog } from "./dialogs/DetailDialog";
 import { RevisionHistoryPanel } from "./RevisionHistoryPanel";
 import { StockTransferOrderHeader } from "./StockTransferOrderHeader";
 import { StockTransferOrderMatrix } from "./StockTransferOrderMatrix";
+import { StockTransferOrderCharges } from "./StockTransferOrderCharges";
 import { StockTransferOrderPanel } from "./StockTransferOrderPanel";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 import { voidAsync } from "@/lib/voidAsync";
+import { TransferDraftBanner } from "./TransferDraftBanner";
 
-type Model = ReturnType<typeof useStockTransferOrderModel>;
+export type Model = ReturnType<typeof useStockTransferOrderModel>;
 
 interface StockTransferOrderViewProps {
   model: Model;
@@ -46,10 +49,7 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
   const [orderPanelCollapsed, setOrderPanelCollapsed] = useState(false);
   const orderSummary = `${model.orderItems.length} items · ${model.totalBales} bales`;
   const {
-    hasDraft,
     editVoucherId,
-    discardDraft,
-    restoreDraft,
     validationErrors,
     existingTransfer,
     revisions,
@@ -106,12 +106,7 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
   return (
     // overflow-x-clip, not -hidden: hidden makes this a scroll container and unpins the phone save bar.
     <div className="min-w-0 max-w-full space-y-4 overflow-x-clip">
-      <TransferDraftBanner
-        hasDraft={hasDraft}
-        editVoucherId={editVoucherId}
-        discardDraft={discardDraft}
-        restoreDraft={restoreDraft}
-      />
+      <TransferDraftBanner model={model} />
 
       <StockTransferOrderHeader model={model} onSwitchToNormalView={onSwitchToNormalView} />
 
@@ -146,6 +141,8 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
           </div>
         </div>
       </div>
+
+      <StockTransferOrderCharges model={model} />
 
       <TransferOrderActionBar model={model} orderSummary={orderSummary} />
 
@@ -227,40 +224,14 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
   );
 }
 
-function TransferDraftBanner({
-  hasDraft,
-  editVoucherId,
-  discardDraft,
-  restoreDraft,
-}: Pick<Model, "hasDraft" | "editVoucherId" | "discardDraft" | "restoreDraft">) {
-  if (!hasDraft || editVoucherId) return null;
-  return (
-    <div
-      className="flex items-center justify-between gap-3 rounded-md border border-warning-soft-border bg-warning-soft px-4 py-2 text-sm"
-      data-testid="banner-draft-restore"
-    >
-      <span className="text-warning-soft-foreground">
-        You have an unsaved draft. Restore it to continue where you left off.
-      </span>
-      <div className="flex gap-2 shrink-0">
-        <Button size="sm" variant="outline" onClick={voidAsync(discardDraft)} data-testid="button-discard-draft">
-          Discard
-        </Button>
-        <Button size="sm" onClick={voidAsync(restoreDraft)} data-testid="button-restore-draft">
-          Restore Draft
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 function TransferOrderActionBar({ model, orderSummary }: { model: Model; orderSummary: string }) {
+  const t = useStockTransferChargeText();
   const { editVoucherId, existingTransfer, isSavingRevision } = model;
   return (
     <VoucherActionBar
       isEditing={!!editVoucherId}
       saving={model.isProcessing}
-      disabled={model.orderItems.length === 0 || !model.destinationLocationId}
+      disabled={model.chargedSaveBlocked || model.orderItems.length === 0 || !model.destinationLocationId}
       onSave={voidAsync(model.handleProcessOrder)}
       saveTestId="button-process-order"
       data-testid="transfer-order-actions"
@@ -272,11 +243,13 @@ function TransferOrderActionBar({ model, orderSummary }: { model: Model; orderSu
       }
       phoneSummary={orderSummary}
       status={
-        model.orderItems.length === 0
-          ? { ok: false, label: "Add an item" }
-          : !model.destinationLocationId
-            ? { ok: false, label: "Choose destination" }
-            : undefined
+        model.chargedSaveBlocked
+          ? { ok: false, label: t("resolveOrder") }
+          : model.orderItems.length === 0
+            ? { ok: false, label: "Add an item" }
+            : !model.destinationLocationId
+              ? { ok: false, label: "Choose destination" }
+              : undefined
       }
       secondary={
         <>
@@ -294,7 +267,7 @@ function TransferOrderActionBar({ model, orderSummary }: { model: Model; orderSu
               type="button"
               variant="outline"
               onClick={voidAsync(model.handleSaveAsRevision)}
-              disabled={isSavingRevision || !model.destinationLocationId}
+              disabled={model.pendingCharges || isSavingRevision || !model.destinationLocationId}
               data-testid="button-save-as-revision"
             >
               <GitBranch className="h-4 w-4 me-1" />

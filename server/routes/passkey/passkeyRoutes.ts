@@ -49,6 +49,81 @@ function sessionCompanyName(fc: object): string | null {
 export function registerPasskeyRoutes(app: Express) {
   registerPasskeyRegistrationRoutes(app);
 
+  registerAuthenticationOptions(app);
+  registerPasskeyAuthentication(app);
+
+  // ── List passkeys for current user ───────────────────────────────────────
+  app.get("/api/auth/passkey/list", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const userId = getSessionUserId(req);
+      const rows = await db.execute(sql`
+        SELECT id, device_name, created_at FROM passkey_credentials
+        WHERE user_id = ${userId} ORDER BY created_at DESC
+      `);
+      res.json(rows.rows);
+    } catch (err: unknown) {
+      res.status(500).json({ message: getErrorMessage(err) });
+    }
+  });
+
+  // ── Delete a passkey ─────────────────────────────────────────────────────
+  app.delete(
+    "/api/auth/passkey/:id",
+    requireAuth,
+    validateRequest(deletePasskeyInput),
+    async (req: Request, res: Response) => {
+      try {
+        const userId = getSessionUserId(req);
+        await db.execute(sql`
+        DELETE FROM passkey_credentials
+        WHERE id = ${parseInt(req.params.id)} AND user_id = ${userId}
+      `);
+        res.json({ ok: true });
+      } catch (err: unknown) {
+        res.status(500).json({ message: getErrorMessage(err) });
+      }
+    }
+  );
+}
+
+async function startPasskeySession(req: Request, userId: string, username: string) {
+  // Resolve authorization context before session regeneration. The challenge
+  // has already been verified, and no authenticated state is written until a
+  // fresh session ID has been issued.
+  const userCompanies = await storage.getUserCompaniesWithRoles(userId);
+
+  await new Promise<void>((resolve, reject) => {
+    req.session.regenerate((err) => {
+      if (err) reject(err);
+      else resolve();
+    });
+  });
+
+  req.session.userId = userId;
+  req.session.hmdPersonalLogin = userId;
+  req.session.username = username;
+  req.session.csrfToken = randomBytes(32).toString("hex");
+  req.session.companyRevision = randomUUID();
+  req.session.ip = clientAddress(req);
+  req.session.userAgent = req.headers["user-agent"] || null;
+  req.session.loginAt = new Date().toISOString();
+
+  if (userCompanies.length > 0) {
+    const fc = userCompanies[0];
+    req.session.currentCompanyId = fc.companyId;
+    req.session.currentRole = fc.role;
+    req.session.currentLocationId = fc.assignedLocationId;
+    req.session.currentPOSStation = fc.posStation;
+    req.session.cashAccountId = fc.cashAccountId;
+    req.session.canSellNegativeStock = fc.canSellNegativeStock;
+    req.session.daybookEditDays = fc.daybookEditDays;
+    req.session.canAccessCustomers = fc.canAccessCustomers;
+    req.session.canDeleteRecords = fc.canDeleteRecords;
+    req.session.currentCompanyName = sessionCompanyName(fc);
+  }
+}
+
+function registerAuthenticationOptions(app: Express) {
   // ── Authentication options (public — no session needed) ──────────────────
   app.post(
     "/api/auth/passkey/authenticate/options",
@@ -83,7 +158,9 @@ export function registerPasskeyRoutes(app: Express) {
       }
     }
   );
+}
 
+function registerPasskeyAuthentication(app: Express) {
   // ── Authentication verify ────────────────────────────────────────────────
   app.post(
     "/api/auth/passkey/authenticate/verify",
@@ -142,40 +219,7 @@ export function registerPasskeyRoutes(app: Express) {
         UPDATE passkey_credentials SET counter = ${verification.authenticationInfo.newCounter}
         WHERE credential_id = ${credId}
       `);
-
-        // Resolve authorization context before session regeneration. The challenge
-        // has already been verified, and no authenticated state is written until a
-        // fresh session ID has been issued.
-        const userCompanies = await storage.getUserCompaniesWithRoles(userId);
-
-        await new Promise<void>((resolve, reject) => {
-          req.session.regenerate((err) => {
-            if (err) reject(err);
-            else resolve();
-          });
-        });
-
-        req.session.userId = userId;
-        req.session.username = cred.username;
-        req.session.csrfToken = randomBytes(32).toString("hex");
-        req.session.companyRevision = randomUUID();
-        req.session.ip = clientAddress(req);
-        req.session.userAgent = req.headers["user-agent"] || null;
-        req.session.loginAt = new Date().toISOString();
-
-        if (userCompanies.length > 0) {
-          const fc = userCompanies[0];
-          req.session.currentCompanyId = fc.companyId;
-          req.session.currentRole = fc.role;
-          req.session.currentLocationId = fc.assignedLocationId;
-          req.session.currentPOSStation = fc.posStation;
-          req.session.cashAccountId = fc.cashAccountId;
-          req.session.canSellNegativeStock = fc.canSellNegativeStock;
-          req.session.daybookEditDays = fc.daybookEditDays;
-          req.session.canAccessCustomers = fc.canAccessCustomers;
-          req.session.canDeleteRecords = fc.canDeleteRecords;
-          req.session.currentCompanyName = sessionCompanyName(fc);
-        }
+        await startPasskeySession(req, userId, cred.username);
 
         const { password: _pw, ...userWithoutPassword } = userRecord;
         await new Promise<void>((resolve, reject) => {
@@ -185,39 +229,6 @@ export function registerPasskeyRoutes(app: Express) {
           });
         });
         res.json({ ...userWithoutPassword, currentRole: req.session.currentRole ?? null });
-      } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
-      }
-    }
-  );
-
-  // ── List passkeys for current user ───────────────────────────────────────
-  app.get("/api/auth/passkey/list", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const userId = getSessionUserId(req);
-      const rows = await db.execute(sql`
-        SELECT id, device_name, created_at FROM passkey_credentials
-        WHERE user_id = ${userId} ORDER BY created_at DESC
-      `);
-      res.json(rows.rows);
-    } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
-    }
-  });
-
-  // ── Delete a passkey ─────────────────────────────────────────────────────
-  app.delete(
-    "/api/auth/passkey/:id",
-    requireAuth,
-    validateRequest(deletePasskeyInput),
-    async (req: Request, res: Response) => {
-      try {
-        const userId = getSessionUserId(req);
-        await db.execute(sql`
-        DELETE FROM passkey_credentials
-        WHERE id = ${parseInt(req.params.id)} AND user_id = ${userId}
-      `);
-        res.json({ ok: true });
       } catch (err: unknown) {
         res.status(500).json({ message: getErrorMessage(err) });
       }

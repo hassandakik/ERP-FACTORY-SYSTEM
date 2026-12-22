@@ -1,10 +1,11 @@
 // Extracted from ./FixedProductionPlannerDialog.tsx to keep that module under the source-size cap.
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { translateFixedPlannerApiMessage } from "@/i18n/fixedProductionPlannerTranslations";
 import {
   calculateFixedProductionCategoryRows,
   sumFixedProductionRows,
+  toBaseInput,
   visibleFixedProductionRows,
 } from "./fixedProductionPlannerCalculations";
 import { apiRequest, type FixedProductionPlannerDialogProps } from "./FixedProductionPlannerDialogTypes";
@@ -56,6 +57,18 @@ export function useFixedProductionPlannerDialogState({
   });
   const totals = useMemo(() => sumFixedProductionRows(rows), [rows]);
 
+  const [edits, setEdits] = useState<Record<string, { tons: number; raw: string }>>({});
+  useEffect(() => {
+    if (!open || !hasEdits) setEdits({});
+  }, [open, hasEdits]);
+
+  function editAllocation(id: string, tons: number, raw: string) {
+    const base = toBaseInput(raw, tons);
+    setInputs((prev) => ({ ...prev, [id]: base }));
+    setEdits((prev) => ({ ...prev, [id]: { tons, raw } }));
+    setHasEdits(true);
+  }
+
   // WhatsApp images always use saved allocations, never unsaved edits.
   const reportRows = useMemo(
     () =>
@@ -70,7 +83,6 @@ export function useFixedProductionPlannerDialogState({
       ),
     [planCategories, currentSuppliers, currentStock, otwQuery.data, planQuery.data?.allocations20t]
   );
-  const reportTotals = useMemo(() => sumFixedProductionRows(reportRows), [reportRows]);
 
   const reportDate = (() => {
     const now = new Date();
@@ -140,16 +152,7 @@ export function useFixedProductionPlannerDialogState({
   // captured. Only the explicit Refresh button may replace these snapshots.
   const snapshotError = (stockSnapshot === null && rawStockError) || (supplierSnapshot === null && suppliersError);
   const locked = planQuery.data?.locked ?? false;
-  const ready =
-    !!planQuery.data &&
-    !!otwQuery.data &&
-    !!categoryQuery.data &&
-    stockSnapshot !== null &&
-    supplierSnapshot !== null &&
-    !planQuery.isFetching &&
-    !otwQuery.isFetching &&
-    !categoryQuery.isFetching &&
-    !snapshotError;
+  const ready = plannerReady({ planQuery, otwQuery, categoryQuery, stockSnapshot, supplierSnapshot }, snapshotError);
   const pending = saveMutation.isPending || unlockMutation.isPending || whatsappMutation.isPending;
 
   const saveAndLock = () => {
@@ -168,12 +171,7 @@ export function useFixedProductionPlannerDialogState({
     for (const row of rows) {
       const raw = inputs[row.id]?.trim() ?? "";
       const quantity = raw === "" ? 0 : Number(raw);
-      if (
-        !Number.isFinite(quantity) ||
-        quantity < 0 ||
-        !Number.isSafeInteger(Math.trunc(quantity)) ||
-        !/^\d+(?:\.\d{1,3})?$/.test(raw || "0")
-      ) {
+      if (!validAllocation(raw, edits[row.id]?.raw, quantity)) {
         toast({
           title: tr("invalidQuantity"),
           description: tr("invalidQuantityInfo", { name: row.name }),
@@ -188,6 +186,8 @@ export function useFixedProductionPlannerDialogState({
   return {
     categoryQuery,
     downloadImage,
+    edits,
+    editAllocation,
     hasEdits,
     inputs,
     isManualRefreshing,
@@ -202,7 +202,6 @@ export function useFixedProductionPlannerDialogState({
     reportDateLabel,
     reportRef,
     reportRows,
-    reportTotals,
     rows,
     saveAndLock,
     saveMutation,
@@ -217,4 +216,41 @@ export function useFixedProductionPlannerDialogState({
     unlockMutation,
     whatsappMutation,
   };
+}
+
+function plannerReady(
+  {
+    planQuery,
+    otwQuery,
+    categoryQuery,
+    stockSnapshot,
+    supplierSnapshot,
+  }: Pick<
+    ReturnType<typeof useFixedProductionPlannerData>,
+    "planQuery" | "otwQuery" | "categoryQuery" | "stockSnapshot" | "supplierSnapshot"
+  >,
+  snapshotError: boolean
+) {
+  return (
+    !!planQuery.data &&
+    !!otwQuery.data &&
+    !!categoryQuery.data &&
+    stockSnapshot !== null &&
+    supplierSnapshot !== null &&
+    !planQuery.isFetching &&
+    !otwQuery.isFetching &&
+    !categoryQuery.isFetching &&
+    !snapshotError
+  );
+}
+
+function validAllocation(raw: string, edited: string | undefined, quantity: number) {
+  const decimal = /^\d+(?:\.\d{1,3})?$/;
+  return (
+    decimal.test(edited || "0") &&
+    Number.isFinite(quantity) &&
+    quantity >= 0 &&
+    Number.isSafeInteger(Math.trunc(quantity)) &&
+    decimal.test(raw || "0")
+  );
 }

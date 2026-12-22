@@ -48,52 +48,12 @@ export async function sendAccountStatementFast(req: Request, res: Response): Pro
     // Receipt checks are read-only and use the current company/account rule. They
     // never generate another PDF or send another WhatsApp message.
     if (req.body?.receipt) {
-      if (req.body.month !== undefined || req.body.startDate !== undefined || req.body.endDate !== undefined) {
-        res.status(400).json({ message: "Receipt checks cannot include statement dates" });
-        return;
-      }
-      const settings = await getPosWaSettings();
-      if (!settings || settings.instanceId !== req.body.receipt.senderInstanceId) {
-        res.status(409).json({ message: "The WhatsApp sender changed; check the original GREEN API instance." });
-        return;
-      }
-      const deliveryStatus = await readAccountStatementWhatsAppReceipt(settings, rule.whatsappChatId, req.body.receipt.messageId);
-      res.json({ success: true, deliveryStatus });
+      await respondWithReceipt(req, res, rule.whatsappChatId);
       return;
     }
-
-    const month = typeof req.body?.month === "string" ? req.body.month : undefined;
-    // Explicit null bounds are intentional; All Time must never default to this month.
-    const hasDateRange = req.body?.startDate !== undefined || req.body?.endDate !== undefined;
-    let startDate: string | undefined;
-    let endDate: string | undefined;
-    let periodLabel: string;
-    if (hasDateRange) {
-      if (month) {
-        res.status(400).json({ message: "Specify a date range or a month, not both" });
-        return;
-      }
-      startDate = req.body?.startDate ?? undefined;
-      endDate = req.body?.endDate ?? undefined;
-      const validation = validateStatementDateRange(startDate, endDate);
-      if (!validation.ok) {
-        res.status(400).json({ message: validation.message });
-        return;
-      }
-      if (startDate && endDate) periodLabel = `${startDate} to ${endDate}`;
-      else if (startDate) periodLabel = `From ${startDate}`;
-      else if (endDate) periodLabel = `Up to ${endDate}`;
-      else periodLabel = "All Time";
-    } else {
-      if (month && !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
-        res.status(400).json({ message: "month must be in YYYY-MM format" });
-        return;
-      }
-      const base = month ? new Date(`${month}-01T00:00:00`) : new Date();
-      startDate = format(startOfMonth(base), "yyyy-MM-dd");
-      endDate = format(endOfMonth(base), "yyyy-MM-dd");
-      periodLabel = month || format(base, "yyyy-MM");
-    }
+    const period = statementPeriod(req, res);
+    if (!period) return;
+    const { startDate, endDate, periodLabel } = period;
     const safeName = account.name.replace(/[^\w\s.()-]/g, "_");
     const fileName = `${safeName} Statement ${periodLabel}.pdf`;
     const caption = `${account.name} — Statement ${periodLabel}`;
@@ -107,7 +67,9 @@ export async function sendAccountStatementFast(req: Request, res: Response): Pro
       lang: "en",
     });
 
-    const result = await sendBufferFast(req, rule.whatsappChatId, pdfBuffer, fileName, caption, "application/pdf", { exactStatementSender: true });
+    const result = await sendBufferFast(req, rule.whatsappChatId, pdfBuffer, fileName, caption, "application/pdf", {
+      exactStatementSender: true,
+    });
     if (!result.success) {
       res.status(result.uncertain ? 409 : 502).json({ message: result.error ?? "WhatsApp send failed" });
       return;
@@ -121,11 +83,79 @@ export async function sendAccountStatementFast(req: Request, res: Response): Pro
       mode: result.mode,
       durationMs: Date.now() - startedAt,
     });
-    res.json({ success: true, fileName, deliveryMode: result.mode, deliveryStatus: "accepted",
-      ...(result.messageId && result.senderInstanceId ? { messageId: result.messageId, senderInstanceId: result.senderInstanceId } : {}),
+    res.json({
+      success: true,
+      fileName,
+      deliveryMode: result.mode,
+      deliveryStatus: "accepted",
+      ...(result.messageId && result.senderInstanceId
+        ? { messageId: result.messageId, senderInstanceId: result.senderInstanceId }
+        : {}),
     });
   } catch (error: unknown) {
     logger.error("[WA fast account statement] failed", { error });
     res.status(500).json({ message: getErrorMessage(error) });
   }
+}
+
+async function respondWithReceipt(req: Request, res: Response, chatId: string) {
+  if (req.body.month !== undefined || req.body.startDate !== undefined || req.body.endDate !== undefined) {
+    res.status(400).json({ message: "Receipt checks cannot include statement dates" });
+    return;
+  }
+  const settings = await getPosWaSettings();
+  if (!settings || settings.instanceId !== req.body.receipt.senderInstanceId) {
+    res.status(409).json({ message: "The WhatsApp sender changed; check the original GREEN API instance." });
+    return;
+  }
+  const deliveryStatus = await readAccountStatementWhatsAppReceipt(settings, chatId, req.body.receipt.messageId);
+  res.json({ success: true, deliveryStatus });
+}
+
+function rangeLabel(startDate: string | undefined, endDate: string | undefined) {
+  if (startDate && endDate) return `${startDate} to ${endDate}`;
+  if (startDate) return `From ${startDate}`;
+  if (endDate) return `Up to ${endDate}`;
+  return "All Time";
+}
+
+function statementPeriod(req: Request, res: Response) {
+  const month = statementMonth(req);
+  // Explicit null bounds are intentional; All Time must never default to this month.
+  const hasDateRange = includesDateRange(req);
+  let startDate: string | undefined;
+  let endDate: string | undefined;
+  let periodLabel: string;
+  if (hasDateRange) {
+    if (month) {
+      res.status(400).json({ message: "Specify a date range or a month, not both" });
+      return;
+    }
+    startDate = req.body?.startDate ?? undefined;
+    endDate = req.body?.endDate ?? undefined;
+    const validation = validateStatementDateRange(startDate, endDate);
+    if (!validation.ok) {
+      res.status(400).json({ message: validation.message });
+      return;
+    }
+    periodLabel = rangeLabel(startDate, endDate);
+  } else {
+    if (month && !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+      res.status(400).json({ message: "month must be in YYYY-MM format" });
+      return;
+    }
+    const base = month ? new Date(`${month}-01T00:00:00`) : new Date();
+    startDate = format(startOfMonth(base), "yyyy-MM-dd");
+    endDate = format(endOfMonth(base), "yyyy-MM-dd");
+    periodLabel = month || format(base, "yyyy-MM");
+  }
+  return { startDate, endDate, periodLabel };
+}
+
+function statementMonth(req: Request): string | undefined {
+  return typeof req.body?.month === "string" ? req.body.month : undefined;
+}
+
+function includesDateRange(req: Request) {
+  return req.body?.startDate !== undefined || req.body?.endDate !== undefined;
 }

@@ -6,9 +6,6 @@ import { CheckCircle2, ClipboardCheck, Loader2, RotateCcw, ShieldAlert } from "l
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -35,10 +32,6 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
   const {
     mode,
     setMode,
-    confirmed,
-    setConfirmed,
-    reason,
-    setReason,
     enabled,
     preview,
     history,
@@ -52,7 +45,11 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
   const existingPostings = history.data?.postings ?? [];
 
   if (!roleCanPost(role)) return null;
-
+  const renderPreviewError = () => enabled && preview.isError && (
+      <p className="rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-xs text-warning-soft-foreground">
+        {errorText(preview.error)}
+      </p>
+    );
   return (
     <>
       <Card className="border-success-soft-border bg-white dark:bg-card" data-testid="dispatch-trip-financial-posting">
@@ -62,11 +59,7 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
             <Badge variant="outline">{financialStatus}</Badge>
           </div>
           {!enabled && <p className="rounded-lg bg-muted p-3 text-xs">End Dispatch before financial finalization.</p>}
-          {enabled && preview.isError && (
-            <p className="rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-xs text-warning-soft-foreground">
-              {errorText(preview.error)}
-            </p>
-          )}
+          {renderPreviewError()}
           {enabled && preview.data?.sourceError && (
             <p className="rounded-lg bg-warning-soft p-3 text-xs text-warning-soft-foreground">
               {preview.data.sourceError.message}
@@ -85,7 +78,6 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
               disabled={mutation.isPending}
               onClick={() => {
                 setMode("post");
-                setConfirmed(false);
               }}
               data-testid="dispatch-trip-financial-finalize-button"
             >
@@ -104,8 +96,6 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
                 disabled={mutation.isPending}
                 onClick={() => {
                   setMode("reverse");
-                  setConfirmed(false);
-                  setReason("");
                 }}
                 data-testid="dispatch-trip-financial-reverse-button"
               >
@@ -173,10 +163,6 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
       <DispatchFinancialConfirmation
         mode={mode}
         setMode={setMode}
-        confirmed={confirmed}
-        setConfirmed={setConfirmed}
-        reason={reason}
-        setReason={setReason}
         preview={preview}
         mutation={mutation}
         submitDisabled={submitDisabled}
@@ -188,16 +174,12 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
 function DispatchFinancialConfirmation({
   mode,
   setMode,
-  confirmed,
-  setConfirmed,
-  reason,
-  setReason,
   preview,
   mutation,
   submitDisabled,
 }: Pick<
   ReturnType<typeof useFactoryLoadingDispatchPosting>,
-  "mode" | "setMode" | "confirmed" | "setConfirmed" | "reason" | "setReason" | "preview" | "mutation" | "submitDisabled"
+  "mode" | "setMode" | "preview" | "mutation" | "submitDisabled"
 >) {
   return (
     <Dialog
@@ -218,26 +200,11 @@ function DispatchFinancialConfirmation({
           </DialogDescription>
         </DialogHeader>
         <PostingPreviewTotals mode={mode} preview={preview} />
-        {mode === "reverse" && (
-          <div className="space-y-2">
-            <Label htmlFor="dispatch-financial-reversal-reason">Reversal reason</Label>
-            <Textarea
-              id="dispatch-financial-reversal-reason"
-              rows={3}
-              maxLength={1000}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Explain why this posted trip must be corrected…"
-            />
-            <p className="text-[11px] text-muted-foreground">
-              Corrections after ERP export or consolidated invoicing require a linked cross-company correction instead.
-            </p>
-          </div>
-        )}
-        <label className="flex items-start gap-2 rounded-lg border p-3 text-xs">
-          <Checkbox checked={confirmed} onCheckedChange={(v) => setConfirmed(v === true)} />
-          <span>I have reviewed the amounts and understand this affects real Factory accounting records.</span>
-        </label>
+        <p className="text-xs text-muted-foreground">
+          Confirm that you reviewed the amounts and understand this affects real Factory accounting records.{" "}
+          {mode === "reverse" &&
+            "Corrections after ERP export or consolidated invoicing require a linked cross-company correction instead."}
+        </p>
         <DialogFooter>
           <Button type="button" variant="outline" disabled={mutation.isPending} onClick={() => setMode(null)}>
             Cancel

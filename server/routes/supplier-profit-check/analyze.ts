@@ -1,3 +1,4 @@
+import { verifyContainerScope } from "./verifyContainerScope";
 /**
  * Supplier Profit Check analysis endpoint.
  *
@@ -37,12 +38,17 @@ export function registerSupplierProfitAnalyzeRoutes(app: Express, requireAuth: R
           locationId: rawLocationId,
         } = req.body;
         const supplierId = Number(rawSupplierId);
-        if (!Number.isInteger(supplierId) || supplierId <= 0) {
-          return res.status(400).json({ message: "supplierId required" });
-        }
-        if (!VALID_SOURCE_TYPES.has(sourceType)) {
-          return res.status(400).json({ message: "Invalid sourceType" });
-        }
+        const validateSupplier = () => {
+          if (!Number.isInteger(supplierId) || supplierId <= 0) {
+            return { value: res.status(400).json({ message: "supplierId required" }) };
+          }
+          if (!VALID_SOURCE_TYPES.has(sourceType)) {
+            return { value: res.status(400).json({ message: "Invalid sourceType" }) };
+          }
+          return null;
+        };
+        const validateSupplierResult = validateSupplier();
+        if (validateSupplierResult) return validateSupplierResult.value;
 
         const supplierScope = await getProfitCheckSupplierScope(supplierId, companyId);
         if (!supplierScope) {
@@ -53,7 +59,8 @@ export function registerSupplierProfitAnalyzeRoutes(app: Express, requireAuth: R
 
         if (sourceType === "proforma") {
           const proformaId = Number(rawProformaId);
-          if (!Number.isInteger(proformaId) || proformaId <= 0) {
+          const invalidProforma = () => !Number.isInteger(proformaId) || proformaId <= 0;
+          if (invalidProforma()) {
             return res.status(400).json({ message: "proformaId required" });
           }
 
@@ -123,34 +130,18 @@ export function registerSupplierProfitAnalyzeRoutes(app: Express, requireAuth: R
           );
           items = itemsResult.rows as ProfitSourceItem[];
         } else if (sourceType === "otw_containers") {
-          const requestedContainerIds = Array.isArray(containerIds)
-            ? [
-                ...new Set(
-                  containerIds.map((value) => Number(value)).filter((value) => Number.isInteger(value) && value > 0)
-                ),
-              ]
-            : [];
-          if (requestedContainerIds.length === 0) {
-            return res.status(400).json({ message: "Select at least one OTW container" });
-          }
+          const parseContainerIds = () =>
+            Array.isArray(containerIds)
+              ? [
+                  ...new Set(
+                    containerIds.map((value) => Number(value)).filter((value) => Number.isInteger(value) && value > 0)
+                  ),
+                ]
+              : [];
+          const requestedContainerIds = parseContainerIds();
+          const scopeError = await verifyContainerScope(requestedContainerIds, companyId, supplierId);
 
-          const scopedContainers = await pool.query(
-            `
-          SELECT id
-          FROM containers
-          WHERE id = ANY($1::int[])
-            AND company_id = $2
-            AND supplier_id = $3
-            AND status = 'OTW'
-        `,
-            [requestedContainerIds, companyId, supplierId]
-          );
-          if (scopedContainers.rows.length !== requestedContainerIds.length) {
-            return res
-              .status(400)
-              .json({ message: "One or more selected containers are invalid for this supplier/company" });
-          }
-
+          if (scopeError) return res.status(400).json({ message: scopeError });
           const itemsResult = await pool.query(
             `
           WITH resolved AS (
@@ -212,15 +203,16 @@ export function registerSupplierProfitAnalyzeRoutes(app: Express, requireAuth: R
           );
           items = itemsResult.rows as ProfitSourceItem[];
         } else {
-          let linkedStockGroupId = supplierScope.stockGroupId;
+          const resolveLinkedGroup = async () => {
+            let linkedStockGroupId = supplierScope.stockGroupId;
 
-          // Parent-owned suppliers can carry a stock-group id from the parent
-          // tenant. Map that group to the active company by stable group code;
-          // if no corresponding group exists, use the active company's full item
-          // catalog rather than returning an empty Profit Check.
-          if (linkedStockGroupId && supplierScope.ownerCompanyId !== companyId) {
-            const mappedGroup = await pool.query(
-              `
+            // Parent-owned suppliers can carry a stock-group id from the parent
+            // tenant. Map that group to the active company by stable group code;
+            // if no corresponding group exists, use the active company's full item
+            // catalog rather than returning an empty Profit Check.
+            if (linkedStockGroupId && supplierScope.ownerCompanyId !== companyId) {
+              const mappedGroup = await pool.query(
+                `
             SELECT child.id
             FROM stock_groups parent
             JOIN stock_groups child
@@ -230,14 +222,14 @@ export function registerSupplierProfitAnalyzeRoutes(app: Express, requireAuth: R
               AND parent.company_id = $3
             LIMIT 1
           `,
-              [companyId, linkedStockGroupId, supplierScope.ownerCompanyId]
-            );
-            linkedStockGroupId = mappedGroup.rows[0]?.id ? Number(mappedGroup.rows[0].id) : null;
-          }
+                [companyId, linkedStockGroupId, supplierScope.ownerCompanyId]
+              );
+              linkedStockGroupId = mappedGroup.rows[0]?.id ? Number(mappedGroup.rows[0].id) : null;
+            }
 
-          const itemsResult = linkedStockGroupId
-            ? await pool.query(
-                `
+            const itemsResult = linkedStockGroupId
+              ? await pool.query(
+                  `
               SELECT
                 si.id,
                 si.code,
@@ -254,10 +246,10 @@ export function registerSupplierProfitAnalyzeRoutes(app: Express, requireAuth: R
                 AND si.stock_group_id = $2
               ORDER BY si.code, si.id
             `,
-                [companyId, linkedStockGroupId]
-              )
-            : await pool.query(
-                `
+                  [companyId, linkedStockGroupId]
+                )
+              : await pool.query(
+                  `
               SELECT
                 si.id,
                 si.code,
@@ -273,13 +265,16 @@ export function registerSupplierProfitAnalyzeRoutes(app: Express, requireAuth: R
                 AND si.deleted_at IS NULL
               ORDER BY si.code, si.id
             `,
-                [companyId]
-              );
-          items = itemsResult.rows as ProfitSourceItem[];
+                  [companyId]
+                );
+            items = itemsResult.rows as ProfitSourceItem[];
+          };
+          await resolveLinkedGroup();
         }
 
         if (items.length === 0) return res.json([]);
 
+        const readLocationId = () => (rawLocationId ? Number(rawLocationId) : null);
         const rows = await buildSupplierProfitRows({
           companyId,
           supplierId,
@@ -287,7 +282,7 @@ export function registerSupplierProfitAnalyzeRoutes(app: Express, requireAuth: R
           fromDate,
           toDate,
           sellPriceSource,
-          locationId: rawLocationId ? Number(rawLocationId) : null,
+          locationId: readLocationId(),
         });
         res.json(rows);
       } catch (err: unknown) {

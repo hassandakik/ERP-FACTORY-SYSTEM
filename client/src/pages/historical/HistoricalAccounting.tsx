@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -47,14 +48,27 @@ export default function HistoricalAccounting() {
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="grid sm:grid-cols-3 gap-3">
-            <div>
-              <Label htmlFor="history-from">Period from</Label>
-              <Input id="history-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-            </div>
-            <div>
-              <Label htmlFor="history-asof">As-of business date</Label>
-              <Input id="history-asof" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
-            </div>
+            <BrowseRangeNavigation
+              from={from}
+              to={asOf}
+              onChange={(from, to) => {
+                setFrom(from);
+                setAsOf(to);
+              }}
+              scopeKey="historical-accounting"
+              className="sm:col-span-2"
+            >
+              <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="history-from">Period from</Label>
+                  <Input id="history-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+                </div>
+                <div>
+                  <Label htmlFor="history-asof">As-of business date</Label>
+                  <Input id="history-asof" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
+                </div>
+              </div>
+            </BrowseRangeNavigation>
             <div className="flex items-end">
               <Button
                 variant="outline"

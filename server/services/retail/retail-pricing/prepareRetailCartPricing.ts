@@ -137,8 +137,7 @@ export function prepareRetailCartPricing(
       throw new Error("A price override cannot be combined with a line discount");
     }
     const promotion = normalizePromotion(line.promotion);
-    const untouched =
-      priceOverride === null && discount.type === "none" && promotion === null && !tax.enabled && !orderRequested;
+    const untouched = getUntouched(priceOverride, discount, promotion, tax, orderRequested);
 
     const base = priceOverride ?? listUnitPrice;
     const promotionAmountPerUnit = priceOverride === null ? promotionPerUnit(base, promotion) : 0;
@@ -146,10 +145,43 @@ export function prepareRetailCartPricing(
     const listGrossCents = toCents(listUnitPrice) * quantity;
     const listNetCents = tax.enabled && tax.inclusive ? Math.round(listGrossCents / taxDivisor) : listGrossCents;
     const promotionGrossCents = Math.round(promotionAmountPerUnit * quantity * 100);
-    const promotionNetCents =
-      tax.enabled && tax.inclusive ? Math.round(promotionGrossCents / taxDivisor) : promotionGrossCents;
+    const calculatePromotionNet = () => {
+      const promotionNetCents =
+        tax.enabled && tax.inclusive ? Math.round(promotionGrossCents / taxDivisor) : promotionGrossCents;
 
-    if (untouched) {
+      if (untouched) {
+        return {
+          input: line,
+          quantity,
+          promotion,
+          discount,
+          priceOverride,
+          untouched,
+          listNetCents,
+          netCents: listGrossCents,
+          taxCents: 0,
+          grossCents: listGrossCents,
+          listLineTotal: listUnitPrice * quantity,
+          manualDiscountPercent: 0,
+          promotionAmountCents: 0,
+          promotionGrossCents: 0,
+        };
+      }
+
+      const promotionOffCents = toCents(promotionAmountPerUnit);
+      const afterPromotionCents = Math.max(0, baseCents - promotionOffCents);
+      let manualOffCents = 0;
+      let manualDiscountPercent = 0;
+      if (discount.type === "percent") {
+        manualOffCents = Math.round((afterPromotionCents * discount.value) / 100);
+        manualDiscountPercent = discount.value;
+      } else if (discount.type === "fixed") {
+        manualOffCents = toCents(discount.value);
+        manualDiscountPercent = afterPromotionCents > 0 ? (manualOffCents / afterPromotionCents) * 100 : 0;
+      }
+      const netUnitCents = Math.max(0, afterPromotionCents - manualOffCents);
+      const netCents = Math.round(netUnitCents * quantity);
+
       return {
         input: line,
         quantity,
@@ -158,76 +190,61 @@ export function prepareRetailCartPricing(
         priceOverride,
         untouched,
         listNetCents,
-        netCents: listGrossCents,
+        netCents,
         taxCents: 0,
-        grossCents: listGrossCents,
+        grossCents: netCents,
         listLineTotal: listUnitPrice * quantity,
-        manualDiscountPercent: 0,
-        promotionAmountCents: 0,
-        promotionGrossCents: 0,
+        manualDiscountPercent,
+        promotionAmountCents: promotionNetCents,
+        promotionGrossCents,
       };
-    }
-
-    const promotionOffCents = toCents(promotionAmountPerUnit);
-    const afterPromotionCents = Math.max(0, baseCents - promotionOffCents);
-    let manualOffCents = 0;
-    let manualDiscountPercent = 0;
-    if (discount.type === "percent") {
-      manualOffCents = Math.round((afterPromotionCents * discount.value) / 100);
-      manualDiscountPercent = discount.value;
-    } else if (discount.type === "fixed") {
-      manualOffCents = toCents(discount.value);
-      manualDiscountPercent = afterPromotionCents > 0 ? (manualOffCents / afterPromotionCents) * 100 : 0;
-    }
-    const netUnitCents = Math.max(0, afterPromotionCents - manualOffCents);
-    const netCents = Math.round(netUnitCents * quantity);
-
-    return {
-      input: line,
-      quantity,
-      promotion,
-      discount,
-      priceOverride,
-      untouched,
-      listNetCents,
-      netCents,
-      taxCents: 0,
-      grossCents: netCents,
-      listLineTotal: listUnitPrice * quantity,
-      manualDiscountPercent,
-      promotionAmountCents: promotionNetCents,
-      promotionGrossCents,
     };
+    return calculatePromotionNet();
   });
 
   // ── Whole-sale discount: allocate in cents by largest remainder ─────────────
   const netTotalCents = working.reduce((sum, line) => sum + line.netCents, 0);
-  let orderDiscountCents = 0;
-  if (orderType === "percent" && netTotalCents > 0) orderDiscountCents = Math.round((netTotalCents * orderValue) / 100);
-  else if (orderType === "fixed") orderDiscountCents = toCents(orderValue);
-  orderDiscountCents = Math.min(Math.max(orderDiscountCents, 0), netTotalCents);
+  const calculateDiscount = () => {
+    let orderDiscountCents = 0;
+    if (orderType === "percent" && netTotalCents > 0)
+      orderDiscountCents = Math.round((netTotalCents * orderValue) / 100);
+    else if (orderType === "fixed") orderDiscountCents = toCents(orderValue);
+    orderDiscountCents = Math.min(Math.max(orderDiscountCents, 0), netTotalCents);
 
-  if (orderDiscountCents > 0) {
-    const weights = working.map((line) => line.netCents);
-    const exactShares = weights.map((weight) =>
-      netTotalCents > 0 ? (orderDiscountCents * weight) / netTotalCents : 0
-    );
-    const shares = exactShares.map((share) => Math.floor(share));
-    let allocated = shares.reduce((sum, share) => sum + share, 0);
-    const order = exactShares
-      .map((share, index) => ({ index, remainder: share - Math.floor(share), weight: weights[index] }))
-      .sort((a, b) => b.remainder - a.remainder || b.weight - a.weight || a.index - b.index);
-    let cursor = 0;
-    while (allocated < orderDiscountCents && order.length) {
-      const target = order[cursor % order.length];
-      shares[target.index] += 1;
-      allocated += 1;
-      cursor += 1;
-      if (cursor > order.length * (orderDiscountCents + 1)) break;
+    if (orderDiscountCents > 0) {
+      const weights = working.map((line) => line.netCents);
+      const exactShares = weights.map((weight) =>
+        netTotalCents > 0 ? (orderDiscountCents * weight) / netTotalCents : 0
+      );
+      const shares = exactShares.map((share) => Math.floor(share));
+      let allocated = shares.reduce((sum, share) => sum + share, 0);
+      const order = exactShares
+        .map((share, index) => ({ index, remainder: share - Math.floor(share), weight: weights[index] }))
+        .sort((a, b) => b.remainder - a.remainder || b.weight - a.weight || a.index - b.index);
+      let cursor = 0;
+      while (allocated < orderDiscountCents && order.length) {
+        const target = order[cursor % order.length];
+        shares[target.index] += 1;
+        allocated += 1;
+        cursor += 1;
+        if (cursor > order.length * (orderDiscountCents + 1)) break;
+      }
+      working.forEach((line, index) => {
+        line.netCents = Math.max(0, line.netCents - shares[index]);
+      });
     }
-    working.forEach((line, index) => {
-      line.netCents = Math.max(0, line.netCents - shares[index]);
-    });
-  }
+    return orderDiscountCents;
+  };
+  const orderDiscountCents = calculateDiscount();
   return { taxRate, taxDivisor, working, orderDiscountCents };
+}
+
+function getUntouched(
+  priceOverride: number | null,
+  discount: { type: RetailLineDiscountInputType; value: number },
+  promotion: RetailPromotionMatch | null,
+  tax: RetailTaxInput,
+  orderRequested: boolean
+) {
+  return priceOverride === null && discount.type === "none" && promotion === null && !tax.enabled && !orderRequested;
 }

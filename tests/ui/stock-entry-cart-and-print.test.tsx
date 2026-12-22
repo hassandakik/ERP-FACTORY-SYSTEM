@@ -13,7 +13,17 @@ import { stubFetchRoutes } from "./pageMocks";
 
 vi.mock("wouter", async () => (await import("./pageMocks")).wouterMock);
 vi.mock("@/contexts/AppModeContext", async () => (await import("./pageMocks")).appModeMock);
-vi.mock("@/contexts/CompanyContext", async () => (await import("./pageMocks")).companyMock);
+const company = vi.hoisted(() => ({ name: "Beirut Factory" }));
+vi.mock("@/contexts/CompanyContext", async () => {
+  const { companyMock } = await import("./pageMocks");
+  return {
+    ...companyMock,
+    useCompany: () => {
+      const context = companyMock.useCompany();
+      return { ...context, selectedCompany: { ...context.selectedCompany, name: company.name } };
+    },
+  };
+});
 vi.mock("@/contexts/CurrencyContext", async () => (await import("./pageMocks")).currencyMock);
 vi.mock("@/contexts/DateFormatContext", async () => (await import("./pageMocks")).dateFormatMock);
 vi.mock("@/contexts/ConnectivityContext", async () => (await import("./pageMocks")).connectivityMock);
@@ -35,11 +45,25 @@ const products = [1, 2, 3].map((id) => ({
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  localStorage.removeItem("label_paper_format");
+  company.name = "Beirut Factory";
 });
 
-async function mount() {
+async function mount(articleCode = "H&M10014") {
   const fetchMock = stubFetchRoutes({
     "/api/factory/bale-products": products,
+    "/api/factory/stock-entry": {
+      bales: [
+        {
+          id: 7,
+          productId: 1,
+          referenceNumber: "REF300000",
+          articleCode,
+          productName: "PRODUCT 1",
+          weightKg: "25",
+        },
+      ],
+    },
     "/api/locations": [{ id: 9, name: "Main Store", active: true, isFactoryStore: true }],
   });
   renderWithProviders(<StockEntryTab />);
@@ -77,43 +101,77 @@ describe("Factory stock entry", () => {
     expect(screen.getByTestId("input-qty-2")).toHaveValue("6");
   });
 
-  it("opens the two print windows and posts without locking the screen", async () => {
-    const fetchMock = await mount();
-    // What the print code uses of a tab; none of these calls is checked here.
-    const ignore = (): void => undefined;
-    const open = vi.spyOn(window, "open").mockImplementation(
-      () =>
-        ({
-          closed: false,
-          close: ignore,
-          focus: ignore,
-          print: ignore,
-          location: { replace: (_url: string | URL): void => undefined, href: "" },
-          document: { open: ignore, write: (..._markup: string[]): void => undefined, close: ignore },
-        }) as Window
-    );
-    await waitFor(async () => {
-      await add("P1");
-      expect(lines()).toEqual(["row-cart-1"]);
-    });
-    fireEvent.click(screen.getByTestId("button-confirm-stock-entry"));
-    const design = screen.queryByTestId("button-design-none");
-    if (design) fireEvent.click(design);
-    fireEvent.click(await screen.findByTestId("button-dialog-confirm-entry"));
+  it.each([
+    ["German Goods", "A4", true],
+    ["German Goods Factory", "A5", true],
+    ["Beirut Factory", "A4", false],
+  ])(
+    "prints the expected company logo for %s (%s) while keeping Stock Entry usable",
+    async (name, paper, isGermanGoods) => {
+      company.name = name;
+      localStorage.setItem("label_paper_format", paper);
+      const articleCode = paper === "A4" ? "H&M11014" : "H&M10014";
+      const fetchMock = await mount(articleCode);
+      const output: string[] = [];
+      const ignore = (): void => undefined;
+      const open = vi.spyOn(window, "open").mockImplementation(
+        () =>
+          ({
+            closed: false,
+            close: ignore,
+            focus: ignore,
+            print: ignore,
+            location: { replace: (_url: string | URL): void => undefined, href: "" },
+            document: {
+              open: ignore,
+              write: (markup: string): void => {
+                output.push(markup);
+              },
+              close: ignore,
+              images: window.document.createElement("div").getElementsByTagName("img"),
+            },
+          }) as Window
+      );
+      await waitFor(async () => {
+        await add("P1");
+        expect(lines()).toEqual(["row-cart-1"]);
+      });
+      fireEvent.click(screen.getByTestId("button-confirm-stock-entry"));
+      const design = screen.queryByTestId("button-design-none");
+      if (design) fireEvent.click(design);
+      fireEvent.click(await screen.findByTestId("button-dialog-confirm-entry"));
 
-    expect(open.mock.calls.slice(0, 2)).toEqual([
-      ["", "_blank"],
-      ["", "_blank"],
-    ]);
-    await waitFor(() =>
-      expect(
-        fetchMock.mock.calls.some(
-          ([, init]: unknown[]) => String((init as RequestInit | undefined)?.method).toUpperCase() === "POST"
-        )
-      ).toBe(true)
-    );
-    // The scanner stays usable while the print tabs are open.
-    expect(screen.getByTestId("input-scan-product")).toBeEnabled();
-    expect(screen.queryByText(/Close both print tabs/)).not.toBeInTheDocument();
-  });
+      expect(open.mock.calls.slice(0, 2)).toEqual([
+        ["", "_blank"],
+        ["", "_blank"],
+      ]);
+      await waitFor(() =>
+        expect(
+          fetchMock.mock.calls.some(
+            ([, init]: unknown[]) => String((init as RequestInit | undefined)?.method).toUpperCase() === "POST"
+          )
+        ).toBe(true)
+      );
+      await waitFor(() => expect(output).toHaveLength(2));
+      expect(output[0]).toContain(paper === "A5" ? "A5 Bale Labels" : "A4 Bale Labels");
+      expect(output[1]).toContain("Sticker Labels");
+      if (paper === "A4") {
+        const paperDoc = new DOMParser().parseFromString(output[0], "text/html");
+        expect(paperDoc.querySelector(".a4-banner-img")?.getAttribute("src")).toContain("/labels/hmd-purple.jpg");
+        expect(Boolean(paperDoc.querySelector(".a4-company-banner"))).toBe(isGermanGoods);
+      }
+      for (const html of output) {
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        expect(doc.querySelector(".logo-section")?.textContent?.trim()).toBe(isGermanGoods ? "H&M" : "");
+        expect(doc.querySelector(".logo-section img")).toBeNull();
+        expect(Boolean(doc.querySelector(".label-logo-spacer"))).toBe(!isGermanGoods);
+        expect(doc.body.textContent).toContain(articleCode);
+        expect(doc.querySelector('img[src="/api/barcode/REF300000"]')).not.toBeNull();
+        if (html === output[1] || paper === "A5") expect(doc.querySelector(".a4-banner-img")).toBeNull();
+      }
+      // The scanner stays usable while the print tabs are open.
+      expect(screen.getByTestId("input-scan-product")).toBeEnabled();
+      expect(screen.queryByText(/Close both print tabs/)).not.toBeInTheDocument();
+    }
+  );
 });

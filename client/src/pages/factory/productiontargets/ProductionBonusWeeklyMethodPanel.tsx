@@ -109,7 +109,24 @@ export function ProductionBonusWeeklyMethodPanel({ initialDate }: { initialDate:
     beginningMonday !== null &&
     (method === "per_extra_bale" || (parsedAmount !== null && Number(parsedAmount) > 0)) &&
     !save.isPending;
-
+  const resolveClassNameFlexWrap = () => data && (
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background p-3">
+        <div>
+          <p className="text-xs text-muted-foreground">Configured method for week starting {data.weekStart}</p>
+          <p className="font-semibold">
+            {data.effective.method === "weekly_flat" ? "Weekly flat bonus" : "Per extra bale (existing)"}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {data.effective.method === "weekly_flat"
+              ? "$" + data.effective.flatBonusUsd + " per eligible worker/week"
+              : "Existing per-extra-bale and category rates remain separate"}
+          </p>
+        </div>
+        <span className="rounded-full border px-2 py-1 text-xs text-muted-foreground">
+          Settings only · no voucher on save
+        </span>
+      </div>
+    );
   return (
     <details className="rounded-lg border bg-muted/10" data-testid="production-bonus-weekly-method">
       <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
@@ -154,24 +171,7 @@ export function ProductionBonusWeeklyMethodPanel({ initialDate }: { initialDate:
             <Loader2 className="me-2 inline h-4 w-4 animate-spin" /> Loading...
           </p>
         )}
-        {data && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background p-3">
-            <div>
-              <p className="text-xs text-muted-foreground">Configured method for week starting {data.weekStart}</p>
-              <p className="font-semibold">
-                {data.effective.method === "weekly_flat" ? "Weekly flat bonus" : "Per extra bale (existing)"}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {data.effective.method === "weekly_flat"
-                  ? "$" + data.effective.flatBonusUsd + " per eligible worker/week"
-                  : "Existing per-extra-bale and category rates remain separate"}
-              </p>
-            </div>
-            <span className="rounded-full border px-2 py-1 text-xs text-muted-foreground">
-              Settings only · no voucher on save
-            </span>
-          </div>
-        )}
+        {resolveClassNameFlexWrap()}
         {data && data.history.length > 0 && (
           <details className="text-xs">
             <summary className="cursor-pointer text-muted-foreground">

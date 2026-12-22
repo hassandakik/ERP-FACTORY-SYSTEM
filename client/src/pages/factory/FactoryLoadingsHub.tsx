@@ -46,14 +46,7 @@ export default function FactoryLoadingsHub() {
   const showLoadings = !hiddenTabs.includes("hide_invoicing_loadings_tab");
   const showPending =
     settings?.loadingsTabPendingEnabled !== false && !hiddenTabs.includes("hide_tab_loadings_pending");
-  const showPriority = showLoadings && showPending;
-
-  const visibleTabs: LoadingsTab[] = [
-    ...(showLoadings || showPending ? (["loadings"] as const) : []),
-    ...(showPriority ? (["priority"] as const) : []),
-  ];
-  // Keep bookmarked ?tab=pending links working without a separate tab.
-  const allowedTabs: LoadingsTab[] = showPending ? [...visibleTabs, "pending"] : visibleTabs;
+  const { allowedTabs, visibleTabs, showPriority } = resolveVisibleTabs(showLoadings, showPending);
   const accessReady = myAccess?.companyId === selectedCompany?.id;
   const [effectiveActiveTab, setActiveTab] = useHubQueryState<LoadingsTab>({
     key: "tab",
@@ -71,6 +64,12 @@ export default function FactoryLoadingsHub() {
     setActiveTab(value);
   }
 
+  const renderFactoryContainerLoadingScan = () => <div className="flex-1 overflow-auto min-h-0">
+    {visibleTabs.length === 0 && <RestrictedTabsState />}
+    {loadingSelected && showPending && <FactoryPendingLoadings allowNewLoading={showLoadings} />}
+    {effectiveActiveTab === "loadings" && showLoadings && !showPending && <FactoryContainerLoadingScan embedded />}
+    {effectiveActiveTab === "priority" && showPriority && <FactoryPriorityScan />}
+  </div>;
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <div className="border-b bg-background shrink-0">
@@ -105,13 +104,19 @@ export default function FactoryLoadingsHub() {
           )}
         </TabsList>
       </div>
-
-      <div className="flex-1 overflow-auto min-h-0">
-        {visibleTabs.length === 0 && <RestrictedTabsState />}
-        {loadingSelected && showPending && <FactoryPendingLoadings allowNewLoading={showLoadings} />}
-        {effectiveActiveTab === "loadings" && showLoadings && !showPending && <FactoryContainerLoadingScan embedded />}
-        {effectiveActiveTab === "priority" && showPriority && <FactoryPriorityScan />}
-      </div>
+      {renderFactoryContainerLoadingScan()}
     </div>
   );
+}
+
+function resolveVisibleTabs(showLoadings: boolean, showPending: boolean) {
+  const showPriority = showLoadings && showPending;
+
+  const visibleTabs: LoadingsTab[] = [
+    ...(showLoadings || showPending ? (["loadings"] as const) : []),
+    ...(showPriority ? (["priority"] as const) : []),
+  ];
+  // Keep bookmarked ?tab=pending links working without a separate tab.
+  const allowedTabs: LoadingsTab[] = showPending ? [...visibleTabs, "pending"] : visibleTabs;
+  return { allowedTabs, visibleTabs, showPriority };
 }

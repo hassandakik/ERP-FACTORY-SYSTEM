@@ -55,14 +55,7 @@ export function buildPosTransferImportEntries(
     const quantityValue = valueFor(row, ["quantity", "qty"]);
     if (!code && (quantityValue === undefined || String(quantityValue).trim() === "")) continue;
 
-    const qty =
-      typeof quantityValue === "number"
-        ? quantityValue
-        : Number(
-            String(quantityValue ?? "")
-              .trim()
-              .replace(/,/g, "")
-          );
+    const qty = getQty(quantityValue);
     if (!code) {
       errors.push(`Row ${index + 2}: Item Code/Barcode is required.`);
       continue;
@@ -72,7 +65,7 @@ export function buildPosTransferImportEntries(
       continue;
     }
     const stockItem = itemsByCode.get(code);
-    const inventoryItem = inventoryByCode.get(code) ?? (stockItem ? inventoryById.get(stockItem.id) : undefined);
+    const inventoryItem = getInventoryItem(inventoryByCode, code, stockItem, inventoryById);
     const itemId = stockItem?.id ?? inventoryItem?.stockItemId;
     if (!itemId) {
       errors.push(`Row ${index + 2}: ${code} was not found in this company's stock items.`);
@@ -88,7 +81,7 @@ export function buildPosTransferImportEntries(
       sourceLocationId,
       sourceLocationName,
       stockItemId: itemId,
-      stockItemCode: stockItem?.code ?? inventoryItem?.stockItemCode ?? code,
+      stockItemCode: getStockItemCode(stockItem, inventoryItem, code),
       stockItemName: stockItem?.name ?? inventoryItem?.stockItemName ?? code,
       quantity: String(totalQty),
       rate: inventoryItem?.averageRate ?? "",
@@ -121,4 +114,31 @@ export async function parsePosTransferImportFile(
   if (!sheet) return { entries: [], errors: ["Spreadsheet has no worksheet."] };
   const rows = utils.sheet_to_json<Record<string, unknown>>(sheet);
   return buildPosTransferImportEntries(rows, stockItems, sourceInventory, sourceLocationId, sourceLocationName);
+}
+
+function getQty(quantityValue: unknown) {
+  return typeof quantityValue === "number"
+    ? quantityValue
+    : Number(
+        String(quantityValue ?? "")
+          .trim()
+          .replace(/,/g, "")
+      );
+}
+
+function getInventoryItem(
+  inventoryByCode: Map<string, TransferInventoryItem>,
+  code: string,
+  stockItem: StockItem | undefined,
+  inventoryById: Map<number, TransferInventoryItem>
+) {
+  return inventoryByCode.get(code) ?? (stockItem ? inventoryById.get(stockItem.id) : undefined);
+}
+
+function getStockItemCode(
+  stockItem: StockItem | undefined,
+  inventoryItem: TransferInventoryItem | undefined,
+  code: string
+) {
+  return stockItem?.code ?? inventoryItem?.stockItemCode ?? code;
 }

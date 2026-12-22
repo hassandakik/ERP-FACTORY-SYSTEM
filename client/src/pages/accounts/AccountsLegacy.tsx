@@ -58,6 +58,8 @@ export default function Accounts() {
     unifiedAccountingLinks,
   } = useAccountsState();
 
+  const showAccountActions = showViewAccounts && !phoneStatementOpen;
+  const countsAvailable = canDisplayCounts(model);
   return (
     <div className="relative space-y-6 pb-6" data-testid="accounts-overview">
       <PageHeader
@@ -69,7 +71,7 @@ export default function Accounts() {
           </span>
         }
       >
-        {showViewAccounts && !phoneStatementOpen && hasRolePermission(model.currentUser?.role, "system.developer") && (
+        {showAccountActions && hasRolePermission(model.currentUser?.role, "system.developer") && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" data-testid="button-unified-accounting-menu">
@@ -90,7 +92,7 @@ export default function Accounts() {
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        {showViewAccounts && !phoneStatementOpen && hasRolePermission(model.currentUser?.role, "system.admin") && (
+        {showAccountActions && hasRolePermission(model.currentUser?.role, "system.admin") && (
           <Button
             variant="outline"
             data-testid="button-account-groups"
@@ -100,7 +102,7 @@ export default function Accounts() {
             <Layers className="w-4 h-4 me-2" /> Account Groups
           </Button>
         )}
-        {showViewAccounts && !phoneStatementOpen && (
+        {showAccountActions && (
           <Button
             data-testid="button-create-account"
             className="h-10 rounded-xl bg-blue-600 px-5 font-semibold text-white shadow-md shadow-blue-600/20 transition-all hover:bg-blue-700 dark:shadow-blue-900/40"
@@ -112,41 +114,13 @@ export default function Accounts() {
         )}
       </PageHeader>
 
-      {showViewAccounts && activeAccountTab === "view" && !selectedAccount && !phoneStatementOpen && (
-        <section
-          className="grid gap-3 sm:grid-cols-2"
-          aria-label="Accounts overview figures"
-          data-testid="accounts-summary"
-        >
-          <div className="flex items-center gap-4 rounded-2xl border border-emerald-200/70 bg-white p-4 shadow-sm dark:border-emerald-500/20 dark:bg-card ">
-            <span className="rounded-xl bg-success-soft p-3 text-success-soft-foreground">
-              <Layers className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <div>
-              <p className="text-sm text-muted-foreground">Total Accounts</p>
-              <p className="text-2xl font-bold tabular-nums" data-testid="accounts-total-count">
-                {model.accountsLoading || model.accountsError || !model.selectedCompany
-                  ? "—"
-                  : totalAccounts.toLocaleString()}
-              </p>
-            </div>
-          </div>
-          {!model.hideBalances && (
-            <div className="flex items-center gap-4 rounded-2xl border border-blue-200/70 bg-white p-4 shadow-sm dark:border-blue-500/20 dark:bg-card ">
-              <span className="rounded-xl bg-blue-500/15 p-3 text-blue-600 dark:text-sky-300">
-                <Wallet className="h-6 w-6" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-sm text-muted-foreground">Accounts with Balance</p>
-                <p className="text-2xl font-bold tabular-nums" data-testid="accounts-with-balance-count">
-                  {model.accountsLoading || model.accountsError || !model.selectedCompany
-                    ? "—"
-                    : accountsWithBalance.toLocaleString()}
-                </p>
-              </div>
-            </div>
-          )}
-        </section>
+      {showAccountActions && activeAccountTab === "view" && !selectedAccount && (
+        <AccountFigures
+          countsAvailable={countsAvailable}
+          totalAccounts={totalAccounts}
+          accountsWithBalance={accountsWithBalance}
+          hideBalances={model.hideBalances}
+        />
       )}
 
       {showViewAccounts && (
@@ -216,5 +190,54 @@ export default function Accounts() {
 
       {showViewAccounts && <AccountsConfirmDialogs model={model} />}
     </div>
+  );
+}
+
+function canDisplayCounts(model: ReturnType<typeof useAccountsState>["model"]) {
+  return !model.accountsLoading && !model.accountsError && Boolean(model.selectedCompany);
+}
+
+function AccountFigures({
+  countsAvailable,
+  totalAccounts,
+  accountsWithBalance,
+  hideBalances,
+}: {
+  countsAvailable: boolean;
+  totalAccounts: number;
+  accountsWithBalance: number;
+  hideBalances: boolean;
+}) {
+  return (
+    <section
+      className="grid gap-3 sm:grid-cols-2"
+      aria-label="Accounts overview figures"
+      data-testid="accounts-summary"
+    >
+      <div className="flex items-center gap-4 rounded-2xl border border-emerald-200/70 bg-white p-4 shadow-sm dark:border-emerald-500/20 dark:bg-card ">
+        <span className="rounded-xl bg-success-soft p-3 text-success-soft-foreground">
+          <Layers className="h-6 w-6" aria-hidden="true" />
+        </span>
+        <div>
+          <p className="text-sm text-muted-foreground">Total Accounts</p>
+          <p className="text-2xl font-bold tabular-nums" data-testid="accounts-total-count">
+            {countsAvailable ? totalAccounts.toLocaleString() : "—"}
+          </p>
+        </div>
+      </div>
+      {!hideBalances && (
+        <div className="flex items-center gap-4 rounded-2xl border border-blue-200/70 bg-white p-4 shadow-sm dark:border-blue-500/20 dark:bg-card ">
+          <span className="rounded-xl bg-blue-500/15 p-3 text-blue-600 dark:text-sky-300">
+            <Wallet className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-sm text-muted-foreground">Accounts with Balance</p>
+            <p className="text-2xl font-bold tabular-nums" data-testid="accounts-with-balance-count">
+              {countsAvailable ? accountsWithBalance.toLocaleString() : "—"}
+            </p>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }

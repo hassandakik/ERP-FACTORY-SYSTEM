@@ -16,6 +16,10 @@ describe("verification script inventory contract", () => {
     );
     expect(knownTranslationDebt?.bucket).toBe("manual");
 
+    // pr-checks.yml only lists audit-i18n.mjs as a file for prettier to check; the release workflow runs it.
+    const formatterListedOnly = report.scripts.find((entry: { script: string }) => entry.script === "audit-i18n.mjs");
+    expect(formatterListedOnly?.bucket).toBe("manual");
+
     for (const entry of report.scripts.filter((item: { bucket: string }) => item.bucket === "wired")) {
       expect(entry.invokedBy.some((source: string) => source.startsWith("package.json#"))).toBe(false);
       expect(

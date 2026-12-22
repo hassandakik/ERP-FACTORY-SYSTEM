@@ -3,6 +3,8 @@ import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { activeBaleProductColumns, hiddenBaleProductColumns } from "../baleProductColumnHeaders";
+import { germanGoodsBaleBannerForCompany } from "@/lib/germanGoodsBaleLabels";
+import { AutomaticBaleLabelDesign } from "./AutomaticBaleLabelDesign";
 import { X } from "lucide-react";
 import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { useBaleProductsModel } from "../useBaleProductsModel";
@@ -17,12 +19,25 @@ export function ProductColorPills({
   designColors,
   colorUpdateMutation,
   canEdit,
+  companyName,
 }: {
   product: BaleProduct;
   designColors: Model["designColors"];
   colorUpdateMutation: Model["colorUpdateMutation"];
   canEdit: boolean;
+  companyName?: string | null;
 }) {
+  const automaticColor = germanGoodsBaleBannerForCompany(product.articleCode, companyName);
+  if (automaticColor) {
+    return (
+      <AutomaticBaleLabelDesign
+        slug={automaticColor}
+        colors={designColors}
+        testId={`automatic-label-color-${product.id}`}
+      />
+    );
+  }
+
   const selectedColor = designColors.find((color) => color.value === product.labelDesignColor);
   const isUpdating = colorUpdateMutation.isPending && colorUpdateMutation.variables?.id === product.id;
 

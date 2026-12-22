@@ -151,10 +151,10 @@ export function registerIntercompanyApprovalRoutes(app: Express) {
           .select({ name: ledgerAccounts.name })
           .from(ledgerAccounts)
           .where(eq(ledgerAccounts.id, link.destLedgerAccountId));
-
         // Use provided description or fall back to "Received from [CR] into [DR]"
+        const matchesCustomDescription = () => customDescription && customDescription.trim();
         const resolvedDescription =
-          customDescription && customDescription.trim()
+          matchesCustomDescription()
             ? customDescription.trim()
             : `Received from ${crAccount?.name ?? "IC account"} into ${chosenAccount.name}`;
 

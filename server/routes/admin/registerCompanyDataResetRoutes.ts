@@ -67,7 +67,13 @@ export function registerCompanyDataResetRoutes(app: Express) {
           const interCompanyAccounts = await tx
             .select({ id: ledgerAccounts.id, name: ledgerAccounts.name })
             .from(ledgerAccounts)
-            .where(and(eq(ledgerAccounts.companyId, companyId), sql`"ledger_accounts"."name" ILIKE '%Credit%'`));
+            .where(and(eq(ledgerAccounts.companyId, companyId), sql`("ledger_accounts"."name" ILIKE '%Credit%'
+              OR "ledger_accounts"."code" ~* '^(PO-IC-(AR|AP)-|PCT-(AR|AP)-|IC-(AR|AP|TO|FROM)-|SUP-CUTOVER-)'
+              OR right(upper("ledger_accounts"."code"), 7) = '_CREDIT'
+              OR "ledger_accounts"."account_type" = 'Intercompany'
+              OR EXISTS (SELECT 1 FROM audit_log a WHERE a.company_id = ${companyId}
+                 AND a.record_id = ${ledgerAccounts.id} AND a.table_name = 'ledger_accounts'
+                 AND a.action = 'update' AND a.changes->'name'->>'old' ILIKE '%Credit%'))`));
           const interCompanyAccountIds = new Set(interCompanyAccounts.map((a) => a.id));
           logger.info("Inter-company credit accounts to preserve", {
             accounts: interCompanyAccounts.map((a) => a.name),

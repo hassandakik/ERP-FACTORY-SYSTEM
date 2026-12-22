@@ -1,6 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -77,56 +77,56 @@ export default function StockItemDetail() {
   const { selectedCompany } = useCompany();
 
   if (!itemId || itemDetails === null) return <StockItemNotFound handleBack={handleBack} />;
-
+  const renderStockItemHeader = () => <PageHeader
+    title={selectedItem?.name || "Stock Item Detail"}
+    subtitle="Purchase history, sales history, and current inventory locations"
+    onBack={handleBack}
+    backButtonTestId="button-back-to-stock-query"
+  >
+    <RowsExportMenu
+      title={t("stock.detail.details", { name: String(selectedItem?.name ?? "Stock Item") })}
+      sheetName="Purchases"
+      rows={itemDetails?.purchases ?? []}
+      columns={PURCHASE_COLUMNS}
+      footer={purchaseFooter(itemDetails?.purchases)}
+      extraSheets={[
+        {
+          name: "Sales",
+          rows: filteredSales,
+          columns: [
+            { header: "Date", value: (row: Sale) => formatDisplayDate(new Date(row.saleDate)) },
+            { header: "Location", value: (row: Sale) => row.locationName || "-" },
+            { header: "Qty", value: (row: Sale) => row.quantity, type: "number" },
+            { header: "Rate", value: (row: Sale) => row.sellingPrice, type: "number" },
+            { header: "Amount", value: (row: Sale) => row.totalSales, type: "number" },
+          ],
+          footer: ["Total", null, sumField(filteredSales, "quantity"), null, sumField(filteredSales, "totalSales")],
+        },
+        {
+          name: "Inventory Locations",
+          rows: filteredInventoryLocations,
+          columns: [
+            { header: "Location", value: (row: InventoryLocation) => row.locationName },
+            { header: "Quantity", value: (row: InventoryLocation) => row.quantity, type: "number" },
+            { header: "Avg Rate", value: (row: InventoryLocation) => row.averageRate, type: "number" },
+            { header: "Total Value", value: (row: InventoryLocation) => row.totalValue, type: "number" },
+          ],
+          footer: [
+            "Total",
+            sumField(filteredInventoryLocations, "quantity"),
+            null,
+            sumField(filteredInventoryLocations, "totalValue"),
+          ],
+        },
+      ]}
+      period={{ from: fromDate || null, to: toDate || null }}
+      filters={selectedLocation === "all" ? undefined : [{ label: "Location", value: selectedLocation }]}
+      resource="erp.stock_items"
+    />
+  </PageHeader>;
   return (
     <div className="space-y-4 sm:space-y-6 sm:p-6">
-      <PageHeader
-        title={selectedItem?.name || "Stock Item Detail"}
-        subtitle="Purchase history, sales history, and current inventory locations"
-        onBack={handleBack}
-        backButtonTestId="button-back-to-stock-query"
-      >
-        <RowsExportMenu
-          title={t("stock.detail.details", { name: String(selectedItem?.name ?? "Stock Item") })}
-          sheetName="Purchases"
-          rows={itemDetails?.purchases ?? []}
-          columns={PURCHASE_COLUMNS}
-          footer={purchaseFooter(itemDetails?.purchases)}
-          extraSheets={[
-            {
-              name: "Sales",
-              rows: filteredSales,
-              columns: [
-                { header: "Date", value: (row: Sale) => formatDisplayDate(new Date(row.saleDate)) },
-                { header: "Location", value: (row: Sale) => row.locationName || "-" },
-                { header: "Qty", value: (row: Sale) => row.quantity, type: "number" },
-                { header: "Rate", value: (row: Sale) => row.sellingPrice, type: "number" },
-                { header: "Amount", value: (row: Sale) => row.totalSales, type: "number" },
-              ],
-              footer: ["Total", null, sumField(filteredSales, "quantity"), null, sumField(filteredSales, "totalSales")],
-            },
-            {
-              name: "Inventory Locations",
-              rows: filteredInventoryLocations,
-              columns: [
-                { header: "Location", value: (row: InventoryLocation) => row.locationName },
-                { header: "Quantity", value: (row: InventoryLocation) => row.quantity, type: "number" },
-                { header: "Avg Rate", value: (row: InventoryLocation) => row.averageRate, type: "number" },
-                { header: "Total Value", value: (row: InventoryLocation) => row.totalValue, type: "number" },
-              ],
-              footer: [
-                "Total",
-                sumField(filteredInventoryLocations, "quantity"),
-                null,
-                sumField(filteredInventoryLocations, "totalValue"),
-              ],
-            },
-          ]}
-          period={{ from: fromDate || null, to: toDate || null }}
-          filters={selectedLocation === "all" ? undefined : [{ label: "Location", value: selectedLocation }]}
-          resource="erp.stock_items"
-        />
-      </PageHeader>
+      {renderStockItemHeader()}
 
       <Card className="p-4">
         <div className="flex flex-wrap items-center gap-3">
@@ -172,7 +172,7 @@ export default function StockItemDetail() {
 
           {preset === "custom" && (
             <>
-              <PeriodFilter
+              <ReportPeriodFilter
                 value={{ fromDate, toDate, preset: "custom" }}
                 onChange={(v) => {
                   setFromDate(v.fromDate);

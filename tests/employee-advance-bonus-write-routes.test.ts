@@ -55,12 +55,39 @@ async function advanceRow(id: number) {
   return result.rows[0] ?? null;
 }
 
+async function advanceVoucherCount() {
+  const result = await pool.query<{ n: number }>(
+    `SELECT COUNT(*)::int AS n FROM vouchers WHERE company_id = $1 AND deleted_at IS NULL`,
+    [ctx.companyId]
+  );
+  return result.rows[0].n;
+}
+
+async function voucherLegs(voucherId: number) {
+  const result = await pool.query<{
+    employee_id: number | null;
+    ledger_account_id: number | null;
+    debit_amount: string;
+    credit_amount: string;
+  }>(
+    `SELECT employee_id, ledger_account_id, debit_amount, credit_amount
+       FROM voucher_entries WHERE voucher_id = $1 ORDER BY id`,
+    [voucherId]
+  );
+  return result.rows.map((leg) => ({
+    employeeId: leg.employee_id,
+    ledgerAccountId: leg.ledger_account_id,
+    debit: Number(leg.debit_amount),
+    credit: Number(leg.credit_amount),
+  }));
+}
+
 async function giveAdvance(amount: string) {
   const response = await agent
     .post("/api/factory/employee-advances")
-    .send({ employeeId, advanceDate: "2026-04-01", amount });
+    .send({ employeeId, advanceDate: "2026-04-01", cashAccountId: ctx.cashAccountId, amount });
   if (response.status !== 201) throw new Error(`Seed advance failed: ${response.status} ${response.text}`);
-  return response.body as { id: number };
+  return response.body as { id: number; voucher_id: number };
 }
 
 async function giveBonus(amount: string) {
@@ -113,7 +140,7 @@ describe("POST /api/factory/employee-advances", () => {
     for (const amount of ["0", "-1", undefined]) {
       const response = await agent
         .post("/api/factory/employee-advances")
-        .send({ employeeId, advanceDate: "2026-04-01", amount });
+        .send({ employeeId, advanceDate: "2026-04-01", cashAccountId: ctx.cashAccountId, amount });
       expect(response.status).toBe(400);
     }
   });
@@ -121,7 +148,7 @@ describe("POST /api/factory/employee-advances", () => {
   it("returns 404 for an employee who is not in this company", async () => {
     const response = await agent
       .post("/api/factory/employee-advances")
-      .send({ employeeId: 999999, advanceDate: "2026-04-01", amount: "10.00" });
+      .send({ employeeId: 999999, advanceDate: "2026-04-01", cashAccountId: ctx.cashAccountId, amount: "10.00" });
 
     expect(response.status).toBe(404);
   });
@@ -133,7 +160,7 @@ describe("POST /api/factory/employee-advances/:id/repay", () => {
 
     const response = await agent
       .post(`/api/factory/employee-advances/${advance.id}/repay`)
-      .send({ repaymentDate: "2026-05-01", amount: "125.00" });
+      .send({ repaymentDate: "2026-05-01", cashAccountId: ctx.cashAccountId, amount: "125.00" });
 
     expect(response.status).toBe(200);
     const row = await advanceRow(advance.id);
@@ -151,26 +178,28 @@ describe("POST /api/factory/employee-advances/:id/repay", () => {
 
     await agent
       .post(`/api/factory/employee-advances/${advance.id}/repay`)
-      .send({ repaymentDate: "2026-05-01", amount: "200.00" });
+      .send({ repaymentDate: "2026-05-01", cashAccountId: ctx.cashAccountId, amount: "200.00" });
 
     const row = await advanceRow(advance.id);
     expect(Number(row?.remaining_balance)).toBeCloseTo(0, 2);
     expect(row?.fully_paid).toBe(true);
   });
 
-  it("clamps an over-repayment at zero instead of going negative", async () => {
+  it("refuses an over-repayment and leaves the balance and the books unchanged", async () => {
     const advance = await giveAdvance("100.00");
+    const vouchersBefore = await advanceVoucherCount();
 
     const response = await agent
       .post(`/api/factory/employee-advances/${advance.id}/repay`)
-      .send({ repaymentDate: "2026-05-01", amount: "150.00" });
+      .send({ repaymentDate: "2026-05-01", cashAccountId: ctx.cashAccountId, amount: "150.00" });
 
-    expect(response.status).toBe(200);
+    // Recording more than is owed would credit the employee past zero: the
+    // company would then owe the employee, a debt in the opposite direction.
+    expect(response.status).toBe(400);
     const row = await advanceRow(advance.id);
-    // A negative remaining balance would read as the company owing the
-    // employee, which is a different debt in the opposite direction.
-    expect(Number(row?.remaining_balance)).toBeCloseTo(0, 2);
-    expect(row?.fully_paid).toBe(true);
+    expect(Number(row?.remaining_balance)).toBeCloseTo(100, 2);
+    expect(row?.fully_paid).toBe(false);
+    expect(await advanceVoucherCount()).toBe(vouchersBefore);
   });
 
   it("accumulates across several repayments", async () => {
@@ -179,7 +208,7 @@ describe("POST /api/factory/employee-advances/:id/repay", () => {
     for (const amount of ["100.00", "50.00", "25.00"]) {
       await agent
         .post(`/api/factory/employee-advances/${advance.id}/repay`)
-        .send({ repaymentDate: "2026-05-01", amount });
+        .send({ repaymentDate: "2026-05-01", cashAccountId: ctx.cashAccountId, amount });
     }
 
     expect(Number((await advanceRow(advance.id))?.remaining_balance)).toBeCloseTo(125, 2);
@@ -195,7 +224,7 @@ describe("POST /api/factory/employee-advances/:id/repay", () => {
     for (const amount of ["0", "-10"]) {
       const response = await agent
         .post(`/api/factory/employee-advances/${advance.id}/repay`)
-        .send({ repaymentDate: "2026-05-01", amount });
+        .send({ repaymentDate: "2026-05-01", cashAccountId: ctx.cashAccountId, amount });
       expect(response.status).toBe(400);
     }
     expect(Number((await advanceRow(advance.id))?.remaining_balance)).toBeCloseTo(100, 2);
@@ -204,7 +233,7 @@ describe("POST /api/factory/employee-advances/:id/repay", () => {
   it("returns 404 for an advance in another company", async () => {
     const response = await agent
       .post("/api/factory/employee-advances/999999/repay")
-      .send({ repaymentDate: "2026-05-01", amount: "10.00" });
+      .send({ repaymentDate: "2026-05-01", cashAccountId: ctx.cashAccountId, amount: "10.00" });
 
     expect(response.status).toBe(404);
   });
@@ -215,7 +244,7 @@ describe("DELETE /api/factory/employee-advances/:id", () => {
     const advance = await giveAdvance("250.00");
     await agent
       .post(`/api/factory/employee-advances/${advance.id}/repay`)
-      .send({ repaymentDate: "2026-05-01", amount: "50.00" });
+      .send({ repaymentDate: "2026-05-01", cashAccountId: ctx.cashAccountId, amount: "50.00" });
 
     const response = await agent.delete(`/api/factory/employee-advances/${advance.id}`);
     expect(response.status).toBe(200);
@@ -227,6 +256,144 @@ describe("DELETE /api/factory/employee-advances/:id", () => {
       advance.id,
     ]);
     expect(repayments.rowCount).toBe(0);
+  });
+});
+
+describe("employee advance accounting", () => {
+  it("posts a Payment voucher: Dr the employee, Cr the cash account", async () => {
+    const advance = await giveAdvance("80.00");
+
+    expect(advance.voucher_id).toBeGreaterThan(0);
+    const voucher = await pool.query<{ voucher_type: string }>(`SELECT voucher_type FROM vouchers WHERE id = $1`, [
+      advance.voucher_id,
+    ]);
+    expect(voucher.rows[0].voucher_type).toBe("Payment");
+    expect(await voucherLegs(advance.voucher_id)).toEqual([
+      { employeeId, ledgerAccountId: null, debit: 80, credit: 0 },
+      { employeeId: null, ledgerAccountId: ctx.cashAccountId, debit: 0, credit: 80 },
+    ]);
+  });
+
+  it("refuses an advance or a repayment without a cash account and records nothing", async () => {
+    const vouchersBefore = await advanceVoucherCount();
+    const advanceResponse = await agent
+      .post("/api/factory/employee-advances")
+      .send({ employeeId, advanceDate: "2026-04-01", amount: "10.00" });
+    expect(advanceResponse.status).toBe(400);
+
+    const advance = await giveAdvance("10.00");
+    const repayResponse = await agent
+      .post(`/api/factory/employee-advances/${advance.id}/repay`)
+      .send({ repaymentDate: "2026-05-01", amount: "5.00" });
+    expect(repayResponse.status).toBe(400);
+    expect(Number((await advanceRow(advance.id))?.remaining_balance)).toBeCloseTo(10, 2);
+    expect(await advanceVoucherCount()).toBe(vouchersBefore + 1);
+  });
+
+  it("posts a cash repayment as a Receipt voucher: Dr cash, Cr the employee", async () => {
+    const advance = await giveAdvance("60.00");
+    await agent
+      .post(`/api/factory/employee-advances/${advance.id}/repay`)
+      .send({ repaymentDate: "2026-05-01", cashAccountId: ctx.cashAccountId, amount: "45.00" })
+      .expect(200);
+
+    const repayment = await pool.query<{ voucher_id: number }>(
+      `SELECT voucher_id FROM employee_advance_repayments WHERE advance_id = $1`,
+      [advance.id]
+    );
+    const voucherId = repayment.rows[0].voucher_id;
+    const voucher = await pool.query<{ voucher_type: string }>(`SELECT voucher_type FROM vouchers WHERE id = $1`, [
+      voucherId,
+    ]);
+    expect(voucher.rows[0].voucher_type).toBe("Receipt");
+    expect(await voucherLegs(voucherId)).toEqual([
+      { employeeId: null, ledgerAccountId: ctx.cashAccountId, debit: 45, credit: 0 },
+      { employeeId, ledgerAccountId: null, debit: 0, credit: 45 },
+    ]);
+  });
+
+  it("credits Payroll Deduction Recovery when repaying an advance recorded before vouchers", async () => {
+    const legacy = await pool.query<{ id: number }>(
+      `INSERT INTO employee_advances (company_id, employee_id, advance_date, amount, remaining_balance, fully_paid)
+       VALUES ($1, $2, '2026-03-01', 30, 30, false) RETURNING id`,
+      [ctx.companyId, employeeId]
+    );
+    const advanceId = legacy.rows[0].id;
+    await agent
+      .post(`/api/factory/employee-advances/${advanceId}/repay`)
+      .send({ repaymentDate: "2026-05-01", cashAccountId: ctx.cashAccountId, amount: "30.00" })
+      .expect(200);
+
+    const repayment = await pool.query<{ voucher_id: number }>(
+      `SELECT voucher_id FROM employee_advance_repayments WHERE advance_id = $1`,
+      [advanceId]
+    );
+    const legs = await voucherLegs(repayment.rows[0].voucher_id);
+    const recovery = await pool.query<{ id: number }>(
+      `SELECT id FROM ledger_accounts WHERE company_id = $1 AND code = 'PAYROLL_DEDUCTION_RECOVERY'`,
+      [ctx.companyId]
+    );
+    expect(legs).toEqual([
+      { employeeId: null, ledgerAccountId: ctx.cashAccountId, debit: 30, credit: 0 },
+      { employeeId: null, ledgerAccountId: recovery.rows[0].id, debit: 0, credit: 30 },
+    ]);
+    expect((await advanceRow(advanceId))?.fully_paid).toBe(true);
+  });
+
+  it("retires the advance voucher and its repayment vouchers when the advance is deleted", async () => {
+    const advance = await giveAdvance("70.00");
+    await agent
+      .post(`/api/factory/employee-advances/${advance.id}/repay`)
+      .send({ repaymentDate: "2026-05-01", cashAccountId: ctx.cashAccountId, amount: "20.00" })
+      .expect(200);
+    const repayment = await pool.query<{ voucher_id: number }>(
+      `SELECT voucher_id FROM employee_advance_repayments WHERE advance_id = $1`,
+      [advance.id]
+    );
+    const voucherIds = [advance.voucher_id, repayment.rows[0].voucher_id];
+
+    await agent.delete(`/api/factory/employee-advances/${advance.id}`).expect(200);
+
+    const live = await pool.query(`SELECT id FROM vouchers WHERE id = ANY($1::int[]) AND deleted_at IS NULL`, [
+      voucherIds,
+    ]);
+    expect(live.rowCount).toBe(0);
+  });
+
+  it("does not debit the employee again when payroll recovers a posted advance", async () => {
+    // Its own employee: payroll recovers the oldest outstanding advance first.
+    seq += 1;
+    const payee = await pool.query<{ id: number }>(
+      `INSERT INTO employees (company_id, code, first_name, last_name, join_date, current_balance, total_deposits)
+       VALUES ($1, $2, $3, 'Payroll', '2025-01-01', '0', '0') RETURNING id`,
+      [ctx.companyId, `${TEST_PREFIX}-E${seq}`, `${TEST_PREFIX}`]
+    );
+    const payeeId = payee.rows[0].id;
+    const given = await agent
+      .post("/api/factory/employee-advances")
+      .send({ employeeId: payeeId, advanceDate: "2026-04-01", cashAccountId: ctx.cashAccountId, amount: "40.00" })
+      .expect(201);
+    const advance = given.body as { id: number };
+    const response = await agent.post("/api/factory/employees/bulk-payroll").send({
+      date: "2026-06-30",
+      deposits: [{ employeeId: payeeId, amount: "100.00", deduction: "50.00" }],
+    });
+    expect(response.status).toBe(200);
+
+    // 40 recovers the posted advance (already debited when it was paid), so
+    // only the other 10 is a deduction: Dr employee 10, Cr recovery 10.
+    const legs = await voucherLegs(response.body.voucher.id);
+    const employeeLegs = legs.filter((leg) => leg.employeeId === payeeId);
+    expect(employeeLegs).toEqual([
+      { employeeId: payeeId, ledgerAccountId: null, debit: 0, credit: 100 },
+      { employeeId: payeeId, ledgerAccountId: null, debit: 10, credit: 0 },
+    ]);
+    const totals = legs.reduce((sum, leg) => ({ debit: sum.debit + leg.debit, credit: sum.credit + leg.credit }), {
+      debit: 0,
+      credit: 0,
+    });
+    expect(totals.debit).toBeCloseTo(totals.credit, 2);
+    expect((await advanceRow(advance.id))?.fully_paid).toBe(true);
   });
 });
 

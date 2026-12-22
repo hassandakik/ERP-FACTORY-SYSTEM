@@ -1,6 +1,7 @@
 // Extracted from ./spGoldenCoastContainerOffloadRoutes.ts to keep that module under the source-size cap.
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { bankAccounts, ledgerAccounts, locations, stockItems } from "@shared/schema";
+import { isGoldenCoastOffloadChargeAccount } from "@shared/goldenCoastOffloadChargeAccounts";
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { privilegedRequestBudget } from "../../middleware/privilegedEndpointSecurity";
@@ -99,7 +100,8 @@ export async function assertPhase8Ready(conn: DbLike, companyId: number): Promis
 export async function validateFundingAccount(
   conn: DbLike,
   companyId: number,
-  account: GoldenCoastPhase8PostingAccount
+  account: GoldenCoastPhase8PostingAccount,
+  purpose: "container-funding" | "offload-charge" = "container-funding"
 ): Promise<void> {
   if (account.kind === "bank") {
     const [row] = await conn
@@ -123,21 +125,25 @@ export async function validateFundingAccount(
     return;
   }
   const [row] = await conn
-    .select({ id: ledgerAccounts.id })
+    .select({ id: ledgerAccounts.id, accountType: ledgerAccounts.accountType, subType: ledgerAccounts.subType, active: ledgerAccounts.active })
     .from(ledgerAccounts)
     .where(
       and(
         eq(ledgerAccounts.id, account.id),
         eq(ledgerAccounts.companyId, companyId),
         eq(ledgerAccounts.active, true),
-        isNull(ledgerAccounts.deletedAt),
-        inArray(ledgerAccounts.accountType, ["Cash", "Bank"])
+        isNull(ledgerAccounts.deletedAt)
       )
     )
     .limit(1);
-  if (!row) {
+  const valid = row && (purpose === "offload-charge"
+    ? isGoldenCoastOffloadChargeAccount(row)
+    : row.accountType === "Cash" || row.accountType === "Bank");
+  if (!valid) {
     throw new GoldenCoastPhase8RouteError(
-      "fundingAccount must reference an active Cash/Bank ledger account in this company",
+      purpose === "offload-charge"
+        ? "chargeFundingAccount must reference an eligible active credit account in this company"
+        : "fundingAccount must reference an active Cash/Bank ledger account in this company",
       "GC_PHASE8_FUNDING_ACCOUNT_INVALID"
     );
   }

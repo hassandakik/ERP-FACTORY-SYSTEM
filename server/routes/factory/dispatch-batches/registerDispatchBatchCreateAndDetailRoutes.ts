@@ -124,8 +124,7 @@ export function registerDispatchBatchCreateAndDetailRoutes(app: Express) {
           .where(eq(customerOrders.id, batch.finalOrderId));
         finalInvoice = inv || null;
       }
-
-      res.json({
+      const buildDispatchBatchDetail = () => ({
         batch,
         customerName: customer?.legalName || null,
         proforma,
@@ -147,6 +146,7 @@ export function registerDispatchBatchCreateAndDetailRoutes(app: Express) {
         articleTotals: resultRows(articleTotals),
         finalInvoice,
       });
+      res.json(buildDispatchBatchDetail());
     } catch (err: unknown) {
       res.status(500).json({ message: getErrorMessage(err) });
     }

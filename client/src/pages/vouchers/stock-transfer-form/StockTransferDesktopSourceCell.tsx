@@ -1,6 +1,7 @@
 import { searchAny } from "@shared/searchNormalization";
 import { focusScopedTestId } from "@/lib/scopedFocus";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
+import { useCloseLookupOnBlur } from "./useCloseLookupOnBlur";
 
 function focusAndSelect(testId: string, anchor?: Element | null) {
   focusScopedTestId(testId, { select: true, delay: 50, anchor });
@@ -26,6 +27,12 @@ export function StockTransferDesktopSourceCell({ model, index }: { model: StockT
     setTransferInventorySource,
     transferFields,
   } = model;
+  const closeOnBlur = useCloseLookupOnBlur(model, 250, () => {
+    setActiveTransferRow(null);
+    setActiveFieldType(null);
+    setTransferSourceSearchTerm("");
+    setShowSourceSidebar(false);
+  });
 
   return (
     <div className="w-28 sm:w-40 border-e h-9 sm:h-10">
@@ -49,17 +56,7 @@ export function StockTransferDesktopSourceCell({ model, index }: { model: StockT
           setShowSourceSidebar(true);
           setShowItemSidebar(false);
         }}
-        onBlur={() => {
-          const focusId = transferFocusIdRef.current;
-          setTimeout(() => {
-            if (transferFocusIdRef.current === focusId) {
-              setActiveTransferRow(null);
-              setActiveFieldType(null);
-              setTransferSourceSearchTerm("");
-              setShowSourceSidebar(false);
-            }
-          }, 250);
-        }}
+        onBlur={closeOnBlur}
         onKeyDown={(event) => {
           const filteredLocations = locations
             .filter((location) => {
@@ -77,21 +74,33 @@ export function StockTransferDesktopSourceCell({ model, index }: { model: StockT
             setTransferSourceSearchTerm("");
             setShowSourceSidebar(false);
             focusAndSelect(`input-item-name-${index}`, event.currentTarget);
-          } else if (event.key === "ArrowUp") {
+            return;
+          }
+          if (event.key === "ArrowUp") {
             event.preventDefault();
-            if (showSourceSidebar && filteredLocations.length > 0) {
-              setTransferSourceHighlightedIndex(Math.max(0, transferSourceHighlightedIndex - 1));
-            } else if (index > 0) {
-              focusAndSelect(`input-source-${index - 1}`, event.currentTarget);
+
+            moveSourceHighlight();
+
+            function moveSourceHighlight() {
+              if (showSourceSidebar && filteredLocations.length > 0) {
+                setTransferSourceHighlightedIndex(Math.max(0, transferSourceHighlightedIndex - 1));
+              } else if (index > 0) {
+                focusAndSelect(`input-source-${index - 1}`, event.currentTarget);
+              }
             }
           } else if (event.key === "ArrowDown") {
             event.preventDefault();
-            if (showSourceSidebar && filteredLocations.length > 0) {
-              setTransferSourceHighlightedIndex(
-                Math.min(filteredLocations.length - 1, transferSourceHighlightedIndex + 1)
-              );
-            } else if (index < transferFields.length - 1) {
-              focusAndSelect(`input-source-${index + 1}`, event.currentTarget);
+
+            selectSourceLocation();
+
+            function selectSourceLocation() {
+              if (showSourceSidebar && filteredLocations.length > 0) {
+                setTransferSourceHighlightedIndex(
+                  Math.min(filteredLocations.length - 1, transferSourceHighlightedIndex + 1)
+                );
+              } else if (index < transferFields.length - 1) {
+                focusAndSelect(`input-source-${index + 1}`, event.currentTarget);
+              }
             }
           } else if (event.key === "ArrowRight" || (event.key === "Tab" && !event.shiftKey)) {
             event.preventDefault();

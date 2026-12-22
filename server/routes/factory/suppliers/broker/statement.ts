@@ -104,85 +104,7 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
       wb.creator = "ERP System";
       wb.created = new Date();
 
-      for (const section of data.currencyLedgers) {
-        const sectionFmt = excelNumberFormat("money", { currencyCode: section.currencyCode });
-        const ws = wb.addWorksheet(section.currencyCode);
-        ws.properties.defaultRowHeight = 15;
-
-        // Title row
-        const titleRow = ws.addRow([`Broker Statement — ${data.supplier.name} — ${section.currencyCode}`]);
-        titleRow.font = { bold: true, size: 13 };
-        ws.mergeCells(`A${titleRow.number}:G${titleRow.number}`);
-        ws.addRow([]);
-
-        // Column headers
-        const hdrRow = ws.addRow([
-          "Date",
-          "Type",
-          "Description",
-          "Amount",
-          "Commission",
-          "Comm. Currency",
-          "Running Balance",
-        ]);
-        hdrRow.font = { bold: true, color: { argb: "FFFFFFFF" } };
-        hdrRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };
-        hdrRow.alignment = { horizontal: "left" };
-        ["D", "E", "G"].forEach((col) => {
-          const cell = hdrRow.getCell(col);
-          cell.alignment = { horizontal: "right" };
-        });
-
-        ws.columns = [
-          { key: "date", width: 14 },
-          { key: "type", width: 14 },
-          { key: "description", width: 40 },
-          { key: "amount", width: 18, style: { numFmt: sectionFmt } },
-          { key: "commission", width: 16 },
-          { key: "commCcy", width: 14 },
-          { key: "runBal", width: 18, style: { numFmt: sectionFmt } },
-        ];
-
-        for (const row of section.rows) {
-          const dr = ws.addRow([
-            row.date || "",
-            typeLabel[row.type] || row.type,
-            row.description,
-            cents(row.amount),
-            row.commissionAmount != null ? cents(row.commissionAmount) : "",
-            row.commissionCurrency || "",
-            cents(row.runningBalance),
-          ]);
-          dr.getCell("E").numFmt = commissionFormat(row.commissionCurrency);
-          dr.getCell("D").alignment = { horizontal: "right" };
-          dr.getCell("E").alignment = { horizontal: "right" };
-          dr.getCell("G").alignment = { horizontal: "right" };
-          const fillArgb = rowTypeFill[row.type] || "FFFFFFFF";
-          dr.fill = { type: "pattern", pattern: "solid", fgColor: { argb: fillArgb } };
-        }
-
-        // Spacer
-        ws.addRow([]);
-
-        // Totals
-        const totalsLabel = ws.addRow(["SECTION TOTALS"]);
-        totalsLabel.font = { bold: true };
-        const totalsData = ws.addRow([
-          "",
-          "",
-          `Containers: ${section.totalContainers}  |  Freight: ${section.totalFreight}  |  Paid: ${section.totalPaid}  |  FX Out: ${section.totalFxOut}`,
-          cell(section.totalValue),
-          cell(section.totalCommission),
-          "",
-          cell(section.netBalance),
-        ]);
-        totalsData.font = { bold: true };
-        totalsData.getCell("E").numFmt = "#,##0.00";
-        ["D", "E", "G"].forEach((col) => {
-          totalsData.getCell(col).alignment = { horizontal: "right" };
-        });
-        totalsData.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFCFD8DC" } };
-      }
+      drawCurrencyLedgers(data);
 
       // Summary sheet
       const sumWs = wb.addWorksheet("Summary");
@@ -259,6 +181,88 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
       );
       res.setHeader("Content-Length", xlsBuffer.byteLength);
       res.end(xlsBuffer);
+
+      function drawCurrencyLedgers(statement: NonNullable<Awaited<ReturnType<typeof buildBrokerStatement>>>) {
+        for (const section of statement.currencyLedgers) {
+          const sectionFmt = excelNumberFormat("money", { currencyCode: section.currencyCode });
+          const ws = wb.addWorksheet(section.currencyCode);
+          ws.properties.defaultRowHeight = 15;
+
+          // Title row
+          const titleRow = ws.addRow([`Broker Statement — ${statement.supplier.name} — ${section.currencyCode}`]);
+          titleRow.font = { bold: true, size: 13 };
+          ws.mergeCells(`A${titleRow.number}:G${titleRow.number}`);
+          ws.addRow([]);
+
+          // Column headers
+          const hdrRow = ws.addRow([
+            "Date",
+            "Type",
+            "Description",
+            "Amount",
+            "Commission",
+            "Comm. Currency",
+            "Running Balance",
+          ]);
+          hdrRow.font = { bold: true, color: { argb: "FFFFFFFF" } };
+          hdrRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };
+          hdrRow.alignment = { horizontal: "left" };
+          ["D", "E", "G"].forEach((col) => {
+            const cell = hdrRow.getCell(col);
+            cell.alignment = { horizontal: "right" };
+          });
+
+          ws.columns = [
+            { key: "date", width: 14 },
+            { key: "type", width: 14 },
+            { key: "description", width: 40 },
+            { key: "amount", width: 18, style: { numFmt: sectionFmt } },
+            { key: "commission", width: 16 },
+            { key: "commCcy", width: 14 },
+            { key: "runBal", width: 18, style: { numFmt: sectionFmt } },
+          ];
+
+          for (const row of section.rows) {
+            const dr = ws.addRow([
+              row.date || "",
+              typeLabel[row.type] || row.type,
+              row.description,
+              cents(row.amount),
+              row.commissionAmount != null ? cents(row.commissionAmount) : "",
+              row.commissionCurrency || "",
+              cents(row.runningBalance),
+            ]);
+            dr.getCell("E").numFmt = commissionFormat(row.commissionCurrency);
+            dr.getCell("D").alignment = { horizontal: "right" };
+            dr.getCell("E").alignment = { horizontal: "right" };
+            dr.getCell("G").alignment = { horizontal: "right" };
+            const fillArgb = rowTypeFill[row.type] || "FFFFFFFF";
+            dr.fill = { type: "pattern", pattern: "solid", fgColor: { argb: fillArgb } };
+          }
+
+          // Spacer
+          ws.addRow([]);
+
+          // Totals
+          const totalsLabel = ws.addRow(["SECTION TOTALS"]);
+          totalsLabel.font = { bold: true };
+          const totalsData = ws.addRow([
+            "",
+            "",
+            `Containers: ${section.totalContainers}  |  Freight: ${section.totalFreight}  |  Paid: ${section.totalPaid}  |  FX Out: ${section.totalFxOut}`,
+            cell(section.totalValue),
+            cell(section.totalCommission),
+            "",
+            cell(section.netBalance),
+          ]);
+          totalsData.font = { bold: true };
+          totalsData.getCell("E").numFmt = "#,##0.00";
+          ["D", "E", "G"].forEach((col) => {
+            totalsData.getCell(col).alignment = { horizontal: "right" };
+          });
+          totalsData.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFCFD8DC" } };
+        }
+      }
     } catch (err: unknown) {
       logger.error("Broker statement export error:", { error: err });
       if (!res.headersSent) res.status(500).json({ message: getErrorMessage(err) });

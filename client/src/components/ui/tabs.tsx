@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/tabs-context";
 import {
   computeOverflow,
-  placeIndicator,
+  placeIndicatorAndMarkSingleTab,
   sameLayout,
   scrollSelectedTabIntoView,
   useActiveTabVisibility,
@@ -87,7 +87,7 @@ const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
       if (!shell || !track || !list) return;
       const next = computeOverflow(shell, track, list, moreRef.current);
       setLayout((current) => (sameLayout(current, next) ? current : next));
-      placeIndicator(track, list, indicatorRef.current);
+      placeIndicatorAndMarkSingleTab(shell, track, list, indicatorRef.current);
     }, []);
 
     // Every render may change labels, the selection or which tabs exist.

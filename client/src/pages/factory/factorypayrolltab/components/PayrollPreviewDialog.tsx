@@ -1,3 +1,4 @@
+import type { PreviewWorkerRow } from "../types";
 // Extracted from ./PayrollRunDialogs.tsx
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { X } from "lucide-react";
@@ -67,12 +68,55 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
               r.halfDayDates.length > 0;
             const deductAmt = parseFloat(payroll.advanceOverrides[r.id] || "0");
             const monthlyRate = parseFloat(payroll.transportOverrides[r.id] ?? r.transportMonthly.toFixed(2));
-            const proratedTransport =
-              hasAtt && r.totalWorkingDays > 0 ? (r.presentDays / r.totalWorkingDays) * monthlyRate : monthlyRate;
+            const proratedTransport = calculateProratedTransport(hasAtt, r, monthlyRate);
             const salaryDeductions = r.pendingDeductions || 0;
             const computedNet =
               r.base + r.bonus + (r.overtimePay ?? 0) + proratedTransport - deductAmt - salaryDeductions;
             const isExpanded = payroll.expandedAdvanceWorkers.has(r.id);
+            const renderNumericInput = () => (
+              <div className="flex flex-wrap items-center gap-3 text-sm font-mono ms-auto">
+                <span className="text-muted-foreground">
+                  {tNode("factory.payrollPreviewDialog.base", { base: formatUsd(r.base, 2) })}
+                </span>
+                {r.machineAttendanceFingerprint && (
+                  <span className="text-muted-foreground">
+                    {tNode("factory.payrollPreviewDialog.approvedHOtH", {
+                      value: ((r.machineRegularMinutes ?? 0) / 60).toFixed(2),
+                      value2: ((r.machineOvertimeMinutes ?? 0) / 60).toFixed(2),
+                      overtimePay: formatUsd(r.overtimePay ?? 0, 2),
+                    })}
+                  </span>
+                )}
+                {r.bonus > 0 && (
+                  <span className="text-muted-foreground">
+                    {tNode("factory.payrollPreviewDialog.bonus", { bonus: formatUsd(r.bonus, 2) })}
+                  </span>
+                )}
+                {r.transportMonthly > 0 && (
+                  <span className="text-muted-foreground flex flex-wrap items-center gap-1">
+                    <span>Transport/mo:</span>
+                    <NumericInput
+                      step="0.01"
+                      min="0"
+                      value={payroll.transportOverrides[r.id] ?? r.transportMonthly.toFixed(2)}
+                      onChange={(e) => payroll.setTransportOverrides((prev) => ({ ...prev, [r.id]: e.target.value }))}
+                      className="w-20 h-6 text-xs font-mono px-1"
+                      data-testid={`input-transport-${r.id}`}
+                    />
+                    {hasAtt && r.totalWorkingDays > 0 && (
+                      <span className="text-xs text-warning-soft-foreground font-mono whitespace-nowrap">
+                        {r.presentDays % 1 === 0 ? r.presentDays.toFixed(0) : r.presentDays}/{r.totalWorkingDays}d
+                        {" = "}
+                        {formatUsd(proratedTransport, 2)}
+                      </span>
+                    )}
+                  </span>
+                )}
+                <span className="font-semibold">
+                  {tNode("factory.payrollPreviewDialog.net", { computedNet: formatUsd(computedNet, 2) })}
+                </span>
+              </div>
+            );
             return (
               <div key={r.id} className="border rounded-md" data-testid={`row-preview-${r.id}`}>
                 {/* Main worker row */}
@@ -127,52 +171,8 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                     )}
                   </div>
                   {/* Salary breakdown */}
-                  <div className="flex flex-wrap items-center gap-3 text-sm font-mono ms-auto">
-                    <span className="text-muted-foreground">
-                      {tNode("factory.payrollPreviewDialog.base", { base: formatUsd(r.base, 2) })}
-                    </span>
-                    {r.machineAttendanceFingerprint && (
-                      <span className="text-muted-foreground">
-                        {tNode("factory.payrollPreviewDialog.approvedHOtH", {
-                          value: ((r.machineRegularMinutes ?? 0) / 60).toFixed(2),
-                          value2: ((r.machineOvertimeMinutes ?? 0) / 60).toFixed(2),
-                          overtimePay: formatUsd(r.overtimePay ?? 0, 2),
-                        })}
-                      </span>
-                    )}
-                    {r.bonus > 0 && (
-                      <span className="text-muted-foreground">
-                        {tNode("factory.payrollPreviewDialog.bonus", { bonus: formatUsd(r.bonus, 2) })}
-                      </span>
-                    )}
-                    {r.transportMonthly > 0 && (
-                      <span className="text-muted-foreground flex flex-wrap items-center gap-1">
-                        <span>Transport/mo:</span>
-                        <NumericInput
-                          step="0.01"
-                          min="0"
-                          value={payroll.transportOverrides[r.id] ?? r.transportMonthly.toFixed(2)}
-                          onChange={(e) =>
-                            payroll.setTransportOverrides((prev) => ({ ...prev, [r.id]: e.target.value }))
-                          }
-                          className="w-20 h-6 text-xs font-mono px-1"
-                          data-testid={`input-transport-${r.id}`}
-                        />
-                        {hasAtt && r.totalWorkingDays > 0 && (
-                          <span className="text-xs text-warning-soft-foreground font-mono whitespace-nowrap">
-                            {r.presentDays % 1 === 0 ? r.presentDays.toFixed(0) : r.presentDays}/{r.totalWorkingDays}d
-                            {" = "}
-                            {formatUsd(proratedTransport, 2)}
-                          </span>
-                        )}
-                      </span>
-                    )}
-                    <span className="font-semibold">
-                      {tNode("factory.payrollPreviewDialog.net", { computedNet: formatUsd(computedNet, 2) })}
-                    </span>
-                  </div>
+                  {renderNumericInput()}
                 </div>
-
                 {/* Salary Deductions section */}
                 {salaryDeductions > 0 && (
                   <div className="border-t bg-red-50/50 dark:bg-red-950/20 px-3 py-2 space-y-1">
@@ -344,4 +344,10 @@ function PayrollPreviewLoans({ r }: { r: FactoryPayrollState["previewRows"][numb
       </div>
     </div>
   );
+}
+
+function calculateProratedTransport(hasAtt: boolean, r: PreviewWorkerRow, monthlyRate: number) {
+  const proratedTransport =
+    hasAtt && r.totalWorkingDays > 0 ? (r.presentDays / r.totalWorkingDays) * monthlyRate : monthlyRate;
+  return proratedTransport;
 }

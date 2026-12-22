@@ -6,11 +6,11 @@
  */
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
-import { db, type RawQueryRow } from "../../../../db";
+import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { ledgerAccounts, employees } from "@shared/schema";
-import { eq, and, sql, inArray } from "drizzle-orm";
-import { MoneyDecimal, parseMoneyInput, sumMoney, toMoney } from "../../../../lib/money";
+import { eq, and, inArray } from "drizzle-orm";
+import { MoneyDecimal, parseMoneyInput, sumMoney } from "../../../../lib/money";
 import {
   factoryRequestSourceId,
   factorySessionActor,
@@ -18,6 +18,12 @@ import {
   type FactoryVoucherLine,
 } from "../../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { z } from "zod";
+import { incrementEmployeePayrollTotalsTx } from "../../../../services/factory/employeeAdvanceRepayment";
+import {
+  applyAdvanceRecoveriesTx,
+  payrollDeductionRecoveryAccountTx,
+  planAdvanceRecoveriesTx,
+} from "../../../../services/factory/employeeAdvancePosting";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
 
 const numeric = z.union([z.number(), z.string()]);
@@ -48,16 +54,6 @@ const bulkPayrollInput = {
 
 /** A request amount at cents, read as parseFloat reads it; unparsable input is zero, as it always was here. */
 const requestCents = (value: unknown) => (parseMoneyInput(value) ?? new MoneyDecimal(0)).toDecimalPlaces(2);
-
-/**
- * One unpaid employee advance, read under the payroll transaction for FIFO
- * deduction. `remaining_balance` is a numeric column, so it arrives as a
- * decimal string and is parsed rather than coerced.
- */
-interface OutstandingAdvanceRow {
-  id: number;
-  remaining_balance: string | null;
-}
 
 export function registerFactoryEmployeeBulkPayrollRoutes(app: Express) {
   // POST /api/factory/employees/bulk-payroll - bulk payroll deposit for multiple employees
@@ -127,24 +123,7 @@ export function registerFactoryEmployeeBulkPayrollRoutes(app: Express) {
               .returning();
           }
 
-          // Get or create PAYROLL_DEDUCTION_RECOVERY account for deductions
-          let [deductionAccount] = await tx
-            .select()
-            .from(ledgerAccounts)
-            .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.code, "PAYROLL_DEDUCTION_RECOVERY")));
-          if (!deductionAccount) {
-            [deductionAccount] = await tx
-              .insert(ledgerAccounts)
-              .values({
-                companyId,
-                code: "PAYROLL_DEDUCTION_RECOVERY",
-                name: "Payroll Deduction Recovery",
-                accountType: "Indirect Income",
-                openingBalance: "0",
-                active: true,
-              })
-              .returning();
-          }
+          const deductionAccount = await payrollDeductionRecoveryAccountTx(tx, companyId);
 
           // Phase 22 (C): one bulk voucher through the engine, engine-numbered (was
           // EMP-PAY-{Date.now()}), with the request's identity (a resend returns it).
@@ -163,6 +142,20 @@ export function registerFactoryEmployeeBulkPayrollRoutes(app: Express) {
               )
             );
           const employeeById = new Map(employeeRows.map((emp) => [emp.id, emp]));
+          // Outstanding advances recover oldest first. A posted advance already
+          // debited the employee, so its share of a deduction gets no line.
+          const plans = new Map<number, Awaited<ReturnType<typeof planAdvanceRecoveriesTx>>>();
+          for (const dep of validDeposits) {
+            if (dep.deduction.gt(0) && employeeById.has(dep.empId)) {
+              plans.set(
+                dep.empId,
+                await planAdvanceRecoveriesTx(tx, { companyId, employeeId: dep.empId, deduction: dep.deduction })
+              );
+            }
+          }
+          const entryDeduction = (dep: (typeof validDeposits)[number]) =>
+            dep.deduction.minus(plans.get(dep.empId)?.postedTotal ?? 0);
+          const recoveryCredit = sumMoney(validDeposits.map(entryDeduction));
           const lines: FactoryVoucherLine[] = [];
           if (totalSalaryExact.gt(0)) {
             lines.push({
@@ -171,10 +164,10 @@ export function registerFactoryEmployeeBulkPayrollRoutes(app: Express) {
               narration: notes || `Bulk payroll gross - ${validDeposits.length} employees`,
             });
           }
-          if (totalDeductionExact.gt(0)) {
+          if (recoveryCredit.gt(0)) {
             lines.push({
               ledgerAccountId: deductionAccount.id,
-              credit: totalDeductionExact,
+              credit: recoveryCredit,
               narration: `Payroll deductions`,
             });
           }
@@ -188,10 +181,10 @@ export function registerFactoryEmployeeBulkPayrollRoutes(app: Express) {
                 narration: `Salary for ${emp.firstName} ${emp.lastName}`,
               });
             }
-            if (dep.deduction.gt(0)) {
+            if (entryDeduction(dep).gt(0)) {
               lines.push({
                 employeeId: dep.empId,
-                debit: dep.deduction,
+                debit: entryDeduction(dep),
                 narration: `Deduction for ${emp.firstName} ${emp.lastName}`,
               });
             }
@@ -210,59 +203,37 @@ export function registerFactoryEmployeeBulkPayrollRoutes(app: Express) {
           if (replayed) return { bulkVoucher, results: [] };
 
           // Per-employee: the advances and the running balance follow the net change
-          const results = [];
-          for (const dep of validDeposits) {
-            const { empId } = dep;
-            const amount = dep.amount.toNumber();
-            const deduction = dep.deduction.toNumber();
-            const net = dep.amount.minus(dep.deduction).toNumber();
-            const emp = employeeById.get(empId);
-            if (!emp) continue;
+          const processDepartments = async () => {
+            const results = [];
+            for (const dep of validDeposits) {
+              const { empId } = dep;
+              const amount = dep.amount.toNumber();
+              const deduction = dep.deduction.toNumber();
+              const net = dep.amount.minus(dep.deduction).toNumber();
+              const emp = employeeById.get(empId);
+              if (!emp) continue;
 
-            // Deduct outstanding advance balances FIFO (same as ERP payroll)
-            if (dep.deduction.gt(0)) {
-              const outstanding = await tx.execute<RawQueryRow<OutstandingAdvanceRow>>(sql`
-              SELECT id, remaining_balance FROM employee_advances
-              WHERE company_id = ${companyId} AND employee_id = ${empId} AND fully_paid = false
-              ORDER BY advance_date ASC, id ASC
-            `);
-              let remaining = dep.deduction;
-              for (const adv of outstanding.rows) {
-                if (remaining.lte(0.001)) break;
-                const bal = toMoney(adv.remaining_balance);
-                if (bal.lte(0)) continue;
-                const toDeduct = MoneyDecimal.min(remaining, bal);
-                const newBal = MoneyDecimal.max(0, bal.minus(toDeduct));
-                const fullyPaid = newBal.lte(0.01);
+              await applyAdvanceRecoveriesTx(tx, {
+                companyId,
+                employeeId: empId,
+                date,
+                voucherNumber,
+                recoveries: plans.get(empId)?.recoveries ?? [],
+              });
 
-                await tx.execute(sql`
-                INSERT INTO employee_advance_repayments (company_id, advance_id, employee_id, repayment_date, amount, cash_account_id, notes)
-                VALUES (${companyId}, ${adv.id}, ${empId}, ${date}, ${toDeduct.toFixed(2)}, NULL, ${`Payroll deduction — ${voucherNumber}`})
-              `);
-                await tx.execute(sql`
-                UPDATE employee_advances
-                SET remaining_balance = ${newBal.toFixed(2)}, fully_paid = ${fullyPaid}
-                WHERE id = ${adv.id}
-              `);
-                remaining = remaining.minus(toDeduct);
-              }
+              // Update employee balance: net = salary - deduction (can go negative), in place.
+              await incrementEmployeePayrollTotalsTx(tx, {
+                companyId,
+                employeeId: empId,
+                deposit: dep.amount,
+                deduction: dep.deduction,
+              });
+
+              results.push({ employeeId: empId, amount, deduction, net, name: `${emp.firstName} ${emp.lastName}` });
             }
-
-            // Update employee balance: net = salary - deduction (can go negative)
-            const newBalance = toMoney(emp.currentBalance).plus(dep.amount).minus(dep.deduction);
-            const newDeposits = toMoney(emp.totalDeposits).plus(dep.amount);
-            const newWithdrawals = toMoney(emp.totalWithdrawals).plus(dep.deduction);
-            await tx
-              .update(employees)
-              .set({
-                currentBalance: newBalance.toFixed(2),
-                totalDeposits: newDeposits.toFixed(2),
-                ...(dep.deduction.gt(0) ? { totalWithdrawals: newWithdrawals.toFixed(2) } : {}),
-              })
-              .where(eq(employees.id, empId));
-
-            results.push({ employeeId: empId, amount, deduction, net, name: `${emp.firstName} ${emp.lastName}` });
-          }
+            return results;
+          };
+          const results = await processDepartments();
 
           return { bulkVoucher, results };
         });

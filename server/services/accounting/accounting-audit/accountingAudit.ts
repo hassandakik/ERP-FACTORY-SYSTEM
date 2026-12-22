@@ -1,3 +1,11 @@
+import {
+  checkInventoryValue,
+  checkPaymentCount,
+  checkPayments,
+  checkExpectedPosting,
+  checkPostedAmounts,
+  readDocumentTotals,
+} from "./accountingPostingChecks";
 import Decimal from "decimal.js";
 import {
   Phase3AccountingAuditError,
@@ -50,8 +58,7 @@ export function auditPhase3Accounting(input: Phase3AccountingAuditInput): Phase3
     const total = decimal(voucher.totalAmount, `${identity}.totalAmount`);
     const baseDebit = decimal(voucher.ledgerDebit, `${identity}.ledgerDebit`);
     const baseCredit = decimal(voucher.ledgerCredit, `${identity}.ledgerCredit`);
-    const documentDebit = decimal(voucher.documentDebit ?? voucher.ledgerDebit, `${identity}.documentDebit`);
-    const documentCredit = decimal(voucher.documentCredit ?? voucher.ledgerCredit, `${identity}.documentCredit`);
+    const { documentDebit, documentCredit } = readDocumentTotals(voucher, identity);
     const expectation = voucher.ledgerExpectation;
 
     if (expectation === "unclassified") {
@@ -69,68 +76,53 @@ export function auditPhase3Accounting(input: Phase3AccountingAuditInput): Phase3
     if (expectation === "balanced" || expectation === "balanced-only") {
       balancedDebits = balancedDebits.plus(baseDebit);
       balancedCredits = balancedCredits.plus(baseCredit);
-
-      if (expectation === "balanced") {
-        compareMoney(issues, "vouchers", identity, "VOUCHER_DEBIT_TOTAL_MISMATCH", total, documentDebit);
-        compareMoney(issues, "vouchers", identity, "VOUCHER_CREDIT_TOTAL_MISMATCH", total, documentCredit);
-      }
-
-      if (!baseDebit.eq(baseCredit)) {
-        addIssue(
-          issues,
-          "vouchers",
-          identity,
-          voucher.voucherType === "Journal" ? "UNBALANCED_JOURNAL" : "UNBALANCED_VOUCHER",
-          baseDebit,
-          baseCredit
-        );
-      }
+      const applyExpectationBalanced = () => {
+        if (expectation === "balanced") {
+          compareMoney(issues, "vouchers", identity, "VOUCHER_DEBIT_TOTAL_MISMATCH", total, documentDebit);
+          compareMoney(issues, "vouchers", identity, "VOUCHER_CREDIT_TOTAL_MISMATCH", total, documentCredit);
+        }
+      };
+      applyExpectationBalanced();
+      const applyBaseDebitEqCredit = () => {
+        if (!baseDebit.eq(baseCredit)) {
+          addIssue(
+            issues,
+            "vouchers",
+            identity,
+            voucher.voucherType === "Journal" ? "UNBALANCED_JOURNAL" : "UNBALANCED_VOUCHER",
+            baseDebit,
+            baseCredit
+          );
+        }
+      };
+      applyBaseDebitEqCredit();
       continue;
     }
 
     if (expectation === "single-sided") {
       // Under perpetual inventory the voucher carries its inventory line too,
       // so both sides posted is valid when they are equal.
-      const debitPosted = !baseDebit.isZero();
-      const creditPosted = !baseCredit.isZero();
-      const perpetualBalanced = debitPosted && creditPosted && baseDebit.eq(baseCredit);
-      if (debitPosted === creditPosted && !perpetualBalanced) {
-        addIssue(
-          issues,
-          "vouchers",
-          identity,
-          "SINGLE_SIDED_VOUCHER_INVALID",
-          "exactly one ledger side, or both equal",
-          debitPosted ? "both ledger sides, unequal" : "no ledger side"
-        );
-      }
+      checkPostedAmounts(baseDebit, baseCredit, issues, identity);
       continue;
     }
-
     if (expectation === "inventory-sided") {
-      if (baseDebit.isZero() && baseCredit.isZero()) {
-        addIssue(
-          issues,
-          "vouchers",
-          identity,
-          "INVENTORY_SIDED_VOUCHER_EMPTY",
-          "at least one GL side",
-          "no ledger side"
-        );
-      }
+      const applyBaseDebitZeroCredit = () => {
+        if (baseDebit.isZero() && baseCredit.isZero()) {
+          addIssue(
+            issues,
+            "vouchers",
+            identity,
+            "INVENTORY_SIDED_VOUCHER_EMPTY",
+            "at least one GL side",
+            "no ledger side"
+          );
+        }
+      };
+      applyBaseDebitZeroCredit();
       continue;
     }
 
-    if (expectation === "none" && (!baseDebit.isZero() || !baseCredit.isZero())) {
-      addIssue(
-        issues,
-        "vouchers",
-        identity,
-        "NO_LEDGER_VOUCHER_HAS_ENTRIES",
-        "0 debit / 0 credit",
-        `${baseDebit.toFixed()} / ${baseCredit.toFixed()}`
-      );
-    }
+    checkExpectedPosting(expectation, baseDebit, baseCredit, issues, identity);
   }
 
   compareExact(
@@ -142,49 +134,9 @@ export function auditPhase3Accounting(input: Phase3AccountingAuditInput): Phase3
     balancedCredits
   );
 
-  for (const payment of input.payments) {
-    const voucherId = positiveInteger(payment.voucherId, "payment.voucherId");
-    if (payment.cancelled) continue;
-    const identity = `payment:${voucherId}`;
-    const total = decimal(payment.totalAmount, `${identity}.totalAmount`);
-    const debit = decimal(payment.ledgerDebit, `${identity}.ledgerDebit`);
-    const credit = decimal(payment.ledgerCredit, `${identity}.ledgerCredit`);
-    const cashDebit = decimal(payment.cashDebit, `${identity}.cashDebit`);
-    const cashCredit = decimal(payment.cashCredit, `${identity}.cashCredit`);
-
-    compareExact(issues, "payments", identity, "PAYMENT_LEDGER_NOT_BALANCED", debit, credit);
-    if (payment.voucherType === "Payment") {
-      compareMoney(issues, "payments", identity, "PAYMENT_CASH_CREDIT_MISMATCH", total, cashCredit);
-    } else {
-      compareMoney(issues, "payments", identity, "RECEIPT_CASH_DEBIT_MISMATCH", total, cashDebit);
-    }
-  }
-
-  for (const sale of input.sales) {
-    const voucherId = positiveInteger(sale.voucherId, "sale.voucherId");
-    const identity = `sale:${voucherId}`;
-    const movementQty = decimal(sale.inventoryMovementQuantity, `${identity}.inventoryMovementQuantity`);
-    const movementValue = decimal(sale.inventoryMovementValue, `${identity}.inventoryMovementValue`);
-
-    if (sale.cancelled) {
-      compareExact(issues, "sales", identity, "CANCELLED_SALE_INVENTORY_NOT_REVERSED", new Decimal(0), movementQty);
-      compareMoney(issues, "sales", identity, "CANCELLED_SALE_VALUE_NOT_REVERSED", new Decimal(0), movementValue);
-      continue;
-    }
-
-    const total = decimal(sale.totalAmount, `${identity}.totalAmount`);
-    const revenue = decimal(sale.revenueCredit, `${identity}.revenueCredit`);
-    const soldQty = decimal(sale.soldQuantity, `${identity}.soldQuantity`).abs();
-    const cogs = decimal(sale.recordedCogsValue, `${identity}.recordedCogsValue`).abs();
-
-    if (sale.revenueRequired !== false) {
-      compareMoney(issues, "sales", identity, "SALE_REVENUE_MISMATCH", total, revenue);
-    }
-    compareExact(issues, "sales", identity, "SALE_INVENTORY_QUANTITY_MISMATCH", soldQty, movementQty.abs());
-    compareMoney(issues, "sales", identity, "SALE_COGS_INVENTORY_VALUE_MISMATCH", cogs, movementValue.abs());
-  }
-
-  for (const payroll of input.payrolls) {
+  checkPayments(input, issues);
+  const processInputpayrolls = () => {
+    for (const payroll of input.payrolls) {
     const payrollId = positiveInteger(payroll.payrollId, "payroll.payrollId");
     const identity = `payroll:${payrollId}`;
     const netSalary = decimal(payroll.netSalary, `${identity}.netSalary`).abs();
@@ -193,12 +145,7 @@ export function auditPhase3Accounting(input: Phase3AccountingAuditInput): Phase3
     const isPaid = String(payroll.status).toUpperCase() === "PAID";
 
     if (!isPaid) {
-      if (paymentVoucherCount !== 0) {
-        addIssue(issues, "payroll", identity, "UNPAID_PAYROLL_HAS_PAYMENT_VOUCHER", "0", String(paymentVoucherCount));
-      }
-      if (daybookCount !== 0) {
-        addIssue(issues, "payroll", identity, "UNPAID_PAYROLL_HAS_DAYBOOK_PAYMENT", "0", String(daybookCount));
-      }
+      checkPaymentCount(paymentVoucherCount, issues, identity, daybookCount);
       continue;
     }
 
@@ -243,46 +190,10 @@ export function auditPhase3Accounting(input: Phase3AccountingAuditInput): Phase3
       decimal(payroll.daybookAmount, `${identity}.daybookAmount`)
     );
   }
+  };
+  processInputpayrolls();
 
-  const operationalInventoryValue = decimal(input.stock.operationalInventoryValue, "stock.operationalInventoryValue");
-  const accountingInventoryValue = decimal(input.stock.accountingInventoryValue, "stock.accountingInventoryValue");
-  const inventoryAccountCount = nonNegativeInteger(
-    input.stock.accountingInventoryAccountCount,
-    "stock.accountingInventoryAccountCount"
-  );
-  if (inventoryAccountCount === 0 && !operationalInventoryValue.isZero()) {
-    addIssue(
-      issues,
-      "stock",
-      `company:${companyId}`,
-      "STOCK_ACCOUNTING_MAPPING_MISSING",
-      "at least one inventory ledger account",
-      "0"
-    );
-  } else if (inventoryAccountCount > 0) {
-    compareMoney(
-      issues,
-      "stock",
-      `company:${companyId}`,
-      "STOCK_ACCOUNTING_VALUE_MISMATCH",
-      operationalInventoryValue,
-      accountingInventoryValue
-    );
-  }
-
-  for (const duplicate of input.duplicateEntries) {
-    const voucherId = positiveInteger(duplicate.voucherId, "duplicateEntry.voucherId");
-    const occurrences = nonNegativeInteger(duplicate.occurrences, "duplicateEntry.occurrences");
-    if (occurrences <= 1) continue;
-    addIssue(
-      issues,
-      "invariants",
-      `voucher:${voucherId}`,
-      "DUPLICATE_ACCOUNTING_ENTRY",
-      "1",
-      `${occurrences} × ${duplicate.signature}`
-    );
-  }
+  checkInventoryValue(input, issues, companyId);
 
   return {
     companyId,

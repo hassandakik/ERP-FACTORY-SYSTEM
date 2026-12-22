@@ -80,9 +80,9 @@ export function writeEntrySheetItemRows(
       // D: Item Code (locked)
       setCellVal(ws, r, COL_ITEMCODE, item.itemCode, normSm, altFl, leftAl);
       ws.getCell(r, COL_ITEMCODE).protection = { locked: true };
-
       // E: Opening Stock Qty (locked, no dollar sign)
-      setCellNum(ws, r, COL_OPENQTY, item.openQty ? Math.round(item.openQty) : null, altFl ?? fill(OPEN_BLUE), QTY_FMT);
+      const resolveCellNumWsCol = () => setCellNum(ws, r, COL_OPENQTY, item.openQty ? Math.round(item.openQty) : null, altFl ?? fill(OPEN_BLUE), QTY_FMT);
+      resolveCellNumWsCol();
       ws.getCell(r, COL_OPENQTY).protection = { locked: true };
 
       // F: Cost/Bag (locked, dollar sign, whole dollars)
@@ -92,21 +92,21 @@ export function writeEntrySheetItemRows(
       // Build list of qty cell addresses for closing-qty and avg formulas
       // Day base = 7, so day-0 Qty = G, day-1 Qty = J, day-2 Qty = M, …
       const qtyCellRefs = Array.from({ length: dayCount }, (_, d) => `${colLetter(dayBase + d * COLS_PER_DAY)}${r}`);
-
       // Daily blocks
       for (let d = 0; d < dayCount; d++) {
         const b = dayBase + d * COLS_PER_DAY;
         const ds = item.salesByDate.get(dates[d]);
-        const qtyVal = ds && ds.qty > 0 ? Math.round(ds.qty) : null;
+        const resolveQtyVal = () => ds && ds.qty > 0 ? Math.round(ds.qty) : null;
+        const qtyVal = resolveQtyVal();
         // The shop's configured per-unit deduction reduces the amount
         // attributable to the supplier. Keep the visible sale price and
         // profit consistent with the net total shown in the sheet.
-        const netSales = ds ? ds.totalSales - (ds.totalDeduction ?? 0) : 0;
+        const resolveNetSales = () => ds ? ds.totalSales - (ds.totalDeduction ?? 0) : 0;
+        const netSales = resolveNetSales();
         const priceVal = ds && ds.qty > 0 ? r4(netSales / ds.qty) : null;
         const profitVal = ds && ds.qty > 0 ? r4((netSales - ds.totalCost) / ds.qty) : null;
         const qL = colLetter(b),
           pL = colLetter(b + 1);
-
         // Qty — UNLOCKED, no $ sign
         const qC = ws.getCell(r, b);
         qC.value = qtyVal;

@@ -113,6 +113,14 @@ describe("dispatch order overview routes: posted trip", () => {
       const flat = ws.getSheetValues().flat().map(String);
       expect(flat).toContain("Grand Total / Customer Receivable (USD)");
 
+      const withoutCosts = await sheet(w, `${overview(orderId)}/trips/${dispatchId}/invoice.xlsx?includeCosts=false`);
+      expect(withoutCosts.disposition).toMatch(/without_costs/);
+      const plain = defined(withoutCosts.wb.getWorksheet("Commercial Invoice"), "Commercial Invoice worksheet");
+      const plainFlat = plain.getSheetValues().flat().map(String);
+      expect(plainFlat).toContain("TOTALS");
+      expect(plainFlat).not.toContain("Price/Bale");
+      expect(plainFlat).not.toContain("Goods Subtotal");
+
       const history = await w.agent.get(
         `${overview(orderId)}/history?source=physical&limit=5&dispatchId=${dispatchId}`
       );

@@ -1,3 +1,4 @@
+import { calculateExpectedTotals } from "./invoiceExpectedTotals";
 import { cn } from "@/lib/utils";
 import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 import { fmt, sum, sumBales, type OrderLike, type Bucket, type LoadingStats } from "./InvoiceSummaryBarHelpers";
@@ -53,7 +54,6 @@ export function InvoiceSummaryBar({
   const totalBales = sumBales(orders);
   const totalWeight = sum(orders, "totalWeightKg");
   const totalAmount = sum(orders, "grandTotal");
-
   // Compute loading analysis stats when helpers are provided
   let loadingStats: LoadingStats | null = null;
   if (getRemainingBales && getEstimatedKg && getEstimatedPrice) {
@@ -73,49 +73,50 @@ export function InvoiceSummaryBar({
     };
 
     for (const order of orders) {
-      const expected = parseFloat(order.proformaExpectedBales || "0");
-      const loaded = order.totalQtyBales || 0;
-      const notReq = parseInt(order.loadedNotInProformaBales || "0");
-
-      if (expected > 0) {
-        if (loaded < expected) {
-          // Under loaded order: remaining bales needed
-          const rem = expected - loaded;
-          stats.remainingBales += rem;
-          stats.remainingKg += getEstimatedKg(order, rem);
-          stats.remainingPrice += getEstimatedPrice(order, rem);
-          // Under loaded: what's currently loaded in these orders
-          stats.underLoadedBales += loaded;
-          stats.underLoadedKg += parseFloat(order.totalWeightKg || "0");
-          stats.underLoadedPrice += parseFloat(order.grandTotal || "0");
-        } else if (loaded > expected) {
-          // Overloaded order: excess bales
-          const over = loaded - expected;
-          stats.overloadedBales += over;
-          stats.overloadedKg += getEstimatedKg(order, over);
-          stats.overloadedPrice += getEstimatedPrice(order, over);
-        }
-      }
-
-      if (notReq > 0) {
-        stats.notRequestedBales += notReq;
-        // Estimate kg/price for not-requested bales using order average
-        stats.notRequestedKg += getEstimatedKg(order, notReq);
-        stats.notRequestedPrice += getEstimatedPrice(order, notReq);
-      }
+      calculateExpectedTotals(order, stats, getEstimatedKg, getEstimatedPrice);
     }
 
     // Only show if at least one stat is non-zero
-    if (
-      stats.remainingBales > 0 ||
+    const matchesStatsRemainingBalesOverloaded = () => stats.remainingBales > 0 ||
       stats.overloadedBales > 0 ||
       stats.underLoadedBales > 0 ||
-      stats.notRequestedBales > 0
-    ) {
+      stats.notRequestedBales > 0;
+    if (matchesStatsRemainingBalesOverloaded()) {
       loadingStats = stats;
     }
   }
 
+  const renderUnderloadedOrders = (stats: NonNullable<typeof loadingStats>) => stats.underLoadedBales > 0 && (
+      <div className="flex items-start gap-2" data-testid="summary-under-loaded">
+        <span className="mt-0.5 h-2.5 w-2.5 rounded-full shrink-0 bg-orange-400" />
+        <div className="text-xs">
+          <div className="font-semibold leading-tight text-warning-soft-foreground">Under Loaded</div>
+          <div className="text-muted-foreground mt-0.5 flex flex-wrap gap-x-3">
+            <span>
+              <span className="font-medium text-foreground">
+                {stats.underLoadedBales.toLocaleString()}
+              </span>{" "}
+              bales
+            </span>
+            <span>
+              <span className="font-medium text-foreground">{fmt(stats.underLoadedKg)}</span> kg
+            </span>
+            {!hideTotalsUsd && (
+              <span>
+                <span className="font-medium text-foreground">
+                  <ViewUsd value={stats.underLoadedPrice} precision={[0, 2]} />
+                </span>
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  const renderOrderTotal = () => !hideTotalsUsd && (
+          <span>
+            <ViewUsdText className="font-medium text-foreground" value={totalAmount} precision={[0, 2]} />
+          </span>
+        );
   return (
     <div className="rounded-md border bg-muted/40 p-3 mb-4 space-y-2" data-testid="invoice-summary-bar">
       {/* Overall total */}
@@ -127,11 +128,7 @@ export function InvoiceSummaryBar({
         <span>
           <span className="font-medium text-foreground">{fmt(totalWeight)}</span> kg
         </span>
-        {!hideTotalsUsd && (
-          <span>
-            <ViewUsdText className="font-medium text-foreground" value={totalAmount} precision={[0, 2]} />
-          </span>
-        )}
+        {renderOrderTotal()}
       </div>
 
       {/* Per-status breakdown */}
@@ -232,33 +229,7 @@ export function InvoiceSummaryBar({
                 </div>
               </div>
             )}
-
-            {loadingStats.underLoadedBales > 0 && (
-              <div className="flex items-start gap-2" data-testid="summary-under-loaded">
-                <span className="mt-0.5 h-2.5 w-2.5 rounded-full shrink-0 bg-orange-400" />
-                <div className="text-xs">
-                  <div className="font-semibold leading-tight text-warning-soft-foreground">Under Loaded</div>
-                  <div className="text-muted-foreground mt-0.5 flex flex-wrap gap-x-3">
-                    <span>
-                      <span className="font-medium text-foreground">
-                        {loadingStats.underLoadedBales.toLocaleString()}
-                      </span>{" "}
-                      bales
-                    </span>
-                    <span>
-                      <span className="font-medium text-foreground">{fmt(loadingStats.underLoadedKg)}</span> kg
-                    </span>
-                    {!hideTotalsUsd && (
-                      <span>
-                        <span className="font-medium text-foreground">
-                          <ViewUsd value={loadingStats.underLoadedPrice} precision={[0, 2]} />
-                        </span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
+            {renderUnderloadedOrders(loadingStats)}
 
             {loadingStats.notRequestedBales > 0 && (
               <div className="flex items-start gap-2" data-testid="summary-not-requested">

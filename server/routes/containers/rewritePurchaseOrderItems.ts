@@ -1,3 +1,14 @@
+import {
+  retiredVoucher,
+  parentAccount,
+  ownAccount,
+  freightPayer,
+  detectChargeChanges,
+  changedName,
+  checkItemName,
+  inspectReceipt,
+  requireLockedContainer,
+} from "./orderRewriteChecks";
 // Extracted from ./purchaseOrderItemsUpdate.ts: a stage of purchaseOrderItemsUpdate.
 import { eq, and } from "drizzle-orm";
 import { containers, containerOffloads, purchaseOrders, poLineItems, vouchers } from "@shared/schema";
@@ -51,9 +62,7 @@ export async function rewritePurchaseOrderItems({
       .limit(1)
       .for("update");
 
-    if (!lockedContainer) {
-      throw new HttpError(404, "Container not found for this purchase order");
-    }
+    requireLockedContainer(lockedContainer);
   }
 
   // Take the PO row second, matching the offload lifecycle's container -> PO lock
@@ -64,10 +73,12 @@ export async function rewritePurchaseOrderItems({
     .where(and(eq(purchaseOrders.id, id), eq(purchaseOrders.companyId, existingPO.companyId)))
     .limit(1)
     .for("update");
-
-  if (!lockedPO || lockedPO.containerId !== existingPO.containerId) {
-    throw new HttpError(409, "Purchase order changed concurrently. Reload and try again.");
-  }
+  const validateLockedPoContainerId = () => {
+    if (!lockedPO || lockedPO.containerId !== existingPO.containerId) {
+      throw new HttpError(409, "Purchase order changed concurrently. Reload and try again.");
+    }
+  };
+  validateLockedPoContainerId();
 
   // The route performs a fast user-facing check before entering the transaction.
   // Re-check here after the container lock so an offload that won the race cannot
@@ -82,17 +93,18 @@ export async function rewritePurchaseOrderItems({
       ).length > 0
     : false;
   // The materialized receipt remains posted even after status advances beyond OFFLOADED.
-  const receiptPosted = lockedContainer?.status === "OFFLOADED" || hasActiveOffload;
-  if (nativeZmw && receiptPosted) {
-    throw new HttpError(409, "Reverse the offload before editing native Kwacha purchase quantities or prices.");
-  }
+  const receiptPosted = inspectReceipt(lockedContainer, hasActiveOffload, nativeZmw);
   if (receiptPosted) {
-    if (String(req.body.currency ?? lockedPO.currency).toUpperCase() !== String(lockedPO.currency).toUpperCase()) {
-      throw new HttpError(409, "Cannot change purchase currency after stock has been received.");
+    function validateCurrency() {
+      if (String(req.body.currency ?? lockedPO.currency).toUpperCase() !== String(lockedPO.currency).toUpperCase()) {
+        throw new HttpError(409, "Cannot change purchase currency after stock has been received.");
+      }
+      if (!toMoney(lockedPO.itemsTotal).toDecimalPlaces(2).equals(itemsTotal.toDecimalPlaces(2))) {
+        throw new HttpError(409, "Cannot change an offloaded purchase order item total without reversing the receipt.");
+      }
     }
-    if (!toMoney(lockedPO.itemsTotal).toDecimalPlaces(2).equals(itemsTotal.toDecimalPlaces(2))) {
-      throw new HttpError(409, "Cannot change an offloaded purchase order item total without reversing the receipt.");
-    }
+
+    validateCurrency();
     assertOffloadedPurchaseOrderChargesUnchanged(lockedPO, {
       freight: freight.toFixed(2),
       surcharge: surcharge.toFixed(2),
@@ -121,16 +133,12 @@ export async function rewritePurchaseOrderItems({
     for (const item of req.body.items as PurchaseOrderItemInput[]) {
       const stored = byId.get(Number(item.id));
       if (!stored) {
-        if (item.itemName != null) {
-          const matchesExistingLabel = currentLineItems.some((line) => line.itemName === item.itemName);
-          if (!matchesExistingLabel) {
-            throw new HttpError(409, "Name changes on an offloaded purchase line require its original line ID.");
-          }
-        }
+        checkItemName(item, currentLineItems);
         continue;
       }
-      if (item.itemName != null && item.itemName !== stored.itemName) {
-        await tx.update(poLineItems).set({ itemName: item.itemName }).where(eq(poLineItems.id, stored.id));
+      const newName = changedName(item, stored);
+      if (newName !== undefined) {
+        await tx.update(poLineItems).set({ itemName: newName }).where(eq(poLineItems.id, stored.id));
       }
     }
   } else {
@@ -143,53 +151,38 @@ export async function rewritePurchaseOrderItems({
 
   // Update PO with new items total and charges
   // Check if any charge field was explicitly provided in the request
-  const chargesWereEdited =
-    req.body.freight !== undefined ||
-    req.body.surcharge !== undefined ||
-    req.body.fumigation !== undefined ||
-    req.body.documentCharges !== undefined ||
-    req.body.discount !== undefined ||
-    req.body.otherCharges !== undefined;
-
+  const chargesWereEdited = detectChargeChanges(req);
+  const buildSetInput = () => ({
+    itemsTotal: cents(itemsTotal),
+    ...(nativeCost
+      ? {
+          nativeLineCount: nativeCost.nativeLineCount,
+          nativeItemsTotal: nativeCost.nativeItemsTotal,
+          nativeFreight: nativeCost.nativeFreight,
+          nativeSurcharge: nativeCost.nativeSurcharge,
+          nativeFumigation: nativeCost.nativeFumigation,
+          nativeDocumentCharges: nativeCost.nativeDocumentCharges,
+          nativeDiscount: nativeCost.nativeDiscount,
+          nativeOtherCharges: nativeCost.nativeOtherCharges,
+        }
+      : {}),
+    freight: cents(freight),
+    surcharge: cents(surcharge),
+    fumigation: cents(fumigation),
+    documentCharges: cents(documentCharges),
+    discount: cents(discount),
+    otherCharges: cents(otherCharges),
+    chargesEdited: chargesWereEdited ? true : existingPO.chargesEdited,
+    poNumber: req.body.poNumber || existingPO.poNumber,
+    currency: req.body.currency || existingPO.currency,
+    status: req.body.status || existingPO.status,
+    ...freightPayer(req),
+    ...ownAccount(req),
+    ...parentAccount(req),
+  });
   await tx
     .update(purchaseOrders)
-    .set({
-      itemsTotal: cents(itemsTotal),
-      ...(nativeCost
-        ? {
-            nativeLineCount: nativeCost.nativeLineCount,
-            nativeItemsTotal: nativeCost.nativeItemsTotal,
-            nativeFreight: nativeCost.nativeFreight,
-            nativeSurcharge: nativeCost.nativeSurcharge,
-            nativeFumigation: nativeCost.nativeFumigation,
-            nativeDocumentCharges: nativeCost.nativeDocumentCharges,
-            nativeDiscount: nativeCost.nativeDiscount,
-            nativeOtherCharges: nativeCost.nativeOtherCharges,
-          }
-        : {}),
-      freight: cents(freight),
-      surcharge: cents(surcharge),
-      fumigation: cents(fumigation),
-      documentCharges: cents(documentCharges),
-      discount: cents(discount),
-      otherCharges: cents(otherCharges),
-      chargesEdited: chargesWereEdited ? true : existingPO.chargesEdited,
-      poNumber: req.body.poNumber || existingPO.poNumber,
-      currency: req.body.currency || existingPO.currency,
-      status: req.body.status || existingPO.status,
-      ...(req.body.freightPaidBy !== undefined ? { freightPaidBy: req.body.freightPaidBy } : {}),
-      ...(req.body.freightOwnAccountId !== undefined
-        ? {
-            freightOwnAccountId: req.body.freightOwnAccountId === null ? null : Number(req.body.freightOwnAccountId),
-          }
-        : {}),
-      ...(req.body.freightParentAccountId !== undefined
-        ? {
-            freightParentAccountId:
-              req.body.freightParentAccountId === null ? null : Number(req.body.freightParentAccountId),
-          }
-        : {}),
-    })
+    .set(buildSetInput())
     .where(eq(purchaseOrders.id, id));
 
   // Also update container's totals if applicable
@@ -203,19 +196,21 @@ export async function rewritePurchaseOrderItems({
       );
     let totalItemsCost = new MoneyDecimal(0);
     let totalCharges = new MoneyDecimal(0);
-
-    for (const po of containerPOs) {
-      if (po.id === id) {
-        // Use the new values for this PO
-        totalItemsCost = totalItemsCost.plus(itemsTotal);
-        totalCharges = totalCharges.plus(freight).plus(nonFreightCharges);
-      } else {
-        totalItemsCost = totalItemsCost.plus(toMoney(po.itemsTotal));
-        totalCharges = totalCharges
-          .plus(sumMoney([po.freight, po.surcharge, po.fumigation, po.documentCharges, po.otherCharges]))
-          .minus(toMoney(po.discount));
+    const processContainerPOs = () => {
+      for (const po of containerPOs) {
+        if (po.id === id) {
+          // Use the new values for this PO
+          totalItemsCost = totalItemsCost.plus(itemsTotal);
+          totalCharges = totalCharges.plus(freight).plus(nonFreightCharges);
+        } else {
+          totalItemsCost = totalItemsCost.plus(toMoney(po.itemsTotal));
+          totalCharges = totalCharges
+            .plus(sumMoney([po.freight, po.surcharge, po.fumigation, po.documentCharges, po.otherCharges]))
+            .minus(toMoney(po.discount));
+        }
       }
-    }
+    };
+    processContainerPOs();
 
     // Update container totals
     const chargesTotal = totalCharges;
@@ -231,13 +226,18 @@ export async function rewritePurchaseOrderItems({
 
   // Compute totals. intercoTotal = supplier share (excludes freight when own/parent-paid).
   const poGrandTotalExact = itemsTotal.plus(freight).plus(nonFreightCharges);
-  const b1FreightPaidBy: string = req.body.freightPaidBy ?? existingPO.freightPaidBy ?? "supplier";
-  // 'own': freight goes to a separate own-account voucher → exclude from PO voucher
-  // 'parent': subsidiary still owes parent the full amount including freight → use poGrandTotalExact
-  // 'supplier': full amount
-  const b1IntercoTotal = cents(
-    b1FreightPaidBy === "own" && freight.greaterThan(0) ? itemsTotal.plus(nonFreightCharges) : poGrandTotalExact
-  );
+  function legacyFreightDetails() {
+    const b1FreightPaidBy: string = req.body.freightPaidBy ?? existingPO.freightPaidBy ?? "supplier";
+    // 'own': freight goes to a separate own-account voucher → exclude from PO voucher
+    // 'parent': subsidiary still owes parent the full amount including freight → use poGrandTotalExact
+    // 'supplier': full amount
+    const b1IntercoTotal = cents(
+      b1FreightPaidBy === "own" && freight.greaterThan(0) ? itemsTotal.plus(nonFreightCharges) : poGrandTotalExact
+    );
+    return { b1FreightPaidBy, b1IntercoTotal };
+  }
+
+  const { b1FreightPaidBy, b1IntercoTotal } = legacyFreightDetails();
 
   // A reversed offload may have retired the purchase voucher while keeping its
   // historical PO link. Never modify or resurrect that deleted accounting row.
@@ -252,8 +252,8 @@ export async function rewritePurchaseOrderItems({
         .where(and(eq(vouchers.id, existingPO.voucherId), eq(vouchers.companyId, existingPO.companyId)))
         .limit(1)
     : [];
-  const hasRetiredPurchaseVoucher = !!existingPO.voucherId && (!linkedVoucher || !!linkedVoucher.deletedAt);
-
+  const resolveHasRetiredPurchaseVoucher = () => !!existingPO.voucherId && retiredVoucher(linkedVoucher);
+  const hasRetiredPurchaseVoucher = resolveHasRetiredPurchaseVoucher();
   return {
     chargesWereEdited,
     poGrandTotalExact,

@@ -35,7 +35,7 @@ export type NetPositionProfile = "live" | "historical" | "excel";
 /** @deprecated alias kept for existing callers; use NetPositionProfile. */
 export type ErpNetPositionReport = NetPositionProfile;
 
-type PolicyAccount = Pick<AccountLike, "id" | "name" | "accountType" | "subType">;
+type PolicyAccount = Pick<AccountLike, "id" | "name" | "classificationName" | "accountType" | "subType">;
 
 export interface ErpNetPositionPolicyContext {
   report: NetPositionProfile;
@@ -72,7 +72,7 @@ function supplierPartnerAccountAllowed(account: PolicyAccount, report: NetPositi
 
 function ordinaryAccountDecision(account: PolicyAccount, report: NetPositionProfile): ErpNetPositionAccountDecision {
   if (internalStockSubtypes.has(account.subType ?? "")) return "supplier_partner_internal_stock";
-  if (report === "excel" && account.accountType === "Liability" && account.name?.startsWith("Insurance")) {
+  if (report === "excel" && account.accountType === "Liability" && (account.classificationName ?? account.name)?.startsWith("Insurance")) {
     return "excel_insurance_liability";
   }
   return "included";

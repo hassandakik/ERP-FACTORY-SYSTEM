@@ -139,8 +139,8 @@ export async function track(containerNumber: string): Promise<CarrierTrackResult
       signal: AbortSignal.timeout(TIMEOUT_MS),
       redirect: "follow",
     });
-
-    if (res.status === 403 || res.status === 401 || res.status === 429) {
+    const hasBlockedHttp = () => res.status === 403 || res.status === 401 || res.status === 429;
+    if (hasBlockedHttp()) {
       logger.info(`[MaerskPublic] ${containerNumber}: blocked (HTTP ${res.status})`);
       return { ...base, blocked: true, error: `blocked_http_${res.status}` };
     }
@@ -161,9 +161,13 @@ export async function track(containerNumber: string): Promise<CarrierTrackResult
     const data = await res.json();
     return parseResponse(containerNumber, data, base);
   } catch (err: unknown) {
-    const isTimeout =
-      (err as { name?: string }).name === "TimeoutError" || (err as { name?: string }).name === "AbortError";
-    logger.info(`[MaerskPublic] ${containerNumber}: ${isTimeout ? "timeout" : (getErrorMessage(err) ?? "error")}`);
-    return { ...base, error: isTimeout ? "timeout" : (getErrorMessage(err) ?? "unknown_error") };
+    return handleTimeout(err, containerNumber, base);
   }
+}
+
+function handleTimeout(err: unknown, containerNumber: string, base: CarrierTrackResult) {
+  const isTimeout =
+    (err as { name?: string }).name === "TimeoutError" || (err as { name?: string }).name === "AbortError";
+  logger.info(`[MaerskPublic] ${containerNumber}: ${isTimeout ? "timeout" : (getErrorMessage(err) ?? "error")}`);
+  return { ...base, error: isTimeout ? "timeout" : (getErrorMessage(err) ?? "unknown_error") };
 }

@@ -71,15 +71,15 @@ async function handleDaybook(req: Request, res: Response) {
   const filters = applyDaybookRequestFilters(req, voucherConditions, offloadConditions, values);
   const scope = await applyDaybookScopeFilters(req, res, companyId, { voucherConditions, offloadConditions }, values);
   if (!scope) return;
-
   const hideStockTransferAmountsParam = bind(scope.isPos);
   const direction = req.query.sortOrder === "asc" ? "ASC" : "DESC";
   const { retailCte, receiptCte } = daybookRetailCtes(scope, voucherConditions, bind);
-  const includeLinkedOffloads =
-    !scope.isPos &&
+  const resolveScopePosOffloadConditions = () => !scope.isPos &&
     !offloadConditions.includes("FALSE") &&
     filters.statusFilter !== "optional" &&
-    (scope.ccRaw === undefined || scope.ccRaw === "all") &&
+    (scope.ccRaw === undefined || scope.ccRaw === "all");
+  const includeLinkedOffloads =
+    resolveScopePosOffloadConditions() &&
     (await hasLinkedOffloadReadSchema());
   const baseCtes = daybookBaseCtes(
     voucherConditions,
@@ -108,10 +108,10 @@ async function handleDaybook(req: Request, res: Response) {
     direction,
     headerOrder,
   } as const;
-
   if (req.query.profile === "offline-pages") {
     const allowed = new Set(["profile", "pageSize", "startDate", "endDate", "sort", "sortOrder", "hideHistoricalOtw"]);
-    if ([...Object.keys(req.query)].some((key) => !allowed.has(key)) || req.query.sort !== req.query.sortOrder)
+    const hasUnsupportedOfflineDaybookScope = () => [...Object.keys(req.query)].some((key) => !allowed.has(key)) || req.query.sort !== req.query.sortOrder;
+    if (hasUnsupportedOfflineDaybookScope())
       return res.status(400).json({ message: "Unsupported offline Daybook scope" });
     return runOfflineDaybookPagesQuery(input);
   }

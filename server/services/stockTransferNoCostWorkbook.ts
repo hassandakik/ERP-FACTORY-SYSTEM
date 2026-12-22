@@ -53,7 +53,6 @@ export async function createNoCostExcel(params: {
   companyRow.getCell(1).font = { bold: true, size: 20, color: { argb: "FFFFFFFF" } };
   companyRow.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
   companyRow.getCell(1).border = thinBorder;
-
   const [year, month, day] = params.transferDate.split("-");
   const friendlyDate = Number(month) + "/" + Number(day) + "/" + year.slice(2);
   const line2 = sheet.addRow(["TRUCK TRIP", "DESTINATION:", excelText(params.destinationName)]);
@@ -77,7 +76,8 @@ export async function createNoCostExcel(params: {
     const cell = header.getCell(c);
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD4E89E" } };
     cell.font = { bold: true, size: 12 };
-    cell.alignment = { horizontal: c === 1 ? "left" : "center", vertical: "middle" };
+    const resolveHorizontal = () => c === 1 ? "left" : "center";
+    cell.alignment = { horizontal: resolveHorizontal(), vertical: "middle" };
   }
   borderRow(header);
   const grouped = new Map<string, NoCostItem[]>();

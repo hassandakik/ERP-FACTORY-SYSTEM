@@ -1,6 +1,6 @@
 // Extracted from ./useFactoryProformasModel.ts to keep that module under the source-size cap.
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { getErrorDetails } from "@shared/errorUtils";
-import { useMutation } from "@tanstack/react-query";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useFactoryProformasDataModel } from "./useFactoryProformasDataModel";
 
@@ -30,7 +30,7 @@ export function useFactoryProformasPricingImport({
   | "setIsExcelImportOpen"
   | "toast"
 >) {
-  const bulkImportMutation = useMutation({
+  const bulkImportMutation = useRecordChangeMutation({
     mutationFn: async (data: {
       customerId: number;
       name: string;
@@ -159,7 +159,7 @@ export function useFactoryProformasPricingImport({
     }
   };
 
-  const saveAgreedPricesMutation = useMutation({
+  const saveAgreedPricesMutation = useRecordChangeMutation({
     mutationFn: async (proformaId: number) => {
       if (!customerId) throw new Error("No customer selected");
       const res = await modeApiRequest(
@@ -183,7 +183,7 @@ export function useFactoryProformasPricingImport({
     },
   });
 
-  const applyAgreedPricesMutation = useMutation({
+  const applyAgreedPricesMutation = useRecordChangeMutation({
     mutationFn: async (proformaId: number) => {
       const res = await modeApiRequest("POST", `/api/factory/customer-proformas/${proformaId}/apply-agreed-prices`, {});
       return res.json() as Promise<{
@@ -213,7 +213,7 @@ export function useFactoryProformasPricingImport({
     },
   });
 
-  const applyCatalogPricesMutation = useMutation({
+  const applyCatalogPricesMutation = useRecordChangeMutation({
     mutationFn: async (proformaId: number) => {
       const res = await modeApiRequest(
         "POST",
@@ -236,7 +236,7 @@ export function useFactoryProformasPricingImport({
     },
   });
 
-  const applyProductionPricesMutation = useMutation({
+  const applyProductionPricesMutation = useRecordChangeMutation({
     mutationFn: async (proformaId: number) => {
       const res = await modeApiRequest(
         "POST",

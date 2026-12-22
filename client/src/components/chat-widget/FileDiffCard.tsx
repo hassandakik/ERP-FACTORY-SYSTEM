@@ -108,11 +108,13 @@ export function computeLineDiff(original: string, modified: string): DiffLine[] 
   let i = m,
     j = n;
   while (i > 0 || j > 0) {
-    if (i > 0 && j > 0 && oldLines[i - 1] === newLines[j - 1]) {
+    const matchesOldLines = () => i > 0 && j > 0 && oldLines[i - 1] === newLines[j - 1];
+    const matchesDp = () => j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j]);
+    if (matchesOldLines()) {
       result.unshift({ type: "same", line: oldLines[i - 1] });
       i--;
       j--;
-    } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
+    } else if (matchesDp()) {
       result.unshift({ type: "add", line: newLines[j - 1] });
       j--;
     } else {
@@ -122,14 +124,12 @@ export function computeLineDiff(original: string, modified: string): DiffLine[] 
   }
   return result;
 }
-
 export interface PushResult {
   success: boolean;
   commitHash?: string;
   branch?: string;
   error?: string;
 }
-
 export interface FileDiffCardProps {
   draft: FilePatchDraft;
   onApply: (patch: FilePatchDraft) => void;
@@ -175,34 +175,7 @@ export function FileDiffCard({ draft }: FileDiffCardProps) {
     if (trailingSkip > 0) segments.push({ isSkip: true, count: trailingSkip });
   }
 
-  return (
-    <div className="rounded-md border border-border bg-background mt-3 overflow-hidden text-start">
-      <div className="flex items-center justify-between px-3 py-2 bg-muted/50 border-b border-border gap-2 flex-wrap">
-        <div className="flex items-center gap-2 min-w-0">
-          <FileCode className="h-4 w-4 text-muted-foreground shrink-0" />
-          <span className="text-xs font-mono text-foreground truncate max-w-[220px]">{draft.filePath}</span>
-        </div>
-        <div className="flex items-center gap-2 text-xs shrink-0">
-          {added > 0 && (
-            <span className="text-success-soft-foreground flex items-center gap-0.5">
-              <Plus className="h-3 w-3" />
-              {added}
-            </span>
-          )}
-          {removed > 0 && (
-            <span className="text-destructive-soft-foreground flex items-center gap-0.5">
-              <Minus className="h-3 w-3" />
-              {removed}
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className="px-3 py-2 bg-muted/20 border-b border-border">
-        <p className="text-xs text-muted-foreground leading-relaxed">{draft.description}</p>
-      </div>
-
-      {hasChanges ? (
+  const resolveHasChangesClassName = () => hasChanges ? (
         <div className="overflow-hidden">
           <pre
             className={cn(
@@ -265,7 +238,34 @@ export function FileDiffCard({ draft }: FileDiffCardProps) {
         </div>
       ) : (
         <div className="px-3 py-3 text-xs text-muted-foreground">No changes detected.</div>
-      )}
+      );
+  return (
+    <div className="rounded-md border border-border bg-background mt-3 overflow-hidden text-start">
+      <div className="flex items-center justify-between px-3 py-2 bg-muted/50 border-b border-border gap-2 flex-wrap">
+        <div className="flex items-center gap-2 min-w-0">
+          <FileCode className="h-4 w-4 text-muted-foreground shrink-0" />
+          <span className="text-xs font-mono text-foreground truncate max-w-[220px]">{draft.filePath}</span>
+        </div>
+        <div className="flex items-center gap-2 text-xs shrink-0">
+          {added > 0 && (
+            <span className="text-success-soft-foreground flex items-center gap-0.5">
+              <Plus className="h-3 w-3" />
+              {added}
+            </span>
+          )}
+          {removed > 0 && (
+            <span className="text-destructive-soft-foreground flex items-center gap-0.5">
+              <Minus className="h-3 w-3" />
+              {removed}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="px-3 py-2 bg-muted/20 border-b border-border">
+        <p className="text-xs text-muted-foreground leading-relaxed">{draft.description}</p>
+      </div>
+      {resolveHasChangesClassName()}
     </div>
   );
 }
