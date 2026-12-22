@@ -84,8 +84,8 @@ describeDatabase("Factory machine attendance end-to-end on disposable PostgreSQL
       timezone: "Asia/Beirut",
     });
     if (!("credential" in registration)) throw new Error("Registration failed");
-    credential = registration.credential;
-    deviceId = registration.deviceId;
+    credential = defined(registration.credential, "new credential");
+    deviceId = defined(registration.deviceId, "new device");
     await action({
       action: "map",
       companyId: ctx.companyId,
@@ -232,7 +232,7 @@ describeDatabase("Factory machine attendance end-to-end on disposable PostgreSQL
     const old = credential;
     const rotated = await action({ action: "rotate", companyId: ctx.companyId, deviceId });
     if (!("credential" in rotated)) throw new Error("Rotation failed");
-    credential = rotated.credential;
+    credential = defined(rotated.credential, "rotated credential");
     expect((await push(sample, old)).status).toBe(401);
     expect((await push(sample)).status).toBe(401);
     await action({ action: "enable", companyId: ctx.companyId, deviceId, enabled: true });
