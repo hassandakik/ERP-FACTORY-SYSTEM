@@ -1,9 +1,16 @@
 [
   {
-    "version": "3.28.3",
+    "version": "3.28.4",
     "date": "2026-12-22",
     "changes": [
       "Former Tenants history messages in Properties (loading errors, empty history, payment-evidence warnings and the back link) are now translated into Arabic and French."
+    ]
+  },
+  {
+    "version": "3.28.3",
+    "date": "2026-12-22",
+    "changes": [
+      "The financial equality check used to verify performance changes now works on servers with CSRF protection enabled."
     ]
   },
   {
