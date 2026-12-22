@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/page-state";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { stockVoucherExportColumns, stockVoucherExportFooter } from "@/pages/stock-ledger/stockVoucherExportColumns";
@@ -107,7 +107,15 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
           <Eye className="h-4 w-4 me-1.5" />
           {showAllMonths ? "This month only" : "Show all months"}
         </Button>
-        {!showAllMonths && <PeriodFilter value={periodFilter} onChange={setPeriodFilter} data-testid="period-filter" />}
+        {!showAllMonths && (
+          <ReportPeriodFilter
+            jumpMode="day"
+            initialUnit="month"
+            value={periodFilter}
+            onChange={setPeriodFilter}
+            data-testid="period-filter"
+          />
+        )}
         <RowsExportMenu
           title={`${data?.stockItem?.name ?? "Stock Item"} ${data?.location?.name ?? ""} Vouchers`}
           sheetName="Location Vouchers"

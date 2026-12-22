@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { ErpMobileFilters } from "@/components/ui/erp-mobile-filters";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { Label } from "@/components/ui/label";
 import { TrendingDown, TrendingUp, Minus, RefreshCw, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -104,7 +104,8 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
                 {layout === "inline" && m.transporterControl}
                 <div className="flex w-full flex-col gap-1 sm:w-auto">
                   <Label className="text-xs text-muted-foreground">Period</Label>
-                  <PeriodFilter
+                  <ReportPeriodFilter
+                    scopeKey={String(m.selectedAccountId)}
                     value={{
                       fromDate: m.dateFrom,
                       toDate: m.dateTo,

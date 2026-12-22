@@ -1,7 +1,7 @@
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { MobileFilters } from "@/components/ui/mobile-filters";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -61,7 +61,7 @@ export default function FactoryStockQueryWorkspace() {
   const periodFilter = (
     <div className="sm:col-span-2">
       <span className={label}>Sales period</span>
-      <PeriodFilter value={{ fromDate: from, toDate: to, preset: periodPreset }} onChange={setPeriod} />
+      <ReportPeriodFilter value={{ fromDate: from, toDate: to, preset: periodPreset }} onChange={setPeriod} />
     </div>
   );
   const salesTotals = { totalBales, totalSalesValue, totalSold, totalSoldKg, totalStock };

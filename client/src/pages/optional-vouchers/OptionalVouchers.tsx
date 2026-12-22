@@ -1,6 +1,6 @@
 import { ErpListFilters, ErpConfirmDialog } from "@/erp-core";
 import { Button } from "@/components/ui/button";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -78,7 +78,7 @@ export default function OptionalVouchers() {
                 ))}
               </SelectContent>
             </Select>
-            <PeriodFilter
+            <ReportPeriodFilter
               value={{ fromDate: startDate, toDate: endDate, preset: startDate || endDate ? "custom" : "all_time" }}
               onChange={(v) => {
                 setStartDate(v.fromDate);

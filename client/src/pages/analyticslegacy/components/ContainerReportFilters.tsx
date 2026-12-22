@@ -3,7 +3,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { MobileFilters } from "@/components/ui/mobile-filters";
 import { ChevronDown, Check } from "lucide-react";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
@@ -37,7 +37,8 @@ export function ContainerReportFilters({
   const periodFilter = (
     <div className="flex flex-col gap-1.5">
       <Label>Period</Label>
-      <PeriodFilter
+      <ReportPeriodFilter
+        scopeKey={JSON.stringify([reportAllCompanies, reportSupplierIds])}
         value={containerPeriodFilter}
         onChange={setContainerPeriodFilter}
         data-testid="container-report-period-filter"

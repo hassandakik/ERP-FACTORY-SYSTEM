@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Package, ArrowLeft, ArrowRight } from "lucide-react";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { useStockMovementDialogState, type StockMovementDialogProps } from "./useStockMovementDialogState";
 import { StockMovementDialogContent } from "./StockMovementDialogContent";
 import { StockMovementMonthlyFilters } from "../location-monthly-summary/StockMovementMonthlyFilters";
@@ -82,7 +82,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
 
             {!drillMonth && (
               <div className="flex flex-col items-start gap-1.5 sm:items-end">
-                <PeriodFilter value={stockMovementPeriod} onChange={setStockMovementPeriod} />
+                <ReportPeriodFilter value={stockMovementPeriod} onChange={setStockMovementPeriod} />
                 {isAllTime && (
                   <span className="pe-1 text-[11px] text-muted-foreground">Only months with movement are shown</span>
                 )}

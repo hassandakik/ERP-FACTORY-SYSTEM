@@ -5,7 +5,7 @@ import { Upload, Package, FileText, FileImage, File, Trash2, Eye, Download } fro
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { EmptyState } from "@/components/ui/page-state";
 import { TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -123,7 +123,8 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
                   <Package className="h-3.5 w-3.5" /> Bale History
                 </CardTitle>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <PeriodFilter
+                  <ReportPeriodFilter
+                    scopeKey={String(model.workerId)}
                     value={{
                       fromDate: startDate,
                       toDate: endDate,

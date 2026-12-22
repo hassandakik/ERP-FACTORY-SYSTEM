@@ -86,6 +86,9 @@ export default function FactoryWorkerAttendanceReport() {
 
       {/* ── Date mode selector ──────────────────────────────────────────────── */}
       <FactoryWorkerAttendancePeriodNav
+        editMode={editMode}
+        pending={pending}
+        saveMutation={saveMutation}
         customEnd={customEnd}
         customStart={customStart}
         mode={mode}

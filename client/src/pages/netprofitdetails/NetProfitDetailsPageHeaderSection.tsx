@@ -2,7 +2,7 @@
 import { exportFileName } from "@/lib/exportFile";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { ReportExportMenu } from "@/components/export/ReportExportMenu";
 import { RefreshCw } from "lucide-react";
 import { useNetProfitDetailsState } from "./useNetProfitDetailsState";
@@ -13,10 +13,7 @@ export function NetProfitDetailsPageHeaderSection({
   fromDate,
   refetch,
   toDate,
-}: Pick<
-  ReturnType<typeof useNetProfitDetailsState>,
-  "downloadExcel" | "fromDate" | "refetch" | "toDate"
->) {
+}: Pick<ReturnType<typeof useNetProfitDetailsState>, "downloadExcel" | "fromDate" | "refetch" | "toDate">) {
   return (
     <PageHeader
       title="Net Position Details"
@@ -48,7 +45,14 @@ export function NetProfitDetailsPageHeaderSection({
               const end = toDate || (fromDate ? toIsoLocalDate(new Date()) : "");
               if (end) params.set("toDate", end);
               const url = "/api/stats/net-position-excel" + (params.size ? "?" + params : "");
-              return downloadExcel(url, exportFileName("net position", "xlsx", fromDate && end ? { from: fromDate, to: end } : end ? { date: end } : {}));
+              return downloadExcel(
+                url,
+                exportFileName(
+                  "net position",
+                  "xlsx",
+                  fromDate && end ? { from: fromDate, to: end } : end ? { date: end } : {}
+                )
+              );
             },
           },
           {
@@ -90,7 +94,7 @@ export function NetProfitDetailsSection({
 }: Pick<ReturnType<typeof useNetProfitDetailsState>, "clearDates" | "isFiltered" | "period" | "setPeriod">) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <PeriodFilter value={period} onChange={setPeriod} allTimeLabel="Current balances" maxDate={new Date()} />
+      <ReportPeriodFilter value={period} onChange={setPeriod} allTimeLabel="Current balances" maxDate={new Date()} />
       {isFiltered && (
         <Button variant="ghost" onClick={clearDates} data-testid="button-clear-date">
           Clear filters

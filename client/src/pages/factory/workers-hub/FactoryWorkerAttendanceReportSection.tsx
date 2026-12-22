@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Eye, EyeOff, Loader2, Pencil } from "lucide-
 import { cn } from "@/lib/utils";
 import type { DateMode } from "../factoryworkerattendancereport/types";
 import { isoMonthEnd, isoMonthStart } from "../factoryworkerattendancereport/utils";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { useFactoryWorkerAttendanceReportState } from "./useFactoryWorkerAttendanceReportState";
 export { useFactoryWorkerAttendanceReportState } from "./useFactoryWorkerAttendanceReportState";
 
@@ -175,6 +175,9 @@ export function FactoryWorkerAttendanceReportSection({
 }
 
 export function FactoryWorkerAttendancePeriodNav({
+  editMode,
+  pending,
+  saveMutation,
   customEnd,
   customStart,
   mode,
@@ -185,7 +188,17 @@ export function FactoryWorkerAttendancePeriodNav({
   setMode,
 }: Pick<
   ReturnType<typeof useFactoryWorkerAttendanceReportState>,
-  "customEnd" | "customStart" | "mode" | "navigateMonth" | "rangeLabel" | "setCustomEnd" | "setCustomStart" | "setMode"
+  | "customEnd"
+  | "customStart"
+  | "mode"
+  | "navigateMonth"
+  | "rangeLabel"
+  | "setCustomEnd"
+  | "setCustomStart"
+  | "setMode"
+  | "editMode"
+  | "pending"
+  | "saveMutation"
 >) {
   return (
     <div className="flex flex-wrap items-center gap-3 print:hidden">
@@ -247,7 +260,8 @@ export function FactoryWorkerAttendancePeriodNav({
 
       {/* Custom range inputs */}
       {mode === "custom" && (
-        <PeriodFilter
+        <ReportPeriodFilter
+          active={!editMode && !saveMutation.isPending && Object.keys(pending).length === 0}
           value={{ fromDate: customStart, toDate: customEnd, preset: "custom" }}
           onChange={(v) => {
             setCustomStart(v.fromDate);

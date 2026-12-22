@@ -1,4 +1,5 @@
-import { PeriodFilter, type PeriodFilterValue } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
+import { type PeriodFilterValue } from "@/components/ui/period-filter";
 import { useState } from "react";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { useQuery } from "@tanstack/react-query";
@@ -70,7 +71,7 @@ export default function FactorySupplierScoreboard() {
           <PageHeader title="Supplier Scoreboard" subtitle="Supplier performance ranking and scoring" />
         </div>
         <div className="flex items-center gap-3 flex-wrap">
-          <PeriodFilter value={period} onChange={setPeriod} requireBoundedRange />
+          <ReportPeriodFilter value={period} onChange={setPeriod} requireBoundedRange />
           <RowsExportMenu
             title="Supplier Scoreboard"
             period={{ from, to }}
@@ -197,7 +198,10 @@ export default function FactorySupplierScoreboard() {
                       </TableCell>
                       <TableCell className="font-mono" data-testid={`text-avg-cost-${idx}`}>
                         $
-                        {formatNumber((supplier.avgCostPerKg ?? 0), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                        {formatNumber(supplier.avgCostPerKg ?? 0, {
+                          minimumFractionDigits: 0,
+                          maximumFractionDigits: 2,
+                        })}
                       </TableCell>
                       <TableCell className="font-mono" data-testid={`text-output-bales-${idx}`}>
                         {supplier.outputBales}

@@ -3,7 +3,7 @@
  *
  * Extracted from FactorySheetsAndSacks.tsx during the Phase 4 god-file split.
  */
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { History } from "lucide-react";
@@ -43,7 +43,7 @@ export function MovementLog({ items }: { items: SheetsAndSacksItem[] }) {
     <div className="space-y-4">
       {/* Filter bar */}
       <div className="flex flex-wrap gap-2 items-center">
-        <PeriodFilter
+        <ReportPeriodFilter
           value={period}
           onChange={setPeriod}
           shortcuts={["today", "yesterday", "last_7_days", "this_month"]}

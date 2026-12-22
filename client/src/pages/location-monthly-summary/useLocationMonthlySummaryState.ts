@@ -8,7 +8,6 @@ import { hasAnyOpenDialog } from "@/hooks/use-escape-back";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
-import { useDateJump } from "@/hooks/use-date-jump";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCursorNav } from "@/contexts/CursorNavContext";
 import type { AuthMe } from "@shared/apiTypes";
@@ -76,7 +75,6 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
   const isAllLocationsMode = locationId === 0;
 
   const [periodFilter, setPeriodFilter] = useView("periodFilter", () => getDefaultPeriodValue("this_year"));
-  useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
   const [selectedRowIndex, setSelectedRowIndex] = useView<number>("selectedRowIndex", -1);
   const [showAllMonths, setShowAllMonths] = useView("showAllMonths", true);
   const [movementHeaders, setMovementHeaders] = useState("");

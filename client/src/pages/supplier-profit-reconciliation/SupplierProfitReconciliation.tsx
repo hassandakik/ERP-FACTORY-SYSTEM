@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
-import { PeriodFilter } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { ErpField, ErpNativeSelect } from "@/erp-core";
 import { dollars, SummaryRow, SummarySection, type Period } from "./SupplierProfitReconciliationParts";
 import { useSupplierProfitReconciliationState } from "./useSupplierProfitReconciliationState";
@@ -138,7 +138,7 @@ export default function SupplierProfitReconciliation() {
               )}
               {period === "custom" && (
                 <div className="flex items-end">
-                  <PeriodFilter
+                  <ReportPeriodFilter
                     value={{ fromDate: from, toDate: to, preset: "custom" }}
                     onChange={(v) => {
                       setFrom(v.fromDate);

@@ -6,7 +6,6 @@ import { useParams, useLocation } from "wouter";
 import { voucherEditPath } from "@/pages/daybook/voucherEditRoute";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period-filter";
-import { useDateJump } from "@/hooks/use-date-jump";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { Transaction, VouchersData } from "./StockItemVouchersTypes";
@@ -23,12 +22,21 @@ export function useStockItemVouchersState() {
   useEscapeToParent();
 
   const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("this_month"));
-  useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
 
-  const { data: reportData, isLoading, isError, refetch } = useQuery<VouchersData>({
+  const {
+    data: reportData,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<VouchersData>({
     queryKey: [
       `/api/stock-items/${stockItemId}/vouchers/${year}/${month}`,
-      { companyId: selectedCompany?.id, role: selectedCompany?.role, startDate: periodFilter.fromDate, endDate: periodFilter.toDate },
+      {
+        companyId: selectedCompany?.id,
+        role: selectedCompany?.role,
+        startDate: periodFilter.fromDate,
+        endDate: periodFilter.toDate,
+      },
     ],
     queryFn: async ({ signal }) => {
       const params = new URLSearchParams({
@@ -95,7 +103,15 @@ export function useStockItemVouchersState() {
     }
   };
   return {
-    filterScope: JSON.stringify([selectedCompany?.id, selectedCompany?.role, stockItemId, year, month, periodFilter.fromDate, periodFilter.toDate]),
+    filterScope: JSON.stringify([
+      selectedCompany?.id,
+      selectedCompany?.role,
+      stockItemId,
+      year,
+      month,
+      periodFilter.fromDate,
+      periodFilter.toDate,
+    ]),
     formatAmount,
     stockItemId,
     navigate,

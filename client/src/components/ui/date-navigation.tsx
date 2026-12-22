@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DateJumpDialogView } from "@/components/DateJumpDialog";
+import { COMPANY_WORKSPACE_TRANSITION_EVENT } from "@/lib/companyWorkspaceEvents";
 import { hasUnsavedEdits } from "@/lib/escape-guards";
 import { registerDateNavigation } from "@/lib/date-navigation-shortcuts";
 import {
@@ -63,6 +64,11 @@ function ScopedDateNavigation({
   }, []);
   const jumpEnabled = Boolean(onJump);
   useLayoutEffect(() => {
+    const close = () => setJumpOpen(false);
+    window.addEventListener(COMPANY_WORKSPACE_TRANSITION_EVENT, close);
+    return () => window.removeEventListener(COMPANY_WORKSPACE_TRANSITION_EVENT, close);
+  }, []);
+  useLayoutEffect(() => {
     if (!active || !root.current) return;
     return registerDateNavigation({
       element: root.current,
@@ -120,6 +126,7 @@ interface PeriodDateNavigationProps extends Omit<DateNavigationProps, "onStep" |
   value: PeriodFilterValue;
   onChange: (value: PeriodFilterValue) => void;
   bounds?: DateNavigationBounds;
+  onJumpChange?: (value: PeriodFilterValue) => void;
   /** Existing day-based reports jump to a single day, even from a range. */
   jumpMode?: "range" | "day";
 }
@@ -129,6 +136,7 @@ export function PeriodDateNavigation({
   value,
   onChange,
   bounds,
+  onJumpChange,
   jumpMode = "range",
   ...props
 }: PeriodDateNavigationProps) {
@@ -146,7 +154,7 @@ export function PeriodDateNavigation({
       canJump={(date) => Boolean(jump(date))}
       onJump={(date) => {
         const next = jump(date);
-        if (next) onChange(next);
+        if (next) (onJumpChange ?? onChange)(next);
       }}
     />
   );

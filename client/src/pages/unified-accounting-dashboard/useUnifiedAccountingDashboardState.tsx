@@ -13,7 +13,8 @@ import { Label } from "@/components/ui/label";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
-import { PeriodFilter, type PeriodPreset } from "@/components/ui/period-filter";
+import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
+import { type PeriodPreset } from "@/components/ui/period-filter";
 import { EmptyState } from "@/components/ui/page-state";
 import { money, read, type Dashboard, type Line } from "./UnifiedAccountingDashboardTypes";
 import { voidAsync } from "@/lib/voidAsync";
@@ -188,7 +189,7 @@ export function UnifiedAccountingDashboardCardSection({
     <Card>
       <CardContent className="pt-5 space-y-3">
         <div className="flex flex-wrap gap-3 items-end">
-          <PeriodFilter
+          <ReportPeriodFilter
             allTimeLabel="Default period"
             value={{ fromDate, toDate: asOfDate, preset: periodPreset }}
             onChange={(value) => {

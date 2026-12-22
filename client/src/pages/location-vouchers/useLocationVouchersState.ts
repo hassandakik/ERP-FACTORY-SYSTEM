@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
 import { hasAnyOpenDialog } from "@/hooks/use-escape-back";
 import { getDefaultPeriodValue, PeriodFilterValue } from "@/components/ui/period-filter";
-import { useDateJump } from "@/hooks/use-date-jump";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCursorNav } from "@/contexts/CursorNavContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -33,7 +32,6 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
   const [periodFilter, setPeriodFilter] = useView<PeriodFilterValue>("periodFilter", () =>
     getDefaultPeriodValue("this_month")
   );
-  useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
   const [showStockTransfers, setShowStockTransfers] = useView("showStockTransfers", false);
   const [showAllMonths, setShowAllMonths] = useView("showAllMonths", false);
   const [headerFilters, setHeaderFilters] = useState("");
