@@ -1,3 +1,4 @@
+import { format, subMonths } from "date-fns";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
@@ -29,6 +30,12 @@ describe("standalone date and month controls", () => {
     expect((screen.getByLabelText("History date") as HTMLInputElement).value).toBe("2024-02-29");
     fireEvent.keyDown(window, { key: "+", code: "NumpadAdd" });
     expect((screen.getByLabelText("History date") as HTMLInputElement).value).toBe("2024-03-01");
+    const date = screen.getByLabelText("History date") as HTMLInputElement;
+    date.focus();
+    fireEvent.keyDown(date, { key: "-" });
+    expect(date.value).toBe("2024-02-29");
+    fireEvent.keyDown(date, { key: "+" });
+    date.blur();
     fireEvent.keyDown(screen.getByLabelText("Search"), { key: "-" });
     expect((screen.getByLabelText("History date") as HTMLInputElement).value).toBe("2024-03-01");
     expect((screen.getByLabelText("Search") as HTMLInputElement).value).toBe("worker 12");
@@ -60,7 +67,7 @@ describe("standalone date and month controls", () => {
       </BrowseDateNavigation>
     );
     fireEvent.keyDown(window, { key: "F2" });
-    fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "29/02/2024" } });
+    fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "02/29/2024" } });
     fireEvent.click(screen.getByTestId("button-date-jump-go"));
     expect(onChange).toHaveBeenCalledExactlyOnceWith("2024-02");
   });
@@ -118,7 +125,7 @@ describe("standalone date and month controls", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it("moves displayed matrix months and keeps All Time unchanged until F2", () => {
+  it("moves displayed matrix months and steps from All Time", () => {
     const onChange = vi.fn();
     const { rerender } = render(
       <BrowseMonthSetNavigation months={["2026-10", "2026-12"]} onChange={onChange} scopeKey="matrix">
@@ -134,9 +141,10 @@ describe("standalone date and month controls", () => {
       </BrowseMonthSetNavigation>
     );
     fireEvent.keyDown(window, { key: "-" });
-    expect(onChange).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([format(subMonths(new Date(), 1), "yyyy-MM")]);
+    onChange.mockClear();
     fireEvent.keyDown(window, { key: "F2" });
-    fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "15/12/2026" } });
+    fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "12/15/2026" } });
     fireEvent.click(screen.getByTestId("button-date-jump-go"));
     expect(onChange).toHaveBeenCalledExactlyOnceWith(["2026-12"]);
   });

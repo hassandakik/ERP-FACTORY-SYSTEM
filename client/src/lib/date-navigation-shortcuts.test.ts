@@ -76,6 +76,19 @@ describe("scoped date shortcuts", () => {
     expect(a.onOpenJump).not.toHaveBeenCalled();
   });
 
+  it("handles keypad codes after a dropdown closes", () => {
+    const a = target();
+    const trigger = document.createElement("button");
+    trigger.setAttribute("role", "combobox");
+    trigger.setAttribute("aria-expanded", "false");
+    a.element.append(trigger);
+    key("Add", { code: "NumpadAdd" }, trigger);
+    key("Subtract", { code: "NumpadSubtract" }, trigger);
+    trigger.setAttribute("aria-expanded", "true");
+    key("+", {}, trigger);
+    expect(a.onStep.mock.calls).toEqual([[1], [-1]]);
+  });
+
   it("protects visible dialogs and unsaved edits", () => {
     const a = target();
     const dialog = document.createElement("div");

@@ -77,6 +77,12 @@ function isWholeMonths(from?: Date, to?: Date): boolean {
   return Boolean(from && to && from.getUTCDate() === 1 && monthEnd(to) && from.getTime() !== to.getTime());
 }
 
+/** Empty browsing filters start at local today only when the user steps. */
+export function browsingAnchor(value: PeriodFilterValue, today: string): PeriodFilterValue {
+  if (value.preset !== "all_time" && (value.fromDate || value.toDate)) return value;
+  return { fromDate: today, toDate: today, preset: "custom" };
+}
+
 /** Undefined means the entire step is unavailable. Never truncate a report range. */
 export function stepDateRange(
   value: PeriodFilterValue,

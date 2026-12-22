@@ -1,3 +1,4 @@
+import { toIsoLocalDate } from "@/lib/format/dates";
 import { type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { DateNavigation } from "./date-navigation";
@@ -10,6 +11,7 @@ import {
 } from "@/lib/browse-date-navigation";
 import {
   jumpDateRange,
+  browsingAnchor,
   stepDateRange,
   type DateNavigationBounds,
   type DateNavigationUnit,
@@ -46,7 +48,8 @@ export function BrowseDateNavigation({
   max?: string;
 }) {
   const [route] = useLocation();
-  const step = (direction: -1 | 1) => stepBrowseValue(value, direction, unit, min, max);
+  const step = (direction: -1 | 1) =>
+    stepBrowseValue(value || jumpBrowseValue(toIsoLocalDate(new Date()), unit) || "", direction, unit, min, max);
   const jump = (date: string) => jumpBrowseValue(date, unit, min, max);
   return (
     <DateNavigation
@@ -91,7 +94,8 @@ export function BrowseRangeNavigation({
   const value: PeriodFilterValue = { fromDate: from, toDate: to, preset: from || to ? "custom" : "all_time" };
   const valid = (next?: PeriodFilterValue) =>
     next && (!accept || accept(next.fromDate, next.toDate)) ? next : undefined;
-  const step = (direction: -1 | 1) => valid(stepDateRange(value, direction, unit, bounds));
+  const step = (direction: -1 | 1) =>
+    valid(stepDateRange(browsingAnchor(value, toIsoLocalDate(new Date())), direction, unit, bounds));
   const jump = (date: string) => valid(jumpDateRange(value, date, bounds));
   const apply = (next?: PeriodFilterValue) => {
     if (next) onChange(next.fromDate, next.toDate);
@@ -119,7 +123,8 @@ export function BrowseMonthSetNavigation({
   ...props
 }: CommonProps & { months: readonly string[]; onChange: (months: string[]) => void }) {
   const [route] = useLocation();
-  const step = (direction: -1 | 1) => stepMonthSet(months, direction);
+  const step = (direction: -1 | 1) =>
+    stepMonthSet(months.length ? months : [toIsoLocalDate(new Date()).slice(0, 7)], direction);
   const jump = (date: string) => jumpMonthSet(months, date);
   return (
     <DateNavigation

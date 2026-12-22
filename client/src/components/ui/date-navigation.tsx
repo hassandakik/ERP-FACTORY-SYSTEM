@@ -1,3 +1,4 @@
+import { toIsoLocalDate } from "@/lib/format/dates";
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,7 @@ import { hasUnsavedEdits } from "@/lib/escape-guards";
 import { registerDateNavigation } from "@/lib/date-navigation-shortcuts";
 import {
   jumpDateRange,
+  browsingAnchor,
   stepDateRange,
   type DateDirection,
   type DateNavigationBounds,
@@ -141,6 +143,7 @@ function ScopedDateNavigation({
       className={`flex min-w-0 items-center gap-1 rounded-lg focus-within:ring-2 focus-within:ring-ring/60 ${className}`}
       role="group"
       aria-label={navigationLabel}
+      data-browse-dates={active ? "true" : undefined}
       data-date-navigation-primary={primary && active ? "true" : undefined}
     >
       <DateStepButton
@@ -195,7 +198,8 @@ export function PeriodDateNavigation({
   jumpMode = "range",
   ...props
 }: PeriodDateNavigationProps) {
-  const step = (direction: DateDirection) => stepDateRange(value, direction, props.unit, bounds);
+  const step = (direction: DateDirection) =>
+    stepDateRange(browsingAnchor(value, toIsoLocalDate(new Date())), direction, props.unit, bounds);
   const jump = (date: string) =>
     jumpDateRange(jumpMode === "day" ? { fromDate: "", toDate: "", preset: "all_time" } : value, date, bounds);
   return (

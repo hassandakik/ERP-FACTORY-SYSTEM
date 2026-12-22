@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.33.3",
+    "date": "2026-12-22",
+    "changes": [
+      "F2 follows your date format preference. Use + and − in browsing date filters, including All Time, which steps from today."
+    ]
+  },
+  {
     "version": "3.33.2",
     "date": "2026-12-22",
     "changes": [
@@ -1363,4 +1370,3 @@
     ]
   }
 ]
-

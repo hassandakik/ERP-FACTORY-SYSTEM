@@ -5,24 +5,35 @@ import { Input } from "@/components/ui/input";
 import { CalendarDays } from "lucide-react";
 import { format, parse, isValid } from "date-fns";
 
-function parseFlexibleDate(raw: string): Date | null {
-  const s = raw.trim();
-  if (!s) return null;
+import { getFormatSettings, type DateFormatPreference } from "@/lib/format/formatSettings";
 
-  // Keep four-digit years ahead of the two-digit fallback. Only accept
-  // separator-free keyboard input when all eight digits are present.
-  for (const format of ["yyyy-MM-dd", "dd/MM/yyyy", "d/M/yyyy", "dd-MM-yyyy", "ddMMyyyy", "dd/MM/yy", "d/M/yy"]) {
-    if (format === "ddMMyyyy" && !/^\d{8}$/.test(s)) continue;
-    const date = parse(s, format, new Date());
+function parseFlexibleDate(raw: string, preference: DateFormatPreference): Date | null {
+  const input = raw.trim();
+  if (!input) return null;
+  const order = preference === "MM/DD/YYYY" ? "MM/dd" : "dd/MM";
+  const patterns = ["yyyy-MM-dd", order + "/yyyy", order.replace("/", "-") + "-yyyy", order + "/yy"];
+  if (/^\d{8}$/.test(input)) patterns.unshift(order.replace("/", "") + "yyyy");
+  for (const pattern of patterns) {
+    const date = parse(input, pattern, new Date());
     if (isValid(date) && date.getFullYear() > 1900) return date;
   }
   return null;
 }
 
-function DateJumpHint({ displayDate, value, valid }: { displayDate: string | null; value: string; valid: boolean }) {
+function DateJumpHint({
+  displayDate,
+  value,
+  valid,
+  preference,
+}: {
+  preference: DateFormatPreference;
+  displayDate: string | null;
+  value: string;
+  valid: boolean;
+}) {
   if (displayDate && !valid) return <span className="text-destructive">Date is outside the permitted range</span>;
   if (displayDate) return <span className="text-foreground font-medium">{displayDate}</span>;
-  if (value.trim()) return <span className="text-destructive">Unrecognised date — try DD/MM/YYYY</span>;
+  if (value.trim()) return <span className="text-destructive">Unrecognised date — try {preference}</span>;
   return "Type a date and press Enter";
 }
 
@@ -60,9 +71,11 @@ export function DateJumpDialogView({
 }) {
   const [value, setValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
-  const parsed = parseFlexibleDate(value);
+  // Each F2 opening mounts a fresh view. Keep the displayed order stable while typing.
+  const [preference] = useState(() => getFormatSettings().dateFormat);
+  const parsed = parseFlexibleDate(value, preference);
   const isoDate = parsed ? format(parsed, "yyyy-MM-dd") : null;
-  const displayDate = parsed ? format(parsed, "dd MMM yyyy") : null;
+  const displayDate = parsed ? format(parsed, preference === "MM/DD/YYYY" ? "MM/dd/yyyy" : "dd/MM/yyyy") : null;
 
   useEffect(() => {
     if (!open) return;
@@ -99,7 +112,7 @@ export function DateJumpDialogView({
               ref={inputRef}
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              placeholder="DD/MM/YYYY or DDMMYYYY"
+              placeholder={preference + " or " + preference.replaceAll("/", "")}
               aria-label="Date to jump to"
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.nativeEvent.isComposing) {
@@ -116,7 +129,12 @@ export function DateJumpDialogView({
               className="text-base"
             />
             <p className="text-xs text-muted-foreground min-h-5">
-              <DateJumpHint displayDate={displayDate} value={value} valid={Boolean(isoDate && canConfirm(isoDate))} />
+              <DateJumpHint
+                preference={preference}
+                displayDate={displayDate}
+                value={value}
+                valid={Boolean(isoDate && canConfirm(isoDate))}
+              />
             </p>
           </div>
 

@@ -1,3 +1,4 @@
+import { format, addDays } from "date-fns";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { useState } from "react";
@@ -44,7 +45,7 @@ describe("Production Overview date controls", () => {
     fireEvent.keyDown(window, { key: "=" });
     expect(screen.getByText("2026-12-20|2026-12-22")).toBeTruthy();
     fireEvent.keyDown(screen.getByLabelText("From"), { key: "-" });
-    expect(screen.getByText("2026-12-20|2026-12-22")).toBeTruthy();
+    expect(screen.getByText("2026-12-19|2026-12-21")).toBeTruthy();
   });
 
   it("does not step when the Production tab is inactive", () => {
@@ -57,13 +58,13 @@ describe("Production Overview date controls", () => {
     expect(screen.getByText("2026-12-20|2026-12-22")).toBeTruthy();
   });
 
-  it("keeps All Time unbounded until F2 picks a day", () => {
+  it("steps from All Time and lets F2 pick a day", () => {
     render(<Harness initialPreset="alltime" />);
     fireEvent.keyDown(window, { key: "+" });
-    expect(screen.getByText("|")).toBeTruthy();
-    expect((screen.getByTestId("button-date-next") as HTMLButtonElement).disabled).toBe(true);
+    const next = format(addDays(new Date(), 1), "yyyy-MM-dd");
+    expect(screen.getByText(next + "|" + next)).toBeTruthy();
     fireEvent.keyDown(window, { key: "F2" });
-    fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "21/12/2026" } });
+    fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "12/21/2026" } });
     fireEvent.click(screen.getByTestId("button-date-jump-go"));
     expect(screen.getByText("2026-12-21|2026-12-21")).toBeTruthy();
   });
