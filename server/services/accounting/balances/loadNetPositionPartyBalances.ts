@@ -16,7 +16,8 @@ import { db } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { readJnahHistoricalSupplierOpening } from "./readJnahHistoricalSupplierOpening";
 import { loadSalaryAdvanceNetPositionAdjustments } from "../../../helpers/salaryAdvanceNetPosition";
-import { getPartyBalances, loadBalanceRows, type PartyBalance, type PartyBalanceKind } from "./ledgerBalanceEngine";
+import { getPartyBalancesByKind, type PartyBalance } from "./ledgerBalanceEngine";
+import { defined } from "@shared/defined";
 
 import {
   round2,
@@ -39,18 +40,19 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
   const customerLedgerIds = new Set<number>();
   let payrollSigned = 0;
 
-  const query = (kind: PartyBalanceKind, withMemo = false) =>
-    getPartyBalances(db, { companyId, kind, asOf, memo: withMemo });
-
-  const [customerResult, supplierResult, factorySupplierResult, employeeResult, bankResult, missingRows] =
-    await Promise.all([
-      query("customer", options.customers),
-      options.suppliers ? query("supplier") : null,
-      options.factorySuppliers ? query("factorySupplier", true) : null,
-      options.employees ? query("employee") : null,
-      options.banks ? query("bank") : null,
-      options.missingAccounts ? loadBalanceRows(db, { companyId, asOf, kind: "missingAccount" }) : null,
-    ]);
+  const { results, missingAccountRows } = await getPartyBalancesByKind(db, { companyId, asOf }, [
+    { kind: "customer", memo: options.customers },
+    ...(options.suppliers ? [{ kind: "supplier" as const, memo: false }] : []),
+    ...(options.factorySuppliers ? [{ kind: "factorySupplier" as const, memo: true }] : []),
+    ...(options.employees ? [{ kind: "employee" as const, memo: false }] : []),
+    ...(options.banks ? [{ kind: "bank" as const, memo: false }] : []),
+  ]);
+  const customerResult = defined(results.get("customer"), "customer balances");
+  const supplierResult = results.get("supplier") ?? null;
+  const factorySupplierResult = results.get("factorySupplier") ?? null;
+  const employeeResult = results.get("employee") ?? null;
+  const bankResult = results.get("bank") ?? null;
+  const missingRows = options.missingAccounts ? missingAccountRows : null;
 
   addMissingParties(missingRows, forUs, onUs, customerResult, customerLedgerIds);
 

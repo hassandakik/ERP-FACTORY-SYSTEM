@@ -15,10 +15,15 @@
  *   - every party balance equals its trial-balance row.
  */
 import { sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { db, pool } from "../server/db";
-import { getPartyBalance, getPartyBalances } from "../server/services/accounting/balances/ledgerBalanceEngine";
+import {
+  getPartyBalance,
+  getPartyBalances,
+  getPartyBalancesByKind,
+  loadBalanceRows,
+} from "../server/services/accounting/balances/ledgerBalanceEngine";
 import { runAccountingIntegrityDiagnostic } from "../server/services/accounting/integrity/accountingIntegrityDiagnostic";
 import { buildTrialBalance } from "../server/services/accounting/integrity/trialBalance";
 import { getBalanceSheet } from "../server/services/reports/financialReportsService";
@@ -251,6 +256,33 @@ describe("customer openings and linked ledgers", () => {
       ])
     );
     expect(flagged?.samples.some((row) => row.customer_id === customerLinked)).toBe(false);
+  });
+});
+
+describe("several kinds in one read", () => {
+  it.each([null, "2026-09-15", "2026-09-30"])("equals each kind read on its own (as of %s)", async (asOf) => {
+    const scope = { companyId: ctx.companyId, asOf };
+    const requests = [
+      { kind: "customer" as const, memo: true },
+      { kind: "supplier" as const, memo: false },
+      { kind: "factorySupplier" as const, memo: true },
+      { kind: "employee" as const, memo: false },
+      { kind: "bank" as const, memo: false },
+    ];
+
+    const execute = vi.spyOn(db, "execute");
+    const together = await getPartyBalancesByKind(db, scope, requests);
+    // The openings and the voucher lines once each, plus the memo lines of the two kinds that have them.
+    const reads = execute.mock.calls.length;
+    execute.mockClear();
+    const apart = await Promise.all(requests.map((request) => getPartyBalances(db, { ...scope, ...request })));
+    expect(execute.mock.calls.length - reads).toBe(2 * (requests.length - 1));
+    execute.mockRestore();
+
+    expect(requests.map(({ kind }) => together.results.get(kind))).toEqual(apart);
+    expect(together.results.get("customer")?.parties.map((party) => party.id)).toContain(customerLinked);
+    expect(together.results.get("supplier")?.parties.map((party) => party.id)).toContain(supplierId);
+    expect(together.missingAccountRows).toEqual(await loadBalanceRows(db, { ...scope, kind: "missingAccount" }));
   });
 });
 
