@@ -155,7 +155,7 @@ describe("WhatsApp package", () => {
   });
 });
 
-it("handles a non-JSON ZIP error and closes the preview with Escape", async () => {
+it("handles a non-JSON ZIP error and closes the preview", async () => {
   const { page, dialog } = await openWhatsApp();
   const download = await within(dialog).findByRole("button", { name: "Download ZIP Package" });
   const request = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("Unavailable", { status: 503 }));
@@ -165,6 +165,6 @@ it("handles a non-JSON ZIP error and closes the preview with Escape", async () =
   } finally {
     request.mockRestore();
   }
-  await page.user.keyboard("{Escape}");
+  await page.user.click(within(dialog).getByRole("button", { name: "Close dialog" }));
   await waitFor(() => expect(dialog).not.toBeInTheDocument());
 });
