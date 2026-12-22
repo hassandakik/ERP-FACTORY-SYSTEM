@@ -1,6 +1,6 @@
 // Extracted from ./useSupplierProfitCheckItemEditing.ts
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useCallback } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { errorMessage, type useSupplierProfitCheckState } from "./useSupplierProfitCheckState";
 
@@ -94,7 +94,7 @@ export function useSupplierProfitCheckImportConfirm({
     setShowImportDialog,
   ]);
 
-  const addItemMutation = useMutation({
+  const addItemMutation = useRecordChangeMutation({
     mutationFn: async (payload: {
       code: string;
       name: string;

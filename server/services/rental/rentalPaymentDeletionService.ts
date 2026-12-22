@@ -46,7 +46,7 @@ function notFound(paymentGroupId: string | null): DeleteRentalPaymentResult {
   };
 }
 
-async function deleteRentalPaymentGroupTx(
+export async function deleteRentalPaymentGroupTx(
   tx: DbTransaction,
   input: DeleteRentalPaymentInput
 ): Promise<DeleteRentalPaymentResult> {

@@ -220,6 +220,7 @@
   }
 
   table[data-mobile-cards="true"] [data-mobile-cell="hidden"],
+  table[data-mobile-cards="true"] [data-mobile-cell="empty"],
   table[data-mobile-cards="true"] td[data-mobile-cell="field"]:empty {
     display: none;
   }

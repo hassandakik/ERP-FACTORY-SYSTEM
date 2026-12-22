@@ -4374,5 +4374,1240 @@
     "en": "Payroll month must use YYYY-MM.",
     "ar": "يجب أن يكون شهر الرواتب بصيغة YYYY-MM.",
     "fr": "Le mois de paie doit être au format AAAA-MM."
+  },
+  {
+    "en": "Active or externally linked XLSX content is not supported",
+    "ar": "محتوى XLSX النشط أو المرتبط بملفات خارجية غير مدعوم",
+    "fr": "Le contenu actif ou lié à des fichiers externes est interdit dans le classeur XLSX"
+  },
+  {
+    "en": "An account kind is required",
+    "ar": "يجب تحديد نوع الحساب",
+    "fr": "Le type de compte est obligatoire"
+  },
+  {
+    "en": "Authorized canonical ERP ${descriptor.label}",
+    "ar": "بيانات ERP المعتمدة والمصرح بها {0}",
+    "fr": "Données ERP de référence autorisées {0}"
+  },
+  {
+    "en": "Authorized canonical ERP report history",
+    "ar": "سجل تقارير ERP المعتمد والمصرح به",
+    "fr": "Historique autorisé des rapports ERP de référence"
+  },
+  {
+    "en": "Canonical ERP USD ledger-account period report with private XLSX export",
+    "ar": "تقرير حساب الأستاذ بالدولار للفترة مع تصدير XLSX خاص",
+    "fr": "Rapport ERP de référence du compte du grand livre en USD sur la période avec export XLSX privé"
+  },
+  {
+    "en": "Canonical report cursor required",
+    "ar": "يلزم مؤشر التقرير المعتمد",
+    "fr": "Le curseur du rapport de référence est requis"
+  },
+  {
+    "en": "Canonical source cursor required",
+    "ar": "يلزم مؤشر المصدر المعتمد",
+    "fr": "Le curseur de la source de référence est requis"
+  },
+  {
+    "en": "Closed container tracking is read only",
+    "ar": "تتبع الحاوية المغلقة للقراءة فقط",
+    "fr": "Le suivi du conteneur fermé est en lecture seule"
+  },
+  {
+    "en": "Container tracking already matches",
+    "ar": "بيانات تتبع الحاوية متطابقة بالفعل",
+    "fr": "Le suivi du conteneur est déjà à jour"
+  },
+  {
+    "en": "Container tracking revision changed",
+    "ar": "تغير إصدار تتبع الحاوية",
+    "fr": "La version du suivi du conteneur a changé"
+  },
+  {
+    "en": "Container tracking update failed",
+    "ar": "تعذر تحديث تتبع الحاوية",
+    "fr": "Échec de la mise à jour du suivi du conteneur"
+  },
+  {
+    "en": "Dates, formulas and hyperlinks are not supported in purchase workbooks",
+    "ar": "لا تدعم ملفات المشتريات التواريخ أو الصيغ أو الروابط",
+    "fr": "Dates, formules et hyperliens interdits dans les classeurs d’achat"
+  },
+  {
+    "en": "ERP schema is unavailable",
+    "ar": "مخطط قاعدة بيانات ERP غير متاح",
+    "fr": "Schéma ERP indisponible"
+  },
+  {
+    "en": "Exactly one visible worksheet is required",
+    "ar": "يجب أن يحتوي الملف على ورقة مرئية واحدة فقط",
+    "fr": "Une seule feuille visible est requise"
+  },
+  {
+    "en": "HMD POS draft already matches",
+    "ar": "HMD — مسودة نقطة البيع متطابقة بالفعل",
+    "fr": "HMD — Le brouillon de caisse est déjà à jour"
+  },
+  {
+    "en": "HMD POS draft changed stock or ledger state",
+    "ar": "HMD — غيرت مسودة نقطة البيع المخزون أو دفتر الأستاذ",
+    "fr": "HMD — Le brouillon de caisse a modifié le stock ou le grand livre"
+  },
+  {
+    "en": "HMD POS draft deletion read-back mismatch",
+    "ar": "HMD — لم يتطابق التحقق من حذف مسودة نقطة البيع",
+    "fr": "HMD — Écart après suppression du brouillon de caisse"
+  },
+  {
+    "en": "HMD POS draft item scope changed",
+    "ar": "HMD — تغير نطاق أصناف مسودة نقطة البيع",
+    "fr": "HMD — Le périmètre des articles du brouillon de caisse a changé"
+  },
+  {
+    "en": "HMD POS draft read-back line mismatch",
+    "ar": "HMD — بنود مسودة نقطة البيع غير مطابقة بعد الحفظ",
+    "fr": "HMD — Écart dans les lignes du brouillon de caisse enregistré"
+  },
+  {
+    "en": "HMD POS draft read-back metadata mismatch",
+    "ar": "HMD — بيانات مسودة نقطة البيع غير مطابقة بعد الحفظ",
+    "fr": "HMD — Écart dans les métadonnées du brouillon de caisse enregistré"
+  },
+  {
+    "en": "HMD POS draft read-back scope mismatch",
+    "ar": "HMD — نطاق مسودة نقطة البيع غير مطابق بعد الحفظ",
+    "fr": "HMD — Écart dans le périmètre du brouillon de caisse enregistré"
+  },
+  {
+    "en": "HMD POS draft revision changed",
+    "ar": "HMD — تغير إصدار مسودة نقطة البيع",
+    "fr": "HMD — La version du brouillon de caisse a changé"
+  },
+  {
+    "en": "HMD POS draft source already used",
+    "ar": "HMD — استُخدم مصدر مسودة نقطة البيع سابقاً",
+    "fr": "HMD — Source du brouillon de caisse déjà utilisée"
+  },
+  {
+    "en": "HMD POS draft unavailable",
+    "ar": "HMD — مسودة نقطة البيع غير متاحة",
+    "fr": "HMD — Brouillon de caisse indisponible"
+  },
+  {
+    "en": "HMD Retail canceled sale history is not supported",
+    "ar": "HMD — سجل مبيعات التجزئة الملغاة غير مدعوم",
+    "fr": "HMD — Historique des ventes au détail annulées non pris en charge"
+  },
+  {
+    "en": "HMD Retail sale access revoked",
+    "ar": "HMD — أُلغي إذن الوصول إلى مبيعات التجزئة",
+    "fr": "HMD — Accès aux ventes au détail révoqué"
+  },
+  {
+    "en": "HMD Retail sale currency is unsupported",
+    "ar": "HMD — عملة بيع التجزئة غير مدعومة",
+    "fr": "HMD — Devise de vente au détail non prise en charge"
+  },
+  {
+    "en": "HMD Retail sale line history is empty or outside the bounded limit",
+    "ar": "HMD — سجل بنود بيع التجزئة فارغ أو تجاوز الحد",
+    "fr": "HMD — Historique des lignes de vente au détail vide ou trop long"
+  },
+  {
+    "en": "HMD Retail sale shift is unavailable",
+    "ar": "HMD — وردية بيع التجزئة غير متاحة",
+    "fr": "HMD — Session de caisse indisponible"
+  },
+  {
+    "en": "HMD Retail sale unavailable",
+    "ar": "HMD — بيع التجزئة غير متاح",
+    "fr": "HMD — Vente au détail indisponible"
+  },
+  {
+    "en": "HMD Retail stock-count access revoked",
+    "ar": "HMD — أُلغي إذن جرد التجزئة",
+    "fr": "HMD — Accès à l’inventaire de détail révoqué"
+  },
+  {
+    "en": "HMD Retail stock-count session contains incomplete lines",
+    "ar": "HMD — جلسة جرد التجزئة تحتوي على بنود ناقصة",
+    "fr": "HMD — Lignes incomplètes dans la session d’inventaire de détail"
+  },
+  {
+    "en": "HMD Retail stock-count session is not complete for review or finalized",
+    "ar": "HMD — جلسة جرد التجزئة غير جاهزة للمراجعة ولم تُعتمد",
+    "fr": "HMD — Session d’inventaire de détail ni prête pour révision ni validée"
+  },
+  {
+    "en": "HMD Retail stock-count session is outside the bounded line limit",
+    "ar": "HMD — عدد بنود جرد التجزئة خارج الحدود المسموحة",
+    "fr": "HMD — Nombre de lignes hors limites pour cet inventaire de détail"
+  },
+  {
+    "en": "HMD Retail stock-count session unavailable",
+    "ar": "HMD — جلسة جرد التجزئة غير متاحة",
+    "fr": "HMD — Session d’inventaire de détail indisponible"
+  },
+  {
+    "en": "HMD access revoked",
+    "ar": "HMD — أُلغي إذن الوصول",
+    "fr": "HMD — Accès révoqué"
+  },
+  {
+    "en": "HMD account-period artifact changed",
+    "ar": "HMD — تغير ملف حساب الفترة",
+    "fr": "HMD — Le fichier du compte pour la période a changé"
+  },
+  {
+    "en": "HMD account-period download unavailable",
+    "ar": "HMD — تنزيل تقرير حساب الفترة غير متاح",
+    "fr": "HMD — Téléchargement du rapport de compte indisponible"
+  },
+  {
+    "en": "HMD account-period export unavailable",
+    "ar": "HMD — تصدير حساب الفترة غير متاح",
+    "fr": "HMD — Export du compte sur la période indisponible"
+  },
+  {
+    "en": "HMD account-period membership denied",
+    "ar": "HMD — رُفض الوصول لحساب الفترة بسبب العضوية",
+    "fr": "HMD — Accès au compte refusé pour cette période en raison de l’adhésion"
+  },
+  {
+    "en": "HMD account-period report scope denied",
+    "ar": "HMD — نطاق تقرير حساب الفترة غير مسموح",
+    "fr": "HMD — Périmètre du rapport de compte non autorisé"
+  },
+  {
+    "en": "HMD account-period result unavailable",
+    "ar": "HMD — نتيجة حساب الفترة غير متاحة",
+    "fr": "HMD — Résultat du compte sur la période indisponible"
+  },
+  {
+    "en": "HMD account-period template changed",
+    "ar": "HMD — تغير قالب حساب الفترة",
+    "fr": "HMD — Le modèle du rapport de compte a changé"
+  },
+  {
+    "en": "HMD accounting access revoked",
+    "ar": "HMD — أُلغي الوصول إلى المحاسبة",
+    "fr": "HMD — Accès à la comptabilité révoqué"
+  },
+  {
+    "en": "HMD accounting amount is not exactly representable",
+    "ar": "HMD — يتعذر تمثيل المبلغ المحاسبي بدقة",
+    "fr": "HMD — Montant comptable impossible à représenter exactement"
+  },
+  {
+    "en": "HMD accounting posting read-back mismatch: ${field}",
+    "ar": "HMD — عدم تطابق بعد الترحيل المحاسبي {0}",
+    "fr": "HMD — Écart après comptabilisation sur {0}"
+  },
+  {
+    "en": "HMD accounting posting read-back mismatch: line-${index}-${field}",
+    "ar": "HMD — عدم تطابق بعد الترحيل في السطر {0} والحقل {1}",
+    "fr": "HMD — Écart après comptabilisation à la ligne {0} pour {1}"
+  },
+  {
+    "en": "HMD accounting posting read-back mismatch: line-count",
+    "ar": "HMD — عدد البنود غير مطابق بعد الترحيل",
+    "fr": "HMD — Nombre de lignes différent après comptabilisation"
+  },
+  {
+    "en": "HMD approved POS draft plan changed",
+    "ar": "HMD — تغيرت خطة مسودة نقطة البيع المعتمدة",
+    "fr": "HMD — Le plan approuvé du brouillon de caisse a changé"
+  },
+  {
+    "en": "HMD approved plan changed",
+    "ar": "HMD — تغيرت الخطة المعتمدة",
+    "fr": "HMD — Le plan approuvé a changé"
+  },
+  {
+    "en": "HMD attendance already matches",
+    "ar": "HMD — سجل الحضور مطابق بالفعل",
+    "fr": "HMD — Les données de présence correspondent déjà"
+  },
+  {
+    "en": "HMD attendance date unavailable",
+    "ar": "HMD — تاريخ الحضور غير متاح",
+    "fr": "HMD — Date de présence indisponible"
+  },
+  {
+    "en": "HMD attendance plan changed",
+    "ar": "HMD — تغيرت خطة الحضور",
+    "fr": "HMD — Le plan de présence a changé"
+  },
+  {
+    "en": "HMD attendance read-back mismatch",
+    "ar": "HMD — الحضور غير مطابق بعد الحفظ",
+    "fr": "HMD — Écart après enregistrement de la présence"
+  },
+  {
+    "en": "HMD attendance revision changed",
+    "ar": "HMD — تغير إصدار سجل الحضور",
+    "fr": "HMD — La version du relevé de présence a changé"
+  },
+  {
+    "en": "HMD attendance worker unavailable",
+    "ar": "HMD — العامل غير متاح لتسجيل الحضور",
+    "fr": "HMD — Employé indisponible pour le pointage"
+  },
+  {
+    "en": "HMD complete trial balance unavailable",
+    "ar": "HMD — ميزان المراجعة الكامل غير متاح",
+    "fr": "HMD — Balance générale complète indisponible"
+  },
+  {
+    "en": "HMD container access revoked",
+    "ar": "HMD — أُلغي الوصول إلى الحاوية",
+    "fr": "HMD — Accès au conteneur révoqué"
+  },
+  {
+    "en": "HMD container offload journal read-back mismatch",
+    "ar": "HMD — قيود تفريغ الحاوية غير مطابقة بعد الحفظ",
+    "fr": "HMD — Écart dans les écritures de déchargement enregistrées"
+  },
+  {
+    "en": "HMD container offload journal retirement read-back mismatch",
+    "ar": "HMD — لم يتطابق التحقق من إلغاء قيود التفريغ",
+    "fr": "HMD — Écart après annulation des écritures de déchargement"
+  },
+  {
+    "en": "HMD container offload reversal did not retire its receipt",
+    "ar": "HMD — لم يُلغَ الإيصال عند عكس التفريغ",
+    "fr": "HMD — L’annulation du déchargement n’a pas annulé la réception"
+  },
+  {
+    "en": "HMD container offload stock read-back mismatch",
+    "ar": "HMD — المخزون غير مطابق بعد التفريغ",
+    "fr": "HMD — Écart de stock après déchargement"
+  },
+  {
+    "en": "HMD import access revoked",
+    "ar": "HMD — أُلغي إذن الاستيراد",
+    "fr": "HMD — Autorisation d’importation révoquée"
+  },
+  {
+    "en": "HMD inactive attendance is read only",
+    "ar": "HMD — الحضور غير النشط للقراءة فقط",
+    "fr": "HMD — Présence inactive en lecture seule"
+  },
+  {
+    "en": "HMD inventory access revoked",
+    "ar": "HMD — أُلغي الوصول إلى المخزون",
+    "fr": "HMD — Accès au stock révoqué"
+  },
+  {
+    "en": "HMD inventory record unavailable",
+    "ar": "HMD — سجل المخزون غير متاح",
+    "fr": "HMD — Fiche de stock indisponible"
+  },
+  {
+    "en": "HMD linked destination lines incomplete",
+    "ar": "HMD — بنود الوجهة المرتبطة غير مكتملة",
+    "fr": "HMD — Lignes de destination liées incomplètes"
+  },
+  {
+    "en": "HMD linked local charge account is unavailable, out of scope or reserved",
+    "ar": "HMD — حساب المصاريف المحلية المرتبطة غير متاح أو محجوز أو خارج النطاق",
+    "fr": "HMD — Compte de frais locaux liés indisponible, réservé ou hors périmètre"
+  },
+  {
+    "en": "HMD linked local charge journal readback failed",
+    "ar": "HMD — تعذر التحقق من قيود المصاريف المحلية المرتبطة",
+    "fr": "HMD — Échec de vérification des écritures de frais locaux liés"
+  },
+  {
+    "en": "HMD linked local charge voucher count mismatch",
+    "ar": "HMD — عدد سندات المصاريف المحلية المرتبطة غير مطابق",
+    "fr": "HMD — Nombre incorrect de pièces de frais locaux liés"
+  },
+  {
+    "en": "HMD linked local charges cannot credit an enrolled intercompany account",
+    "ar": "HMD — لا يمكن قيد المصاريف المحلية المرتبطة في الجانب الدائن لحساب مسجل بين الشركات",
+    "fr": "HMD — Impossible de créditer un compte intersociétés enregistré pour les frais locaux liés"
+  },
+  {
+    "en": "HMD linked local charges require a first Excel-linked receipt",
+    "ar": "HMD — تتطلب المصاريف المحلية المرتبطة استلاماً أول مرتبطاً بملف Excel",
+    "fr": "HMD — Les frais locaux liés nécessitent une première réception liée à Excel"
+  },
+  {
+    "en": "HMD linked purchase canonical result mismatch",
+    "ar": "HMD — نتيجة الشراء المرتبط لا تطابق المرجع",
+    "fr": "HMD — Résultat de l’achat lié différent de la référence"
+  },
+  {
+    "en": "HMD linked purchase plan changed",
+    "ar": "HMD — تغيرت خطة الشراء المرتبط",
+    "fr": "HMD — Le plan de l’achat lié a changé"
+  },
+  {
+    "en": "HMD linked purchase readback failed",
+    "ar": "HMD — تعذر التحقق من الشراء المرتبط بعد الحفظ",
+    "fr": "HMD — Échec de vérification de l’achat lié enregistré"
+  },
+  {
+    "en": "HMD linked receipt GIT settlement readback failed",
+    "ar": "HMD — تعذر التحقق من تسوية البضائع بالطريق للاستلام المرتبط",
+    "fr": "HMD — Échec de vérification du règlement des marchandises en transit de la réception liée"
+  },
+  {
+    "en": "HMD linked receipt access denied",
+    "ar": "HMD — رُفض الوصول إلى الاستلام المرتبط",
+    "fr": "HMD — Accès à la réception liée refusé"
+  },
+  {
+    "en": "HMD linked receipt allocation readback failed",
+    "ar": "HMD — تعذر التحقق من توزيع الاستلام المرتبط",
+    "fr": "HMD — Échec de vérification de la répartition de la réception liée"
+  },
+  {
+    "en": "HMD linked receipt canonical result mismatch",
+    "ar": "HMD — نتيجة الاستلام المرتبط لا تطابق المرجع",
+    "fr": "HMD — Résultat de la réception liée différent de la référence"
+  },
+  {
+    "en": "HMD linked receipt idempotency mismatch",
+    "ar": "HMD — تكرار طلب الاستلام المرتبط ببيانات مختلفة",
+    "fr": "HMD — Données différentes pour la même demande de réception liée"
+  },
+  {
+    "en": "HMD linked receipt inventory readback failed",
+    "ar": "HMD — تعذر التحقق من مخزون الاستلام المرتبط",
+    "fr": "HMD — Échec de vérification du stock de la réception liée"
+  },
+  {
+    "en": "HMD linked receipt isolation audit mismatch",
+    "ar": "HMD — عدم تطابق تدقيق عزل الاستلام المرتبط",
+    "fr": "HMD — Écart dans le contrôle d’isolation de la réception liée"
+  },
+  {
+    "en": "HMD linked receipt local charge audit mismatch",
+    "ar": "HMD — عدم تطابق تدقيق مصاريف الاستلام المرتبط المحلية",
+    "fr": "HMD — Écart dans le contrôle des frais locaux de la réception liée"
+  },
+  {
+    "en": "HMD linked receipt plan changed",
+    "ar": "HMD — تغيرت خطة الاستلام المرتبط",
+    "fr": "HMD — Le plan de réception liée a changé"
+  },
+  {
+    "en": "HMD linked receipt provenance readback failed",
+    "ar": "HMD — تعذر التحقق من مصدر الاستلام المرتبط",
+    "fr": "HMD — Échec de vérification de l’origine de la réception liée"
+  },
+  {
+    "en": "HMD linked receipt readback failed",
+    "ar": "HMD — تعذر التحقق من الاستلام المرتبط بعد الحفظ",
+    "fr": "HMD — Échec de vérification de la réception liée enregistrée"
+  },
+  {
+    "en": "HMD linked receipt reversal access denied",
+    "ar": "HMD — رُفض الوصول إلى عكس الاستلام المرتبط",
+    "fr": "HMD — Accès à l’annulation de la réception liée refusé"
+  },
+  {
+    "en": "HMD linked receipt reversal audit readback failed",
+    "ar": "HMD — تعذر التحقق من سجل تدقيق عكس الاستلام المرتبط",
+    "fr": "HMD — Échec de vérification de l’audit d’annulation de la réception liée"
+  },
+  {
+    "en": "HMD linked receipt reversal inventory readback failed",
+    "ar": "HMD — تعذر التحقق من المخزون بعد عكس الاستلام المرتبط",
+    "fr": "HMD — Échec de vérification du stock après annulation de la réception liée"
+  },
+  {
+    "en": "HMD linked receipt reversal key mismatch",
+    "ar": "HMD — مفتاح عكس الاستلام المرتبط غير مطابق",
+    "fr": "HMD — Clé d’annulation de réception liée incorrecte"
+  },
+  {
+    "en": "HMD linked receipt reversal plan changed",
+    "ar": "HMD — تغيرت خطة عكس الاستلام المرتبط",
+    "fr": "HMD — Le plan d’annulation de la réception liée a changé"
+  },
+  {
+    "en": "HMD linked receipt reversal result mismatch",
+    "ar": "HMD — نتيجة عكس الاستلام المرتبط غير مطابقة",
+    "fr": "HMD — Résultat incorrect de l’annulation de la réception liée"
+  },
+  {
+    "en": "HMD linked receipt reversal voucher readback failed",
+    "ar": "HMD — تعذر التحقق من سند عكس الاستلام المرتبط",
+    "fr": "HMD — Échec de vérification de la pièce d’annulation de la réception liée"
+  },
+  {
+    "en": "HMD linked receipt value audit mismatch",
+    "ar": "HMD — قيمة الاستلام المرتبط لا تطابق سجل التدقيق",
+    "fr": "HMD — Valeur de la réception liée différente du journal d’audit"
+  },
+  {
+    "en": "HMD linked receipt voucher audit mismatch",
+    "ar": "HMD — سند الاستلام المرتبط لا يطابق سجل التدقيق",
+    "fr": "HMD — Pièce de réception liée différente du journal d’audit"
+  },
+  {
+    "en": "HMD linked relationship changed",
+    "ar": "HMD — تغير الارتباط",
+    "fr": "HMD — La relation a changé"
+  },
+  {
+    "en": "HMD offload unexpectedly replaced an existing receipt",
+    "ar": "HMD — استبدل التفريغ إيصالاً قائماً بشكل غير متوقع",
+    "fr": "HMD — Le déchargement a remplacé une réception existante de manière inattendue"
+  },
+  {
+    "en": "HMD ordinary USD offload unavailable",
+    "ar": "HMD — التفريغ العادي بالدولار غير متاح",
+    "fr": "HMD — Déchargement standard en USD indisponible"
+  },
+  {
+    "en": "HMD ordinary posted USD voucher unavailable",
+    "ar": "HMD — السند العادي المرحل بالدولار غير متاح",
+    "fr": "HMD — Pièce standard comptabilisée en USD indisponible"
+  },
+  {
+    "en": "HMD purchase accounting readback failed",
+    "ar": "HMD — تعذر التحقق من قيود الشراء",
+    "fr": "HMD — Échec de vérification des écritures d’achat"
+  },
+  {
+    "en": "HMD purchase import already posted",
+    "ar": "HMD — رُحّلت المشتريات المستوردة مسبقاً",
+    "fr": "HMD — Import d’achats déjà comptabilisé"
+  },
+  {
+    "en": "HMD purchase plan changed",
+    "ar": "HMD — تغيرت خطة الشراء",
+    "fr": "HMD — Le plan d’achat a changé"
+  },
+  {
+    "en": "HMD purchase scope changed",
+    "ar": "HMD — تغير نطاق الشراء",
+    "fr": "HMD — Le périmètre de l’achat a changé"
+  },
+  {
+    "en": "HMD purchase stock mapping changed",
+    "ar": "HMD — تغير ربط المشتريات بأصناف المخزون",
+    "fr": "HMD — La correspondance entre l’achat et les articles a changé"
+  },
+  {
+    "en": "HMD reconciliation amount mismatch",
+    "ar": "HMD — مبلغ المطابقة غير متطابق",
+    "fr": "HMD — Écart de montant au rapprochement"
+  },
+  {
+    "en": "HMD reconciliation line unavailable",
+    "ar": "HMD — بند المطابقة غير متاح",
+    "fr": "HMD — Ligne de rapprochement indisponible"
+  },
+  {
+    "en": "HMD reconciliation match evidence unavailable",
+    "ar": "HMD — إثبات المطابقة غير متاح",
+    "fr": "HMD — Justificatif de rapprochement indisponible"
+  },
+  {
+    "en": "HMD reconciliation match read-back mismatch",
+    "ar": "HMD — نتيجة المطابقة غير متطابقة بعد الحفظ",
+    "fr": "HMD — Écart après enregistrement du rapprochement"
+  },
+  {
+    "en": "HMD reconciliation state unavailable",
+    "ar": "HMD — حالة المطابقة غير متاحة",
+    "fr": "HMD — État du rapprochement indisponible"
+  },
+  {
+    "en": "HMD reconciliation void read-back mismatch",
+    "ar": "HMD — نتيجة إلغاء المطابقة غير متطابقة بعد الحفظ",
+    "fr": "HMD — Écart après annulation du rapprochement"
+  },
+  {
+    "en": "HMD recorded FX pair unavailable",
+    "ar": "HMD — زوج العملات المسجل غير متاح",
+    "fr": "HMD — Paire de devises enregistrée indisponible"
+  },
+  {
+    "en": "HMD reversal access revoked",
+    "ar": "HMD — أُلغي إذن العكس",
+    "fr": "HMD — Autorisation de contrepassation révoquée"
+  },
+  {
+    "en": "HMD stock adjustment journal read-back mismatch",
+    "ar": "HMD — قيود تسوية المخزون غير مطابقة بعد الحفظ",
+    "fr": "HMD — Écart dans les écritures de régularisation du stock enregistrées"
+  },
+  {
+    "en": "HMD stock adjustment lifecycle was not retired",
+    "ar": "HMD — لم تُغلق دورة تسوية المخزون",
+    "fr": "HMD — Le cycle de régularisation du stock reste ouvert"
+  },
+  {
+    "en": "HMD stock adjustment read-back mismatch",
+    "ar": "HMD — تسوية المخزون غير مطابقة بعد الحفظ",
+    "fr": "HMD — Écart après enregistrement de la régularisation du stock"
+  },
+  {
+    "en": "HMD stock adjustment reversal did not retire its voucher",
+    "ar": "HMD — لم يُلغَ السند عند عكس تسوية المخزون",
+    "fr": "HMD — La contrepassation de la régularisation du stock n’a pas annulé sa pièce"
+  },
+  {
+    "en": "HMD stock adjustment reversal journal read-back mismatch",
+    "ar": "HMD — قيود عكس تسوية المخزون غير مطابقة بعد الحفظ",
+    "fr": "HMD — Écart dans les écritures de contrepassation de la régularisation du stock"
+  },
+  {
+    "en": "HMD stock adjustment reversal read-back mismatch",
+    "ar": "HMD — عكس تسوية المخزون غير مطابق بعد الحفظ",
+    "fr": "HMD — Écart après contrepassation de la régularisation du stock"
+  },
+  {
+    "en": "HMD stock transfer read-back mismatch",
+    "ar": "HMD — تحويل المخزون غير مطابق بعد الحفظ",
+    "fr": "HMD — Écart après enregistrement du transfert de stock"
+  },
+  {
+    "en": "HMD stock transfer reversal read-back mismatch",
+    "ar": "HMD — عكس تحويل المخزون غير مطابق بعد الحفظ",
+    "fr": "HMD — Écart après annulation du transfert de stock"
+  },
+  {
+    "en": "HMD transaction required",
+    "ar": "HMD — يلزم تنفيذ العملية داخل معاملة",
+    "fr": "HMD — Une transaction est requise"
+  },
+  {
+    "en": "HMD trial-balance target is not addressable",
+    "ar": "HMD — يتعذر تحديد وجهة ميزان المراجعة",
+    "fr": "HMD — Impossible de cibler cette ligne de balance générale"
+  },
+  {
+    "en": "HMD unassigned trial-balance evidence unavailable",
+    "ar": "HMD — إثبات أرصدة ميزان المراجعة غير المخصصة غير متاح",
+    "fr": "HMD — Justificatif des montants non affectés de la balance indisponible"
+  },
+  {
+    "en": "HMD voucher contains a non-canonical line",
+    "ar": "HMD — يحتوي السند على بند غير معتمد",
+    "fr": "HMD — La pièce contient une ligne non conforme au modèle de référence"
+  },
+  {
+    "en": "HMD voucher contains an unsupported accounting target",
+    "ar": "HMD — يحتوي السند على وجهة محاسبية غير مدعومة",
+    "fr": "HMD — La pièce contient une imputation comptable non prise en charge"
+  },
+  {
+    "en": "HMD voucher is not exactly balanced",
+    "ar": "HMD — السند غير متوازن بدقة",
+    "fr": "HMD — La pièce n’est pas exactement équilibrée"
+  },
+  {
+    "en": "HMD voucher line count unavailable",
+    "ar": "HMD — عدد بنود السند غير متاح",
+    "fr": "HMD — Nombre de lignes de la pièce indisponible"
+  },
+  {
+    "en": "HMD voucher narration is not connector-safe",
+    "ar": "HMD — لا يمكن عرض بيان السند بأمان عبر الموصل",
+    "fr": "HMD — Le libellé de la pièce ne peut pas être affiché en toute sécurité par le connecteur"
+  },
+  {
+    "en": "HMD voucher reversal read-back mismatch",
+    "ar": "HMD — عكس السند غير مطابق بعد الحفظ",
+    "fr": "HMD — Écart après contrepassation de la pièce"
+  },
+  {
+    "en": "Invalid HMD ERP revision",
+    "ar": "إصدار HMD ERP غير صالح",
+    "fr": "Révision de HMD ERP non valide"
+  },
+  {
+    "en": "Invalid HMD account-period amount",
+    "ar": "مبلغ حساب الفترة في HMD غير صالح",
+    "fr": "Montant du compte sur la période non valide dans HMD"
+  },
+  {
+    "en": "Invalid HMD account-period report binding",
+    "ar": "ربط تقرير حساب الفترة في HMD غير صالح",
+    "fr": "Liaison du rapport de compte HMD non valide"
+  },
+  {
+    "en": "Invalid HMD linked workbook digest",
+    "ar": "بصمة ملف Excel المرتبط في HMD غير صالحة",
+    "fr": "Empreinte du classeur lié HMD non valide"
+  },
+  {
+    "en": "Invalid HMD report binding",
+    "ar": "ربط تقرير HMD غير صالح",
+    "fr": "Liaison du rapport HMD non valide"
+  },
+  {
+    "en": "Invalid HMD source binding",
+    "ar": "ربط مصدر HMD غير صالح",
+    "fr": "Liaison de source HMD non valide"
+  },
+  {
+    "en": "Invalid HMD source selection",
+    "ar": "اختيار مصدر HMD غير صالح",
+    "fr": "Sélection de source HMD non valide"
+  },
+  {
+    "en": "Invalid XLSX central directory",
+    "ar": "الفهرس المركزي لملف XLSX غير صالح",
+    "fr": "Répertoire central du fichier XLSX non valide"
+  },
+  {
+    "en": "Invalid XLSX part",
+    "ar": "جزء من ملف XLSX غير صالح",
+    "fr": "Composant XLSX non valide"
+  },
+  {
+    "en": "Invalid tracking date",
+    "ar": "تاريخ التتبع غير صالح",
+    "fr": "Date de suivi non valide"
+  },
+  {
+    "en": "Invalid tracking patch",
+    "ar": "تعديلات التتبع غير صالحة",
+    "fr": "Modifications du suivi non valides"
+  },
+  {
+    "en": "Invalid tracking value",
+    "ar": "قيمة التتبع غير صالحة",
+    "fr": "Valeur de suivi non valide"
+  },
+  {
+    "en": "Linked purchase other charges are not supported by the canonical workbook service",
+    "ar": "خدمة ملفات المشتريات المعتمدة لا تدعم الرسوم الأخرى للشراء المرتبط",
+    "fr": "Le service de classeurs de référence ne prend pas en charge les autres frais des achats liés"
+  },
+  {
+    "en": "POS draft not found",
+    "ar": "تعذر العثور على مسودة نقطة البيع",
+    "fr": "Brouillon de caisse introuvable"
+  },
+  {
+    "en": "Required record or reference is missing",
+    "ar": "السجل أو المرجع المطلوب مفقود",
+    "fr": "Enregistrement ou référence obligatoire manquant"
+  },
+  {
+    "en": "Retail sale history does not match the canonical sale response",
+    "ar": "سجل بيع التجزئة لا يطابق نتيجة البيع المعتمدة",
+    "fr": "L’historique de vente au détail diffère du résultat de vente de référence"
+  },
+  {
+    "en": "Retail sale refund totals are inconsistent with return history",
+    "ar": "مبالغ رد بيع التجزئة لا تتوافق مع سجل المرتجعات",
+    "fr": "Les remboursements de la vente au détail diffèrent de l’historique des retours"
+  },
+  {
+    "en": "Retail sale returned quantity is inconsistent with return history",
+    "ar": "الكمية المرتجعة من بيع التجزئة لا تتوافق مع سجل المرتجعات",
+    "fr": "La quantité retournée diffère de l’historique des retours de la vente au détail"
+  },
+  {
+    "en": "Tracking value too long",
+    "ar": "قيمة التتبع طويلة جداً",
+    "fr": "Valeur de suivi trop longue"
+  },
+  {
+    "en": "Unsupported HMD current-state source",
+    "ar": "مصدر الحالة الحالية في HMD غير مدعوم",
+    "fr": "Source de données actuelles HMD non prise en charge"
+  },
+  {
+    "en": "Unsupported XLSX cell type",
+    "ar": "نوع خلية XLSX غير مدعوم",
+    "fr": "Type de cellule XLSX non pris en charge"
+  },
+  {
+    "en": "Worksheet exceeds import limits",
+    "ar": "تتجاوز ورقة العمل حدود الاستيراد",
+    "fr": "La feuille dépasse les limites d’importation"
+  },
+  {
+    "en": "XLSX cell is too long",
+    "ar": "محتوى خلية XLSX طويل جداً",
+    "fr": "Contenu de cellule XLSX trop long"
+  },
+  {
+    "en": "XLSX expands beyond the import limit",
+    "ar": "يتجاوز حجم ملف XLSX بعد فك الضغط حد الاستيراد",
+    "fr": "Le classeur XLSX décompressé dépasse la limite d’importation"
+  },
+  {
+    "en": "XLSX has too many parts",
+    "ar": "يحتوي ملف XLSX على أجزاء كثيرة جداً",
+    "fr": "Trop de composants dans le fichier XLSX"
+  },
+  {
+    "en": "XLSX is too large",
+    "ar": "حجم ملف XLSX كبير جداً",
+    "fr": "Fichier XLSX trop volumineux"
+  },
+  {
+    "en": "ERP transaction binding failed",
+    "ar": "تعذر ربط معاملة ERP",
+    "fr": "Échec de liaison de la transaction ERP"
+  },
+  {
+    "en": "USD to EUR wallet transfer: EUR ${eur.toFixed(2)} at ${fx}",
+    "ar": "تحويل المحفظة من USD إلى EUR بقيمة {0} EUR بسعر {1}",
+    "fr": "Transfert du portefeuille USD vers EUR de {0} EUR au taux de {1}"
+  },
+  {
+    "en": "Positive USD and EUR amounts and a valid wallet are required",
+    "ar": "يجب إدخال مبالغ موجبة بالدولار واليورو واختيار محفظة صالحة",
+    "fr": "Saisissez des montants positifs en USD et en EUR et sélectionnez un portefeuille valide"
+  },
+  {
+    "en": "FX wallet not found",
+    "ar": "محفظة الصرف غير موجودة",
+    "fr": "Portefeuille de change introuvable"
+  },
+  {
+    "en": "FX wallet inactive",
+    "ar": "محفظة الصرف غير نشطة",
+    "fr": "Portefeuille de change inactif"
+  },
+  {
+    "en": "Payment or request already linked to another wallet operation",
+    "ar": "الدفعة أو الطلب مرتبط بعملية محفظة أخرى",
+    "fr": "Le paiement ou la demande est déjà lié à une autre opération du portefeuille"
+  },
+  {
+    "en": "Payment date is outside the eligible wallet period",
+    "ar": "تاريخ الدفع خارج الفترة المسموح بها للمحفظة",
+    "fr": "Date de paiement hors de la période autorisée pour le portefeuille"
+  },
+  {
+    "en": "Voucher must be the exact unmatched USD transfer into this wallet",
+    "ar": "يجب أن يطابق السند التحويل غير المسوّى بالدولار إلى هذه المحفظة تمامًا",
+    "fr": "La pièce doit correspondre exactement au transfert en USD non rapproché vers ce portefeuille"
+  },
+  {
+    "en": "Reconcile the existing unmatched ledger movement first",
+    "ar": "سوِّ حركة دفتر الأستاذ غير المطابقة أولًا",
+    "fr": "Rapprochez d’abord le mouvement comptable en attente"
+  },
+  {
+    "en": "A later wallet operation exists; review the historical ledger before funding",
+    "ar": "توجد عملية لاحقة للمحفظة، راجع سجل الحساب قبل التمويل",
+    "fr": "Une opération ultérieure existe. Vérifiez le grand livre avant de financer le portefeuille"
+  },
+  {
+    "en": "Choose an active, separate USD ledger source",
+    "ar": "اختر حساب مصدر منفصلًا ونشطًا بالدولار",
+    "fr": "Choisissez un compte source distinct et actif en USD"
+  },
+  {
+    "en": "Funding would leave the wallet out of balance",
+    "ar": "سيؤدي التمويل إلى اختلال رصيد المحفظة",
+    "fr": "Le financement déséquilibrerait le portefeuille"
+  },
+  {
+    "en": "Personal ERP session and confirmation required",
+    "ar": "يلزم تسجيل الدخول بحساب ERP الشخصي والتأكيد",
+    "fr": "Session ERP personnelle et confirmation requises"
+  },
+  {
+    "en": "Invalid ERP session",
+    "ar": "جلسة ERP غير صالحة",
+    "fr": "Session ERP invalide"
+  },
+  {
+    "en": "Restricted ledger",
+    "ar": "دفتر أستاذ مقيّد",
+    "fr": "Grand livre à accès restreint"
+  },
+  {
+    "en": "Unbound ERP query",
+    "ar": "استعلام ERP غير مرتبط",
+    "fr": "Requête ERP sans liaison"
+  },
+  {
+    "en": "ERP transaction required",
+    "ar": "يلزم إجراء معاملة ERP",
+    "fr": "Transaction ERP requise"
+  },
+  {
+    "en": "Invalid daybook date",
+    "ar": "تاريخ دفتر اليومية غير صالح",
+    "fr": "Date du journal invalide"
+  },
+  {
+    "en": "Unsupported ERP page action",
+    "ar": "إجراء صفحة ERP غير مدعوم",
+    "fr": "Action de page ERP non prise en charge"
+  },
+  {
+    "en": "Invalid ERP read contracts",
+    "ar": "عقود قراءة ERP غير صالحة",
+    "fr": "Contrats de lecture ERP invalides"
+  },
+  {
+    "en": "ERP read denied",
+    "ar": "رُفضت القراءة من ERP",
+    "fr": "Lecture ERP refusée"
+  },
+  {
+    "en": "ERP result changed",
+    "ar": "تغيّرت نتيجة ERP",
+    "fr": "Résultat ERP modifié"
+  },
+  {
+    "en": "Isolated test database required",
+    "ar": "يلزم استخدام قاعدة بيانات اختبار معزولة",
+    "fr": "Base de test isolée requise"
+  },
+  {
+    "en": "Isolated loopback test database required",
+    "ar": "يلزم استخدام قاعدة بيانات اختبار معزولة على عنوان الاسترجاع المحلي",
+    "fr": "Base de test isolée sur adresse de bouclage requise"
+  },
+  {
+    "en": "Production disabled",
+    "ar": "وضع التشغيل الفعلي معطّل",
+    "fr": "Environnement de production désactivé"
+  },
+  {
+    "en": "File access denied",
+    "ar": "رُفض الوصول إلى الملف",
+    "fr": "Accès au fichier refusé"
+  },
+  {
+    "en": "Invalid HMD grant",
+    "ar": "تفويض HMD غير صالح",
+    "fr": "Autorisation HMD invalide"
+  },
+  {
+    "en": "HMD projection denied",
+    "ar": "رُفض عرض بيانات HMD",
+    "fr": "Projection HMD refusée"
+  },
+  {
+    "en": "ERP page revoked",
+    "ar": "أُلغي الوصول إلى صفحة ERP",
+    "fr": "Accès à la page ERP révoqué"
+  },
+  {
+    "en": "Invalid operation catalog",
+    "ar": "دليل العمليات غير صالح",
+    "fr": "Catalogue des opérations invalide"
+  },
+  {
+    "en": "Unreviewed operation",
+    "ar": "عملية لم تخضع للمراجعة",
+    "fr": "Opération non examinée"
+  },
+  {
+    "en": "Missing preview permission",
+    "ar": "صلاحية المعاينة مفقودة",
+    "fr": "Autorisation de prévisualisation manquante"
+  },
+  {
+    "en": "HMD descriptor drift:",
+    "ar": "تغيّر واصف HMD:",
+    "fr": "Écart du descripteur HMD :"
+  },
+  {
+    "en": "Missing reviewed ERP binding",
+    "ar": "ربط ERP المُراجع مفقود",
+    "fr": "Liaison ERP vérifiée manquante"
+  },
+  {
+    "en": "Read denied",
+    "ar": "رُفضت القراءة",
+    "fr": "Lecture refusée"
+  },
+  {
+    "en": "Approval required",
+    "ar": "الموافقة مطلوبة",
+    "fr": "Approbation requise"
+  },
+  {
+    "en": "Export capacity reached",
+    "ar": "تم بلوغ الحد الأقصى للتصدير",
+    "fr": "Capacité d’exportation atteinte"
+  },
+  {
+    "en": "Missing report binding",
+    "ar": "ربط التقرير مفقود",
+    "fr": "Liaison du rapport manquante"
+  },
+  {
+    "en": "Report denied",
+    "ar": "رُفض الوصول إلى التقرير",
+    "fr": "Accès au rapport refusé"
+  },
+  {
+    "en": "Invalid dispatch scans",
+    "ar": "عمليات مسح الشحنة غير صالحة",
+    "fr": "Scans d’expédition invalides"
+  },
+  {
+    "en": "Unsupported invoice",
+    "ar": "فاتورة غير مدعومة",
+    "fr": "Facture non prise en charge"
+  },
+  {
+    "en": "Ride changed",
+    "ar": "تغيّرت الرحلة",
+    "fr": "Trajet modifié"
+  },
+  {
+    "en": "Payment changed",
+    "ar": "تغيّرت الدفعة",
+    "fr": "Paiement modifié"
+  },
+  {
+    "en": "Dispatch total changed",
+    "ar": "تغيّر إجمالي الشحنة",
+    "fr": "Total de l’expédition modifié"
+  },
+  {
+    "en": "Production changed",
+    "ar": "تغيّر الإنتاج",
+    "fr": "Production modifiée"
+  },
+  {
+    "en": "Incomplete batch",
+    "ar": "دفعة إنتاج غير مكتملة",
+    "fr": "Lot incomplet"
+  },
+  {
+    "en": "Bale mismatch",
+    "ar": "البالة غير مطابقة",
+    "fr": "Balle non conforme"
+  },
+  {
+    "en": "Incomplete pack configuration",
+    "ar": "إعدادات التعبئة غير مكتملة",
+    "fr": "Configuration d’emballage incomplète"
+  },
+  {
+    "en": "Movement mismatch",
+    "ar": "حركة غير مطابقة",
+    "fr": "Mouvement non conforme"
+  },
+  {
+    "en": "Employee changed",
+    "ar": "تغيّر الموظف",
+    "fr": "Employé modifié"
+  },
+  {
+    "en": "Supplier changed",
+    "ar": "تغيّر المورّد",
+    "fr": "Fournisseur modifié"
+  },
+  {
+    "en": "Permission state changed",
+    "ar": "تغيّرت حالة الصلاحيات",
+    "fr": "État des autorisations modifié"
+  },
+  {
+    "en": "Scan evidence unavailable",
+    "ar": "إثبات المسح غير متاح",
+    "fr": "Justificatif de scan indisponible"
+  },
+  {
+    "en": "Scan mismatch",
+    "ar": "المسح غير مطابق",
+    "fr": "Scan non conforme"
+  },
+  {
+    "en": "Count evidence unavailable",
+    "ar": "إثبات الجرد غير متاح",
+    "fr": "Justificatif de comptage indisponible"
+  },
+  {
+    "en": "Count changed",
+    "ar": "تغيّر العدد",
+    "fr": "Comptage modifié"
+  },
+  {
+    "en": "Unexpected adjustment",
+    "ar": "تسوية غير متوقعة",
+    "fr": "Ajustement inattendu"
+  },
+  {
+    "en": "POS scope changed",
+    "ar": "تغيّر نطاق نقطة البيع",
+    "fr": "Périmètre du point de vente modifié"
+  },
+  {
+    "en": "Existing or offline sale",
+    "ar": "عملية بيع موجودة أو دون اتصال",
+    "fr": "Vente existante ou hors ligne"
+  },
+  {
+    "en": "Stock value changed",
+    "ar": "تغيّرت قيمة المخزون",
+    "fr": "Valeur du stock modifiée"
+  },
+  {
+    "en": "Missing stock journal",
+    "ar": "قيد المخزون مفقود",
+    "fr": "Écriture de stock manquante"
+  },
+  {
+    "en": "Inventory cutover required",
+    "ar": "يلزم الانتقال إلى نظام المخزون",
+    "fr": "Bascule des stocks requise"
+  },
+  {
+    "en": "Duplicate account",
+    "ar": "حساب مكرّر",
+    "fr": "Compte en double"
+  },
+  {
+    "en": "Batch changed",
+    "ar": "تغيّرت دفعة الإنتاج",
+    "fr": "Lot modifié"
+  },
+  {
+    "en": "Batch status changed",
+    "ar": "تغيّرت حالة دفعة الإنتاج",
+    "fr": "État du lot modifié"
+  },
+  {
+    "en": "Missing daybook entry",
+    "ar": "قيد اليومية مفقود",
+    "fr": "Écriture du journal manquante"
+  },
+  {
+    "en": "Unverified valuation",
+    "ar": "تقييم غير متحقق منه",
+    "fr": "Valorisation non vérifiée"
+  },
+  {
+    "en": "Unsupported rental contract",
+    "ar": "عقد إيجار غير مدعوم",
+    "fr": "Contrat de location non pris en charge"
+  },
+  {
+    "en": "Unsupported payment history",
+    "ar": "سجل دفعات غير مدعوم",
+    "fr": "Historique des paiements non pris en charge"
+  },
+  {
+    "en": "Rental state changed",
+    "ar": "تغيّرت حالة الإيجار",
+    "fr": "État de la location modifié"
+  },
+  {
+    "en": "Future receipt",
+    "ar": "إيصال بتاريخ مستقبلي",
+    "fr": "Reçu à une date future"
+  },
+  {
+    "en": "Contract changed",
+    "ar": "تغيّر العقد",
+    "fr": "Contrat modifié"
+  },
+  {
+    "en": "Local lease required",
+    "ar": "يلزم عقد إيجار محلي",
+    "fr": "Bail local requis"
+  },
+  {
+    "en": "Unexpected allocation",
+    "ar": "تخصيص غير متوقع",
+    "fr": "Affectation inattendue"
+  },
+  {
+    "en": "Receipt changed",
+    "ar": "تغيّر الإيصال",
+    "fr": "Reçu modifié"
+  },
+  {
+    "en": "Retirement mismatch",
+    "ar": "عدم تطابق الإيقاف",
+    "fr": "Désactivation non conforme"
+  },
+  {
+    "en": "Retail return #",
+    "ar": "مرتجع بيع بالتجزئة رقم",
+    "fr": "Retour au détail n°"
+  },
+  {
+    "en": "Retail sale scope denied",
+    "ar": "رُفض الوصول إلى نطاق مبيعات التجزئة",
+    "fr": "Accès au périmètre des ventes au détail refusé"
+  },
+  {
+    "en": "Cash shift required",
+    "ar": "يلزم فتح وردية صندوق",
+    "fr": "Session de caisse requise"
+  },
+  {
+    "en": "Invalid accounting setup",
+    "ar": "إعدادات المحاسبة غير صالحة",
+    "fr": "Configuration comptable invalide"
+  },
+  {
+    "en": "Missing posted voucher",
+    "ar": "السند المرحّل مفقود",
+    "fr": "Pièce comptabilisée manquante"
+  },
+  {
+    "en": "Unexpected journal",
+    "ar": "قيد غير متوقع",
+    "fr": "Écriture inattendue"
+  },
+  {
+    "en": "Unexpected stock",
+    "ar": "مخزون غير متوقع",
+    "fr": "Stock inattendu"
+  },
+  {
+    "en": "Whole units required",
+    "ar": "يلزم إدخال وحدات كاملة",
+    "fr": "Unités entières requises"
+  },
+  {
+    "en": "Existing sale",
+    "ar": "عملية بيع موجودة",
+    "fr": "Vente existante"
+  },
+  {
+    "en": "Return changed",
+    "ar": "تغيّر المرتجع",
+    "fr": "Retour modifié"
+  },
+  {
+    "en": "Tender changed",
+    "ar": "تغيّرت وسيلة الدفع",
+    "fr": "Mode de paiement modifié"
+  },
+  {
+    "en": "Unverified cost",
+    "ar": "تكلفة غير متحقق منها",
+    "fr": "Coût non vérifié"
+  },
+  {
+    "en": "Unsupported precision",
+    "ar": "دقة غير مدعومة",
+    "fr": "Précision non prise en charge"
+  },
+  {
+    "en": "Expected one scoped record",
+    "ar": "يجب أن يوجد سجل واحد ضمن النطاق",
+    "fr": "Un seul enregistrement attendu dans le périmètre"
+  },
+  {
+    "en": "Module scope changed",
+    "ar": "تغيّر نطاق الوحدة",
+    "fr": "Périmètre du module modifié"
+  },
+  {
+    "en": "Module plan changed",
+    "ar": "تغيّرت خطة الوحدة",
+    "fr": "Plan du module modifié"
   }
 ]

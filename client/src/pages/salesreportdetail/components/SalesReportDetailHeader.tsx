@@ -97,8 +97,8 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
         }
       />
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex flex-col gap-1 items-end" data-testid="filter-pl-toggle">
-          <div className="flex items-center gap-1 rounded-md border p-1">
+        <div className="flex min-w-0 flex-col gap-1 items-end" data-testid="filter-pl-toggle">
+          <div className="flex min-w-0 flex-wrap items-center gap-1 rounded-md border p-1">
             <Button
               variant="ghost"
               size="sm"

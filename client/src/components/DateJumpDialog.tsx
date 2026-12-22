@@ -1,11 +1,9 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CalendarDays } from "lucide-react";
 import { format, parse, isValid } from "date-fns";
-import { dispatchDateJump } from "@/hooks/use-date-jump";
-import { dateNavigationBlocked, dateNavigationKey, hasScopedDateNavigation } from "@/lib/date-navigation-shortcuts";
 
 function parseFlexibleDate(raw: string): Date | null {
   const s = raw.trim();
@@ -151,21 +149,4 @@ export function DateJumpDialogView({
       </DialogContent>
     </Dialog>
   );
-}
-
-/** Compatibility wrapper until all legacy date-jump subscribers migrate. */
-export function DateJumpDialog() {
-  const [open, setOpen] = useState(false);
-  const handleOpen = useCallback(() => setOpen(true), []);
-  useEffect(() => {
-    const handler = (event: KeyboardEvent) => {
-      if (dateNavigationKey(event) !== "jump" || hasScopedDateNavigation() || dateNavigationBlocked(event)) return;
-      event.preventDefault();
-      handleOpen();
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [handleOpen]);
-
-  return <DateJumpDialogView open={open} onOpenChange={setOpen} onConfirm={dispatchDateJump} />;
 }

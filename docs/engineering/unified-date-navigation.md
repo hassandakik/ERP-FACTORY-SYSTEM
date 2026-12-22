@@ -8,12 +8,12 @@ Phase 1 implements the shared UI foundation. It does not migrate existing pages 
 - Supply `scopeKey` using the workspace, selected company, and active route/tab identity; changing it invalidates a pending F2 dialog. Set `active` only on the visible eligible query filter. Where multiple visible filters exist, mark at most one primary. Focus inside a specific control takes precedence. Ambiguous registrations fail closed.
 - Select the unit explicitly: day for a custom range and Daybook, week for weekly reports, month for monthly reports, year for yearly reports. Keep the unit after navigation changes the filter preset to custom. Calendar-aligned month/year ranges preserve their end boundary. Other month/year dates clamp to the destination month. Day/week moves preserve the exact day span.
 - Pass existing date restrictions as ISO dates in `bounds`. An invalid or out-of-range result does not partially update the filter. All Time cannot step; F2 can start a one-day range if permitted. F2 anchors a bounded range to the selected date while preserving the day span; one-sided ranges retain the empty boundary.
-- Remove the page's old keyboard and legacy date-jump subscriptions in the same migration. Never mount a scoped filter on a transaction date editor. Use `data-date-navigation-ignore` for custom key-owning surfaces (photo zoom, scanner controls, editable grids).
+- Do not mount independent keyboard listeners or publish app-wide date-jump events. Never mount a scoped filter on a transaction date editor. Use `data-date-navigation-ignore` for custom key-owning surfaces (photo zoom, scanner controls, editable grids).
 - Use the page's existing state setter and query/export paths. Do not dispatch writes from a date navigation callback. Company-local today and allowed dates remain supplied by the caller.
 
 ## Phase 1 checks
 
-Co-located Vitest tests cover date arithmetic, invalid/empty ranges, bounds, keyboard and numpad keys, editable targets, dialogs, unsaved edits, focused/primary/hidden controls, cleanup, visible buttons, scoped F2, scope changes, and unmigrated legacy F2. The full route-by-route rollout and live browser acceptance are later phases.
+Co-located Vitest tests cover date arithmetic, invalid/empty ranges, bounds, keyboard and numpad keys, editable targets, dialogs, unsaved edits, focused/primary/hidden controls, cleanup, visible buttons, scoped F2, scope changes, and (in Phase 5) no F2 on screens without a browsing control. The full route-by-route rollout and live browser acceptance are later phases.
 
 Connector compatibility: UI-only report filter controls are excluded from connector operations. No route, access rule, permission, service contract, or tool activation is changed. The pinned compatibility audit is unchanged.
 
@@ -100,3 +100,10 @@ Focused local Vitest: 47 tests passed across six suites (including report-specif
 Implemented native day/month/year and range adapters, collective month selection, F2 format conversion, focus identification and primary-comparison hints. Integrated independent browsing filters across factory, inventory, accounting, retail, reporting, audit and export screens. Protected the active pressing/attendance editors and the open-items matching draft; excluded scanner and zoom shortcuts. Preserved explicit operational dates and all posting/permission safeguards. See [the full native candidate inventory](unified-date-navigation-phase4-inventory.md) for individual decisions and intentional exclusions.
 
 Verification: 58 focused local tests passed in eight suites, scoped TypeScript check passed, and all modified TS/TSX files passed syntax/unresolved-local-name checks. Full repository typecheck, live route acceptance and remote CI are deferred to Phase 5. No merge or deployment.
+
+
+## Phase 5 — acceptance and regression
+
+- The old app-wide F2 dialog and event bus are removed; F2 only applies to a registered visible read filter. Tests verify no F2 dialog on write-only/no-filter screens, separate rapid presses, held-key suppression, and touch-generated click handling.
+- The ledger-vouchers integration test exercises actual F2 keyboard entry and verifies the endpoint and both query dates. Existing company-scoping and permission checks are not modified. The latest main changes are retained, including permission revalidation on factory daybook edits and mobile layout wrapping in bales history.
+- The applicable PR checks are required; the full browser/route acceptance result is not asserted until verified. No production deployment or database changes are made.

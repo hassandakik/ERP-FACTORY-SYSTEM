@@ -2,7 +2,6 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { PeriodDateNavigation } from "./date-navigation";
-import { DateJumpDialog } from "../DateJumpDialog";
 import type { PeriodFilterValue } from "@/lib/period-filter-types";
 
 afterEach(cleanup);
@@ -44,7 +43,6 @@ describe("shared date navigation component", () => {
     try {
       render(
         <>
-          <DateJumpDialog />
           <Demo />
         </>
       );
@@ -61,26 +59,33 @@ describe("shared date navigation component", () => {
     }
   });
 
-  it("keeps legacy F2 available on unmigrated screens but ignores editable fields", () => {
+  it("does nothing on a screen without a browsing control", () => {
     const broadcast = vi.fn();
     window.addEventListener("erp-date-jump", broadcast);
     try {
-      render(
-        <>
-          <DateJumpDialog />
-          <input aria-label="Notes" />
-        </>
-      );
-      fireEvent.keyDown(screen.getByRole("textbox", { name: "Notes" }), { key: "F2" });
-      expect(screen.queryByRole("dialog")).toBeNull();
+      render(<input aria-label="Posting date" type="date" defaultValue="2026-12-22" />);
       fireEvent.keyDown(document.body, { key: "F2" });
-      fireEvent.change(screen.getByTestId("input-date-jump"), { target: { value: "18/12/2026" } });
-      fireEvent.click(screen.getByTestId("button-date-jump-go"));
-      expect(broadcast).toHaveBeenCalledTimes(1);
-      expect(broadcast.mock.calls[0][0].detail.date).toBe("2026-12-18");
+      fireEvent.keyDown(document.body, { key: "+" });
+      fireEvent.keyDown(screen.getByLabelText("Posting date"), { key: "F2" });
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(broadcast).not.toHaveBeenCalled();
+      expect((screen.getByLabelText("Posting date") as HTMLInputElement).value).toBe("2026-12-22");
     } finally {
       window.removeEventListener("erp-date-jump", broadcast);
     }
+  });
+
+  it("rapid separate presses and touch-generated clicks each move once", () => {
+    render(<Demo />);
+    for (let i = 0; i < 4; i++) fireEvent.keyDown(document.body, { key: "-", code: "NumpadSubtract" });
+    expect(screen.getByText("2026-12-18")).toBeTruthy();
+    fireEvent.keyDown(document.body, { key: "-", repeat: true });
+    expect(screen.getByText("2026-12-18")).toBeTruthy();
+    const button = screen.getByRole("button", { name: "Next day" });
+    fireEvent.pointerDown(button, { pointerType: "touch" });
+    fireEvent.pointerUp(button, { pointerType: "touch" });
+    fireEvent.click(button);
+    expect(screen.getByText("2026-12-19")).toBeTruthy();
   });
 
   it("discards an open jump when the company or route scope changes", () => {

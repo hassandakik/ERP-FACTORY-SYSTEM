@@ -149,7 +149,6 @@ vi.mock("@/contexts/DateFormatContext", () => ({
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));
 vi.mock("@/hooks/use-escape-back", () => ({ hasAnyOpenDialog: () => false }));
-vi.mock("@/hooks/use-date-jump", () => ({ useDateJump: vi.fn(), dispatchDateJump: vi.fn() }));
 vi.mock("@/lib/queryClient", () => ({
   apiRequest: harness.apiRequest,
   queryClient: { invalidateQueries: vi.fn() },

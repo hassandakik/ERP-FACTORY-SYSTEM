@@ -73,7 +73,7 @@ export function BalesHistorySection({
         className="text-sm"
         data-testid="input-bales-search"
       />
-      <div className="flex items-center gap-1">
+      <div className="flex max-w-full flex-wrap items-center gap-1">
         <SingleDateNavigation
           date={dateFilter}
           onChange={setDateFilter}

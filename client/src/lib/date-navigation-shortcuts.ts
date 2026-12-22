@@ -27,11 +27,6 @@ function visibleTargets() {
   return [...targets].filter((target) => visible(target.element));
 }
 
-/** Legacy F2 must not open or broadcast while scoped controls own the page. */
-export function hasScopedDateNavigation(): boolean {
-  return visibleTargets().length > 0;
-}
-
 function selectTarget(element: Element | null): DateNavigationTarget | undefined {
   const candidates = visibleTargets();
   const focused = candidates.filter((target) => element && target.element.contains(element));

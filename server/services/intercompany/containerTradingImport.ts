@@ -222,7 +222,7 @@ export async function postIntercompanyImport(args: {
 }
 
 /** The posting transaction of postIntercompanyImport (runs under the source company's advisory lock). */
-async function postIntercompanyImportTx(tx: DbTransaction, ctx: IntercompanyImportTxContext) {
+export async function postIntercompanyImportTx(tx: DbTransaction, ctx: IntercompanyImportTxContext) {
   const {
     batch,
     createdStockItemIds,

@@ -471,8 +471,8 @@
   },
   {
     "en": "Coverage calculated for:",
-    "ar": "التغطية محسوبة لـ:",
-    "fr": "Couverture calculée pour :"
+    "ar": "حساب التغطية على أساس",
+    "fr": "Couverture calculée pour"
   },
   {
     "en": "Generate REF SACs",
@@ -10456,8 +10456,8 @@
   },
   {
     "en": "Positive USD and EUR amounts and a valid wallet are required",
-    "ar": "يلزم إدخال مبالغ موجبة بالدولار الأمريكي واليورو ومحفظة صالحة",
-    "fr": "Des montants positifs en USD et en EUR et un portefeuille valide sont requis"
+    "ar": "يجب إدخال مبالغ موجبة بالدولار واليورو واختيار محفظة صالحة",
+    "fr": "Saisissez des montants positifs en USD et en EUR et sélectionnez un portefeuille valide"
   },
   {
     "en": "Unsupported scope",
@@ -10676,48 +10676,48 @@
   },
   {
     "en": "FX wallet not found",
-    "ar": "لم يتم العثور على محفظة العملات",
-    "fr": "Portefeuille de devises introuvable"
+    "ar": "محفظة الصرف غير موجودة",
+    "fr": "Portefeuille de change introuvable"
   },
   {
     "en": "FX wallet inactive",
-    "ar": "محفظة العملات غير نشطة",
-    "fr": "Portefeuille de devises inactif"
+    "ar": "محفظة الصرف غير نشطة",
+    "fr": "Portefeuille de change inactif"
   },
   {
     "en": "Payment or request already linked to another wallet operation",
-    "ar": "الدفعة أو الطلب مرتبط بالفعل بعملية محفظة أخرى",
-    "fr": "Le paiement ou la demande est déjà lié à une autre opération de portefeuille"
+    "ar": "الدفعة أو الطلب مرتبط بعملية محفظة أخرى",
+    "fr": "Le paiement ou la demande est déjà lié à une autre opération du portefeuille"
   },
   {
     "en": "Payment date is outside the eligible wallet period",
-    "ar": "تاريخ الدفع خارج فترة المحفظة المؤهلة",
-    "fr": "La date de paiement est en dehors de la période éligible du portefeuille"
+    "ar": "تاريخ الدفع خارج الفترة المسموح بها للمحفظة",
+    "fr": "Date de paiement hors de la période autorisée pour le portefeuille"
   },
   {
     "en": "Voucher must be the exact unmatched USD transfer into this wallet",
-    "ar": "يجب أن يكون السند هو التحويل غير المطابق نفسه بالدولار الأمريكي إلى هذه المحفظة",
-    "fr": "La pièce doit correspondre exactement au transfert USD non rapproché vers ce portefeuille"
+    "ar": "يجب أن يطابق السند التحويل غير المسوّى بالدولار إلى هذه المحفظة تمامًا",
+    "fr": "La pièce doit correspondre exactement au transfert en USD non rapproché vers ce portefeuille"
   },
   {
     "en": "Reconcile the existing unmatched ledger movement first",
-    "ar": "قم أولاً بتسوية حركة الدفتر غير المطابقة الحالية",
-    "fr": "Rapprochez d’abord le mouvement de grand livre non rapproché existant"
+    "ar": "سوِّ حركة دفتر الأستاذ غير المطابقة أولًا",
+    "fr": "Rapprochez d’abord le mouvement comptable en attente"
   },
   {
     "en": "A later wallet operation exists; review the historical ledger before funding",
-    "ar": "توجد عملية محفظة لاحقة؛ راجع الدفتر التاريخي قبل التمويل",
-    "fr": "Une opération de portefeuille ultérieure existe ; vérifiez le grand livre historique avant l’approvisionnement"
+    "ar": "توجد عملية لاحقة للمحفظة، راجع سجل الحساب قبل التمويل",
+    "fr": "Une opération ultérieure existe. Vérifiez le grand livre avant de financer le portefeuille"
   },
   {
     "en": "Choose an active, separate USD ledger source",
-    "ar": "اختر حساب مصدر نشطًا ومنفصلاً بالدولار الأمريكي",
-    "fr": "Choisissez un compte source en USD actif et distinct"
+    "ar": "اختر حساب مصدر منفصلًا ونشطًا بالدولار",
+    "fr": "Choisissez un compte source distinct et actif en USD"
   },
   {
     "en": "Funding would leave the wallet out of balance",
-    "ar": "سيؤدي التمويل إلى عدم توازن المحفظة",
-    "fr": "L’approvisionnement déséquilibrerait le portefeuille"
+    "ar": "سيؤدي التمويل إلى اختلال رصيد المحفظة",
+    "fr": "Le financement déséquilibrerait le portefeuille"
   },
   {
     "en": "Sale stock relief does not equal the verified original receipt quantity and value",
