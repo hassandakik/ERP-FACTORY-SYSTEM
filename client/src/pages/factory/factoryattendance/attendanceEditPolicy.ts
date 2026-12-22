@@ -26,3 +26,17 @@ export function canSkipAttendanceApproval(role: string | undefined, dates: strin
     dates.every((date) => /^\d{4}-\d{2}-\d{2}$/.test(date) && new Date(`${date}T00:00:00.000Z`).getUTCDay() === 0)
   );
 }
+
+/** Avoid resubmitting unchanged weekdays when an Owner corrects past Sundays in a wider range. */
+export function attendanceSaveDates(
+  role: string | undefined,
+  dates: string[],
+  initial: Record<string, boolean>,
+  checked: Record<string, boolean>,
+  today = attendanceToday()
+): string[] {
+  if (!hasRolePermission(role, "company.owner")) return dates;
+  const changed = dates.filter((date) => initial[date] !== checked[date]);
+  const past = factoryPastCalendarDates(changed, today);
+  return past.length && canSkipAttendanceApproval(role, past) ? changed : dates;
+}

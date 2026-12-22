@@ -6,6 +6,7 @@ import { afterEach } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import { ConfirmHost } from "@/components/ConfirmHost";
 import StockTransferOrder from "@/pages/stock-transfer-order/StockTransferOrder.tsx";
+import type { StockTransferCharge } from "@/pages/stock-transfer-order/stockTransferCharges";
 import type { OrderItem } from "@/pages/stocktransferorder/types";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../pageHarness";
 import type { FakeApi } from "../fakeApi";
@@ -35,6 +36,7 @@ export interface OpenOrderOptions extends Omit<RenderPageOptions, "api"> {
   draft?: {
     destinationLocationId?: number | null;
     orderItems?: OrderItem[];
+    charges?: StockTransferCharge[];
     transferDate?: string;
     isOptional?: boolean;
   };

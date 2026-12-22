@@ -1,4 +1,5 @@
 import { pool } from "../../db";
+import { withPropertiesRentalStatementNames } from "../../services/rental/rentalVoucherTenantRead";
 import { ledgerStatementCte, ledgerStatementChunk } from "./ledgerStatementQueries";
 import { higherPriorityTargetsAbsent } from "../../services/accounting/balances/partyLineRules";
 import type {
@@ -188,6 +189,7 @@ export async function runVoucherEntryStatement(options: {
       meta = continuousMeta(summaryResult.rows[0], prePeriodNet);
     }
 
+    chunkResult = { ...chunkResult, rows: await withPropertiesRentalStatementNames(companyId, chunkResult.rows) };
     return buildVoucherEntryStatementPage({ cursor, scope }, chunkResult, continuous, kind, meta, dates).value;
   }
 
@@ -219,7 +221,7 @@ export async function runVoucherEntryStatement(options: {
   ]);
   const rows = pageResult.rows.map(({ sort_date: _date, sort_id: _id, sort_entry_id: _entry, ...row }) => row);
   return buildPageResponse(
-    rows,
+    await withPropertiesRentalStatementNames(companyId, rows),
     summaryResult.rows[0],
     toMoney(precedingResult.rows[0]?.net).toNumber(),
     prePeriodNet,

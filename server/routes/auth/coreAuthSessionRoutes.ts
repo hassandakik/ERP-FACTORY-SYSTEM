@@ -1,7 +1,7 @@
 // Extracted from ./coreAuthRoutes.ts
 import type { Express, Request, Response } from "express";
 
-import { requireAuth, requireLogin } from "../../auth";
+import { requireAuth, requireLogin, sessionCompanyUser } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { requireSessionUserId } from "../../lib/sessionUser";
@@ -36,6 +36,15 @@ const changeOwnPasswordInput = {
  * session's current company, role and POS context. Null when signed out.
  * GET /api/bootstrap answers the same shape.
  */
+/**
+ * The signed-in user after POST /api/auth/set-company moved the session, as
+ * GET /api/auth/me then reports it (the new company's role and flags).
+ */
+export function switchedUserPayload(req: Request, role: string) {
+  req.user = sessionCompanyUser(req, role);
+  return authenticatedUserPayload(req);
+}
+
 export async function authenticatedUserPayload(req: Request) {
   if (!req.user) return null;
   let username = req.user.username || req.session.username;

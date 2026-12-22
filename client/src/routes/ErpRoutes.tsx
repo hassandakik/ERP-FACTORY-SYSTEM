@@ -1,7 +1,7 @@
 import { Switch, Route, Redirect } from "wouter";
 import { legacyErpIntercompanyPaymentDestination } from "@/pages/intercompany/intercompanyLegacyNavigation";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
-import { useErpRouteGuards, type ErpRouteUser, type RouteComponent } from "./useErpRouteGuards";
+import { useErpRouteGuards, type ErpRouteUser } from "./useErpRouteGuards";
 import {
   AICommandCenter,
   AccountingCreate,
@@ -31,7 +31,6 @@ import {
   Dashboard,
   Daybook,
   EditSupplier,
-  GITMockup,
   ImportStockItems,
   InventoryHub,
   LedgerMonthlySummary,
@@ -146,11 +145,6 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
           <Redirect replace to="/tracking" />
         </Route>
       )}
-
-      {R("/mock-containers-otw", true, ContainersOTW as RouteComponent)}
-      {R("/containers-otw", true, ContainersOTW as RouteComponent)}
-      {R("/mock-git", true, GITMockup as RouteComponent)}
-      {R("/git", true, GITMockup as RouteComponent)}
 
       {G("/containers/:containerId/verification", "containers", ContainerVerification)}
       {G("/containers/:id", "containers", ContainerDetailPage)}

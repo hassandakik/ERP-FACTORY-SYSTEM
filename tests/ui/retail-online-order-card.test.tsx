@@ -64,17 +64,30 @@ describe("staff order review", () => {
     expect(screen.getByRole("button", { name: "Fulfill Second" })).toBeInTheDocument();
     expect(screen.getByText(/POS sale #12/)).toBeInTheDocument();
   });
-  it("requires a reason to release and hides decisions on terminal orders", async () => {
+  it("rejects only after confirmation and keeps a supplied note", async () => {
+    const decide = vi.fn().mockResolvedValue(undefined);
+    render(<RetailOnlineOrderCard order={order} busy={false} onDecision={decide} />);
+    fireEvent.click(screen.getByRole("button", { name: /reject and release/i }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: " Duplicate order " } });
+    expect(decide).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm rejected" }));
+    await waitFor(() =>
+      expect(decide).toHaveBeenCalledWith(order.id, { decision: "rejected", reason: "Duplicate order" })
+    );
+  });
+  it("releases without typing and hides decisions on terminal orders", async () => {
     const decide = vi.fn().mockResolvedValue(undefined);
     const { rerender } = render(
       <RetailOnlineOrderCard order={{ ...order, status: "approved" }} busy={false} onDecision={decide} />
     );
     fireEvent.click(screen.getByRole("button", { name: "Cancel and release" }));
-    expect(screen.getByRole("button", { name: "Confirm cancelled" })).toBeDisabled();
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Customer cancelled" } });
+    expect(screen.getByRole("button", { name: "Confirm cancelled" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Confirm cancelled" }));
     await waitFor(() =>
-      expect(decide).toHaveBeenCalledWith(order.id, { decision: "cancelled", reason: "Customer cancelled" })
+      expect(decide).toHaveBeenCalledWith(order.id, {
+        decision: "cancelled",
+        reason: "Cancel approved order and release remaining reservation",
+      })
     );
     rerender(<RetailOnlineOrderCard order={{ ...order, status: "expired" }} busy={false} onDecision={decide} />);
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();

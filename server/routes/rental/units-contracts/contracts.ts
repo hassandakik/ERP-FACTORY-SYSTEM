@@ -222,43 +222,31 @@ export function registerRentalContractRoutes(app: Express, ctx: RentalRoutesCont
         if (linkedCompanyId !== undefined) contractUpdates.linkedCompanyId = linkedCompanyId;
         // Phase 21 (B): the write and its audit commit together.
         await db.transaction(async (tx) => {
+          await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`rental-contract:${companyId}:${id}`}))`);
+          // Re-read under the same lock as payment posting. Date changes on
+          // accounted leases require a reviewed period reconciliation.
+          const [current] = await tx.select().from(propertyContracts).where(eq(propertyContracts.id, id));
+          if (!current) throw new Error("Rental contract no longer exists");
+          if (startDate !== current.startDate) {
+            const activity = await tx.execute(sql`
+              SELECT 1 FROM property_payments WHERE contract_id=${id}
+              UNION ALL
+              SELECT 1 FROM property_monthly_ledger WHERE contract_id=${id}
+                 AND (accrual_voucher_id IS NOT NULL OR voucher_id IS NOT NULL OR paid_amount::numeric<>0)
+              LIMIT 1
+            `);
+            if (activity.rows.length) throw Object.assign(new Error(
+              "Changing the start date of a lease with payment or accrual history requires a rental allocation reconciliation."
+            ), { status: 409 });
+            const newStart = new Date(startDate);
+            await tx.execute(sql`
+              DELETE FROM property_monthly_ledger WHERE contract_id=${id}
+                AND (year < ${newStart.getUTCFullYear()} OR
+                  (year=${newStart.getUTCFullYear()} AND month<${newStart.getUTCMonth()+1}))
+                AND accrual_voucher_id IS NULL AND voucher_id IS NULL AND paid_amount::numeric=0
+            `);
+          }
           await tx.update(propertyContracts).set(contractUpdates).where(eq(propertyContracts.id, id));
-
-          // Clean up ledger rows that are now before the new start date
-          const newStart = new Date(startDate);
-          const newStartYear = newStart.getUTCFullYear();
-          const newStartMonth = newStart.getUTCMonth() + 1;
-
-          // Delete rows before the new start date that have no payments (zero or null paidAmount)
-          await tx.execute(sql`
-          DELETE FROM property_monthly_ledger
-          WHERE contract_id = ${id}
-            AND (year < ${newStartYear} OR (year = ${newStartYear} AND month < ${newStartMonth}))
-            AND (paid_amount IS NULL OR paid_amount::numeric = 0)
-        `);
-
-          // Zero out expected amount for rows before the new start date that DO have payments
-          // (they become pure credit entries rather than appearing as unpaid obligations)
-          await tx.execute(sql`
-          UPDATE property_monthly_ledger
-          SET expected_amount = 0
-          WHERE contract_id = ${id}
-            AND (year < ${newStartYear} OR (year = ${newStartYear} AND month < ${newStartMonth}))
-            AND paid_amount::numeric > 0
-        `);
-
-          // Restore expected_amount for any paid months AT or AFTER the new start date
-          // that were accidentally zeroed by a previous start-date change.
-          // We set expected_amount = paid_amount so the month shows outstanding = $0
-          // (the tenant paid what they owed; the zeroed expected was a data inconsistency).
-          await tx.execute(sql`
-          UPDATE property_monthly_ledger
-          SET expected_amount = paid_amount
-          WHERE contract_id = ${id}
-            AND (year > ${newStartYear} OR (year = ${newStartYear} AND month >= ${newStartMonth}))
-            AND expected_amount::numeric = 0
-            AND paid_amount::numeric > 0
-        `);
 
           await logAudit(
             {
@@ -288,7 +276,7 @@ export function registerRentalContractRoutes(app: Express, ctx: RentalRoutesCont
         res.json({ ok: true });
       } catch (e: unknown) {
         if (e instanceof CompanyAccessError) return sendCompanyAccessError(res, e);
-        res.status(500).json({ message: getErrorMessage(e) });
+        res.status((e as { status?: number })?.status === 409 ? 409 : 500).json({ message: getErrorMessage(e) });
       }
     }
   );

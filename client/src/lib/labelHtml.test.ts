@@ -466,4 +466,19 @@ describe("German Goods artwork", () => {
     ]);
     expect(doc.querySelector(".logo-section")?.textContent?.trim()).toBe("H&M");
   });
+
+  it("prints the H&M wordmark in the banner gap when an H&M label has no company banner", () => {
+    const parse = (markup: string) => new DOMParser().parseFromString(markup, "text/html");
+    const withDesign = parse(
+      generateCombinedLabelsHtml([label({ articleCode: "H&M14014", defaultLogo: "H&M", designColor: "red" })])
+    );
+    expect(withDesign.querySelectorAll(".a4-banner-img")).toHaveLength(0);
+    expect(Array.from(withDesign.querySelectorAll(".a4-company-wordmark"), (node) => node.textContent)).toEqual([
+      "H&M",
+      "H&M",
+    ]);
+
+    const withoutBanner = parse(generateCombinedLabelsHtml([label({ articleCode: "ART-100", defaultLogo: "H&M" })]));
+    expect(withoutBanner.querySelectorAll(".a4-banner-img, .a4-company-wordmark")).toHaveLength(0);
+  });
 });

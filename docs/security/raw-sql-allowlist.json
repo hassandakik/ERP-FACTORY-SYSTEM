@@ -172,22 +172,6 @@
       "reason": "sql.raw receives a literal predicate selected by an integer comparison; the only interpolated token is the literal-typed alias, so no external data enters."
     },
     {
-      "id": "0331de606104c811a933",
-      "path": "server/services/reportBuilder/source-engine/accountStatementSource.ts",
-      "kind": "sql.raw",
-      "context": "readAccountStatement",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "customerOwnedLinePredicate(\"ve\", intLiteral(companyId), intLiteral(id))",
-          "source": "server/services/accounting/balances/partyLineRules.ts:93 canonical customer line predicate shared with the posted statements",
-          "validation": "intLiteral (partyLineRules.ts:50) throws unless the company and account ids are safe integers; the alias is the literal \"ve\" checked by assertSqlAlias."
-        }
-      ],
-      "reason": "The customer statement predicate is the canonical code-owned party-line rule; its only variable parts are the active company id and the zod-validated account id rendered by intLiteral, which rejects anything but a safe integer."
-    },
-    {
       "id": "03f1154146522ce5313b",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "kind": "indirect-query-text",
@@ -5064,13 +5048,23 @@
       "reason": "Runs the production parent-import destination query over a literal fixture CTE; both pieces are constant text and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "f20fd4fa183c8a764a67",
+      "id": "39be895b4c23989b4836",
       "path": "server/routes/voucher/daybookPaginationRoutesSql.ts",
       "kind": "assembled-sql-text",
       "context": "daybookBaseCtes",
       "classification": "trusted-sql-fragment",
       "userControlled": "indirect-validated",
       "dynamicInputs": [
+        {
+          "expression": "gcDaybookCtes(voucherConditions, hideStockTransferAmountsParam)",
+          "source": "server/routes/voucher/goldenCoastDaybookSql.ts gcDaybookCtes, reviewed in its own entry",
+          "validation": "code-owned CTE text over the same reviewed voucherConditions and the bind(isPos) placeholder"
+        },
+        {
+          "expression": "gcCancelledOffloadVoucherIdsSql",
+          "source": "server-owned constant in server/routes/voucher/goldenCoastDaybookSql.ts",
+          "validation": "static SQL with no interpolation; company is the bound $1 placeholder"
+        },
         {
           "expression": "hideStockTransferAmountsParam",
           "source": "only caller passes bind(isPos) (daybookPaginationRoutes.ts:147)",
@@ -5107,7 +5101,106 @@
           "validation": "Fixed SELECT over combined and linked_offload_rows with constant JSON keys, no interpolated input and matching company and receipt journal IDs."
         }
       ],
-      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters. Re-reviewed 2026-12-11: the added ERP_POS_CORRECTION totalAmount branch is literal SQL with no new dynamic input. Linked receipts use a static same-company anti-join."
+      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters. Re-reviewed 2026-12-11: the added ERP_POS_CORRECTION totalAmount branch is literal SQL with no new dynamic input. Linked receipts use a static same-company anti-join. Re-reviewed 2026-12-21: the Golden Coast offload CTEs come from gcDaybookCtes, whose only inputs are the same reviewed conditions and placeholder. Re-reviewed 2026-12-21 (v3.24.10): the cancelled-offload CTE is a static server constant."
+    },
+    {
+      "id": "fdbcaeeb7926898e9c12",
+      "path": "server/routes/voucher/goldenCoastDaybookSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "gcDaybookCtes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "isPosParam",
+          "source": "only production caller daybookBaseCtes passes bind(isPos)",
+          "validation": "a `$n` placeholder"
+        },
+        {
+          "expression": "GC_OFFLOAD_VIEW_BASE",
+          "source": "numeric constant 2147483648 in shared/goldenCoastDaybookIds.ts",
+          "validation": "fixed integer literal"
+        },
+        {
+          "expression": "GC_CHARGE_VIEW_BASE",
+          "source": "numeric constant 4294967296 in shared/goldenCoastDaybookIds.ts",
+          "validation": "fixed integer literal"
+        },
+        {
+          "expression": "gcDocumentPredicates(conditions)",
+          "source": "rewrites the reviewed daybook voucherConditions with fixed column-name substitutions",
+          "validation": "only literal column renames over literals, code-owned helper output and bind() placeholders; no request text is added"
+        }
+      ],
+      "reason": "Reviewed 2026-12-21: Golden Coast offload Daybook view (#4122/#4123). Only server-owned SQL constants and numeric ID-offset constants reach the text; company, offload, charge and date values are bound parameters."
+    },
+    {
+      "id": "3e42adc6a41d47824f08",
+      "path": "server/services/sp/goldenCoastOffloadDetail.ts",
+      "kind": "query-text",
+      "context": "readGcOffloadDetail",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "gcOffloadSourcesSql",
+          "source": "server-owned constant in server/routes/voucher/goldenCoastDaybookSql.ts",
+          "validation": "static SQL; company is the bound $1 placeholder and gcOffloadPredicate is a fixed literal"
+        },
+        {
+          "expression": "GC_OFFLOAD_VIEW_BASE",
+          "source": "numeric constant 2147483648 in shared/goldenCoastDaybookIds.ts",
+          "validation": "fixed integer literal"
+        }
+      ],
+      "reason": "Reviewed 2026-12-21: Golden Coast offload Daybook view (#4122/#4123). Only server-owned SQL constants and numeric ID-offset constants reach the text; company, offload, charge and date values are bound parameters."
+    },
+    {
+      "id": "321606045b1ea73a1c52",
+      "path": "server/services/sp/goldenCoastOffloadDetail.ts",
+      "kind": "query-text",
+      "context": "readGcChargeEntries",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "gcOffloadSourcesSql",
+          "source": "server-owned constant in server/routes/voucher/goldenCoastDaybookSql.ts",
+          "validation": "static SQL; company is the bound $1 placeholder and gcOffloadPredicate is a fixed literal"
+        },
+        {
+          "expression": "gcChargeDescriptionSql",
+          "source": "server-owned constant in server/routes/voucher/goldenCoastDaybookSql.ts",
+          "validation": "static CASE expression over table columns; no input"
+        },
+        {
+          "expression": "gcExplicitChargeCreditSql(\"s.voucher_id\", \"s.container_id\")",
+          "source": "server/routes/voucher/goldenCoastDaybookSql.ts, called with two literal column names",
+          "validation": "its parameters are typed as fixed column-name literals; the returned SQL is reviewed in its own entry"
+        }
+      ],
+      "reason": "Reviewed 2026-12-21: Golden Coast offload Daybook view (#4122/#4123). Only server-owned SQL constants and numeric ID-offset constants reach the text; company, offload, charge and date values are bound parameters. Re-reviewed 2026-12-21 (v3.24.11): adds the explicit-charge credit subquery built from literal column names."
+    },
+    {
+      "id": "0d6db0732eee94a85ec5",
+      "path": "server/routes/voucher/goldenCoastDaybookSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "gcExplicitChargeCreditSql",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "voucherId",
+          "source": "TypeScript literal union \"v.id\" | \"s.voucher_id\"; callers pass those literals only",
+          "validation": "fixed column reference"
+        },
+        {
+          "expression": "containerId",
+          "source": "TypeScript literal union \"so.container_id\" | \"s.container_id\"; callers pass those literals only",
+          "validation": "fixed column reference"
+        }
+      ],
+      "reason": "Reviewed 2026-12-21 (v3.24.11): both interpolated parts are column names fixed by literal-union parameter types at all call sites; charge accounts and amounts come from table columns, not request input."
     },
     {
       "id": "6007ae4dfe2a1ceaeebc",
@@ -11738,22 +11831,6 @@
       "reason": "SQL text is always a literal INSERT written in this test file; all data bound as parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "cc6249b52872bcff3f40",
-      "path": "server/services/reportBuilder/source-engine/accountStatementSource.ts",
-      "kind": "sql.raw",
-      "context": "readAccountStatement",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "higherPriorityTargetsAbsent(\"ve\", column)",
-          "source": "server/services/accounting/balances/partyLineRules.ts:136; column comes from the fields constant at accountStatementSource.ts:17-24 (null only for kind customer, which takes the other branch at :67-68)",
-          "validation": "column is a literal voucher_entries target column chosen by the zod-validated account kind; the helper only joins literal NON_CUSTOMER_TARGET_COLUMNS names and checks the alias pattern."
-        }
-      ],
-      "reason": "Builds 'IS NULL' checks over the canonical higher-priority target columns, all literal column names owned by partyLineRules.ts; the account id is bound separately as a parameter."
-    },
-    {
       "classification": "test-fixture",
       "context": "tampered",
       "dynamicInputs": [
@@ -13896,6 +13973,246 @@
         }
       ],
       "reason": "The receipt predicate uses numeric positions produced by detailParams.push. Only the fixed match_variant alias changes to v. Allowed locations use an array parameter and product IDs are bound at $2."
+    },
+    {
+      "id": "8acb280016b96bc6c6da",
+      "path": "migrations/0097_company_scope_policies_evaluate_once.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "format('ALTER POLICY %I ON %I.%I USING (%s)', policy.policyname, policy.schemaname, policy.tablename, rewritten_using)",
+          "source": "policy rows come from pg_catalog.pg_policies (schemaname = 'public') in the same block (:41-47); the expression is the policy's own deparsed text from the catalog with each erp_company_scope_matches(<column>) call replaced by the constant replacement text (:35-37).",
+          "validation": "Policy, schema and table names are quoted with %I. The %s expression is PostgreSQL's own deparse of the existing policy, rewritten only by a regexp_replace whose pattern accepts a bare lowercase column name or (column)::integer and whose replacement is a literal in the migration; the block fails (and the migration rolls back) if any erp_company_scope_matches call remains."
+        }
+      ],
+      "reason": "Rewrites each existing company-scope policy so the session scope is evaluated once per query (performance programme Phase 3). Nothing comes from request data: the input is the database's own policy catalog, rewritten by a literal pattern and replacement; no policy is added, removed or widened."
+    },
+    {
+      "id": "9c33008e3e85dc66879a",
+      "path": "migrations/0097_company_scope_policies_evaluate_once.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "format('ALTER POLICY %I ON %I.%I WITH CHECK (%s)', policy.policyname, policy.schemaname, policy.tablename, rewritten_check)",
+          "source": "policy rows come from pg_catalog.pg_policies (schemaname = 'public') in the same block (:41-47); the expression is the policy's own deparsed text from the catalog with each erp_company_scope_matches(<column>) call replaced by the constant replacement text (:35-37).",
+          "validation": "Policy, schema and table names are quoted with %I. The %s expression is PostgreSQL's own deparse of the existing policy, rewritten only by a regexp_replace whose pattern accepts a bare lowercase column name or (column)::integer and whose replacement is a literal in the migration; the block fails (and the migration rolls back) if any erp_company_scope_matches call remains."
+        }
+      ],
+      "reason": "Rewrites each existing company-scope policy so the session scope is evaluated once per query (performance programme Phase 3). Nothing comes from request data: the input is the database's own policy catalog, rewritten by a literal pattern and replacement; no policy is added, removed or widened."
+    },
+    {
+      "id": "2235d82e336ab60b384b",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)",
+          "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters"
+        }
+      ],
+      "reason": "UPDATE targets only the randomized automation table created by this isolated PostgreSQL test and a literal fixture job id; no external value reaches SQL syntax."
+    },
+    {
+      "id": "253c6d2f2c97fd08a595",
+      "path": "scripts/hmd-connector-phase13-matrix.mjs",
+      "kind": "query-text",
+      "context": "main",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "name",
+          "source": "the same internally generated disposable database name used by CREATE DATABASE",
+          "validation": "fixed hmd_phase13_ prefix plus process id and randomBytes(4) lowercase hexadecimal suffix; databaseUrl independently requires /^hmd_phase13_[a-z0-9_]+$/"
+        }
+      ],
+      "reason": "DROP DATABASE cleanup targets exactly the disposable database created by this runner on the confirmed loopback server; no external value reaches the identifier."
+    },
+    {
+      "id": "31336138aa1c55d79b76",
+      "path": "server/services/reportBuilder/source-engine/accountStatementSource.ts",
+      "kind": "sql.raw",
+      "context": "accountLinePredicate",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "higherPriorityTargetsAbsent(\"ve\", column)",
+          "source": "server/services/reportBuilder/source-engine/accountStatementSource.ts:18 fields and accountLinePredicate",
+          "validation": "The alias is the constant ve. The column comes from the fixed party-kind mapping and higherPriorityTargetsAbsent emits only predefined null checks."
+        }
+      ],
+      "reason": "The higher-priority target exclusions use only canonical voucher entry identifiers. The account id is bound separately."
+    },
+    {
+      "id": "580492f74d0ee1099a44",
+      "path": "scripts/hmd-connector-phase13-matrix.mjs",
+      "kind": "query-text",
+      "context": "main",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "name",
+          "source": "fixed hmd_phase13_ prefix plus process id and randomBytes(4) lowercase hexadecimal suffix",
+          "validation": "the runner constructs the identifier internally and databaseUrl independently requires /^hmd_phase13_[a-z0-9_]+$/ before use as a connection target"
+        }
+      ],
+      "reason": "CREATE DATABASE targets only the disposable, internally generated Phase 13 database on an explicitly confirmed loopback admin connection; no request, fixture or stored value reaches the identifier."
+    },
+    {
+      "id": "73811cf12c2aa36728b9",
+      "path": "tests/hmd-connector-financial-report.database.test.ts",
+      "kind": "indirect-query-text",
+      "context": "seedWorld.q",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "code-owned SQL literals at every seedWorld test call site",
+          "validation": "all fixture values use positional parameters; the helper runs only in NODE_ENV=test after enforcing a loopback DATABASE_URL"
+        }
+      ],
+      "reason": "The helper executes only reviewed fixture literals against the disposable PostgreSQL test database; no HTTP request, imported workbook or stored business value reaches SQL syntax."
+    },
+    {
+      "id": "74c7e8f85d1c43b700d9",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)",
+          "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters"
+        }
+      ],
+      "reason": "SELECT targets only the randomized automation table created by this isolated PostgreSQL test and a literal fixture job id; no external value reaches SQL syntax."
+    },
+    {
+      "id": "7c8ce655f5f59875480e",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)",
+          "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters"
+        }
+      ],
+      "reason": "INSERT targets only the randomized automation table created by this isolated PostgreSQL test; the cron schedule uses a bound parameter and no external value reaches SQL syntax."
+    },
+    {
+      "id": "96856f4c58d089920197",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)",
+          "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters"
+        }
+      ],
+      "reason": "SELECT targets only the randomized automation table created by this isolated PostgreSQL test; all remaining SQL text is a code-owned literal."
+    },
+    {
+      "id": "9a61fb8300afbde1c691",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)",
+          "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters"
+        }
+      ],
+      "reason": "UPDATE targets only the randomized automation table created by this isolated PostgreSQL test and a literal fixture job id; no external value reaches SQL syntax."
+    },
+    {
+      "id": "b69520b8dab3f5126139",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)",
+          "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters"
+        }
+      ],
+      "reason": "INSERT targets only the randomized automation table created by this isolated PostgreSQL test; schedule and due values use bound parameters and no external value reaches SQL syntax."
+    },
+    {
+      "id": "ccb8c267e79d9ec4a1c6",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)",
+          "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters"
+        }
+      ],
+      "reason": "SELECT targets only the randomized automation table created by this isolated PostgreSQL test; the timestamp value is bound and no external value reaches SQL syntax."
+    },
+    {
+      "id": "d71ca4e79a2e8c3b687c",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)",
+          "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters"
+        }
+      ],
+      "reason": "DROP TABLE targets only the randomized automation table created by this isolated PostgreSQL test; no request, import or stored business value reaches the identifier."
+    },
+    {
+      "id": "f1bae3e0dc716cf19a52",
+      "path": "server/services/reportBuilder/source-engine/accountStatementSource.ts",
+      "kind": "sql.raw",
+      "context": "accountLinePredicate",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "customerOwnedLinePredicate(\"ve\", intLiteral(companyId), intLiteral(id))",
+          "source": "server/services/accounting/balances/partyLineRules.ts:93 canonical customer line predicate shared with the posted statements",
+          "validation": "intLiteral (partyLineRules.ts:50) throws unless the company and account ids are safe integers; the alias is the literal \"ve\" checked by assertSqlAlias."
+        }
+      ],
+      "reason": "The customer statement predicate is the canonical code-owned party-line rule; its only variable parts are the active company id and the zod-validated account id rendered by intLiteral, which rejects anything but a safe integer."
     }
   ]
 }

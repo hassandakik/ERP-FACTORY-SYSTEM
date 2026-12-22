@@ -3,9 +3,9 @@
  *
  * Extracted verbatim from the former single-file balanceRepairRoutes.ts.
  */
+import { findLedgerAccountByRoleName } from "../../services/accounting/ledgerRoleIdentity";
 import type { DatabaseOrTransaction } from "../../db";
 import { ledgerAccounts } from "../../../shared/schema";
-import { eq, and, isNull } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -22,12 +22,7 @@ export async function findOrCreateLedgerAccount(
   code: string,
   subType?: string
 ): Promise<number> {
-  const [existing] = await exec
-    .select()
-    .from(ledgerAccounts)
-    .where(
-      and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.name, name), isNull(ledgerAccounts.deletedAt))
-    );
+  const existing = await findLedgerAccountByRoleName(exec, companyId, name);
   if (existing) return existing.id;
   const [created] = await exec
     .insert(ledgerAccounts)

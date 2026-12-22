@@ -1,5 +1,6 @@
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { resolveFactoryPageKey } from "@shared/factoryAccessRegistry";
+import { API } from "@/lib/api/endpoints";
 
 export function canUseFactorySurface(
   access: FactoryMyAccess | undefined,
@@ -53,7 +54,7 @@ export function factoryPageOwnsRawMaterialsPicker(path: string, input: RequestIn
   const rawUrl = input instanceof Request ? input.url : String(input);
   try {
     const url = new URL(rawUrl, window.location.origin);
-    if (url.origin !== window.location.origin || url.pathname !== "/api/ledger-accounts") return false;
+    if (url.origin !== window.location.origin || url.pathname !== API.ledgerAccounts.list.path) return false;
     const params = url.searchParams;
     return (
       params.getAll("profile").length === 1 &&

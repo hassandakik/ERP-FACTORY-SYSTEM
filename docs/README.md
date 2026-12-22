@@ -53,6 +53,7 @@ How each business module and feature behaves today.
 | [automatic-priority-print-loading.md](modules/automatic-priority-print-loading.md) | Automatic Priority Printing & Loading: company switch, automatic loading allocation, priority-colored labels, physical bale deletion and Priority #1 recovery |
 | [christmas-mode-developer-allowlist.md](modules/christmas-mode-developer-allowlist.md) | Christmas Mode: Developer-only access and per-user rollout |
 | [christmas-mode-v2.md](modules/christmas-mode-v2.md) | Christmas Mode 2.0: balanced seasonal experience and per-user opt-out |
+| [Stock Transfer Order charges](modules/stock-transfer-order-charges.md) | Destination cost allocation, linked liabilities, payment and posting safeguards |
 | [containers-flow.md](modules/containers-flow.md) | Import shipments, PO to warehouse receipt |
 | [factory-container-planner.md](modules/factory-container-planner.md) | Stock Allocation V5 container planning, saved drafts, and live reconciliation |
 | [factory-flow.md](modules/factory-flow.md) | Bales, production, payroll, raw materials |
@@ -122,6 +123,7 @@ Deploying, configuring, monitoring and recovering production. The factory-LAN an
 | [database-backup-rollback-recovery.md](operations/database-backup-rollback-recovery.md) | Backup and recovery runbook |
 | [deployment.md](operations/deployment.md) | Local and production deployment |
 | [external-alerting-checklist.md](operations/external-alerting-checklist.md) | Wiring health signals to a monitor |
+| [performance-infrastructure-review-2026-12.md](operations/performance-infrastructure-review-2026-12.md) | Performance infrastructure review: recommendations only, and the migrations the performance release runs |
 | [erp-column-filter-follow-up.md](operations/erp-column-filter-follow-up.md) | ERP Excel-style column filters: follow-up plan |
 | [linked-periodic-stock-suspension-qualification.md](operations/linked-periodic-stock-suspension-qualification.md) | Linked historical-periodic offload suspension |
 | [erp-column-filter-first-release-evidence.md](operations/erp-column-filter-first-release-evidence.md) | First-release filter coverage, verification evidence and rollback basis |
@@ -167,6 +169,12 @@ Roles, the access manifest, Permissions V2 and the security posture.
 |---|---|
 | [erp-test-company.md](security/erp-test-company.md) | Provisioning an isolated ERP test company and its limited tester account |
 | [individual-access-overrides.md](security/individual-access-overrides.md) | Live per-person Allow / Deny on any module, page, tab, action, field or export, its hard limits (POS, Admin and Developer unchanged) and where it is enforced |
+| [custom-user-types.md](security/custom-user-types.md) | Shared permission sets for Normal Users, company isolation, assignment and verification |
+| [custom-route-access-phase1.md](security/custom-route-access-phase1.md) | Independent reviewed page routes and tab access |
+| [custom-page-action-phase2.md](security/custom-page-action-phase2.md) | Reviewed page-action selections |
+| [custom-delete-windows-phase3.md](security/custom-delete-windows-phase3.md) | Verified record deletion windows and remaining coverage |
+| [custom-financial-fields-phase4.md](security/custom-financial-fields-phase4.md) | Financial field projection and limitations |
+| [custom-employee-simulation-phase5.md](security/custom-employee-simulation-phase5.md) | Read-only saved employee access simulation |
 | [manifest-driven-access-consolidation.md](security/manifest-driven-access-consolidation.md) | The access boundary: per-route access declarations, the one middleware that enforces them, and how to add or change a route |
 | [permissions-control-center-activation.md](security/permissions-control-center-activation.md) | Create Only activation: evidence, staging procedure, rollout, rollback and monitoring |
 | [permissions-control-center-admin-guide.md](security/permissions-control-center-admin-guide.md) | Shadow role/user permission editor instructions, audit review and troubleshooting |
@@ -196,6 +204,43 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [architecture-optimization-program.md](engineering/architecture-optimization-program.md) | 12-phase architecture program: measured before/after, verification evidence, exceptions and backlog |
 | [code-file-line-policy-phase1.md](engineering/code-file-line-policy-phase1.md) | ERP + Factory 300-line warning and 500-line source-code cap |
 | [contributing.md](engineering/contributing.md) | Project layout and how to work in it |
+| [account-rename-resilience.md](engineering/account-rename-resilience.md) | Account rename resilience |
+| [fresh-start-po-revisions.md](operations/fresh-start-po-revisions.md) | Fresh start po revisions |
+| [confirmation-audit-contracts-1.md](engineering/confirmation-audit-contracts-1.md) | Confirmation audit contracts 1 |
+| [confirmation-audit-contracts-2.md](engineering/confirmation-audit-contracts-2.md) | Confirmation audit contracts 2 |
+| [confirmation-audit-database-native-1.md](engineering/confirmation-audit-database-native-1.md) | Confirmation audit database native 1 |
+| [confirmation-audit-factory-ui-1.md](engineering/confirmation-audit-factory-ui-1.md) | Confirmation audit factory ui 1 |
+| [confirmation-audit-other-pages-1.md](engineering/confirmation-audit-other-pages-1.md) | Confirmation audit other pages 1 |
+| [confirmation-audit-other-pages-2.md](engineering/confirmation-audit-other-pages-2.md) | Confirmation audit other pages 2 |
+| [confirmation-audit-routes-1.md](engineering/confirmation-audit-routes-1.md) | Confirmation audit routes 1 |
+| [confirmation-audit-routes-2.md](engineering/confirmation-audit-routes-2.md) | Confirmation audit routes 2 |
+| [confirmation-audit-routes-3.md](engineering/confirmation-audit-routes-3.md) | Confirmation audit routes 3 |
+| [confirmation-audit-services-1.md](engineering/confirmation-audit-services-1.md) | Confirmation audit services 1 |
+| [confirmation-audit-services-2.md](engineering/confirmation-audit-services-2.md) | Confirmation audit services 2 |
+| [confirmation-audit-services-3.md](engineering/confirmation-audit-services-3.md) | Confirmation audit services 3 |
+| [confirmation-audit-shared-ui-1.md](engineering/confirmation-audit-shared-ui-1.md) | Confirmation audit shared ui 1 |
+| [confirmation-audit-shared-ui-2.md](engineering/confirmation-audit-shared-ui-2.md) | Confirmation audit shared ui 2 |
+| [confirmation-census-contracts-1.md](engineering/confirmation-census-contracts-1.md) | Confirmation census contracts 1 |
+| [confirmation-census-contracts-2.md](engineering/confirmation-census-contracts-2.md) | Confirmation census contracts 2 |
+| [confirmation-census-database-native-1.md](engineering/confirmation-census-database-native-1.md) | Confirmation census database native 1 |
+| [confirmation-census-factory-ui-1.md](engineering/confirmation-census-factory-ui-1.md) | Confirmation census factory ui 1 |
+| [confirmation-census-factory-ui-2.md](engineering/confirmation-census-factory-ui-2.md) | Confirmation census factory ui 2 |
+| [confirmation-census-other-pages-1.md](engineering/confirmation-census-other-pages-1.md) | Confirmation census other pages 1 |
+| [confirmation-census-other-pages-2.md](engineering/confirmation-census-other-pages-2.md) | Confirmation census other pages 2 |
+| [confirmation-census-other-pages-3.md](engineering/confirmation-census-other-pages-3.md) | Confirmation census other pages 3 |
+| [confirmation-census-routes-1.md](engineering/confirmation-census-routes-1.md) | Confirmation census routes 1 |
+| [confirmation-census-routes-2.md](engineering/confirmation-census-routes-2.md) | Confirmation census routes 2 |
+| [confirmation-census-routes-3.md](engineering/confirmation-census-routes-3.md) | Confirmation census routes 3 |
+| [confirmation-census-services-1.md](engineering/confirmation-census-services-1.md) | Confirmation census services 1 |
+| [confirmation-census-services-2.md](engineering/confirmation-census-services-2.md) | Confirmation census services 2 |
+| [confirmation-census-services-3.md](engineering/confirmation-census-services-3.md) | Confirmation census services 3 |
+| [confirmation-census-shared-ui-1.md](engineering/confirmation-census-shared-ui-1.md) | Confirmation census shared ui 1 |
+| [confirmation-census-shared-ui-2.md](engineering/confirmation-census-shared-ui-2.md) | Confirmation census shared ui 2 |
+| [confirmation-sweep-index.md](engineering/confirmation-sweep-index.md) | Confirmation sweep index |
+| [former-properties-tenants.md](accounting/former-properties-tenants.md) | Former tenant statements and exports |
+| [confirmation-simplification-program.md](engineering/confirmation-simplification-program.md) | Confirmation simplification implementation checklist and coverage status |
+| [confirmation-simplification-frontend-register.md](engineering/confirmation-simplification-frontend-register.md) | Pinned frontend confirmation audit evidence and classifications |
+| [confirmation-simplification-backend-register.md](engineering/confirmation-simplification-backend-register.md) | Pinned backend and shared confirmation contract evidence and classifications |
 | [coverage-program.md](engineering/coverage-program.md) | Coverage targets and phases, the UI test harness, measured coverage and removal candidates |
 | [database-migrations.md](engineering/database-migrations.md) | **Database migrations: the single schema authority — fresh install, adoption, authoring, deployment, recovery** |
 | [dead-code-prevention.md](engineering/dead-code-prevention.md) | Route, export, retirement and dependency rules that keep dead code out, and `npm run report:dead-code` |
@@ -389,3 +434,14 @@ Older records sit directly in `archive/`.
 - [Phase 4 historical OTW conversion](accounting/properties-historical-otw-phase4.md)
 - [Phase 6 isolated-only transfer](accounting/properties-test-cutover-phase6.md)
 - [Production qualification and signing runbook](accounting/properties-production-otw-release.md)
+
+## Integration and desktop references
+
+- [HMD Connector Phase 10: bounded POS drafts](hmd-connector-phase10-pos-drafts.md)
+- [HMD Connector Phase 10 Retail stock-count read](hmd-connector-phase10-retail-stock-count.md)
+- [HMD Connector Phase 11: canonical account-period XLSX](hmd-connector-phase11-financial-report.md)
+- [HMD connector Phase 13 PostgreSQL matrix](hmd-connector-phase13-matrix.md)
+- [HMD Connector Phase 6: bounded linked purchase](hmd-connector-phase6-linked-purchase.md)
+- [HMD connector Phase 6 — bounded ordinary purchase import](hmd-connector-phase6-purchase-import.md)
+- [HMD Connector Phase 7: bounded linked receipt and permanent reversal](hmd-connector-phase7-linked-receipt.md)
+- [Desktop responsive acceptance (phases 5–6)](ui/desktop-responsive-acceptance.md)

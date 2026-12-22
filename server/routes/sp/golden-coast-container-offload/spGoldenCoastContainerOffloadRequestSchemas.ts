@@ -40,12 +40,25 @@ export const phase8CreateContainerInput = {
  * sends the same payload as POST /api/sp/containers; the handler ignores
  * supplierName (it always uses the Fresh Start source name).
  */
+export const freshStartRevision = z.strictObject({
+  ...spWriteFields,
+  action: z.literal("revise-po"),
+  containerId: z.number().int().positive(),
+  expected: z.string().min(1).max(24000),
+  lines: z.array(z.strictObject({
+    id: z.number().int().positive().nullable(),
+    stockItemId: z.number().int().positive(),
+    qty: z.string().max(16),
+    unitRateUsd: z.string().max(16),
+  })).min(1).max(100),
+});
+
 export const phase8FreshStartImportInput = {
-  body: z.strictObject({
+  body: z.union([freshStartRevision, z.strictObject({
     ...spContainerHeaderFields,
     importSource: z.string().nullable().optional(),
     lines: z.array(spContainerLineSchema).nullable().optional(),
-  }),
+  })]),
 } satisfies RequestSchemas;
 
 /** Read by parseGoldenCoastPhase8OffloadInput (handleOffload). */
@@ -61,6 +74,7 @@ export const phase8OffloadInput = {
           chargeType: z.string().optional(),
           description: z.string().nullable().optional(),
           amountUsd: amountish.optional(),
+          fundingAccount: postingAccount.optional(),
         })
       )
       .nullable()

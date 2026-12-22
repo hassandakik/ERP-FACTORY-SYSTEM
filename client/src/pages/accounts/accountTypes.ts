@@ -28,6 +28,7 @@ export interface Account {
   type: string;
   code: string;
   name: string;
+  classificationName?: string;
   balance: number;
   balanceSide: string | null;
   openingBalance?: number;

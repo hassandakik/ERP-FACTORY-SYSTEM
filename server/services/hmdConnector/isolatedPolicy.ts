@@ -1,0 +1,242 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { withCurrentGrant } from "./accountPeriodReportBinding";
+import { allowErpFeatures, allowErpPage } from "./isolatedErpReads";
+import { and, eq } from "drizzle-orm";
+import { intercompanyTrades } from "@shared/schema";
+import {
+  canonical,
+  type SecurityCrypto,
+  type SecurityTransaction,
+  type Actor,
+  type Intent,
+  type Json,
+  type PolicyPort,
+} from "hmd-system-connector/security";
+import type { PoolClient } from "pg";
+import { connectorTransaction } from "./connectorTransaction";
+import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
+import type { isolatedIdentity } from "./isolatedIdentity";
+import type { isolatedRegistry, Rule } from "./isolatedRegistry";
+
+type Access = NonNullable<Awaited<ReturnType<ReturnType<typeof isolatedIdentity>["resolve"]>>>;
+function field(value: Json, key: string): Json {
+  if (!value || typeof value !== "object" || Array.isArray(value) || !Object.hasOwn(value, key)) return null;
+  return (value as Record<string, Json>)[key];
+}
+
+function permitsApproval({ grant, can, role, locationId }: Access, rule: Rule, approval: boolean) {
+  if (
+    approval &&
+    (locationId !== null ||
+      !grant.approve ||
+      !["Owner", "Admin", "Developer"].includes(role) ||
+      !can(rule.permission, "approve"))
+  )
+    return false;
+  return true;
+}
+function permitsModule({ can, role, locationId }: Access, rule: Rule) {
+  if (/^phase(9|10|11)\./.test(rule.id) && !can(rule.permission, "view")) return false;
+  if (
+    rule.features?.length &&
+    /^phase(9|10|11)\./.test(rule.id) &&
+    (!["Admin", "Developer"].includes(role) || locationId !== null)
+  )
+    return false;
+  if (locationId !== null && !rule.id.startsWith("phase10.remaining.")) return false;
+  return true;
+}
+function permitsRemaining({ companyType, locationId }: Access, rule: Rule) {
+  if (!rule.id.startsWith("phase10.remaining.")) return true;
+  if (rule.resource.startsWith("retail.")) {
+    const draft = rule.id.startsWith("phase10.remaining.draft_") || rule.id === "phase10.remaining.pos_draft";
+    return companyType === "retail" || (draft && companyType === "erp");
+  }
+  if (locationId !== null) return false;
+  if (rule.resource.startsWith("erp.")) return companyType === "erp";
+  if (rule.resource.startsWith("properties.")) return companyType === "properties";
+  return true;
+}
+function permitsCompany(access: Access, rule: Rule) {
+  if (rule.id.startsWith("phase11.")) {
+    const group = rule.permission.split(".")[0];
+    if (group === "factory" ? !["factory", "factory_v2"].includes(access.companyType) : group !== access.companyType)
+      return false;
+  }
+  if (rule.id.startsWith("phase9.factory.") && !["factory", "factory_v2"].includes(access.companyType)) return false;
+  return true;
+}
+function permitsAction(access: Access, rule: Rule) {
+  const { grant, can, role } = access;
+  if (!grant.operations.includes(rule.id) || !can(rule.permission, rule.action) || !can(rule.permission, rule.requires))
+    return false;
+  if (
+    access.hidden.length > 0 ||
+    ((access.viewOnly || hasRolePermission(role, "restricted.create_only")) && rule.requires !== "view")
+  )
+    return false;
+  return true;
+}
+export function permits(access: Access, rule: Rule, approval: boolean) {
+  return (
+    permitsAction(access, rule) &&
+    permitsApproval(access, rule, approval) &&
+    permitsModule(access, rule) &&
+    permitsRemaining(access, rule) &&
+    permitsCompany(access, rule)
+  );
+}
+type Scope = { client: PoolClient; id: string; intent: Intent; access: Access; rule: Rule; approval: boolean };
+async function privilegedPermissions({ client, id, intent, rule }: Scope) {
+  if (rule.features?.includes("fld_cost_price")) {
+    const cost = await client.query(
+      "select 1 from user_security_permissions where company_id=$1 and user_id=$2 and permission='inventory.cost.view' for share",
+      [intent.companyId, id]
+    );
+    if (cost.rowCount !== 1) return false;
+  }
+  if (rule.id.includes("permission_revoke") || rule.id.endsWith(".user_permissions")) {
+    const right = await client.query(
+      "select 1 from user_security_permissions where company_id=$1 and user_id=$2 and permission='security.permissions.manage' for share",
+      [intent.companyId, id]
+    );
+    if (right.rowCount !== 1) return false;
+  }
+  return true;
+}
+async function permitsFeatures(scope: Scope) {
+  const { client, id, intent, access, rule } = scope;
+  if (!/^phase(9|10|11)\./.test(rule.id) || !rule.features?.length) return true;
+  if (!(await allowErpFeatures(client, access, rule.features))) return false;
+  if (rule.id.startsWith("phase9.") || rule.permission.startsWith("factory.")) {
+    const denied = await client.query(
+      "select 1 from factory_user_profiles where company_id=$1 and user_id=$2 and (not has_factory_access or hide_all_costs or cardinality(hidden_cost_fields)>0) for share",
+      [intent.companyId, id]
+    );
+    if (denied.rowCount) return false;
+  }
+  return privilegedPermissions(scope);
+}
+async function permitsErp({ client, access, rule, approval }: Scope) {
+  if (/^phase[678]\./.test(rule.id)) {
+    if (
+      !access.can(rule.permission, "view") ||
+      !(await allowErpFeatures(client, access, rule.features ?? [], approval))
+    )
+      return false;
+    if (!["erp.linked_receipts", "erp.linked_purchase_orders"].includes(rule.resource) && access.companyType !== "erp")
+      return false;
+  }
+  return true;
+}
+async function linkedDestination(client: PoolClient, intent: Intent, rule: Rule, request: Json) {
+  let destination = field(request, "destinationCompanyId");
+  if (rule.resource === "erp.linked_receipts") {
+    const trade = field(request, "tradeId");
+    if (typeof trade !== "number") return false;
+    const [pair] = await connectorTransaction(client)
+      .select({ destination: intercompanyTrades.destinationCompanyId })
+      .from(intercompanyTrades)
+      .where(
+        and(
+          eq(intercompanyTrades.id, trade),
+          eq(intercompanyTrades.sourceCompanyId, intent.companyId),
+          eq(intercompanyTrades.state, "active")
+        )
+      )
+      .for("share");
+    destination = pair?.destination ?? null;
+  }
+  return destination;
+}
+async function destinationAllowed(
+  identity: ReturnType<typeof isolatedIdentity>,
+  { client, id, rule, approval }: Scope,
+  destination: number
+) {
+  const other = await identity.resolve(client, id, destination);
+  if (
+    other?.companyType !== "erp" ||
+    !permits(other, rule, approval) ||
+    !other.can(rule.permission, "view") ||
+    !(await allowErpFeatures(client, other, rule.features ?? [], approval))
+  )
+    return false;
+  return true;
+}
+async function permitsDestination(identity: ReturnType<typeof isolatedIdentity>, scope: Scope) {
+  const { client, intent, access, rule } = scope;
+  const request = rule.risk === "sensitive" ? field(field(intent.input, "plan"), "request") : intent.input;
+  if (access.locationId !== null && field(request, "locationId") !== access.locationId) return false;
+  if (rule.resource === "erp.linked_receipts" || rule.resource === "erp.linked_purchase_orders") {
+    if (access.companyType !== "properties") return false;
+    const destination = await linkedDestination(client, intent, rule, request);
+    if (typeof destination !== "number" || destination === intent.companyId) return false;
+    return destinationAllowed(identity, scope, destination);
+  }
+  return true;
+}
+export function isolatedPolicy(
+  identity: ReturnType<typeof isolatedIdentity>,
+  registry: ReturnType<typeof isolatedRegistry>,
+  crypto: SecurityCrypto,
+  current: () => SecurityTransaction<PoolClient> | undefined
+): PolicyPort<PoolClient> {
+  async function scope(client: PoolClient, id: string, intent: Intent, approval: boolean) {
+    const rule = registry.match(intent);
+    if (!rule) return false;
+    const access = await identity.resolve(client, id, intent.companyId);
+    if (!access || !permits(access, rule, approval)) return false;
+    const tx = connectorTransaction(client);
+    await assertTransactionCompanyScope(tx, intent.companyId);
+    const context = { client, id, intent, access, rule, approval };
+    if (!(await permitsFeatures(context))) return false;
+    if (rule.id.startsWith("phase11."))
+      return withCurrentGrant({ ownerCompanyId: intent.companyId }, { employeeId: id }, async () => true).catch(
+        () => false
+      );
+    if (rule.id.startsWith("phase5.")) return allowErpPage(client, access, intent);
+    return (await permitsErp(context)) && (await permitsDestination(identity, context));
+  }
+  async function allowOperation(client: PoolClient, actor: Actor, intent: Intent) {
+    if (!(await scope(client, actor.employeeId, intent, false))) return false;
+    if (registry.valid(actor, intent)) return true;
+    // An expired in-memory preview cannot authorize work. After restart, the
+    // kernel can still replay the exact committed receipt locked by this same
+    // transaction. It checks the fingerprint again before returning the receipt.
+    if (intent.risk !== "sensitive" || !intent.idempotencyKey || !/^phase([6789]|10)\./.test(intent.operationId))
+      return false;
+    const tx = current();
+    if (!tx || tx.context !== client) return false;
+    const employeeId = actor.employeeId;
+    const index = crypto.sha256(canonical({ employeeId, companyId: intent.companyId, key: intent.idempotencyKey }));
+    const previous = await tx.get("idempotency", index);
+    return (
+      typeof previous?.receiptId === "string" &&
+      typeof previous.fingerprint === "string" &&
+      crypto.equal(previous.fingerprint, crypto.sha256(canonical({ employeeId, intent })))
+    );
+  }
+  return {
+    allowEnrollmentChange: identity.allowEnrollmentChange,
+    allowOperation,
+    async allowApproval(client, id, actor, intent) {
+      return (
+        id !== actor.employeeId &&
+        intent.risk === "sensitive" &&
+        registry.valid(actor, intent) &&
+        (await scope(client, id, intent, true))
+      );
+    },
+    async projectRead(client, actor, intent, raw) {
+      if (!(await allowOperation(client, actor, intent))) throw Error("HMD projection denied");
+      if (intent.operationId.startsWith("phase5.")) {
+        const access = await identity.resolve(client, actor.employeeId, intent.companyId);
+        const rule = registry.match(intent);
+        if (!rule || !access || !permits(access, rule, false)) throw Error("ERP page revoked");
+        return registry.projectPage(client, access, intent, raw);
+      }
+      return registry.project(intent, raw);
+    },
+  };
+}

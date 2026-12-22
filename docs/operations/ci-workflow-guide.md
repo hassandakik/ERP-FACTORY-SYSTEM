@@ -31,7 +31,7 @@ Required producer workflows must run on every PR targeting `main`. They cannot u
 | `main-certification.yml` | Manual dispatch on current main | Certifies current main only; its exact-SHA guard and parallel job graph are unchanged |
 | `security-maintenance.yml` | Full Semgrep schedule; Scorecards main/rule/schedule events; weekly Actions audit | `all`, `semgrep`, `scorecards`, or `actions-quality` |
 | `repair-intake.yml` | Completed main smoke, main certification and scheduled Security runs | Evidence intake with summary, HTTPS evidence URL, and validated main base |
-| `repo-maintenance.yml` | Canary/janitor/drift/governance schedules | One former workflow per run, including `source-line-report` (informational full source line-count report) |
+| `repo-maintenance.yml` | Main pushes and maintenance schedules, including release recovery every 10 minutes | Choose one job per run, including `automatic-release-recovery` on main or `source-line-report` for a line-count report |
 
 `release.yml` keeps its existing contract. Existing disabled workflows and protected publication environments are not enabled or modified by this cleanup. The live-backup workflow remains separate from the disposable rehearsal.
 

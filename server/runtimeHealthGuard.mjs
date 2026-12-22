@@ -15,6 +15,13 @@ const hasDatabaseConfig = deploymentRuntimeConfig.databaseSource !== "missing-de
 const startedAt = Date.now();
 const configuredSchemaCacheMs = Number.parseInt(process.env.READINESS_SCHEMA_CACHE_MS || "30000", 10);
 const schemaCacheTtlMs = Number.isFinite(configuredSchemaCacheMs) ? Math.max(5_000, configuredSchemaCacheMs) : 30_000;
+// Migrations run before the server starts, so a schema that passed stays valid
+// for the life of the process unless someone alters it by hand. A passing
+// result is therefore re-checked less often; a failing one keeps the short TTL.
+const configuredOkSchemaCacheMs = Number.parseInt(process.env.READINESS_SCHEMA_OK_CACHE_MS || "300000", 10);
+const okSchemaCacheTtlMs = Number.isFinite(configuredOkSchemaCacheMs)
+  ? Math.max(schemaCacheTtlMs, configuredOkSchemaCacheMs)
+  : 300_000;
 let listening = false;
 let shuttingDown = false;
 let schemaCache = null;
@@ -28,7 +35,8 @@ process.once("SIGINT", () => {
 
 async function probeCriticalSchema(client) {
   const now = Date.now();
-  if (schemaCache && now - schemaCache.checkedAt < schemaCacheTtlMs) {
+  const ttlMs = schemaCache?.result?.ok === true ? okSchemaCacheTtlMs : schemaCacheTtlMs;
+  if (schemaCache && now - schemaCache.checkedAt < ttlMs) {
     return schemaCache.result;
   }
 
@@ -115,7 +123,9 @@ Server.prototype.emit = function healthAwareEmit(event, ...args) {
   let pathname = "/";
   try {
     pathname = new URL(req.url || "/", "http://localhost").pathname;
-  } catch {}
+  } catch {
+    // A malformed request URL is not a health path; let the app answer it.
+  }
 
   if (pathname === "/api/health/live") {
     sendJson(res, 200, {

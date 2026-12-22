@@ -1,6 +1,7 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
+import { COMPANY_SCOPE_POLICY } from "../server/schema/companyScopePolicy.mjs";
 
 import {
   functionDefinition,
@@ -34,8 +35,8 @@ describe("Phase 2 permission API security registration contract", () => {
       expect(tableRowLevelSecurity(table), table).toEqual({ rls: true, forceRls: true });
       expect(hasPolicy(table, "access_company_scope"), table).toBe(true);
       expect(manifestEntry("policy", `public.${table}.access_company_scope`)?.def).toMatchObject({
-        using: "erp_company_scope_matches(company_id)",
-        check: "erp_company_scope_matches(company_id)",
+        using: COMPANY_SCOPE_POLICY,
+        check: COMPANY_SCOPE_POLICY,
       });
     }
     expect(triggerDefinition("access_user_overrides", "access_override_company_guard_trg")).toContain(

@@ -9,6 +9,42 @@ interface EdgeStatus {
   cloudReplication: string;
 }
 
+function parseLanEdgeStatus(body: unknown): EdgeStatus | null {
+  if (
+    body &&
+    typeof body === "object" &&
+    "mode" in body &&
+    body.mode === "lan" &&
+    "siteId" in body &&
+    typeof body.siteId === "string" &&
+    "writeMode" in body &&
+    (body.writeMode === "read-only" || body.writeMode === "lan-primary")
+  ) {
+    return body as EdgeStatus;
+  }
+  return null;
+}
+
+// Whether this page was served by a LAN edge or the cloud is fixed for the life
+// of the page, so the status is read once per page load, not on every remount
+// (company switches remount the shell).
+let lanEdgeStatus: Promise<EdgeStatus | null> | null = null;
+
+function loadLanEdgeStatus(): Promise<EdgeStatus | null> {
+  lanEdgeStatus ??= fetch("/api/edge/status", { credentials: "include", cache: "no-store" })
+    .then(async (res) => {
+      if (!res.ok || !(res.headers.get("content-type") ?? "").includes("json")) return null;
+      return parseLanEdgeStatus(await res.json());
+    })
+    .catch(() => {
+      // Before Phase 4, this badge is informational; never redirect to cloud.
+      // A failed read may be retried by the next mount.
+      lanEdgeStatus = null;
+      return null;
+    });
+  return lanEdgeStatus;
+}
+
 /**
  * Visible origin identity. Deliberately no cloud/LAN auto-switch:
  * switching an accounting write to a different database is never safe.
@@ -19,32 +55,13 @@ export function FactoryLanOriginBadge() {
   const t = language?.t ?? ((key: keyof typeof applicationEnglishTranslations) => applicationEnglishTranslations[key]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    void fetch("/api/edge/status", {
-      credentials: "include",
-      cache: "no-store",
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        if (!res.ok || !(res.headers.get("content-type") ?? "").includes("json")) return;
-        const body: unknown = await res.json();
-        if (
-          body &&
-          typeof body === "object" &&
-          "mode" in body &&
-          body.mode === "lan" &&
-          "siteId" in body &&
-          typeof body.siteId === "string" &&
-          "writeMode" in body &&
-          (body.writeMode === "read-only" || body.writeMode === "lan-primary")
-        ) {
-          setStatus(body as EdgeStatus);
-        }
-      })
-      .catch(() => {
-        // Before Phase 4, this badge is informational; never redirect to cloud.
-      });
-    return () => controller.abort();
+    let active = true;
+    void loadLanEdgeStatus().then((next) => {
+      if (active) setStatus(next);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (!status || !status.siteId) return null;

@@ -1,5 +1,5 @@
 // Extracted from ./useFactoryProformasModel.ts to keep that module under the source-size cap.
-import { useMutation } from "@tanstack/react-query";
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useFactoryProformasDataModel } from "./useFactoryProformasDataModel";
 import { API } from "@/lib/api/endpoints";
@@ -44,7 +44,7 @@ export function useFactoryProformasMutations({
   | "setTransferTargetCustomerId"
   | "toast"
 >) {
-  const toggleActiveMutation = useMutation({
+  const toggleActiveMutation = useRecordChangeMutation({
     mutationFn: async ({ id, isActive }: { id: number; isActive: boolean }) => {
       return await modeApiRequest("PUT", `/api/factory/customer-proformas/${id}`, { isActive });
     },
@@ -66,7 +66,7 @@ export function useFactoryProformasMutations({
     },
   });
 
-  const deleteProformaMutation = useMutation({
+  const deleteProformaMutation = useRecordChangeMutation({
     mutationFn: async (id: number) => {
       return await modeApiRequest("DELETE", `/api/factory/customer-proformas/${id}`);
     },
@@ -81,7 +81,7 @@ export function useFactoryProformasMutations({
   });
 
   // Header-only update: linking an older proforma must never save/reprice its lines.
-  const assignDestinationMutation = useMutation({
+  const assignDestinationMutation = useRecordChangeMutation({
     mutationFn: async ({ id, destination }: { id: number; destination: string }) => {
       const response = await modeApiRequest("PUT", `/api/factory/customer-proformas/${id}`, { destination });
       if (!response.ok) {
@@ -104,7 +104,7 @@ export function useFactoryProformasMutations({
     },
   });
 
-  const renameProformaMutation = useMutation({
+  const renameProformaMutation = useRecordChangeMutation({
     mutationFn: async ({ id, name }: { id: number; name: string }) => {
       return await modeApiRequest("PUT", `/api/factory/customer-proformas/${id}`, { name });
     },
@@ -120,7 +120,7 @@ export function useFactoryProformasMutations({
     },
   });
 
-  const transferProformaMutation = useMutation({
+  const transferProformaMutation = useRecordChangeMutation({
     mutationFn: async ({ id, targetCustomerId }: { id: number; targetCustomerId: number }) => {
       const res = await modeApiRequest("PATCH", `/api/factory/customer-proformas/${id}/transfer`, {
         targetCustomerId,
@@ -142,7 +142,7 @@ export function useFactoryProformasMutations({
     },
   });
 
-  const addLineMutation = useMutation({
+  const addLineMutation = useRecordChangeMutation({
     mutationFn: async (data: {
       proformaId: number;
       articleCode: string;
@@ -168,7 +168,7 @@ export function useFactoryProformasMutations({
     },
   });
 
-  const editLineMutation = useMutation({
+  const editLineMutation = useRecordChangeMutation({
     mutationFn: async (data: {
       id: number;
       pricePerBale: string;
@@ -195,7 +195,7 @@ export function useFactoryProformasMutations({
     },
   });
 
-  const deleteLineMutation = useMutation({
+  const deleteLineMutation = useRecordChangeMutation({
     mutationFn: async (id: number) => {
       return await modeApiRequest("DELETE", `/api/factory/customer-proforma-lines/${id}`);
     },
@@ -209,7 +209,7 @@ export function useFactoryProformasMutations({
     },
   });
 
-  const inlineQtyMutation = useMutation({
+  const inlineQtyMutation = useRecordChangeMutation({
     mutationFn: async ({ id, quantity }: { id: number; quantity: number }) => {
       const res = await modeApiRequest("PUT", `/api/factory/customer-proforma-lines/${id}`, { quantity });
       if (!res.ok) {

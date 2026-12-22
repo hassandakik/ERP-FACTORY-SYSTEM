@@ -47,6 +47,8 @@ export const API = {
     sessionCompany: resource("/api/auth/session-company"),
   },
   user: {
+    featureOverrides: resource("/api/user-feature-overrides"),
+    rolePermissions: resource("/api/settings/role-permissions"),
     companies: resource("/api/user/companies"),
     myErpPages: resource("/api/my-erp-pages"),
   },
@@ -116,6 +118,7 @@ export const API = {
   },
   inventory: {
     root: resource("/api/inventory"),
+    byLocation: resource("/api/inventory-by-location"),
   },
   fiscalPeriod: {
     closures: resource("/api/fiscal-period/closures"),
@@ -136,6 +139,7 @@ export const API = {
     pickerWithHidden: list("/api/ledger-accounts?includeHidden=true&profile=picker"),
   },
   locations: {
+    summary: resource("/api/location-summary"),
     /** Locations of the session company, each with its WhatsApp schedule settings. */
     list: endpoint<ApiRow<Location>[]>()("/api/locations"),
     /** The POS user's assigned shops. */
@@ -202,6 +206,12 @@ export const API = {
     parentFreightAccounts: resource("/api/purchase-orders/parent-freight-accounts"),
   },
   sp: {
+    /** Supplier Partner containers; one container is `${path}/:id`. */
+    containers: resource("/api/sp/containers"),
+    payableReport: resource("/api/sp/report/payable"),
+    /** Supplier Partner offloads; one offload's reversal is `${path}/:id/reverse`. */
+    offloads: resource("/api/sp/offloads"),
+    goldenCoastFreshStartImport: resource("/api/sp/golden-coast/phase8/containers/import-excel"),
     stock: resource("/api/sp/stock"),
     profitReport: resource("/api/sp/report/profit"),
     goldenCoastPosReadiness: resource("/api/sp/golden-coast/phase6/pos-sale/readiness"),
@@ -217,10 +227,12 @@ export const API = {
     list: list("/api/stock-groups"),
   },
   stockItems: {
+    gradeCategoryTemplate: resource("/api/stock-items/export-grade-category-template"),
     list: list("/api/stock-items"),
     light: list("/api/stock-items/light"),
   },
   stockTransferOrder: {
+    root: resource("/api/stock-transfer-orders"),
     /** Base of the WhatsApp approval delivery review reads and reconcile writes. */
     waApproval: resource("/api/stock-transfer-order/wa-approval"),
   },
@@ -266,6 +278,7 @@ export const API = {
     summary: resource("/api/sales-report/summary"),
   },
   factory: {
+    dailyBaleScans: resource("/api/factory/daily-bale-scans"),
     advanceRepayments: resource("/api/factory/advance-repayments"),
     baleProducts: list("/api/factory/bale-products"),
     bales: resource("/api/factory/bales"),

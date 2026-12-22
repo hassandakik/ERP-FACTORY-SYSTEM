@@ -44,6 +44,8 @@ export interface SpSetupAccount {
 export interface SpBankAccount {
   id: string | number;
   bankName: string;
+  active?: boolean | null;
+  deletedAt?: string | null;
 }
 
 export interface SpSetupStatus {
@@ -55,11 +57,17 @@ export interface SpLedgerAccount {
   id: string | number;
   code?: string | null;
   name: string;
+  accountType?: string | null;
+  subType?: string | null;
+  active?: boolean | null;
+  deletedAt?: string | null;
 }
 
 export interface SpLocationOption {
   id: string | number;
   name: string;
+  active?: boolean | null;
+  deletedAt?: string | null;
 }
 
 export interface ParentAgentOption {

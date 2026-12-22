@@ -216,9 +216,7 @@ export function BalesHistorySection({
 
 export function BalesHistoryRemovalAuthFields({
   authError,
-  removalReason,
   setAuthError,
-  setRemovalReason,
   setSupervisorPassword,
   setSupervisorUsername,
   supervisorPassword,
@@ -226,9 +224,7 @@ export function BalesHistoryRemovalAuthFields({
 }: Pick<
   ReturnType<typeof useBalesHistoryState>,
   | "authError"
-  | "removalReason"
   | "setAuthError"
-  | "setRemovalReason"
   | "setSupervisorPassword"
   | "setSupervisorUsername"
   | "supervisorPassword"
@@ -259,15 +255,6 @@ export function BalesHistoryRemovalAuthFields({
           }}
           placeholder="Enter supervisor password..."
           data-testid="input-supervisor-password"
-        />
-      </div>
-      <div>
-        <p className="text-sm text-muted-foreground mb-1">Reason for Removal</p>
-        <Input
-          value={removalReason}
-          onChange={(e) => setRemovalReason(e.target.value)}
-          placeholder="Entered by mistake, damaged, etc..."
-          data-testid="input-removal-reason"
         />
       </div>
       {authError && (

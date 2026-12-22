@@ -1,3 +1,4 @@
+import { loadRentalDetailPayments } from "../../services/rental/loadRentalDetailPayments";
 // Extracted from ./rentalPaymentsAccrualRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -5,6 +6,7 @@ import { logger } from "../../lib/logger";
 import { getCompanyId, monthlyLedgerRowsForRead, type RentalModule } from "./shared";
 import { db, pool } from "../../db";
 import { requireAuth } from "../../auth";
+import { loadFormerRentalStatement } from "../../services/rental/formerTenantReads";
 import { and, desc, eq, or } from "drizzle-orm";
 import { propertyContracts, propertyMonthlyLedger, propertyPayments, propertyUnits } from "@shared/schema";
 import { parseId } from "../../lib/parseId";
@@ -33,6 +35,14 @@ export function registerRentalUnitDetailRoutes(
       const unitId = parseId(req.params.id);
       if (unitId === null) return res.status(400).json({ message: "Invalid id" });
 
+      if (module === "PROPERTIES" && req.query.formerContractId !== undefined) {
+        const contractId = parseId(req.query.formerContractId);
+        if (contractId === null) return res.status(400).json({ message: "Invalid former contract id" });
+        const former = await loadFormerRentalStatement(companyId, unitId, contractId);
+        if (!former) return res.status(404).json({ message: "Former contract not found" });
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json(former);
+      }
       const asOfDate = getClientDate(req);
 
       const { unit, isShared } = await loadRentalDetailUnit(companyId, unitId, module, tag);
@@ -59,7 +69,8 @@ export function registerRentalUnitDetailRoutes(
             eq(propertyContracts.unitId, unitId),
             eq(propertyContracts.status, "ACTIVE")
           )
-        );
+        )
+        .limit(1);
 
       type PropertyPaymentRow = typeof propertyPayments.$inferSelect;
       type RentalLedgerRow = typeof propertyMonthlyLedger.$inferSelect & {
@@ -85,24 +96,10 @@ export function registerRentalUnitDetailRoutes(
 
         const rawLedger = await monthlyLedgerRowsForRead(contract.id, asOfDate);
 
-        const allPayments = await db
-          .select()
-          .from(propertyPayments)
-          .where(eq(propertyPayments.contractId, contract.id))
-          .orderBy(desc(propertyPayments.paymentDate));
-
-        guaranteePayments = allPayments.filter(
-          (p) => p.ledgerRowId === null || (p.notes ?? "").includes("[Guarantee release]")
-        );
-        const rentPaymentsAll = allPayments.filter(
-          (p) => p.ledgerRowId !== null && !(p.notes ?? "").includes("[Guarantee release]")
-        );
-
-        // Separate posted (effective) and scheduled
-        postedPayments = rentPaymentsAll.filter(
-          (p) => (p.postingStatus === "POSTED" || p.postingStatus === "HISTORICAL") && String(p.paymentDate) <= asOfDate
-        );
-        scheduledPayments = rentPaymentsAll.filter((p) => p.postingStatus === "SCHEDULED");
+        ({ guaranteePayments, postedPayments, scheduledPayments } = await loadRentalDetailPayments(
+          contract.id,
+          asOfDate
+        ));
 
         // Per-row effective paid totals (POSTED + payment_date <= asOfDate) — used for balance widget
         const { rows: paymentSums } = await pool.query<{ ledger_row_id: string; total_paid: string }>(

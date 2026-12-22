@@ -27,7 +27,9 @@ export function EditEntryDialog({ model }: { model: FactoryDaybookModel }) {
       <DialogContent data-testid="dialog-edit-daybook">
         <DialogHeader>
           <DialogTitle>Edit Daybook Entry</DialogTitle>
-          <DialogDescription>Modify the entry details. A reason is required for the audit trail.</DialogDescription>
+          <DialogDescription>
+            Modify the entry details. The confirmed edit is recorded in the audit trail.
+          </DialogDescription>
         </DialogHeader>
         {editEntry &&
           (() => {
@@ -82,21 +84,12 @@ export function EditEntryDialog({ model }: { model: FactoryDaybookModel }) {
                     </div>
                   </div>
                 )}
-                <div>
-                  <Label className="text-sm font-medium">Reason for edit *</Label>
-                  <Textarea
-                    value={model.editReason}
-                    onChange={(e) => model.setEditReason(e.target.value)}
-                    placeholder="Why is this change needed?"
-                    data-testid="input-edit-reason"
-                  />
-                </div>
                 <div className="flex justify-end gap-2">
                   <Button variant="outline" onClick={() => model.setEditEntry(null)} data-testid="button-cancel-edit">
                     Cancel
                   </Button>
                   <Button
-                    disabled={!model.editReason.trim() || model.editMutation.isPending}
+                    disabled={model.editMutation.isPending}
                     onClick={() => model.wrapAdminAction(model.handleEditSubmit, "Edit Entry")}
                     data-testid="button-submit-edit"
                   >

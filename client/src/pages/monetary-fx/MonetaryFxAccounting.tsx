@@ -28,8 +28,6 @@ export default function MonetaryFxAccounting() {
     setDomain,
     partyId,
     setPartyId,
-    reason,
-    setReason,
     rates,
     valuation,
     realized,
@@ -213,11 +211,9 @@ export default function MonetaryFxAccounting() {
         domain={domain}
         partyId={partyId}
         realized={realized}
-        reason={reason}
         recognize={recognize}
         setDomain={setDomain}
         setPartyId={setPartyId}
-        setReason={setReason}
         voucher={voucher}
       />
     </div>

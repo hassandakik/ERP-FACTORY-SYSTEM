@@ -1,3 +1,4 @@
+import { enforceCustomBusinessAction } from "../../services/security/customBusinessActionGate";
 /**
  * Company-scope stage of the manifest access boundary.
  *
@@ -100,6 +101,16 @@ export async function authorizePathCompanyIds(
     }
     throw error;
   }
+}
+
+/** The final manifest authorization stage, after route policies and company checks. */
+export async function authorizePathCompanyIdsAndActions(
+  req: Request,
+  res: Response,
+  access: EffectiveRouteAccess,
+  context: ActiveCompanyPermissionContext
+): Promise<boolean> {
+  return (await authorizePathCompanyIds(req, res, access, context)) && enforceCustomBusinessAction(req, res, context);
 }
 
 /**

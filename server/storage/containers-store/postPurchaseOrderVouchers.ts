@@ -1,7 +1,8 @@
 // Extracted from ./purchase-orders.ts
 import { postFactoryPartyLineVoucherTx, postFactoryVoucherTx } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { resolvePoImportCreditTarget } from "../../services/accounting/poImportAccounting";
-import { eq, and, isNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
+import { getOrCreateLegacyPoAccount } from "../../services/intercompany/legacyPoAccountIdentity";
 import { type DbTransaction } from "../../db";
 import * as schema from "@shared/schema";
 import type { InsertPurchaseOrder } from "@shared/schema";
@@ -48,38 +49,8 @@ export async function postPurchaseOrderVouchers(
     const poIntercoTotal = isParentFreight ? poTotal.minus(poFreight) : poTotal;
     const freightParentAcctId: number | null = isParentFreight ? (po.freightParentAccountId ?? null) : null;
 
-    const parentCreditCode = parentCompany.name.toUpperCase().replace(/\s+/g, "_") + "_CREDIT";
-    const parentCreditName = parentCompany.name + " Credit";
-
-    let parentCreditAccount = configuredIntercompanyCreditAccount
-      ? [configuredIntercompanyCreditAccount]
-      : await tx
-          .select()
-          .from(schema.ledgerAccounts)
-          .where(
-            and(
-              eq(schema.ledgerAccounts.companyId, po.companyId),
-              eq(schema.ledgerAccounts.code, parentCreditCode),
-              isNull(schema.ledgerAccounts.deletedAt)
-            )
-          )
-          .limit(1);
-
-    if (!parentCreditAccount.length) {
-      const [newAccount] = await tx
-        .insert(schema.ledgerAccounts)
-        .values({
-          companyId: po.companyId,
-          code: parentCreditCode,
-          name: parentCreditName,
-          accountType: "Liability",
-          subType: "Current Liability",
-          openingBalance: "0",
-          openingBalanceSide: "Cr",
-        })
-        .returning();
-      parentCreditAccount = [newAccount];
-    }
+    const parentCreditAccount = configuredIntercompanyCreditAccount ??
+      await getOrCreateLegacyPoAccount(tx, po.companyId, parentCompany.id, "payable");
 
     // Phase 22 (C): through the engine, engine-numbered (the PURCH- number
     // carried a timestamp and is read nowhere), same posting identity.
@@ -106,7 +77,7 @@ export async function postPurchaseOrderVouchers(
             ]
           : []),
         {
-          ledgerAccountId: parentCreditAccount[0].id,
+          ledgerAccountId: parentCreditAccount.id,
           credit: poTotal.toFixed(2),
           narration: `PO ${created.poNumber} - ${parentCompany.name} paid supplier`,
         },
@@ -118,36 +89,7 @@ export async function postPurchaseOrderVouchers(
       .set({ voucherId: subsidiaryVoucher.id })
       .where(eq(schema.purchaseOrders.id, created.id));
 
-    const subsidiaryCode = currentCompany?.name?.toUpperCase().replace(/\s+/g, "_") + "_CREDIT" || "SUBSIDIARY_CREDIT";
-    const subsidiaryName = (currentCompany?.name || "Subsidiary") + " Credit";
-
-    let subsidiaryReceivableAccount = await tx
-      .select()
-      .from(schema.ledgerAccounts)
-      .where(
-        and(
-          eq(schema.ledgerAccounts.companyId, parentCompany.id),
-          eq(schema.ledgerAccounts.code, subsidiaryCode),
-          isNull(schema.ledgerAccounts.deletedAt)
-        )
-      )
-      .limit(1);
-
-    if (!subsidiaryReceivableAccount.length) {
-      const [newAccount] = await tx
-        .insert(schema.ledgerAccounts)
-        .values({
-          companyId: parentCompany.id,
-          code: subsidiaryCode,
-          name: subsidiaryName,
-          accountType: "Asset",
-          subType: "Current Asset",
-          openingBalance: "0",
-          openingBalanceSide: "Dr",
-        })
-        .returning();
-      subsidiaryReceivableAccount = [newAccount];
-    }
+    const subsidiaryReceivableAccount = await getOrCreateLegacyPoAccount(tx, parentCompany.id, po.companyId, "receivable");
 
     const intercoNarration = containerNum
       ? `${currentCompany?.name || "Subsidiary"} PO ${created.poNumber} - Container ${containerNum}`
@@ -170,7 +112,7 @@ export async function postPurchaseOrderVouchers(
       source: { sourceType: "purchase-order", sourceId: `${po.companyId}:${created.poNumber}`, phase: "purchase" },
       lines: [
         {
-          ledgerAccountId: subsidiaryReceivableAccount[0].id,
+          ledgerAccountId: subsidiaryReceivableAccount.id,
           debit: poTotal.toFixed(2),
           narration: intercoNarration,
         },

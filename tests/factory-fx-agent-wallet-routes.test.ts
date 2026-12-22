@@ -101,6 +101,16 @@ describe("FX agent EUR wallet lifecycle", () => {
     expect(again.status).toBe(400);
   });
 
+  it("POST /api/factory/fx-agent-wallets/:id/fund-eur rejects ambiguous funding without changing the balance", async () => {
+    const before = await bookUsd(agentAccountId);
+    const body = { usd: "100", eur: "90", requestKey: `${PREFIX}-ambiguous-funding` };
+    for (const input of [body, { ...body, sourceId: beneficiaryId, voucherId: 1 }]) {
+      const response = await agent.post(`/api/factory/fx-agent-wallets/${walletId}/fund-eur`).send(input);
+      expect(response.status, response.text).toBe(400);
+    }
+    expect((await bookUsd(agentAccountId)).eq(before)).toBe(true);
+  });
+
   it("POST /api/factory/fx-agent-wallets/:id/convert converts USD to EUR at the negotiated rate without posting a journal", async () => {
     const body = { usdAmount: "10000", rateUsdPerEur: "1.1115", requestKey: `${PREFIX}-convert-1` };
     const converted = await agent.post(`/api/factory/fx-agent-wallets/${walletId}/convert`).send(body);
@@ -463,15 +473,21 @@ describe("FX agent EUR wallet lifecycle", () => {
     expect(advance.status, advance.text).toBe(201);
     const advanceTotals = await voucherTotals(advance.body.voucherId);
     expect(toMoney(advanceTotals.debit).eq(advanceTotals.credit)).toBe(true);
-    const advanceView = (await loadFactorySupplierLedgerViews(db, ctx.companyId, { ids: [supplierId] })).get(supplierId);
+    const advanceView = (await loadFactorySupplierLedgerViews(db, ctx.companyId, { ids: [supplierId] })).get(
+      supplierId
+    );
     expect(advanceView?.nativeBalances.find((x) => x.currencyCode === "EUR")?.balance).toBe("-100.00");
     const afterAdvance = await agent.get("/api/factory/fx-agent-wallets");
-    const advanceWallet = afterAdvance.body.wallets.find((x: { wallet: { id: number } }) => x.wallet.id === eurWalletId);
+    const advanceWallet = afterAdvance.body.wallets.find(
+      (x: { wallet: { id: number } }) => x.wallet.id === eurWalletId
+    );
     expect(advanceWallet.state.eur).toBe("100.000000");
     expect(advanceWallet.synchronized).toBe(true);
     const reverseAdvance = await agent.delete(`/api/vouchers/${advance.body.voucherId}`);
     expect(reverseAdvance.status, reverseAdvance.text).toBe(200);
-    const reversedView = (await loadFactorySupplierLedgerViews(db, ctx.companyId, { ids: [supplierId] })).get(supplierId);
+    const reversedView = (await loadFactorySupplierLedgerViews(db, ctx.companyId, { ids: [supplierId] })).get(
+      supplierId
+    );
     expect(reversedView?.nativeBalances.find((x) => x.currencyCode === "EUR")?.balance).toBe("1000.00");
 
     const fresh = await pool.query<{ id: number }>(
@@ -507,7 +523,9 @@ describe("FX agent EUR wallet lifecycle", () => {
     const moreTotals = await voucherTotals(more.body.voucherId);
     expect(toMoney(moreTotals.debit).eq(moreTotals.credit)).toBe(true);
     const currentWallets = await agent.get("/api/factory/fx-agent-wallets");
-    const currentWallet = currentWallets.body.wallets.find((x: { wallet: { id: number } }) => x.wallet.id === eurWalletId);
+    const currentWallet = currentWallets.body.wallets.find(
+      (x: { wallet: { id: number } }) => x.wallet.id === eurWalletId
+    );
     expect(currentWallet.state.eur).toBe("900.000000");
     expect(currentWallet.synchronized).toBe(true);
     expect((await agent.delete(`/api/vouchers/${more.body.voucherId}`)).status).toBe(200);

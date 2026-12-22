@@ -1,5 +1,5 @@
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -57,7 +57,7 @@ export function useClosedPayrollCorrection(run: PayrollRun, cashAccounts: Ledger
   const originalFunding = snapshot.managementCorrection?.paymentAccountId ?? snapshot.paymentAccountId;
   const form = useFormDialogForm(schema, initial(run));
   const { toast } = useToast();
-  const m = useMutation({
+  const m = useRecordChangeMutation({
     mutationFn: async (values: Values) => {
       const r = await apiRequest("PATCH", API.payroll.runs.path + "/" + run.id, buildCorrectionBody(snapshot, values));
       return r.json();

@@ -130,6 +130,7 @@ describe("Daily Scan", () => {
       new Response(
         JSON.stringify({
           id: 555,
+          scan_date: "2026-09-23",
           reference_number: "REF-2",
           scanned_at: "2026-09-23T10:00:00Z",
           product_name: "Product 2",
@@ -148,6 +149,30 @@ describe("Daily Scan", () => {
     expect(method).toBe("POST");
     expect(url).toContain("/api/factory/daily-bale-scans");
     expect(JSON.stringify(body)).toContain("REF-2");
+  });
+
+  it("records an off-screen reference on its production day and keeps the selected date", async () => {
+    api.apiRequest.mockResolvedValue(
+      Response.json({
+        id: 556,
+        scan_date: "2026-09-22",
+        reference_number: "REF314215",
+        scanned_at: "2026-09-23T10:00:00Z",
+      })
+    );
+    renderWithProviders(<DailyScan />);
+    const date = screen.getByTestId("input-daily-scan-date") as HTMLInputElement;
+    fireEvent.change(date, { target: { value: "2026-09-23" } });
+    await screen.findByText("REF-2");
+    fireEvent.change(screen.getByTestId("input-daily-scan-ref"), { target: { value: " ref314215 " } });
+    fireEvent.click(screen.getByTestId("button-daily-scan-submit"));
+
+    await screen.findByText("Verified for 22/09/2026");
+    expect(api.apiRequest).toHaveBeenCalledWith("POST", "/api/factory/daily-bale-scans", {
+      referenceNumber: "REF314215",
+    });
+    expect(date.value).toBe("2026-09-23");
+    expect(screen.getByText("REF-2")).toBeTruthy();
   });
 
   it("moves between days", async () => {

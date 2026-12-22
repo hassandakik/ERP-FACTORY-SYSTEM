@@ -61,7 +61,7 @@ describe("Opening stock summary", () => {
   });
 
   it("exports the full opening and closing balance columns and totals", async () => {
-    const exported = vi.spyOn(exportWorkbook, "exportOperationalWorkbook").mockResolvedValue(undefined);
+    const exported = vi.spyOn(exportWorkbook, "exportOperationalWorkbook").mockResolvedValue([]);
     try {
       const page = renderPage(<OpeningStockSummary />, {
         route: "/opening-stock",
@@ -82,7 +82,7 @@ describe("Opening stock summary", () => {
               footer: { c0: "Grand Total", c1: 100, c2: 10, c3: 1000, c4: 100, c5: 11, c6: 1100 },
             }),
           ],
-        }),
+        })
       );
     } finally {
       exported.mockRestore();
@@ -132,13 +132,13 @@ describe("Opening stock group detail", () => {
       api: (api) => api.get(ITEMS_URL, OPENING_GROUP_ITEMS),
     });
     expect(await screen.findByTestId("row-stock-item-11")).toHaveTextContent(
-      "Cotton Bale60.00 BL10.00$ 60050.00 BL12.00$ 600",
+      "Cotton Bale60.00 BL10.00$ 60050.00 BL12.00$ 600"
     );
     expect(screen.getByTestId("row-stock-item-12")).toHaveTextContent("Denim Roll0.0030.00 PCS13.50$ 405");
     expect(screen.getByText("Fabrics - Test Co")).toBeInTheDocument();
     // Closing rate 1,005 / 80 = 12.5625 → 12.56.
     expect(screen.getByText("Grand Total").parentElement).toHaveTextContent(
-      "Grand Total60.00 BL10.00$ 60080.00 BL12.56$ 1,005",
+      "Grand Total60.00 BL10.00$ 60080.00 BL12.56$ 1,005"
     );
   });
 
@@ -162,13 +162,13 @@ describe("Opening stock group detail", () => {
 
     const active = defined(
       within(dialog).getByText("Active Locations Only (Closing Balance in Report)").parentElement,
-      "...ng Balance in Report)').parentElement",
+      "...ng Balance in Report)').parentElement"
     );
     // 600 / 50 = 12 average rate.
     expect(active).toHaveTextContent("50.00Quantity12.00Avg Rate$ 600Value");
     const all = defined(
       within(dialog).getByText("All Records Including Deleted Locations (Old Incorrect Total)").parentElement,
-      "...Old Incorrect Total)' ).parentElement",
+      "...Old Incorrect Total)' ).parentElement"
     );
     expect(all).toHaveTextContent("60.00Quantity11.50Avg Rate$ 690Value");
     expect(page.api.callsTo("GET", "/api/debug/inventory/11")).toHaveLength(1);

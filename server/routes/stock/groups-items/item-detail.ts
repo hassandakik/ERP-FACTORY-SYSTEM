@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { projectStockItem } from "../../../services/security/customFinancialProjection";
 import type { Express } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { storage } from "../../../storage";
@@ -33,7 +34,7 @@ export function registerStockItemDetailRoutes(app: Express) {
         });
       }
 
-      res.json(stockItem);
+      res.json(projectStockItem(req, stockItem));
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }

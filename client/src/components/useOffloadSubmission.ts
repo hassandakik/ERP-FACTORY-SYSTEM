@@ -47,7 +47,6 @@ function prepareOffloadSubmission(
           correctionAction: linked.correctionAction,
           receiptId: linked.receiptId,
           offloadDate: form.offloadDate,
-          correctionReason: linked.correctionReason,
           confirmedLocalChargeCorrection: linked.confirmedLocalChargeCorrection,
           localChargeEvidence: linked.localChargeEvidence,
           inventoryAccountId: linked.receivingOptions.data?.inventoryAccountId,

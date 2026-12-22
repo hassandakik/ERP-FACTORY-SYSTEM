@@ -40,7 +40,11 @@ const COMMUNICATIONS: RealtimeInvalidationTopic[] = ["communications"];
 
 export const REALTIME_WRITE_RULES: readonly RealtimeWriteRule[] = [
   // Sign-in, credentials and per-user display preferences.
-  { match: "/api/auth/set-company", blanket: "switches the company of the whole browser session; its tabs reload" },
+  {
+    match: "/api/auth/set-company",
+    blanket:
+      "switches the company of the caller's browser session; only that user's tabs refresh (isSessionScopedWrite)",
+  },
   { match: "/api/auth", silent: CREDENTIALS },
   { match: "/api/me/password", silent: CREDENTIALS },
   { match: "/api/user/change-password", silent: CREDENTIALS },

@@ -25,6 +25,7 @@ import { useAuthenticatedUser } from "@/app/useAuthenticatedUser";
 import {
   getBrowserPushAccount,
   reconcileBrowserPushAccount,
+  reconcileBrowserPushSubscriptionOnSignIn,
   rememberBrowserPushSubscription,
   setAuthenticatedBrowserPushAccount,
 } from "@/lib/browserPushAccount";
@@ -364,5 +365,24 @@ describe("browser push account ownership", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not register this device");
     expect(browserSubscription).toBeNull();
     expect(permissionPrompt).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("sign-in push reconciliation", () => {
+  it("skips the device list request when this browser holds no push subscription", async () => {
+    browserSubscription = null;
+    const account = setAuthenticatedBrowserPushAccount("user-a");
+    if (!account) throw new Error("expected a signed-in push account");
+    await reconcileBrowserPushSubscriptionOnSignIn(account);
+    expect(network).not.toHaveBeenCalled();
+  });
+
+  it("still reconciles and revokes an unknown subscription at sign-in", async () => {
+    const account = setAuthenticatedBrowserPushAccount("user-a");
+    if (!account) throw new Error("expected a signed-in push account");
+    const unsubscribe = vi.spyOn(browserSubscription as PushSubscription, "unsubscribe");
+    await reconcileBrowserPushSubscriptionOnSignIn(account);
+    expect(network).toHaveBeenCalledWith("/api/notifications/push/devices", expect.anything());
+    expect(unsubscribe).toHaveBeenCalled();
   });
 });

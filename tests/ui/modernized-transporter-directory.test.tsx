@@ -3,12 +3,16 @@ import { renderPage } from "./pageHarness";
 import { FactoryTransportersFilterTable } from "@/pages/factory/transporters/FactoryTransportersFilterTable";
 import { transporterFields, transporterLabels } from "@/pages/factory/transporters/factoryTransporterFilterModel";
 
-const layout = vi.hoisted(() => ({ phone: false }));
-vi.mock("@/hooks/use-erp-phone-layout", () => ({ useErpPhoneLayout: () => layout.phone }));
+import { emulateViewport } from "./viewport";
+
+/** Phone (390px) or desktop (1280px) viewport for useErpPhoneLayout. */
+function setPhoneViewport(phone: boolean) {
+  emulateViewport(phone ? 390 : 1280);
+}
 
 describe("modernized transporter directory", () => {
   it.each([false, true])("renders one filter per column and retains all amounts (phone=%s)", async (phone) => {
-    layout.phone = phone;
+    setPhoneViewport(phone);
     const onSelect = vi.fn();
     const page = renderPage(
       <FactoryTransportersFilterTable

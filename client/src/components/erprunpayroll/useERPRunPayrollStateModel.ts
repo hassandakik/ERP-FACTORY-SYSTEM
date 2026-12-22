@@ -1,9 +1,9 @@
 // Extracted from ./useERPRunPayrollModel.ts: state, queries and mutations for useERPRunPayrollModel.
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { currentEmployeeSalaryUsd } from "@shared/nativeEmployeeSalary";
 import { useZmwVoucherRate } from "@/hooks/useZmwVoucherRate";
 import { searchAny } from "@shared/searchNormalization";
 import { useMemo } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Employee } from "./types";
 import {
@@ -154,7 +154,7 @@ export function useERPRunPayrollStateModel() {
   }
 
   // ── Mutations ─────────────────────────────────────────────────────────────
-  const saveDraftMutation = useMutation({
+  const saveDraftMutation = useRecordChangeMutation({
     mutationFn: async () => {
       const res = await apiRequest("POST", "/api/payroll/runs", {
         date: previewDate,

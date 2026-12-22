@@ -156,7 +156,6 @@ forbidText(
 for (const file of [
   "client/src/components/OffloadDialog.tsx",
   "client/src/pages/purchaseorderedit/PurchaseOrderEdit.tsx",
-  "client/src/pages/account-transfer/AccountTransfer.tsx",
   "client/src/pages/factory/invoice-create/FactoryInvoiceCreate.tsx",
 ]) {
   // Either the literal query or the registry endpoints that carry it

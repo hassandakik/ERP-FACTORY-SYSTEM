@@ -4,6 +4,7 @@ import type { RealtimeInvalidationMessage } from "@shared/realtimeInvalidation";
 import type { RealtimeChatEvent } from "@shared/realtimeChat";
 import {
   INVALIDATE_DEBOUNCE_MS,
+  INVALIDATE_MAX_WAIT_MS,
   bandwidthScopeFor,
   createPendingInvalidation,
   mergePendingInvalidation,
@@ -18,6 +19,7 @@ export const chatEventSubscribers = new Set<(event: RealtimeChatEvent) => void>(
 export let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 export let managerRunning = false;
 export let missedWhileHidden = false;
+let pendingSince: number | null = null;
 
 export function setDebounceTimer(value: ReturnType<typeof setTimeout> | null): void {
   debounceTimer = value;
@@ -78,6 +80,7 @@ function invalidateChatMetadata(): void {
 }
 
 function flushPendingInvalidation(): void {
+  pendingSince = null;
   if (!pendingInvalidation.blanket && pendingInvalidation.topics.size === 0) return;
   const invalidation = pendingInvalidation;
   resetPendingInvalidation();
@@ -92,6 +95,7 @@ export function runCatchUpInvalidation(): void {
 
   if (debounceTimer) clearTimeout(debounceTimer);
   debounceTimer = null;
+  pendingSince = null;
   resetPendingInvalidation();
 
   const blanket = createPendingInvalidation();
@@ -109,11 +113,15 @@ export function handleInvalidate(message: RealtimeInvalidationMessage): void {
   }
 
   mergePendingInvalidation(message);
+  const now = Date.now();
+  // No timer means no folded round is waiting (every reset path clears it).
+  if (!debounceTimer || pendingSince === null) pendingSince = now;
+  const delayMs = Math.max(0, Math.min(INVALIDATE_DEBOUNCE_MS, pendingSince + INVALIDATE_MAX_WAIT_MS - now));
   if (debounceTimer) clearTimeout(debounceTimer);
   debounceTimer = setTimeout(() => {
     debounceTimer = null;
     flushPendingInvalidation();
-  }, INVALIDATE_DEBOUNCE_MS);
+  }, delayMs);
 }
 
 export function dispatchChatEvent(event: RealtimeChatEvent): void {

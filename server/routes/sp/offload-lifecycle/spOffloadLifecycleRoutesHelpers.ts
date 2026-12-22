@@ -115,7 +115,7 @@ export async function loadSpOffloadMovementsForReversal(
               AND container_id = ${offload.container_id}
               AND id > ${offloadId}
               AND NOT EXISTS (
-                SELECT 1 FROM sp_offload_reversals r WHERE r.offload_id = sp_offloads.id
+                SELECT 1 FROM sp_offload_reversals r WHERE r.company_id = sp_offloads.company_id AND r.offload_id = sp_offloads.id
               )
             LIMIT 1
           `)
@@ -131,7 +131,8 @@ export async function loadSpOffloadMovementsForReversal(
   const movements = await tx
     .select()
     .from(spStockMovements)
-    .where(and(eq(spStockMovements.companyId, companyId), eq(spStockMovements.offloadId, offloadId)));
+    .where(and(eq(spStockMovements.companyId, companyId), eq(spStockMovements.offloadId, offloadId)))
+    .for("update");
   if (movements.length === 0) {
     throw new SpLifecycleError(
       "The offload has no stock movements and cannot be reversed safely.",

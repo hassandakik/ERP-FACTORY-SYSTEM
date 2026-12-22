@@ -122,7 +122,14 @@ describe("Factory stock entry", () => {
             focus: ignore,
             print: ignore,
             location: { replace: (_url: string | URL): void => undefined, href: "" },
-            document: { open: ignore, write: (markup: string) => output.push(markup), close: ignore, images: [] },
+            document: {
+              open: ignore,
+              write: (markup: string): void => {
+                output.push(markup);
+              },
+              close: ignore,
+              images: window.document.createElement("div").getElementsByTagName("img"),
+            },
           }) as Window
       );
       await waitFor(async () => {

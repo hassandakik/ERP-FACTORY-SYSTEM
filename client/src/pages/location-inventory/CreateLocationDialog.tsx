@@ -1,5 +1,5 @@
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +22,7 @@ export function useCreateLocationDialog(): { open: () => void; dialogProps: Crea
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
-  const mutation = useMutation({
+  const mutation = useRecordChangeMutation({
     mutationFn: async (locationName: string) => {
       const res = await apiRequest("POST", API.locations.list.path, { name: locationName });
       return res.json();

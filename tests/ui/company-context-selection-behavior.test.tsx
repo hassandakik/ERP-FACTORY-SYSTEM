@@ -25,6 +25,7 @@ vi.mock("@/lib/queryClient", async (importOriginal) => {
 });
 vi.mock("@/hooks/use-ws-invalidation", () => ({ refreshRealtimeSessionScope: harness.refreshRealtimeSessionScope }));
 vi.mock("@/contracts/sessionQueryContracts", () => ({
+  authenticatedUserQueryKey: ["/api/auth/me"],
   fetchSessionCompany: harness.fetchSessionCompany,
   userCompaniesQueryOptions: () => ({
     queryKey: ["/api/user/companies"],
@@ -77,6 +78,9 @@ function inFlight(queryKey: unknown[]) {
     .catch(() => undefined);
   return () => signal?.aborted === true;
 }
+/** Longer than the prefetch scheduling window, so "no prefetch" is not checked too early. */
+const afterPrefetchWindow = () => act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+
 const prefetched = () =>
   queryClient
     .getQueryCache()
@@ -115,7 +119,8 @@ describe("initial company selection", () => {
     await waitFor(() => expect(result.current.selectedCompany?.id).toBe(2));
     expect(switchCalls()).toHaveLength(0);
     expect(result.current.isLoading).toBe(false);
-    expect(prefetched()).toHaveLength(1);
+    // The prefetch waits for the foreground page to settle (referencePrefetchPlan.ts).
+    await waitFor(() => expect(prefetched()).toHaveLength(1));
   });
 
   it("adopts the session's company without aborting the requests the page already started", async () => {
@@ -200,6 +205,7 @@ describe("initial company selection", () => {
     await waitFor(() => expect(result.current.selectedCompany?.id).toBe(2));
     expect(switchCalls()).toHaveLength(0);
     expect(harness.fetchSessionCompany).not.toHaveBeenCalled();
+    await afterPrefetchWindow();
     expect(prefetched()).toHaveLength(0);
   });
 
@@ -256,6 +262,7 @@ describe("initial company selection", () => {
     const { result } = renderHook(() => useCompany(), { wrapper });
 
     await waitFor(() => expect(result.current.selectedCompany?.id).toBe(1));
+    await afterPrefetchWindow();
     expect(prefetched()).toHaveLength(0);
   });
 
@@ -274,6 +281,7 @@ describe("initial company selection", () => {
       await result.current.selectCompany(result.current.companies[0]);
     });
     await waitFor(() => expect(result.current.selectedCompany?.id).toBe(1));
+    await afterPrefetchWindow();
     expect(prefetched()).toHaveLength(0);
   });
 
@@ -365,6 +373,44 @@ describe("selectCompany", () => {
       companyId: 2,
       serverRevision: "confirmed-company-two",
     });
+  });
+
+  it("adopts the switched user with the company instead of reloading the signed-in user", async () => {
+    const { result } = await renderOnCompanyOne();
+    queryClient.setQueryData(["/api/auth/me"], { id: "u1", username: "u", currentCompanyId: 1, role: "Admin" });
+    const switchedUser = { id: "u1", username: "u", currentCompanyId: 2, role: "Viewer", currentRole: "Viewer" };
+    harness.apiRequest.mockImplementation(async () => ({
+      ok: true,
+      json: async () => ({ companyId: 2, companyRevision: "r2", user: switchedUser }),
+    }));
+    const reset = vi.spyOn(queryClient, "resetQueries");
+
+    await act(async () => {
+      expect(await result.current.selectCompany(result.current.companies[1])).toBe(true);
+    });
+
+    expect(result.current.selectedCompany?.id).toBe(2);
+    expect(queryClient.getQueryData(["/api/auth/me"])).toMatchObject({ currentCompanyId: 2, role: "Viewer" });
+    expect(reset).not.toHaveBeenCalledWith(expect.objectContaining({ queryKey: ["/api/auth/me"] }));
+  });
+
+  it("reloads the signed-in user when the switch response describes another company", async () => {
+    const { result } = await renderOnCompanyOne();
+    harness.apiRequest.mockImplementation(async () => ({
+      ok: true,
+      json: async () => ({
+        companyId: 2,
+        companyRevision: "r2",
+        user: { id: "u1", username: "u", currentCompanyId: 3 },
+      }),
+    }));
+    const reset = vi.spyOn(queryClient, "resetQueries");
+
+    await act(async () => {
+      expect(await result.current.selectCompany(result.current.companies[1])).toBe(true);
+    });
+
+    expect(reset).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ["/api/auth/me"] }));
   });
 
   it("keeps the current company and reports failure when the server refuses the switch", async () => {

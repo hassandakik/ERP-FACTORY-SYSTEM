@@ -39,7 +39,6 @@ export function useFactoryLoadingDispatchState() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [deleteReason, setDeleteReason] = useState("");
   const [newTrip, setNewTrip] = useState<TripForm>(blankForm);
   const [editTrip, setEditTrip] = useState<TripForm>(blankForm);
 
@@ -156,7 +155,6 @@ export function useFactoryLoadingDispatchState() {
     },
     onSuccess: (result) => {
       setDeleteOpen(false);
-      setDeleteReason("");
       void queryClient.invalidateQueries({ queryKey: companyQueryKey(listUrl, companyId) });
       if (selectedUrl) void queryClient.invalidateQueries({ queryKey: companyQueryKey(selectedUrl, companyId) });
       void queryClient.invalidateQueries({ queryKey: companyQueryKey(listUrl + "/comparison", companyId) });
@@ -184,7 +182,6 @@ export function useFactoryLoadingDispatchState() {
     createOpen,
     deleteMutation,
     deleteOpen,
-    deleteReason,
     dispatchId,
     editMutation,
     editOpen,
@@ -206,7 +203,6 @@ export function useFactoryLoadingDispatchState() {
     selectedUrl,
     setCreateOpen,
     setDeleteOpen,
-    setDeleteReason,
     setEditOpen,
     setEditTrip,
     setFilter,

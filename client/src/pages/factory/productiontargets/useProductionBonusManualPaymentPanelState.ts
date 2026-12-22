@@ -67,7 +67,6 @@ export function useProductionBonusManualPaymentPanelState({
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [reverseRow, setReverseRow] = useState<ManualBonusPayment | null>(null);
-  const [reverseReason, setReverseReason] = useState("");
   const weekStart = mondayOfProductionBonusWeek(rosterDate) ?? "";
   const historyKey = [endpoint, weekStart];
   const { data: accountData, error: accountError } = useQuery<{ accounts: CashAccount[] }>({
@@ -131,12 +130,11 @@ export function useProductionBonusManualPaymentPanelState({
       return api("POST", endpoint + "/" + defined(reverseRow, "manual payment to reverse").id + "/reverse", {
         confirm: true,
         reversalDate: paymentDate,
-        reason: reverseReason.trim(),
+        reason: "Manual production bonus payment reversal confirmed by the operator",
       });
     },
     onSuccess: () => {
       setReverseRow(null);
-      setReverseReason("");
       toast({
         title: "Manual bonus reversed",
         description: "A reversing Receipt voucher was posted; both actions remain in the audit trail.",
@@ -156,8 +154,6 @@ export function useProductionBonusManualPaymentPanelState({
     confirmOpen,
     setReverseRow,
     reverseRow,
-    setReverseReason,
-    reverseReason,
     weekStart,
     accountError,
     historyError,

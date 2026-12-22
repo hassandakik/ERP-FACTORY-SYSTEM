@@ -1,3 +1,4 @@
+import { findLedgerAccountByRoleName, findVerifiedLedgerAccountByRole } from "../../../services/accounting/ledgerRoleIdentity";
 import type { DbTransaction } from "../../../db";
 import type { Request } from "express";
 import { ledgerAccounts } from "@shared/schema";
@@ -23,11 +24,13 @@ const RENAMABLE_RENT_CONTROL_PREFIXES: readonly (readonly string[])[] = [
   RENTAL_ACCOUNT_PREFIXES_BY_ROLE.advanceRentPaid,
   RENTAL_ACCOUNT_PREFIXES_BY_ROLE.prepaidRent,
   RENTAL_ACCOUNT_PREFIXES_BY_ROLE.deferredRentRevenue,
+  RENTAL_ACCOUNT_PREFIXES_BY_ROLE.tenantDepositLiability,
+  RENTAL_ACCOUNT_PREFIXES_BY_ROLE.securityDepositAsset,
 ];
 
 /**
- * Finds an existing named rental account, falling back to a unique control
- * account's stable code when a user renamed its display name. Never retypes,
+ * Resolves single-purpose controls by stable code before considering legacy
+ * names, so a display-name edit cannot redirect a posting. Never retypes,
  * renames or restores an existing ledger account.
  */
 export async function findOrCreateLedgerAccount(
@@ -36,37 +39,48 @@ export async function findOrCreateLedgerAccount(
   name: string,
   accountType: "Income" | "Liability" | "Indirect Expense" | "Indirect Income" | "Intercompany" | "Asset",
   codePrefix: string,
-  subType?: string
+  subType?: string,
+  historicalGuaranteeContractId?: number
 ): Promise<number> {
+  // The two reviewed Lebanon guarantees were paid OUT against a liability,
+  // not received from a tenant. Do not silently use the unrelated collection
+  // ledger when applying or refunding these old vouchers.
+  if (companyId === 13 && codePrefix === "TENANT-DEP" &&
+      (historicalGuaranteeContractId === 60 || historicalGuaranteeContractId === 61)) {
+    const originalVoucherId = historicalGuaranteeContractId === 60 ? 23701 : 23700;
+    const original = await tx.execute(sql`
+      SELECT 1 FROM vouchers v JOIN voucher_entries e ON e.voucher_id = v.id
+      WHERE v.company_id = ${companyId} AND v.id = ${originalVoucherId}
+        AND v.deleted_at IS NULL AND v.optional = false
+        AND e.ledger_account_id = 4935 AND e.debit_amount > 0
+    `);
+    if (original.rows.length) {
+      throw new Error(`Historical guarantee voucher #${originalVoucherId} is an outgoing deposit, not a tenant receipt. Review its accounting before applying or refunding it.`);
+    }
+  }
   // An archived company-1 Lubumbashi rent account is never revived by a late posting.
   name = canonicalHadiRentExpenseName(companyId, name, codePrefix);
-  // Prefer the exact name for legacy rental accounts that are deliberately
-  // distinguished by name (for example, separate rent expense accounts).
-  let [account] = await tx
-    .select()
-    .from(ledgerAccounts)
-    .where(
-      and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.name, name), isNull(ledgerAccounts.deletedAt))
+  const prefixes = RENAMABLE_RENT_CONTROL_PREFIXES.find((group) => group.includes(codePrefix));
+  // Stable control-account identity wins even if the old name is reused.
+  // Legacy distinct rent income/expense accounts retain distinct role names, including audited renames.
+  let account = await findVerifiedLedgerAccountByRole(tx, companyId, name);
+  if (!account && prefixes) {
+    const conditions = sql.join(
+      prefixes.map((prefix) => sql`(upper(btrim(${ledgerAccounts.code})) = ${prefix}
+        OR upper(btrim(${ledgerAccounts.code})) LIKE ${`${prefix}-%`})`),
+      sql` OR `
     );
-
-  if (!account) {
-    const prefixes = RENAMABLE_RENT_CONTROL_PREFIXES.find((group) => group.includes(codePrefix));
-    if (prefixes) {
-      // A renamed payable/prepaid control account must be reused, not silently
-      // duplicated. Only resolve by code when exactly one live row matches.
-      const conditions = sql.join(
-        prefixes.map((prefix) => sql`(${ledgerAccounts.code} = ${prefix} OR ${ledgerAccounts.code} LIKE ${`${prefix}-%`})`),
-        sql` OR `
-      );
-      const byCode = await tx
-        .select()
-        .from(ledgerAccounts)
-        .where(and(eq(ledgerAccounts.companyId, companyId), isNull(ledgerAccounts.deletedAt), sql`(${conditions})`));
-      if (byCode.length > 1) {
-        throw new Error(`More than one live rental control account matches ${codePrefix}; select the correct account before posting.`);
-      }
-      account = byCode[0];
+    const byCode = await tx
+      .select()
+      .from(ledgerAccounts)
+      .where(and(eq(ledgerAccounts.companyId, companyId), isNull(ledgerAccounts.deletedAt), sql`(${conditions})`));
+    if (byCode.length > 1) {
+      throw new Error(`More than one live rental control account matches ${codePrefix}; select the correct account before posting.`);
     }
+    account = byCode[0];
+  }
+  if (!account) {
+    account = await findLedgerAccountByRoleName(tx, companyId, name);
   }
 
   if (!account) {
@@ -77,12 +91,7 @@ export async function findOrCreateLedgerAccount(
       VALUES (${companyId}, ${code}, ${name}, ${accountType}, ${subType ?? null}, true)
       ON CONFLICT (company_id, name) WHERE deleted_at IS NULL DO NOTHING
     `);
-    [account] = await tx
-      .select()
-      .from(ledgerAccounts)
-      .where(
-        and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.name, name), isNull(ledgerAccounts.deletedAt))
-      );
+    account = await findLedgerAccountByRoleName(tx, companyId, name);
   }
   if (!account) throw new Error(`Ledger account "${name}" could not be found or created`);
   // Rent controls are balance-sheet accounts. Reusing a retired or retyped

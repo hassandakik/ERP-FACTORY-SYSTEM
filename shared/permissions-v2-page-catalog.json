@@ -227,8 +227,8 @@
       "mode": "browse",
       "inPage": "component",
       "files": [
-        "client/src/pages/parties-hub/Customers.tsx",
-        "client/src/pages/suppliers/Suppliers.tsx"
+        "client/src/pages/parties-hub/useCompanyCustomersData.ts",
+        "client/src/pages/suppliers/useSuppliersState.tsx"
       ],
       "createOnlyCreate": "customers"
     },
@@ -491,7 +491,8 @@
       "mode": "browse",
       "inPage": "component",
       "files": [
-        "client/src/pages/stockitems/StockItemsView.tsx"
+        "client/src/pages/stockitems/StockItemsViewErpListTableSection.tsx",
+        "client/src/pages/stockitems/StockItemsViewSection.tsx"
       ],
       "createOnlyCreate": "stockItems"
     },
@@ -548,11 +549,9 @@
       "paths": [
         "/opening-stock",
         "/opening-stock/:groupId",
-        "/closing-stock/:groupId",
-        "/bale-ledger"
+        "/closing-stock/:groupId"
       ],
       "pageFiles": [
-        "client/src/pages/bale-ledger/BaleLedger.tsx",
         "client/src/pages/ClosingStockDetail.tsx",
         "client/src/pages/opening-stock-detail/OpeningStockDetail.tsx",
         "client/src/pages/OpeningStockSummary.tsx"
@@ -679,7 +678,13 @@
         "export"
       ],
       "mode": "browse",
-      "inPage": "gated_graph"
+      "inPage": "gated_graph",
+      "reviewedMutations": [
+        {
+          "file": "client/src/components/offloadDialogSubmit.ts",
+          "reason": "Both submission paths are called after useOffloadSubmission checks recordChanges.allowed."
+        }
+      ]
     },
     {
       "id": "erp.containers.verification",
@@ -704,14 +709,10 @@
       "area": "erp",
       "label": "Goods in transit containers",
       "paths": [
-        "/git",
-        "/mock-git",
-        "/containers-otw",
-        "/mock-containers-otw"
+        "/"
       ],
       "pageFiles": [
-        "client/src/pages/git-containers/GITContainers.tsx",
-        "client/src/pages/git-mockup/GITMockup.tsx"
+        "client/src/pages/git-containers/GITContainers.tsx"
       ],
       "resource": "erp.containers",
       "actions": [
@@ -724,9 +725,9 @@
       "mode": "browse",
       "inPage": "component",
       "files": [
-        "client/src/pages/git-containers/GITContainers.tsx",
-        "client/src/pages/git-mockup/TabDetail.tsx",
-        "client/src/pages/git-mockup/TabTruckLocation.tsx",
+        "client/src/pages/git-containers/useGITContainersState.ts",
+        "client/src/pages/git-mockup/useTabDetailState.tsx",
+        "client/src/pages/git-mockup/TabTruckLocationModel.tsx",
         "client/src/pages/git-mockup/TabAgentDuty.tsx"
       ]
     },
@@ -778,8 +779,20 @@
       "inPage": "read_only",
       "reviewedMutations": [
         {
-          "file": "client/src/pages/transactionjournal/useTransactionJournalModel.ts",
-          "reason": "Writes only the person's own hidden-row preference and the company switch, not business records."
+          "file": "client/src/pages/transactionjournal/useTransactionJournalEntries.ts",
+          "reason": "Only saves the current user’s hidden-row preferences."
+        },
+        {
+          "file": "client/src/pages/daybook/useDaybookIntercompany.ts",
+          "reason": "DaybookVoucherPreview uses openDaybookVoucherEditor for navigation. Its canEdit predicate requires recordChanges.allowed."
+        },
+        {
+          "file": "client/src/pages/daybook/FxRevaluationCorrectionDialog.tsx",
+          "reason": "The shared voucher correction dialog checks useExistingRecordChangeAccess before posting."
+        },
+        {
+          "file": "client/src/pages/pos/retailApi.ts",
+          "reason": "The shared voucher details use retail reads. Retail writes separately require ensureWriteAllowed."
         }
       ]
     },
@@ -841,7 +854,7 @@
       "mode": "browse",
       "inPage": "component",
       "files": [
-        "client/src/pages/transporterstatement/TransporterStatement.tsx"
+        "client/src/pages/transporterstatement/useTransporterStatementData.ts"
       ]
     },
     {
@@ -972,12 +985,10 @@
         "/convergence-reconciliation",
         "/company-data-reset",
         "/account-migration",
-        "/account-transfer",
         "/company-transfer"
       ],
       "pageFiles": [
         "client/src/pages/account-migration/AccountMigration.tsx",
-        "client/src/pages/account-transfer/AccountTransfer.tsx",
         "client/src/pages/balance-repair/BalanceRepair.tsx",
         "client/src/pages/company-data-reset/CompanyDataReset.tsx",
         "client/src/pages/company-transfer/CompanyTransfer.tsx",
@@ -1224,7 +1235,17 @@
         "export"
       ],
       "mode": "browse",
-      "inPage": "gated_graph"
+      "inPage": "gated_graph",
+      "reviewedMutations": [
+        {
+          "file": "client/src/pages/barcodelookup/useBarcodeSwapPreview.ts",
+          "reason": "The preview mutation performs a GET reference lookup only."
+        },
+        {
+          "file": "client/src/pages/factory/reprint-labels/factoryReprintLabelsPrinting.ts",
+          "reason": "useFactoryReprintLabelsState.handlePrint checks recordChanges.allowed before reprintSelectedBales."
+        }
+      ]
     },
     {
       "id": "factory.bales.relabel",
@@ -1514,7 +1535,13 @@
         "export"
       ],
       "mode": "browse",
-      "inPage": "gated_graph"
+      "inPage": "gated_graph",
+      "reviewedMutations": [
+        {
+          "file": "client/src/pages/barcodelookup/useBarcodeSwapPreview.ts",
+          "reason": "The preview mutation performs a GET reference lookup only."
+        }
+      ]
     },
     {
       "id": "factory.accounting",
@@ -1547,7 +1574,17 @@
         "export"
       ],
       "mode": "browse",
-      "inPage": "gated_graph"
+      "inPage": "gated_graph",
+      "reviewedMutations": [
+        {
+          "file": "client/src/pages/accountslegacy/useWhatsAppStatementReceipt.ts",
+          "reason": "Polls delivery status of an already sent message. No send or business record change."
+        },
+        {
+          "file": "client/src/pages/factory/factory-suppliers/useFactorySuppliersModelTypes.ts",
+          "reason": "factorySupplierStatusRequest builds a method and URL only. The request is submitted by the guarded supplier mutation."
+        }
+      ]
     },
     {
       "id": "factory.vouchers.create",
@@ -1889,8 +1926,8 @@
       "mode": "browse",
       "inPage": "component",
       "files": [
-        "client/src/pages/retail/RetailInventory.tsx",
-        "client/src/pages/retail/RetailProductEditor.tsx",
+        "client/src/pages/retail/useRetailInventoryState.tsx",
+        "client/src/pages/retail/useProductEditorDraft.ts",
         "client/src/pages/retail/RetailCatalogList.tsx"
       ],
       "createOnlyCreate": "retailProducts"
@@ -2040,7 +2077,13 @@
         "export"
       ],
       "mode": "browse",
-      "inPage": "gated_graph"
+      "inPage": "gated_graph",
+      "reviewedMutations": [
+        {
+          "file": "client/src/pages/accountslegacy/useWhatsAppStatementReceipt.ts",
+          "reason": "Polls delivery status of an already sent message. No send or business record change."
+        }
+      ]
     },
     {
       "id": "properties.daybook",

@@ -4,7 +4,7 @@
  * invoice, and post each invoice's return with the exact request.
  */
 import { defined } from "@shared/defined";
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import type ExcelJS from "exceljs";
@@ -85,15 +85,36 @@ describe("Finalized sale return import", () => {
     );
 
     const apply = box.getByRole("button", { name: "Return all matched references (3 bales)" });
-    expect(apply).toBeDisabled();
-    await page.user.type(box.getByLabelText("Reason"), "Damaged");
-    await page.user.click(box.getByRole("checkbox", { name: /I confirm these exact bales/ }));
+    const toggle = within(invoice40).getByRole("checkbox");
+    await page.user.click(toggle);
+    expect(apply).toHaveTextContent("1 bales");
+    await page.user.click(toggle);
+    expect(apply).toHaveTextContent("3 bales");
     await page.user.click(apply);
+    // A second activation while review is pending must not queue another confirmation.
+    fireEvent.click(apply);
+    await page.user.click(await screen.findByTestId("button-confirm-cancel"));
+    expect(screen.queryByTestId("button-confirm-confirm")).not.toBeInTheDocument();
+    expect(page.sent("POST", RETURNS + "/apply")).toEqual([]);
+    await page.user.click(apply);
+    await page.user.click(await screen.findByTestId("button-confirm-confirm"));
 
     await waitFor(() => expect(page.sent("POST", RETURNS + "/apply")).toHaveLength(2));
     expect(page.sent("POST", RETURNS + "/apply")).toEqual([
-      { orderId: 40, baleIds: [101, 102], expectedTotal: "9000.00", reason: "Damaged", confirmReturn: true },
-      { orderId: 41, baleIds: [103], expectedTotal: "1500.00", reason: "Damaged", confirmReturn: true },
+      {
+        orderId: 40,
+        baleIds: [101, 102],
+        expectedTotal: "9000.00",
+        reason: "Selected finalized sale return import confirmed by the operator",
+        confirmReturn: true,
+      },
+      {
+        orderId: 41,
+        baleIds: [103],
+        expectedTotal: "1500.00",
+        reason: "Selected finalized sale return import confirmed by the operator",
+        confirmReturn: true,
+      },
     ]);
     expect(await within(invoice40).findByText("2 Posted · Posted")).toBeInTheDocument();
     expect(box.getByText("1 Posted · Snapshot stale")).toBeInTheDocument();
@@ -119,13 +140,18 @@ describe("Finalized sale return import", () => {
         )
       ).getByRole("checkbox")
     );
-    await page.user.type(box.getByLabelText("Reason"), "Returned by truck");
-    await page.user.click(box.getByRole("checkbox", { name: /I confirm these exact bales/ }));
     await page.user.click(box.getByRole("button", { name: "Return all matched references (1 bales)" }));
+    await page.user.click(await screen.findByTestId("button-confirm-confirm"));
 
     expect(await box.findByText("0 Posted · Invoice changed")).toBeInTheDocument();
     expect(page.sent("POST", RETURNS + "/apply")).toEqual([
-      { orderId: 40, baleIds: [101], expectedTotal: "9000.00", reason: "Returned by truck", confirmReturn: true },
+      {
+        orderId: 40,
+        baleIds: [101],
+        expectedTotal: "9000.00",
+        reason: "Selected finalized sale return import confirmed by the operator",
+        confirmReturn: true,
+      },
     ]);
     expect(await screen.findByText("Some invoices failed")).toBeInTheDocument();
   });
@@ -141,8 +167,6 @@ describe("Finalized sale return import", () => {
     expect(await box.findByText(/1 matched references · 1 issues/)).toBeInTheDocument();
     expect(box.getByRole("alert")).toHaveTextContent("Nothing will be posted.");
     expect(box.getByText("R-9").closest("tr")).toHaveTextContent("R-9missing0— — / —Not on a finalized invoice");
-    await page.user.type(box.getByLabelText("Reason"), "Damaged bales");
-    expect(box.getByRole("checkbox", { name: /I confirm these exact bales/ })).toBeDisabled();
     expect(box.getByRole("button", { name: /Return all matched references/ })).toBeDisabled();
     expect(page.sent("POST", RETURNS + "/apply")).toEqual([]);
   });

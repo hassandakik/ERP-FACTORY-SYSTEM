@@ -261,8 +261,9 @@ export async function rehearseLinkedReceipt(
     await tx.execute(
       sql`SELECT set_config('app.authorized_company_ids',${[properties, erp].sort((a, b) => a - b).join(",")},true)`
     );
-    const actor = { userId: w.userId, reason: "Correct same-day omitted charges" };
+    const actor = { userId: w.userId, reason: "Correct earlier open-date omitted charges" };
     const day = receiptInput.postingDate;
+    const laterDay = new Date(Date.parse(day + "T00:00:00Z") + 86_400_000).toISOString().slice(0, 10);
     const hold = {
       companyId: erp,
       receiptId: posted.receiptId,
@@ -311,7 +312,7 @@ export async function rehearseLinkedReceipt(
         quantity: consumedQty.toFixed(3),
         unitCost: String(stockBeforeConsumption.averageRate),
         fromLocationId: locationId,
-        occurredAt: day + "T13:00:00Z",
+        occurredAt: laterDay + "T13:00:00Z",
         allowNegativeStock: true,
         source: {
           sourceType: "test-linked-receipt-downstream-consumption",
@@ -329,7 +330,7 @@ export async function rehearseLinkedReceipt(
       receiptId: posted.receiptId,
       expectedVersion: 3,
       expectedPostingDate: day,
-      businessDay: day,
+      businessDay: laterDay,
       actor,
       confirmedErroneousCharges: true,
     };

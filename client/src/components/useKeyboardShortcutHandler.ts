@@ -40,7 +40,7 @@ const ERP_ALT_ROUTES: Record<string, string> = {
   i: "/inventory",
   s: "/settings",
   p: "/parties",
-  c: "/containers-otw",
+  c: "/",
 };
 
 type Navigate = (to: string) => void;
