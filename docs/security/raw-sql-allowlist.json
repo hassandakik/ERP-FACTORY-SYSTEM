@@ -14333,6 +14333,80 @@
         }
       ],
       "reason": "The customer statement predicate is the canonical code-owned party-line rule; its only variable parts are the active company id and the zod-validated account id rendered by intLiteral, which rejects anything but a safe integer."
+    },
+    {
+      "id": "574326c8f463da69dd31",
+      "path": "scripts/hmd-connector-phase13-matrix.mjs",
+      "kind": "query-text",
+      "context": "main",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "modulesName",
+          "source": "The internal disposable database name followed by the literal _modules suffix",
+          "validation": "Only a process ID and lowercase hex from randomBytes(4) vary. The prefix and suffix are constant and the identifier cannot contain quotes or input from the command line."
+        }
+      ],
+      "reason": "The modules cleanup only runs after this invocation created that fixture database. It uses the identical locally generated identifier and cannot select an external database."
+    },
+    {
+      "id": "96a1a318bb553007de74",
+      "path": "scripts/hmd-connector-phase13-matrix.mjs",
+      "kind": "query-text",
+      "context": "main",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "periodicName",
+          "source": "The internal disposable database name followed by the literal _periodic suffix",
+          "validation": "Only a process ID and lowercase hex from randomBytes(4) vary. The prefix and suffix are constant and the identifier cannot contain quotes or input from the command line."
+        },
+        {
+          "expression": "name",
+          "source": "Loopback integration test database generated inside main from the process ID and four random bytes",
+          "validation": "The fixed hmd_phase13_ prefix, numeric PID, underscore and lowercase hexadecimal suffix contain only identifier characters. databaseUrl also checks the generated name."
+        }
+      ],
+      "reason": "Clone the migrated disposable database for the periodic fixture before any suite changes the parent company. Both identifiers are generated locally on the confirmed loopback server."
+    },
+    {
+      "id": "a2674fb20c3cbbd683ef",
+      "path": "scripts/hmd-connector-phase13-matrix.mjs",
+      "kind": "query-text",
+      "context": "main",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "modulesName",
+          "source": "The internal disposable database name followed by the literal _modules suffix",
+          "validation": "Only a process ID and lowercase hex from randomBytes(4) vary. The prefix and suffix are constant and the identifier cannot contain quotes or input from the command line."
+        },
+        {
+          "expression": "name",
+          "source": "Loopback integration test database generated inside main from the process ID and four random bytes",
+          "validation": "The fixed hmd_phase13_ prefix, numeric PID, underscore and lowercase hexadecimal suffix contain only identifier characters. databaseUrl also checks the generated name."
+        }
+      ],
+      "reason": "Clone the migrated disposable database for the modules fixture before any suite changes the parent company. Both identifiers are generated locally on the confirmed loopback server."
+    },
+    {
+      "id": "ea70938a6ead4fd1925c",
+      "path": "scripts/hmd-connector-phase13-matrix.mjs",
+      "kind": "query-text",
+      "context": "main",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "periodicName",
+          "source": "The internal disposable database name followed by the literal _periodic suffix",
+          "validation": "Only a process ID and lowercase hex from randomBytes(4) vary. The prefix and suffix are constant and the identifier cannot contain quotes or input from the command line."
+        }
+      ],
+      "reason": "The periodic cleanup only runs after this invocation created that fixture database. It uses the identical locally generated identifier and cannot select an external database."
     }
   ]
 }
