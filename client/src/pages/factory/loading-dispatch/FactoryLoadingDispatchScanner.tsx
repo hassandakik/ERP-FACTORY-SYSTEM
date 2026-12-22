@@ -60,6 +60,38 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
     writable,
   } = useFactoryLoadingDispatchScannerState(props);
 
+  const renderDialogDescription = () => <DialogContent className="max-w-md">
+    <DialogHeader>
+      <DialogTitle>
+        {bulkMode === "all" ? "Delete all verified scans?" : "Delete selected verified scans?"}
+      </DialogTitle>
+      <DialogDescription>
+        {bulkMode === "all"
+          ? "This removes all " +
+            active.length +
+            " active scans from this dispatch, including scans not currently visible or filtered."
+          : "This removes " + activeSelection.length + " selected active scans from this dispatch."}{" "}
+        The operation is atomic and keeps permanent correction history. It does not remove bales from the main
+        loading.
+      </DialogDescription>
+    </DialogHeader>
+    <DialogFooter>
+      <Button variant="outline" disabled={bulkBusy} onClick={() => setBulkMode(null)}>
+        Cancel
+      </Button>
+      <Button
+        variant="destructive"
+        disabled={
+          bulkBusy || !canCorrect || pendingCount > 0 || (bulkMode === "selected" && activeSelection.length === 0)
+        }
+        onClick={() => void removeBulk()}
+        data-testid="button-confirm-bulk-dispatch-removal"
+      >
+        {bulkBusy && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
+        {bulkMode === "all" ? "Delete all scans" : "Delete selected scans"}
+      </Button>
+    </DialogFooter>
+  </DialogContent>;
   return (
     <div className={embedded ? "space-y-3" : "space-y-4"} data-testid="dispatch-verification-scanner">
       <Card
@@ -165,45 +197,13 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
         visibleCount={visibleCount}
         visibleScans={visibleScans}
       />
-
       <Dialog
         open={bulkMode !== null}
         onOpenChange={(open) => {
           if (!open && !bulkBusy) setBulkMode(null);
         }}
       >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {bulkMode === "all" ? "Delete all verified scans?" : "Delete selected verified scans?"}
-            </DialogTitle>
-            <DialogDescription>
-              {bulkMode === "all"
-                ? "This removes all " +
-                  active.length +
-                  " active scans from this dispatch, including scans not currently visible or filtered."
-                : "This removes " + activeSelection.length + " selected active scans from this dispatch."}{" "}
-              The operation is atomic and keeps permanent correction history. It does not remove bales from the main
-              loading.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" disabled={bulkBusy} onClick={() => setBulkMode(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={
-                bulkBusy || !canCorrect || pendingCount > 0 || (bulkMode === "selected" && activeSelection.length === 0)
-              }
-              onClick={() => void removeBulk()}
-              data-testid="button-confirm-bulk-dispatch-removal"
-            >
-              {bulkBusy && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
-              {bulkMode === "all" ? "Delete all scans" : "Delete selected scans"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
+        {renderDialogDescription()}
       </Dialog>
 
       <Dialog

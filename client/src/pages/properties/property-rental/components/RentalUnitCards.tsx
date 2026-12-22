@@ -104,9 +104,79 @@ function RentalUnitCard({
   const guarantee = unit.guaranteeRemaining ?? contract?.guaranteeAmount;
   const selectable = !!contract && !unit.isShared && !unit.isInternalLeaseProjection;
   const dimensions = unit.dimensions || unit.size;
-
   const balance = rentalUnitBalance(unit, landlordView, fmtMoneyCurrency);
-
+  const buildContractFields = () =>
+    contract
+      ? [
+          { label: "Monthly Rent", value: fmtMoneyCurrency(contract.rentalAmount, currency), numeric: true },
+          {
+            label: "Next Billing",
+            value: unit.nextBillingDate ? format(new Date(unit.nextBillingDate + "T00:00:00Z"), "dd MMM") : "—",
+          },
+          {
+            label: landlordView ? "Guarantee held" : "Guarantee",
+            value:
+              !landlordView && guaranteePaid(contract) && Number(guarantee) === Number(contract.guaranteeAmount)
+                ? `Paid · ${fmtMoneyCurrency(guarantee, currency)}`
+                : guarantee != null
+                  ? fmtMoneyCurrency(guarantee, currency)
+                  : "—",
+            numeric: true,
+          },
+          { label: "Start", value: format(new Date(contract.startDate), "dd MMM yyyy") },
+        ]
+      : [];
+  const renderUnitActions = () =>
+    selectable || !unit.isShared ? (
+      <>
+        {selectable && (
+          <label className="me-auto flex min-h-10 cursor-pointer items-center gap-2 text-sm">
+            <Checkbox
+              checked={selected}
+              onCheckedChange={() => onToggleSelect(contract.id)}
+              data-testid={`checkbox-unit-${unit.id}`}
+            />
+            <span>Select for payment</span>
+          </label>
+        )}
+        {!unit.isShared && (
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="h-10 w-10 text-muted-foreground hover:text-destructive"
+            onClick={() => {
+              if (!deleteDisabledReason) onDelete();
+            }}
+            disabled={!!deleteDisabledReason}
+            title={deleteDisabledReason ?? undefined}
+            aria-label={deleteDisabledReason ?? `Delete unit ${unit.unitNumber}`}
+            data-testid={`button-delete-unit-${unit.id}`}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        )}
+      </>
+    ) : undefined;
+  const buildBalanceDetails = () =>
+    contract
+      ? [
+          ...(!landlordView
+            ? [{ label: "Prepaid Credit", value: fmtMoneyCurrency(Math.max(credit, 0), currency), numeric: true }]
+            : []),
+          {
+            label: "Scheduled",
+            value: (unit.scheduledAmount ?? 0) > 0 ? fmtMoneyCurrency(unit.scheduledAmount, currency) : "—",
+            numeric: true,
+          },
+        ]
+      : [];
+  const renderSharingBadge = () =>
+    unit.isInternalLeaseProjection ? (
+      <Badge className="text-xs">{unit.sourceModule === "ERP" ? "ERP reference" : "Factory reference"}</Badge>
+    ) : unit.isShared ? (
+      <Badge className="text-xs">Shared</Badge>
+    ) : null;
   return (
     <ErpMobileRecordCard
       data-testid={`card-unit-${unit.id}`}
@@ -125,11 +195,7 @@ function RentalUnitCard({
             </Badge>
           )}
           {contract?.isInternal && <Badge className="text-xs">Internal</Badge>}
-          {unit.isInternalLeaseProjection ? (
-            <Badge className="text-xs">{unit.sourceModule === "ERP" ? "ERP reference" : "Factory reference"}</Badge>
-          ) : unit.isShared ? (
-            <Badge className="text-xs">Shared</Badge>
-          ) : null}
+          {renderSharingBadge()}
         </>
       }
       value={
@@ -142,42 +208,8 @@ function RentalUnitCard({
           </span>
         ) : undefined
       }
-      fields={
-        contract
-          ? [
-              { label: "Monthly Rent", value: fmtMoneyCurrency(contract.rentalAmount, currency), numeric: true },
-              {
-                label: "Next Billing",
-                value: unit.nextBillingDate ? format(new Date(unit.nextBillingDate + "T00:00:00Z"), "dd MMM") : "—",
-              },
-              {
-                label: landlordView ? "Guarantee held" : "Guarantee",
-                value:
-                  !landlordView && guaranteePaid(contract) && Number(guarantee) === Number(contract.guaranteeAmount)
-                    ? `Paid · ${fmtMoneyCurrency(guarantee, currency)}`
-                    : guarantee != null
-                      ? fmtMoneyCurrency(guarantee, currency)
-                      : "—",
-                numeric: true,
-              },
-              { label: "Start", value: format(new Date(contract.startDate), "dd MMM yyyy") },
-            ]
-          : []
-      }
-      details={
-        contract
-          ? [
-              ...(!landlordView
-                ? [{ label: "Prepaid Credit", value: fmtMoneyCurrency(Math.max(credit, 0), currency), numeric: true }]
-                : []),
-              {
-                label: "Scheduled",
-                value: (unit.scheduledAmount ?? 0) > 0 ? fmtMoneyCurrency(unit.scheduledAmount, currency) : "—",
-                numeric: true,
-              },
-            ]
-          : []
-      }
+      fields={buildContractFields()}
+      details={buildBalanceDetails()}
       onOpen={onOpen}
       openLabel={`Open unit ${unit.unitNumber}`}
       // The contract note stays editable in place, as in the table's Note column.
@@ -199,39 +231,7 @@ function RentalUnitCard({
         ) : undefined
       }
       selected={selected}
-      actions={
-        selectable || !unit.isShared ? (
-          <>
-            {selectable && (
-              <label className="me-auto flex min-h-10 cursor-pointer items-center gap-2 text-sm">
-                <Checkbox
-                  checked={selected}
-                  onCheckedChange={() => onToggleSelect(contract.id)}
-                  data-testid={`checkbox-unit-${unit.id}`}
-                />
-                <span>Select for payment</span>
-              </label>
-            )}
-            {!unit.isShared && (
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="h-10 w-10 text-muted-foreground hover:text-destructive"
-                onClick={() => {
-                  if (!deleteDisabledReason) onDelete();
-                }}
-                disabled={!!deleteDisabledReason}
-                title={deleteDisabledReason ?? undefined}
-                aria-label={deleteDisabledReason ?? `Delete unit ${unit.unitNumber}`}
-                data-testid={`button-delete-unit-${unit.id}`}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            )}
-          </>
-        ) : undefined
-      }
+      actions={renderUnitActions()}
     />
   );
 }

@@ -167,11 +167,7 @@ function isProtectedContainer(element: HTMLElement): boolean {
 }
 
 export function isSafeRemoteEditableElement(element: Element | null): element is RemoteEditableElement {
-  if (!(
-    element instanceof HTMLInputElement ||
-    element instanceof HTMLTextAreaElement ||
-    element instanceof HTMLSelectElement
-  )) {
+  if (!isSupportedField(element)) {
     return false;
   }
   const readOnly = (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) && element.readOnly;
@@ -192,13 +188,7 @@ export function isSafeRemoteEditableElement(element: Element | null): element is
     if (type === "checkbox" || type === "radio") return explicit;
     if (!SAFE_TEXT_INPUT_TYPES.has(type)) return false;
   }
-  if (element instanceof HTMLSelectElement && !explicit && !filterLike) return false;
-
-  // Fields inside forms stay fail-closed unless their descriptor clearly marks
-  // them as filter/search UI or the page explicitly opts them in. This avoids
-  // reopening write forms while removing the old blanket form exclusion.
-  if (element.form && !explicit && !filterLike) return false;
-  return explicit || filterLike || !element.form;
+  return allowsKeyboardInput(element, explicit, filterLike);
 }
 
 export function dispatchValueEvents(
@@ -242,4 +232,26 @@ export function applySelectKey(element: HTMLSelectElement, key: RemoteKeyboardKe
   element.value = enabledOptions[next].value;
   dispatchValueEvents(element);
   return true;
+}
+
+function allowsKeyboardInput(
+  element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
+  explicit: boolean,
+  filterLike: boolean
+) {
+  if (element instanceof HTMLSelectElement && !explicit && !filterLike) return false;
+
+  // Fields inside forms stay fail-closed unless their descriptor clearly marks
+  // them as filter/search UI or the page explicitly opts them in. This avoids
+  // reopening write forms while removing the old blanket form exclusion.
+  if (element.form && !explicit && !filterLike) return false;
+  return explicit || filterLike || !element.form;
+}
+
+function isSupportedField(element: Element | null) {
+  return (
+    element instanceof HTMLInputElement ||
+    element instanceof HTMLTextAreaElement ||
+    element instanceof HTMLSelectElement
+  );
 }

@@ -155,7 +155,6 @@ export function useAccountsLegacyStatementModel() {
       if (d.selectedAccount.type !== "factoryWorker") {
         return fetchAccountStatementChunk<Transaction>(accountStatementUrl, pageParam, signal);
       }
-
       const payload = await getQueryFn<unknown>({ on401: "throw" })({
         ...context,
         queryKey: [accountStatementUrl],
@@ -179,7 +178,7 @@ export function useAccountsLegacyStatementModel() {
         (sum, row) => sum + (Number.parseFloat(row.creditAmount) || 0),
         0
       );
-      return {
+      const buildQueryFnResult = (): AccountStatementChunk<Transaction> => ({
         transactions: workerTransactions,
         preNetBalance,
         periodPreNetBalance: preNetBalance,
@@ -195,7 +194,8 @@ export function useAccountsLegacyStatementModel() {
         chunkOpeningNet: preNetBalance,
         hasMore: false,
         nextCursor: null,
-      };
+      });
+      return buildQueryFnResult();
     },
     getNextPageParam: (lastPage: AccountStatementChunk<Transaction>) =>
       lastPage.hasMore && lastPage.nextCursor ? lastPage.nextCursor : undefined,

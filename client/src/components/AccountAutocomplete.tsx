@@ -117,14 +117,12 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
       const itemBottom = itemTop + highlightedButton.offsetHeight;
       const visibleTop = list.scrollTop;
       const visibleBottom = visibleTop + list.clientHeight;
-
       if (itemTop < visibleTop) {
         list.scrollTop = itemTop;
       } else if (itemBottom > visibleBottom) {
         list.scrollTop = itemBottom - list.clientHeight;
       }
     }, [highlightedIndex, open, filteredAccounts.length]);
-
     const handleSelectAccount = (account: CombinedAccount) => {
       cancelPendingBlur();
       onChange(account.type, account.id, account.name);
@@ -132,61 +130,55 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
       setOpen(false);
       onSelectionCommitted?.(account);
     };
-
     const handleKeyDown = (e: React.KeyboardEvent) => {
       if (e.key === "Enter") {
         e.preventDefault();
-        if (open && filteredAccounts.length > 0 && highlightedIndex >= 0) {
+        const matchesOpenFilteredAccountsHighlighted = () => open && filteredAccounts.length > 0 && highlightedIndex >= 0;
+        const matchesSearchTerm = () => !searchTerm && !value;
+        if (matchesOpenFilteredAccountsHighlighted()) {
           handleSelectAccount(filteredAccounts[highlightedIndex]);
-        } else if (!searchTerm && !value) {
+        } else if (matchesSearchTerm()) {
           onEnterWithoutSelection?.();
         }
       } else if (e.key === "Tab") {
-        cancelPendingBlur();
-        setOpen(false);
-        if (onTabPressed && !e.shiftKey) {
-          e.preventDefault();
-          onTabPressed();
-        }
-      } else if (e.key === "Escape") {
+        closePendingSelection(cancelPendingBlur, setOpen, onTabPressed, e);
+        return;
+      }
+      if (e.key === "Escape") {
         e.preventDefault();
         cancelPendingBlur();
         setOpen(false);
         setSearchTerm(null);
-      } else if (e.key === "ArrowUp") {
-        if (open && filteredAccounts.length > 0) {
-          e.preventDefault();
-          setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : filteredAccounts.length - 1));
-        } else {
-          e.preventDefault();
-          onArrowUp?.();
+        return;
+      }
+      const matchesKeyArrowUpDown = () => e.key === "ArrowUp" || e.key === "ArrowDown";
+      if (matchesKeyArrowUpDown()) {
+        e.preventDefault();
+        const up = e.key === "ArrowUp";
+        const matchesFilteredAccounts = () => !open || !filteredAccounts.length;
+        if (matchesFilteredAccounts()) {
+          const resolveNavigate = () => up ? onArrowUp : onArrowDown;
+          const navigate = resolveNavigate();
+          navigate?.();
+          return;
         }
-      } else if (e.key === "ArrowDown") {
-        if (open && filteredAccounts.length > 0) {
-          e.preventDefault();
-          setHighlightedIndex((prev) => (prev < filteredAccounts.length - 1 ? prev + 1 : 0));
-        } else {
-          e.preventDefault();
-          onArrowDown?.();
-        }
-      } else if (e.key === "ArrowLeft") {
-        if (!open) {
-          e.preventDefault();
-          onArrowLeft?.();
-        }
-      } else if (e.key === "ArrowRight") {
-        if (!open) {
-          e.preventDefault();
-          onArrowRight?.();
-        }
+        const last = filteredAccounts.length - 1;
+        setHighlightedIndex((prev) => {
+          if (up) return prev > 0 ? prev - 1 : last;
+          return prev < last ? prev + 1 : 0;
+        });
+        return;
+      }
+      const matchesOpenKeyArrowLeft = () => !open && (e.key === "ArrowLeft" || e.key === "ArrowRight");
+      if (matchesOpenKeyArrowLeft()) {
+        e.preventDefault();
+        const navigate = e.key === "ArrowLeft" ? onArrowLeft : onArrowRight;
+        navigate?.();
       }
     };
-
     const displayValue = searchTerm !== null ? searchTerm : value?.name || "";
-
     const listboxId = `account-listbox-${rowIndex}`;
     const activeOptionId = `account-option-${rowIndex}-${highlightedIndex}`;
-
     return (
       <div className="relative">
         <Input
@@ -257,7 +249,10 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
                 {account.balance !== undefined && (
                   <span className="text-sm text-muted-foreground font-mono">
                     $
-                    {formatNumber(parseFloat(account.balance || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                    {formatNumber(parseFloat(account.balance || "0"), {
+                      minimumFractionDigits: 0,
+                      maximumFractionDigits: 2,
+                    })}
                   </span>
                 )}
               </button>
@@ -270,3 +265,17 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
 );
 
 AccountAutocomplete.displayName = "AccountAutocomplete";
+
+function closePendingSelection(
+  cancelPendingBlur: () => void,
+  setOpen: React.Dispatch<React.SetStateAction<boolean>>,
+  onTabPressed: (() => void) | undefined,
+  e: React.KeyboardEvent
+) {
+  cancelPendingBlur();
+  setOpen(false);
+  if (onTabPressed && !e.shiftKey) {
+    e.preventDefault();
+    onTabPressed();
+  }
+}

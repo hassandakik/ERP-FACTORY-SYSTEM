@@ -31,16 +31,7 @@ export function buildPosPriceListExportRow(
       row[m.name] = price && parseFloat(price) > 0 ? parseFloat(price) : "";
     }
   } else {
-    row["Highest Price Sold"] = item.highestPriceSold == null ? "" : Number(item.highestPriceSold);
-    row["Lowest Price Sold"] = item.lowestPriceSold == null ? "" : Number(item.lowestPriceSold);
-    row["Qty Sold"] = Number(item.qtySold ?? 0);
-    row["Selling Price"] =
-      item.sellingPrice && parseFloat(item.sellingPrice) > 0
-        ? parseFloat(item.sellingPrice)
-        : item.baseSellingPrice && parseFloat(item.baseSellingPrice) > 0
-          ? parseFloat(item.baseSellingPrice)
-          : "";
-    row["Qty in Stock"] = item.quantity && parseFloat(item.quantity) > 0 ? parseFloat(item.quantity) : "";
+    writeHighestPrice(row, item);
   }
 
   return row;
@@ -65,4 +56,17 @@ export function posPriceListExportColumns(options: {
   const types: Record<string, "auto" | "money" | "decimal"> = {};
   for (const key of headers.slice(3)) types[key] = key.includes("Qty") ? "decimal" : "money";
   return { headers, types };
+}
+
+function writeHighestPrice(row: Record<string, unknown>, item: PriceListRow) {
+  row["Highest Price Sold"] = item.highestPriceSold == null ? "" : Number(item.highestPriceSold);
+  row["Lowest Price Sold"] = item.lowestPriceSold == null ? "" : Number(item.lowestPriceSold);
+  row["Qty Sold"] = Number(item.qtySold ?? 0);
+  row["Selling Price"] =
+    item.sellingPrice && parseFloat(item.sellingPrice) > 0
+      ? parseFloat(item.sellingPrice)
+      : item.baseSellingPrice && parseFloat(item.baseSellingPrice) > 0
+        ? parseFloat(item.baseSellingPrice)
+        : "";
+  row["Qty in Stock"] = item.quantity && parseFloat(item.quantity) > 0 ? parseFloat(item.quantity) : "";
 }

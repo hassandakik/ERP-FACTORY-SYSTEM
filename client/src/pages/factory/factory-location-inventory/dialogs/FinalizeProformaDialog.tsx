@@ -80,6 +80,25 @@ export function FinalizeProformaDialog({
   updateFinalizePrice: FactoryLocationInventoryModel["updateFinalizePrice"];
   updateFinalizeQty: FactoryLocationInventoryModel["updateFinalizeQty"];
 }) {
+  const renderFileText = () => <Button
+    onClick={handleSaveProforma}
+    disabled={
+      !selectedCustomerId ||
+      !proformaName.trim() ||
+      (!editingProformaId && !proformaDestination.trim()) ||
+      selectedItems.length === 0 ||
+      bulkCreateMutation.isPending ||
+      replaceLinesMutation.isPending
+    }
+    data-testid="button-save-proforma"
+  >
+    <FileText className="h-4 w-4 me-1" />
+    {bulkCreateMutation.isPending || replaceLinesMutation.isPending
+      ? "Saving..."
+      : editingProformaId
+        ? "Update Proforma"
+        : "Save Proforma"}
+  </Button>;
   return (
     <Dialog
       open={finalizeOpen}
@@ -207,30 +226,11 @@ export function FinalizeProformaDialog({
                 </Table>
               </div>
             </div>
-
             <div className="flex items-center justify-end gap-2 pt-2">
               <Button variant="outline" onClick={handleCloseFinalizeDialog} data-testid="button-cancel-finalize">
                 Cancel
               </Button>
-              <Button
-                onClick={handleSaveProforma}
-                disabled={
-                  !selectedCustomerId ||
-                  !proformaName.trim() ||
-                  (!editingProformaId && !proformaDestination.trim()) ||
-                  selectedItems.length === 0 ||
-                  bulkCreateMutation.isPending ||
-                  replaceLinesMutation.isPending
-                }
-                data-testid="button-save-proforma"
-              >
-                <FileText className="h-4 w-4 me-1" />
-                {bulkCreateMutation.isPending || replaceLinesMutation.isPending
-                  ? "Saving..."
-                  : editingProformaId
-                    ? "Update Proforma"
-                    : "Save Proforma"}
-              </Button>
+              {renderFileText()}
             </div>
           </div>
         ) : (

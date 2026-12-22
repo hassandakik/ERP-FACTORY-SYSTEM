@@ -56,13 +56,7 @@ export async function computeVoucherStockReversalDeltas(tx: DbTransaction, input
   const deltas: Decimal[] = [];
   // The voucher's own Inventory lines leave the ledger with it.
   let ledgerDelta = (await inventoryLedgerNetTx(tx, companyId, [voucher.id])).negated();
-  const actor = input.actor
-    ? {
-        userId: input.actor.userId ?? undefined,
-        username: input.actor.username ?? undefined,
-        reason: input.actor.reason,
-      }
-    : undefined;
+  const actor = getActor(input);
   const movement = async (params: {
     stockItemId: number;
     quantity: Decimal;
@@ -109,12 +103,16 @@ export async function computeVoucherStockReversalDeltas(tx: DbTransaction, input
     if (transfer && (transfer.inventoryApplied || !voucher.optional)) {
       const lines = await tx.select().from(stockTransferItems).where(eq(stockTransferItems.transferId, transfer.id));
       for (const line of lines) {
-        const sourceLocationId = line.sourceLocationId ?? transfer.sourceLocationId;
-        if (!sourceLocationId || !transfer.destinationLocationId) {
-          throw new Error(TRANSFER_LOCATION_MISSING_MESSAGE);
-        }
-        const quantity = toMoney(line.quantity).abs();
-        const value = toMoney(line.valueMoved ?? line.totalAmount).abs();
+        const reversalAmounts = () => {
+          const sourceLocationId = line.sourceLocationId ?? transfer.sourceLocationId;
+          if (!sourceLocationId || !transfer.destinationLocationId) {
+            throw new Error(TRANSFER_LOCATION_MISSING_MESSAGE);
+          }
+          const quantity = toMoney(line.quantity).abs();
+          const value = toMoney(line.valueMoved ?? line.totalAmount).abs();
+          return { sourceLocationId, quantity, value };
+        };
+        const { sourceLocationId, quantity, value } = reversalAmounts();
         const reversed = await reverseTransferLegExactTx(tx, {
           companyId,
           sourceLocationId,
@@ -145,55 +143,59 @@ export async function computeVoucherStockReversalDeltas(tx: DbTransaction, input
     }
   }
 
-  if (STOCK_ADJUSTMENT_VOUCHER_TYPES.has(voucher.voucherType) && !voucher.optional) {
-    const [adjustment] = await tx
-      .select()
-      .from(stockAdjustmentVouchers)
-      .where(eq(stockAdjustmentVouchers.voucherId, voucher.id))
-      .limit(1);
-    if (adjustment) {
-      const lines = await tx
+  const applyStockAdjustment = async () => {
+    if (STOCK_ADJUSTMENT_VOUCHER_TYPES.has(voucher.voucherType) && !voucher.optional) {
+      const [adjustment] = await tx
         .select()
-        .from(stockAdjustmentItems)
-        .where(eq(stockAdjustmentItems.adjustmentId, adjustment.id));
-      // adjustment_type is stored in both casings (see bulk-delete history).
-      const type = (adjustment.adjustmentType || "").trim().toLowerCase();
-      for (const line of lines) {
-        const signed = toMoney(line.quantity);
-        const quantity = signed.abs();
-        const production = type === "production" || (type === "mixed" && signed.isPositive());
-        const value = toMoney(line.valueMoved ?? line.totalAmount).abs();
-        const reversal = {
-          companyId,
-          locationId: adjustment.locationId,
-          stockItemId: line.stockItemId,
-          quantity,
-          value,
-          sourceVoucherType: `${adjustment.adjustmentType}-Reversal`,
-          sourceVoucherId: voucher.id,
-        };
-        deltas.push(production ? await reverseReceivedValueTx(tx, reversal) : await restoreIssuedValueTx(tx, reversal));
-        await movement({
-          stockItemId: line.stockItemId,
-          quantity,
-          unitCost: rateOf(value, quantity),
-          fromLocationId: production ? adjustment.locationId : undefined,
-          toLocationId: production ? undefined : adjustment.locationId,
-          kind: "adjustment",
-          sourceSuffix: "stock_adjustment",
-          keySuffix: "adjustment",
-          lineId: line.id,
-        });
+        .from(stockAdjustmentVouchers)
+        .where(eq(stockAdjustmentVouchers.voucherId, voucher.id))
+        .limit(1);
+      if (adjustment) {
+        const lines = await tx
+          .select()
+          .from(stockAdjustmentItems)
+          .where(eq(stockAdjustmentItems.adjustmentId, adjustment.id));
+        // adjustment_type is stored in both casings (see bulk-delete history).
+        const type = reversalType(adjustment);
+        for (const line of lines) {
+          const signed = toMoney(line.quantity);
+          const quantity = signed.abs();
+          const production = isProduction(type, signed);
+          const value = toMoney(line.valueMoved ?? line.totalAmount).abs();
+          const reversal = {
+            companyId,
+            locationId: adjustment.locationId,
+            stockItemId: line.stockItemId,
+            quantity,
+            value,
+            sourceVoucherType: `${adjustment.adjustmentType}-Reversal`,
+            sourceVoucherId: voucher.id,
+          };
+          deltas.push(
+            production ? await reverseReceivedValueTx(tx, reversal) : await restoreIssuedValueTx(tx, reversal)
+          );
+          await movement({
+            stockItemId: line.stockItemId,
+            quantity,
+            unitCost: rateOf(value, quantity),
+            fromLocationId: resolveSourceLocationId(production, adjustment),
+            toLocationId: targetLocationId(production, adjustment),
+            kind: "adjustment",
+            sourceSuffix: "stock_adjustment",
+            keySuffix: "adjustment",
+            lineId: line.id,
+          });
+        }
+        await tx.delete(stockAdjustmentItems).where(eq(stockAdjustmentItems.adjustmentId, adjustment.id));
+        await tx.delete(stockAdjustmentVouchers).where(eq(stockAdjustmentVouchers.id, adjustment.id));
       }
-      await tx.delete(stockAdjustmentItems).where(eq(stockAdjustmentItems.adjustmentId, adjustment.id));
-      await tx.delete(stockAdjustmentVouchers).where(eq(stockAdjustmentVouchers.id, adjustment.id));
     }
-  }
 
-  if (voucher.voucherType === "Receipt" || voucher.voucherType === "Sales") {
-    if (!voucher.optional) {
-      const lines = await tx.select().from(salesItems).where(eq(salesItems.voucherId, voucher.id));
-      if (lines.length > 0) {
+    if (voucher.voucherType === "Receipt" || voucher.voucherType === "Sales") {
+      const reverseSaleLines = async () => {
+        if (voucher.optional) return;
+        const lines = await tx.select().from(salesItems).where(eq(salesItems.voucherId, voucher.id));
+        if (!lines.length) return;
         if (voucher.locationId) {
           const values = await saleLineValuesTx(tx, companyId, voucher.id, lines);
           for (const line of lines) {
@@ -225,11 +227,66 @@ export async function computeVoucherStockReversalDeltas(tx: DbTransaction, input
           logger.warn(`[Voucher delete] Voucher ${voucher.id}: cannot reverse inventory - no locationId on voucher`);
         }
         await tx.delete(salesItems).where(eq(salesItems.voucherId, voucher.id));
-      }
+      };
+      await reverseSaleLines();
+      // Perpetual inventory (wave 8.1): a deleted sale takes its COGS journal with it.
+      ledgerDelta = ledgerDelta.plus(await saleCogsInventoryCreditTx(tx, companyId, voucher.id));
+      await removeSaleCogsTx(tx, companyId, voucher.id);
     }
-    // Perpetual inventory (wave 8.1): a deleted sale takes its COGS journal with it.
-    ledgerDelta = ledgerDelta.plus(await saleCogsInventoryCreditTx(tx, companyId, voucher.id));
-    await removeSaleCogsTx(tx, companyId, voucher.id);
-  }
+  };
+  await applyStockAdjustment();
   return { voucher, companyId, deltas, ledgerDelta, movement, rateOf };
+}
+
+function getActor(input: VoucherStockReversalInput) {
+  return input.actor
+    ? {
+        userId: input.actor.userId ?? undefined,
+        username: input.actor.username ?? undefined,
+        reason: input.actor.reason,
+      }
+    : undefined;
+}
+
+function isProduction(type: string, signed: Decimal) {
+  return type === "production" || (type === "mixed" && signed.isPositive());
+}
+
+function reversalType(adjustment: {
+  id: number;
+  voucherId: number;
+  locationId: number;
+  adjustmentType: string;
+  notes: string | null;
+  createdAt: Date;
+}) {
+  return (adjustment.adjustmentType || "").trim().toLowerCase();
+}
+
+function resolveSourceLocationId(
+  production: boolean,
+  adjustment: {
+    id: number;
+    voucherId: number;
+    locationId: number;
+    adjustmentType: string;
+    notes: string | null;
+    createdAt: Date;
+  }
+) {
+  return production ? adjustment.locationId : undefined;
+}
+
+function targetLocationId(
+  production: boolean,
+  adjustment: {
+    id: number;
+    voucherId: number;
+    locationId: number;
+    adjustmentType: string;
+    notes: string | null;
+    createdAt: Date;
+  }
+) {
+  return production ? undefined : adjustment.locationId;
 }

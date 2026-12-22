@@ -50,6 +50,21 @@ export function FactoryCustomerStatementSection({
   | "setNewPrice"
   | "setPriceEdits"
 >) {
+  const renderButton = () => <Button
+    variant="ghost"
+    size="icon"
+    onClick={handleSavePrices}
+    disabled={
+      !priceDestination ||
+      !newCode.trim() ||
+      !newPrice ||
+      savePricesMutation.isPending ||
+      deletePriceMutation.isPending
+    }
+    {...labelled("Add", "button-add-price")}
+  >
+    <Plus className="h-4 w-4" />
+  </Button>;
   return (
     <div className="rounded-xl border overflow-hidden">
       <Table mobileLayout="cards">
@@ -156,7 +171,6 @@ export function FactoryCustomerStatementSection({
               </TableRow>
             ))
           )}
-
           {/* Add new row */}
           {recordChanges.allowed && (
             <TableRow data-testid="row-add-price">
@@ -183,21 +197,7 @@ export function FactoryCustomerStatementSection({
               </TableCell>
               <TableCell />
               <TableCell>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={handleSavePrices}
-                  disabled={
-                    !priceDestination ||
-                    !newCode.trim() ||
-                    !newPrice ||
-                    savePricesMutation.isPending ||
-                    deletePriceMutation.isPending
-                  }
-                  {...labelled("Add", "button-add-price")}
-                >
-                  <Plus className="h-4 w-4" />
-                </Button>
+                {renderButton()}
               </TableCell>
             </TableRow>
           )}

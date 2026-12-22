@@ -51,14 +51,7 @@ export function UserManagementDrawer({ user, open, onClose, companies, onUserDel
 
   if (!user) return null;
 
-  const accessLabel =
-    (isPrivileged || hasErpAccess) && (isPrivileged || hasFactoryAccess)
-      ? "ERP + Factory"
-      : isPrivileged || hasErpAccess
-        ? "ERP only"
-        : isPrivileged || hasFactoryAccess
-          ? "Factory only"
-          : "No access";
+  const accessLabel = getAccessLabel(isPrivileged, hasErpAccess, hasFactoryAccess);
 
   return (
     <>
@@ -183,4 +176,14 @@ export function UserManagementDrawer({ user, open, onClose, companies, onUserDel
       {PasswordConfirmationDialog}
     </>
   );
+}
+
+function getAccessLabel(isPrivileged: boolean, hasErpAccess: boolean, hasFactoryAccess: boolean) {
+  return (isPrivileged || hasErpAccess) && (isPrivileged || hasFactoryAccess)
+    ? "ERP + Factory"
+    : isPrivileged || hasErpAccess
+      ? "ERP only"
+      : isPrivileged || hasFactoryAccess
+        ? "Factory only"
+        : "No access";
 }

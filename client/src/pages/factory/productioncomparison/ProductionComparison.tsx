@@ -65,6 +65,86 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
   const fmtMoney = useSignedDisplayUsdFormatter();
   const m = useProductionComparisonModel();
 
+  const renderWeightDifference = () =>
+    m.kgDiff > 0 ? "text-success-soft-foreground" : m.kgDiff < 0 ? "text-destructive-soft-foreground" : "";
+  const renderBaleDifference = () =>
+    m.baleDiff > 0 ? "text-success-soft-foreground" : m.baleDiff < 0 ? "text-destructive-soft-foreground" : "";
+  const renderFetchState = () =>
+    !m.isLoading &&
+    m.fetchError && (
+      <div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+        <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+        <div>
+          <p className="font-medium">Failed to load production data</p>
+          <p className="text-xs mt-0.5 opacity-80">{(m.fetchError as Error).message}</p>
+        </div>
+      </div>
+    );
+  const secondProfitColor = () =>
+    m.profitB != null ? (m.profitB > 0 ? "green" : m.profitB < 0 ? "red" : "neutral") : "neutral";
+  const firstProfitColor = () =>
+    m.profitA != null ? (m.profitA > 0 ? "green" : m.profitA < 0 ? "red" : "neutral") : "neutral";
+  const compareProfits = () =>
+    m.profitDiff != null && m.profitB != null && m.profitB !== 0
+      ? " · " + ((m.profitDiff / Math.abs(m.profitB)) * 100).toFixed(1) + "%"
+      : "";
+  const profitDeltaColor = () =>
+    m.profitDiff != null ? (m.profitDiff > 0 ? "green" : m.profitDiff < 0 ? "red" : "neutral") : "neutral";
+  const renderSecondProfit = () =>
+    m.profitB != null
+      ? m.profitB > 0
+        ? "text-success-soft-foreground"
+        : m.profitB < 0
+          ? "text-destructive-soft-foreground"
+          : ""
+      : "";
+  const renderFirstProfit = () =>
+    m.profitA != null
+      ? m.profitA > 0
+        ? "text-success-soft-foreground"
+        : m.profitA < 0
+          ? "text-destructive-soft-foreground"
+          : ""
+      : "";
+  const renderProfitDifference = () =>
+    m.profitDiff != null
+      ? m.profitDiff > 0
+        ? "text-success-soft-foreground"
+        : m.profitDiff < 0
+          ? "text-destructive-soft-foreground"
+          : ""
+      : "";
+  const renderTrendingUp = () => !m.costsHidden && (m.profitA != null || m.profitB != null) && (
+      <>
+        <StatCard
+          title={m.labelA + " — Production Profit"}
+          value={m.profitA != null ? fmtMoney(m.profitA) : "—"}
+          sub={fmtDateRange(m.rangeA[0], m.rangeA[1])}
+          tone="amber"
+          accent={firstProfitColor()}
+          valueClass={renderFirstProfit()}
+          icon={<Coins className="h-5 w-5" />}
+        />
+        <StatCard
+          title={m.labelB + " — Production Profit"}
+          value={m.profitB != null ? fmtMoney(m.profitB) : "—"}
+          sub={fmtDateRange(m.rangeB[0], m.rangeB[1])}
+          tone="violet"
+          accent={secondProfitColor()}
+          valueClass={renderSecondProfit()}
+          icon={<Coins className="h-5 w-5" />}
+        />
+        <StatCard
+          title="Profit Difference"
+          value={m.profitDiff != null ? fmtMoney(m.profitDiff) : "—"}
+          sub={m.labelA + " vs " + m.labelB + compareProfits()}
+          tone="teal"
+          accent={profitDeltaColor()}
+          valueClass={renderProfitDifference()}
+          icon={<TrendingUp className="h-5 w-5" />}
+        />
+      </>
+    );
   return (
     <div className="flex min-w-0 flex-col gap-4 p-3 sm:p-4 lg:p-5" data-testid="production-comparison-dashboard">
       {/* Header + preset buttons */}
@@ -104,15 +184,7 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
       )}
 
       {/* Error state */}
-      {!m.isLoading && m.fetchError && (
-        <div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
-          <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
-          <div>
-            <p className="font-medium">Failed to load production data</p>
-            <p className="text-xs mt-0.5 opacity-80">{(m.fetchError as Error).message}</p>
-          </div>
-        </div>
-      )}
+      {renderFetchState()}
 
       {/* Content */}
       {!m.isLoading && !m.fetchError && (
@@ -148,7 +220,6 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
               tone="violet"
             />
           </div>
-
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
             <StatCard
               title="Bale Difference"
@@ -162,13 +233,7 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
               accent={m.baleDiff > 0 ? "green" : m.baleDiff < 0 ? "red" : "neutral"}
               tone="emerald"
               icon={<Package className="h-5 w-5" />}
-              valueClass={
-                m.baleDiff > 0
-                  ? "text-success-soft-foreground"
-                  : m.baleDiff < 0
-                    ? "text-destructive-soft-foreground"
-                    : ""
-              }
+              valueClass={renderBaleDifference()}
             />
             <StatCard
               title="Kilogram Difference"
@@ -182,80 +247,9 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
               accent={m.kgDiff > 0 ? "green" : m.kgDiff < 0 ? "red" : "neutral"}
               tone="blue"
               icon={<Scale className="h-5 w-5" />}
-              valueClass={
-                m.kgDiff > 0 ? "text-success-soft-foreground" : m.kgDiff < 0 ? "text-destructive-soft-foreground" : ""
-              }
+              valueClass={renderWeightDifference()}
             />
-            {!m.costsHidden && (m.profitA != null || m.profitB != null) && (
-              <>
-                <StatCard
-                  title={m.labelA + " — Production Profit"}
-                  value={m.profitA != null ? fmtMoney(m.profitA) : "—"}
-                  sub={fmtDateRange(m.rangeA[0], m.rangeA[1])}
-                  tone="amber"
-                  accent={m.profitA != null ? (m.profitA > 0 ? "green" : m.profitA < 0 ? "red" : "neutral") : "neutral"}
-                  valueClass={
-                    m.profitA != null
-                      ? m.profitA > 0
-                        ? "text-success-soft-foreground"
-                        : m.profitA < 0
-                          ? "text-destructive-soft-foreground"
-                          : ""
-                      : ""
-                  }
-                  icon={<Coins className="h-5 w-5" />}
-                />
-                <StatCard
-                  title={m.labelB + " — Production Profit"}
-                  value={m.profitB != null ? fmtMoney(m.profitB) : "—"}
-                  sub={fmtDateRange(m.rangeB[0], m.rangeB[1])}
-                  tone="violet"
-                  accent={m.profitB != null ? (m.profitB > 0 ? "green" : m.profitB < 0 ? "red" : "neutral") : "neutral"}
-                  valueClass={
-                    m.profitB != null
-                      ? m.profitB > 0
-                        ? "text-success-soft-foreground"
-                        : m.profitB < 0
-                          ? "text-destructive-soft-foreground"
-                          : ""
-                      : ""
-                  }
-                  icon={<Coins className="h-5 w-5" />}
-                />
-                <StatCard
-                  title="Profit Difference"
-                  value={m.profitDiff != null ? fmtMoney(m.profitDiff) : "—"}
-                  sub={
-                    m.labelA +
-                    " vs " +
-                    m.labelB +
-                    (m.profitDiff != null && m.profitB != null && m.profitB !== 0
-                      ? " · " + ((m.profitDiff / Math.abs(m.profitB)) * 100).toFixed(1) + "%"
-                      : "")
-                  }
-                  tone="teal"
-                  accent={
-                    m.profitDiff != null
-                      ? m.profitDiff > 0
-                        ? "green"
-                        : m.profitDiff < 0
-                          ? "red"
-                          : "neutral"
-                      : "neutral"
-                  }
-                  valueClass={
-                    m.profitDiff != null
-                      ? m.profitDiff > 0
-                        ? "text-success-soft-foreground"
-                        : m.profitDiff < 0
-                          ? "text-destructive-soft-foreground"
-                          : ""
-                      : ""
-                  }
-                  icon={<TrendingUp className="h-5 w-5" />}
-                />
-              </>
-            )}
+            {renderTrendingUp()}
           </div>
           {/* Existing batch metrics remain available and keep the same filters. */}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-border/60 bg-muted/25 px-4 py-3 text-xs text-muted-foreground">

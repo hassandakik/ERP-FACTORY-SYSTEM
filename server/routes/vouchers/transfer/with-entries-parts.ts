@@ -1,9 +1,10 @@
-import { assertStoredPairedCashOwnershipTx } from "../../../services/retail/sackPairedCashPostingGuard";
+import { replacementCurrencyFields } from "./replacementCurrencyFields";
+import { syncReplacementPostingTx } from "../../../services/vouchers/transfer/syncReplacementPostingTx";
 // Extracted from ./with-entries.ts
 import { assertResolvedZmwVoucherEntriesTx } from "../../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../../../lib/httpHandlers";
-import { db, type DbTransaction } from "../../../db";
+import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
@@ -12,13 +13,9 @@ import {
   recordVoucherEditAuditTx,
   sendVoucherCorrectionRefusal,
 } from "../../../services/accounting/voucherCorrection";
-import { rebalanceVoucherRoundingTx } from "../../../services/accounting/engineRounding";
-import { syncFactoryChargeVoucherEditTx } from "./factoryChargeVoucherSync";
-import { normalizeVoucherEntryAmounts } from "../../../services/accounting/currencyAmounts";
 import { vouchers, voucherEntries } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { factoryDaybookEntries as fde } from "@shared/schema";
-import { syncContainerChargeVoucherEditTx } from "../../../services/containers/offload-lifecycle/charge-voucher-sync";
 import { MoneyDecimal, sumMoney, toMoney, type MoneyInput } from "../../../lib/money";
 import { assertPostingLedgerLeavesTx } from "../../../services/accounting/postableLedgerAccountPolicy";
 import {
@@ -28,14 +25,12 @@ import {
   type ReplacementEntryInput,
   type ReplacementEntryTargets,
 } from "../../../services/accounting/voucher/voucherEntryReplacement";
-import { syncStockAdjustmentInventoryTx } from "../../../services/accounting/perpetualInventory/stockAdjustments";
 import { redateSaleCogsTx } from "../../../services/accounting/perpetualInventory/saleCogs";
 import { validateVoucherWithEntriesUpdate } from "./validateVoucherWithEntriesUpdate";
 import { guardVoucherWithEntriesCorrection } from "./guardVoucherWithEntriesCorrection";
 import { updateVoucherWithEntriesInput, type VoucherUpdate } from "./with-entries-helpers";
 import { sendRequestRefusal } from "../../../lib/requestRefusal";
 import { sendIntercompanyTransferLegRefusal } from "../../../services/accounting/intercompanyTransferLegGuard";
-import { lockedCurrencyAmounts } from "./lockedCurrencyAmounts";
 
 export function registerVoucherWithEntriesRoutes(app: Express) {
   // Update a voucher with all entries (completely replace entries)
@@ -98,11 +93,11 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
             const originalLines = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, id));
             await assertResolvedZmwVoucherEntriesTx(tx, existingVoucher.companyId, originalLines);
           }
-
+          const resolveDescription = () => voucher.description !== undefined ? voucher.description || null : existingVoucher.description;
           const voucherUpdates: VoucherUpdate = {
             voucherType: voucher.voucherType,
             voucherDate: voucher.voucherDate,
-            description: voucher.description !== undefined ? voucher.description || null : existingVoucher.description,
+            description: resolveDescription(),
             optional: voucher.optional ?? false,
             totalAmount: newTotal,
           };
@@ -146,90 +141,18 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
             : null;
 
           for (const [index, entry] of entries.entries()) {
-            let dualCurrencyFields: Record<string, unknown> = {};
-            if (editVoucherCurrency === "ZMW") {
-              // The old edit UI uses debitAmount/creditAmount as native entry
-              // amounts. Never let a request validate one amount, but post an
-              // unrelated transactionDebitAmount/transactionCreditAmount.
-              if (
-                (entry.transactionDebitAmount != null &&
-                  !toMoney(entry.transactionDebitAmount).eq(toMoney(entry.debitAmount))) ||
-                (entry.transactionCreditAmount != null &&
-                  !toMoney(entry.transactionCreditAmount).eq(toMoney(entry.creditAmount)))
-              ) {
-                throw new Error("ZMW voucher base/transaction amount conflict; reload the original currency amounts.");
-              }
-              if (entry.transactionCurrency && String(entry.transactionCurrency).toUpperCase() !== "ZMW") {
-                throw new Error("ZMW voucher entry currency must match its original voucher currency.");
-              }
-              // Build both native and base amounts from the locked original rate
-              // and typed native amounts. Untrusted base/rate inputs cannot alter it.
-              const norm = normalizeVoucherEntryAmounts({
-                transactionCurrency: "ZMW",
-                baseCurrency: "USD",
-                transactionDebitAmount: String(entry.debitAmount ?? "0"),
-                transactionCreditAmount: String(entry.creditAmount ?? "0"),
-                historicalRate: editVoucherRate,
-              });
-              dualCurrencyFields = lockedCurrencyAmounts(norm);
-            } else if (entry.transactionCurrency) {
-              try {
-                const norm = normalizeVoucherEntryAmounts({
-                  transactionCurrency: entry.transactionCurrency,
-                  baseCurrency: "USD",
-                  transactionDebitAmount: String(entry.debitAmount || "0"),
-                  transactionCreditAmount: String(entry.creditAmount || "0"),
-                  historicalRate: entry.historicalExchangeRate ? String(entry.historicalExchangeRate) : editVoucherRate,
-                });
-                dualCurrencyFields = {
-                  transactionCurrency: norm.transactionCurrency,
-                  transactionDebitAmount: norm.transactionDebitAmount,
-                  transactionCreditAmount: norm.transactionCreditAmount,
-                  baseDebitAmount: norm.baseDebitAmount,
-                  baseCreditAmount: norm.baseCreditAmount,
-                  historicalExchangeRate: norm.historicalExchangeRate,
-                  rateConvention: norm.rateConvention,
-                };
-              } catch {
-                // Non-fatal: entry will be stored with legacy columns only.
-              }
-            } else if (editVoucherCurrency !== "USD" && editVoucherRate) {
-              try {
-                const debitAmt = String(entry.debitAmount || "0");
-                const creditAmt = String(entry.creditAmount || "0");
-                if (toMoney(debitAmt).plus(toMoney(creditAmt)).greaterThan(0)) {
-                  const norm = normalizeVoucherEntryAmounts({
-                    transactionCurrency: editVoucherCurrency,
-                    baseCurrency: "USD",
-                    transactionDebitAmount: debitAmt,
-                    transactionCreditAmount: creditAmt,
-                    historicalRate: editVoucherRate,
-                  });
-                  dualCurrencyFields = {
-                    transactionCurrency: norm.transactionCurrency,
-                    transactionDebitAmount: norm.transactionDebitAmount,
-                    transactionCreditAmount: norm.transactionCreditAmount,
-                    baseDebitAmount: norm.baseDebitAmount,
-                    baseCreditAmount: norm.baseCreditAmount,
-                    historicalExchangeRate: norm.historicalExchangeRate,
-                    rateConvention: norm.rateConvention,
-                  };
-                }
-              } catch {
-                // Non-fatal.
-              }
-            }
-
+            const dualCurrencyFields = replacementCurrencyFields(entry, editVoucherCurrency, editVoucherRate);
+            const buildValuesInput = () => ({
+              voucherId: id,
+              ...targets[index],
+              debitAmount: entry.debitAmount || "0",
+              creditAmount: entry.creditAmount || "0",
+              narration: entry.narration || null,
+              ...dualCurrencyFields,
+            });
             const [createdEntry] = await tx
               .insert(voucherEntries)
-              .values({
-                voucherId: id,
-                ...targets[index],
-                debitAmount: entry.debitAmount || "0",
-                creditAmount: entry.creditAmount || "0",
-                narration: entry.narration || null,
-                ...dualCurrencyFields,
-              })
+              .values(buildValuesInput())
               .returning();
             createdEntries.push(createdEntry);
           }
@@ -243,29 +166,12 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
             })
             .where(and(eq(fde.referenceTable, "vouchers"), eq(fde.referenceId, id)));
 
-          // Perpetual inventory (wave 8.3): a stock adjustment voucher carries its inventory line.
-          await syncStockAdjustmentInventoryTx(tx, existingVoucher.companyId, id);
-
-          // Phase 22 A (D3): an engine voucher balances exactly; the rounding
-          // remainder of the new lines goes to its ROUNDING line.
-          await finalizeReplacementEntriesTx(tx, existingVoucher.companyId, id);
-
-          // Phase 22 (B), PE10: the order-charge and container-charge syncs commit
-          // with the edit (they used to run after it, on the pool).
-          // An edited duty/transport/office charge voucher re-prices the offloaded bales.
-          await syncContainerChargeVoucherEditTx(tx, {
-            companyId: existingVoucher.companyId,
-            voucherNumber: existingVoucher.voucherNumber,
-            oldTotal: existingVoucher.optional ? 0 : existingVoucher.totalAmount,
-            newTotal: updatedVoucher.optional ? 0 : updatedVoucher.totalAmount,
-          });
-          await syncFactoryChargeVoucherEditTx(tx, {
-            companyId: existingVoucher.companyId,
-            voucher: existingVoucher,
-            description: updatedVoucher.description,
-            newAmount:
-              editVoucherCurrency === "ZMW" ? new MoneyDecimal(newTotal) : MoneyDecimal.max(totalDebits, totalCredits),
-          });
+          await syncReplacementPostingTx(
+            tx,
+            existingVoucher,
+            updatedVoucher,
+            editVoucherCurrency === "ZMW" ? new MoneyDecimal(newTotal) : MoneyDecimal.max(totalDebits, totalCredits)
+          );
 
           // Wave 12 / phase 22 B: full before/after snapshot in this transaction; a
           // failed audit write refuses the edit.
@@ -290,9 +196,4 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
       }
     }
   );
-}
-
-async function finalizeReplacementEntriesTx(tx: DbTransaction, companyId: number, id: number) {
-  await rebalanceVoucherRoundingTx(tx, { companyId: companyId, voucherId: id });
-  await assertStoredPairedCashOwnershipTx(tx, companyId, id);
 }

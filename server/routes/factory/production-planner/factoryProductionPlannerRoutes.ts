@@ -55,33 +55,34 @@ export function registerProductionPlannerRoutes(app: Express) {
 
       const actuals: Record<number, number> = {};
       if (workerIds.length > 0) {
-        let teamWorkerFilter = sql``;
-        let skipActuals = false;
-        if (categoryIds.length > 0) {
-          const wcResult = await db.execute(sql`
+        const prepareWorkerFilter = async () => {
+          let teamWorkerFilter = sql``;
+          let skipActuals = false;
+          if (categoryIds.length > 0) {
+            const wcResult = await db.execute(sql`
             SELECT worker_ids FROM factory_worker_categories
             WHERE company_id = ${companyId}
               AND id = ANY(${sqlArray(categoryIds)})
           `);
-          const wcRows = Array.isArray(wcResult) ? wcResult : resultRows(wcResult);
-          const teamWorkerIds = wcRows.flatMap((r) => {
-            const ids = r.worker_ids;
-            if (Array.isArray(ids)) return ids.map(Number);
-            try {
-              return JSON.parse(ids || "[]").map(Number);
-            } catch {
-              return [];
+            const wcRows = Array.isArray(wcResult) ? wcResult : resultRows(wcResult);
+            const teamWorkerIds = wcRows.flatMap((r) => {
+              const ids = r.worker_ids;
+              if (Array.isArray(ids)) return ids.map(Number);
+              try {
+                return JSON.parse(ids || "[]").map(Number);
+              } catch {
+                return [];
+              }
+            });
+            if (teamWorkerIds.length > 0) {
+              teamWorkerFilter = sql`AND fb.finalized_by = ANY(${sqlArray(teamWorkerIds)})`;
+            } else {
+              skipActuals = true;
             }
-          });
-          if (teamWorkerIds.length > 0) {
-            teamWorkerFilter = sql`AND fb.finalized_by = ANY(${sqlArray(teamWorkerIds)})`;
-          } else {
-            skipActuals = true;
           }
-        }
 
-        if (!skipActuals) {
-          const actualResult = await db.execute(sql`
+          if (!skipActuals) {
+            const actualResult = await db.execute(sql`
             SELECT fb.finalized_by AS worker_id, COUNT(*)::integer AS bale_count
             FROM factory_bales fb
             WHERE fb.company_id = ${companyId}
@@ -91,15 +92,17 @@ export function registerProductionPlannerRoutes(app: Express) {
               ${teamWorkerFilter}
             GROUP BY fb.finalized_by
           `);
-          const actualRows = Array.isArray(actualResult) ? actualResult : resultRows(actualResult);
-          for (const row of actualRows) {
-            actuals[Number(row.worker_id)] = Number(row.bale_count);
+            const actualRows = Array.isArray(actualResult) ? actualResult : resultRows(actualResult);
+            for (const row of actualRows) {
+              actuals[Number(row.worker_id)] = Number(row.bale_count);
+            }
+            for (const entry of entries) {
+              const wid = Number(entry.workerId);
+              actuals[wid] = actuals[wid] ?? 0;
+            }
           }
-          for (const entry of entries) {
-            const wid = Number(entry.workerId);
-            actuals[wid] = actuals[wid] ?? 0;
-          }
-        }
+        };
+        await prepareWorkerFilter();
       }
 
       res.json({

@@ -203,24 +203,7 @@ export function recordRemoteSupportCommandTelemetry(input: {
   if (!commandId || !feedKey) return;
 
   if (input.event === "sent") {
-    const sentAt = finiteTimestamp(input.sentAt);
-    if (!sentAt) return;
-    const commandType = String(input.commandType ?? "unknown").slice(0, 80);
-    const existing = commandTimings.get(commandId);
-    if (!existing) {
-      metrics.commandsSent += 1;
-      if (commandType === "click") metrics.clickCommandsSent += 1;
-    }
-    commandTimings.set(commandId, {
-      commandId,
-      feedKey,
-      commandType,
-      sentAt,
-      executedAt: existing?.executedAt ?? null,
-      status: existing?.status ?? null,
-    });
-    trimOldestMapEntries(commandTimings, MAX_COMMAND_TIMING_ENTRIES);
-    return;
+    return resolveSentTimestamp(input, commandId, feedKey);
   }
 
   const existing = commandTimings.get(commandId);
@@ -277,4 +260,37 @@ export function resetRemoteSupportMetrics(): RemoteSupportRuntimeSnapshot {
   frameReceivedAt.clear();
   commandTimings.clear();
   return getRemoteSupportRuntimeSnapshot();
+}
+
+function resolveSentTimestamp(
+  input: {
+    event: "sent" | "result";
+    commandId: string;
+    feedKey: string;
+    commandType?: string;
+    sentAt?: number;
+    executedAt?: number;
+    status?: string;
+  },
+  commandId: string,
+  feedKey: string
+) {
+  const sentAt = finiteTimestamp(input.sentAt);
+  if (!sentAt) return;
+  const commandType = String(input.commandType ?? "unknown").slice(0, 80);
+  const existing = commandTimings.get(commandId);
+  if (!existing) {
+    metrics.commandsSent += 1;
+    if (commandType === "click") metrics.clickCommandsSent += 1;
+  }
+  commandTimings.set(commandId, {
+    commandId,
+    feedKey,
+    commandType,
+    sentAt,
+    executedAt: existing?.executedAt ?? null,
+    status: existing?.status ?? null,
+  });
+  trimOldestMapEntries(commandTimings, MAX_COMMAND_TIMING_ENTRIES);
+  return;
 }

@@ -52,39 +52,21 @@ export function LoadingCreatedView({
   const subtotalBales = lo ? n(lo.subtotalBales) : 0;
   const freightAmount = lo ? n(lo.freightAmount) : 0;
 
-  return (
-    <>
-      <DialogHeader>
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <DialogTitle>Loading Started</DialogTitle>
-          <Badge variant={badgeVariant} className={badgeClass}>
-            Loading Started
-          </Badge>
-        </div>
-        <DialogDescription>{formatDisplayDate(entry.txDate + "T00:00:00")}</DialogDescription>
-      </DialogHeader>
-
-      <div className="space-y-4">
-        {!lo ? (
-          <p className="text-sm text-muted-foreground">Loading order details…</p>
-        ) : (
-          <>
-            {/* Customer + status card */}
-            <div className="rounded-md border p-4 space-y-2">
+  const renderButton = (activeLo: NonNullable<typeof lo>) => <div className="rounded-md border p-4 space-y-2">
               <div className="flex items-start justify-between gap-2 flex-wrap">
                 <div>
-                  <p className="font-semibold text-base">{lo.customerName || `Customer #${lo.customerId}`}</p>
-                  {lo.customerCode && <p className="text-xs text-muted-foreground font-mono">{lo.customerCode}</p>}
-                  {lo.destination && (
-                    <p className="text-xs text-muted-foreground mt-0.5">Destination: {lo.destination}</p>
+                  <p className="font-semibold text-base">{activeLo.customerName || `Customer #${activeLo.customerId}`}</p>
+                  {activeLo.customerCode && <p className="text-xs text-muted-foreground font-mono">{activeLo.customerCode}</p>}
+                  {activeLo.destination && (
+                    <p className="text-xs text-muted-foreground mt-0.5">Destination: {activeLo.destination}</p>
                   )}
-                  {lo.containerNotes && (
-                    <p className="text-xs text-muted-foreground mt-0.5 italic">{lo.containerNotes}</p>
+                  {activeLo.containerNotes && (
+                    <p className="text-xs text-muted-foreground mt-0.5 italic">{activeLo.containerNotes}</p>
                   )}
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <Badge variant="secondary" className="text-xs">
-                    {lo.status}
+                    {activeLo.status}
                   </Badge>
                   <Button
                     size="sm"
@@ -99,17 +81,35 @@ export function LoadingCreatedView({
                   </Button>
                 </div>
               </div>
-              {lo.proformaName && (
+              {activeLo.proformaName && (
                 <p className="text-xs text-muted-foreground">
-                  Proforma: <span className="font-medium text-foreground">{lo.proformaName}</span>
+                  Proforma: <span className="font-medium text-foreground">{activeLo.proformaName}</span>
                 </p>
               )}
-              {lo.loadingStartedAt && (
+              {activeLo.loadingStartedAt && (
                 <p className="text-xs text-muted-foreground">
-                  Loading started: {formatDisplayDate(lo.loadingStartedAt)}
+                  Loading started: {formatDisplayDate(activeLo.loadingStartedAt)}
                 </p>
               )}
-            </div>
+            </div>;
+  return (
+    <>
+      <DialogHeader>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <DialogTitle>Loading Started</DialogTitle>
+          <Badge variant={badgeVariant} className={badgeClass}>
+            Loading Started
+          </Badge>
+        </div>
+        <DialogDescription>{formatDisplayDate(entry.txDate + "T00:00:00")}</DialogDescription>
+      </DialogHeader>
+      <div className="space-y-4">
+        {!lo ? (
+          <p className="text-sm text-muted-foreground">Loading order details…</p>
+        ) : (
+          <>
+            {/* Customer + status card */}
+            {renderButton(lo)}
 
             {/* Stats grid */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -193,67 +193,70 @@ export function LoadingCreatedView({
             )}
 
             {/* When no proforma lines exist, show scanned bales grouped by product */}
-            {lines.length === 0 && balesList.length > 0 && (
-              <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">
-                  Scanned Bales by Item ({balesList.length} total)
-                </p>
-                <div className="rounded-md border overflow-hidden">
-                  <MobileCardsTable className="w-full text-sm">
-                    <thead>
-                      <tr className="bg-muted/40 border-b">
-                        <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                          Item
-                        </th>
-                        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                          Bales
-                        </th>
-                        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                          Weight (kg)
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Object.entries(
-                        balesList.reduce((acc: Record<string, { count: number; weight: number }>, b) => {
-                          const key = b.productName || b.baleName || b.articleCode || "Unknown";
-                          if (!acc[key]) acc[key] = { count: 0, weight: 0 };
-                          acc[key].count += 1;
-                          acc[key].weight += apiNumber(b.weight ?? b.weightKg);
-                          return acc;
-                        }, {})
-                      )
-                        .sort(([a], [b]) => a.localeCompare(b))
-                        .map(([name, stats]) => (
-                          <tr key={name} className="border-b last:border-0">
-                            <td className="px-3 py-2 font-medium">{name}</td>
-                            <td className="px-3 py-2 text-end font-mono">{stats.count}</td>
-                            <td className="px-3 py-2 text-end font-mono text-muted-foreground">
-                              {formatNumber(stats.weight)}
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody>
-                    <tfoot>
-                      <tr className="bg-muted/50 border-t font-semibold">
-                        <td className="px-3 py-2 text-xs">Total</td>
-                        <td className="px-3 py-2 text-end font-mono">{balesList.length}</td>
-                        <td className="px-3 py-2 text-end font-mono text-muted-foreground">
-                          {formatNumber(
-                            balesList.reduce((sum: number, b) => sum + apiNumber(b.weight ?? b.weightKg), 0)
-                          )}
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </MobileCardsTable>
-                </div>
-              </div>
-            )}
+            {expectedBales(lines, balesList)}
 
             <LoadingFinancialSummary {...{ grandTotal, subtotalBales, freightAmount }} />
           </>
         )}
       </div>
     </>
+  );
+}
+
+function expectedBales(lines: LoadingLine[], balesList: LoadingBale[]) {
+  return (
+    lines.length === 0 &&
+    balesList.length > 0 && (
+      <div>
+        <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">
+          Scanned Bales by Item ({balesList.length} total)
+        </p>
+        <div className="rounded-md border overflow-hidden">
+          <MobileCardsTable className="w-full text-sm">
+            <thead>
+              <tr className="bg-muted/40 border-b">
+                <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  Item
+                </th>
+                <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  Bales
+                </th>
+                <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  Weight (kg)
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(
+                balesList.reduce((acc: Record<string, { count: number; weight: number }>, b) => {
+                  const key = b.productName || b.baleName || b.articleCode || "Unknown";
+                  if (!acc[key]) acc[key] = { count: 0, weight: 0 };
+                  acc[key].count += 1;
+                  acc[key].weight += apiNumber(b.weight ?? b.weightKg);
+                  return acc;
+                }, {})
+              )
+                .sort(([a], [b]) => a.localeCompare(b))
+                .map(([name, stats]) => (
+                  <tr key={name} className="border-b last:border-0">
+                    <td className="px-3 py-2 font-medium">{name}</td>
+                    <td className="px-3 py-2 text-end font-mono">{stats.count}</td>
+                    <td className="px-3 py-2 text-end font-mono text-muted-foreground">{formatNumber(stats.weight)}</td>
+                  </tr>
+                ))}
+            </tbody>
+            <tfoot>
+              <tr className="bg-muted/50 border-t font-semibold">
+                <td className="px-3 py-2 text-xs">Total</td>
+                <td className="px-3 py-2 text-end font-mono">{balesList.length}</td>
+                <td className="px-3 py-2 text-end font-mono text-muted-foreground">
+                  {formatNumber(balesList.reduce((sum: number, b) => sum + apiNumber(b.weight ?? b.weightKg), 0))}
+                </td>
+              </tr>
+            </tfoot>
+          </MobileCardsTable>
+        </div>
+      </div>
+    )
   );
 }

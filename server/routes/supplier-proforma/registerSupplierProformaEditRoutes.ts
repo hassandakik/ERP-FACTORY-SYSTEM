@@ -90,7 +90,8 @@ export function registerSupplierProformaEditRoutes(app: Express, requireAuth: Re
             .select()
             .from(supplierProformas)
             .where(and(eq(supplierProformas.id, proformaId), eq(supplierProformas.companyId, companyId)));
-          if (existing?.isStarred && (existing.destinationCompanyId ?? companyId) !== destinationId)
+          const hasUnstarProformaBeforeChanging = () => existing?.isStarred && (existing.destinationCompanyId ?? companyId) !== destinationId;
+          if (hasUnstarProformaBeforeChanging())
             return res.status(409).json({ message: "Unstar this proforma before changing its destination" });
         }
         const updates: Partial<typeof supplierProformas.$inferInsert> = { updatedAt: new Date() };
@@ -109,7 +110,6 @@ export function registerSupplierProformaEditRoutes(app: Express, requireAuth: Re
       }
     }
   );
-
   app.delete(
     "/api/suppliers/:supplierId/proformas/:proformaId",
     requireAuth,

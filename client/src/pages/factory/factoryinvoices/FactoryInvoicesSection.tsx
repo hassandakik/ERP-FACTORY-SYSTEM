@@ -38,6 +38,73 @@ export function FactoryInvoicesSection(
     | "toggleCustomer"
   > & { flatOrders?: readonly CustomerOrder[] }
 ) {
+  const renderInvoiceOrderRow = () =>
+    (props.flatOrders ? props.flatOrders.length : props.customerGroups.length) === 0
+      ? renderTextNoOrders(props.colCount, props.flatOrders)
+      : props.flatOrders
+        ? props.flatOrders.map((order) => (
+            <InvoiceOrderRow
+              key={order.id}
+              order={order}
+              indented={false}
+              disableReorder
+              isDropTarget={false}
+              isDragging={false}
+              onDragStart={() => undefined}
+              onDragOver={() => undefined}
+              onDrop={() => undefined}
+              onDragEnd={() => undefined}
+              {...props.orderRowContext}
+            />
+          ))
+        : props.orderedCustomerGroups.map((group, groupIdx) => {
+            const isSingle = group.orders.length === 1;
+            const isExpanded = props.expandedCustomers.has(group.customerId);
+            const isDragging = props.dragIdxRef.current === groupIdx;
+            const isDropTarget =
+              props.dropIdx === groupIdx && props.dragIdxRef.current !== null && props.dragIdxRef.current !== groupIdx;
+            const onMoveUp = groupIdx > 0 ? () => props.moveGroup(groupIdx, groupIdx - 1) : undefined;
+            const onMoveDown =
+              groupIdx < props.orderedCustomerGroups.length - 1
+                ? () => props.moveGroup(groupIdx, groupIdx + 1)
+                : undefined;
+            if (isSingle) {
+              return (
+                <InvoiceOrderRow
+                  key={group.orders[0].id}
+                  order={group.orders[0]}
+                  indented={false}
+                  isDropTarget={isDropTarget}
+                  isDragging={isDragging}
+                  onDragStart={() => props.handleDragStart(groupIdx)}
+                  onDragOver={(e) => props.handleDragOver(e, groupIdx)}
+                  onDrop={() => props.handleDrop(groupIdx)}
+                  onDragEnd={props.handleDragEnd}
+                  onMoveUp={onMoveUp}
+                  onMoveDown={onMoveDown}
+                  {...props.orderRowContext}
+                />
+              );
+            }
+
+            return (
+              <InvoiceGroupRow
+                key={`group-${group.customerId}`}
+                group={group}
+                isExpanded={isExpanded}
+                isDropTarget={isDropTarget}
+                isDragging={isDragging}
+                onToggleExpand={props.toggleCustomer}
+                onDragStart={() => props.handleDragStart(groupIdx)}
+                onDragOver={(e) => props.handleDragOver(e, groupIdx)}
+                onDrop={() => props.handleDrop(groupIdx)}
+                onDragEnd={props.handleDragEnd}
+                onMoveUp={onMoveUp}
+                onMoveDown={onMoveDown}
+                {...props.orderRowContext}
+              />
+            );
+          });
   return (
     <div className="overflow-x-auto">
       <Table
@@ -123,77 +190,7 @@ export function FactoryInvoicesSection(
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
-          {(props.flatOrders ? props.flatOrders.length : props.customerGroups.length) === 0
-            ? renderTextNoOrders(props.colCount, props.flatOrders)
-            : props.flatOrders
-              ? props.flatOrders.map((order) => (
-                  <InvoiceOrderRow
-                    key={order.id}
-                    order={order}
-                    indented={false}
-                    disableReorder
-                    isDropTarget={false}
-                    isDragging={false}
-                    onDragStart={() => undefined}
-                    onDragOver={() => undefined}
-                    onDrop={() => undefined}
-                    onDragEnd={() => undefined}
-                    {...props.orderRowContext}
-                  />
-                ))
-              : props.orderedCustomerGroups.map((group, groupIdx) => {
-                  const isSingle = group.orders.length === 1;
-                  const isExpanded = props.expandedCustomers.has(group.customerId);
-                  const isDragging = props.dragIdxRef.current === groupIdx;
-                  const isDropTarget =
-                    props.dropIdx === groupIdx &&
-                    props.dragIdxRef.current !== null &&
-                    props.dragIdxRef.current !== groupIdx;
-                  const onMoveUp = groupIdx > 0 ? () => props.moveGroup(groupIdx, groupIdx - 1) : undefined;
-                  const onMoveDown =
-                    groupIdx < props.orderedCustomerGroups.length - 1
-                      ? () => props.moveGroup(groupIdx, groupIdx + 1)
-                      : undefined;
-
-                  if (isSingle) {
-                    return (
-                      <InvoiceOrderRow
-                        key={group.orders[0].id}
-                        order={group.orders[0]}
-                        indented={false}
-                        isDropTarget={isDropTarget}
-                        isDragging={isDragging}
-                        onDragStart={() => props.handleDragStart(groupIdx)}
-                        onDragOver={(e) => props.handleDragOver(e, groupIdx)}
-                        onDrop={() => props.handleDrop(groupIdx)}
-                        onDragEnd={props.handleDragEnd}
-                        onMoveUp={onMoveUp}
-                        onMoveDown={onMoveDown}
-                        {...props.orderRowContext}
-                      />
-                    );
-                  }
-
-                  return (
-                    <InvoiceGroupRow
-                      key={`group-${group.customerId}`}
-                      group={group}
-                      isExpanded={isExpanded}
-                      isDropTarget={isDropTarget}
-                      isDragging={isDragging}
-                      onToggleExpand={props.toggleCustomer}
-                      onDragStart={() => props.handleDragStart(groupIdx)}
-                      onDragOver={(e) => props.handleDragOver(e, groupIdx)}
-                      onDrop={() => props.handleDrop(groupIdx)}
-                      onDragEnd={props.handleDragEnd}
-                      onMoveUp={onMoveUp}
-                      onMoveDown={onMoveDown}
-                      {...props.orderRowContext}
-                    />
-                  );
-                })}
-        </TableBody>
+        <TableBody>{renderInvoiceOrderRow()}</TableBody>
       </Table>
     </div>
   );

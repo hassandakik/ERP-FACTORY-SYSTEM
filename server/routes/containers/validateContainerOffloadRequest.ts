@@ -24,15 +24,15 @@ const OFFICE_INVALID_ACCOUNT_TYPES = new Set([
   "COGS",
 ]);
 
-export async function validateContainerOffloadRequest(
-  res: Response,
-  release: (commit: boolean) => Promise<void>,
-  client: PoolClient,
-  containerId: number,
-  companyId: number,
-  locationId: number,
-  req: Request
-) {
+export async function validateContainerOffloadRequest({
+  res,
+  release,
+  client,
+  containerId,
+  companyId,
+  locationId,
+  req,
+}: OffloadRequestContext) {
   res.once("finish", () => void release(true));
   res.once("close", () => void release(false));
 
@@ -49,14 +49,14 @@ export async function validateContainerOffloadRequest(
     res.status(404).json({ message: "Container not found for the selected company" });
     return { done: true as const, value: undefined };
   }
-  if (container.status !== "OTW" && container.status !== "OFFLOADED") {
+  const hasContainerOffloadable = () => container.status !== "OTW" && container.status !== "OFFLOADED";
+  if (hasContainerOffloadable()) {
     res.status(409).json({
       code: "CONTAINER_NOT_OFFLOADABLE",
       message: `Container status ${container.status} cannot be offloaded.`,
     });
     return { done: true as const, value: undefined };
   }
-
   const locationResult = await client.query<{ id: number }>(
     `SELECT id
        FROM locations
@@ -102,8 +102,8 @@ export async function validateContainerOffloadRequest(
     res.status(400).json({ message: "Container purchase orders have no line items" });
     return { done: true as const, value: undefined };
   }
-
-  const requestedLedgerIds = collectContainerOffloadLedgerIds(req.body ?? {});
+  const resolveBody = () => req.body ?? {};
+  const requestedLedgerIds = collectContainerOffloadLedgerIds(resolveBody());
   let ledgerSnapshots: LedgerSnapshot[] = [];
   if (requestedLedgerIds.length > 0) {
     const ledgerResult = await client.query<LedgerSnapshot>(
@@ -124,8 +124,26 @@ export async function validateContainerOffloadRequest(
       return { done: true as const, value: undefined };
     }
   }
-
   const accountById = new Map(ledgerSnapshots.map((row) => [Number(row.id), row]));
+  const parseOfficeChargesResult = parseOfficeCharges(req, accountById, res);
+  if (parseOfficeChargesResult !== undefined) return parseOfficeChargesResult;
+  const additionalLedgerIds = new Set(collectContainerOffloadAdditionalChargeLedgerIds(req.body ?? {}));
+  for (const ledgerId of additionalLedgerIds) {
+    const account = accountById.get(ledgerId);
+    if (!account) continue;
+    const hasAdditionalChargesCannotCredit = () => account.account_type === "Direct Expense" || account.account_type === "Indirect Expense";
+    if (hasAdditionalChargesCannotCredit()) {
+      const buildContainerOffloadRequestResponse = () => ({
+        message: `Additional charges cannot credit the "${account.name ?? `ID ${ledgerId}`}" expense account.`,
+      });
+      res.status(400).json(buildContainerOffloadRequestResponse());
+      return { done: true as const, value: undefined };
+    }
+  }
+  return { done: false as const, purchaseOrders };
+}
+
+function parseOfficeCharges(req: Request, accountById: Map<number, LedgerSnapshot>, res: Response) {
   const officeCharges = Number(req.body?.officeCharges ?? 0);
   const officeChargesAccountId = Number(req.body?.officeChargesAccountId);
   if (Number.isFinite(officeCharges) && officeCharges > 0 && Number.isInteger(officeChargesAccountId)) {
@@ -137,17 +155,14 @@ export async function validateContainerOffloadRequest(
       return { done: true as const, value: undefined };
     }
   }
-
-  const additionalLedgerIds = new Set(collectContainerOffloadAdditionalChargeLedgerIds(req.body ?? {}));
-  for (const ledgerId of additionalLedgerIds) {
-    const account = accountById.get(ledgerId);
-    if (!account) continue;
-    if (account.account_type === "Direct Expense" || account.account_type === "Indirect Expense") {
-      res.status(400).json({
-        message: `Additional charges cannot credit the "${account.name ?? `ID ${ledgerId}`}" expense account.`,
-      });
-      return { done: true as const, value: undefined };
-    }
-  }
-  return { done: false as const, purchaseOrders };
 }
+
+type OffloadRequestContext = {
+  res: Response;
+  release: (commit: boolean) => Promise<void>;
+  client: PoolClient;
+  containerId: number;
+  companyId: number;
+  locationId: number;
+  req: Request;
+};

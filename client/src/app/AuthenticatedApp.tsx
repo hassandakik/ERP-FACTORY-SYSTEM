@@ -30,6 +30,21 @@ interface AuthenticatedAppProps {
   handleLogout: () => Promise<void>;
 }
 
+function renderAccessDecision(
+  decision: ReturnType<typeof resolveAuthenticatedAppRoute>["decision"],
+  retryFactoryAccess: ReturnType<typeof useAuthenticatedAppData>["retryFactoryAccess"],
+  handleLogout: AuthenticatedAppProps["handleLogout"]
+) {
+  if (decision.kind === "access-denied") {
+    return <FactoryAccessRecovery onRetry={retryFactoryAccess} onLogout={handleLogout} />;
+  }
+  if (decision.kind === "loading") return <AppLoadingState message="Loading Factory access" />;
+  if (decision.kind === "bootstrap-error")
+    return <AppLoadingState message="Loading Factory access" showRecovery />;
+  if (decision.kind === "redirect") return <AppWorkspaceRedirect to={decision.to} />;
+  return null;
+}
+
 export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) {
   const { selectedCompany, isLoading: companyLoading, isCheckingCompanySession } = useCompany();
   useOfflineReadScopeLifecycle(
@@ -69,13 +84,8 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
     ...access,
   });
 
-  if (routeState.decision.kind === "access-denied") {
-    return <FactoryAccessRecovery onRetry={retryFactoryAccess} onLogout={handleLogout} />;
-  }
-  if (routeState.decision.kind === "loading") return <AppLoadingState message="Loading Factory access" />;
-  if (routeState.decision.kind === "bootstrap-error")
-    return <AppLoadingState message="Loading Factory access" showRecovery />;
-  if (routeState.decision.kind === "redirect") return <AppWorkspaceRedirect to={routeState.decision.to} />;
+  const accessScreen = renderAccessDecision(routeState.decision, retryFactoryAccess, handleLogout);
+  if (accessScreen) return accessScreen;
 
   const leaveConfirmDialog = (
     <AppLeaveConfirmDialog open={showLeaveConfirm} onOpenChange={setShowLeaveConfirm} onConfirm={handleConfirmLeave} />

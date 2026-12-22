@@ -1,3 +1,10 @@
+import {
+  canModifyVoucher,
+  renderVoucherAmount,
+  voucherDescription,
+  canExpandVoucher,
+  classifyPendingSync,
+} from "./daybookVoucherCells";
 // Extracted from ./DaybookTable.tsx: desktop table rows for the detailed Daybook view.
 import { ChevronRight, Eye, Lock, Pencil, EyeOff, Trash2 } from "lucide-react";
 import { parseISO } from "date-fns";
@@ -117,13 +124,61 @@ export function buildDaybookDesktopRows({
       );
     } else {
       const voucher = row.data as Voucher;
-      const isDvPendingSync = voucher.id < 0 && !voucher.retailTransferId && !voucher.retailPurchaseId;
-      const dvid = `voucher-${voucher.id}`;
+      const { isDvPendingSync, dvid } = classifyPendingSync(voucher);
       const isDvHidden = hiddenRowIds.has(dvid);
       const isExpanded = expandedVoucherId === voucher.id;
       const isLockedType = voucher.voucherType === "Sales" || voucher.voucherType === "Purchase";
       const voucherLocked = isVoucherMutationBlocked(voucher);
       const lockLabel = voucherLockLabel(voucher);
+      const renderButton = () => isDvPendingSync ? (
+              <span className="text-xs text-warning-soft-foreground italic">Pending sync</span>
+            ) : (
+              <div className="flex items-center justify-end gap-1 opacity-70 hover:opacity-100 group-hover:opacity-100 focus-within:opacity-100 touch:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-150">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={stopThen(() => handleView(voucher))}
+                  data-testid={`button-view-${voucher.id}`}
+                  title="View detail"
+                >
+                  <Eye className="w-4 h-4" />
+                </Button>
+                {voucherLocked ? (
+                  <Button variant="ghost" size="icon" disabled title={`${lockLabel} — cannot be edited`}>
+                    <Lock className="w-4 h-4 text-muted-foreground" />
+                  </Button>
+                ) : (
+                  renderVoucherAction(isLockedType, handleEdit, voucher, canEdit)
+                )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={stopThen(() => {
+                    toggleHiddenRow(setHiddenRowIds, dvid, isDvHidden);
+                    if (!isDvHidden && selectedRowId === dvid) setSelectedRowId(null);
+                  })}
+                  data-testid={isDvHidden ? `button-unhide-${voucher.id}` : `button-hide-${voucher.id}`}
+                  title={isDvHidden ? "Unhide row" : "Hide row"}
+                >
+                  {isDvHidden ? (
+                    <Eye className="w-4 h-4 text-muted-foreground" />
+                  ) : (
+                    <EyeOff className="w-4 h-4 text-muted-foreground" />
+                  )}
+                </Button>
+                {canModifyVoucher(voucher, canEdit, canDelete, voucherLocked, linkedVoucherIds) && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={stopThen(() => handleDelete(voucher))}
+                    data-testid={`button-delete-${voucher.id}`}
+                    title="Delete voucher"
+                  >
+                    <Trash2 className="w-4 h-4 text-destructive" />
+                  </Button>
+                )}
+              </div>
+            );
       tableRows.push(
         <TableRow
           key={dvid}
@@ -136,7 +191,7 @@ export function buildDaybookDesktopRows({
             selectedRowId === dvid && "bg-accent/30",
             isDvHidden && showHidden && "opacity-50",
             isExpanded && "bg-accent/20",
-            !isDvPendingSync && !isExpanded && selectedRowId !== dvid && "hover:bg-muted/40"
+            canExpandVoucher(isDvPendingSync, isExpanded, selectedRowId, dvid)
           )}
           onClick={() => {
             if (isDvPendingSync) return;
@@ -183,96 +238,16 @@ export function buildDaybookDesktopRows({
               <ChevronRight
                 className={cn("w-3 h-3 text-muted-foreground shrink-0 transition-transform", isExpanded && "rotate-90")}
               />
-              <span className="truncate">
-                {voucher.description ||
-                  (voucher.voucherType === "Payment" ||
-                  voucher.voucherType === "Receipt" ||
-                  voucher.voucherType === "Journal"
-                    ? `${voucher.voucherType}${accountNameCache[voucher.id] ? ` (${accountNameCache[voucher.id]})` : ""}`
-                    : "-")}
-              </span>
+              <span className="truncate">{voucherDescription(voucher, accountNameCache)}</span>
             </div>
           </TableCell>
-          {!hideAmounts && (
-            <TableCell className="text-end font-mono font-medium">
-              {voucher.retailTransferId ? "—" : formatAmount(voucher.totalAmount)}
-            </TableCell>
-          )}
+          {renderVoucherAmount(hideAmounts, voucher, formatAmount)}
           <TableCell className="text-end">
-            {isDvPendingSync ? (
-              <span className="text-xs text-warning-soft-foreground italic">Pending sync</span>
-            ) : (
-              <div className="flex items-center justify-end gap-1 opacity-70 hover:opacity-100 group-hover:opacity-100 focus-within:opacity-100 touch:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-150">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={stopThen(() => handleView(voucher))}
-                  data-testid={`button-view-${voucher.id}`}
-                  title="View detail"
-                >
-                  <Eye className="w-4 h-4" />
-                </Button>
-                {voucherLocked ? (
-                  <Button variant="ghost" size="icon" disabled title={`${lockLabel} — cannot be edited`}>
-                    <Lock className="w-4 h-4 text-muted-foreground" />
-                  </Button>
-                ) : isLockedType ? (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={stopThen(() => handleEdit(voucher))}
-                    data-testid={`button-edit-${voucher.id}`}
-                    title={`Edit in ${voucher.voucherType === "Sales" ? "Sales" : "Containers"}`}
-                  >
-                    <Lock className="w-4 h-4 text-muted-foreground" />
-                  </Button>
-                ) : canEdit(voucher) ? (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={stopThen(() => handleEdit(voucher))}
-                    data-testid={`button-edit-${voucher.id}`}
-                    title="Edit voucher"
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </Button>
-                ) : null}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={stopThen(() => {
-                    toggleHiddenRow(setHiddenRowIds, dvid, isDvHidden);
-                    if (!isDvHidden && selectedRowId === dvid) setSelectedRowId(null);
-                  })}
-                  data-testid={isDvHidden ? `button-unhide-${voucher.id}` : `button-hide-${voucher.id}`}
-                  title={isDvHidden ? "Unhide row" : "Hide row"}
-                >
-                  {isDvHidden ? (
-                    <Eye className="w-4 h-4 text-muted-foreground" />
-                  ) : (
-                    <EyeOff className="w-4 h-4 text-muted-foreground" />
-                  )}
-                </Button>
-                {!voucher.retailPurchaseId &&
-                  (voucher.retailTransferId
-                    ? canEdit(voucher) && voucher.retailTransferStatus === "received"
-                    : canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id))) && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={stopThen(() => handleDelete(voucher))}
-                      data-testid={`button-delete-${voucher.id}`}
-                      title="Delete voucher"
-                    >
-                      <Trash2 className="w-4 h-4 text-destructive" />
-                    </Button>
-                  )}
-              </div>
-            )}
+            {renderButton()}
           </TableCell>
         </TableRow>
       );
-      appendDaybookExpandedEntries(
+      appendDaybookExpandedEntries({
         isExpanded,
         tableRows,
         dvid,
@@ -280,10 +255,38 @@ export function buildDaybookDesktopRows({
         expandedLoading,
         expandedEntries,
         formatTransactionAmount,
-        formatAmount
-      );
+        formatAmount,
+      });
     }
   }
-
   return appendDaybookBottomSpacer({ tableRows }, daybookDesktopWindow, hideAmounts);
+}
+
+function renderVoucherAction(
+  isLockedType: boolean,
+  handleEdit: (v: Voucher) => void,
+  voucher: Voucher,
+  canEdit: (v: Voucher) => boolean
+) {
+  return isLockedType ? (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={stopThen(() => handleEdit(voucher))}
+      data-testid={`button-edit-${voucher.id}`}
+      title={`Edit in ${voucher.voucherType === "Sales" ? "Sales" : "Containers"}`}
+    >
+      <Lock className="w-4 h-4 text-muted-foreground" />
+    </Button>
+  ) : canEdit(voucher) ? (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={stopThen(() => handleEdit(voucher))}
+      data-testid={`button-edit-${voucher.id}`}
+      title="Edit voucher"
+    >
+      <Pencil className="w-4 h-4" />
+    </Button>
+  ) : null;
 }

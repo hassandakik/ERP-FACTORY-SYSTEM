@@ -183,33 +183,47 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <Dialog
-        open={Boolean(reverseRow)}
-        onOpenChange={(open) => {
-          if (!open) setReverseRow(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Reverse manual worker bonus</DialogTitle>
-            <DialogDescription>
-              Post a reversing Receipt voucher for {reverseRow?.workerName} ({money(reverseRow?.amount ?? 0)}).
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setReverseRow(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={!reverseRow || reverse.isPending || Boolean(reverseRow && paymentDate < reverseRow.paymentDate)}
-              onClick={() => reverse.mutate()}
-            >
-              Confirm reversal
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {renderReversalDialog({ reverseRow, setReverseRow, reverse, paymentDate })}
     </Card>
+  );
+}
+
+function renderReversalDialog({
+  reverseRow,
+  setReverseRow,
+  reverse,
+  paymentDate,
+}: Pick<
+  ReturnType<typeof useProductionBonusManualPaymentPanelState>,
+  "reverseRow" | "setReverseRow" | "reverse" | "paymentDate"
+>) {
+  return (
+    <Dialog
+      open={Boolean(reverseRow)}
+      onOpenChange={(open) => {
+        if (!open) setReverseRow(null);
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Reverse manual worker bonus</DialogTitle>
+          <DialogDescription>
+            Post a reversing Receipt voucher for {reverseRow?.workerName} ({money(reverseRow?.amount ?? 0)}).
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setReverseRow(null)}>
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
+            disabled={!reverseRow || reverse.isPending || Boolean(reverseRow && paymentDate < reverseRow.paymentDate)}
+            onClick={() => reverse.mutate()}
+          >
+            Confirm reversal
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

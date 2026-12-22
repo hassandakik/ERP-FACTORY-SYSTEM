@@ -58,37 +58,46 @@ export function registerPosPriceListReadRoutes(app: Express) {
       const isPrivileged = ["Admin", "Owner", "Manager", "Developer"].includes(req.user?.role || "");
       const fromDate = typeof req.query.fromDate === "string" ? req.query.fromDate : "";
       const toDate = typeof req.query.toDate === "string" ? req.query.toDate : "";
-      if (!validSalesDate(fromDate) || !validSalesDate(toDate) || (fromDate && toDate && fromDate > toDate)) {
-        return res.status(400).json({ message: "Invalid sales date range" });
-      }
+      const resolveSalesRange = () => {
+        if (!validSalesDate(fromDate) || !validSalesDate(toDate) || (fromDate && toDate && fromDate > toDate)) {
+          return res.status(400).json({ message: "Invalid sales date range" });
+        }
 
-      if (showAll && isPOS) return res.status(403).json(apiError("ROLE_FORBIDDEN"));
+        if (showAll && isPOS) return res.status(403).json(apiError("ROLE_FORBIDDEN"));
+      };
+      const resolveSalesRangeResult = resolveSalesRange();
+      const checkSalesRange = async () => {
+        if (resolveSalesRangeResult !== undefined) return { value: resolveSalesRangeResult };
 
-      if (!showAll) {
-        if (isPOS) {
-          const assigned = await db
-            .select({ locationId: userLocations.locationId })
-            .from(userLocations)
-            .where(
-              and(
-                eq(userLocations.userId, defined(req.user, "authenticated user").id),
-                eq(userLocations.companyId, companyId)
-              )
-            );
-          const assignedIds = assigned.map((r) => r.locationId);
-          if (!assignedIds.includes(locationId as number)) {
-            return res.status(403).json({ message: "Forbidden: location not assigned to this user" });
-          }
-        } else {
-          const [loc] = await db
-            .select({ id: locations.id })
-            .from(locations)
-            .where(and(eq(locations.id, locationId as number), eq(locations.companyId, companyId)));
-          if (!loc) {
-            return res.status(403).json({ message: "Forbidden: location not found" });
+        if (!showAll) {
+          if (isPOS) {
+            const assigned = await db
+              .select({ locationId: userLocations.locationId })
+              .from(userLocations)
+              .where(
+                and(
+                  eq(userLocations.userId, defined(req.user, "authenticated user").id),
+                  eq(userLocations.companyId, companyId)
+                )
+              );
+            const assignedIds = assigned.map((r) => r.locationId);
+            if (!assignedIds.includes(locationId as number)) {
+              return { value: res.status(403).json({ message: "Forbidden: location not assigned to this user" }) };
+            }
+          } else {
+            const [loc] = await db
+              .select({ id: locations.id })
+              .from(locations)
+              .where(and(eq(locations.id, locationId as number), eq(locations.companyId, companyId)));
+            if (!loc) {
+              return { value: res.status(403).json({ message: "Forbidden: location not found" }) };
+            }
           }
         }
-      }
+        return null;
+      };
+      const checkSalesRangeResult = await checkSalesRange();
+      if (checkSalesRangeResult) return checkSalesRangeResult.value;
 
       let rows: PriceListRow[];
 
@@ -179,14 +188,18 @@ export function registerPosPriceListReadRoutes(app: Express) {
           `),
         ]);
 
-        const dubaiMap = new Map<number, string>();
-        for (const r of dubaiCostRes.rows) {
-          dubaiMap.set(Number(r.stockItemId), String(r.costDubai ?? "0"));
-        }
-        const offloadMap = new Map<number, string>();
-        for (const r of offloadCostRes.rows) {
-          offloadMap.set(Number(r.stockItemId), String(r.offloadingCost ?? "0"));
-        }
+        const indexPriceSources = () => {
+          const dubaiMap = new Map<number, string>();
+          for (const r of dubaiCostRes.rows) {
+            dubaiMap.set(Number(r.stockItemId), String(r.costDubai ?? "0"));
+          }
+          const offloadMap = new Map<number, string>();
+          for (const r of offloadCostRes.rows) {
+            offloadMap.set(Number(r.stockItemId), String(r.offloadingCost ?? "0"));
+          }
+          return { dubaiMap, offloadMap };
+        };
+        const { dubaiMap, offloadMap } = indexPriceSources();
 
         rows = rows.map((row) => ({
           ...row,
@@ -199,7 +212,28 @@ export function registerPosPriceListReadRoutes(app: Express) {
       // Reversed, deleted and optional vouchers must not affect sale history.
       // Aggregate once per request rather than issuing a query per item.
       if (!showAll && rows.length > 0) {
-        const salesResult = await db.execute(sql`
+        const salesResult = await loadPriceRows(companyId, locationId, fromDate, toDate);
+        const salesByItem = new Map(salesResult.rows.map((sale) => [Number(sale.stockItemId), sale]));
+        rows = rows.map((row) => {
+          const sold = salesByItem.get(row.stockItemId);
+          return {
+            ...row,
+            highestPriceSold: sold?.highestPriceSold == null ? null : String(sold.highestPriceSold),
+            lowestPriceSold: sold?.lowestPriceSold == null ? null : String(sold.lowestPriceSold),
+            qtySold: String(sold?.qtySold ?? "0"),
+          };
+        });
+      }
+
+      res.json(rows);
+    } catch (error: unknown) {
+      res.status(500).json({ message: getErrorMessage(error) });
+    }
+  });
+}
+
+function loadPriceRows(companyId: number, locationId: number | null, fromDate: string, toDate: string) {
+  return db.execute(sql`
           SELECT
             si.stock_item_id AS "stockItemId",
             MAX(si.selling_price::numeric)::text AS "highestPriceSold",
@@ -222,21 +256,4 @@ export function registerPosPriceListReadRoutes(app: Express) {
             ${toDate ? sql`AND v.voucher_date <= ${toDate}::date` : sql``}
           GROUP BY si.stock_item_id
         `);
-        const salesByItem = new Map(salesResult.rows.map((sale) => [Number(sale.stockItemId), sale]));
-        rows = rows.map((row) => {
-          const sold = salesByItem.get(row.stockItemId);
-          return {
-            ...row,
-            highestPriceSold: sold?.highestPriceSold == null ? null : String(sold.highestPriceSold),
-            lowestPriceSold: sold?.lowestPriceSold == null ? null : String(sold.lowestPriceSold),
-            qtySold: String(sold?.qtySold ?? "0"),
-          };
-        });
-      }
-
-      res.json(rows);
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
-    }
-  });
 }

@@ -50,6 +50,22 @@ export default function FactoryNetPositionDetails() {
     return <NetPositionErrorCard error={error} refetch={refetch} asOf={asOf} setAsOf={setAsOf} />;
   }
 
+  const renderButton = () => <div className="col-span-full flex items-center justify-end gap-2 flex-wrap">
+    {accountOrder.arranging && (
+      <span className="text-xs text-muted-foreground">
+        Drag groups/accounts or use arrows. Saved for everyone.
+      </span>
+    )}
+    <Button
+      size="sm"
+      variant={accountOrder.arranging ? "default" : "outline"}
+      disabled={accountOrder.isSaving}
+      onClick={() => accountOrder.setArranging(!accountOrder.arranging)}
+      data-testid="button-arrange-factory-net-position"
+    >
+      {accountOrder.arranging ? "Finish arranging" : "Arrange groups & accounts"}
+    </Button>
+  </div>;
   return (
     <div className="p-4 md:p-6 space-y-4 w-full">
       <FactoryNetPositionDetailsContent
@@ -80,25 +96,9 @@ export default function FactoryNetPositionDetails() {
       <Card data-testid="card-formula">
         <NetPositionFormulaCard data={data} formatAmount={formatAmount} />
       </Card>
-
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
         {accountOrder.canArrange && (
-          <div className="col-span-full flex items-center justify-end gap-2 flex-wrap">
-            {accountOrder.arranging && (
-              <span className="text-xs text-muted-foreground">
-                Drag groups/accounts or use arrows. Saved for everyone.
-              </span>
-            )}
-            <Button
-              size="sm"
-              variant={accountOrder.arranging ? "default" : "outline"}
-              disabled={accountOrder.isSaving}
-              onClick={() => accountOrder.setArranging(!accountOrder.arranging)}
-              data-testid="button-arrange-factory-net-position"
-            >
-              {accountOrder.arranging ? "Finish arranging" : "Arrange groups & accounts"}
-            </Button>
-          </div>
+          renderButton()
         )}
         <CollapsibleSection
           id="assets"

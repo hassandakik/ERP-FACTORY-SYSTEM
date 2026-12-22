@@ -71,6 +71,57 @@ export function FactoryLoadingDispatchOverviewTabs({
     "dispatch-simple-charges",
     "Charge column filters"
   );
+  const renderInvoiceProgress = () => finance.data && activeTab === "invoice" && (
+      <>
+        <InvoiceProgress data={finance.data} />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-border p-4">
+            <p className="text-xs text-muted-foreground">Posted trip receivables</p>
+            <p className="mt-1 font-mono text-xl font-semibold">
+              {finance.data.schemaReady
+                ? "$ " + fmtAmount(finance.data.summary.tripCustomerTotal)
+                : "Not available"}
+            </p>
+          </div>
+          <div className="rounded-xl border border-border p-4">
+            <p className="text-xs text-muted-foreground">Final invoice total</p>
+            <p className="mt-1 font-mono text-xl font-semibold">
+              {finance.data.summary.finalized
+                ? "$ " + fmtAmount(finance.data.summary.invoiceTotal)
+                : "Pending finalization"}
+            </p>
+          </div>
+        </div>
+        {financialProblem && (
+          <p
+            role="alert"
+            className="flex items-start gap-2 rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-sm text-warning-soft-foreground"
+          >
+            <ShieldAlert className="h-4 w-4 shrink-0" /> Accounting protection or integrity needs attention.
+            Review the detailed records before finalizing.
+          </p>
+        )}
+        {finance.data.notices.length > 0 && (
+          <details className="rounded-lg border border-border px-3 py-2 text-xs">
+            <summary className="cursor-pointer">Financial notices ({finance.data.notices.length})</summary>
+            <ul className="mt-2 space-y-1 text-muted-foreground">
+              {finance.data.notices.map((notice, index) => (
+                <li key={index}>{notice}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+        <Button onClick={compare} variant="default" data-testid="dispatch-open-final-comparison">
+          <FileCheck2 className="me-2 h-4 w-4" />{" "}
+          {finance.data.summary.finalized ? "View final comparison" : "Review & finalize loading"}{" "}
+          <ArrowRight className="ms-2 h-4 w-4 rtl:-scale-x-100" />
+        </Button>
+        <p className="text-xs text-muted-foreground">
+          Finalization takes place on the comparison screen after its required verification checks. This
+          button does not post an invoice.
+        </p>
+      </>
+    );
   return (
     <Card className="overflow-hidden border-border bg-card shadow-sm">
       <CardContent className="p-0">
@@ -137,77 +188,7 @@ export function FactoryLoadingDispatchOverviewTabs({
                   )}
                 </>
               )}
-              {finance.data && activeTab === "invoice" && (
-                <>
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 p-4">
-                    <div className="space-y-1">
-                      <p className="text-xs text-muted-foreground">Consolidated invoice</p>
-                      <h3 className="text-lg font-semibold">
-                        {finance.data.summary.finalized
-                          ? finance.data.invoice?.invoiceNumber || finance.data.order.invoiceNumber || "Final invoice"
-                          : "Not finalized"}
-                      </h3>
-                      <p className="text-xs text-muted-foreground">
-                        {finance.data.order.customerName || "Customer"} · {finance.data.summary.closedTrips} of{" "}
-                        {finance.data.summary.tripCount} trips closed
-                      </p>
-                    </div>
-                    <Badge variant={finance.data.summary.finalized ? "secondary" : "outline"}>
-                      {finance.data.summary.finalized
-                        ? "Finalized"
-                        : finance.data.summary.signed
-                          ? "Reconciled"
-                          : "Awaiting final comparison"}
-                    </Badge>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-xl border border-border p-4">
-                      <p className="text-xs text-muted-foreground">Posted trip receivables</p>
-                      <p className="mt-1 font-mono text-xl font-semibold">
-                        {finance.data.schemaReady
-                          ? "$ " + fmtAmount(finance.data.summary.tripCustomerTotal)
-                          : "Not available"}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-border p-4">
-                      <p className="text-xs text-muted-foreground">Final invoice total</p>
-                      <p className="mt-1 font-mono text-xl font-semibold">
-                        {finance.data.summary.finalized
-                          ? "$ " + fmtAmount(finance.data.summary.invoiceTotal)
-                          : "Pending finalization"}
-                      </p>
-                    </div>
-                  </div>
-                  {financialProblem && (
-                    <p
-                      role="alert"
-                      className="flex items-start gap-2 rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-sm text-warning-soft-foreground"
-                    >
-                      <ShieldAlert className="h-4 w-4 shrink-0" /> Accounting protection or integrity needs attention.
-                      Review the detailed records before finalizing.
-                    </p>
-                  )}
-                  {finance.data.notices.length > 0 && (
-                    <details className="rounded-lg border border-border px-3 py-2 text-xs">
-                      <summary className="cursor-pointer">Financial notices ({finance.data.notices.length})</summary>
-                      <ul className="mt-2 space-y-1 text-muted-foreground">
-                        {finance.data.notices.map((notice, index) => (
-                          <li key={index}>{notice}</li>
-                        ))}
-                      </ul>
-                    </details>
-                  )}
-                  <Button onClick={compare} variant="default" data-testid="dispatch-open-final-comparison">
-                    <FileCheck2 className="me-2 h-4 w-4" />{" "}
-                    {finance.data.summary.finalized ? "View final comparison" : "Review & finalize loading"}{" "}
-                    <ArrowRight className="ms-2 h-4 w-4 rtl:-scale-x-100" />
-                  </Button>
-                  <p className="text-xs text-muted-foreground">
-                    Finalization takes place on the comparison screen after its required verification checks. This
-                    button does not post an invoice.
-                  </p>
-                </>
-              )}
+              {renderInvoiceProgress()}
             </TabsContent>
           )}
         </Tabs>
@@ -215,7 +196,6 @@ export function FactoryLoadingDispatchOverviewTabs({
     </Card>
   );
 }
-
 /** Charge rows of the overview after column rules; the summary cards above keep every charge. */
 function ChargesTable({ rows, noMatches }: { rows: Overview["charges"]; noMatches: boolean }) {
   return (
@@ -252,6 +232,27 @@ function ChargesTable({ rows, noMatches }: { rows: Overview["charges"]; noMatche
           {noMatches && <NoMatches colSpan={4} />}
         </tbody>
       </MobileCardsTable>
+    </div>
+  );
+}
+
+function InvoiceProgress({ data }: { data: Overview }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 p-4">
+      <div className="space-y-1">
+        <p className="text-xs text-muted-foreground">Consolidated invoice</p>
+        <h3 className="text-lg font-semibold">
+          {data.summary.finalized
+            ? data.invoice?.invoiceNumber || data.order.invoiceNumber || "Final invoice"
+            : "Not finalized"}
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          {data.order.customerName || "Customer"} · {data.summary.closedTrips} of {data.summary.tripCount} trips closed
+        </p>
+      </div>
+      <Badge variant={data.summary.finalized ? "secondary" : "outline"}>
+        {data.summary.finalized ? "Finalized" : data.summary.signed ? "Reconciled" : "Awaiting final comparison"}
+      </Badge>
     </div>
   );
 }

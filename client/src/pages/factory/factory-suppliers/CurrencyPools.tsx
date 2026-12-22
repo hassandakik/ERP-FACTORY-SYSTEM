@@ -1,3 +1,4 @@
+import type { CurrencyGroup } from "./factorySupplierTypes";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -92,28 +93,24 @@ export function CurrencyPools({
               <CurrencyPoolsTableHeader />
               <TableBody>
                 {statementData.currencyGroups.map((group) => {
-                  const hasFreight = parseFloat(group.totalFreight || "0") > 0.005;
-                  const hasCommission = parseFloat(group.totalCommission) > 0.005;
-                  const noContainers = group.containers.length === 0;
-                  const isCommissionOnly = noContainers && hasCommission && !hasFreight;
-                  const isCrossFreightPool = noContainers && hasFreight;
+                  const { hasCommission, isCommissionOnly, isCrossFreightPool } = classifyCurrencyGroup(group);
                   const netPay = parseFloat(group.netPayable);
                   const isOverpaid = netPay < -0.005;
-                  const ccPrefix = group.currencyCode !== "USD" ? `${group.currencyCode} ` : "$";
-                  const autoSettledFreight = parseFloat(group.autoSettledFreight || "0");
+                  const { ccPrefix, autoSettledFreight } = summarizeFreight(group);
                   const isAutoSettled = autoSettledFreight > 0.005 && Math.abs(netPay) <= 0.005;
+                  const renderTableCell = () => <TableCell className="font-semibold">
+                    <Badge variant="outline">{group.currencyCode}</Badge>
+                    {isCommissionOnly && <span className="ms-2 text-xs text-muted-foreground">Commission</span>}
+                    {isCrossFreightPool && hasCommission && !isAutoSettled && (
+                      <span className="ms-2 text-xs text-muted-foreground">Freight + Commission</span>
+                    )}
+                    {isAutoSettled && (
+                      <span className="ms-2 text-xs text-muted-foreground">Freight · In broker pool</span>
+                    )}
+                  </TableCell>;
                   return (
                     <TableRow key={group.currencyCode}>
-                      <TableCell className="font-semibold">
-                        <Badge variant="outline">{group.currencyCode}</Badge>
-                        {isCommissionOnly && <span className="ms-2 text-xs text-muted-foreground">Commission</span>}
-                        {isCrossFreightPool && hasCommission && !isAutoSettled && (
-                          <span className="ms-2 text-xs text-muted-foreground">Freight + Commission</span>
-                        )}
-                        {isAutoSettled && (
-                          <span className="ms-2 text-xs text-muted-foreground">Freight · In broker pool</span>
-                        )}
-                      </TableCell>
+                      {renderTableCell()}
                       <TableCell className="text-end text-sm tabular-nums">
                         {isCrossFreightPool ? "—" : group.containers.length}
                       </TableCell>
@@ -157,20 +154,7 @@ export function CurrencyPools({
                           : `${ccPrefix}${formatNum(group.totalValue)}`}
                       </TableCell>
                       <TableCell className="text-end text-sm tabular-nums text-destructive">
-                        {parseFloat(group.totalCommission) > 0 ? (
-                          <span>
-                            {ccPrefix}
-                            {formatNum(group.remainingCommission ?? group.totalCommission)}
-                            {group.remainingCommission != null &&
-                              parseFloat(group.remainingCommission) < parseFloat(group.totalCommission) && (
-                                <span className="text-xs text-muted-foreground ms-1 line-through">
-                                  {formatNum(group.totalCommission)}
-                                </span>
-                              )}
-                          </span>
-                        ) : (
-                          "—"
-                        )}
+                        {renderCommission(group, ccPrefix, formatNum)}
                       </TableCell>
                       <TableCell className="text-end text-sm tabular-nums font-bold">
                         {isAutoSettled ? (
@@ -216,7 +200,7 @@ export function CurrencyPools({
                                   };
                                   sourceType = hasCommission ? "both" : "supplier";
                                 } else {
-                                  form = {
+                                  const resolveSupplierIdStatementSup = () => ({
                                     fromSupplierId: statementSupplierId,
                                     toSupplierId: toSupId,
                                     selectedCurrency: group.currencyCode,
@@ -228,7 +212,8 @@ export function CurrencyPools({
                                     date: today,
                                     effectiveDate: "",
                                     notes: "",
-                                  };
+                                  });
+                                  form = resolveSupplierIdStatementSup();
                                   sourceType = hasBalance ? "supplier" : "commission";
                                 }
                                 setFxConversionForm(form);
@@ -279,4 +264,34 @@ function CurrencyPoolsTableHeader() {
       </TableRow>
     </TableHeader>
   );
+}
+
+function renderCommission(group: CurrencyGroup, ccPrefix: string, formatNum: (val: string) => string) {
+  return parseFloat(group.totalCommission) > 0 ? (
+    <span>
+      {ccPrefix}
+      {formatNum(group.remainingCommission ?? group.totalCommission)}
+      {group.remainingCommission != null &&
+        parseFloat(group.remainingCommission) < parseFloat(group.totalCommission) && (
+          <span className="text-xs text-muted-foreground ms-1 line-through">{formatNum(group.totalCommission)}</span>
+        )}
+    </span>
+  ) : (
+    "—"
+  );
+}
+
+function summarizeFreight(group: CurrencyGroup) {
+  const ccPrefix = group.currencyCode !== "USD" ? `${group.currencyCode} ` : "$";
+  const autoSettledFreight = parseFloat(group.autoSettledFreight || "0");
+  return { ccPrefix, autoSettledFreight };
+}
+
+function classifyCurrencyGroup(group: CurrencyGroup) {
+  const hasFreight = parseFloat(group.totalFreight || "0") > 0.005;
+  const hasCommission = parseFloat(group.totalCommission) > 0.005;
+  const noContainers = group.containers.length === 0;
+  const isCommissionOnly = noContainers && hasCommission && !hasFreight;
+  const isCrossFreightPool = noContainers && hasFreight;
+  return { hasCommission, isCommissionOnly, isCrossFreightPool };
 }

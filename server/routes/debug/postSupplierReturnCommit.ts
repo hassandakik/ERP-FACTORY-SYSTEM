@@ -66,14 +66,15 @@ function supplierReturnVoucherLines(input: {
   ];
 }
 
-export async function postSupplierReturnCommit(
-  { companyId, body }: Pick<Awaited<ReturnType<typeof readSupplierReturnCommitRequest>>, "companyId" | "body">,
-  tx: DbTransaction,
-  req: Request,
-  matched: Array<{ source: Candidate; qty: Decimal }>,
-  parsedReturnDay: Date,
-  requestedTotal: string | null
-) {
+export async function postSupplierReturnCommit({
+  companyId,
+  body,
+  tx,
+  req,
+  matched,
+  parsedReturnDay,
+  requestedTotal,
+}: ReturnCommitContext) {
   const returnDate = defined(body.returnDate, "validated return date");
   const [batch] = resultRows<{ id: number }>(
     await tx.execute(sql`
@@ -209,57 +210,68 @@ export async function postSupplierReturnCommit(
   }
   // Preserve each original workbook-row allocation without multiplying the
   // source-level financial postings when the same offload occurs in several rows.
-  if (body.requestedRows) {
-    for (let index = 0; index < body.requestedRows.length; index++) {
-      const requested = body.requestedRows[index];
-      for (const allocation of requested.allocations) {
-        const returnLineId = returnLineIds.get(allocation.offloadItemId);
-        if (!returnLineId)
-          throw new ReturnError(
-            409,
-            "RETURN_ALLOCATION_AUDIT_MISSING",
-            "An allocated container has no committed source return line"
-          );
-        await tx.execute(sql`
+  const applyRequestedRows = async () => {
+    if (body.requestedRows) {
+      for (let index = 0; index < body.requestedRows.length; index++) {
+        const requested = body.requestedRows[index];
+        for (const allocation of requested.allocations) {
+          const returnLineId = returnLineIds.get(allocation.offloadItemId);
+          if (!returnLineId)
+            throw new ReturnError(
+              409,
+              "RETURN_ALLOCATION_AUDIT_MISSING",
+              "An allocated container has no committed source return line"
+            );
+          await tx.execute(sql`
                 INSERT INTO erp_supplier_return_allocation_rows
                   (company_id,batch_id,return_line_id,input_row,requested_article_code,
                    requested_quantity,allocated_quantity)
                 VALUES (${companyId},${batch.id},${returnLineId},${index + 2},
                   ${requested.code.trim()},${requested.quantity},${allocation.quantity})
               `);
+        }
       }
     }
-  }
-  const reconciled = reconcileSupplierReturnBatch(postedFinancials);
-  if (
-    !totalQty.eq(reconciled.totalQuantity) ||
-    !totalSupplier.eq(reconciled.supplierDebit) ||
-    !totalInventory.eq(reconciled.inventoryCredit)
-  ) {
-    throw new ReturnError(
-      409,
-      "RETURN_BATCH_RECONCILIATION_FAILED",
-      "Supplier return inventory, supplier and audit totals are not reconciled"
-    );
-  }
-  if (requestedTotal !== null && !totalQty.eq(requestedTotal))
-    throw new ReturnError(
-      409,
-      "RETURN_TOTAL_MISMATCH",
-      "Posted quantity does not equal the original requested return quantity"
-    );
-  await tx.execute(sql`
+    const reconciled = reconcileSupplierReturnBatch(postedFinancials);
+    if (
+      !totalQty.eq(reconciled.totalQuantity) ||
+      !totalSupplier.eq(reconciled.supplierDebit) ||
+      !totalInventory.eq(reconciled.inventoryCredit)
+    ) {
+      throw new ReturnError(
+        409,
+        "RETURN_BATCH_RECONCILIATION_FAILED",
+        "Supplier return inventory, supplier and audit totals are not reconciled"
+      );
+    }
+    if (requestedTotal !== null && !totalQty.eq(requestedTotal))
+      throw new ReturnError(
+        409,
+        "RETURN_TOTAL_MISMATCH",
+        "Posted quantity does not equal the original requested return quantity"
+      );
+    await tx.execute(sql`
           UPDATE erp_supplier_return_batches
              SET total_quantity=${totalQty.toFixed(3)},
                  supplier_credit_usd=${totalSupplier.toFixed(2)},
                  inventory_reduction_usd=${totalInventory.toFixed(2)}
            WHERE id=${batch.id} AND company_id=${companyId}
         `);
-  return {
-    id: batch.id,
-    replayed: false,
-    totalQty: totalQty.toFixed(3),
-    supplierCreditUsd: totalSupplier.toFixed(2),
-    inventoryReductionUsd: totalInventory.toFixed(2),
+    return {
+      id: batch.id,
+      replayed: false,
+      totalQty: totalQty.toFixed(3),
+      supplierCreditUsd: totalSupplier.toFixed(2),
+      inventoryReductionUsd: totalInventory.toFixed(2),
+    };
   };
+  return await applyRequestedRows();
 }
+
+type ReturnCommitContext = Pick<Awaited<ReturnType<typeof readSupplierReturnCommitRequest>>, "companyId" | "body"> & {
+  tx: DbTransaction;
+  req: Request;
+  matched: Array<{ source: Candidate; qty: Decimal }>;
+  parsedReturnDay: Date;
+  requestedTotal: string | null;
+};

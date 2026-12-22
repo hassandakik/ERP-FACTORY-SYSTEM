@@ -44,9 +44,13 @@ export async function computeProductionValueTotals({
   let missingSellingPriceBales = 0;
 
   for (const bale of baleRows) {
-    const code = bale.catalogArticleCode || bale.articleCode || "UNKNOWN";
-    const name = bale.catalogProductName || bale.productName || code;
-    const catName = bale.categoryName || "Uncategorized";
+    const getProductIdentity = () => {
+      const code = bale.catalogArticleCode || bale.articleCode || "UNKNOWN";
+      const name = bale.catalogProductName || bale.productName || code;
+      const catName = bale.categoryName || "Uncategorized";
+      return { catName, code, name };
+    };
+    const { catName, code, name } = getProductIdentity();
     const wt = toMoney(bale.weightKg).toNumber();
     const costPrice = toMoney(bale.productionPrice).toNumber();
     const sellingPrice = toMoney(bale.sellingPrice).toNumber();
@@ -56,89 +60,99 @@ export async function computeProductionValueTotals({
     const workerName = (bale.workerFullName || bale.baleWorkerName || "").trim();
     const workerId = bale.finalizedBy ?? null;
 
-    if (isWiperOrGarbage(catName)) {
-      // Route to wipers/garbage bucket
-      const lower = catName.toLowerCase();
-      const subType: "wiper" | "garbage" | "other" = lower.includes("wiper")
-        ? "wiper"
-        : lower.includes("garbage")
-          ? "garbage"
-          : "other";
-      const existing = wgMap.get(catName);
-      if (existing) {
-        existing.qty += 1;
-        existing.totalWeightKg += wt;
-        existing.totalValue += value;
-      } else {
-        wgMap.set(catName, { subType, qty: 1, totalWeightKg: wt, totalValue: value });
-      }
+    calculateProductionValue();
 
-      const wgCode = bale.catalogArticleCode || code;
-      const wgName = bale.catalogProductName || name;
-      const wgKey = bale.productId != null ? `product:${bale.productId}` : `code:${wgCode}`;
-      const existingProduct = wgProductMap.get(wgKey);
-      if (existingProduct) {
-        existingProduct.qty += 1;
-        existingProduct.totalWeightKg += wt;
-        existingProduct.totalValue += value;
-        existingProduct.pricePerBale = existingProduct.totalValue / existingProduct.qty;
-      } else {
-        wgProductMap.set(wgKey, {
-          articleCode: wgCode,
-          productName: wgName,
-          categoryName: "Wipers & Garbage",
-          qty: 1,
-          totalWeightKg: wt,
-          costPricePerBale: costPrice,
-          pricePerBale: price,
-          totalValue: value,
-        });
-      }
-    } else {
-      // Track both catalog values; the active valuation mode decides which one
-      // becomes Production Value and therefore which one drives Profit.
-      reportInputs.totalSellingValue += sellingPrice;
-      reportInputs.totalProductionCostValue += costPrice;
-      if (!(price > 0)) missingSelectedPriceBales += 1;
-      if (!(costPrice > 0)) missingCostPriceBales += 1;
-      if (!(sellingPrice > 0)) missingSellingPriceBales += 1;
+    function calculateProductionValue() {
+      if (isWiperOrGarbage(catName)) {
+        // Route to wipers/garbage bucket
+        const classifyCategory = () => {
+          const lower = catName.toLowerCase();
+          const subType: "wiper" | "garbage" | "other" = lower.includes("wiper")
+            ? "wiper"
+            : lower.includes("garbage")
+              ? "garbage"
+              : "other";
+          const existing = wgMap.get(catName);
+          if (existing) {
+            existing.qty += 1;
+            existing.totalWeightKg += wt;
+            existing.totalValue += value;
+          } else {
+            wgMap.set(catName, { subType, qty: 1, totalWeightKg: wt, totalValue: value });
+          }
+        };
+        classifyCategory();
 
-      const existing = productMap.get(code);
-      if (existing) {
-        existing.qty += 1;
-        existing.totalWeightKg += wt;
-        existing.totalValue += value;
-        if (bale.mixBatchId != null) existing.mixBatchIds.add(bale.mixBatchId);
+        const wgCode = bale.catalogArticleCode || code;
+        const wgName = bale.catalogProductName || name;
+        const wgKey = bale.productId != null ? `product:${bale.productId}` : `code:${wgCode}`;
+        const existingProduct = wgProductMap.get(wgKey);
+        if (existingProduct) {
+          existingProduct.qty += 1;
+          existingProduct.totalWeightKg += wt;
+          existingProduct.totalValue += value;
+          existingProduct.pricePerBale = existingProduct.totalValue / existingProduct.qty;
+        } else {
+          wgProductMap.set(wgKey, {
+            articleCode: wgCode,
+            productName: wgName,
+            categoryName: "Wipers & Garbage",
+            qty: 1,
+            totalWeightKg: wt,
+            costPricePerBale: costPrice,
+            pricePerBale: price,
+            totalValue: value,
+          });
+        }
       } else {
-        productMap.set(code, {
-          articleCode: code,
-          productName: name,
-          categoryName: catName,
-          qty: 1,
-          totalWeightKg: wt,
-          costPricePerBale: costPrice,
-          pricePerBale: price,
-          totalValue: value,
-          mixBatchIds: new Set(bale.mixBatchId != null ? [bale.mixBatchId] : []),
-          workers: new Map(),
-        });
-      }
+        // Track both catalog values; the active valuation mode decides which one
+        // becomes Production Value and therefore which one drives Profit.
+        reportInputs.totalSellingValue += sellingPrice;
+        reportInputs.totalProductionCostValue += costPrice;
+        if (!(price > 0)) missingSelectedPriceBales += 1;
+        if (!(costPrice > 0)) missingCostPriceBales += 1;
+        if (!(sellingPrice > 0)) missingSellingPriceBales += 1;
 
-      if (workerName || workerId != null) {
-        const wMap = defined(productMap.get(code), "product row").workers;
-        const wKey = workerId != null ? `id:${workerId}` : `name:${workerName.toLowerCase()}`;
-        const wEx = wMap.get(wKey);
-        if (wEx) wEx.qty += 1;
-        else wMap.set(wKey, { id: workerId, name: workerName || `Worker #${workerId}`, qty: 1 });
-      }
+        const updateProductIndex = () => {
+          const existing = productMap.get(code);
+          if (existing) {
+            existing.qty += 1;
+            existing.totalWeightKg += wt;
+            existing.totalValue += value;
+            if (bale.mixBatchId != null) existing.mixBatchIds.add(bale.mixBatchId);
+          } else {
+            productMap.set(code, {
+              articleCode: code,
+              productName: name,
+              categoryName: catName,
+              qty: 1,
+              totalWeightKg: wt,
+              costPricePerBale: costPrice,
+              pricePerBale: price,
+              totalValue: value,
+              mixBatchIds: new Set(bale.mixBatchId != null ? [bale.mixBatchId] : []),
+              workers: new Map(),
+            });
+          }
 
-      const catExisting = categoryMap.get(catName);
-      if (catExisting) {
-        catExisting.qty += 1;
-        catExisting.totalWeightKg += wt;
-        catExisting.totalValue += value;
-      } else {
-        categoryMap.set(catName, { categoryName: catName, qty: 1, totalWeightKg: wt, totalValue: value });
+          if (workerName || workerId != null) {
+            const wMap = defined(productMap.get(code), "product row").workers;
+            const wKey = workerId != null ? `id:${workerId}` : `name:${workerName.toLowerCase()}`;
+            const wEx = wMap.get(wKey);
+            if (wEx) wEx.qty += 1;
+            else wMap.set(wKey, { id: workerId, name: workerName || `Worker #${workerId}`, qty: 1 });
+          }
+
+          const catExisting = categoryMap.get(catName);
+          if (catExisting) {
+            catExisting.qty += 1;
+            catExisting.totalWeightKg += wt;
+            catExisting.totalValue += value;
+          } else {
+            categoryMap.set(catName, { categoryName: catName, qty: 1, totalWeightKg: wt, totalValue: value });
+          }
+        };
+        updateProductIndex();
       }
     }
   }
@@ -176,21 +190,7 @@ export async function computeProductionValueTotals({
   // Mirrors GET /api/factory/mix-batches and EditMixBatchDialog: never uses the stored
   // batch cost fields directly; supplier-source rows always use the current locked USD rate.
   const reportBatchIds = mixBatchRows.map((r) => r.id);
-  const mixSourceRows =
-    reportBatchIds.length > 0
-      ? await db
-          .select({
-            mixBatchId: factoryMixBatchSources.mixBatchId,
-            sourceBatchId: factoryMixBatchSources.sourceBatchId,
-            supplierId: factoryMixBatchSources.supplierId,
-            inventorySupplierId: factoryMixBatchSources.inventorySupplierId,
-            containerId: factoryMixBatchSources.containerId,
-            weightKg: factoryMixBatchSources.weightKg,
-            costPerKg: factoryMixBatchSources.costPerKg,
-          })
-          .from(factoryMixBatchSources)
-          .where(inArray(factoryMixBatchSources.mixBatchId, reportBatchIds))
-      : [];
+  const mixSourceRows = reportBatchIds.length > 0 ? await resolveMixBatchId(reportBatchIds) : [];
 
   // Resolve current locked USD rate for every unique supplier referenced by sources
   const reportSupplierIds = [
@@ -279,4 +279,19 @@ export async function computeProductionValueTotals({
     balanceCostPerKg,
     balanceValue,
   };
+}
+
+function resolveMixBatchId(reportBatchIds: number[]) {
+  return db
+    .select({
+      mixBatchId: factoryMixBatchSources.mixBatchId,
+      sourceBatchId: factoryMixBatchSources.sourceBatchId,
+      supplierId: factoryMixBatchSources.supplierId,
+      inventorySupplierId: factoryMixBatchSources.inventorySupplierId,
+      containerId: factoryMixBatchSources.containerId,
+      weightKg: factoryMixBatchSources.weightKg,
+      costPerKg: factoryMixBatchSources.costPerKg,
+    })
+    .from(factoryMixBatchSources)
+    .where(inArray(factoryMixBatchSources.mixBatchId, reportBatchIds));
 }

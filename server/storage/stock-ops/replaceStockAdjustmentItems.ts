@@ -16,19 +16,7 @@ import type { lockStockAdjustmentVoucher } from "./lockStockAdjustmentVoucher";
 
 export async function replaceStockAdjustmentItems(
   { voucher }: Pick<Awaited<ReturnType<typeof lockStockAdjustmentVoucher>>, "voucher">,
-  tx: DbTransaction,
-  id: number,
-  existingAdjustment: {
-    id: number;
-    voucherId: number;
-    locationId: number;
-    adjustmentType: string;
-    notes: string | null;
-    createdAt: Date;
-  },
-  locationId: number,
-  adjustmentType: string,
-  notes: string
+  { tx, id, existingAdjustment, locationId, adjustmentType, notes }: ReplacementContext
 ) {
   const isOptional = voucher.optional;
 
@@ -59,11 +47,11 @@ export async function replaceStockAdjustmentItems(
       const absoluteQuantity = quantity.abs();
       // Wave 11: the exact value the line moved (legacy lines: their total).
       const storedTotalAmount = lineValueMoved({ valueMoved: oldItem.valueMoved, total: oldItem.totalAmount });
-      const storedRate = absoluteQuantity.gt(0)
+      const resolveStoredRate = () => absoluteQuantity.gt(0)
         ? storedTotalAmount.dividedBy(absoluteQuantity)
         : toInventoryDecimal(oldItem.rate);
+      const storedRate = resolveStoredRate();
       const wasProduction = isProductionAdjustment(existingAdjustment.adjustmentType, quantity);
-
       const reversal = {
         companyId: location.companyId,
         locationId: existingAdjustment.locationId,
@@ -76,8 +64,9 @@ export async function replaceStockAdjustmentItems(
       reversalDeltas.push(
         wasProduction ? await reverseReceivedValueTx(tx, reversal) : await restoreIssuedValueTx(tx, reversal)
       );
-
       if (!absoluteQuantity.isZero()) {
+        const resolveFromLocationId = () => wasProduction ? existingAdjustment.locationId : undefined;
+        const resolveToLocationId = () => wasProduction ? undefined : existingAdjustment.locationId;
         await postStockMovementTx(
           tx,
           {
@@ -86,8 +75,8 @@ export async function replaceStockAdjustmentItems(
             kind: "adjustment",
             quantity: inventoryQuantity(absoluteQuantity),
             unitCost: inventoryUnitCost(storedRate),
-            fromLocationId: wasProduction ? existingAdjustment.locationId : undefined,
-            toLocationId: wasProduction ? undefined : existingAdjustment.locationId,
+            fromLocationId: resolveFromLocationId(),
+            toLocationId: resolveToLocationId(),
             occurredAt: new Date().toISOString(),
             source: {
               sourceType: "stock_adjustment_edit_reverse",
@@ -101,7 +90,6 @@ export async function replaceStockAdjustmentItems(
       }
     }
   }
-
   await tx.delete(schema.stockAdjustmentItems).where(eq(schema.stockAdjustmentItems.adjustmentId, id));
 
   if (!isOptional) {
@@ -223,3 +211,19 @@ export async function replaceStockAdjustmentItems(
     productionAccountId,
   };
 }
+
+type ReplacementContext = {
+  tx: DbTransaction;
+  id: number;
+  existingAdjustment: {
+    id: number;
+    voucherId: number;
+    locationId: number;
+    adjustmentType: string;
+    notes: string | null;
+    createdAt: Date;
+  };
+  locationId: number;
+  adjustmentType: string;
+  notes: string;
+};

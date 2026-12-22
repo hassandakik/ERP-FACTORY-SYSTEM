@@ -129,8 +129,9 @@ async function importParties(tx: DbTransaction, ctx: IntercompanyImportTxContext
   const { sourceCompanyId, destinations, input, preview, policies } = ctx;
   const [source] = await tx.select().from(companies).where(eq(companies.id, sourceCompanyId));
   const otherCompanies = await tx.select().from(companies).where(inArray(companies.id, destinations));
+  const resolveSourceCompanyPropertiesActive = () => source?.companyType === "properties" && source.active && otherCompanies.length === destinations.length;
   assert(
-    source?.companyType === "properties" && source.active && otherCompanies.length === destinations.length,
+    resolveSourceCompanyPropertiesActive(),
     "Configured companies are not active"
   );
   for (const dest of otherCompanies) assertUsdPair(source, dest);

@@ -1,14 +1,14 @@
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useEffect, useState, type ReactNode } from "react";
 import { useInfiniteQuery, type QueryKey } from "@tanstack/react-query";
-import { ArrowDown, ArrowDownUp, ArrowUp, ChevronDown, Filter } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { updateHeaderSelectionValues, type HeaderSelection, type HeaderValue } from "@shared/columnHeaderFilters";
 
 import { ColumnFilterCondition, type ColumnFilterConditionProps } from "./column-filter-condition";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SortControls } from "./column-sort-controls";
 
 export type ColumnFilterOptionsPage = { values: HeaderValue[]; nextOffset: number | null };
 
@@ -69,44 +69,6 @@ function ColumnMenuTrigger({
   );
 }
 
-const SORT_LABELS = {
-  number: ["Smallest first", "Largest first"],
-  date: ["Oldest first", "Newest first"],
-  text: ["A to Z", "Z to A"],
-} as const;
-
-/** Ascending / descending toggles, labelled for the column's kind, and Clear sort. */
-function SortControls({
-  label,
-  kind,
-  sort,
-  onSort,
-}: {
-  label: string;
-  kind?: string;
-  sort?: "asc" | "desc";
-  onSort: (direction?: "asc" | "desc") => void;
-}) {
-  const [ascending, descending] = SORT_LABELS[kind === "number" || kind === "date" ? kind : "text"];
-  return (
-    <>
-      <ToggleGroup aria-label={`Sort ${label}`}>
-        <ToggleGroupItem pressed={sort === "asc"} onClick={() => onSort("asc")}>
-          <ArrowDownUp size={14} aria-hidden="true" /> {ascending}
-        </ToggleGroupItem>
-        <ToggleGroupItem pressed={sort === "desc"} onClick={() => onSort("desc")}>
-          {descending}
-        </ToggleGroupItem>
-      </ToggleGroup>
-      {sort && (
-        <Button type="button" size="sm" variant="ghost" onClick={() => onSort()}>
-          Clear sort
-        </Button>
-      )}
-    </>
-  );
-}
-
 /** Select / deselect the values matching the search; "loaded" while more pages remain. */
 function MatchControls({
   disabled,
@@ -159,13 +121,17 @@ export function ColumnFilterMenu({
     getNextPageParam: (last) => last.nextOffset ?? undefined,
   });
   const values = [...new Set(options.data?.pages.flatMap((page) => page.values) ?? [])];
-  const canSelectMatches =
-    Boolean(search.trim()) &&
-    search === debouncedSearch &&
-    !options.isFetching &&
-    !options.isError &&
-    values.length > 0;
-  const active = !!(selection || condition?.current);
+  const resolveFilterControls = () => {
+    const canSelectMatches =
+      Boolean(search.trim()) &&
+      search === debouncedSearch &&
+      !options.isFetching &&
+      !options.isError &&
+      values.length > 0;
+    const active = !!(selection || condition?.current);
+    return { active, canSelectMatches };
+  };
+  const { active, canSelectMatches } = resolveFilterControls();
   function commit(result: string | void) {
     if (result) setMessage(result);
     else setOpen(false);
@@ -205,16 +171,7 @@ export function ColumnFilterMenu({
             onSort={(direction) => commit(onSort(direction))}
           />
         </div>
-        {open && condition && (
-          <ColumnFilterCondition
-            {...condition}
-            save={(rule) => {
-              const error = condition.save(rule);
-              if (!error) setOpen(false);
-              return error;
-            }}
-          />
-        )}
+        {openCondition(open, condition, setOpen)}
         <Input
           aria-label={`Search ${label} values`}
           placeholder="Search values…"
@@ -299,5 +256,25 @@ export function ColumnFilterMenu({
         </div>
       </PopoverContent>
     </Popover>
+  );
+}
+
+function openCondition(
+  open: boolean,
+  condition: ColumnFilterConditionProps | undefined,
+  setOpen: React.Dispatch<React.SetStateAction<boolean>>
+) {
+  return (
+    open &&
+    condition && (
+      <ColumnFilterCondition
+        {...condition}
+        save={(rule) => {
+          const error = condition.save(rule);
+          if (!error) setOpen(false);
+          return error;
+        }}
+      />
+    )
   );
 }

@@ -115,111 +115,14 @@ function validCredit(value: number): boolean {
  * - Does not approve/pay anything; existing daily claims explicitly block eligibility.
  */
 export function calculateWeeklyFlatBonus(input: WeeklyFlatBonusInput): WeeklyFlatBonusProposal {
-  if (!isBonusCategoryDate(input.weekStart) ||
-      mondayOfProductionBonusWeek(input.weekStart) !== input.weekStart ||
-      !isBonusCategoryDate(input.todayBeirut)) throw new Error("Invalid production bonus week");
-  const weekEnd = addDays(input.weekStart, 6);
-  const completeWeek = weekEnd < input.todayBeirut;
-  const global = new Set<WeeklyFlatBonusIssue>();
-  if (!completeWeek) global.add("WEEK_NOT_FINISHED");
-  if (input.method !== "weekly_flat" || !input.methodVersionId ||
-      !/^(?:0|[1-9]\d{0,5})\.\d{2}$/.test(input.flatBonusUsd) ||
-      !new Decimal(input.flatBonusUsd).greaterThan(0) ||
-      new Decimal(input.flatBonusUsd).greaterThan(100000))
-    global.add("NO_FLAT_BONUS_METHOD");
-  // Sunday is a factory holiday, not an absent shift or a required capture.
-  if (input.days.some(day => !isBonusCategoryDate(day.date) ||
-      day.date < input.weekStart || day.date > weekEnd))
-    throw new Error("Invalid weekly source date");
-  const workingDays = input.days.filter(day => isProductionWorkday(day.date));
-  if (!workingDays.length) global.add("NO_PRODUCTION_DAYS");
-  if (input.unfinalizedDates.some(date => !isBonusCategoryDate(date) || date < input.weekStart || date > weekEnd))
-    throw new Error("Unfinalized source outside selected production week");
-  if (input.unfinalizedDates.some(date => isProductionWorkday(date))) global.add("UNFINALIZED_DAY");
-  if (input.repeatedBaleInWeek) global.add("DUPLICATE_SOURCE_BALE");
-
+  const { weekEnd, completeWeek, global, workingDays } = validateBonusWeek(input);
+  const workers = new Map<number, WorkerWeek>();
   const seenDates = new Set<string>();
-  const workers = new Map<number, {
-    workerId: number; workerName: string; target: Decimal; creditedBales: number;
-    workedDays: number; absentDays: number;
-    categories: Map<string, { categoryKey: string; categoryLabel: string; creditedBales: number }>;
-    dayBreakdown: WeeklyFlatWorkerProposal["dayBreakdown"];
-    reasons: Set<WeeklyFlatBonusIssue>;
-  }>();
   let physicalTotal = 0;
   for (const day of [...workingDays].sort((a, b) => a.date.localeCompare(b.date))) {
-    if (!isBonusCategoryDate(day.date) || day.date < input.weekStart || day.date > weekEnd ||
-        seenDates.has(day.date)) throw new Error("Duplicated or invalid weekly source date");
-    seenDates.add(day.date);
-    if (!day.finalized) global.add("UNFINALIZED_DAY");
-    if (!day.captured) global.add("MISSING_FROZEN_EVIDENCE");
-    if (!day.verified || day.issues.length) global.add("AMBIGUOUS_FROZEN_EVIDENCE");
-    if (!validCredit(day.sourceBales) || !validCredit(day.creditedBales) ||
-        day.sourceBales !== day.creditedBales) global.add("AMBIGUOUS_FROZEN_EVIDENCE");
+    checkDailyEvidence(day, input.weekStart, weekEnd, seenDates, global);
     physicalTotal += day.creditedBales;
-
-    const dayWorkers = new Set<number>();
-    let summedDayCredits = 0;
-    for (const person of day.workers) {
-      if (!Number.isSafeInteger(person.workerId) || person.workerId <= 0 ||
-          dayWorkers.has(person.workerId)) {
-        global.add("AMBIGUOUS_FROZEN_EVIDENCE");
-        continue;
-      }
-      dayWorkers.add(person.workerId);
-      const entry = workers.get(person.workerId) ?? {
-        workerId: person.workerId, workerName: person.workerName, target: new Decimal(0),
-        creditedBales: 0, workedDays: 0, absentDays: 0,
-        categories: new Map<string, { categoryKey: string; categoryLabel: string; creditedBales: number }>(),
-        dayBreakdown: [] as WeeklyFlatWorkerProposal["dayBreakdown"], reasons: new Set<WeeklyFlatBonusIssue>(),
-      };
-      if (!validCredit(person.creditedBales)) entry.reasons.add("INVALID_DAILY_CREDIT");
-      else {
-        entry.creditedBales += person.creditedBales;
-        summedDayCredits += person.creditedBales;
-      }
-      if (person.status === "Absent") {
-        entry.absentDays++;
-        if (person.creditedBales !== 0) entry.reasons.add("ABSENT_WITH_PRODUCTION");
-        // Absence is not a worked shift; do not charge its target to the worker.
-      } else {
-        entry.workedDays++;
-        if (!validTarget(person.targetBales)) {
-          entry.reasons.add(person.targetBales === null ? "NO_DAILY_TARGET" : "INVALID_DAILY_TARGET");
-        } else {
-          entry.target = entry.target.plus(person.targetBales);
-        }
-      }
-      if (input.previouslyReviewedWorkerDays?.has(day.date + ":" + person.workerId))
-        entry.reasons.add("EXISTING_DAILY_BONUS_REVIEW");
-      if (input.payrollClaimedWorkerDays?.has(day.date + ":" + person.workerId))
-        entry.reasons.add("EXISTING_PAYROLL_BONUS_CLAIM");
-      const grouped = new Set<string>();
-      let categoriesCredited = 0;
-      for (const category of person.categories) {
-        const normalized = normalizeBonusCategory(category.categoryLabel);
-        if (!normalized || normalized.key !== category.categoryKey ||
-            grouped.has(category.categoryKey) || !validCredit(category.creditedBales)) {
-          entry.reasons.add("INVALID_DAILY_CREDIT");
-          continue;
-        }
-        grouped.add(category.categoryKey);
-        categoriesCredited += category.creditedBales;
-        const old = entry.categories.get(normalized.key);
-        entry.categories.set(normalized.key, {
-          categoryKey: normalized.key, categoryLabel: normalized.label,
-          creditedBales: (old?.creditedBales ?? 0) + category.creditedBales,
-        });
-      }
-      if (categoriesCredited !== person.creditedBales) entry.reasons.add("INVALID_DAILY_CREDIT");
-      entry.dayBreakdown.push({
-        date: day.date, status: person.status,
-        targetBales: person.targetBales === null ? null : new Decimal(person.targetBales).toFixed(2),
-        creditedBales: person.creditedBales,
-      });
-      workers.set(person.workerId, entry);
-    }
-    if (summedDayCredits !== day.creditedBales) global.add("AMBIGUOUS_FROZEN_EVIDENCE");
+    accumulateWorkers(day, input, workers, global);
   }
 
   const entries = [...workers.values()].map(entry => {
@@ -250,4 +153,138 @@ export function calculateWeeklyFlatBonus(input: WeeklyFlatBonusInput): WeeklyFla
       sum.plus(worker.proposedBonusUsd), new Decimal(0)).toFixed(2),
     workers: entries,
   };
+}
+
+function targetProblem(target: unknown) {
+  return target === null ? "NO_DAILY_TARGET" : "INVALID_DAILY_TARGET";
+}
+
+type WorkerWeek = {
+  workerId: number; workerName: string; target: Decimal; creditedBales: number;
+  workedDays: number; absentDays: number;
+  categories: Map<string, { categoryKey: string; categoryLabel: string; creditedBales: number }>;
+  dayBreakdown: WeeklyFlatWorkerProposal["dayBreakdown"];
+  reasons: Set<WeeklyFlatBonusIssue>;
+};
+
+function validateBonusWeek(input: WeeklyFlatBonusInput) {
+  if (!isBonusCategoryDate(input.weekStart) ||
+      mondayOfProductionBonusWeek(input.weekStart) !== input.weekStart ||
+      !isBonusCategoryDate(input.todayBeirut)) throw new Error("Invalid production bonus week");
+  const weekEnd = addDays(input.weekStart, 6);
+  const completeWeek = weekEnd < input.todayBeirut;
+  const global = new Set<WeeklyFlatBonusIssue>();
+  if (!completeWeek) global.add("WEEK_NOT_FINISHED");
+  if (!hasWeeklyFlatMethod(input)) global.add("NO_FLAT_BONUS_METHOD");
+  // Sunday is a factory holiday, not an absent shift or a required capture.
+  if (input.days.some(day => !isBonusCategoryDate(day.date) ||
+      day.date < input.weekStart || day.date > weekEnd))
+    throw new Error("Invalid weekly source date");
+  const workingDays = input.days.filter(day => isProductionWorkday(day.date));
+  if (!workingDays.length) global.add("NO_PRODUCTION_DAYS");
+  if (input.unfinalizedDates.some(date => !isBonusCategoryDate(date) || date < input.weekStart || date > weekEnd))
+    throw new Error("Unfinalized source outside selected production week");
+  if (input.unfinalizedDates.some(date => isProductionWorkday(date))) global.add("UNFINALIZED_DAY");
+  if (input.repeatedBaleInWeek) global.add("DUPLICATE_SOURCE_BALE");
+  return { weekEnd, completeWeek, global, workingDays };
+}
+
+function checkDailyEvidence(day: WeeklyFlatDayEvidence, weekStart: string, weekEnd: string,
+  seenDates: Set<string>, global: Set<WeeklyFlatBonusIssue>) {
+  if (!isBonusCategoryDate(day.date) || day.date < weekStart || day.date > weekEnd ||
+      seenDates.has(day.date)) throw new Error("Duplicated or invalid weekly source date");
+  seenDates.add(day.date);
+  checkCapture(day, global);
+}
+
+function checkCapture(day: WeeklyFlatDayEvidence, global: Set<WeeklyFlatBonusIssue>) {
+  if (!day.finalized) global.add("UNFINALIZED_DAY");
+  if (!day.captured) global.add("MISSING_FROZEN_EVIDENCE");
+  if (!day.verified || day.issues.length) global.add("AMBIGUOUS_FROZEN_EVIDENCE");
+  if (!validCredit(day.sourceBales) || !validCredit(day.creditedBales) ||
+      day.sourceBales !== day.creditedBales) global.add("AMBIGUOUS_FROZEN_EVIDENCE");
+}
+
+function accumulateWorkers(day: WeeklyFlatDayEvidence, input: WeeklyFlatBonusInput,
+  workers: Map<number, WorkerWeek>, global: Set<WeeklyFlatBonusIssue>) {
+  const dayWorkers = new Set<number>();
+  let summedDayCredits = 0;
+  for (const person of day.workers) {
+    if (!Number.isSafeInteger(person.workerId) || person.workerId <= 0 ||
+        dayWorkers.has(person.workerId)) {
+      global.add("AMBIGUOUS_FROZEN_EVIDENCE");
+      continue;
+    }
+    dayWorkers.add(person.workerId);
+    const entry = workers.get(person.workerId) ?? {
+      workerId: person.workerId, workerName: person.workerName, target: new Decimal(0),
+      creditedBales: 0, workedDays: 0, absentDays: 0,
+      categories: new Map<string, { categoryKey: string; categoryLabel: string; creditedBales: number }>(),
+      dayBreakdown: [] as WeeklyFlatWorkerProposal["dayBreakdown"], reasons: new Set<WeeklyFlatBonusIssue>(),
+    };
+    if (!validCredit(person.creditedBales)) entry.reasons.add("INVALID_DAILY_CREDIT");
+    else {
+      entry.creditedBales += person.creditedBales;
+      summedDayCredits += person.creditedBales;
+    }
+    recordAttendance(entry, person);
+    checkPriorClaims(input, day.date, entry);
+    recordCategoryCredits(entry, person);
+    entry.dayBreakdown.push({
+      date: day.date, status: person.status,
+      targetBales: person.targetBales === null ? null : new Decimal(person.targetBales).toFixed(2),
+      creditedBales: person.creditedBales,
+    });
+    workers.set(person.workerId, entry);
+  }
+  if (summedDayCredits !== day.creditedBales) global.add("AMBIGUOUS_FROZEN_EVIDENCE");
+}
+
+function recordAttendance(entry: WorkerWeek, person: WeeklyFlatDayWorker) {
+  if (person.status === "Absent") {
+    entry.absentDays++;
+    if (person.creditedBales !== 0) entry.reasons.add("ABSENT_WITH_PRODUCTION");
+    // Absence is not a worked shift; do not charge its target to the worker.
+  } else {
+    entry.workedDays++;
+    if (!validTarget(person.targetBales)) {
+      entry.reasons.add(targetProblem(person.targetBales));
+    } else {
+      entry.target = entry.target.plus(person.targetBales);
+    }
+  }
+}
+
+function recordCategoryCredits(entry: WorkerWeek, person: WeeklyFlatDayWorker) {
+  const grouped = new Set<string>();
+  let categoriesCredited = 0;
+  for (const category of person.categories) {
+    const normalized = normalizeBonusCategory(category.categoryLabel);
+    if (!normalized || normalized.key !== category.categoryKey ||
+        grouped.has(category.categoryKey) || !validCredit(category.creditedBales)) {
+      entry.reasons.add("INVALID_DAILY_CREDIT");
+      continue;
+    }
+    grouped.add(category.categoryKey);
+    categoriesCredited += category.creditedBales;
+    const old = entry.categories.get(normalized.key);
+    entry.categories.set(normalized.key, {
+      categoryKey: normalized.key, categoryLabel: normalized.label,
+      creditedBales: (old?.creditedBales ?? 0) + category.creditedBales,
+    });
+  }
+  if (categoriesCredited !== person.creditedBales) entry.reasons.add("INVALID_DAILY_CREDIT");
+}
+
+function hasWeeklyFlatMethod(input: WeeklyFlatBonusInput) {
+  return !(input.method !== "weekly_flat" || !input.methodVersionId ||
+      !/^(?:0|[1-9]\d{0,5})\.\d{2}$/.test(input.flatBonusUsd) ||
+      !new Decimal(input.flatBonusUsd).greaterThan(0) ||
+      new Decimal(input.flatBonusUsd).greaterThan(100000));
+}
+
+function checkPriorClaims(input: WeeklyFlatBonusInput, date: string, entry: WorkerWeek) {
+  const key = date + ":" + entry.workerId;
+  if (input.previouslyReviewedWorkerDays?.has(key)) entry.reasons.add("EXISTING_DAILY_BONUS_REVIEW");
+  if (input.payrollClaimedWorkerDays?.has(key)) entry.reasons.add("EXISTING_PAYROLL_BONUS_CLAIM");
 }

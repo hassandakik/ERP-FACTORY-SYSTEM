@@ -57,9 +57,9 @@ export async function prepareWorkerSettleAndEnd(req: Request, res: Response, db:
     if (v instanceof Date) return v.toISOString().split("T")[0];
     return String(v).split("T")[0];
   };
-  const workerJoinDate = toDateStr(worker.contractStartDate) || toDateStr(worker.dateJoined) || null;
+  const resolveWorkerJoinDate = () => toDateStr(worker.contractStartDate) || toDateStr(worker.dateJoined) || null;
+  const workerJoinDate = resolveWorkerJoinDate();
   const effectiveStart = workerJoinDate && workerJoinDate > startDate ? workerJoinDate : startDate;
-
   if (effectiveStart > endDate && dryRun) {
     return {
       done: true as const,

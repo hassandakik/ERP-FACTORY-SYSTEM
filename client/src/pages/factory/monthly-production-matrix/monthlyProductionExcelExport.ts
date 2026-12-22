@@ -1,3 +1,5 @@
+import type { MonthlyProductionExcelRow } from "./monthlyProductionExcelExportModel";
+import type { MonthlyProductionExportBale } from "./monthlyProductionWorkbookDrilldown";
 import { exportFileName } from "@/lib/exportFile";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
@@ -60,27 +62,7 @@ export function buildMonthlyProductionExcelWorkbook(
     throw new Error("Production matrix export contains mismatched month columns.");
   }
   // The exported file must be self-contained: no external ERP links or network requests after download.
-  const validProducts = new Set(rows.map((row) => row.productId));
-  const validMonths = new Set(months);
-  const actualCounts = new Map<string, number>();
-  const seenBales = new Set<string>();
-  for (const bale of bales) {
-    if (!validProducts.has(bale.productId) || !validMonths.has(bale.month)) {
-      throw new Error("Production details fall outside the selected matrix filters.");
-    }
-    const baleKey = bale.productId + "|" + bale.baleId;
-    if (seenBales.has(baleKey)) throw new Error("Duplicate bale found in production export.");
-    seenBales.add(baleKey);
-    const key = matrixPeriodKey(bale.productId, bale.month);
-    actualCounts.set(key, (actualCounts.get(key) ?? 0) + 1);
-  }
-  for (const row of rows) {
-    for (let i = 0; i < months.length; i += 1) {
-      if (row.values[i] !== (actualCounts.get(matrixPeriodKey(row.productId, months[i])) ?? 0)) {
-        throw new Error("Production counts changed during export. Please export again.");
-      }
-    }
-  }
+  validateExportProducts(rows, months, bales);
 
   const workbook = new excel.Workbook();
   workbook.creator = "Business OS Factory";
@@ -163,35 +145,37 @@ export function buildMonthlyProductionExcelWorkbook(
     cell.font = { name: "Aptos", size: 10, bold: true, color: { argb: PALETTE.white } };
     cell.alignment = { horizontal: col < monthStartColumn ? "left" : "right", vertical: "middle", indent: 1 };
   });
-
-  for (let i = 0; i < rows.length; i += 1) {
-    const dataRow = worksheet.getRow(firstDataRow + i);
-    dataRow.height = 21;
-    const base = i % 2 === 0 ? PALETTE.white : PALETTE.stripe;
-    dataRow.eachCell({ includeEmpty: true }, (cell, col) => {
-      cell.font = { name: "Aptos", size: 10, color: { argb: PALETTE.title } };
-      cell.fill = background(base);
-      cell.border = { bottom: { style: "hair", color: { argb: PALETTE.border } } };
-      cell.alignment = { vertical: "middle", horizontal: col >= monthStartColumn ? "right" : "left", indent: 1 };
-      if (col >= monthStartColumn) cell.numFmt = "#,##0";
-    });
-    for (let monthIndex = 0; monthIndex < months.length; monthIndex += 1) {
-      const cell = dataRow.getCell(monthStartColumn + monthIndex);
-      const tone = productionMonthTone(rows[i].values, monthIndex);
-      if (tone === "highest") {
-        cell.fill = background(PALETTE.emeraldFill);
-        cell.font = { name: "Aptos", size: 10, bold: true, color: { argb: PALETTE.emeraldText } };
-      } else if (tone === "lowest") {
-        cell.fill = background(PALETTE.redFill);
-        cell.font = { name: "Aptos", size: 10, bold: true, color: { argb: PALETTE.redText } };
+  const resolveRowsWorksheetFirstHeight = () => {
+    for (let i = 0; i < rows.length; i += 1) {
+      const dataRow = worksheet.getRow(firstDataRow + i);
+      dataRow.height = 21;
+      const base = i % 2 === 0 ? PALETTE.white : PALETTE.stripe;
+      dataRow.eachCell({ includeEmpty: true }, (cell, col) => {
+        cell.font = { name: "Aptos", size: 10, color: { argb: PALETTE.title } };
+        cell.fill = background(base);
+        cell.border = { bottom: { style: "hair", color: { argb: PALETTE.border } } };
+        cell.alignment = { vertical: "middle", horizontal: col >= monthStartColumn ? "right" : "left", indent: 1 };
+        if (col >= monthStartColumn) cell.numFmt = "#,##0";
+      });
+      for (let monthIndex = 0; monthIndex < months.length; monthIndex += 1) {
+        const cell = dataRow.getCell(monthStartColumn + monthIndex);
+        const tone = productionMonthTone(rows[i].values, monthIndex);
+        if (tone === "highest") {
+          cell.fill = background(PALETTE.emeraldFill);
+          cell.font = { name: "Aptos", size: 10, bold: true, color: { argb: PALETTE.emeraldText } };
+        } else if (tone === "lowest") {
+          cell.fill = background(PALETTE.redFill);
+          cell.font = { name: "Aptos", size: 10, bold: true, color: { argb: PALETTE.redText } };
+        }
       }
+      const totalCell = dataRow.getCell(totalColumn);
+      totalCell.fill = background(PALETTE.totalFill);
+      totalCell.font = { name: "Aptos", size: 10, bold: true, color: { argb: PALETTE.totalText } };
+      const itemTotal = rows[i].values.reduce((sum, count) => sum + count, 0);
+      totalCell.value = itemTotal;
     }
-    const totalCell = dataRow.getCell(totalColumn);
-    totalCell.fill = background(PALETTE.totalFill);
-    totalCell.font = { name: "Aptos", size: 10, bold: true, color: { argb: PALETTE.totalText } };
-    const itemTotal = rows[i].values.reduce((sum, count) => sum + count, 0);
-    totalCell.value = itemTotal;
-  }
+  };
+  resolveRowsWorksheetFirstHeight();
 
   const totalRow = worksheet.getRow(totalRowNumber);
   totalRow.height = 30;
@@ -238,29 +222,31 @@ export function buildMonthlyProductionExcelWorkbook(
     footer: 0.2,
   };
   worksheet.headerFooter.oddFooter = "&LBusiness OS Factory&CPage &P of &N&RPrinted &D";
-
   // Build the other three worksheets first to resolve exact internal anchor rows.
   const anchors = buildProductionDrilldownSheets(workbook, rows, months, monthLabels, bales);
-  for (const [index, product] of rows.entries()) {
-    const matrixRow = worksheet.getRow(firstDataRow + index);
-    for (const [monthIndex, month] of months.entries()) {
-      const count = product.values[monthIndex];
-      if (count <= 0) continue;
-      const anchor = anchors.get(matrixPeriodKey(product.productId, month));
-      if (anchor == null) throw new Error("Monthly worker breakdown is missing.");
-      const cell = matrixRow.getCell(monthStartColumn + monthIndex);
-      cell.value = numericSheetLink("Worker Breakdown", anchor, count);
-      cell.font = { ...cell.font, underline: true };
+  const validateIndexProductRowsEntries = () => {
+    for (const [index, product] of rows.entries()) {
+      const matrixRow = worksheet.getRow(firstDataRow + index);
+      for (const [monthIndex, month] of months.entries()) {
+        const count = product.values[monthIndex];
+        if (count <= 0) continue;
+        const anchor = anchors.get(matrixPeriodKey(product.productId, month));
+        if (anchor == null) throw new Error("Monthly worker breakdown is missing.");
+        const cell = matrixRow.getCell(monthStartColumn + monthIndex);
+        cell.value = numericSheetLink("Worker Breakdown", anchor, count);
+        cell.font = { ...cell.font, underline: true };
+      }
+      const itemTotal = product.values.reduce((sum, count) => sum + count, 0);
+      if (itemTotal > 0) {
+        const anchor = anchors.get(matrixPeriodKey(product.productId, "ALL"));
+        if (anchor == null) throw new Error("Item worker breakdown is missing.");
+        const cell = matrixRow.getCell(totalColumn);
+        cell.value = numericSheetLink("Worker Breakdown", anchor, itemTotal);
+        cell.font = { ...cell.font, underline: true };
+      }
     }
-    const itemTotal = product.values.reduce((sum, count) => sum + count, 0);
-    if (itemTotal > 0) {
-      const anchor = anchors.get(matrixPeriodKey(product.productId, "ALL"));
-      if (anchor == null) throw new Error("Item worker breakdown is missing.");
-      const cell = matrixRow.getCell(totalColumn);
-      cell.value = numericSheetLink("Worker Breakdown", anchor, itemTotal);
-      cell.font = { ...cell.font, underline: true };
-    }
-  }
+  };
+  validateIndexProductRowsEntries();
   styleSpecializedWorkbook(workbook, {
     appearance: options.appearance,
     expectedSheetNames: ["Monthly Production", "Worker Breakdown", "Daily Summary", "Bale References"],
@@ -281,4 +267,32 @@ export async function exportMonthlyProductionExcel(options: MonthlyProductionExc
   ]);
   const workbook = buildMonthlyProductionExcelWorkbook({ ...options, appearance }, excel);
   await writeFile(workbook, exportFileName("factory monthly production", "xlsx"));
+}
+
+function validateExportProducts(
+  rows: MonthlyProductionExcelRow[],
+  months: string[],
+  bales: MonthlyProductionExportBale[]
+) {
+  const validProducts = new Set(rows.map((row) => row.productId));
+  const validMonths = new Set(months);
+  const actualCounts = new Map<string, number>();
+  const seenBales = new Set<string>();
+  for (const bale of bales) {
+    if (!validProducts.has(bale.productId) || !validMonths.has(bale.month)) {
+      throw new Error("Production details fall outside the selected matrix filters.");
+    }
+    const baleKey = bale.productId + "|" + bale.baleId;
+    if (seenBales.has(baleKey)) throw new Error("Duplicate bale found in production export.");
+    seenBales.add(baleKey);
+    const key = matrixPeriodKey(bale.productId, bale.month);
+    actualCounts.set(key, (actualCounts.get(key) ?? 0) + 1);
+  }
+  for (const row of rows) {
+    for (let i = 0; i < months.length; i += 1) {
+      if (row.values[i] !== (actualCounts.get(matrixPeriodKey(row.productId, months[i])) ?? 0)) {
+        throw new Error("Production counts changed during export. Please export again.");
+      }
+    }
+  }
 }

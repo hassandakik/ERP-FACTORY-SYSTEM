@@ -19,7 +19,15 @@ export function StockTransferDesktopQuantityCells({ model, index }: { model: Sto
     });
     focusInput(m.isPOS ? `input-item-name-${index + 1}` : `input-source-${index + 1}`, 100, anchor);
   };
-
+  const moveRow = (event: React.KeyboardEvent<HTMLInputElement>, column: "rate" | "quantity") => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return false;
+    event.preventDefault();
+    const next = index + (event.key === "ArrowUp" ? -1 : 1);
+    if (next >= 0 && next < m.transferFields.length) {
+      focusInput(`input-transfer-${column}-${next}`, 50, event.currentTarget);
+    }
+    return true;
+  };
   return (
     <>
       <div className="w-16 sm:w-24 border-e h-9 sm:h-10">
@@ -59,25 +67,27 @@ export function StockTransferDesktopQuantityCells({ model, index }: { model: Sto
           }}
           onKeyDown={(event) => {
             const anchor = event.currentTarget;
-            if (event.key === "ArrowUp") {
-              event.preventDefault();
-              if (index > 0) focusInput(`input-transfer-quantity-${index - 1}`, 50, anchor);
-            } else if (event.key === "ArrowDown") {
-              event.preventDefault();
-              if (index < m.transferFields.length - 1) focusInput(`input-transfer-quantity-${index + 1}`, 50, anchor);
-            } else if (event.key === "ArrowLeft") {
+            if (moveRow(event, "quantity")) return;
+            if (event.key === "ArrowLeft") {
               event.preventDefault();
               focusInput(`input-item-name-${index}`, 50, anchor);
             } else if (event.key === "ArrowRight" && !m.isPOS) {
               event.preventDefault();
               focusInput(`input-transfer-rate-${index}`, 50, anchor);
-            } else if (event.key === "Tab" && !event.shiftKey) {
-              event.preventDefault();
-              if (!m.isPOS) focusInput(`input-transfer-rate-${index}`, 50, anchor);
-              else if (index < m.transferFields.length - 1) focusInput(`input-item-name-${index + 1}`, 50, anchor);
-            } else if (event.key === "Enter") {
-              event.preventDefault();
-              if (index === m.transferFields.length - 1) appendAndFocus(anchor);
+              return;
+            }
+
+            navigateQuantityCell();
+
+            function navigateQuantityCell() {
+              if (event.key === "Tab" && !event.shiftKey) {
+                event.preventDefault();
+                if (!m.isPOS) focusInput(`input-transfer-rate-${index}`, 50, anchor);
+                else if (index < m.transferFields.length - 1) focusInput(`input-item-name-${index + 1}`, 50, anchor);
+              } else if (event.key === "Enter") {
+                event.preventDefault();
+                if (index === m.transferFields.length - 1) appendAndFocus(anchor);
+              }
             }
           }}
           placeholder={m.voucherIdToEdit ? "-1 to reduce, 2 to add" : "0"}
@@ -95,13 +105,8 @@ export function StockTransferDesktopQuantityCells({ model, index }: { model: Sto
               onChange={(event) => m.stockTransferForm.setValue(`entries.${index}.rate`, event.target.value)}
               onKeyDown={(event) => {
                 const anchor = event.currentTarget;
-                if (event.key === "ArrowUp") {
-                  event.preventDefault();
-                  if (index > 0) focusInput(`input-transfer-rate-${index - 1}`, 50, anchor);
-                } else if (event.key === "ArrowDown") {
-                  event.preventDefault();
-                  if (index < m.transferFields.length - 1) focusInput(`input-transfer-rate-${index + 1}`, 50, anchor);
-                } else if (event.key === "ArrowLeft") {
+                if (moveRow(event, "rate")) return;
+                if (event.key === "ArrowLeft") {
                   event.preventDefault();
                   focusInput(`input-transfer-quantity-${index}`, 50, anchor);
                 } else if (event.key === "Tab" && !event.shiftKey) {

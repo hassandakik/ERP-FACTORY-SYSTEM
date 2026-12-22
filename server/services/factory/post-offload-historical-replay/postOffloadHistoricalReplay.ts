@@ -60,10 +60,10 @@ export async function replayPostOffloadHistoricalCosts(
   // the request's / job's actor, else "system" (as writeAuditEvent does); a
   // user without a session username is shown by id.
   const givenUserId = String(params.userId ?? "").trim();
+  const resolveUsername = () => String(params.username ?? "").trim() || givenUserId;
   const actor = givenUserId
-    ? { userId: givenUserId, username: String(params.username ?? "").trim() || givenUserId }
+    ? { userId: givenUserId, username: resolveUsername() }
     : currentAuditActor({ userId: "system", username: "system" });
-
   if (!supplierId || supplierId <= 0) {
     return {
       status: "no_changes",
@@ -128,23 +128,24 @@ export async function replayPostOffloadHistoricalCosts(
         lockRows: false,
       });
       normalizedScope = normalizeReplayWriteScope(internalScope);
-
       if (!normalizedScope.supplierIds.includes(supplierId)) {
         blockedReasons = internalScope.blockedBatches.flatMap((batch) => batch.reasons);
         await prepareClient.query("COMMIT");
+        const resolveStatus = () => blockedReasons.length > 0 ? "blocked" : "no_changes";
+        const resolveBlockedReasons = () => blockedReasons.length > 0 ? [...new Set(blockedReasons)] : undefined;
+        const resolveReason = () => blockedReasons.length > 0
+          ? "Historical replay closure contains blocked batches."
+          : "No historical supplier-priced costs require replay.";
         return {
-          status: blockedReasons.length > 0 ? "blocked" : "no_changes",
+          status: resolveStatus(),
           supplierId,
           containerId,
           chargeId,
           reason:
-            blockedReasons.length > 0
-              ? "Historical replay closure contains blocked batches."
-              : "No historical supplier-priced costs require replay.",
-          blockedReasons: blockedReasons.length > 0 ? [...new Set(blockedReasons)] : undefined,
+            resolveReason(),
+          blockedReasons: resolveBlockedReasons(),
         };
       }
-
       fingerprint = computeReplayFingerprint(
         companyId,
         normalizedScope.supplierIds,
@@ -152,7 +153,6 @@ export async function replayPostOffloadHistoricalCosts(
         { includeCompletedBatches, includeFinalizedBales },
         normalizedScope
       );
-
       await prepareClient.query("COMMIT");
     } catch (error) {
       await prepareClient.query("ROLLBACK");

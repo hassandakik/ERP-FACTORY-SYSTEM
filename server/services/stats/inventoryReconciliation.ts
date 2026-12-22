@@ -48,24 +48,29 @@ export async function readInventoryReconciliation(
             row,
           ])
         );
-        for (const row of sales) {
-          if (row.location_id !== location || mirror.has(row.item_id)) continue;
-          const effect = saleShortageEffect(
-            before.get(row.item_id) ?? zero,
-            after.get(row.item_id) ?? zero,
-            row.quantity,
-            row.moved
-          );
-          if (effect !== null)
-            rows.push({
-              id: `sale:${location}:${row.item_id}`,
-              kind: "sale",
-              code: row.code,
-              name: row.name,
-              location: row.location,
-              reference: row.reference,
-              effectUsd: effect,
-            });
+
+        reconcileSaleShortages();
+
+        function reconcileSaleShortages() {
+          for (const row of sales) {
+            if (row.location_id !== location || mirror.has(row.item_id)) continue;
+            const effect = saleShortageEffect(
+              before.get(row.item_id) ?? zero,
+              after.get(row.item_id) ?? zero,
+              row.quantity,
+              row.moved
+            );
+            if (effect !== null)
+              rows.push({
+                id: `sale:${location}:${row.item_id}`,
+                kind: "sale",
+                code: row.code,
+                name: row.name,
+                location: row.location,
+                reference: row.reference,
+                effectUsd: effect,
+              });
+          }
         }
       }
       const counts = new Map<string, number>();

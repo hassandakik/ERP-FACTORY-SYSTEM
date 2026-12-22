@@ -8,7 +8,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/page-state";
 import type { RecordedCostSummary } from "@/lib/recordedMixBatchCost";
 import type { EditableMixBatch, StoredMixBatchSource } from "./editMixBatchSources";
-
 interface MixBatchRecordedDetailsDialogProps {
   batch: EditableMixBatch | null;
   open: boolean;
@@ -20,7 +19,6 @@ interface MixBatchRecordedDetailsDialogProps {
   sourcesError: unknown;
   recordedBatchCost: RecordedCostSummary;
 }
-
 /**
  * Read-only historical viewer: the saved source rows and recorded batch cost,
  * never today's supplier rates.
@@ -36,6 +34,85 @@ export function MixBatchRecordedDetailsDialog({
   sourcesError,
   recordedBatchCost,
 }: MixBatchRecordedDetailsDialogProps) {
+  const renderTableHeader = () =>
+    sourcesLoading ? (
+      <div className="space-y-3 py-4">
+        <Skeleton className="h-8 w-full" />
+        <Skeleton className="h-24 w-full" />
+      </div>
+    ) : !currentSources?.length ? (
+      <EmptyState title="No recorded source materials found for this batch." className="py-4" />
+    ) : (
+      <div className="overflow-x-auto rounded-md border">
+        <Table mobileLayout="cards">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Type</TableHead>
+              <TableHead>Source / Container</TableHead>
+              <TableHead className="text-end">Weight (kg)</TableHead>
+              {!hideCosts && <TableHead className="text-end">Cost/kg</TableHead>}
+              {!hideCosts && <TableHead className="text-end">Total Cost</TableHead>}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {currentSources.map((source) => (
+              <TableRow key={source.id} data-testid={`mix-batch-source-${source.id}`}>
+                <TableCell>
+                  <Badge variant={source.sourceBatchId ? "secondary" : "outline"}>
+                    {source.sourceBatchId ? "Batch" : "Supplier"}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <div className="font-medium">
+                    {source.sourceBatchId
+                      ? source.sourceBatchCode || `Batch #${source.sourceBatchId}`
+                      : source.supplierName || (source.supplierId ? `Supplier #${source.supplierId}` : "Raw material")}
+                  </div>
+                  {source.containerNumber && (
+                    <div className="text-xs text-muted-foreground">Container: {source.containerNumber}</div>
+                  )}
+                </TableCell>
+                <TableCell className="text-end font-mono text-sm">
+                  {formatNumber(parseFloat(source.weightKg) || 0, 3)}
+                </TableCell>
+                {!hideCosts && (
+                  <TableCell className="text-end font-mono text-sm">
+                    ${formatNumber(parseFloat(source.costPerKg ?? "0") || 0, 4)}
+                  </TableCell>
+                )}
+                {!hideCosts && (
+                  <TableCell className="text-end font-mono text-sm">
+                    ${formatNumber(parseFloat(source.totalCost ?? "0") || 0, 4)}
+                  </TableCell>
+                )}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    );
+  const renderRecordedBlendedCost = () => (
+    <div className={`grid gap-3 rounded-md bg-muted p-4 ${hideCosts ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-3"}`}>
+      <div>
+        <p className="text-sm text-muted-foreground">Total Weight</p>
+        <p className="text-lg font-semibold font-mono">{formatNumber(parseFloat(batch?.totalWeightKg || "0"), 3)} kg</p>
+      </div>
+      {!hideCosts && (
+        <>
+          <div>
+            <p className="text-sm text-muted-foreground">Recorded Total Cost</p>
+            <p className="text-lg font-semibold font-mono">${formatNumber(parseFloat(batch?.totalCost || "0"), 4)}</p>
+          </div>
+          <div>
+            <p className="text-sm text-muted-foreground">Recorded Blended Cost/kg</p>
+            <p className="text-lg font-semibold font-mono" data-testid="text-recorded-blended-cost">
+              ${formatNumber(recordedBatchCost.costPerKg, 4)}
+            </p>
+          </div>
+        </>
+      )}
+    </div>
+  );
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto" data-testid="mix-batch-details-dialog">
@@ -61,89 +138,8 @@ export function MixBatchRecordedDetailsDialog({
               <span className="font-medium">{batch?.name || "Unnamed batch"}</span>
               <span className="text-muted-foreground">{batch?.batchDate || "No batch date"}</span>
             </div>
-            {sourcesLoading ? (
-              <div className="space-y-3 py-4">
-                <Skeleton className="h-8 w-full" />
-                <Skeleton className="h-24 w-full" />
-              </div>
-            ) : !currentSources?.length ? (
-              <EmptyState title="No recorded source materials found for this batch." className="py-4" />
-            ) : (
-              <div className="overflow-x-auto rounded-md border">
-                <Table mobileLayout="cards">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Source / Container</TableHead>
-                      <TableHead className="text-end">Weight (kg)</TableHead>
-                      {!hideCosts && <TableHead className="text-end">Cost/kg</TableHead>}
-                      {!hideCosts && <TableHead className="text-end">Total Cost</TableHead>}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {currentSources.map((source) => (
-                      <TableRow key={source.id} data-testid={`mix-batch-source-${source.id}`}>
-                        <TableCell>
-                          <Badge variant={source.sourceBatchId ? "secondary" : "outline"}>
-                            {source.sourceBatchId ? "Batch" : "Supplier"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <div className="font-medium">
-                            {source.sourceBatchId
-                              ? source.sourceBatchCode || `Batch #${source.sourceBatchId}`
-                              : source.supplierName ||
-                                (source.supplierId ? `Supplier #${source.supplierId}` : "Raw material")}
-                          </div>
-                          {source.containerNumber && (
-                            <div className="text-xs text-muted-foreground">Container: {source.containerNumber}</div>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-end font-mono text-sm">
-                          {formatNumber(parseFloat(source.weightKg) || 0, 3)}
-                        </TableCell>
-                        {!hideCosts && (
-                          <TableCell className="text-end font-mono text-sm">
-                            ${formatNumber(parseFloat(source.costPerKg ?? "0") || 0, 4)}
-                          </TableCell>
-                        )}
-                        {!hideCosts && (
-                          <TableCell className="text-end font-mono text-sm">
-                            ${formatNumber(parseFloat(source.totalCost ?? "0") || 0, 4)}
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-            <div
-              className={`grid gap-3 rounded-md bg-muted p-4 ${hideCosts ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-3"}`}
-            >
-              <div>
-                <p className="text-sm text-muted-foreground">Total Weight</p>
-                <p className="text-lg font-semibold font-mono">
-                  {formatNumber(parseFloat(batch?.totalWeightKg || "0"), 3)} kg
-                </p>
-              </div>
-              {!hideCosts && (
-                <>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Recorded Total Cost</p>
-                    <p className="text-lg font-semibold font-mono">
-                      ${formatNumber(parseFloat(batch?.totalCost || "0"), 4)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Recorded Blended Cost/kg</p>
-                    <p className="text-lg font-semibold font-mono" data-testid="text-recorded-blended-cost">
-                      ${formatNumber(recordedBatchCost.costPerKg, 4)}
-                    </p>
-                  </div>
-                </>
-              )}
-            </div>
+            {renderTableHeader()}
+            {renderRecordedBlendedCost()}
             {batch?.notes && (
               <div className="space-y-1">
                 <Label>Notes</Label>

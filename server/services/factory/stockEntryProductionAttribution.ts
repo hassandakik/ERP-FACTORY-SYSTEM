@@ -141,25 +141,35 @@ export async function resolveStockEntryProductionAttributions(
       throw new Error(`Invalid production position selected for ${worker.fullName}`);
     }
 
-    let selected: EligiblePosition | null = null;
-    if (requestedPositionId != null) {
-      selected = eligible.find((position) => position.id === requestedPositionId) ?? null;
-      if (!selected) {
-        throw new Error(`${worker.fullName} is not assigned to the selected production position on ${stockEntryDate}`);
-      }
-    } else if (eligible.length === 1) {
-      selected = eligible[0];
-    } else if (eligible.length > 1) {
-      throw new Error(
-        `${worker.fullName} belongs to multiple production positions on ${stockEntryDate}. Select a Production Position before saving Stock Entry.`
-      );
-    }
-
-    return {
-      workerId,
-      workerName: worker.fullName,
-      productionPositionId: selected?.id ?? null,
-      productionPositionName: selected?.name ?? null,
-    };
+    return resolveSelectedEligiblePosition(requestedPositionId, eligible, worker, stockEntryDate, workerId);
   });
+}
+
+function resolveSelectedEligiblePosition(
+  requestedPositionId: number | null,
+  eligible: EligiblePosition[],
+  worker: { id: number; fullName: string },
+  stockEntryDate: string,
+  workerId: number
+) {
+  let selected: EligiblePosition | null = null;
+  if (requestedPositionId != null) {
+    selected = eligible.find((position) => position.id === requestedPositionId) ?? null;
+    if (!selected) {
+      throw new Error(`${worker.fullName} is not assigned to the selected production position on ${stockEntryDate}`);
+    }
+  } else if (eligible.length === 1) {
+    selected = eligible[0];
+  } else if (eligible.length > 1) {
+    throw new Error(
+      `${worker.fullName} belongs to multiple production positions on ${stockEntryDate}. Select a Production Position before saving Stock Entry.`
+    );
+  }
+
+  return {
+    workerId,
+    workerName: worker.fullName,
+    productionPositionId: selected?.id ?? null,
+    productionPositionName: selected?.name ?? null,
+  };
 }

@@ -8,7 +8,7 @@ import {
   sealOfflineVaultBody,
   vaultCheckScope,
 } from "./secureSnapshotVault";
-import { buildOfflinePreparationLedger, preparationLedgerScope } from "./offlinePreparationLedger";
+import { buildOfflinePreparationLedger, preparationLedgerScope } from "./preparationLedgerData";
 import { db, type OfflineColdStartTicket, type OfflineReadGrant, type OfflineReadSnapshot } from "../db";
 import { normalizeOfflineReadUrl, offlineReadinessKey, offlineReadKey } from "./offlineReadPolicy";
 import {

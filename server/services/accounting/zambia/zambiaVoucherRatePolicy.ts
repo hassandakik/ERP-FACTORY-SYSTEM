@@ -11,7 +11,8 @@ import { and, eq } from "drizzle-orm";
 import { ledgerAccounts } from "@shared/schema";
 import { ROUNDING_ACCOUNT_CODE, ENGINE_ROUNDING_NARRATION } from "../engineRounding";
 import type { DbTransaction } from "../../../db";
-import { storage } from "../../../storage";
+import { getCompanyById } from "../../../storage/auth";
+import { getExchangeRateForDate } from "../../../storage/accounting/exchange-rates";
 import { companyBusinessDate } from "../companyBusinessDate";
 import { companyRateDateSchema, companyRateValueSchema } from "@shared/companyRatePolicy";
 
@@ -38,7 +39,7 @@ export async function assertApprovedZmwVoucherRate(
   if (!Number.isSafeInteger(companyId) || companyId <= 0 || !companyRateDateSchema.safeParse(voucherDate).success) {
     throw new ZambiaVoucherRateError("A valid company and voucher date are required for ZMW accounting.");
   }
-  const company = await storage.getCompanyById(companyId);
+  const company = await getCompanyById(companyId);
   if (
     !company ||
     String(company.baseCurrency).toUpperCase() !== "USD" ||
@@ -49,7 +50,7 @@ export async function assertApprovedZmwVoucherRate(
   if (voucherDate > (await companyBusinessDate(companyId))) {
     throw new ZambiaVoucherRateError("Cannot post a future-dated ZMW voucher.");
   }
-  const approved = await storage.getExchangeRateForDate(companyId, "USD", "ZMW", voucherDate);
+  const approved = await getExchangeRateForDate(companyId, "USD", "ZMW", voucherDate);
   if (!approved || !companyRateValueSchema.safeParse(String(approved.rate)).success) {
     throw new ZambiaVoucherRateError("An approved USD/ZMW rate is required on or before the voucher date.");
   }

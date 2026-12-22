@@ -142,7 +142,7 @@ export async function getFactoryCostingConsistencyReport(companyId: number): Pro
       }
     } catch (error: unknown) {
       calculationErrorCount += 1;
-      batchMismatches.push({
+      const buildBatchMismatchesEntry = () => ({
         batchId: batch.id,
         batchCode: batch.batchCode || `#${batch.id}`,
         status: batch.status,
@@ -154,9 +154,39 @@ export async function getFactoryCostingConsistencyReport(companyId: number): Pro
         expectedTotalCost: "0",
         calculationError: error instanceof Error ? error.message : String(error),
       });
+      batchMismatches.push(buildBatchMismatchesEntry());
     }
   }
+  const baleMismatches = buildBaleMismatches(baleRows);
 
+  return {
+    companyId,
+    generatedAt: new Date().toISOString(),
+    summary: {
+      batchCount: batches.length,
+      sourceCount: sourceRows.length,
+      baleCount: baleRows.length,
+      sourceValueMismatchCount,
+      batchHeaderMismatchCount: batchMismatches.length,
+      baleMismatchCount: baleMismatches.length,
+      calculationErrorCount,
+    },
+    batchMismatches,
+    baleMismatches,
+  };
+}
+
+function buildBaleMismatches(
+  baleRows: {
+    id: number;
+    baleCode: string;
+    batchId: number | null;
+    weightKg: string;
+    costPerKg: string;
+    totalCost: string;
+    batchCostPerKg: string;
+  }[]
+) {
   const baleMismatches: FactoryCostingBaleMismatch[] = [];
   for (const bale of baleRows) {
     const expectedTotal = calculateCostLine(bale.weightKg, bale.batchCostPerKg).totalCost;
@@ -174,20 +204,5 @@ export async function getFactoryCostingConsistencyReport(companyId: number): Pro
       });
     }
   }
-
-  return {
-    companyId,
-    generatedAt: new Date().toISOString(),
-    summary: {
-      batchCount: batches.length,
-      sourceCount: sourceRows.length,
-      baleCount: baleRows.length,
-      sourceValueMismatchCount,
-      batchHeaderMismatchCount: batchMismatches.length,
-      baleMismatchCount: baleMismatches.length,
-      calculationErrorCount,
-    },
-    batchMismatches,
-    baleMismatches,
-  };
+  return baleMismatches;
 }

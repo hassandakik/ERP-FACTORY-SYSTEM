@@ -22,7 +22,14 @@ export async function sendBufferFast(
   caption: string,
   contentType = "application/pdf",
   options?: { exactStatementSender?: boolean }
-): Promise<{ success: boolean; error?: string; mode: "url" | "upload"; uncertain?: boolean; messageId?: string; senderInstanceId?: string }> {
+): Promise<{
+  success: boolean;
+  error?: string;
+  mode: "url" | "upload";
+  uncertain?: boolean;
+  messageId?: string;
+  senderInstanceId?: string;
+}> {
   const publicBaseUrl = resolvePublicBaseUrl(req);
   const settings = await getPosWaSettings();
   if (!settings?.instanceId || !settings?.apiToken) {
@@ -75,15 +82,8 @@ export async function sendBufferFast(
     };
   }
 
-  const primaryAttempt = await sendFileByUrlAttempt({
-    publicBaseUrl,
-    settings,
-    chatId,
-    buffer,
-    fileName,
-    caption,
-    contentType,
-  });
+  const request = { publicBaseUrl, settings, chatId, buffer, fileName, caption, contentType };
+  const primaryAttempt = await sendFileByUrlAttempt(request);
   if (primaryAttempt.success) return { success: true, mode: "url" };
   if (primaryAttempt.uncertain) {
     return { success: false, error: primaryAttempt.error, mode: "url", uncertain: true };
@@ -101,39 +101,8 @@ export async function sendBufferFast(
   // exhausted its allowed correspondents. If a second ERP WhatsApp instance is
   // configured, try it immediately before giving up.
   if (isGreenApiQuotaFailure(primaryAttempt.status, primaryAttempt.body)) {
-    const [mainSettings, posSettings] = await Promise.all([getWaSettingsById(1), getWaSettingsById(2)]);
-    const alternate = [mainSettings, posSettings].find(
-      (candidate) =>
-        !!candidate?.enabled &&
-        !!candidate.instanceId &&
-        !!candidate.apiToken &&
-        candidate.instanceId !== settings.instanceId &&
-        candidate.apiToken !== settings.apiToken
-    );
-
-    if (alternate?.instanceId && alternate.apiToken) {
-      const alternateAttempt = await sendFileByUrlAttempt({
-        publicBaseUrl,
-        settings: alternate,
-        chatId,
-        buffer,
-        fileName,
-        caption,
-        contentType,
-      });
-      if (alternateAttempt.success) {
-        logger.warn("[WA fast send] Queued URL fallback through alternate WhatsApp instance", {
-          chatId,
-          fileName,
-          primaryInstanceId: settings.instanceId,
-          alternateInstanceId: alternate.instanceId,
-        });
-        return { success: true, mode: "url" };
-      }
-      if (alternateAttempt.uncertain) {
-        return { success: false, error: alternateAttempt.error, mode: "url", uncertain: true };
-      }
-    }
+    const fallback = await tryAlternateSender(request, settings.instanceId, settings.apiToken);
+    if (fallback) return fallback;
   }
 
   return {
@@ -185,4 +154,39 @@ export async function resolvePosLocationId(req: Request, companyId: number): Pro
     .where(and(eq(userCompanyRoles.userId, userId), eq(userCompanyRoles.companyId, companyId)))
     .limit(1);
   return role?.assignedLocationId ?? null;
+}
+
+async function alternateSender(instanceId: string, apiToken: string) {
+  const [mainSettings, posSettings] = await Promise.all([getWaSettingsById(1), getWaSettingsById(2)]);
+  return [mainSettings, posSettings].find(
+    (candidate) =>
+      !!candidate?.enabled &&
+      !!candidate.instanceId &&
+      !!candidate.apiToken &&
+      candidate.instanceId !== instanceId &&
+      candidate.apiToken !== apiToken
+  );
+}
+
+async function tryAlternateSender(
+  request: Parameters<typeof sendFileByUrlAttempt>[0],
+  instanceId: string,
+  apiToken: string
+) {
+  const { chatId, fileName } = request;
+  const alternate = await alternateSender(instanceId, apiToken);
+  if (!alternate?.instanceId || !alternate.apiToken) return;
+  const alternateAttempt = await sendFileByUrlAttempt({ ...request, settings: alternate });
+  if (alternateAttempt.success) {
+    logger.warn("[WA fast send] Queued URL fallback through alternate WhatsApp instance", {
+      chatId,
+      fileName,
+      primaryInstanceId: instanceId,
+      alternateInstanceId: alternate.instanceId,
+    });
+    return { success: true, mode: "url" as const };
+  }
+  if (alternateAttempt.uncertain) {
+    return { success: false, error: alternateAttempt.error, mode: "url" as const, uncertain: true };
+  }
 }

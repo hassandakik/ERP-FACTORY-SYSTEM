@@ -71,20 +71,20 @@ export function useStockItemVouchersState() {
     if (txn.isOpeningBalance) return null;
 
     const vchType = txn.vchType.toLowerCase();
-
     if (vchType === "purchase import") {
-      return txn.poId ? `/purchase-orders/${txn.poId}/edit` : null;
+      const buildTxnPoIdPurchase = () => txn.poId ? `/purchase-orders/${txn.poId}/edit` : null;
+      return buildTxnPoIdPurchase();
     }
 
     if (vchType === "production" || vchType === "consumption") {
       const voucherType = vchType === "production" ? "Production" : "Consumption";
-      return txn.voucherId ? voucherEditPath({ id: txn.voucherId, voucherType }) : null;
+      const buildTxnVoucherIdEdit = () => txn.voucherId ? voucherEditPath({ id: txn.voucherId, voucherType }) : null;
+      return buildTxnVoucherIdEdit();
     }
-
     if (vchType.startsWith("pos") || vchType.includes("pos")) {
-      return txn.voucherId ? `/pos/edit/${txn.voucherId}` : null;
+      const buildTxnVoucherIdPos = () => txn.voucherId ? `/pos/edit/${txn.voucherId}` : null;
+      return buildTxnVoucherIdPos();
     }
-
     if (vchType.startsWith("stock transfer")) {
       return txn.voucherId ? voucherEditPath({ id: txn.voucherId, voucherType: "Stock Transfer" }) : null;
     }

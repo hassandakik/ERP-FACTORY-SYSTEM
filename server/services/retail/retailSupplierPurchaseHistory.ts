@@ -240,12 +240,14 @@ export async function getRetailSupplierPurchaseDetail(companyId: number, operati
     db.select({ name: locations.name }).from(locations)
       .where(and(eq(locations.companyId, companyId), eq(locations.id, locationId))).limit(1),
   ]);
+  const resolveInvoiceReference = () => String(data.invoiceReference ?? op.referenceId ?? "");
+  const resolveReprintAllowed = () => movementsMatch && barcodesMatch && items.length > 0;
   return {
     operationId: op.id,
-    invoiceReference: String(data.invoiceReference ?? op.referenceId ?? ""),
+    invoiceReference: resolveInvoiceReference(),
       sackCode: typeof data.sackCode === "string" ? data.sackCode : null,
       sackReference: typeof data.sackReference === "string" ? data.sackReference : null,
-    deliveryReference: typeof data.deliveryReference === "string" && data.deliveryReference ? data.deliveryReference : null,
+    deliveryReference: readDeliveryReference(data),
     partialReceipt: data.partialReceipt === true,
     invoiceDate: String(data.invoiceDate ?? ""),
     createdAt: op.createdAt,
@@ -266,14 +268,10 @@ export async function getRetailSupplierPurchaseDetail(companyId: number, operati
     totalUnits: items.reduce((sum, item) => sum + item.quantity, 0),
     movementsMatch,
     barcodesMatch,
-    reprintAllowed: movementsMatch && barcodesMatch && items.length > 0,
-    invoiceFile: invoiceFile ? {
-      ...invoiceFile,
-      downloadUrl: `/api/files/${invoiceFile.id}/download`,
-    } : null,
+    reprintAllowed: resolveReprintAllowed(),
+    invoiceFile: invoiceDownload(invoiceFile),
   };
 }
-
 export async function findRetailSupplierPurchaseByRequest(companyId: number, idempotencyKey: string) {
   const [op] = await db.select({ id: retailStockOperations.id })
     .from(retailStockOperations).where(and(
@@ -282,4 +280,18 @@ export async function findRetailSupplierPurchaseByRequest(companyId: number, ide
       eq(retailStockOperations.idempotencyKey, idempotencyKey),
     )).limit(1);
   return op ? getRetailSupplierPurchaseDetail(companyId, op.id) : null;
+}
+function invoiceDownload(
+  invoiceFile: { id: number; fileName: string; fileType: string; fileSize: number } | undefined
+) {
+  return invoiceFile
+    ? {
+        ...invoiceFile,
+        downloadUrl: `/api/files/${invoiceFile.id}/download`,
+      }
+    : null;
+}
+
+function readDeliveryReference(data: Record<string, unknown>) {
+  return typeof data.deliveryReference === "string" && data.deliveryReference ? data.deliveryReference : null;
 }

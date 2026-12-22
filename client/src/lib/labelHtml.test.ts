@@ -7,7 +7,11 @@
  * reference number under a barcode is worse than one that fails to print, and
  * nothing here was covered beyond the number formatter.
  */
-import { allHaveGermanGoodsBaleBanners, withGermanGoodsBaleBrand } from "./germanGoodsBaleLabels";
+import {
+  allHaveGermanGoodsBaleBanners,
+  needsFactoryBaleBannerPicker,
+  withGermanGoodsBaleBrand,
+} from "./germanGoodsBaleLabels";
 import { defined } from "@shared/defined";
 import { describe, expect, it } from "vitest";
 import { getPriorityScanLetter, getPriorityScanLetterInk, PRIORITY_SCAN_COLORS } from "@shared/priorityScanColors";
@@ -53,6 +57,16 @@ describe("label numbers", () => {
 });
 
 describe("A4 labels", () => {
+  it("offers the banner picker only for A4 reprints where a choice is still needed", () => {
+    const automatic = withGermanGoodsBaleBrand([label({ articleCode: "H&M11003" })], "German Goods");
+    const mixed = [...automatic, label()];
+    expect(needsFactoryBaleBannerPicker("A4", undefined, automatic)).toBe(false);
+    expect(needsFactoryBaleBannerPicker("A4", undefined, mixed)).toBe(true);
+    expect(needsFactoryBaleBannerPicker("A4", "gold", mixed)).toBe(false);
+    expect(needsFactoryBaleBannerPicker("A5", undefined, mixed)).toBe(false);
+    expect(needsFactoryBaleBannerPicker("A4", undefined, [])).toBe(true);
+  });
+
   it("prints one page per label", () => {
     const html = generateCombinedLabelsHtml([label(), label({ referenceNumber: "REF-002" })]);
 

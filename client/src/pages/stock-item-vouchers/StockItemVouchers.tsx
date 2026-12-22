@@ -84,61 +84,7 @@ export default function StockItemVouchers() {
 
   const getExportRows = () =>
     data && data.transactions.length > 0 ? stockVoucherExportFooter(data.totals) : undefined;
-  return (
-    <div className="w-full min-w-0 max-w-full space-y-4 p-0 sm:space-y-6 sm:p-6">
-      <PageHeader
-        title="Stock Item Vouchers"
-        onBack={() => navigate(`/stock-items/${stockItemId}/history`)}
-        meta={
-          data?.stockItem && (
-            <span data-testid="text-item-name">
-              {data.stockItem.name} ({data.stockItem.code}) - {data.monthName} {data.year}
-            </span>
-          )
-        }
-      >
-        <ReportPeriodFilter
-          jumpMode="day"
-          initialUnit="month"
-          value={periodFilter}
-          onChange={setPeriodFilter}
-          data-testid="period-filter"
-        />
-        <RowsExportMenu
-          title={`${data?.stockItem.name ?? "Stock Item"} Vouchers`}
-          sheetName="Stock Item Vouchers"
-          rows={data?.transactions ?? []}
-          columns={stockVoucherExportColumns(formatDate)}
-          footer={getExportRows()}
-          resource="erp.stock_items"
-          period={{ from: periodFilter.fromDate, to: periodFilter.toDate }}
-        />
-      </PageHeader>
-
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-lg">
-            Transactions for {data?.monthName} {data?.year}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <MobileFilters testId="stock-history-vouchers-mobile-filters" className="md:hidden phone-land:flex">
-            {stockItemVoucherColumns.fields.map((field) => (
-              <span key={field}>{rules.render(field, "mobile")}</span>
-            ))}
-          </MobileFilters>
-          {rules.active && (
-            <FilteredNote
-              shown={rules.filteredRows.length}
-              total={movements.length}
-              clear={rules.clear}
-              testId="stock-history-vouchers-filtered"
-            />
-          )}
-          <div className="hidden md:block phone-land:hidden overflow-x-auto">
-            <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-sm">
-              {renderTableHeader(desktopHeader)}
-              <TableBody>
+  const renderTableBody = () => <TableBody>
                 {rules.active && rules.filteredRows.length === 0 && <NoMatches colSpan={12} />}
                 {rows.map(({ index: idx, ...txn }) => (
                   <TableRow
@@ -190,7 +136,55 @@ export default function StockItemVouchers() {
                 )}
 
                 {data && data.transactions.length > 0 && renderTableRow(formatNumber, data, formatAmount)}
-              </TableBody>
+              </TableBody>;
+  return (
+    <div className="w-full min-w-0 max-w-full space-y-4 p-0 sm:space-y-6 sm:p-6">
+      <PageHeader
+        title="Stock Item Vouchers"
+        onBack={() => navigate(`/stock-items/${stockItemId}/history`)}
+        meta={
+          data?.stockItem && (
+            <span data-testid="text-item-name">
+              {data.stockItem.name} ({data.stockItem.code}) - {data.monthName} {data.year}
+            </span>
+          )
+        }
+      >
+        <ReportPeriodFilter jumpMode="day" initialUnit="month" value={periodFilter} onChange={setPeriodFilter} data-testid="period-filter" />
+        <RowsExportMenu
+          title={`${data?.stockItem.name ?? "Stock Item"} Vouchers`}
+          sheetName="Stock Item Vouchers"
+          rows={data?.transactions ?? []}
+          columns={stockVoucherExportColumns(formatDate)}
+          footer={getExportRows()}
+          resource="erp.stock_items"
+          period={{ from: periodFilter.fromDate, to: periodFilter.toDate }}
+        />
+      </PageHeader>
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-lg">
+            Transactions for {data?.monthName} {data?.year}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <MobileFilters testId="stock-history-vouchers-mobile-filters" className="md:hidden phone-land:flex">
+            {stockItemVoucherColumns.fields.map((field) => (
+              <span key={field}>{rules.render(field, "mobile")}</span>
+            ))}
+          </MobileFilters>
+          {rules.active && (
+            <FilteredNote
+              shown={rules.filteredRows.length}
+              total={movements.length}
+              clear={rules.clear}
+              testId="stock-history-vouchers-filtered"
+            />
+          )}
+          <div className="hidden md:block phone-land:hidden overflow-x-auto">
+            <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-sm">
+              {renderTableHeader(desktopHeader)}
+              {renderTableBody()}
             </Table>
           </div>
 

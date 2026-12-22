@@ -100,6 +100,37 @@ export function DailyRateModal({ companyId }: DailyRateModalProps) {
     return null;
   }
 
+  const renderRefreshCw = () => <div className="flex gap-2 justify-end">
+    {changeMode ? (
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => handleOpenChange(false)}
+        disabled={createRateMutation.isPending}
+        data-testid="button-cancel-rate-change"
+      >
+        Cancel
+      </Button>
+    ) : (
+      <Button
+        type="button"
+        variant="outline"
+        onClick={handleUsePrevious}
+        disabled={createRateMutation.isPending || !todayRateCheck?.today}
+        data-testid="button-skip-rate"
+      >
+        {previousRateValue ? "Use Previous Rate" : "Skip for Now"}
+      </Button>
+    )}
+    <Button
+      type="submit"
+      disabled={createRateMutation.isPending || !todayRateCheck?.today}
+      data-testid="button-save-daily-rate"
+    >
+      {createRateMutation.isPending && <RefreshCw className="h-4 w-4 me-2 animate-spin" />}
+      {changeMode ? "Save Rate" : "Set Today's Rate"}
+    </Button>
+  </div>;
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -131,7 +162,6 @@ export function DailyRateModal({ companyId }: DailyRateModalProps) {
             </span>
           </div>
         )}
-
         <Form {...form}>
           <form onSubmit={voidAsync(form.handleSubmit(onSubmit))} className="space-y-4" noValidate>
             <FormField
@@ -155,37 +185,7 @@ export function DailyRateModal({ companyId }: DailyRateModalProps) {
                 </FormItem>
               )}
             />
-            <div className="flex gap-2 justify-end">
-              {changeMode ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => handleOpenChange(false)}
-                  disabled={createRateMutation.isPending}
-                  data-testid="button-cancel-rate-change"
-                >
-                  Cancel
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleUsePrevious}
-                  disabled={createRateMutation.isPending || !todayRateCheck?.today}
-                  data-testid="button-skip-rate"
-                >
-                  {previousRateValue ? "Use Previous Rate" : "Skip for Now"}
-                </Button>
-              )}
-              <Button
-                type="submit"
-                disabled={createRateMutation.isPending || !todayRateCheck?.today}
-                data-testid="button-save-daily-rate"
-              >
-                {createRateMutation.isPending && <RefreshCw className="h-4 w-4 me-2 animate-spin" />}
-                {changeMode ? "Save Rate" : "Set Today's Rate"}
-              </Button>
-            </div>
+            {renderRefreshCw()}
           </form>
         </Form>
       </DialogContent>

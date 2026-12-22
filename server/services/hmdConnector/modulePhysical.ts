@@ -173,7 +173,13 @@ function scanBinding(source?: PhysicalEvidence) {
         },
         async save() {
           if (!(await source?.consume(db, scanEvidenceId))) throw Error("Scan evidence unavailable");
-          const result = await recordPressingConfirmationTx(locked, parsed, tx, c, actor.employeeId, reference);
+          const result = await recordPressingConfirmationTx(locked, {
+            parsed,
+            tx,
+            companyId: c,
+            userId: actor.employeeId,
+            reference,
+          });
           if (
             result.done ||
             result.created.baleId !== snapshot.baleId ||

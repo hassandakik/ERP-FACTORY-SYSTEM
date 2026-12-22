@@ -16,6 +16,30 @@ function getPermissions(
     daybookEditDays?: number;
   }
 ): PermissionEntry[] {
+  const perms = rolePermissions(role, flags.canDeleteRecords);
+  // A View Only role cannot mutate, irrespective of stale editable-role flags.
+  if (hasRolePermission(role, "restricted.view_only") || hasRolePermission(role, "restricted.create_only"))
+    return perms;
+
+  if (flags.canSellNegativeStock) {
+    perms.push({ label: "Sell items even when out of stock", dangerous: true });
+  }
+
+  if (flags.canAccessCustomers) {
+    perms.push({ label: posCustomerAccessText.summary, dangerous: false });
+  }
+
+  if ((flags.daybookEditDays ?? 0) > 0) {
+    perms.push({
+      label: `Back-date entries up to ${flags.daybookEditDays} day${flags.daybookEditDays !== 1 ? "s" : ""}`,
+      dangerous: (flags.daybookEditDays ?? 0) > 7,
+    });
+  }
+
+  return perms;
+}
+
+function rolePermissions(role: string, canDeleteRecords?: boolean): PermissionEntry[] {
   const perms: PermissionEntry[] = [];
 
   switch (role) {
@@ -35,7 +59,7 @@ function getPermissions(
 
     case "Manager":
       perms.push({ label: "Create and edit vouchers", dangerous: false });
-      if (flags.canDeleteRecords) {
+      if (canDeleteRecords) {
         perms.push({ label: "Delete and void records", dangerous: true });
       }
       break;
@@ -43,7 +67,7 @@ function getPermissions(
     case "ERP Tester":
       perms.push({ label: "Manager-level operational access in assigned companies", dangerous: false });
       perms.push({ label: "No system Settings or user administration access", dangerous: false });
-      if (flags.canDeleteRecords) perms.push({ label: "Delete assigned-company records", dangerous: true });
+      if (canDeleteRecords) perms.push({ label: "Delete assigned-company records", dangerous: true });
       break;
 
     case "View Only":
@@ -65,26 +89,6 @@ function getPermissions(
       perms.push({ label: "Point-of-sale transactions only", dangerous: false });
       break;
   }
-
-  // A View Only role cannot mutate, irrespective of stale editable-role flags.
-  if (hasRolePermission(role, "restricted.view_only") || hasRolePermission(role, "restricted.create_only"))
-    return perms;
-
-  if (flags.canSellNegativeStock) {
-    perms.push({ label: "Sell items even when out of stock", dangerous: true });
-  }
-
-  if (flags.canAccessCustomers) {
-    perms.push({ label: posCustomerAccessText.summary, dangerous: false });
-  }
-
-  if ((flags.daybookEditDays ?? 0) > 0) {
-    perms.push({
-      label: `Back-date entries up to ${flags.daybookEditDays} day${flags.daybookEditDays !== 1 ? "s" : ""}`,
-      dangerous: (flags.daybookEditDays ?? 0) > 7,
-    });
-  }
-
   return perms;
 }
 

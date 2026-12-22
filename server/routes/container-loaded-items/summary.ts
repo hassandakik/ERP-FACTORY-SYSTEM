@@ -64,17 +64,10 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
           right: sThin.right,
         };
 
-        type ColDef = { header: string; key: string; width: number; numFmt?: string };
-
-        type SheetRow = Record<string, string | number | boolean | null | undefined>;
-
         const addBlock = (
           title: string,
           sectionColor: string,
-          columns: ColDef[],
-          data: SheetRow[],
-          statusColorFn?: (row: SheetRow) => string | null,
-          includeAutoFilter = false
+          { columns, data, statusColorFn, includeAutoFilter = false }: SummaryBlock
         ) => {
           const numCols = columns.length;
 
@@ -125,14 +118,14 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
               const item = data[i];
               const values = columns.map((c) => item[c.key]);
               const dataRow = sheet.addRow(values);
-              const rowBg = statusColorFn ? statusColorFn(item) : i % 2 !== 0 ? sc.summaryBg : null;
+              const resolveScSummaryBg = () => i % 2 !== 0 ? sc.summaryBg : null;
+              const rowBg = statusColorFn ? statusColorFn(item) : resolveScSummaryBg();
               dataRow.eachCell((cell: ExcelJS.Cell) => {
                 cell.border = sThin;
                 cell.alignment = { vertical: "middle" };
                 if (rowBg) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: rowBg } };
               });
             }
-
             sheet.addRow([]);
             const totalValues = columns.map((c, i) => {
               if (i === 0) return "TOTAL";
@@ -158,10 +151,8 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
           sheet.addRow([]);
         };
 
-        addBlock(
-          "Container Verification - Full Comparison",
-          sc.headerBg,
-          [
+        addBlock("Container Verification - Full Comparison", sc.headerBg, {
+          columns: [
             { header: "Barcode", key: "barcode", width: 18 },
             { header: "Item Name", key: "itemName", width: 28 },
             { header: "Expected Qty", key: "expectedQty", width: 14, numFmt: "#,##0" },
@@ -172,45 +163,39 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
             { header: "Price Diff", key: "priceDiff", width: 12, numFmt: "+#,##0.00;-#,##0.00;0" },
             { header: "Status", key: "status", width: 16 },
           ],
-          fullComparison,
-          (item) => {
+          data: fullComparison,
+          statusColorFn: (item) => {
             if (item.status === "OVERLOADED") return sc.overloadedBg;
             if (item.status === "SHORT" || item.status === "MISSING") return sc.shortBg;
             if (item.status === "NOT REQUESTED") return sc.notRequestedBg;
             return null;
           },
-          true
-        );
+          includeAutoFilter: true,
+        });
 
-        addBlock(
-          "Less Loaded",
-          sc.shortBorder,
-          [
+        addBlock("Less Loaded", sc.shortBorder, {
+          columns: [
             { header: "Item Name", key: "itemName", width: 28 },
             { header: "Qty", key: "qty", width: 14, numFmt: "#,##0" },
           ],
-          lessLoaded
-        );
+          data: lessLoaded,
+        });
 
-        addBlock(
-          "Over Loaded",
-          sc.overloadedBorder,
-          [
+        addBlock("Over Loaded", sc.overloadedBorder, {
+          columns: [
             { header: "Item Name", key: "itemName", width: 28 },
             { header: "Qty", key: "qty", width: 14, numFmt: "#,##0" },
           ],
-          overloaded
-        );
+          data: overloaded,
+        });
 
-        addBlock(
-          "Loaded Not Requested",
-          sc.notRequestedBorder,
-          [
+        addBlock("Loaded Not Requested", sc.notRequestedBorder, {
+          columns: [
             { header: "Item Name", key: "itemName", width: 28 },
             { header: "Qty", key: "qty", width: 14, numFmt: "#,##0" },
           ],
-          notRequested
-        );
+          data: notRequested,
+        });
 
         const hasKgDiff = priceDiffs.some((r) => r.kgDiff != null);
         const priceDiffCols: ColDef[] = hasKgDiff
@@ -223,7 +208,7 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
               { header: "Item Name", key: "itemName", width: 28 },
               { header: "Item Price Diff", key: "itemPriceDiff", width: 16, numFmt: "#,##0.00" },
             ];
-        addBlock("Price Diff", sc.priceDiffBorder, priceDiffCols, priceDiffs);
+        addBlock("Price Diff", sc.priceDiffBorder, { columns: priceDiffCols, data: priceDiffs });
 
         const safeSupplierS = (supplier?.legalName || "").replace(/[^a-zA-Z0-9 ]/g, "").trim();
         const safeContainerS = (container?.containerNumber || String(containerId)).replace(/[^a-zA-Z0-9]/g, "");
@@ -240,3 +225,14 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
     }
   );
 }
+
+type SummaryBlock = {
+  columns: ColDef[];
+  data: SheetRow[];
+  statusColorFn?: (row: SheetRow) => string | null;
+  includeAutoFilter?: boolean;
+};
+
+type ColDef = { header: string; key: string; width: number; numFmt?: string };
+
+type SheetRow = Record<string, string | number | boolean | null | undefined>;

@@ -105,13 +105,12 @@ export function registerSupplierRateAuditRoutes(app: Express) {
           status: "restored" | "error";
           reason?: string;
         }> = [];
-
         for (const entry of restorations) {
           const sid = parseInt(entry.supplierId);
           const rate = parseMoneyInput(entry.rate);
           const rateNum = rate?.toNumber() ?? NaN;
           if (isNaN(sid) || !rate || rate.lte(0)) {
-            results.push({
+            const buildInvalidRateResult = (): (typeof results)[number] => ({
               supplierId: sid || 0,
               supplierName: "",
               oldRate: 0,
@@ -119,6 +118,7 @@ export function registerSupplierRateAuditRoutes(app: Express) {
               status: "error",
               reason: "Invalid supplierId or rate",
             });
+            results.push(buildInvalidRateResult());
             continue;
           }
 

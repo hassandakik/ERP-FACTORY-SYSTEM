@@ -166,9 +166,17 @@ export async function readFxClosing(
   const masters = (await loadMonetaryMasters(tx, companyId)).filter((m) => keys.has(m.kind + ":" + m.id));
   checkpoint();
   const movements = (await loadNativeMovements(tx, companyId, day)).filter((m) => keys.has(m.kind + ":" + m.target_id));
-  const valuation = buildMonetaryFxValuationResult(companyId, {}, day, "USD", masters, movements, {
-    rates: new Map(),
-    errors: {},
+  const valuation = buildMonetaryFxValuationResult({
+    companyId,
+    policy: {},
+    businessDate: day,
+    baseCurrency: "USD",
+    masters,
+    movements,
+    rateResolution: {
+      rates: new Map(),
+      errors: {},
+    },
   });
   const accounts = new Map(valuation.accounts.map((a) => [a.accountKey, a]));
   const capture: FxCapture = { tx, companyId, day, config, quotes: new Map() };

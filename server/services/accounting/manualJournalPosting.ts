@@ -136,12 +136,7 @@ export function buildManualJournalPostingRequest(input: BuildManualJournalPostin
   if (!Number.isInteger(input.companyId) || input.companyId <= 0) {
     throw new PostingValidationError("POSTING_COMPANY_INVALID", "A valid companyId is required");
   }
-  if (!input.voucherDate || !Array.isArray(input.entries) || input.entries.length < 2) {
-    throw new PostingValidationError(
-      "POSTING_ENTRIES_REQUIRED",
-      "A manual journal requires a date and at least two entries"
-    );
-  }
+  validateJournalHeader(input);
 
   let transactionDebitTotal = new Decimal(0);
   let transactionCreditTotal = new Decimal(0);
@@ -266,4 +261,13 @@ export function buildManualJournalPostingRequest(input: BuildManualJournalPostin
       actor: input.actor,
     },
   };
+}
+
+function validateJournalHeader(input: BuildManualJournalPostingInput) {
+  if (!input.voucherDate || !Array.isArray(input.entries) || input.entries.length < 2) {
+    throw new PostingValidationError(
+      "POSTING_ENTRIES_REQUIRED",
+      "A manual journal requires a date and at least two entries"
+    );
+  }
 }

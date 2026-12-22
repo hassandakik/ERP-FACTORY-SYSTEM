@@ -1,11 +1,10 @@
+import { checkUndoLog, checkInventory, checkCharges, readContainer } from "./offloadReconciliationChecks";
 import { pool } from "../../../db";
 import type { PostOffloadHistoricalReplayResult } from "../post-offload-historical-replay/postOffloadHistoricalReplay";
 import {
   POST_OFFLOAD_REPORT_QUERY_KEYS,
-  closeEnough,
   errorMessage,
   loadDaybook,
-  parseDecimal,
   reconcileActiveVoucher,
   uniqueIssues,
   verifyOriginalDaybook,
@@ -72,8 +71,7 @@ export async function reconcilePostOffloadMutation(params: {
        FOR UPDATE`,
       [containerId, companyId]
     );
-    const container = containerResult.rows[0];
-    if (!container) throw new Error("Post-offload reconciliation container was not found in the selected company.");
+    const container = readContainer(containerResult);
     containerCostPerKgUsd = container.rate_per_kg_usd;
 
     const chargeResult = await client.query<ChargeRow>(
@@ -87,9 +85,7 @@ export async function reconcilePostOffloadMutation(params: {
       [companyId, containerId]
     );
     chargesChecked = chargeResult.rows.length;
-    if (chargesChecked === 0) {
-      accountingIssues.push("container has no post-offload charge rows to reconcile");
-    }
+    checkCharges(chargesChecked, accountingIssues);
 
     for (const charge of chargeResult.rows) {
       if (charge.deleted_at) {
@@ -100,9 +96,18 @@ export async function reconcilePostOffloadMutation(params: {
           charge,
           accountingIssues,
         });
-        if (checked.voucherChecked) activeVouchersChecked += 1;
-        if (checked.daybookChecked) daybookEntriesChecked += 1;
-        if (checked.reversalChecked) reversalsChecked += 1;
+        const applyCheckedVoucherChecked = () => {
+          if (checked.voucherChecked) activeVouchersChecked += 1;
+        };
+        applyCheckedVoucherChecked();
+        const applyCheckedDaybookChecked = () => {
+          if (checked.daybookChecked) daybookEntriesChecked += 1;
+        };
+        applyCheckedDaybookChecked();
+        const applyCheckedReversalChecked = () => {
+          if (checked.reversalChecked) reversalsChecked += 1;
+        };
+        applyCheckedReversalChecked();
         continue;
       }
 
@@ -114,10 +119,15 @@ export async function reconcilePostOffloadMutation(params: {
         charge,
         issues: accountingIssues,
       });
-      if (originalDaybook) daybookEntriesChecked += 1;
-
+      const applyOriginalDaybook = () => {
+        if (originalDaybook) daybookEntriesChecked += 1;
+      };
+      applyOriginalDaybook();
       const voucher = await reconcileActiveVoucher({ client, charge, accountingIssues });
-      if (voucher.voucherChecked) activeVouchersChecked += 1;
+      const applyVoucherChecked = () => {
+        if (voucher.voucherChecked) activeVouchersChecked += 1;
+      };
+      applyVoucherChecked();
       voucherEntriesNormalized += voucher.entriesNormalized;
     }
 
@@ -133,23 +143,7 @@ export async function reconcilePostOffloadMutation(params: {
       [companyId, containerId]
     );
     rawStockRowsChecked = rawStockResult.rows.length;
-    if (rawStockRowsChecked === 0) {
-      inventoryIssues.push("container has no linked raw-stock row");
-    }
-
-    const expectedContainerRate = parseDecimal(container.rate_per_kg_usd);
-    for (const row of rawStockResult.rows) {
-      if (!closeEnough(parseDecimal(row.cost_per_kg_usd), expectedContainerRate, "0.000001")) {
-        inventoryIssues.push(`raw-stock ${row.id}: cost per kg does not match the container canonical USD rate`);
-      }
-    }
-    if (!historicalReplay) {
-      inventoryIssues.push("historical replay result is missing from the post-offload response");
-    } else if (historicalReplay.status === "blocked" || historicalReplay.status === "failed") {
-      inventoryIssues.push(
-        `historical supplier-cost replay ${historicalReplay.status}: ${historicalReplay.reason || "repair required"}`
-      );
-    }
+    checkInventory(rawStockRowsChecked, inventoryIssues, container, rawStockResult, historicalReplay);
 
     const undoRequired = historicalReplay?.status === "applied";
     if (undoRequired) {
@@ -186,8 +180,7 @@ export async function reconcilePostOffloadMutation(params: {
         );
         undoLogId = undoResult.rows[0]?.id ?? null;
         undoAlreadyUndone = Boolean(undoResult.rows[0]?.undone_at);
-        if (!undoLogId) undoIssues.push("exact historical replay undo snapshot is missing");
-        if (undoAlreadyUndone) undoIssues.push("exact historical replay undo snapshot has already been used");
+        checkUndoLog(undoLogId, undoIssues, undoAlreadyUndone);
       }
     }
 
@@ -226,14 +219,7 @@ export async function reconcilePostOffloadMutation(params: {
       },
       issues: allIssues,
     };
-
-    await client.query(
-      `INSERT INTO audit_log
-         (user_id, username, company_id, action, table_name, record_id,
-          record_identifier, changes, created_at)
-       VALUES ($1, $2, $3, 'post_offload_reconciliation_completed',
-               'factory_offload_additional_charges', $4, $5, $6::jsonb, NOW())`,
-      [
+    const resolveUserIdUsernameCompany = () => [
         userId || null,
         username,
         companyId,
@@ -248,7 +234,14 @@ export async function reconcilePostOffloadMutation(params: {
           reports: result.reports,
           undo: result.undo,
         }),
-      ]
+      ];
+    await client.query(
+      `INSERT INTO audit_log
+         (user_id, username, company_id, action, table_name, record_id,
+          record_identifier, changes, created_at)
+       VALUES ($1, $2, $3, 'post_offload_reconciliation_completed',
+               'factory_offload_additional_charges', $4, $5, $6::jsonb, NOW())`,
+      resolveUserIdUsernameCompany()
     );
 
     await client.query("COMMIT");

@@ -50,6 +50,42 @@ export function StockItemDetailsDialogDetailsTab({
   | "stockItem"
   | "updateItemMutation"
 >) {
+  const renderStockGroup = (item: NonNullable<typeof stockItem>) => isEditingDetails ? (
+      <Select
+        value={editedStockGroupId?.toString() || ""}
+        onValueChange={(value) => setEditedStockGroupId(value ? parseInt(value) : null)}
+      >
+        <SelectTrigger data-testid="select-stock-group">
+          <SelectValue placeholder="Select stock group" />
+        </SelectTrigger>
+        <SelectContent>
+          {stockGroups.map((group) => (
+            <SelectItem key={group.id} value={group.id.toString()}>
+              {group.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    ) : (
+      <p className="text-sm p-2 bg-muted rounded-sm" data-testid="text-stock-group">
+        {stockGroups.find((g) => g.id === item.stockGroupId)?.name || "Uncategorized"}
+      </p>
+    );
+  const renderArticleCode = (item: NonNullable<typeof stockItem>) => isEditingDetails ? (
+      <Input
+        id="code"
+        value={editedCode}
+        onChange={(e) => setEditedCode(e.target.value)}
+        data-testid="input-code"
+      />
+    ) : (
+      <p className="text-sm font-mono p-2 bg-muted rounded-sm" data-testid="text-code">
+        {item.code}
+      </p>
+    );
+  const renderCategory = (item: NonNullable<typeof stockItem>) => <p className="text-sm p-2 bg-muted rounded-sm" data-testid="text-category">
+    {stockCategories.find((c) => c.id === item.categoryId)?.name || "—"}
+  </p>;
   return (
     <TabsContent value="details" className="space-y-4 mt-4">
       <div className="border-b pb-6">
@@ -84,25 +120,13 @@ export function StockItemDetailsDialogDetailsTab({
             </div>
           )}
         </div>
-
         {loadingItem ? (
           <LoadingState className="py-8" />
         ) : stockItem ? (
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="code">Code</Label>
-              {isEditingDetails ? (
-                <Input
-                  id="code"
-                  value={editedCode}
-                  onChange={(e) => setEditedCode(e.target.value)}
-                  data-testid="input-code"
-                />
-              ) : (
-                <p className="text-sm font-mono p-2 bg-muted rounded-sm" data-testid="text-code">
-                  {stockItem.code}
-                </p>
-              )}
+              {renderArticleCode(stockItem)}
             </div>
 
             <div className="space-y-2">
@@ -136,32 +160,10 @@ export function StockItemDetailsDialogDetailsTab({
                 </p>
               )}
             </div>
-
             <div className="space-y-2">
               <Label htmlFor="stockGroup">Stock Group</Label>
-              {isEditingDetails ? (
-                <Select
-                  value={editedStockGroupId?.toString() || ""}
-                  onValueChange={(value) => setEditedStockGroupId(value ? parseInt(value) : null)}
-                >
-                  <SelectTrigger data-testid="select-stock-group">
-                    <SelectValue placeholder="Select stock group" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {stockGroups.map((group) => (
-                      <SelectItem key={group.id} value={group.id.toString()}>
-                        {group.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : (
-                <p className="text-sm p-2 bg-muted rounded-sm" data-testid="text-stock-group">
-                  {stockGroups.find((g) => g.id === stockItem.stockGroupId)?.name || "Uncategorized"}
-                </p>
-              )}
+              {renderStockGroup(stockItem)}
             </div>
-
             {stockCategories.length > 0 && (
               <div className="space-y-2">
                 <Label htmlFor="category">Category</Label>
@@ -184,9 +186,7 @@ export function StockItemDetailsDialogDetailsTab({
                     </SelectContent>
                   </Select>
                 ) : (
-                  <p className="text-sm p-2 bg-muted rounded-sm" data-testid="text-category">
-                    {stockCategories.find((c) => c.id === stockItem.categoryId)?.name || "—"}
-                  </p>
+                  renderCategory(stockItem)
                 )}
               </div>
             )}

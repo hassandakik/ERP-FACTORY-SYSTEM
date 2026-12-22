@@ -34,7 +34,6 @@ export function registerShippingAvailabilityRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(e) });
     }
   });
-
   app.post(
     AVAIL_KEY,
     requireAuth,
@@ -53,7 +52,6 @@ export function registerShippingAvailabilityRoutes(app: Express) {
       }
     }
   );
-
   app.patch(
     `${AVAIL_KEY}/:id`,
     requireAuth,
@@ -69,7 +67,8 @@ export function registerShippingAvailabilityRoutes(app: Express) {
           // A blank or unparseable date passed the !== undefined check and
           // reached the date column as-is, failing the query as a 500.
           // (validateRequest has already required a string.)
-          if (date.trim() === "" || Number.isNaN(Date.parse(date))) {
+          const hasRequestValidationFailed = () => date.trim() === "" || Number.isNaN(Date.parse(date));
+          if (hasRequestValidationFailed()) {
             return res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "date" });
           }
           updates.date = date;
@@ -84,12 +83,14 @@ export function registerShippingAvailabilityRoutes(app: Express) {
           }
           updates.availableContainers = parsed;
         }
-        if (note !== undefined) updates.note = note || null;
+        const resolveNote = () => note || null;
+        if (note !== undefined) updates.note = resolveNote();
         if (details !== undefined) updates.details = details || null;
         if (isArchived !== undefined) {
           // validateRequest has already required a boolean.
           updates.isArchived = isArchived;
-          updates.archivedAt = isArchived ? new Date() : null;
+          const resolveArchived = () => isArchived ? new Date() : null;
+          updates.archivedAt = resolveArchived();
         }
         if (Object.keys(updates).length === 0) return res.status(400).json({ message: "No fields to update" });
         const [row] = await db
@@ -104,7 +105,6 @@ export function registerShippingAvailabilityRoutes(app: Express) {
       }
     }
   );
-
   app.delete(
     `${AVAIL_KEY}/:id`,
     requireAuth,

@@ -201,28 +201,18 @@ export function asCell(value: unknown, column: UniversalExcelColumn): ExcelJS.Ce
       if (typeof value !== "boolean") throw new Error("Column " + column.key + " requires a boolean");
       return value;
     case "formula": {
-      if (
-        typeof value !== "object" ||
-        !("trustedFormula" in value) ||
-        typeof value.trustedFormula !== "string" ||
-        !value.trustedFormula.trim()
-      ) {
-        throw new Error("Column " + column.key + " requires a trusted formula object");
-      }
-      const formula = value as TrustedExcelFormula;
-      if (
-        formula.result !== undefined &&
-        formula.result !== null &&
-        typeof formula.result !== "number" &&
-        typeof formula.result !== "string" &&
-        typeof formula.result !== "boolean"
-      ) {
-        throw new Error("Invalid formula result in column " + column.key);
-      }
-      if (typeof formula.result === "number" && !Number.isFinite(formula.result)) {
-        throw new Error("Invalid formula result in column " + column.key);
-      }
-      return { formula: formula.trustedFormula, ...(formula.result == null ? {} : { result: formula.result }) };
+      const validateCell = () => {
+        if (
+          typeof value !== "object" ||
+          !("trustedFormula" in value) ||
+          typeof value.trustedFormula !== "string" ||
+          !value.trustedFormula.trim()
+        ) {
+          throw new Error("Column " + column.key + " requires a trusted formula object");
+        }
+      };
+      validateCell();
+      return resolveFormulaValue(value, column);
     }
   }
 }
@@ -274,4 +264,21 @@ export function* sourceRows(
     }
   }
   if (sheet.footer) yield sheet.footer;
+}
+
+function resolveFormulaValue(value: unknown, column: UniversalExcelColumn) {
+  const formula = value as TrustedExcelFormula;
+  if (
+    formula.result !== undefined &&
+    formula.result !== null &&
+    typeof formula.result !== "number" &&
+    typeof formula.result !== "string" &&
+    typeof formula.result !== "boolean"
+  ) {
+    throw new Error("Invalid formula result in column " + column.key);
+  }
+  if (typeof formula.result === "number" && !Number.isFinite(formula.result)) {
+    throw new Error("Invalid formula result in column " + column.key);
+  }
+  return { formula: formula.trustedFormula, ...(formula.result == null ? {} : { result: formula.result }) };
 }

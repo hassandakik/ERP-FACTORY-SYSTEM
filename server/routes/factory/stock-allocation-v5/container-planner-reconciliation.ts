@@ -241,9 +241,8 @@ export function registerV5ContainerPlannerReconciliationRoutes(app: Express): vo
           `SELECT revision FROM factory_container_plans WHERE id = $1 AND company_id = $2`,
           [planId, companyId]
         );
-
         await client.query("COMMIT");
-        return res.json({
+        const buildSuccessPlanIdRevisionResponse = () => ({
           success: true,
           planId,
           revision: Number(revisionResult.rows[0]?.revision ?? Number(header.revision) + 1),
@@ -254,6 +253,7 @@ export function registerV5ContainerPlannerReconciliationRoutes(app: Express): vo
           checkedAt: new Date().toISOString(),
           reconciliation: after,
         });
+        return res.json(buildSuccessPlanIdRevisionResponse());
       } catch (error: unknown) {
         await client.query("ROLLBACK").catch(() => undefined);
         logger.error("[V5] container planner reconciliation write error", { error });

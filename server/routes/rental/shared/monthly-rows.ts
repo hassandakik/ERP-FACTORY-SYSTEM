@@ -207,19 +207,7 @@ export async function buildAllocations(
     const isFuture = ay > nowYear || (ay === nowYear && am > nowMonth);
     const existing = ledgerMap.get(`${ay}-${am}`);
 
-    let outstanding: Decimal;
-    if (existing) {
-      if (isFuture) {
-        // Future prepaid month: compare against contract rental amount
-        outstanding = MoneyDecimal.max(0, rental.minus(existing.paid));
-      } else {
-        // Current / past due month: compare against its expected amount
-        outstanding = MoneyDecimal.max(0, existing.expected.minus(existing.paid));
-      }
-    } else {
-      // No ledger row yet — full capacity available
-      outstanding = rental.gt(0) ? rental : remaining;
-    }
+    const outstanding = monthCapacity(existing, isFuture, rental, remaining);
 
     if (outstanding.lte("0.005")) {
       // Already fully paid — skip this month and try the next
@@ -246,4 +234,16 @@ export async function buildAllocations(
   }
 
   return allocations;
+}
+
+function monthCapacity(
+  existing: { paid: Decimal; expected: Decimal } | undefined,
+  isFuture: boolean,
+  rental: Decimal,
+  remaining: Decimal
+) {
+  if (!existing) return rental.gt(0) ? rental : remaining;
+  // Prepayments use the contractual rent. Due months use the actual ledger expectation.
+  const due = isFuture ? rental : existing.expected;
+  return MoneyDecimal.max(0, due.minus(existing.paid));
 }

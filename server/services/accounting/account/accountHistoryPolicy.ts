@@ -197,19 +197,7 @@ export function assertAccountChangeAllowed(check: AccountChangeCheck): {
     typeChanged =
       (before.accountType ?? null) !== (after.accountType ?? null) ||
       (before.subType ?? null) !== (after.subType ?? null);
-    if (typeChanged && check.lines.live > 0) {
-      const beforeClass = classifyAccountType(before.accountType, before.subType);
-      const afterClass = classifyAccountType(after.accountType, after.subType);
-      // An unknown type is never guessed to be in the same category as another one.
-      const sameType =
-        (before.accountType ?? "").trim().toLowerCase() === (after.accountType ?? "").trim().toLowerCase();
-      if (
-        (beforeClass !== afterClass || (beforeClass === "unknown" && !sameType)) &&
-        !ACCOUNT_HISTORY_EDIT_ROLES.has(String(check.role ?? ""))
-      ) {
-        throw new AccountHistoryError(ACCOUNT_TYPE_CATEGORY_CHANGE_MESSAGE, 409, ACCOUNT_TYPE_CATEGORY_CHANGE_CODE);
-      }
-    }
+    validateTypeChange(typeChanged, check, before, after);
   }
   const openingChanged = openingChanges(check);
   if (openingChanged && !ACCOUNT_HISTORY_EDIT_ROLES.has(String(check.role ?? ""))) {
@@ -230,4 +218,24 @@ export function assertAccountChangeAllowed(check: AccountChangeCheck): {
     }
   }
   return { openingChanged, typeChanged, companyChanged };
+}
+
+function validateTypeChange(
+  typeChanged: boolean,
+  check: AccountChangeCheck,
+  before: { accountType: string | null | undefined; subType?: string | null },
+  after: { accountType: string | null | undefined; subType?: string | null }
+) {
+  if (typeChanged && check.lines.live > 0) {
+    const beforeClass = classifyAccountType(before.accountType, before.subType);
+    const afterClass = classifyAccountType(after.accountType, after.subType);
+    // An unknown type is never guessed to be in the same category as another one.
+    const sameType = (before.accountType ?? "").trim().toLowerCase() === (after.accountType ?? "").trim().toLowerCase();
+    if (
+      (beforeClass !== afterClass || (beforeClass === "unknown" && !sameType)) &&
+      !ACCOUNT_HISTORY_EDIT_ROLES.has(String(check.role ?? ""))
+    ) {
+      throw new AccountHistoryError(ACCOUNT_TYPE_CATEGORY_CHANGE_MESSAGE, 409, ACCOUNT_TYPE_CATEGORY_CHANGE_CODE);
+    }
+  }
 }

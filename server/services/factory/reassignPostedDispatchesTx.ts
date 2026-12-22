@@ -37,33 +37,7 @@ export async function reassignPostedDispatchesTx<T>(
   if (!(await tripFinancialSchemaInstalledTx(tx))) return updateOrder();
   const trips = await readReassignableTrips(tx, scope);
   if (!trips.length) return updateOrder();
-  const snapshots = [];
-  for (const trip of trips) {
-    const tripScope = { ...scope, dispatchId: numberId(trip.dispatchId) };
-    await lockTripOrder(tx, tripScope);
-    const financial = await readFinancial(tx, tripScope);
-    const source = await loadDispatchTripFinancialSource(tx, scope.companyId, scope.orderId, tripScope.dispatchId);
-    if (
-      !financial ||
-      financial.status !== "POSTED" ||
-      source.customerId !== oldCustomerId ||
-      source.sourceFingerprint !== financial.sourceFingerprint
-    ) {
-      refuse(
-        "TRIP_SOURCE_CHANGED",
-        "The posted dispatch does not match its signed source. Accounting review is required."
-      );
-    }
-    const date = String(trip.valuationDate ?? "");
-    const nextRevision = financial.postingRevision + 1;
-    if ((await readCharges(tx, financial.id, nextRevision, tripScope)).length) {
-      refuse(
-        "TRIP_CHARGES_CHANGED",
-        "A replacement charge draft already exists. Resolve that draft before changing customer."
-      );
-    }
-    snapshots.push({ tripScope, financial, source, date, nextRevision });
-  }
+  const snapshots = await loadPostedDispatchSnapshots(trips, scope, tx, oldCustomerId);
 
   const reason = `Loading customer changed from #${oldCustomerId} to #${newCustomerId}; preserve closed dispatch and amounts.`;
   const reversalIds: number[] = [];
@@ -213,4 +187,40 @@ function isUnexpectedPosting(
     !money(posted.discountTotal).eq(financial.discountTotal) ||
     !money(posted.customerTotal).eq(financial.customerTotal)
   );
+}
+
+async function loadPostedDispatchSnapshots(
+  trips: Record<string, unknown>[],
+  scope: OrderScope,
+  tx: DbTransaction,
+  oldCustomerId: number | null
+) {
+  const snapshots = [];
+  for (const trip of trips) {
+    const tripScope = { ...scope, dispatchId: numberId(trip.dispatchId) };
+    await lockTripOrder(tx, tripScope);
+    const financial = await readFinancial(tx, tripScope);
+    const source = await loadDispatchTripFinancialSource(tx, scope.companyId, scope.orderId, tripScope.dispatchId);
+    if (
+      !financial ||
+      financial.status !== "POSTED" ||
+      source.customerId !== oldCustomerId ||
+      source.sourceFingerprint !== financial.sourceFingerprint
+    ) {
+      refuse(
+        "TRIP_SOURCE_CHANGED",
+        "The posted dispatch does not match its signed source. Accounting review is required."
+      );
+    }
+    const date = String(trip.valuationDate ?? "");
+    const nextRevision = financial.postingRevision + 1;
+    if ((await readCharges(tx, financial.id, nextRevision, tripScope)).length) {
+      refuse(
+        "TRIP_CHARGES_CHANGED",
+        "A replacement charge draft already exists. Resolve that draft before changing customer."
+      );
+    }
+    snapshots.push({ tripScope, financial, source, date, nextRevision });
+  }
+  return snapshots;
 }

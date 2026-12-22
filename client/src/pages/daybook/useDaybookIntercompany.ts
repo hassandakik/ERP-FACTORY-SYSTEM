@@ -126,10 +126,7 @@ export function useDaybookDeleteMutation({
         linked: Record<number, { tradeId: number; version: number }>;
       };
       const linked = currentLinks.linked[id];
-      const localRemoval =
-        voucherToDelete?.optional &&
-        voucherToDelete.sourceModule === "INTERCOMPANY_CONTAINER" &&
-        voucherToDelete.voucherType === "Payment";
+      const localRemoval = isOptionalIntercompanyPayment(voucherToDelete);
       if (localRemoval && linked) throw new Error("This payment is linked. Refresh Daybook and review both companies.");
       if (linked) {
         await apiRequest("POST", "/api/intercompany-container-trading/daybook-voucher/" + id + "/delete-linked", {
@@ -188,4 +185,12 @@ export function openDaybookVoucherEditor(
   const path = voucherEditPath(v, vouchersBase);
   if (path) navigate(path);
   else toast({ title: "Info", description: `Editing ${v.voucherType} not supported.`, variant: "destructive" });
+}
+
+function isOptionalIntercompanyPayment(voucherToDelete: Voucher | null) {
+  return (
+    voucherToDelete?.optional &&
+    voucherToDelete.sourceModule === "INTERCOMPANY_CONTAINER" &&
+    voucherToDelete.voucherType === "Payment"
+  );
 }

@@ -76,19 +76,8 @@ export function registerCreditNoteReadRoutes(app: Express) {
       );
       let cashAccountId = 0;
       let cashAccountType = "";
-      for (const entry of entries) {
-        if (entry.bankAccountId) {
-          cashAccountId = entry.bankAccountId;
-          cashAccountType = "bank";
-          break;
-        } else if (entry.ledgerAccountId && ledgerTypes.has(entry.ledgerAccountId)) {
-          if (["Cash", "Bank"].includes(ledgerTypes.get(entry.ledgerAccountId) || "")) {
-            cashAccountId = entry.ledgerAccountId;
-            cashAccountType = "ledger";
-            break;
-          }
-        }
-      }
+
+      collectPaymentAccounts();
 
       const costRateFor = await loadCreditNoteItemCostRates(noteItems);
       const itemsWithCosts = noteItems.map((item) => ({
@@ -118,6 +107,22 @@ export function registerCreditNoteReadRoutes(app: Express) {
         cashAccountType,
         items: itemsWithCosts,
       });
+
+      function collectPaymentAccounts() {
+        for (const entry of entries) {
+          if (entry.bankAccountId) {
+            cashAccountId = entry.bankAccountId;
+            cashAccountType = "bank";
+            break;
+          } else if (entry.ledgerAccountId && ledgerTypes.has(entry.ledgerAccountId)) {
+            if (["Cash", "Bank"].includes(ledgerTypes.get(entry.ledgerAccountId) || "")) {
+              cashAccountId = entry.ledgerAccountId;
+              cashAccountType = "ledger";
+              break;
+            }
+          }
+        }
+      }
     } catch (error: unknown) {
       logger.error("Get credit note error:", { error });
       res.status(500).json({ message: getErrorMessage(error) });

@@ -18,6 +18,18 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
 
   const goToAccount = () => setLocation(`/accounts?accountId=${result.accountId}`);
 
+  const renderBalance = () => <div className="px-3 py-3">
+          <p className="text-xs text-muted-foreground mb-1">Current Balance</p>
+          <p
+            className={`text-2xl font-bold ${(result.balance ?? 0) >= 0 ? "text-foreground" : "text-destructive-soft-foreground"}`}
+          >
+            {(result.balance ?? 0) < 0 ? "-" : ""}
+            {fmt(Math.abs(result.balance ?? 0))}
+          </p>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {(result.balance ?? 0) >= 0 ? "Debit balance (Dr)" : "Credit balance (Cr)"}
+          </p>
+        </div>;
   return (
     <div className={`mt-2 rounded-md border ${headerColor} overflow-hidden`} data-testid="account-query-result-card">
       <div className={`px-3 py-2 ${headerBg} flex items-center justify-between gap-2`}>
@@ -44,20 +56,8 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
           </Button>
         </div>
       </div>
-
       {result.queryType === "balance" && (
-        <div className="px-3 py-3">
-          <p className="text-xs text-muted-foreground mb-1">Current Balance</p>
-          <p
-            className={`text-2xl font-bold ${(result.balance ?? 0) >= 0 ? "text-foreground" : "text-destructive-soft-foreground"}`}
-          >
-            {(result.balance ?? 0) < 0 ? "-" : ""}
-            {fmt(Math.abs(result.balance ?? 0))}
-          </p>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {(result.balance ?? 0) >= 0 ? "Debit balance (Dr)" : "Credit balance (Cr)"}
-          </p>
-        </div>
+        renderBalance()
       )}
 
       {result.queryType === "transactions" && (

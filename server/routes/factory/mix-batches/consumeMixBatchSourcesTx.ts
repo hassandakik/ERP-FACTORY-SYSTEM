@@ -74,7 +74,7 @@ export async function consumeMixBatchSourcesTx(
         )
       );
     if (!ctnRow) throw new Error(`Container ${containerId} not found, deleted, or belongs to another company`);
-    const ctnSupplierId = ctnRow?.supplierId ?? null;
+    const ctnSupplierId = containerSupplierId(ctnRow);
 
     const weight = weightOf(source);
     // The supplier's locked rate, else the container's landed USD cost;
@@ -92,14 +92,11 @@ export async function consumeMixBatchSourcesTx(
     mixCost.add(weight, costUsd, { supplierId: ctnSupplierId, containerId });
     mixCost.addPriceDifference(weight, costUsd, await containerUsdRate(tx, companyId, containerId));
     sourceRecords.push({
-      supplierId: ctnSupplierId ?? undefined,
+      supplierId: getSupplierId(ctnSupplierId),
       containerId,
       weightKg: weight.toFixed(),
       costPerKg: storedRate(costUsd),
-      totalCost: weight
-        .times(costUsd ?? 0)
-        .toDecimalPlaces(6)
-        .toFixed(6),
+      totalCost: getTotalCost(weight, costUsd),
     });
   }
 
@@ -126,7 +123,7 @@ export async function consumeMixBatchSourcesTx(
       .set({ usedKg: sql`${factoryMixBatches.usedKg} + ${weight.toFixed()}`, updatedAt: new Date() })
       .where(eq(factoryMixBatches.id, srcBatch.id));
 
-    mixCost.add(weight, cost.gt(0) ? cost : null, { sourceBatchId });
+    mixCost.add(weight, getCost(cost), { sourceBatchId });
     sourceRecords.push({
       sourceBatchId,
       weightKg: weight.toFixed(),
@@ -138,8 +135,7 @@ export async function consumeMixBatchSourcesTx(
   const settled = await mixCost.settle(tx, companyId, batchDate || getClientDate(req));
   const dTotalWeightKg = settled.totalWeight;
   const dTotalCost = settled.totalCost;
-
-  const [mixBatch] = await tx
+  const resolveInsertFactoryMixBatches = () => tx
     .insert(factoryMixBatches)
     .values({
       companyId,
@@ -154,27 +150,29 @@ export async function consumeMixBatchSourcesTx(
       operatorUser: operatorUser || null,
       batchDate: batchDate || null,
       status: "COMPLETED",
-    })
+    });
+  const [mixBatch] = await resolveInsertFactoryMixBatches()
     .returning();
-
   for (const sr of sourceRecords) {
-    await tx.insert(factoryMixBatchSources).values({
+    const resolveInventorySupplierId = () => (sr.sourceBatchId != null ? null : (sr.supplierId ?? null));
+    const getSourceId = () => sr.supplierId || sr.containerId || sr.sourceBatchId || null;
+    const isAdjustmentBacked = () =>
+      sr.adjustmentBacked
+        ? "SUPPLIER_ADJUSTMENT_BACKED"
+        : sr.sourceBatchId
+          ? "BATCH"
+          : sr.supplierId
+            ? sr.containerId
+              ? "SUPPLIER_FIFO"
+              : "SUPPLIER"
+            : "CONTAINER_DIRECT";
+    const buildValuesInput = () => ({
       mixBatchId: mixBatch.id,
       containerId: sr.containerId || null,
       supplierId: sr.supplierId || null,
       sourceBatchId: sr.sourceBatchId || null,
-      sourceType: sr.supplierAdvance
-        ? "SUPPLIER_ADVANCE"
-        : sr.adjustmentBacked
-          ? "SUPPLIER_ADJUSTMENT_BACKED"
-          : sr.sourceBatchId
-            ? "BATCH"
-            : sr.supplierId
-              ? sr.containerId
-                ? "SUPPLIER_FIFO"
-                : "SUPPLIER"
-              : "CONTAINER_DIRECT",
-      sourceId: sr.supplierId || sr.containerId || sr.sourceBatchId || null,
+      sourceType: sr.supplierAdvance ? "SUPPLIER_ADVANCE" : isAdjustmentBacked(),
+      sourceId: getSourceId(),
       weightKg: sr.weightKg,
       quantityKg: sr.weightKg,
       costPerKg: sr.costPerKg,
@@ -182,8 +180,9 @@ export async function consumeMixBatchSourcesTx(
       notes: sr.adjustmentBacked
         ? "Receipt-row overdraw covered by an existing supplier ADD adjustment; see supplier adjustment ledger."
         : null,
-      inventorySupplierId: sr.sourceBatchId != null ? null : (sr.supplierId ?? null),
+      inventorySupplierId: resolveInventorySupplierId(),
     });
+    await tx.insert(factoryMixBatchSources).values(buildValuesInput());
   }
 
   // Perpetual inventory: the mix took raw material at the supplier's rate,
@@ -201,7 +200,7 @@ export async function consumeMixBatchSourcesTx(
   await logAudit(
     {
       userId: getSessionUserId(req),
-      username: req.session.username || getSessionUserId(req),
+      username: getUsername(req),
       companyId,
       action: "create",
       tableName: "factory_mix_batches",
@@ -219,4 +218,27 @@ export async function consumeMixBatchSourcesTx(
     tx
   );
   return created;
+}
+
+function getTotalCost(weight: import("decimal.js").default, costUsd: import("decimal.js").default | null) {
+  return weight
+    .times(costUsd ?? 0)
+    .toDecimalPlaces(6)
+    .toFixed(6);
+}
+
+function containerSupplierId(ctnRow: { supplierId: number | null }) {
+  return ctnRow?.supplierId ?? null;
+}
+
+function getUsername(req: Request) {
+  return req.session.username || getSessionUserId(req);
+}
+
+function getSupplierId(ctnSupplierId: number | null) {
+  return ctnSupplierId ?? undefined;
+}
+
+function getCost(cost: import("decimal.js").default) {
+  return cost.gt(0) ? cost : null;
 }

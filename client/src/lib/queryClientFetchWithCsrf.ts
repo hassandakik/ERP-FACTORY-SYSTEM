@@ -56,22 +56,13 @@ export function fetchWithCsrfFactoryStep(
     pathname.startsWith("/api/") &&
     pathname !== "/api/csrf-token" &&
     window.location.pathname.startsWith("/factory/");
-  if (
-    isFactoryUiRequest &&
-    isFactoryAccountingRead(pathname, method) &&
-    (factoryAccountingModuleAccess === false ||
-      (!factoryPageOwnsSharedAccountingRead(window.location.pathname) &&
-        !factoryPageOwnsRawMaterialsPicker(window.location.pathname, input)))
-  ) {
-    return { done: true as const, value: emptyJsonArrayResponse() };
-  }
-  if (
-    isFactoryUiRequest &&
-    isFactoryAccountsAllRead(pathname, method) &&
-    (factoryAccountingModuleAccess === false || !factoryPageOwnsAccountsAllRead(window.location.pathname))
-  ) {
-    return { done: true as const, value: emptyAccountsEnvelopeResponse() };
-  }
+  const checkFactoryAccountingRequestResult = checkFactoryAccountingRequest(
+    isFactoryUiRequest,
+    pathname,
+    method,
+    input
+  );
+  if (checkFactoryAccountingRequestResult !== undefined) return checkFactoryAccountingRequestResult;
 
   if (isFactoryUiRequest) {
     const factoryHeaders = new Headers(
@@ -150,4 +141,28 @@ export async function fetchWithCsrfFallback({
   await handlePossibleSessionExpiry(fallbackRes, pathname, originalFetch);
   if (readScope) assertCompanyReadSnapshot(readScope);
   return fallbackRes;
+}
+
+function checkFactoryAccountingRequest(
+  isFactoryUiRequest: boolean,
+  pathname: string | null,
+  method: string,
+  input: RequestInfo | URL
+) {
+  if (
+    isFactoryUiRequest &&
+    isFactoryAccountingRead(pathname, method) &&
+    (factoryAccountingModuleAccess === false ||
+      (!factoryPageOwnsSharedAccountingRead(window.location.pathname) &&
+        !factoryPageOwnsRawMaterialsPicker(window.location.pathname, input)))
+  ) {
+    return { done: true as const, value: emptyJsonArrayResponse() };
+  }
+  if (
+    isFactoryUiRequest &&
+    isFactoryAccountsAllRead(pathname, method) &&
+    (factoryAccountingModuleAccess === false || !factoryPageOwnsAccountsAllRead(window.location.pathname))
+  ) {
+    return { done: true as const, value: emptyAccountsEnvelopeResponse() };
+  }
 }

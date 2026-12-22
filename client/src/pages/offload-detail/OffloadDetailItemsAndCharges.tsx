@@ -1,8 +1,7 @@
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./OffloadDetail.tsx
 import { offloadItemDisplayName } from "@shared/offloadItemSort";
-import { ExternalLink, Zap } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ChargeRow, formatNumber } from "./OffloadDetailChargeRow";
 import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
@@ -12,6 +11,7 @@ import type { useOffloadDetailTotals } from "./useOffloadDetailTotals";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { OffloadItem } from "./OffloadDetailChargeRow";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { OffloadGrandSummary, OffloadChargeSummaryRows } from "./OffloadSummaryRows";
 
 const offloadItemColumns = defineLoadedTableColumns(
   ["item", "quantity"] as const,
@@ -179,38 +179,37 @@ export function OffloadDetailItemsAndCharges({
                   {uiLabel("landingCharges")}
                 </td>
               </tr>
-              {(displayDuties > 0 || storedDuties > 0) && (
-                <ChargeRow
-                  label="Duties"
-                  original={storedDuties}
-                  live={live?.hasVouchers ? live.duties : undefined}
-                  indent
-                />
-              )}
-              {(displayOfficeCharges > 0 || storedOfficeCharges > 0) && (
-                <ChargeRow
-                  label="Office Charges"
-                  original={storedOfficeCharges}
-                  live={live?.hasVouchers ? live.officeCharges : undefined}
-                  indent
-                />
-              )}
-              {(displayTransferCharges > 0 || storedTransferCharges > 0) && (
-                <ChargeRow
-                  label="Transfer Charges"
-                  original={storedTransferCharges}
-                  live={live?.hasVouchers ? live.transferCharges : undefined}
-                  indent
-                />
-              )}
-              {(displayTransportFees > 0 || storedTransportFees > 0) && (
-                <ChargeRow
-                  label="Transport Fees"
-                  original={storedTransportFees}
-                  live={live?.hasVouchers ? live.transportFees : undefined}
-                  indent
-                />
-              )}
+              {[
+                { label: "Duties", display: displayDuties, original: storedDuties, live: live?.duties },
+                {
+                  label: "Office Charges",
+                  display: displayOfficeCharges,
+                  original: storedOfficeCharges,
+                  live: live?.officeCharges,
+                },
+                {
+                  label: "Transfer Charges",
+                  display: displayTransferCharges,
+                  original: storedTransferCharges,
+                  live: live?.transferCharges,
+                },
+                {
+                  label: "Transport Fees",
+                  display: displayTransportFees,
+                  original: storedTransportFees,
+                  live: live?.transportFees,
+                },
+              ]
+                .filter((charge) => charge.display > 0 || charge.original > 0)
+                .map((charge) => (
+                  <ChargeRow
+                    key={charge.label}
+                    label={charge.label}
+                    original={charge.original}
+                    live={live?.hasVouchers ? charge.live : undefined}
+                    indent
+                  />
+                ))}
               {offload.additionalCharges
                 .filter((c) => Number(c.amount) !== 0)
                 .map((c) => (
@@ -243,67 +242,6 @@ export function OffloadDetailItemsAndCharges({
       </div>
 
       <OffloadGrandSummary {...{ offload, copy, itemsTotal, navigate }} />
-    </>
-  );
-}
-
-function OffloadGrandSummary({
-  offload,
-  copy,
-  itemsTotal,
-  navigate,
-}: Pick<Parameters<typeof OffloadDetailItemsAndCharges>[0], "offload" | "copy" | "itemsTotal" | "navigate">) {
-  const formatAmount = useCompactDisplayUsdFormatter();
-  return (
-    <div className="border rounded-md p-4 flex items-center justify-between bg-muted/20">
-      <div>
-        <p className="text-sm text-muted-foreground">{copy.originalGrand}</p>
-        <p className="text-2xl font-semibold font-mono mt-0.5">{formatAmount(Number(offload.postedLandedValue ?? itemsTotal))}</p>
-        {offload.linkedReceipt &&
-          offload.liveLandedValue != null &&
-          Math.abs(Number(offload.liveLandedValue) - itemsTotal) >= 0.005 && (
-            <p className="mt-2 text-sm">Current landed total: {formatAmount(Number(offload.liveLandedValue))}</p>
-          )}
-      </div>
-      <Button
-        variant="outline"
-        onClick={() => navigate(`/containers/${offload.containerId}`)}
-        data-testid="button-goto-container"
-      >
-        <ExternalLink className="w-4 h-4 me-2" />
-        Open Container
-      </Button>
-    </div>
-  );
-}
-
-function OffloadChargeSummaryRows({
-  offload,
-  displayOffloadTotal,
-  formatAmount,
-}: Pick<Parameters<typeof OffloadDetailItemsAndCharges>[0], "offload" | "displayOffloadTotal"> & {
-  formatAmount: ReturnType<typeof useCompactDisplayUsdFormatter>;
-}) {
-  return (
-    <>
-      <tr className="bg-muted/30 font-semibold border-t-2">
-        <td className="p-3">{uiLabel("totalCharges")}</td>
-        <td className="p-3 text-end font-mono">{formatAmount(displayOffloadTotal)}</td>
-      </tr>
-      <tr className="text-muted-foreground">
-        <td className="p-3 text-sm">
-          Cost / Bale&nbsp;
-          <span className="font-mono text-xs text-muted-foreground">
-            ({formatAmount(displayOffloadTotal)} ÷ {formatNumber(Number(offload.totalBales))} bales)
-          </span>
-        </td>
-        <td className="p-3 text-end font-mono font-semibold text-warning-soft-foreground">
-          {Number(offload.totalBales) > 0
-            ? formatAmount(Math.round((displayOffloadTotal / Number(offload.totalBales)) * 100) / 100)
-            : formatAmount(0)}{" "}
-          / bale
-        </td>
-      </tr>
     </>
   );
 }

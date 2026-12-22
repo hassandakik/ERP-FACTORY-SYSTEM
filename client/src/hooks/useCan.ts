@@ -110,18 +110,7 @@ export function decideLegacyCan(input: {
     return { allowed: false, pending: false, reason: "create_only_unverified" };
   }
 
-  if (featureKey && !hasRolePermission(role, "system.admin")) {
-    if (permissionsError) return { allowed: false, pending: false, reason: "permission_unavailable" };
-    if (!permissionsReady || !permissions) return { allowed: false, pending: true, reason: "loading" };
-    const stored = permissions.find((item) => item.featureKey === featureKey)?.enabled;
-    const allowed = hasRolePermission(role, "restricted.create_only")
-      ? isCreateOnlyFeatureAllowed(featureKey, stored)
-      : hasRolePermission(role, "company.normal_user")
-        ? stored === true
-        : stored !== false;
-    if (!allowed) return { allowed: false, pending: false, reason: "legacy_restricted" };
-  }
-  return { allowed: true, pending: false, reason: "allowed_by_legacy" };
+  return evaluateFeaturePermission(featureKey, role, permissionsError, permissionsReady, permissions);
 }
 
 export const PERMISSION_FALLBACK_POLL_MS = 5 * 60_000;
@@ -204,4 +193,25 @@ export function canDenialMessage(reason: CanReason): string {
     default:
       return "";
   }
+}
+
+function evaluateFeaturePermission(
+  featureKey: string | undefined,
+  role: string,
+  permissionsError: boolean | undefined,
+  permissionsReady: boolean | undefined,
+  permissions: readonly LegacyPermissionRow[] | undefined
+): CanResult {
+  if (featureKey && !hasRolePermission(role, "system.admin")) {
+    if (permissionsError) return { allowed: false, pending: false, reason: "permission_unavailable" };
+    if (!permissionsReady || !permissions) return { allowed: false, pending: true, reason: "loading" };
+    const stored = permissions.find((item) => item.featureKey === featureKey)?.enabled;
+    const allowed = hasRolePermission(role, "restricted.create_only")
+      ? isCreateOnlyFeatureAllowed(featureKey, stored)
+      : hasRolePermission(role, "company.normal_user")
+        ? stored === true
+        : stored !== false;
+    if (!allowed) return { allowed: false, pending: false, reason: "legacy_restricted" };
+  }
+  return { allowed: true, pending: false, reason: "allowed_by_legacy" };
 }

@@ -25,44 +25,44 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
   const containerData = m.containerData;
   const v = deriveContainerErpView({ containerData, m });
 
+  const renderContainerSummary = () => <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div className="rounded-lg border bg-card p-4 space-y-1">
+      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{uiLabel("supplier")}</p>
+      <p className="text-base font-semibold leading-tight" data-testid="text-supplier">
+        {v.supplier ? v.supplier.legalName : "—"}
+      </p>
+      {v.supplier && <p className="text-xs text-muted-foreground">{v.supplier.code}</p>}
+    </div>
+
+    <div className="rounded-lg border bg-card p-4 space-y-1">
+      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{uiLabel("itemsTotal")}</p>
+      <p className="text-2xl font-bold tabular-nums" data-testid="text-items-total">
+        {m.formatAmount(v.itemsTotal)}
+      </p>
+      <p className="text-xs text-muted-foreground">
+        {v.pos.reduce((sum: number, po) => sum + po.items.length, 0)} items in {v.pos.length} PO(s)
+      </p>
+    </div>
+
+    <div className="rounded-lg border bg-card p-4 space-y-1">
+      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{uiLabel("grandTotal")}</p>
+      <p className="text-2xl font-bold tabular-nums" data-testid="text-grand-total">
+        {m.formatAmount(v.grandTotal)}
+      </p>
+      {v.chargesTotal > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Including {m.formatAmount(Math.abs(v.chargesTotal))} in charges
+        </p>
+      )}
+    </div>
+  </div>;
   return (
     <div className="space-y-5">
       {/* ── Page header ── */}
       <ContainerErpHeader m={m} v={v} containerData={m.containerData} />
 
       {m.containerSale && <ContainerSoldCard m={m} containerSale={m.containerSale} />}
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="rounded-lg border bg-card p-4 space-y-1">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{uiLabel("supplier")}</p>
-          <p className="text-base font-semibold leading-tight" data-testid="text-supplier">
-            {v.supplier ? v.supplier.legalName : "—"}
-          </p>
-          {v.supplier && <p className="text-xs text-muted-foreground">{v.supplier.code}</p>}
-        </div>
-
-        <div className="rounded-lg border bg-card p-4 space-y-1">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{uiLabel("itemsTotal")}</p>
-          <p className="text-2xl font-bold tabular-nums" data-testid="text-items-total">
-            {m.formatAmount(v.itemsTotal)}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {v.pos.reduce((sum: number, po) => sum + po.items.length, 0)} items in {v.pos.length} PO(s)
-          </p>
-        </div>
-
-        <div className="rounded-lg border bg-card p-4 space-y-1">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{uiLabel("grandTotal")}</p>
-          <p className="text-2xl font-bold tabular-nums" data-testid="text-grand-total">
-            {m.formatAmount(v.grandTotal)}
-          </p>
-          {v.chargesTotal > 0 && (
-            <p className="text-xs text-muted-foreground">
-              Including {m.formatAmount(Math.abs(v.chargesTotal))} in charges
-            </p>
-          )}
-        </div>
-      </div>
+      {renderContainerSummary()}
 
       <div className="space-y-1">
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide px-0.5">Purchase Orders</h2>

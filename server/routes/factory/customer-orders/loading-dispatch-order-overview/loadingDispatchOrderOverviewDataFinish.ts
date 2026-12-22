@@ -61,21 +61,8 @@ export async function finishFactoryDispatchOrderOverviewTx(
     ORDER BY d.dispatch_number,c.id
   `
   );
-  for (const c of tripCharges) {
-    charges.push({
-      id: str(c.id),
-      dispatchId: str(c.dispatchId),
-      dispatchNumber: integer(c.dispatchNumber),
-      name: str(c.name),
-      kind: str(c.kind) as "BILLABLE" | "DISCOUNT" | "INTERNAL",
-      amount: amount(c.amount),
-      accountCode: txt(c.accountCode),
-      accountName: txt(c.accountName),
-      offsetAccountCode: txt(c.offsetAccountCode),
-      postedVoucherId: txt(c.postedVoucherId),
-      status: c.chargeStatus === "POSTED" ? "POSTED" : "DRAFT",
-    });
-  }
+
+  appendTripCharges();
   const original = await rows(
     tx,
     sql`
@@ -88,22 +75,10 @@ export async function finishFactoryDispatchOrderOverviewTx(
     WHERE c.order_id=${orderId} ORDER BY c.id
   `
   );
-  for (const c of original) {
-    charges.push({
-      id: "order-" + str(c.id),
-      dispatchId: null,
-      dispatchNumber: null,
-      name: str(c.name),
-      kind: "ORDER",
-      amount: amount(c.amount),
-      accountCode: txt(c.accountCode),
-      accountName: txt(c.accountName),
-      offsetAccountCode: null,
-      postedVoucherId: txt(c.postedVoucherId),
-      status: c.postedVoucherId ? "POSTED" : "UNLINKED",
-    });
-  }
-  summary.originalOrderCharges = moneySum(original.map((r) => r.amount));
+
+  appendOriginalCharges();
+  const originalOrderCharges = moneySum(original.map((r) => r.amount));
+  summary.originalOrderCharges = originalOrderCharges;
   summary.internalExpenses = moneySum(
     charges.filter((c) => c.kind === "INTERNAL" && c.status === "POSTED").map((c) => c.amount)
   );
@@ -116,14 +91,8 @@ export async function finishFactoryDispatchOrderOverviewTx(
   if (summary.finalized && summary.invoiceTotal === null) {
     notices.push("Finalized invoice is missing its signed total snapshot. Accounting review is required.");
   }
-  if (summary.finalized && summary.invoiceTotal !== null) {
-    const calculated = amt(summary.tripCustomerTotal).plus(summary.originalOrderCharges);
-    if (!calculated.eq(amt(summary.invoiceTotal))) {
-      notices.push(
-        "Stored final invoice total does not match currently reported posted trip totals and original charges."
-      );
-    }
-  }
+
+  checkInvoiceTotal();
   if (trips.some((t) => t.exportedAt))
     notices.push(
       "ERP PO files were generated in Factory. This does NOT confirm manual import, purchase receipt or supplier balance in Normal ERP."
@@ -156,4 +125,51 @@ export async function finishFactoryDispatchOrderOverviewTx(
     charges,
     notices,
   };
+
+  function checkInvoiceTotal() {
+    if (summary.finalized && summary.invoiceTotal !== null) {
+      const calculated = amt(summary.tripCustomerTotal).plus(originalOrderCharges);
+      if (!calculated.eq(amt(summary.invoiceTotal))) {
+        notices.push(
+          "Stored final invoice total does not match currently reported posted trip totals and original charges."
+        );
+      }
+    }
+  }
+
+  function appendOriginalCharges() {
+    for (const c of original) {
+      charges.push({
+        id: "order-" + str(c.id),
+        dispatchId: null,
+        dispatchNumber: null,
+        name: str(c.name),
+        kind: "ORDER",
+        amount: amount(c.amount),
+        accountCode: txt(c.accountCode),
+        accountName: txt(c.accountName),
+        offsetAccountCode: null,
+        postedVoucherId: txt(c.postedVoucherId),
+        status: c.postedVoucherId ? "POSTED" : "UNLINKED",
+      });
+    }
+  }
+
+  function appendTripCharges() {
+    for (const c of tripCharges) {
+      charges.push({
+        id: str(c.id),
+        dispatchId: str(c.dispatchId),
+        dispatchNumber: integer(c.dispatchNumber),
+        name: str(c.name),
+        kind: str(c.kind) as "BILLABLE" | "DISCOUNT" | "INTERNAL",
+        amount: amount(c.amount),
+        accountCode: txt(c.accountCode),
+        accountName: txt(c.accountName),
+        offsetAccountCode: txt(c.offsetAccountCode),
+        postedVoucherId: txt(c.postedVoucherId),
+        status: c.chargeStatus === "POSTED" ? "POSTED" : "DRAFT",
+      });
+    }
+  }
 }

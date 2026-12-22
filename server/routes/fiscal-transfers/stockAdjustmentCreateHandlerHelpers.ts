@@ -94,10 +94,8 @@ export async function createWithVoucher(
   if (nativeCurrency.length > 3) {
     return res.status(400).json({ message: `Unsupported voucher currency: ${nativeCurrency}` });
   }
-  const voucherNumber =
-    typeof header.voucherNumber === "string" && header.voucherNumber.trim()
-      ? header.voucherNumber.trim()
-      : `${input.adjustmentType.toUpperCase()}-${Date.now()}`;
+
+  const voucherNumber = buildAdjustmentHeader();
   const exchangeRate = await getCurrentExchangeRate(companyId);
   try {
     const created = await storage.createStockAdjustmentWithVoucher(
@@ -145,5 +143,11 @@ export async function createWithVoucher(
       return res.status(409).json({ code: error.code, message: "This voucher already has a stock adjustment" });
     }
     throw error;
+  }
+
+  function buildAdjustmentHeader() {
+    return typeof header.voucherNumber === "string" && header.voucherNumber.trim()
+      ? header.voucherNumber.trim()
+      : `${input.adjustmentType.toUpperCase()}-${Date.now()}`;
   }
 }

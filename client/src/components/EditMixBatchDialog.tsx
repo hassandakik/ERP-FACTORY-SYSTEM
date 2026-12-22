@@ -84,6 +84,20 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
     );
   }
 
+  const renderButton = () => <Button
+    onClick={() => saveMutation.mutate()}
+    disabled={
+      saveMutation.isPending ||
+      previewMutation.isPending ||
+      !!sourcesError ||
+      !currentSources ||
+      selectedSources.length === 0 ||
+      (sourcesChanged && (!sourceReview?.allowed || !sourceReview.reviewHash))
+    }
+    data-testid="button-save-edit"
+  >
+    {saveMutation.isPending ? "Saving…" : sourcesChanged ? "Apply Reviewed Changes" : "Save"}
+  </Button>;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -194,7 +208,6 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
                 data-testid="input-edit-batch-notes"
               />
             </div>
-
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel-edit">
                 Cancel
@@ -215,20 +228,7 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
                   {previewMutation.isPending ? "Reviewing…" : "Review Source Changes"}
                 </Button>
               )}
-              <Button
-                onClick={() => saveMutation.mutate()}
-                disabled={
-                  saveMutation.isPending ||
-                  previewMutation.isPending ||
-                  !!sourcesError ||
-                  !currentSources ||
-                  selectedSources.length === 0 ||
-                  (sourcesChanged && (!sourceReview?.allowed || !sourceReview.reviewHash))
-                }
-                data-testid="button-save-edit"
-              >
-                {saveMutation.isPending ? "Saving…" : sourcesChanged ? "Apply Reviewed Changes" : "Save"}
-              </Button>
+              {renderButton()}
             </div>
           </div>
         )}

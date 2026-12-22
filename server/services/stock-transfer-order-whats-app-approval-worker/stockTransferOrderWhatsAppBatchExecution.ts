@@ -103,7 +103,8 @@ async function executeWithinTransaction(tx: DbTransaction, batchId: number): Pro
   const revisions = frozen.rows as StockTransferOrderWaFrozenRevision[];
   const leaders = chooseStockTransferOrderWaApprovalLeaders(snapshot.transferIds, revisions);
   const reviewerId = "whatsapp:" + header.authorized_phone_e164;
-  const batchKey = String(header.batch_key);
+  const resolveBatchKey = async () => {
+const batchKey = String(header.batch_key);
 
   if (decision === "DONE") {
     // The existing lifecycle approves/merges ALL pending revisions per
@@ -150,6 +151,9 @@ async function executeWithinTransaction(tx: DbTransaction, batchId: number): Pro
       }
     }
   }
+return batchKey;
+};
+  const batchKey = await resolveBatchKey();
 
   const summary = await ensureNoPendingFrozenRevisions(tx, companyId, batchId, decision, snapshot.revisionIds);
   // Audit EACH frozen revision, including revisions merged as superseded by
@@ -211,7 +215,7 @@ async function executeWithinTransaction(tx: DbTransaction, batchId: number): Pro
     // Freeze exact post-approval quantities while the inventory/voucher
     // transaction is still open. Later edits cannot change the delivered file.
     await freezeApprovedStockTransferOrderWorkbookTx(
-      tx, companyId, batchId, batchKey, snapshot.destinationLocationId, snapshot.transferIds
+      tx, { companyId, batchId, batchKey, destinationLocationId: snapshot.destinationLocationId, transferIds: snapshot.transferIds }
     );
     // Phase 5 will render and send the *same* final approved workbook to both
     // recipients. Persist both delivery intents in this approval transaction;

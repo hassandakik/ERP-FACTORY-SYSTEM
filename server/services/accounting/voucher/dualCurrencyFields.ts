@@ -6,7 +6,6 @@ import { normalizeVoucherEntryAmounts } from "../currencyAmounts";
 import type { ManualVoucherEntryAmountInput } from "../manualVoucherEntryValidation";
 
 export type RequestValue = number | string | null | undefined;
-
 /** One line as received (validated by the route's schema). */
 export interface VoucherWithEntriesLine extends ManualVoucherEntryAmountInput {
   ledgerAccountId?: RequestValue;
@@ -27,7 +26,6 @@ export interface VoucherWithEntriesLine extends ManualVoucherEntryAmountInput {
   historicalExchangeRate?: RequestValue;
   rateConvention?: string | null;
 }
-
 /**
  * Normalize the dual-currency fields of one line. A caller that already provides
  * transactionCurrency (new multi-currency frontend) is used as-is; otherwise the
@@ -48,13 +46,7 @@ export function dualCurrencyFields(
         "A ZMW voucher cannot contain an unconverted non-ZMW line."
       );
     }
-    const norm = normalizeVoucherEntryAmounts({
-      transactionCurrency: "ZMW",
-      baseCurrency: "USD",
-      transactionDebitAmount: String(entry.transactionDebitAmount ?? entry.debitAmount ?? "0"),
-      transactionCreditAmount: String(entry.transactionCreditAmount ?? entry.creditAmount ?? "0"),
-      historicalRate: voucherHistoricalRate,
-    });
+    const norm = normalizeVoucherEntryAmounts(zmwEntryAmounts(entry, voucherHistoricalRate));
     return {
       transactionCurrency: norm.transactionCurrency,
       transactionDebitAmount: norm.transactionDebitAmount,
@@ -103,6 +95,20 @@ export function dualCurrencyFields(
     return {};
   }
   // Caller provided full dual-currency data (new frontend)
+  return storedCurrencyFields(entry);
+}
+
+function zmwEntryAmounts(entry: VoucherWithEntriesLine, voucherHistoricalRate: string | null) {
+  return {
+    transactionCurrency: "ZMW",
+    baseCurrency: "USD",
+    transactionDebitAmount: String(entry.transactionDebitAmount ?? entry.debitAmount ?? "0"),
+    transactionCreditAmount: String(entry.transactionCreditAmount ?? entry.creditAmount ?? "0"),
+    historicalRate: voucherHistoricalRate,
+  };
+}
+
+function storedCurrencyFields(entry: VoucherWithEntriesLine) {
   return {
     transactionCurrency: entry.transactionCurrency,
     transactionDebitAmount: entry.transactionDebitAmount ?? null,

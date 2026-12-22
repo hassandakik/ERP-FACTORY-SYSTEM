@@ -51,6 +51,65 @@ export function WhatsAppExportSection() {
     groups,
   } = useWhatsAppExportSectionState();
 
+  const renderAlertTriangle = () => <div className="flex items-center gap-2 flex-wrap">
+    <Button
+      size="default"
+      onClick={() => saveSettings.mutate()}
+      disabled={saveSettings.isPending}
+      data-testid="button-wa-save-credentials"
+    >
+      {saveSettings.isPending ? "Saving…" : "Save Credentials"}
+    </Button>
+    {settings?.hasCredentials && (
+      <Button
+        size="default"
+        variant="outline"
+        onClick={() => {
+          setCheckStateEnabled(true);
+          void refetchInstanceState();
+        }}
+        disabled={instanceStateLoading}
+        data-testid="button-check-main-instance-state"
+      >
+        {instanceStateLoading ? (
+          <Loader2 className="h-4 w-4 animate-spin me-2" />
+        ) : (
+          <RefreshCw className="h-4 w-4 me-2" />
+        )}
+        Check Status
+      </Button>
+    )}
+    {instanceStateData &&
+      (instanceStateData.state === "authorized" ? (
+        <Badge variant="success" className="gap-1">
+          <CheckCircle className="h-3 w-3" />
+          Authorized
+        </Badge>
+      ) : instanceStateData.state === "sleepMode" ? (
+        <Badge variant="warning" className="gap-1">
+          <Moon className="h-3 w-3" />
+          Sleeping
+        </Badge>
+      ) : instanceStateData.state === "notAuthorized" ? (
+        <Badge
+          variant="destructive"
+          className="bg-destructive-soft text-destructive-soft-foreground border-transparent gap-1"
+        >
+          <XCircle className="h-3 w-3" />
+          Not authorized
+        </Badge>
+      ) : instanceStateData.state === "yellowCard" ? (
+        <Badge variant="warning" className="gap-1">
+          <AlertTriangle className="h-3 w-3" />
+          Warning
+        </Badge>
+      ) : (
+        <Badge variant="secondary" className="gap-1">
+          <XCircle className="h-3 w-3 text-muted-foreground" />
+          Unknown
+        </Badge>
+      ))}
+  </div>;
   return (
     <div className="border rounded-md">
       <button
@@ -70,7 +129,6 @@ export function WhatsAppExportSection() {
           {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
         </div>
       </button>
-
       {expanded && (
         <div className="border-t p-4 space-y-6">
           {/* ── Credentials ─────────────────────────────────────────── */}
@@ -106,65 +164,7 @@ export function WhatsAppExportSection() {
                 />
               </div>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <Button
-                size="default"
-                onClick={() => saveSettings.mutate()}
-                disabled={saveSettings.isPending}
-                data-testid="button-wa-save-credentials"
-              >
-                {saveSettings.isPending ? "Saving…" : "Save Credentials"}
-              </Button>
-              {settings?.hasCredentials && (
-                <Button
-                  size="default"
-                  variant="outline"
-                  onClick={() => {
-                    setCheckStateEnabled(true);
-                    void refetchInstanceState();
-                  }}
-                  disabled={instanceStateLoading}
-                  data-testid="button-check-main-instance-state"
-                >
-                  {instanceStateLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin me-2" />
-                  ) : (
-                    <RefreshCw className="h-4 w-4 me-2" />
-                  )}
-                  Check Status
-                </Button>
-              )}
-              {instanceStateData &&
-                (instanceStateData.state === "authorized" ? (
-                  <Badge variant="success" className="gap-1">
-                    <CheckCircle className="h-3 w-3" />
-                    Authorized
-                  </Badge>
-                ) : instanceStateData.state === "sleepMode" ? (
-                  <Badge variant="warning" className="gap-1">
-                    <Moon className="h-3 w-3" />
-                    Sleeping
-                  </Badge>
-                ) : instanceStateData.state === "notAuthorized" ? (
-                  <Badge
-                    variant="destructive"
-                    className="bg-destructive-soft text-destructive-soft-foreground border-transparent gap-1"
-                  >
-                    <XCircle className="h-3 w-3" />
-                    Not authorized
-                  </Badge>
-                ) : instanceStateData.state === "yellowCard" ? (
-                  <Badge variant="warning" className="gap-1">
-                    <AlertTriangle className="h-3 w-3" />
-                    Warning
-                  </Badge>
-                ) : (
-                  <Badge variant="secondary" className="gap-1">
-                    <XCircle className="h-3 w-3 text-muted-foreground" />
-                    Unknown
-                  </Badge>
-                ))}
-            </div>
+            {renderAlertTriangle()}
             {instanceStateData?.state === "sleepMode" && (
               <p className="text-xs text-warning-soft-foreground mt-2 bg-warning-soft rounded-sm px-2 py-1.5">
                 Your Green API instance is in sleep mode. Log in to{" "}

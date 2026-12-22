@@ -109,20 +109,14 @@ export async function summaryData(scope: Scope, filters: Filters) {
   }
   for (const row of rows) {
     const amt = toMoney(row.amountUsd);
-    const isExpense = row.treatment === "EXPENSE";
+    const field = row.treatment === "EXPENSE" ? "expense" : "inventoryCost";
     const x = getCenter(row.companyId, row.costCenterId);
-    if (isExpense) {
-      x.expense = toMoney(x.expense).plus(amt).toFixed(6);
-      totals.expense = totals.expense.plus(amt);
-    } else {
-      x.inventoryCost = toMoney(x.inventoryCost).plus(amt).toFixed(6);
-      totals.inventoryCost = totals.inventoryCost.plus(amt);
-    }
+    x[field] = toMoney(x[field]).plus(amt).toFixed(6);
+    totals[field] = totals[field].plus(amt);
     x.entries += row.entryCount;
     totals.entries += row.entryCount;
     const mon = getMonth(String(row.month));
-    if (isExpense) mon.expense = toMoney(mon.expense).plus(amt).toFixed(6);
-    else mon.inventoryCost = toMoney(mon.inventoryCost).plus(amt).toFixed(6);
+    mon[field] = toMoney(mon[field]).plus(amt).toFixed(6);
     const k = row.companyId + ":" + (row.accountId ?? "factory");
     const v = getOrCreate(byAccount, k, () => ({
       companyId: row.companyId,
@@ -132,8 +126,7 @@ export async function summaryData(scope: Scope, filters: Filters) {
       inventoryCost: "0",
       entries: 0,
     }));
-    if (isExpense) v.expense = toMoney(v.expense).plus(amt).toFixed(6);
-    else v.inventoryCost = toMoney(v.inventoryCost).plus(amt).toFixed(6);
+    v[field] = toMoney(v[field]).plus(amt).toFixed(6);
     v.entries += row.entryCount;
   }
   if (filters.treatment !== "INVENTORY_COST" && filters.accountId === null)

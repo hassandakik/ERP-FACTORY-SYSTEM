@@ -95,23 +95,8 @@ export function reconcileWeeklyBonusLedger(payment: WeeklyBonusLedgerRow): {
   const amount = exact(payment.amount);
   if (!amount || !amount.gt(0) || amount.toFixed(2) !== payment.amount) errors.add("INVALID_AMOUNT");
   const expected = amount ?? new Decimal(0);
-  if (payment.status !== "POSTED" && payment.status !== "REVERSED") errors.add("INVALID_STATUS");
-  if (
-    !equalId(payment.workerId, payment.reviewWorkerId) ||
-    payment.weekStart !== payment.reviewWeekStart ||
-    payment.weekEnd !== payment.reviewWeekEnd ||
-    payment.reviewStatus !== "approved" ||
-    !same(payment.reviewAmount, expected)
-  )
-    errors.add("REVIEW_MISMATCH");
-  if (
-    !["PAYROLL_DEPOSIT_EXPENSE", "FACTORY_PRODUCTION_BONUS_EXPENSE"].includes(payment.expenseCode ?? "") ||
-    !equalId(payment.companyId, payment.expenseCompanyId) ||
-    !equalId(payment.companyId, payment.cashCompanyId) ||
-    !["Cash", "Bank"].includes(payment.cashType ?? "") ||
-    equalId(payment.cashAccountId, payment.expenseAccountId)
-  )
-    errors.add("ACCOUNT_MISMATCH");
+  validatePaymentStatus(payment, errors, expected);
+  validateExpenseAccounts(payment, errors);
   if (
     !equalId(payment.companyId, payment.voucherCompanyId) ||
     payment.voucherType !== "Payment" ||
@@ -121,16 +106,7 @@ export function reconcileWeeklyBonusLedger(payment: WeeklyBonusLedgerRow): {
     !payment.voucherId
   )
     errors.add("PAYMENT_VOUCHER_MISMATCH");
-  if (
-    !same(payment.paymentExpenseDebit, expected) ||
-    !same(payment.paymentExpenseCredit, new Decimal(0)) ||
-    !same(payment.paymentCashDebit, new Decimal(0)) ||
-    !same(payment.paymentCashCredit, expected) ||
-    !same(payment.paymentTotalDebit, expected) ||
-    !same(payment.paymentTotalCredit, expected) ||
-    Number(payment.paymentLines) !== 2
-  )
-    errors.add("PAYMENT_LINES_MISMATCH");
+  validatePaymentEntries(payment, expected, errors);
   if (
     Number(payment.paymentDaybookCount) !== 1 ||
     !same(payment.paymentDaybookUsd, expected) ||
@@ -140,26 +116,8 @@ export function reconcileWeeklyBonusLedger(payment: WeeklyBonusLedgerRow): {
   if (payment.status === "POSTED") {
     if (payment.reversalVoucherId !== null || Number(payment.reversalDaybookCount) !== 0) errors.add("INVALID_STATUS");
   } else {
-    if (
-      !payment.reversalVoucherId ||
-      !equalId(payment.companyId, payment.reversalCompanyId) ||
-      payment.reversalType !== "Receipt" ||
-      payment.reversalCurrency !== "USD" ||
-      !payment.reversalDate ||
-      payment.reversalDate < payment.paymentDate ||
-      payment.reversalDeleted
-    )
-      errors.add("REVERSAL_VOUCHER_MISMATCH");
-    if (
-      !same(payment.reversalExpenseDebit, new Decimal(0)) ||
-      !same(payment.reversalExpenseCredit, expected) ||
-      !same(payment.reversalCashDebit, expected) ||
-      !same(payment.reversalCashCredit, new Decimal(0)) ||
-      !same(payment.reversalTotalDebit, expected) ||
-      !same(payment.reversalTotalCredit, expected) ||
-      Number(payment.reversalLines) !== 2
-    )
-      errors.add("REVERSAL_LINES_MISMATCH");
+    validateReversalReference(payment, errors);
+    validateReversalAmounts(payment, expected, errors);
     if (
       Number(payment.reversalDaybookCount) !== 1 ||
       !same(payment.reversalDaybookUsd, new Decimal(0).minus(expected)) ||
@@ -176,4 +134,78 @@ export function reconcileWeeklyBonusLedger(payment: WeeklyBonusLedgerRow): {
     reconciled: errors.size === 0,
     issues: [...errors],
   };
+}
+
+function validatePaymentStatus(
+  payment: WeeklyBonusLedgerRow,
+  errors: Set<WeeklyBonusReconciliationCode>,
+  expected: Decimal
+) {
+  if (payment.status !== "POSTED" && payment.status !== "REVERSED") errors.add("INVALID_STATUS");
+  if (
+    !equalId(payment.workerId, payment.reviewWorkerId) ||
+    payment.weekStart !== payment.reviewWeekStart ||
+    payment.weekEnd !== payment.reviewWeekEnd ||
+    payment.reviewStatus !== "approved" ||
+    !same(payment.reviewAmount, expected)
+  )
+    errors.add("REVIEW_MISMATCH");
+}
+
+function validateExpenseAccounts(payment: WeeklyBonusLedgerRow, errors: Set<WeeklyBonusReconciliationCode>) {
+  if (
+    !["PAYROLL_DEPOSIT_EXPENSE", "FACTORY_PRODUCTION_BONUS_EXPENSE"].includes(payment.expenseCode ?? "") ||
+    !equalId(payment.companyId, payment.expenseCompanyId) ||
+    !equalId(payment.companyId, payment.cashCompanyId) ||
+    !["Cash", "Bank"].includes(payment.cashType ?? "") ||
+    equalId(payment.cashAccountId, payment.expenseAccountId)
+  )
+    errors.add("ACCOUNT_MISMATCH");
+}
+
+function validateReversalReference(payment: WeeklyBonusLedgerRow, errors: Set<WeeklyBonusReconciliationCode>) {
+  if (
+    !payment.reversalVoucherId ||
+    !equalId(payment.companyId, payment.reversalCompanyId) ||
+    payment.reversalType !== "Receipt" ||
+    payment.reversalCurrency !== "USD" ||
+    !payment.reversalDate ||
+    payment.reversalDate < payment.paymentDate ||
+    payment.reversalDeleted
+  )
+    errors.add("REVERSAL_VOUCHER_MISMATCH");
+}
+
+function validatePaymentEntries(
+  payment: WeeklyBonusLedgerRow,
+  expected: Decimal,
+  errors: Set<WeeklyBonusReconciliationCode>
+) {
+  if (
+    !same(payment.paymentExpenseDebit, expected) ||
+    !same(payment.paymentExpenseCredit, new Decimal(0)) ||
+    !same(payment.paymentCashDebit, new Decimal(0)) ||
+    !same(payment.paymentCashCredit, expected) ||
+    !same(payment.paymentTotalDebit, expected) ||
+    !same(payment.paymentTotalCredit, expected) ||
+    Number(payment.paymentLines) !== 2
+  )
+    errors.add("PAYMENT_LINES_MISMATCH");
+}
+
+function validateReversalAmounts(
+  payment: WeeklyBonusLedgerRow,
+  expected: Decimal,
+  errors: Set<WeeklyBonusReconciliationCode>
+) {
+  if (
+    !same(payment.reversalExpenseDebit, new Decimal(0)) ||
+    !same(payment.reversalExpenseCredit, expected) ||
+    !same(payment.reversalCashDebit, expected) ||
+    !same(payment.reversalCashCredit, new Decimal(0)) ||
+    !same(payment.reversalTotalDebit, expected) ||
+    !same(payment.reversalTotalCredit, expected) ||
+    Number(payment.reversalLines) !== 2
+  )
+    errors.add("REVERSAL_LINES_MISMATCH");
 }

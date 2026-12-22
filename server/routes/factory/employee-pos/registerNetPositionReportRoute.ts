@@ -216,22 +216,24 @@ export function registerNetPositionReportRoute(app: Express) {
         ledgerOnUsTotal,
       });
 
-      const finished = await finishFactoryNetPosition({
-        companyId,
-        scope: asOfContext,
-        body: { ...responseBody, ...(refSacStock ? { refSacStock } : {}) },
-        valuationMode,
-        historyCoverage,
-        pipelineWarnings: [
-          ...(historicalPipeline?.warnings ?? []),
-          ...(refSacStock?.basis === "historical-unavailable"
-            ? [
-                "Independent master bale / REF SAC historical valuation is unavailable; no current stock or prices were substituted.",
-              ]
-            : []),
-        ],
-        assetWarnings: historicalAssets?.warnings ?? [],
-      });
+      const assembleNetPosition = () =>
+        finishFactoryNetPosition({
+          companyId,
+          scope: asOfContext,
+          body: { ...responseBody, ...(refSacStock ? { refSacStock } : {}) },
+          valuationMode,
+          historyCoverage,
+          pipelineWarnings: [
+            ...(historicalPipeline?.warnings ?? []),
+            ...(refSacStock?.basis === "historical-unavailable"
+              ? [
+                  "Independent master bale / REF SAC historical valuation is unavailable; no current stock or prices were substituted.",
+                ]
+              : []),
+          ],
+          assetWarnings: historicalAssets?.warnings ?? [],
+        });
+      const finished = await assembleNetPosition();
 
       // Today's verified monetary ledger/customer rows at the current company
       // rate (netPositionMonetaryFxProjection.ts); historical reports and

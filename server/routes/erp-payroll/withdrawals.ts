@@ -68,8 +68,8 @@ export function registerPayrollWithdrawalRoutes(app: Express) {
         // Support both old (bankAccountId) and new (paymentAccountType/paymentAccountId) parameters
         const accountType = paymentAccountType || "bank";
         const accountId = paymentAccountId || bankAccountId;
-
-        if (!employeeId || !amount || !accountId || !date) {
+        const hasEmployeeAmountPaymentAccount = () => !employeeId || !amount || !accountId || !date;
+        if (hasEmployeeAmountPaymentAccount()) {
           return res.status(400).json({
             message: "Employee, amount, payment account, and date are required",
           });
@@ -143,13 +143,13 @@ export function registerPayrollWithdrawalRoutes(app: Express) {
 
         // Get updated employee balance
         const [updatedEmployee] = await db.select().from(employees).where(eq(employees.id, employee.id));
-
         res.json({
           voucher,
           employee: updatedEmployee || employee,
         });
       } catch (error: unknown) {
-        res.status(error instanceof ZambiaVoucherRateError ? 409 : 500).json({ message: getErrorMessage(error) });
+        const resolveInstanceofZambiaVoucherRate = () => error instanceof ZambiaVoucherRateError ? 409 : 500;
+        res.status(resolveInstanceofZambiaVoucherRate()).json({ message: getErrorMessage(error) });
       }
     }
   );

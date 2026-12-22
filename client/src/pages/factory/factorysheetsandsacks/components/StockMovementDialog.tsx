@@ -90,9 +90,7 @@ export function StockMovementDialog({
     },
     onError: (e: Error) => toast({ title: text.failed, description: e.message, variant: "destructive" }),
   });
-
-  return (
-    <FormDialog
+  const renderFormTextareaField = () => <FormDialog
       open={open}
       onOpenChange={(next) => !next && onClose()}
       form={form}
@@ -163,6 +161,8 @@ export function StockMovementDialog({
         }
         textareaProps={{ placeholder: text.notesPlaceholder, className: "resize-none", rows: 2 }}
       />
-    </FormDialog>
+    </FormDialog>;
+  return (
+    renderFormTextareaField()
   );
 }

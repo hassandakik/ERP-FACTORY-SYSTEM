@@ -59,6 +59,48 @@ export function AccountTransactionRowsTableBody({
     | "totalDebit"
     | "virtualRows"
   >) {
+  function openingSide() {
+    if (isSupplier) return openingBalance > 0 ? "Cr" : "Dr";
+    return openingBalance >= 0 ? "Dr" : "Cr";
+  }
+  const signedOpening = isSupplier ? -openingBalance : openingBalance;
+  const openingDebit = !hideBalances && signedOpening > 0 ? fmt(Math.abs(openingBalance)) : "—";
+  const openingCredit = !hideBalances && signedOpening < 0 ? fmt(Math.abs(openingBalance)) : "—";
+  function renderAmounts(v: (typeof renderedVouchers)[number]) {
+    const formatVoucherAmount = (baseAmount: number, transactionAmount?: string | null) =>
+      formatTransactionAmount && v.transactionCurrency
+        ? formatTransactionAmount(transactionAmount || baseAmount, v.transactionCurrency)
+        : fmt(baseAmount);
+    return (
+      <>
+        {" "}
+        <TableCell className="py-3 text-end font-mono text-sm tabular-nums">
+          {v.totalDebit > 0 ? (
+            <span className="text-foreground">{formatVoucherAmount(v.totalDebit, v.transactionDebitAmount)}</span>
+          ) : (
+            <span className="text-muted-foreground/40">—</span>
+          )}
+        </TableCell>
+        <TableCell className="py-3 text-end font-mono text-sm tabular-nums">
+          {v.totalCredit > 0 ? (
+            <span className="text-foreground">{formatVoucherAmount(v.totalCredit, v.transactionCreditAmount)}</span>
+          ) : (
+            <span className="text-muted-foreground/40">—</span>
+          )}
+        </TableCell>
+        <TableCell className="py-3 text-end font-mono text-sm tabular-nums font-semibold">
+          {v.runningBalance != null ? (
+            <>
+              {fmt(Math.abs(v.runningBalance))}
+              <span className="ms-1 text-[11px] font-normal opacity-50">{v.runningBalance >= 0 ? "Dr" : "Cr"}</span>
+            </>
+          ) : (
+            <span className="text-muted-foreground/40">—</span>
+          )}
+        </TableCell>
+      </>
+    );
+  }
   return (
     <TableBody>
       {!hideBalances && (
@@ -68,35 +110,11 @@ export function AccountTransactionRowsTableBody({
           <TableCell className="py-3 text-xs text-muted-foreground tabular-nums font-mono" colSpan={colSpanMid - 1}>
             <span className="font-semibold text-foreground">{uiLabel("openingBalance")}</span>
           </TableCell>
-          <TableCell className="text-end font-mono py-3 text-sm tabular-nums">
-            {!hideBalances &&
-              (isSupplier
-                ? openingBalance < 0
-                  ? fmt(Math.abs(openingBalance))
-                  : "—"
-                : openingBalance > 0
-                  ? fmt(openingBalance)
-                  : "—")}
-          </TableCell>
-          <TableCell className="text-end font-mono py-3 text-sm tabular-nums">
-            {!hideBalances &&
-              (isSupplier
-                ? openingBalance > 0
-                  ? fmt(openingBalance)
-                  : "—"
-                : openingBalance < 0
-                  ? fmt(Math.abs(openingBalance))
-                  : "—")}
-          </TableCell>
+          <TableCell className="text-end font-mono py-3 text-sm tabular-nums">{openingDebit}</TableCell>
+          <TableCell className="text-end font-mono py-3 text-sm tabular-nums">{openingCredit}</TableCell>
           <TableCell className="text-end font-mono font-semibold py-3 text-sm tabular-nums">
-            {!hideBalances && (
-              <>
-                {fmt(Math.abs(openingBalance))}
-                <span className="ms-1 text-[11px] opacity-60">
-                  {isSupplier ? (openingBalance > 0 ? "Cr" : "Dr") : openingBalance >= 0 ? "Dr" : "Cr"}
-                </span>
-              </>
-            )}
+            {fmt(Math.abs(openingBalance))}
+            <span className="ms-1 text-[11px] opacity-60">{openingSide()}</span>
           </TableCell>
         </TableRow>
       )}
@@ -154,46 +172,7 @@ export function AccountTransactionRowsTableBody({
                 {v.destination?.trim() || "—"}
               </TableCell>
             )}
-            {!hideBalances && (
-              <TableCell className="py-3 text-end font-mono text-sm tabular-nums">
-                {v.totalDebit > 0 ? (
-                  <span className="text-foreground">
-                    {formatTransactionAmount && v.transactionCurrency
-                      ? formatTransactionAmount(v.transactionDebitAmount || v.totalDebit, v.transactionCurrency)
-                      : fmt(v.totalDebit)}
-                  </span>
-                ) : (
-                  <span className="text-muted-foreground/40">—</span>
-                )}
-              </TableCell>
-            )}
-            {!hideBalances && (
-              <TableCell className="py-3 text-end font-mono text-sm tabular-nums">
-                {v.totalCredit > 0 ? (
-                  <span className="text-foreground">
-                    {formatTransactionAmount && v.transactionCurrency
-                      ? formatTransactionAmount(v.transactionCreditAmount || v.totalCredit, v.transactionCurrency)
-                      : fmt(v.totalCredit)}
-                  </span>
-                ) : (
-                  <span className="text-muted-foreground/40">—</span>
-                )}
-              </TableCell>
-            )}
-            {!hideBalances && (
-              <TableCell className="py-3 text-end font-mono text-sm tabular-nums font-semibold">
-                {v.runningBalance != null ? (
-                  <>
-                    {fmt(Math.abs(v.runningBalance))}
-                    <span className="ms-1 text-[11px] font-normal opacity-50">
-                      {v.runningBalance >= 0 ? "Dr" : "Cr"}
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-muted-foreground/40">—</span>
-                )}
-              </TableCell>
-            )}
+            {!hideBalances && renderAmounts(v)}
           </TableRow>
         );
       })}
@@ -215,24 +194,8 @@ export function AccountTransactionRowsTableBody({
             <TableCell colSpan={colSpanMid} className="py-2 text-end pe-4 text-xs text-muted-foreground">
               {uiLabel("openingBalance")}
             </TableCell>
-            <TableCell className="py-2 text-end font-mono tabular-nums text-sm">
-              {isSupplier
-                ? openingBalance < 0
-                  ? fmt(Math.abs(openingBalance))
-                  : "—"
-                : openingBalance > 0
-                  ? fmt(openingBalance)
-                  : "—"}
-            </TableCell>
-            <TableCell className="py-2 text-end font-mono tabular-nums text-sm">
-              {isSupplier
-                ? openingBalance > 0
-                  ? fmt(openingBalance)
-                  : "—"
-                : openingBalance < 0
-                  ? fmt(Math.abs(openingBalance))
-                  : "—"}
-            </TableCell>
+            <TableCell className="py-2 text-end font-mono tabular-nums text-sm">{openingDebit}</TableCell>
+            <TableCell className="py-2 text-end font-mono tabular-nums text-sm">{openingCredit}</TableCell>
             <TableCell className="py-2" />
           </TableRow>
           <TableRow className="bg-muted/20 text-xs font-medium text-muted-foreground">

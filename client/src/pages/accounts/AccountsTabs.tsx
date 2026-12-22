@@ -46,6 +46,31 @@ export function AccountsTabs({
   | "showViewAccounts"
   | "visibleFilteredAccounts"
 >) {
+  const onEdit = canChangeExistingRecords ? model.openEditAccountDialog : undefined;
+  const renderAccountSearchResults = () => model.accountsError && model.allAccounts.length === 0 ? null : model.searchTerm &&
+                !displayLayout?.nodes?.length ? (
+                <AccountSearchResults model={presentedSearchModel} />
+              ) : (
+                /* The grouped account table also powers search, showing group headings. */
+                <AccountTable
+                  filteredAccounts={visibleFilteredAccounts}
+                  expandedParents={model.expandedParents}
+                  toggleParent={model.toggleParent}
+                  handleAccountChange={model.handleAccountChange}
+                  hideBalances={model.hideBalances}
+                  formatAmount={(amt) => model.formatAmountForAccount(amt, undefined)}
+                  onEdit={onEdit}
+                  displayLayout={displayLayout}
+                  searchActive={!!model.searchTerm}
+                  canArrange={canChangeExistingRecords && accountOrder.canArrange}
+                  arranging={accountOrder.arranging}
+                  onArrangeChange={accountOrder.setArranging}
+                  onSwap={accountOrder.swap}
+                  onMove={accountOrder.move}
+                  isSavingOrder={accountOrder.isSaving}
+                  filterScope={`${model.selectedCompany?.id ?? "none"}:${model.currentUser?.role ?? "viewer"}:${model.appMode}`}
+                />
+              );
   return (
     <Tabs
       value={activeAccountTab}
@@ -68,47 +93,10 @@ export function AccountsTabs({
                 data-testid="input-accounts-search"
                 clearTestId="button-accounts-search-clear"
               />
-
-              {model.accountsError && (
-                <ErrorState
-                  title="Could not load accounts"
-                  description={
-                    model.allAccounts.length > 0
-                      ? "Showing the last loaded accounts."
-                      : model.accountsQueryError?.message
-                  }
-                  actionLabel="Try again"
-                  onAction={() => void model.refetchAccounts()}
-                  actionPending={model.accountsFetching}
-                  data-testid="accounts-error"
-                />
-              )}
+              <AccountLoadError model={model} />
               {model.accountsLoading ? (
                 <LoadingState title="Loading accounts…" />
-              ) : model.accountsError && model.allAccounts.length === 0 ? null : model.searchTerm &&
-                !displayLayout?.nodes?.length ? (
-                <AccountSearchResults model={presentedSearchModel} />
-              ) : (
-                /* The grouped account table also powers search, showing group headings. */
-                <AccountTable
-                  filteredAccounts={visibleFilteredAccounts}
-                  expandedParents={model.expandedParents}
-                  toggleParent={model.toggleParent}
-                  handleAccountChange={model.handleAccountChange}
-                  hideBalances={model.hideBalances}
-                  formatAmount={(amt) => model.formatAmountForAccount(amt, undefined)}
-                  onEdit={canChangeExistingRecords ? model.openEditAccountDialog : undefined}
-                  displayLayout={displayLayout}
-                  searchActive={!!model.searchTerm}
-                  canArrange={canChangeExistingRecords && accountOrder.canArrange}
-                  arranging={accountOrder.arranging}
-                  onArrangeChange={accountOrder.setArranging}
-                  onSwap={accountOrder.swap}
-                  onMove={accountOrder.move}
-                  isSavingOrder={accountOrder.isSaving}
-                  filterScope={`${model.selectedCompany?.id ?? "none"}:${model.currentUser?.role ?? "viewer"}:${model.appMode}`}
-                />
-              )}
+              ) : renderAccountSearchResults()}
             </div>
           ) : (
             <>
@@ -150,7 +138,7 @@ export function AccountsTabs({
                 isBrokerSupplier={false}
                 factoryStatementLoading={false}
                 brokerStatementLoading={false}
-                statementScope={`${model.selectedCompany?.id ?? "none"}:${selectedAccount.type}:${selectedAccount.accountId}:${model.periodFilter.fromDate || "start"}:${model.periodFilter.toDate || "end"}`}
+                statementScope={statementScope(model, selectedAccount)}
               />
             </>
           )}
@@ -181,4 +169,26 @@ function renderAccountsSections(phoneStatementOpen: boolean, showViewAccounts: b
       )}
     </TabsList>
   );
+}
+
+type AccountsState = ReturnType<typeof useAccountsState>;
+
+function AccountLoadError({ model }: Pick<AccountsState, "model">) {
+  if (!model.accountsError) return null;
+  return (
+    <ErrorState
+      title="Could not load accounts"
+      description={
+        model.allAccounts.length > 0 ? "Showing the last loaded accounts." : model.accountsQueryError?.message
+      }
+      actionLabel="Try again"
+      onAction={() => void model.refetchAccounts()}
+      actionPending={model.accountsFetching}
+      data-testid="accounts-error"
+    />
+  );
+}
+
+function statementScope(model: AccountsState["model"], selectedAccount: NonNullable<AccountsState["selectedAccount"]>) {
+  return `${model.selectedCompany?.id ?? "none"}:${selectedAccount.type}:${selectedAccount.accountId}:${model.periodFilter.fromDate || "start"}:${model.periodFilter.toDate || "end"}`;
 }

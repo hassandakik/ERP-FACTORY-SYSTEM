@@ -1,19 +1,32 @@
+import {
+  summarizeParcelsEvent,
+  logParcelsFailure,
+  saveRetryCheck,
+  saveParcelsCheck,
+  selectCarrierHint,
+  logTrack17Success,
+  buildTrack17Update,
+  saveTrack17Check,
+  logScraperFailure,
+  logScraperSuccess,
+  logCmaFailure,
+  logCmaSuccess,
+  buildCmaUpdate,
+  hasCmaData,
+  saveCmaCheck,
+  shouldTryCma,
+} from "./providerTrackingUpdates";
+
 // Extracted from ./parcels-app.ts to keep that module under the source-size cap.
 import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import { factoryContainers } from "../../../shared/schema";
 import { eq } from "drizzle-orm";
-import { deriveLastEventDate, deriveLastLocation, deriveLastStatus, trackContainer } from "../../lib/parcelsAppClient";
+import { deriveLastLocation, deriveLastStatus, trackContainer } from "../../lib/parcelsAppClient";
 import { isScraperAvailable, scrapeTracking } from "../../lib/parcelsAppScraper";
 import * as seventeenTrack from "../../lib/trackingProviders/seventeenTrackProvider";
 import * as cmaCgmApiProvider from "../../lib/trackingProviders/cmaCgmApiProvider";
-import {
-  resolveEtaFromProvider,
-  resolveEtaFromShipment,
-  saveDirectEvents,
-  saveParcelsAppEvents,
-  saveTrackingCheck,
-} from "./persistence";
+import { resolveEtaFromShipment, saveDirectEvents, saveParcelsAppEvents } from "./persistence";
 import { check17trackQuota, ep } from "./progress-quota";
 import { trackViaHttpScraperAndMaersk } from "./trackViaHttpScraperAndMaersk";
 import { trackViaCmaProviders } from "./trackViaCmaProviders";
@@ -35,40 +48,16 @@ export async function trackViaScrapersAndParcelsApi(
   destinationCountry: string,
   manualCarrierHint: string | null
 ) {
-  if (
-    !CMA_PREFIXES.test(containerNumber) &&
-    !MAERSK_PREFIXES_FC.test(containerNumber) &&
-    cmaCgmApiProvider.isConfigured()
-  ) {
+  if (shouldTryCma(CMA_PREFIXES, containerNumber, MAERSK_PREFIXES_FC)) {
     ep(containerId, "CMA CGM API", "running", "checking if container is on a CMA ship");
     logger.info(`[FactoryTracking] ${containerNumber}: trying CMA CGM API (leasing/unknown carrier)...`);
     const cmaFallResult = await cmaCgmApiProvider.track(containerNumber);
-    await saveTrackingCheck(
-      containerId,
-      "cma_cgm_api",
-      cmaFallResult.success ? "success" : cmaFallResult.noData ? "no_data" : "error",
-      cmaFallResult.error ?? null,
-      cmaFallResult.raw ?? null
-    );
-    if (cmaFallResult.success && (cmaFallResult.latestStatus || cmaFallResult.events.length > 0)) {
+    await saveCmaCheck(containerId, cmaFallResult);
+    if (hasCmaData(cmaFallResult)) {
       await saveDirectEvents(containerId, cmaFallResult);
-      const { eta: finalEta } = resolveEtaFromProvider(cmaFallResult.eta ?? null, cmaFallResult.events, currentEta);
-      const updateSet: Record<string, unknown> = {
-        trackingLastCheckedAt: now,
-        trackingLastStatus: cmaFallResult.latestStatus,
-        trackingLastEventDate: cmaFallResult.latestEventDate,
-        trackingLastDescription: cmaFallResult.latestDescription,
-        trackingError: null,
-        trackingChangedAt: now,
-        trackingProvider: "cma_cgm_api",
-        trackingDetectedCarrier: detectedCarrier,
-      };
-      if (finalEta) updateSet.arrivalDate = finalEta;
+      const updateSet = buildCmaUpdate(cmaFallResult, currentEta, now, detectedCarrier);
       await db.update(factoryContainers).set(updateSet).where(eq(factoryContainers.id, containerId));
-      ep(containerId, "CMA CGM API", "success", cmaFallResult.latestStatus ?? "got data");
-      logger.info(
-        `[FactoryTracking] ${containerNumber} → cma_cgm_api (leasing): status=${cmaFallResult.latestStatus ?? "?"}`
-      );
+      logCmaSuccess(containerId, cmaFallResult, containerNumber);
       return {
         done: true as const,
         value: {
@@ -81,10 +70,7 @@ export async function trackViaScrapersAndParcelsApi(
         },
       };
     }
-    ep(containerId, "CMA CGM API", cmaFallResult.noData ? "skip" : "fail", cmaFallResult.error ?? "not on CMA ship");
-    logger.info(
-      `[FactoryTracking] ${containerNumber}: CMA API — not on CMA ship (${cmaFallResult.error ?? "no data"}) — proceeding`
-    );
+    logCmaFailure(containerId, cmaFallResult, containerNumber);
   }
 
   // ── Puppeteer scraper ─────────────────────────────────────────────────────
@@ -96,8 +82,7 @@ export async function trackViaScrapersAndParcelsApi(
       const shipment = scraped.shipment;
       const lastStatus = deriveLastStatus(shipment);
       const lastLocation = deriveLastLocation(shipment);
-      const lastEventDate = deriveLastEventDate(shipment);
-      const lastDescription = shipment.states?.[0]?.description ?? null;
+      const { lastEventDate, lastDescription } = summarizeParcelsEvent(shipment);
       const { eta: finalEta } = resolveEtaFromShipment(shipment, currentEta);
       await saveParcelsAppEvents(containerId, shipment);
       const updateSet: Record<string, unknown> = {
@@ -112,64 +97,18 @@ export async function trackViaScrapersAndParcelsApi(
       };
       if (finalEta) updateSet.arrivalDate = finalEta;
       await db.update(factoryContainers).set(updateSet).where(eq(factoryContainers.id, containerId));
-      ep(containerId, "Puppeteer scraper", "success", lastStatus ?? "got data");
-      logger.info(`[FactoryTracking] ${containerNumber} → parcelsapp_scraper: status=${lastStatus ?? "?"}`);
+      logScraperSuccess(containerId, lastStatus, containerNumber);
       return {
         done: true as const,
         value: { success: true, lastStatus, lastLocation, lastDescription, lastCheckedAt: now, error: null },
       };
     }
-    ep(containerId, "Puppeteer scraper", scraped.blocked ? "blocked" : "fail", scraped.error ?? "no data");
+    logScraperFailure(containerId, scraped);
   }
 
   // ── 17track API ───────────────────────────────────────────────────────────
-  if (seventeenTrack.isConfigured()) {
-    const quotaOk17 = await check17trackQuota();
-    if (quotaOk17) {
-      ep(containerId, "17track API", "running");
-      const result17 = await seventeenTrack.track(containerNumber);
-      await saveTrackingCheck(
-        containerId,
-        "17track",
-        result17.success ? "success" : result17.noData ? "no_data" : "error",
-        result17.error ?? null,
-        result17.raw
-      );
-
-      if (result17.success) {
-        await saveDirectEvents(containerId, result17);
-        const { eta: finalEta } = resolveEtaFromProvider(result17.eta ?? null, result17.events, currentEta);
-        const updateSet: Record<string, unknown> = {
-          trackingLastCheckedAt: now,
-          trackingLastStatus: result17.latestStatus,
-          trackingLastEventDate: result17.latestEventDate,
-          trackingLastDescription: result17.latestDescription,
-          trackingError: null,
-          trackingChangedAt: now,
-          trackingProvider: "17track",
-          trackingDetectedCarrier: detectedCarrier,
-        };
-        if (finalEta) updateSet.arrivalDate = finalEta;
-        await db.update(factoryContainers).set(updateSet).where(eq(factoryContainers.id, containerId));
-        ep(containerId, "17track API", "success", result17.latestStatus ?? "got data");
-        logger.info(`[FactoryTracking] ${containerNumber} → 17track: status=${result17.latestStatus ?? "?"}`);
-        return {
-          done: true as const,
-          value: {
-            success: true,
-            lastStatus: result17.latestStatus,
-            lastLocation: result17.latestLocation,
-            lastDescription: result17.latestDescription,
-            lastCheckedAt: now,
-            error: null,
-          },
-        };
-      }
-      ep(containerId, "17track API", "fail", result17.error ?? "no data");
-    } else {
-      ep(containerId, "17track API", "skip", "quota exhausted");
-    }
-  }
+  const direct = await tryFactorySeventeenTrack(containerId, containerNumber, detectedCarrier, now, currentEta);
+  if (direct) return direct;
 
   // ── ParcelsApp API ────────────────────────────────────────────────────────
   if (!process.env.PARCELSAPP_API_KEY) {
@@ -192,47 +131,11 @@ export async function trackViaScrapersAndParcelsApi(
   }
 
   ep(containerId, "ParcelsApp API", "running");
-  const effectiveHintMain =
-    manualCarrierHint || (detectedCarrier && detectedCarrier !== "OTHER" ? detectedCarrier : null);
-  logger.info(
-    `[FactoryTracking] ${containerNumber} ParcelsApp: dest=${destinationCountry} hint=${effectiveHintMain ?? "none"} manualHint=${manualCarrierHint ?? "none"} detected=${detectedCarrier ?? "none"}`
-  );
-  let result = await trackContainer(containerNumber, destinationCountry, effectiveHintMain ?? undefined);
-
-  await saveTrackingCheck(
-    containerId,
-    "parcelsapp",
-    result.success ? "success" : result.timedOut ? "timeout" : "error",
-    result.error ?? null,
-    result.rawResponse
-  );
-
-  if (result.timedOut && effectiveHintMain) {
-    logger.info(
-      `[FactoryTracking] ${containerNumber} ParcelsApp timed out with hint="${effectiveHintMain}" — retrying without hint`
-    );
-    ep(containerId, "ParcelsApp API (retry no hint)", "running");
-    const retryResult = await trackContainer(containerNumber, destinationCountry, undefined);
-    await saveTrackingCheck(
-      containerId,
-      "parcelsapp_retry_no_hint",
-      retryResult.success ? "success" : retryResult.timedOut ? "timeout" : "error",
-      retryResult.error ?? null,
-      retryResult.rawResponse
-    );
-    if (retryResult.success && retryResult.shipment) {
-      result = { ...retryResult, rawResponse: retryResult.rawResponse };
-      ep(containerId, "ParcelsApp API (retry no hint)", "success", "got data");
-    } else {
-      ep(containerId, "ParcelsApp API (retry no hint)", "fail", retryResult.error ?? "no data");
-    }
-  }
+  const effectiveHintMain = selectCarrierHint(manualCarrierHint, detectedCarrier, containerNumber, destinationCountry);
+  const result = await trackParcelsWithRetry(containerId, containerNumber, destinationCountry, effectiveHintMain);
 
   if (!result.success || !result.shipment) {
-    ep(containerId, "ParcelsApp API", "fail", result.error ?? "no data");
-    const errMsg = result.timedOut
-      ? `Carrier timed out (dest=${destinationCountry})`
-      : (result.error ?? "Tracking failed");
+    const errMsg = logParcelsFailure(containerId, result, destinationCountry);
     await db
       .update(factoryContainers)
       .set({ trackingLastCheckedAt: now, trackingError: errMsg, trackingProvider: "parcelsapp" })
@@ -253,9 +156,74 @@ export async function trackViaScrapersAndParcelsApi(
   const shipment = result.shipment;
   const lastStatus = deriveLastStatus(shipment);
   const lastLocation = deriveLastLocation(shipment);
-  const lastEventDate = deriveLastEventDate(shipment);
-  const lastDescription = shipment.states?.[0]?.description ?? null;
+  const { lastEventDate, lastDescription } = summarizeParcelsEvent(shipment);
   const { eta: finalEta } = resolveEtaFromShipment(shipment, currentEta);
   await saveParcelsAppEvents(containerId, shipment);
   return { done: false as const, finalEta, lastDescription, lastEventDate, lastLocation, lastStatus };
+}
+
+async function tryFactorySeventeenTrack(
+  containerId: number,
+  containerNumber: string,
+  detectedCarrier: string | null,
+  now: Date,
+  currentEta: string | null
+) {
+  if (seventeenTrack.isConfigured()) {
+    const quotaOk17 = await check17trackQuota();
+    if (quotaOk17) {
+      ep(containerId, "17track API", "running");
+      const result17 = await seventeenTrack.track(containerNumber);
+      await saveTrack17Check(containerId, result17);
+
+      if (result17.success) {
+        await saveDirectEvents(containerId, result17);
+        const updateSet = buildTrack17Update(result17, currentEta, now, detectedCarrier);
+        await db.update(factoryContainers).set(updateSet).where(eq(factoryContainers.id, containerId));
+        logTrack17Success(containerId, result17, containerNumber);
+        return {
+          done: true as const,
+          value: {
+            success: true,
+            lastStatus: result17.latestStatus,
+            lastLocation: result17.latestLocation,
+            lastDescription: result17.latestDescription,
+            lastCheckedAt: now,
+            error: null,
+          },
+        };
+      }
+      ep(containerId, "17track API", "fail", result17.error ?? "no data");
+    } else {
+      ep(containerId, "17track API", "skip", "quota exhausted");
+    }
+  }
+  return null;
+}
+
+async function trackParcelsWithRetry(
+  containerId: number,
+  containerNumber: string,
+  destinationCountry: string,
+  effectiveHintMain: ReturnType<typeof selectCarrierHint>
+) {
+  let result = await trackContainer(containerNumber, destinationCountry, effectiveHintMain ?? undefined);
+
+  await saveParcelsCheck(containerId, result);
+
+  if (result.timedOut && effectiveHintMain) {
+    logger.info(
+      `[FactoryTracking] ${containerNumber} ParcelsApp timed out with hint="${effectiveHintMain}" — retrying without hint`
+    );
+    ep(containerId, "ParcelsApp API (retry no hint)", "running");
+    const retryResult = await trackContainer(containerNumber, destinationCountry, undefined);
+    await saveRetryCheck(containerId, retryResult);
+    if (retryResult.success && retryResult.shipment) {
+      result = { ...retryResult, rawResponse: retryResult.rawResponse };
+      ep(containerId, "ParcelsApp API (retry no hint)", "success", "got data");
+    } else {
+      ep(containerId, "ParcelsApp API (retry no hint)", "fail", retryResult.error ?? "no data");
+    }
+  }
+  return result;
 }

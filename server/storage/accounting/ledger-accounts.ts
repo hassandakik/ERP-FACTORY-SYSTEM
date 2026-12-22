@@ -83,21 +83,21 @@ export async function getOrCreateLedgerAccount(account: InsertLedgerAccount): Pr
     }
     return existingByCode;
   }
-
   try {
+    const buildValuesInput = () => ({
+      companyId: account.companyId,
+      code,
+      name: account.name,
+      accountType: account.accountType,
+      subType: account.subType ?? null,
+      parentId: account.parentId ?? null,
+      openingBalance: account.openingBalance ?? "0",
+      openingBalanceSide: account.openingBalanceSide ?? "Dr",
+      active: account.active ?? true,
+    });
     const [created] = await db
       .insert(schema.ledgerAccounts)
-      .values({
-        companyId: account.companyId,
-        code,
-        name: account.name,
-        accountType: account.accountType,
-        subType: account.subType ?? null,
-        parentId: account.parentId ?? null,
-        openingBalance: account.openingBalance ?? "0",
-        openingBalanceSide: account.openingBalanceSide ?? "Dr",
-        active: account.active ?? true,
-      })
+      .values(buildValuesInput())
       .returning();
     return created;
   } catch (insertErr: unknown) {

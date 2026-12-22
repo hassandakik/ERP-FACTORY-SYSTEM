@@ -68,9 +68,9 @@ export async function collectStockItemMonthMovementRows({
     const qty = toMoney(item.quantity).toNumber();
     const rate = toMoney(item.rate).toNumber();
     const val = toMoney(item.totalAmount).toNumber();
-    const sourceName = item.sourceLocationId ? locationMap[item.sourceLocationId] || "Unknown" : "Unknown";
+    const resolveSourceName = () => item.sourceLocationId ? locationMap[item.sourceLocationId] || "Unknown" : "Unknown";
+    const sourceName = resolveSourceName();
     const destName = locationMap[item.destinationLocationId] || "Unknown";
-
     // Add as Outward from source
     transactions.push({
       date: item.voucherDate,
@@ -136,8 +136,7 @@ export async function collectStockItemMonthMovementRows({
     const value = Math.abs(rawValue); // Use absolute value for outward
     const locName = locationMap[item.locationId] || (await storage.getLocationById(item.locationId))?.name || "Unknown";
     const isProduction = rawQty.gt(0);
-
-    transactions.push({
+    const buildTransactionsEntry = () => ({
       date: item.voucherDate,
       particulars: locName,
       vchType: isProduction ? "Production" : "Consumption",
@@ -149,6 +148,7 @@ export async function collectStockItemMonthMovementRows({
       outwardRate: isProduction ? 0 : rate,
       outwardValue: isProduction ? 0 : value, // Use absolute value for consumption
     });
+    transactions.push(buildTransactionsEntry());
   }
 
   // 4. Sales (Outwards) - show each line item individually for this stock item

@@ -159,22 +159,8 @@ export function FxAgentEurStatement(props: {
               const canDelete =
                 recordChanges.allowed && op.kind === "EUR_SETTLEMENT" && !op.deleted && op.voucherId != null;
               const canReverse = recordChanges.allowed && op.kind === "USD_TO_EUR" && !op.voucherId && !op.deleted;
-              return (
-                <TableRow
-                  key={op.id}
-                  className={op.deleted ? "opacity-55" : undefined}
-                  data-testid={"fx-agent-eur-operation-" + op.id}
-                >
-                  <TableCell>
-                    {canDelete && (
-                      <Checkbox
-                        checked={selectedIds.has(op.id)}
-                        onCheckedChange={() => toggle(op.id)}
-                        aria-label={"Select EUR payment " + op.id}
-                      />
-                    )}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap font-mono text-xs">{op.date}</TableCell>
+              function renderOperationDescription() {
+                return (
                   <TableCell className={"font-medium text-sm " + (op.deleted ? "line-through" : "")}>
                     {op.description}
                     <p className="text-xs text-muted-foreground">{operationKindLabel(op.kind)}</p>
@@ -192,14 +178,26 @@ export function FxAgentEurStatement(props: {
                       </Button>
                     )}
                   </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {op.detail && <div className="max-w-[380px] break-words">{op.detail}</div>}
-                    <div>
-                      USD/EUR {Number(op.rateUsdPerEur).toFixed(4)}
-                      {op.voucherId ? " · Voucher #" + op.voucherId : ""}
-                    </div>
-                    {op.deleted && <span className="font-semibold">Deleted · Excluded from balances</span>}
+                );
+              }
+              return (
+                <TableRow
+                  key={op.id}
+                  className={op.deleted ? "opacity-55" : undefined}
+                  data-testid={"fx-agent-eur-operation-" + op.id}
+                >
+                  <TableCell>
+                    {canDelete && (
+                      <Checkbox
+                        checked={selectedIds.has(op.id)}
+                        onCheckedChange={() => toggle(op.id)}
+                        aria-label={"Select EUR payment " + op.id}
+                      />
+                    )}
                   </TableCell>
+                  <TableCell className="whitespace-nowrap font-mono text-xs">{op.date}</TableCell>
+                  {renderOperationDescription()}
+                  {renderExchangeRateDetails({ op })}
                   {!hideBalances && (
                     <TableCell className="text-end font-mono whitespace-nowrap">
                       {Number(op.eurIn) > 0 ? format(op.eurIn) : "—"}
@@ -264,4 +262,17 @@ export function FxAgentEurStatement(props: {
 
 function operationKindLabel(kind: string) {
   return kind === "EUR_SETTLEMENT" ? "Payment" : kind === "USD_TO_EUR" ? "Conversion" : "Reversal";
+}
+
+function renderExchangeRateDetails({ op }: { op: EurOperation }) {
+  return (
+    <TableCell className="text-xs text-muted-foreground">
+      {op.detail && <div className="max-w-[380px] break-words">{op.detail}</div>}
+      <div>
+        USD/EUR {Number(op.rateUsdPerEur).toFixed(4)}
+        {op.voucherId ? " · Voucher #" + op.voucherId : ""}
+      </div>
+      {op.deleted && <span className="font-semibold">Deleted · Excluded from balances</span>}
+    </TableCell>
+  );
 }

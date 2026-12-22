@@ -36,31 +36,14 @@ export async function syncJournalToOrderChargeTx(
     const ledgerAccountId = ledgerEntry.ledgerAccountId;
     if (!newAmount.gt(0)) continue;
 
-    let matchingCharges: Array<{
-      id: number;
-      orderId: number;
-      amount: string;
-      chargeType: string;
-      voucherId: number | null;
-    }> = await tx
-      .select({
-        id: customerOrderCharges.id,
-        orderId: customerOrderCharges.orderId,
-        amount: customerOrderCharges.amount,
-        chargeType: customerOrderCharges.chargeType,
-        voucherId: customerOrderCharges.voucherId,
-      })
-      .from(customerOrderCharges)
-      .innerJoin(
-        customerOrders,
-        and(eq(customerOrderCharges.orderId, customerOrders.id), eq(customerOrders.companyId, companyId))
-      )
-      .where(
-        and(eq(customerOrderCharges.voucherId, voucherId), eq(customerOrderCharges.ledgerAccountId, ledgerAccountId))
-      );
-
-    if (matchingCharges.length === 0) {
-      const byLedger = await tx
+    const findMatchingCharges = async () => {
+      let matchingCharges: Array<{
+        id: number;
+        orderId: number;
+        amount: string;
+        chargeType: string;
+        voucherId: number | null;
+      }> = await tx
         .select({
           id: customerOrderCharges.id,
           orderId: customerOrderCharges.orderId,
@@ -71,18 +54,42 @@ export async function syncJournalToOrderChargeTx(
         .from(customerOrderCharges)
         .innerJoin(
           customerOrders,
-          and(
-            eq(customerOrderCharges.orderId, customerOrders.id),
-            eq(customerOrders.customerId, customerId),
-            eq(customerOrders.companyId, companyId)
-          )
+          and(eq(customerOrderCharges.orderId, customerOrders.id), eq(customerOrders.companyId, companyId))
         )
         .where(
-          and(eq(customerOrderCharges.ledgerAccountId, ledgerAccountId), sql`${customerOrderCharges.voucherId} IS NULL`)
+          and(eq(customerOrderCharges.voucherId, voucherId), eq(customerOrderCharges.ledgerAccountId, ledgerAccountId))
         );
 
-      if (byLedger.length === 1) matchingCharges = byLedger;
-    }
+      if (matchingCharges.length === 0) {
+        const byLedger = await tx
+          .select({
+            id: customerOrderCharges.id,
+            orderId: customerOrderCharges.orderId,
+            amount: customerOrderCharges.amount,
+            chargeType: customerOrderCharges.chargeType,
+            voucherId: customerOrderCharges.voucherId,
+          })
+          .from(customerOrderCharges)
+          .innerJoin(
+            customerOrders,
+            and(
+              eq(customerOrderCharges.orderId, customerOrders.id),
+              eq(customerOrders.customerId, customerId),
+              eq(customerOrders.companyId, companyId)
+            )
+          )
+          .where(
+            and(
+              eq(customerOrderCharges.ledgerAccountId, ledgerAccountId),
+              sql`${customerOrderCharges.voucherId} IS NULL`
+            )
+          );
+
+        if (byLedger.length === 1) matchingCharges = byLedger;
+      }
+      return matchingCharges;
+    };
+    const matchingCharges = await findMatchingCharges();
 
     if (matchingCharges.length === 0) continue;
     const charge = matchingCharges[0];
@@ -123,35 +130,38 @@ export async function syncJournalToOrderChargeTx(
       .from(customerOrders)
       .where(eq(customerOrders.id, charge.orderId));
 
-    if (updatedOrder) {
-      const balanceRows = await tx
-        .update(customerBalances)
-        .set({ debitAmount: updatedOrder.grandTotal, balance: updatedOrder.grandTotal })
-        .where(
-          and(
-            eq(customerBalances.companyId, companyId),
-            eq(customerBalances.referenceId, charge.orderId),
-            eq(customerBalances.referenceType, "INVOICE")
+    const updateLinkedOrder = async () => {
+      if (updatedOrder) {
+        const balanceRows = await tx
+          .update(customerBalances)
+          .set({ debitAmount: updatedOrder.grandTotal, balance: updatedOrder.grandTotal })
+          .where(
+            and(
+              eq(customerBalances.companyId, companyId),
+              eq(customerBalances.referenceId, charge.orderId),
+              eq(customerBalances.referenceType, "INVOICE")
+            )
           )
-        )
-        .returning({ id: customerBalances.id });
-      for (const row of balanceRows) {
-        await writeAuditEvent(
-          {
-            ...auditActor,
-            action: "update",
-            tableName: "customer_balances",
-            recordId: row.id,
-            recordIdentifier: `order:${charge.orderId}`,
-            changes: {
-              debitAmount: { new: updatedOrder.grandTotal },
-              balance: { new: updatedOrder.grandTotal },
-              syncedFromJournal: { new: voucherId },
+          .returning({ id: customerBalances.id });
+        for (const row of balanceRows) {
+          await writeAuditEvent(
+            {
+              ...auditActor,
+              action: "update",
+              tableName: "customer_balances",
+              recordId: row.id,
+              recordIdentifier: `order:${charge.orderId}`,
+              changes: {
+                debitAmount: { new: updatedOrder.grandTotal },
+                balance: { new: updatedOrder.grandTotal },
+                syncedFromJournal: { new: voucherId },
+              },
             },
-          },
-          tx
-        );
+            tx
+          );
+        }
       }
-    }
+    };
+    await updateLinkedOrder();
   }
 }

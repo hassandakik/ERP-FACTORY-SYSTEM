@@ -108,7 +108,7 @@ export function registerFactoryProductBulkRoutes(app: Express) {
     validateRequest(bulkUpdatePricesInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = getCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { prices } = req.body;
@@ -128,17 +128,14 @@ export function registerFactoryProductBulkRoutes(app: Express) {
 
           const updates: Record<string, unknown> = { updatedAt: new Date() };
 
-          if (row.sellingPrice !== undefined && row.sellingPrice !== null && String(row.sellingPrice).trim() !== "") {
-            const sp = parseMoneyInput(String(row.sellingPrice))?.toNumber() ?? NaN;
-            if (!isNaN(sp) && sp >= 0) updates.sellingPrice = sp.toFixed(2);
-          }
+          parseSellingPrice();
           if (
             row.productionPrice !== undefined &&
             row.productionPrice !== null &&
             String(row.productionPrice).trim() !== ""
           ) {
             const pp = parseMoneyInput(String(row.productionPrice))?.toNumber() ?? NaN;
-            if (!isNaN(pp) && pp >= 0) updates.productionPrice = pp.toFixed(2);
+            applyNumericChanges(pp, updates);
           }
 
           if (Object.keys(updates).length <= 1) {
@@ -151,6 +148,13 @@ export function registerFactoryProductBulkRoutes(app: Express) {
             .set(updates)
             .where(and(eq(factoryBaleProducts.id, id), eq(factoryBaleProducts.companyId, companyId)));
           updated++;
+
+          function parseSellingPrice() {
+            if (row.sellingPrice !== undefined && row.sellingPrice !== null && String(row.sellingPrice).trim() !== "") {
+              const sp = parseMoneyInput(String(row.sellingPrice))?.toNumber() ?? NaN;
+              if (!isNaN(sp) && sp >= 0) updates.sellingPrice = sp.toFixed(2);
+            }
+          }
         }
 
         res.json({ updated, skipped });
@@ -160,4 +164,12 @@ export function registerFactoryProductBulkRoutes(app: Express) {
       }
     }
   );
+}
+
+function getCompanyId(req: Request) {
+  return req.session.factoryCompanyId || req.session.currentCompanyId;
+}
+
+function applyNumericChanges(pp: number, updates: Record<string, unknown>) {
+  if (!isNaN(pp) && pp >= 0) updates.productionPrice = pp.toFixed(2);
 }

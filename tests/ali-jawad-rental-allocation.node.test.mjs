@@ -4,7 +4,7 @@ import { repairAliJawadRentalAllocation } from "../server/startup/repairAliJawad
 
 function fixture({ repaired = false, changedJournal = false } = {}) {
   const writes = [];
-  const client = { async query(sql, args) {
+  const client = { async query(sql) {
     if (sql.includes("current_setting")) return { rows: [{ company: null }] };
     if (sql.includes("set_config") || sql.includes("advisory_xact_lock")) return { rows: [] };
     if (sql.includes("SELECT id FROM property_contracts")) return { rows: [{ id: 42 }] };

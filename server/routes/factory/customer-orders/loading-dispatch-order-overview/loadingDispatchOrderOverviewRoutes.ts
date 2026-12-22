@@ -21,7 +21,6 @@ import { buildFactoryDispatchOrderDashboardWorkbook } from "./loadingDispatchOrd
 import { buildPostedTripInvoiceWorkbook } from "./postedTripInvoiceWorkbook";
 import { OverviewError } from "./loadingDispatchOrderOverviewError";
 import { loadPostedTripInvoiceData } from "./loadingDispatchPostedTripInvoiceData";
-
 const prefix = "/api/factory/customer-orders/:id/loading-dispatches/order-overview";
 const access = requireFactoryTabAccess("factory/invoicing", "hide_invoicing_loadings_tab");
 async function scope(req: Request): Promise<{ companyId: number; orderId: number }> {
@@ -60,12 +59,13 @@ function parseHistory(req: Request) {
   if (cursor !== undefined && (typeof cursor !== "string" || cursor.length > 256)) {
     throw new OverviewError(400, "DISPATCH_HISTORY_CURSOR_INVALID", "Invalid history page cursor");
   }
-  return {
+  const buildHistoryResult = () => ({
     source: source as DispatchHistorySource,
     limit: size,
     ...(dispatchId ? { dispatchId } : {}),
     cursor: cursor ?? null,
-  };
+  });
+  return buildHistoryResult();
 }
 function fail(res: Response, error: unknown) {
   if (error instanceof OverviewError)

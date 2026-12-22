@@ -45,8 +45,12 @@ async function conflict(sequence: number, code: string) {
   );
 }
 
-function decide(body: Record<string, unknown>) {
-  return agent.post("/api/edge/operator/conflicts/decide").send({ password: "testpassword123", ...body });
+async function decide(body: Record<string, unknown>) {
+  const { body: session } = await agent.get("/api/csrf-token").expect(200);
+  return agent
+    .post("/api/edge/operator/conflicts/decide")
+    .set("X-CSRF-Token", session.csrfToken)
+    .send({ password: "testpassword123", ...body });
 }
 
 beforeAll(async () => {
@@ -54,11 +58,12 @@ beforeAll(async () => {
   await conflict(1, "PHASE9_STOCK_WOULD_GO_NEGATIVE");
   await conflict(2, "PHASE9_STOCK_ITEM_MISSING");
   await conflict(3, "PHASE9_STOCK_WOULD_GO_NEGATIVE");
-  agent = request.agent(await setupTestApp({ edgeBoundary: true }));
+  agent = request.agent(await setupTestApp({ edgeBoundary: true, csrfProtection: true }));
   expect(
     (await agent.post("/api/auth/login").send({ username: `${PREFIX}_testuser`, password: "testpassword123" })).status
   ).toBe(200);
-  expect((await agent.post("/api/auth/set-company").send({ companyId: ctx.companyId })).status).toBe(200);
+  const { body: session } = await agent.get("/api/csrf-token").expect(200);
+  await agent.post("/api/auth/set-company").set("X-CSRF-Token", session.csrfToken).send({ companyId: ctx.companyId }).expect(200);
 }, 120_000);
 
 afterAll(async () => {

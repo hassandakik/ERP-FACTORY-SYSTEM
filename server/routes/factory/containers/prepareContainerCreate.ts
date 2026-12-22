@@ -68,7 +68,10 @@ export async function prepareContainerCreate(
       .select({ parentId: factorySuppliers.parentId })
       .from(factorySuppliers)
       .where(and(eq(factorySuppliers.id, parsed.supplierId), eq(factorySuppliers.companyId, companyId)));
-    if (sup?.parentId) values.commissionSupplierId = sup.parentId;
+    const applySupParentId = () => {
+      if (sup?.parentId) values.commissionSupplierId = sup.parentId;
+    };
+    applySupParentId();
   }
 
   // Guard: verify the commission supplier actually exists in factory_suppliers.
@@ -81,60 +84,76 @@ export async function prepareContainerCreate(
       .select({ id: factorySuppliers.id })
       .from(factorySuppliers)
       .where(and(eq(factorySuppliers.id, values.commissionSupplierId), eq(factorySuppliers.companyId, companyId)));
-    if (!commSupExists) {
-      logger.warn("commissionSupplierId not found in factory_suppliers — clearing to avoid FK violation", {
-        module: "factoryContainers",
-        action: "create",
-        commissionSupplierId: values.commissionSupplierId,
-      });
-      values.commissionSupplierId = null;
-      values.commissionAccountId = null;
-    }
+    const applyCommSupExists = () => {
+      if (!commSupExists) {
+        logger.warn("commissionSupplierId not found in factory_suppliers — clearing to avoid FK violation", {
+          module: "factoryContainers",
+          action: "create",
+          commissionSupplierId: values.commissionSupplierId,
+        });
+        values.commissionSupplierId = null;
+        values.commissionAccountId = null;
+      }
+    };
+    applyCommSupExists();
   }
 
   // Auto-create commission ledger account for the broker if commission amount > 0
   const commissionAmt = toMoney(values.commissionAmount);
-  if (commissionAmt.gt(0) && values.commissionSupplierId) {
-    const [broker] = await db
-      .select({ id: factorySuppliers.id, name: factorySuppliers.name })
-      .from(factorySuppliers)
-      .where(and(eq(factorySuppliers.id, values.commissionSupplierId), eq(factorySuppliers.companyId, companyId)));
-    if (broker) {
-      const safeCode = `COMM_SUP_${broker.id}`;
-      values.commissionAccountId = await getOrCreateLedgerAccount(
-        companyId,
-        safeCode,
-        `Commission Payable - ${broker.name}`,
-        "LIABILITY"
-      );
-    }
-  }
 
-  // Resolve commission FX independently — the commission may be in a different
-  // currency than both USD and the container (e.g. AUD container, EUR commission).
-  // Using the container fxRateToUsd for that case gives a wrong commissionTotalUsd.
-  const commFxCcy = (values.commissionCurrencyCode || currencyCode || "USD").toUpperCase();
-  const containerCcyUpper = (currencyCode || "USD").toUpperCase();
-  if (commissionAmt.greaterThan(0)) {
-    let commFxResolved: ReturnType<typeof toMoney>;
-    if (commFxCcy === "USD") {
-      commFxResolved = toMoney(1);
-    } else if (commFxCcy === containerCcyUpper) {
-      // Same currency as container — container FX is correct
-      commFxResolved = toMoney(fxRate);
+  await prepareCommission(companyId);
+  const failure = await prepareFreight(companyId, values, res);
+  if (failure) return failure;
+  return { done: false as const, companyId, today, values };
+
+  async function prepareCommission(companyId: number) {
+    if (commissionAmt.gt(0) && values.commissionSupplierId) {
+      const [broker] = await db
+        .select({ id: factorySuppliers.id, name: factorySuppliers.name })
+        .from(factorySuppliers)
+        .where(and(eq(factorySuppliers.id, values.commissionSupplierId), eq(factorySuppliers.companyId, companyId)));
+      if (broker) {
+        const safeCode = `COMM_SUP_${broker.id}`;
+        values.commissionAccountId = await getOrCreateLedgerAccount(
+          companyId,
+          safeCode,
+          `Commission Payable - ${broker.name}`,
+          "LIABILITY"
+        );
+      }
+    }
+
+    // Resolve commission FX independently — the commission may be in a different
+    // currency than both USD and the container (e.g. AUD container, EUR commission).
+    // Using the container fxRateToUsd for that case gives a wrong commissionTotalUsd.
+    const commFxCcy = (values.commissionCurrencyCode || currencyCode || "USD").toUpperCase();
+    const containerCcyUpper = (currencyCode || "USD").toUpperCase();
+    if (commissionAmt.greaterThan(0)) {
+      let commFxResolved: ReturnType<typeof toMoney>;
+      if (commFxCcy === "USD") {
+        commFxResolved = toMoney(1);
+      } else if (commFxCcy === containerCcyUpper) {
+        // Same currency as container — container FX is correct
+        commFxResolved = toMoney(fxRate);
+      } else {
+        // Different non-USD currency: the recorded rate on or before the date, or 409.
+        commFxResolved = toMoney((await factoryDocumentRate(db, companyId, commFxCcy, importDate)).rate);
+      }
+      values.commissionFxRateToUsd = commFxResolved.toFixed();
+      values.commissionFxRateConfirmed = true;
+      values.commissionFxRateDate = importDate;
     } else {
-      // Different non-USD currency: the recorded rate on or before the date, or 409.
-      commFxResolved = toMoney((await factoryDocumentRate(db, companyId, commFxCcy, importDate)).rate);
+      values.commissionFxRateToUsd = null;
+      values.commissionFxRateConfirmed = false;
+      values.commissionFxRateDate = null;
     }
-    values.commissionFxRateToUsd = commFxResolved.toFixed();
-    values.commissionFxRateConfirmed = true;
-    values.commissionFxRateDate = importDate;
-  } else {
-    values.commissionFxRateToUsd = null;
-    values.commissionFxRateConfirmed = false;
-    values.commissionFxRateDate = null;
   }
-
+}
+async function prepareFreight(
+  companyId: number,
+  values: ReturnType<typeof insertFactoryContainerSchema.parse>,
+  res: Response
+) {
   // Auto-create freight ledger account if freight > 0 and no account selected
   if (!values.freightAccountId && toMoney(values.freight).greaterThan(0)) {
     values.freightAccountId = await getOrCreateLedgerAccount(companyId, "FREIGHT", "Freight");
@@ -179,5 +198,4 @@ export async function prepareContainerCreate(
     }
     values.freightOwnAccountId = null;
   }
-  return { done: false as const, companyId, today, values };
 }

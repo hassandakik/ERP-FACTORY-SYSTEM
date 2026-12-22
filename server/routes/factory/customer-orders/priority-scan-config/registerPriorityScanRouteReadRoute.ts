@@ -17,7 +17,7 @@ import { PRIORITY_SCAN_ROUTE_PATH, disableStalePriorityScanConfigs } from "./dis
 export function registerPriorityScanRouteReadRoute(app: Express) {
   app.get(PRIORITY_SCAN_ROUTE_PATH, requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = getCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       if (req.query.view === "today-history") {
@@ -26,15 +26,9 @@ export function registerPriorityScanRouteReadRoute(app: Express) {
         // The scanner polls this every second. Most polls find nothing new, so
         // a client that sends back the signature of the list it already has
         // gets a few bytes instead of the whole day's history again.
-        const signatureResult = await db.execute(sql`
-          SELECT count(*)::int AS "count", coalesce(max(id), 0)::text AS "maxId"
-          FROM factory_priority_scan_history
-          WHERE company_id = ${companyId}
-            AND business_date = ${businessDate}
-            AND reversed_at IS NULL
-        `);
+        const signatureResult = await loadScanCandidates(companyId, businessDate);
         const [signatureRow] = resultRows(signatureResult) as Array<{ count: number; maxId: string }>;
-        const signature = `${businessDate}:${signatureRow?.count ?? 0}:${signatureRow?.maxId ?? 0}`;
+        const signature = getSignature(businessDate, signatureRow);
         res.set("Cache-Control", "private, no-store");
         if (req.query.known === signature) {
           return res.json({ businessDate, serverNow: new Date().toISOString(), signature, unchanged: true });
@@ -66,7 +60,7 @@ export function registerPriorityScanRouteReadRoute(app: Express) {
       await disableStalePriorityScanConfigs(companyId);
       await advanceSatisfiedPriorityScanConfigs(companyId);
 
-      const rawCode = typeof req.query.code === "string" ? req.query.code.trim() : "";
+      const rawCode = getRawCode(req);
       if (!rawCode) return res.status(400).json({ message: "code is required" });
 
       const scanLower = rawCode.toLocaleLowerCase("en-US");
@@ -128,9 +122,7 @@ export function registerPriorityScanRouteReadRoute(app: Express) {
       `);
       const duplicate = firstRow(duplicateCheck);
       if (duplicate) {
-        const orderRef = duplicate.invoice_number
-          ? `invoice ${duplicate.invoice_number}`
-          : `loading #${duplicate.order_id}`;
+        const orderRef = getOrderRef(duplicate);
         return res.status(409).json({
           message: `Bale ${bale.referenceNumber} is already in ${orderRef} (${duplicate.status}).`,
         });
@@ -168,50 +160,83 @@ export function registerPriorityScanRouteReadRoute(app: Express) {
         proformaId: number;
         remainingQty: number;
       }> = [];
-      let matchesAnyActiveProforma = false;
+      const checkActiveProformas = async () => {
+        let matchesAnyActiveProforma = false;
 
-      for (const row of queue) {
-        if (!row.proformaIdUsed) continue;
-        const snapshot = await getProformaCapacitySnapshot(db, {
-          companyId,
-          proformaId: row.proformaIdUsed,
-          currentOrderId: row.orderId,
-        });
-        if (!snapshot) continue;
-        const decision = evaluateProformaArticleCapacity(snapshot, effectiveArticleCode, 1, "per_loading");
-        if (decision.reason !== "not_in_proforma") matchesAnyActiveProforma = true;
-        if (!decision.allowed) continue;
-        candidates.push({
-          orderId: row.orderId,
-          priority: row.priority,
-          color: row.color,
-          proformaId: row.proformaIdUsed,
-          remainingQty: decision.remainingQty,
-        });
-      }
+        for (const row of queue) {
+          if (!row.proformaIdUsed) continue;
+          const snapshot = await getProformaCapacitySnapshot(db, {
+            companyId,
+            proformaId: row.proformaIdUsed,
+            currentOrderId: row.orderId,
+          });
+          if (!snapshot) continue;
+          const decision = evaluateProformaArticleCapacity(snapshot, effectiveArticleCode, 1, "per_loading");
+          if (decision.reason !== "not_in_proforma") matchesAnyActiveProforma = true;
+          if (!decision.allowed) continue;
+          candidates.push({
+            orderId: row.orderId,
+            priority: row.priority,
+            color: row.color,
+            proformaId: row.proformaIdUsed,
+            remainingQty: decision.remainingQty,
+          });
+        }
+        return matchesAnyActiveProforma;
+      };
+      const matchesAnyActiveProforma = await checkActiveProformas();
 
-      if (candidates.length === 0) {
-        return res.status(409).json({
-          code: matchesAnyActiveProforma ? "PRIORITY_SCAN_NO_CAPACITY" : "PRIORITY_SCAN_NOT_REQUIRED",
-          message:
-            "This reference is not required by any active Priority Scan loading. Use the normal Pending Loading scanner for overload or items not requested on the proforma.",
+      const resolveCodeCandidates = () => {
+        if (candidates.length === 0) {
+          return res.status(409).json({
+            code: matchesAnyActiveProforma ? "PRIORITY_SCAN_NO_CAPACITY" : "PRIORITY_SCAN_NOT_REQUIRED",
+            message:
+              "This reference is not required by any active Priority Scan loading. Use the normal Pending Loading scanner for overload or items not requested on the proforma.",
+            referenceNumber: bale.referenceNumber,
+            articleCode: effectiveArticleCode,
+          });
+        }
+
+        return res.json({
           referenceNumber: bale.referenceNumber,
+          baleId: bale.id,
+          productName: bale.canonicalProductName || bale.productName || null,
           articleCode: effectiveArticleCode,
+          locationId: bale.erpLocationId,
+          target: candidates[0],
+          candidates,
         });
-      }
-
-      return res.json({
-        referenceNumber: bale.referenceNumber,
-        baleId: bale.id,
-        productName: bale.canonicalProductName || bale.productName || null,
-        articleCode: effectiveArticleCode,
-        locationId: bale.erpLocationId,
-        target: candidates[0],
-        candidates,
-      });
+      };
+      return resolveCodeCandidates();
     } catch (error: unknown) {
       logger.error("Error resolving Priority Scan route", { error: getErrorMessage(error) });
       return res.status(500).json({ message: "Failed to resolve Priority Scan destination." });
     }
   });
+}
+
+function getSignature(businessDate: string, signatureRow: { count: number; maxId: string }) {
+  return `${businessDate}:${signatureRow?.count ?? 0}:${signatureRow?.maxId ?? 0}`;
+}
+
+function getOrderRef(duplicate: Record<string, unknown>) {
+  return duplicate.invoice_number ? `invoice ${duplicate.invoice_number}` : `loading #${duplicate.order_id}`;
+}
+
+function getRawCode(req: Request) {
+  return typeof req.query.code === "string" ? req.query.code.trim() : "";
+}
+
+function getCompanyId(req: Request) {
+  return req.session.factoryCompanyId || req.session.currentCompanyId;
+}
+
+function loadScanCandidates(companyId: number, businessDate: string) {
+  return db.execute(sql`
+          SELECT count(*)::int AS "count", coalesce(max(id), 0)::text AS "maxId"
+          FROM factory_priority_scan_history
+          WHERE company_id = ${companyId}
+            AND business_date = ${businessDate}
+            AND reversed_at IS NULL
+        `);
 }

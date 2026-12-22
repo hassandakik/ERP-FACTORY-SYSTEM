@@ -44,17 +44,7 @@ export function deepScanForEta(obj: unknown, depth = 0): { path: string; value: 
     }
     return null;
   }
-  for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
-    if (DEEP_ETA_KEY_RE.test(k) && typeof v === "string" && v.trim()) {
-      const value = formatEtaDate(v);
-      if (value) return { path: k, value };
-    }
-    if (v && typeof v === "object") {
-      const r = deepScanForEta(v, depth + 1);
-      if (r) return r;
-    }
-  }
-  return null;
+  return searchNestedEtaFields(obj, depth);
 }
 
 const normContainer = (v: unknown): string =>
@@ -108,25 +98,7 @@ export function extractFromJson(
     const locations = jsonArray(jsonPath(c, "locations"));
 
     if (locations.length > 0) {
-      const allEvents: TrackingEvent[] = [];
-      for (const loc of locations) {
-        const locLabel = [jsonPath(loc, "terminal"), jsonPath(loc, "city"), jsonPath(loc, "country")]
-          .filter(Boolean)
-          .join(", ");
-        for (const ev of jsonArray(jsonPath(loc, "events"))) {
-          const eventDate = parseDate(jsonPath(ev, "event_time") ?? null);
-          const activity = jsonString(jsonPath(ev, "activity"));
-          const vesselName = jsonString(jsonPath(ev, "vessel_name"));
-          allEvents.push({
-            date: eventDate,
-            status: activity,
-            location: locLabel,
-            description: vesselName
-              ? `${activity ?? ""} via ${vesselName} ${jsonString(jsonPath(ev, "voyage_num")) ?? ""}`.trim()
-              : activity,
-          });
-        }
-      }
+      const allEvents = collectTrackingEvents(locations);
 
       allEvents.sort((a, b) => {
         if (!a.date && !b.date) return 0;
@@ -157,36 +129,29 @@ export function extractFromJson(
         if (arrivalEv && eventTime(arrivalEv)) {
           etaRaw = eventTime(arrivalEv);
         } else {
-          // Priority 2: latest (by event_time) expected event at the last location
-          const expectedAtDest = lastLocEvents
-            .filter((ev) => isExpected(ev) && eventTime(ev))
-            .sort((a, b) => new Date(eventTime(b) ?? "").getTime() - new Date(eventTime(a) ?? "").getTime());
-          if (expectedAtDest.length > 0) {
-            // Pick the earliest future expected event as the true ETA
-            const futureExpected = expectedAtDest
-              .slice()
-              .reverse()
-              .find((ev) => new Date(eventTime(ev) ?? "").getTime() > Date.now());
-            etaRaw =
-              (futureExpected ? eventTime(futureExpected) : null) ??
-              eventTime(expectedAtDest[expectedAtDest.length - 1]);
-          }
+          const applyExpectedArrival = () => {
+            // Priority 2: latest (by event_time) expected event at the last location
+            const expectedAtDest = lastLocEvents
+              .filter((ev) => isExpected(ev) && eventTime(ev))
+              .sort((a, b) => new Date(eventTime(b) ?? "").getTime() - new Date(eventTime(a) ?? "").getTime());
+            if (expectedAtDest.length > 0) {
+              // Pick the earliest future expected event as the true ETA
+              const futureExpected = expectedAtDest
+                .slice()
+                .reverse()
+                .find((ev) => new Date(eventTime(ev) ?? "").getTime() > Date.now());
+              etaRaw =
+                (futureExpected ? eventTime(futureExpected) : null) ??
+                eventTime(expectedAtDest[expectedAtDest.length - 1]);
+            }
+          };
+          applyExpectedArrival();
         }
       }
 
       const eta = formatEtaDate(etaRaw);
 
-      let latestActualStatus: string | null = null;
-      for (let i = locations.length - 1; i >= 0; i--) {
-        for (const ev of jsonArray(jsonPath(locations[i], "events")).slice().reverse()) {
-          const activity = jsonString(jsonPath(ev, "activity"));
-          if (jsonPath(ev, "event_time_type") === "ACTUAL" && activity) {
-            latestActualStatus = activity;
-            break;
-          }
-        }
-        if (latestActualStatus) break;
-      }
+      const latestActualStatus = latestActualEvent(locations);
       const statusFromField: string | null = jsonString(jsonPath(c, "status"));
       const latestStatus = latestActualStatus ?? statusFromField;
 
@@ -203,6 +168,62 @@ export function extractFromJson(
     )
   );
 
+  return parseContainerTracking(containers, wantContainer, d);
+}
+
+function latestActualEvent(locations: unknown[]) {
+  let latestActualStatus: string | null = null;
+  for (let i = locations.length - 1; i >= 0; i--) {
+    for (const ev of jsonArray(jsonPath(locations[i], "events")).slice().reverse()) {
+      const activity = jsonString(jsonPath(ev, "activity"));
+      if (jsonPath(ev, "event_time_type") === "ACTUAL" && activity) {
+        latestActualStatus = activity;
+        break;
+      }
+    }
+    if (latestActualStatus) break;
+  }
+  return latestActualStatus;
+}
+
+function collectTrackingEvents(locations: unknown[]) {
+  const allEvents: TrackingEvent[] = [];
+  for (const loc of locations) {
+    const locLabel = [jsonPath(loc, "terminal"), jsonPath(loc, "city"), jsonPath(loc, "country")]
+      .filter(Boolean)
+      .join(", ");
+    for (const ev of jsonArray(jsonPath(loc, "events"))) {
+      const eventDate = parseDate(jsonPath(ev, "event_time") ?? null);
+      const activity = jsonString(jsonPath(ev, "activity"));
+      const vesselName = jsonString(jsonPath(ev, "vessel_name"));
+      allEvents.push({
+        date: eventDate,
+        status: activity,
+        location: locLabel,
+        description: vesselName
+          ? `${activity ?? ""} via ${vesselName} ${jsonString(jsonPath(ev, "voyage_num")) ?? ""}`.trim()
+          : activity,
+      });
+    }
+  }
+  return allEvents;
+}
+
+function searchNestedEtaFields(obj: unknown, depth: number) {
+  for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
+    if (DEEP_ETA_KEY_RE.test(k) && typeof v === "string" && v.trim()) {
+      const value = formatEtaDate(v);
+      if (value) return { path: k, value };
+    }
+    if (v && typeof v === "object") {
+      const r = deepScanForEta(v, depth + 1);
+      if (r) return r;
+    }
+  }
+  return null;
+}
+
+function parseContainerTracking(containers: unknown[], wantContainer: string | undefined, d: unknown) {
   let rawEvents: unknown[] = [];
   let etaRaw: unknown = null;
 

@@ -150,6 +150,21 @@ export default function ContainerVerification() {
     viewMode,
   } = useContainerVerificationState();
 
+  const renderSelectContent = () => <SelectContent>
+                  {selectedSupplierMissingFromList && (
+                    <SelectItem value={selectedSupplierId}>
+                      {selectedSupplier?.legalName ||
+                        selectedSupplier?.name ||
+                        selectedSupplier?.code ||
+                        `Supplier #${selectedSupplierId}`}
+                    </SelectItem>
+                  )}
+                  {suppliers.map((s) => (
+                    <SelectItem key={s.id} value={String(s.id)}>
+                      {s.legalName || s.code}
+                    </SelectItem>
+                  ))}
+                </SelectContent>;
   return (
     <div className="flex flex-col h-full overflow-y-auto sm:p-4 lg:p-6">
       <input ref={fileInputRef} type="file" accept=".xlsx,.csv" className="hidden" onChange={handleFileImport} />
@@ -170,7 +185,6 @@ export default function ContainerVerification() {
           onUpdate={(id: number, draft: LoadedItemDraft) => updateItemMutation.mutateAsync({ id, data: draft })}
           onDelete={(id: number) => deleteItemMutation.mutate(id)}
         />
-
         <Card>
           <CardHeader>
             <CardTitle className="text-sm">Generate Comparison</CardTitle>
@@ -189,21 +203,7 @@ export default function ContainerVerification() {
                 <SelectTrigger data-testid="select-supplier">
                   <SelectValue placeholder="Select supplier" />
                 </SelectTrigger>
-                <SelectContent>
-                  {selectedSupplierMissingFromList && (
-                    <SelectItem value={selectedSupplierId}>
-                      {selectedSupplier?.legalName ||
-                        selectedSupplier?.name ||
-                        selectedSupplier?.code ||
-                        `Supplier #${selectedSupplierId}`}
-                    </SelectItem>
-                  )}
-                  {suppliers.map((s) => (
-                    <SelectItem key={s.id} value={String(s.id)}>
-                      {s.legalName || s.code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
+                {renderSelectContent()}
               </Select>
             </div>
             <div>

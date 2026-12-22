@@ -1,3 +1,6 @@
+import { normalizeBuffer, writeDetails } from "./invoiceExcelLayout";
+import type { InvoiceRenderGroup } from "./factoryInvoiceRenderGroups";
+import type { Worksheet } from "exceljs";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./factoryInvoiceDocumentService.ts to keep that module under the source-size cap.
 import { configureFactoryArabicWorksheet, FACTORY_DOCUMENT_LABELS } from "../factoryDocumentLanguage";
@@ -55,39 +58,28 @@ export async function buildCanonicalInvoiceExcel(
   titleRow.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
   sheet.mergeCells(titleRow.number, 1, titleRow.number, COL);
   sheet.addRow([]);
-
-  const detailPairs: Array<[string, string]> = [
-    [labels.invoiceNo, document.invoiceNumber],
-    [labels.customer, document.customerName || "-"],
-    [labels.date, document.orderDate || "-"],
-    [labels.container, document.containerNumber || "-"],
-    [labels.destination, document.destination || "-"],
-    [labels.status, document.status.replaceAll("_", " ")],
-    ...(document.dispatchTrips?.length
-      ? [
-          [
-            "Dispatch trips",
-            document.dispatchTrips.map((t) => "#" + String(t.dispatchNumber).padStart(3, "0")).join(", "),
-          ] as [string, string],
-        ]
-      : []),
-  ];
-  const valueColumn = COL;
-  const labelStart = Math.max(1, COL - 2);
-  for (const [label, value] of detailPairs) {
-    const values = Array(COL).fill("");
-    values[labelStart - 1] = label;
-    values[valueColumn - 1] = value;
-    const row = sheet.addRow(values);
-    row.height = 20;
-    row.getCell(labelStart).font = { bold: true, size: 10 };
-    row.getCell(labelStart).alignment = { horizontal: "right" };
-    row.getCell(valueColumn).font = { size: 10 };
-    row.getCell(valueColumn).alignment = { horizontal: "left" };
-    if (valueColumn - labelStart > 1) {
-      sheet.mergeCells(row.number, labelStart, row.number, valueColumn - 1);
-    }
+  function buildDetailPairs() {
+    const detailPairs: Array<[string, string]> = [
+      [labels.invoiceNo, document.invoiceNumber],
+      [labels.customer, document.customerName || "-"],
+      [labels.date, document.orderDate || "-"],
+      [labels.container, document.containerNumber || "-"],
+      [labels.destination, document.destination || "-"],
+      [labels.status, document.status.replaceAll("_", " ")],
+      ...(document.dispatchTrips?.length
+        ? [
+            [
+              "Dispatch trips",
+              document.dispatchTrips.map((t) => "#" + String(t.dispatchNumber).padStart(3, "0")).join(", "),
+            ] as [string, string],
+          ]
+        : []),
+    ];
+    return detailPairs;
   }
+
+  const detailPairs = buildDetailPairs();
+  writeDetails(COL, detailPairs, sheet);
   sheet.addRow([]);
 
   const headers = [
@@ -120,84 +112,62 @@ export async function buildCanonicalInvoiceExcel(
   let totalAmount = 0;
   let lineNumber = 0;
   let stripeIndex = 0;
-
-  for (const group of renderGroups) {
-    for (const line of group.lines) {
-      lineNumber += 1;
-      totalQty += line.qty;
-      totalWeight += line.totalWeight;
-      totalAmount += line.totalPrice;
-      const values: Array<string | number> = [
-        lineNumber,
-        line.articleCode,
-        localizedLineProduct(line, language),
-        localizedLineCategory(line, language),
-        line.qty,
-        line.weightPerBale,
-        line.totalWeight,
-      ];
-      if (!hideSelling) values.push(line.unitPrice, line.totalPrice);
-      const row = sheet.addRow(values);
-      row.height = 20;
-      row.eachCell((cell) => {
-        cell.font = { size: 10 };
-        cell.alignment = { vertical: "middle", wrapText: true };
-        cell.border = {
-          top: { style: "thin", color: { argb: "FFDDDDDD" } },
-          bottom: { style: "thin", color: { argb: "FFDDDDDD" } },
-          left: { style: "thin", color: { argb: "FFDDDDDD" } },
-          right: { style: "thin", color: { argb: "FFDDDDDD" } },
-        };
-      });
-      if (stripeIndex % 2 === 1) {
+  const updateValues = () => {
+    for (const group of renderGroups) {
+      for (const line of group.lines) {
+        lineNumber += 1;
+        totalQty += line.qty;
+        totalWeight += line.totalWeight;
+        totalAmount += line.totalPrice;
+        const values: Array<string | number> = [
+          lineNumber,
+          line.articleCode,
+          localizedLineProduct(line, language),
+          localizedLineCategory(line, language),
+          line.qty,
+          line.weightPerBale,
+          line.totalWeight,
+        ];
+        if (!hideSelling) values.push(line.unitPrice, line.totalPrice);
+        const row = sheet.addRow(values);
+        row.height = 20;
         row.eachCell((cell) => {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: LIGHT_GRAY } };
+          cell.font = { size: 10 };
+          cell.alignment = { vertical: "middle", wrapText: true };
+          cell.border = {
+            top: { style: "thin", color: { argb: "FFDDDDDD" } },
+            bottom: { style: "thin", color: { argb: "FFDDDDDD" } },
+            left: { style: "thin", color: { argb: "FFDDDDDD" } },
+            right: { style: "thin", color: { argb: "FFDDDDDD" } },
+          };
         });
+        if (stripeIndex % 2 === 1) {
+          row.eachCell((cell) => {
+            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: LIGHT_GRAY } };
+          });
+        }
+        stripeIndex += 1;
+        row.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
+        row.getCell(5).numFmt = "#,##0";
+        row.getCell(6).numFmt = weightFmt;
+        row.getCell(7).numFmt = weightFmt;
+        if (!hideSelling) {
+          row.getCell(8).numFmt = unitPriceFmt;
+          row.getCell(9).numFmt = moneyFmt;
+        }
       }
-      stripeIndex += 1;
-      row.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
-      row.getCell(5).numFmt = "#,##0";
-      row.getCell(6).numFmt = weightFmt;
-      row.getCell(7).numFmt = weightFmt;
-      if (!hideSelling) {
-        row.getCell(8).numFmt = unitPriceFmt;
-        row.getCell(9).numFmt = moneyFmt;
-      }
-    }
 
-    const subtotalValues: Array<string | number> = [
-      "",
-      "",
-      `${FACTORY_INVOICE_EXTRA_LABELS[language].subtotalPrefix} ${group.label}`,
-      "",
-      group.qty,
-      "",
-      group.totalWeight,
-    ];
-    if (!hideSelling) subtotalValues.push(group.subtotalUnitPrice ?? "", group.totalPrice);
-    const subtotalRow = sheet.addRow(subtotalValues);
-    subtotalRow.height = 22;
-    // Style every cell, including the blank cells, as one continuous blue subtotal band.
-    for (let column = 1; column <= COL; column += 1) {
-      const cell = subtotalRow.getCell(column);
-      cell.font = { bold: true, size: 10, color: { argb: WHITE } };
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: SUBTOTAL_BLUE } };
-      cell.alignment = { vertical: "middle", wrapText: true };
-      cell.border = {
-        top: { style: "thin", color: { argb: WHITE } },
-        bottom: { style: "thin", color: { argb: WHITE } },
-        left: { style: "thin", color: { argb: "FF9EC3E1" } },
-        right: { style: "thin", color: { argb: "FF9EC3E1" } },
-      };
+      const subtotalRow = buildSubtotalValues(language, group, hideSelling, sheet, COL);
+      subtotalRow.getCell(3).alignment = { horizontal: "center", vertical: "middle" };
+      subtotalRow.getCell(5).numFmt = "#,##0";
+      subtotalRow.getCell(7).numFmt = weightFmt;
+      if (!hideSelling) {
+        subtotalRow.getCell(8).numFmt = unitPriceFmt;
+        subtotalRow.getCell(9).numFmt = moneyFmt;
+      }
     }
-    subtotalRow.getCell(3).alignment = { horizontal: "center", vertical: "middle" };
-    subtotalRow.getCell(5).numFmt = "#,##0";
-    subtotalRow.getCell(7).numFmt = weightFmt;
-    if (!hideSelling) {
-      subtotalRow.getCell(8).numFmt = unitPriceFmt;
-      subtotalRow.getCell(9).numFmt = moneyFmt;
-    }
-  }
+  };
+  updateValues();
 
   const totalValues: Array<string | number> = ["", "", labels.totals, "", totalQty, "", totalWeight];
   if (!hideSelling) totalValues.push("", totalAmount);
@@ -212,56 +182,58 @@ export async function buildCanonicalInvoiceExcel(
   totalRow.getCell(5).numFmt = "#,##0";
   totalRow.getCell(7).numFmt = weightFmt;
   if (!hideSelling) totalRow.getCell(9).numFmt = moneyFmt;
-
-  if (!hideSelling && !noCharges) {
-    sheet.addRow([]);
-    const otherChargeLines = document.charges.filter((charge) => charge.chargeType !== "FREIGHT");
-    const summaryRows: Array<[string, number]> = [
-      [labels.subtotal, document.subtotalBales],
-      ...(document.freightAmount > 0 ? ([[labels.freight, document.freightAmount]] as Array<[string, number]>) : []),
-      ...(otherChargeLines.length > 0
-        ? otherChargeLines.map((charge) => [charge.name || labels.otherCharges, charge.amount] as [string, number])
-        : document.otherChargesTotal > 0
-          ? ([[labels.otherCharges, document.otherChargesTotal]] as Array<[string, number]>)
-          : []),
-      [labels.grandTotal, document.grandTotal],
-    ];
-    const summaryLabelCol = COL - 1;
-    const summaryValueCol = COL;
-    const summaryHeaderValues = Array(COL).fill("");
-    summaryHeaderValues[summaryLabelCol - 1] = labels.name;
-    summaryHeaderValues[summaryValueCol - 1] = labels.amount;
-    const summaryHeader = sheet.addRow(summaryHeaderValues);
-    for (const col of [summaryLabelCol, summaryValueCol]) {
-      summaryHeader.getCell(col).font = { bold: true, color: { argb: WHITE }, size: 10 };
-      summaryHeader.getCell(col).fill = { type: "pattern", pattern: "solid", fgColor: { argb: DARK_BLUE } };
-      summaryHeader.getCell(col).alignment = { horizontal: "center" };
-    }
-
-    summaryRows.forEach(([label, amount], index) => {
-      const values = Array(COL).fill("");
-      values[summaryLabelCol - 1] = label;
-      values[summaryValueCol - 1] = amount;
-      const row = sheet.addRow(values);
-      const isGrand = index === summaryRows.length - 1;
+  const applyHideSellingCharges = () => {
+    if (!hideSelling && !noCharges) {
+      sheet.addRow([]);
+      const otherChargeLines = document.charges.filter((charge) => charge.chargeType !== "FREIGHT");
+      const summaryRows: Array<[string, number]> = [
+        [labels.subtotal, document.subtotalBales],
+        ...(document.freightAmount > 0 ? ([[labels.freight, document.freightAmount]] as Array<[string, number]>) : []),
+        ...(otherChargeLines.length > 0
+          ? otherChargeLines.map((charge) => [charge.name || labels.otherCharges, charge.amount] as [string, number])
+          : document.otherChargesTotal > 0
+            ? ([[labels.otherCharges, document.otherChargesTotal]] as Array<[string, number]>)
+            : []),
+        [labels.grandTotal, document.grandTotal],
+      ];
+      const summaryLabelCol = COL - 1;
+      const summaryValueCol = COL;
+      const summaryHeaderValues = Array(COL).fill("");
+      summaryHeaderValues[summaryLabelCol - 1] = labels.name;
+      summaryHeaderValues[summaryValueCol - 1] = labels.amount;
+      const summaryHeader = sheet.addRow(summaryHeaderValues);
       for (const col of [summaryLabelCol, summaryValueCol]) {
-        row.getCell(col).font = { bold: isGrand, size: 10, color: { argb: isGrand ? WHITE : "FF000000" } };
-        row.getCell(col).fill = {
-          type: "pattern",
-          pattern: "solid",
-          fgColor: { argb: isGrand ? DARK_BLUE : index % 2 === 0 ? WHITE : LIGHT_GRAY },
-        };
-        row.getCell(col).border = {
-          top: { style: "thin", color: { argb: "FFDDDDDD" } },
-          bottom: { style: "thin", color: { argb: "FFDDDDDD" } },
-          left: { style: "thin", color: { argb: "FFDDDDDD" } },
-          right: { style: "thin", color: { argb: "FFDDDDDD" } },
-        };
+        summaryHeader.getCell(col).font = { bold: true, color: { argb: WHITE }, size: 10 };
+        summaryHeader.getCell(col).fill = { type: "pattern", pattern: "solid", fgColor: { argb: DARK_BLUE } };
+        summaryHeader.getCell(col).alignment = { horizontal: "center" };
       }
-      row.getCell(summaryValueCol).numFmt = moneyFmt;
-      row.getCell(summaryValueCol).alignment = { horizontal: "right" };
-    });
-  }
+
+      summaryRows.forEach(([label, amount], index) => {
+        const values = Array(COL).fill("");
+        values[summaryLabelCol - 1] = label;
+        values[summaryValueCol - 1] = amount;
+        const row = sheet.addRow(values);
+        const isGrand = index === summaryRows.length - 1;
+        for (const col of [summaryLabelCol, summaryValueCol]) {
+          row.getCell(col).font = { bold: isGrand, size: 10, color: { argb: isGrand ? WHITE : "FF000000" } };
+          row.getCell(col).fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: isGrand ? DARK_BLUE : index % 2 === 0 ? WHITE : LIGHT_GRAY },
+          };
+          row.getCell(col).border = {
+            top: { style: "thin", color: { argb: "FFDDDDDD" } },
+            bottom: { style: "thin", color: { argb: "FFDDDDDD" } },
+            left: { style: "thin", color: { argb: "FFDDDDDD" } },
+            right: { style: "thin", color: { argb: "FFDDDDDD" } },
+          };
+        }
+        row.getCell(summaryValueCol).numFmt = moneyFmt;
+        row.getCell(summaryValueCol).alignment = { horizontal: "right" };
+      });
+    }
+  };
+  applyHideSellingCharges();
 
   sheet.pageSetup = {
     orientation: "landscape",
@@ -279,9 +251,41 @@ export async function buildCanonicalInvoiceExcel(
     sheets: [{ name: sheet.name, purpose: "report" }],
   });
   const raw = await workbook.xlsx.writeBuffer();
-  const buffer = Buffer.isBuffer(raw) ? Buffer.from(raw) : Buffer.from(raw as ArrayBuffer);
-  if (buffer.length < 2 || buffer.subarray(0, 2).toString("ascii") !== "PK") {
-    throw new Error(FACTORY_INVOICE_EXTRA_LABELS.en.invalidWorkbook);
-  }
+  const buffer = normalizeBuffer(raw);
   return { buffer, fileName: buildCanonicalInvoiceFilename(document, "xlsx") };
+}
+
+function buildSubtotalValues(
+  language: "en" | "ar" | "fr",
+  group: InvoiceRenderGroup,
+  hideSelling: boolean,
+  sheet: Worksheet,
+  COL: number
+) {
+  const subtotalValues: Array<string | number> = [
+    "",
+    "",
+    `${FACTORY_INVOICE_EXTRA_LABELS[language].subtotalPrefix} ${group.label}`,
+    "",
+    group.qty,
+    "",
+    group.totalWeight,
+  ];
+  if (!hideSelling) subtotalValues.push(group.subtotalUnitPrice ?? "", group.totalPrice);
+  const subtotalRow = sheet.addRow(subtotalValues);
+  subtotalRow.height = 22;
+  // Style every cell, including the blank cells, as one continuous blue subtotal band.
+  for (let column = 1; column <= COL; column += 1) {
+    const cell = subtotalRow.getCell(column);
+    cell.font = { bold: true, size: 10, color: { argb: WHITE } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: SUBTOTAL_BLUE } };
+    cell.alignment = { vertical: "middle", wrapText: true };
+    cell.border = {
+      top: { style: "thin", color: { argb: WHITE } },
+      bottom: { style: "thin", color: { argb: WHITE } },
+      left: { style: "thin", color: { argb: "FF9EC3E1" } },
+      right: { style: "thin", color: { argb: "FF9EC3E1" } },
+    };
+  }
+  return subtotalRow;
 }

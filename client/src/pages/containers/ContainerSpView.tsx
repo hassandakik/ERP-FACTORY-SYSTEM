@@ -39,6 +39,15 @@ export function ContainerSpView(props: ContainerSpViewProps) {
     visibleContainers,
   } = useContainerSpViewState(props);
 
+  const renderLoader2 = () => <Button
+    variant="destructive"
+    onClick={() => cancelContainer.mutate()}
+    disabled={cancelContainer.isPending}
+    data-testid="confirm-cancel-sp-container"
+  >
+    {cancelContainer.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+    Cancel container
+  </Button>;
   return (
     <div className="space-y-4 sm:space-y-6">
       <PageHeader title="Container Tracking" subtitle="Track containers and manage offloading">
@@ -186,7 +195,6 @@ export function ContainerSpView(props: ContainerSpViewProps) {
           })}
         </div>
       )}
-
       <Dialog
         open={!!selectedContainer}
         onOpenChange={(open) => {
@@ -206,15 +214,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
               <Button variant="outline" onClick={() => setSelectedContainer(null)} disabled={cancelContainer.isPending}>
                 Keep container
               </Button>
-              <Button
-                variant="destructive"
-                onClick={() => cancelContainer.mutate()}
-                disabled={cancelContainer.isPending}
-                data-testid="confirm-cancel-sp-container"
-              >
-                {cancelContainer.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-                Cancel container
-              </Button>
+              {renderLoader2()}
             </div>
           </div>
         </DialogContent>

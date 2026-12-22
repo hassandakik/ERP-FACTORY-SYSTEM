@@ -62,11 +62,53 @@ function CatalogPager({ state, page, totalPages }: { state: State; page: number;
 
 export function RetailInventoryCatalog({ state, view }: { state: State; view: "grid" | "table" }) {
   const { t } = useModuleTranslation(retailCatalog);
-
   const page = state.catalogPage?.page ?? state.page;
   const totalPages = state.catalogPage?.totalPages ?? 0;
   const selectionDisabled =
     state.catalogPending || state.catalogFailed || state.bulkSelecting || !state.products.length;
+  const renderCatalogTable = () => state.catalogFailed ? (
+      <div role="alert" className="rounded-xl border p-6 text-sm text-destructive">
+        {t("retail.retailInventoryCatalog.couldNotLoadProducts")}{" "}
+        <Button variant="outline" onClick={state.refreshInventory}>
+          {t("retail.retailInventoryCatalog.retry")}
+        </Button>
+      </div>
+    ) : state.catalogPending && !state.products.length ? (
+      <div role="status" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="h-48 animate-pulse rounded-xl border bg-muted/40" />
+        ))}
+        <span className="sr-only">{t("retail.retailInventoryCatalog.loadingProducts")}</span>
+      </div>
+    ) : !state.products.length ? (
+      <div className="rounded-xl border border-dashed p-8 text-center">
+        <Package className="mx-auto mb-2 h-7 w-7 text-muted-foreground" />
+        <h3 className="font-semibold">{t("retail.retailInventoryCatalog.noMatchingProducts")}</h3>
+        <p className="text-sm text-muted-foreground">
+          {t("retail.retailInventoryCatalog.changeOrClearYourFiltersOr")}
+        </p>
+      </div>
+    ) : (
+      <>
+        {view === "table" && (
+          <div className="hidden lg:block">
+            <CatalogTable state={state} />
+          </div>
+        )}
+        <div
+          data-retail-price-editor-scope
+          className={
+            view === "grid"
+              ? "grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+              : "grid gap-2 md:grid-cols-2 lg:hidden"
+          }
+        >
+          {state.products.map((product) => (
+            <CatalogItem key={product.id} product={product} state={state} view={view} />
+          ))}
+        </div>
+      </>
+    );
   return (
     <section
       className="space-y-3"
@@ -90,49 +132,7 @@ export function RetailInventoryCatalog({ state, view }: { state: State; view: "g
           {t("retail.retailInventoryCatalog.editSellingPricesDirectlyMoveBetween")}
         </p>
       )}
-      {state.catalogFailed ? (
-        <div role="alert" className="rounded-xl border p-6 text-sm text-destructive">
-          {t("retail.retailInventoryCatalog.couldNotLoadProducts")}{" "}
-          <Button variant="outline" onClick={state.refreshInventory}>
-            {t("retail.retailInventoryCatalog.retry")}
-          </Button>
-        </div>
-      ) : state.catalogPending && !state.products.length ? (
-        <div role="status" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="h-48 animate-pulse rounded-xl border bg-muted/40" />
-          ))}
-          <span className="sr-only">{t("retail.retailInventoryCatalog.loadingProducts")}</span>
-        </div>
-      ) : !state.products.length ? (
-        <div className="rounded-xl border border-dashed p-8 text-center">
-          <Package className="mx-auto mb-2 h-7 w-7 text-muted-foreground" />
-          <h3 className="font-semibold">{t("retail.retailInventoryCatalog.noMatchingProducts")}</h3>
-          <p className="text-sm text-muted-foreground">
-            {t("retail.retailInventoryCatalog.changeOrClearYourFiltersOr")}
-          </p>
-        </div>
-      ) : (
-        <>
-          {view === "table" && (
-            <div className="hidden lg:block">
-              <CatalogTable state={state} />
-            </div>
-          )}
-          <div
-            data-retail-price-editor-scope
-            className={
-              view === "grid"
-                ? "grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
-                : "grid gap-2 md:grid-cols-2 lg:hidden"
-            }
-          >
-            {state.products.map((product) => (
-              <CatalogItem key={product.id} product={product} state={state} view={view} />
-            ))}
-          </div>
-        </>
-      )}
+      {renderCatalogTable()}
       <CatalogPager state={state} page={page} totalPages={totalPages} />
     </section>
   );

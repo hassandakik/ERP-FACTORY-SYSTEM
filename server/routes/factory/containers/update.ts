@@ -90,44 +90,12 @@ export function registerFactoryContainerUpdateRoutes(app: Express) {
         });
         const input = await prepareFactoryContainerUpdate({ req, res });
         if (input.done) return input.value;
-        const { updateData, companyId, id } = input;
-        if (input.b.supplierId !== undefined && input.b.commissionSupplierId === undefined) {
-          const [supplier] = updateData.supplierId
-            ? await db
-                .select({ parentId: factorySuppliers.parentId })
-                .from(factorySuppliers)
-                .where(and(eq(factorySuppliers.id, updateData.supplierId), eq(factorySuppliers.companyId, companyId)))
-            : [];
-          if (updateData.supplierId && !supplier) {
-            return res.status(400).json({ message: "Purchase supplier must belong to this company." });
-          }
-          updateData.commissionSupplierId = supplier?.parentId ?? null;
-          input.b.commissionSupplierId = updateData.commissionSupplierId;
-        }
-        if (
-          input.b.commissionSupplierId !== undefined &&
-          updateData.commissionSupplierId !== input.existing.commissionSupplierId
-        ) {
-          const [recipient] = updateData.commissionSupplierId
-            ? await db
-                .select({ id: factorySuppliers.id, name: factorySuppliers.name })
-                .from(factorySuppliers)
-                .where(and(eq(factorySuppliers.id, updateData.commissionSupplierId), eq(factorySuppliers.companyId, companyId)))
-            : [];
-          if (updateData.commissionSupplierId && !recipient) {
-            return res.status(400).json({ message: "Commission recipient must belong to this company." });
-          }
-          updateData.commissionAccountId =
-            recipient && toMoney(updateData.commissionAmount ?? input.existing.commissionAmount).gt(0)
-              ? await getOrCreateLedgerAccount(
-                  companyId,
-                  "COMM_SUP_" + recipient.id,
-                  "Commission Payable - " + recipient.name,
-                  "LIABILITY"
-                )
-              : null;
-          input.b.commissionAccountId = updateData.commissionAccountId;
-        }
+        const { id } = input;
+
+        const supplierError = await resolveContainerSupplier(input, res);
+        if (supplierError) return supplierError;
+        const commissionError = await resolveCommissionAccount(input, res);
+        if (commissionError) return commissionError;
         const plan = await planFactoryContainerUpdateSync({ input, res });
         if (plan.done) return plan.value;
 
@@ -139,62 +107,7 @@ export function registerFactoryContainerUpdateRoutes(app: Express) {
 
         if (!updated) return res.status(404).json({ message: "Container not found" });
 
-        // ── Sync CONTAINER_IMPORT daybook entry ────────────────────────────────
-        // If any description-relevant fields were changed (container number, supplier,
-        // quantity, rate, currency, arrival date), update the stored daybook entry so
-        // the daybook always shows current data without requiring a separate migration.
-        const descRelevantFields = [
-          "containerNumber",
-          "supplierId",
-          "totalKg",
-          "ratePerKg",
-          "currencyCode",
-          "arrivalDate",
-        ];
-        const touchedDescField = descRelevantFields.some((f) => f in updateData);
-        if (touchedDescField) {
-          let supplierNameForSync = "";
-          if (updated.supplierId) {
-            const [sup] = await db
-              .select({ name: factorySuppliers.name })
-              .from(factorySuppliers)
-              .where(eq(factorySuppliers.id, updated.supplierId));
-            supplierNameForSync = sup?.name || "";
-          }
-          const kgExact = toMoney(updated.totalKg);
-          const rateExact = toMoney(updated.ratePerKg);
-          const kgForSync = kgExact.toNumber();
-          const rateForSync = rateExact.toNumber();
-          const ccyForSync = updated.currencyCode || "USD";
-          const syncDescParts = [
-            updated.containerNumber,
-            supplierNameForSync,
-            kgForSync > 0 ? `${kgForSync.toLocaleString()} kg` : null,
-            rateForSync > 0 ? `${rateForSync} ${ccyForSync}/kg` : null,
-          ].filter(Boolean);
-          const syncDesc = syncDescParts.join(" · ");
-          const syncAmount = rateExact.times(kgExact);
-          const storedFx = toMoney(updated.fxRateToUsd);
-          const syncFxRate = storedFx.isZero() ? toMoney(1) : storedFx;
-          const daybookUpdateSet: Partial<typeof factoryDaybookEntries.$inferInsert> = { description: syncDesc };
-          if (syncAmount.greaterThan(0)) {
-            daybookUpdateSet.amountCurrency = syncAmount.toFixed();
-            daybookUpdateSet.amountUsd = syncAmount.times(syncFxRate).toFixed();
-          }
-          if ("arrivalDate" in updateData && updated.arrivalDate) {
-            daybookUpdateSet.txDate = updated.arrivalDate;
-          }
-          await db
-            .update(factoryDaybookEntries)
-            .set(daybookUpdateSet)
-            .where(
-              and(
-                eq(factoryDaybookEntries.companyId, companyId),
-                eq(factoryDaybookEntries.txType, "CONTAINER_IMPORT"),
-                eq(factoryDaybookEntries.referenceId, id)
-              )
-            );
-        }
+        await syncContainerDaybook(input, updated);
 
         logger.info("factory container update succeeded", {
           module: "factoryContainers",
@@ -218,21 +131,130 @@ export function registerFactoryContainerUpdateRoutes(app: Express) {
           durationMs: Date.now() - _t,
           error,
         });
-        const pgErr = (error as { cause?: unknown }).cause ?? error;
-        const pgMsg = getErrorMessage(pgErr) ?? getErrorMessage(error) ?? "Unknown error";
-        const pgCode = (pgErr as { code?: string }).code;
-        const pgConstraint = (pgErr as { constraint?: string }).constraint;
-        logger.error("[factory-container PATCH] DB error:", {
-          pgCode,
-          pgConstraint,
-          pgMsg,
-          full: getErrorMessage(error),
-        });
-        const userMsg = pgCode
-          ? `${pgMsg}${pgConstraint ? ` (constraint: ${pgConstraint})` : ""}`
-          : pgMsg.split("\n\n").pop() || pgMsg;
-        res.status(400).json({ message: userMsg });
+
+        sendContainerUpdateError(res, error);
       }
     }
   );
+}
+
+type ContainerUpdate = Extract<Awaited<ReturnType<typeof prepareFactoryContainerUpdate>>, { done: false }>;
+async function resolveContainerSupplier(input: ContainerUpdate, res: Response) {
+  const { companyId, updateData } = input;
+  if (input.b.supplierId !== undefined && input.b.commissionSupplierId === undefined) {
+    const [supplier] = updateData.supplierId
+      ? await db
+          .select({ parentId: factorySuppliers.parentId })
+          .from(factorySuppliers)
+          .where(and(eq(factorySuppliers.id, updateData.supplierId), eq(factorySuppliers.companyId, companyId)))
+      : [];
+    if (updateData.supplierId && !supplier) {
+      return res.status(400).json({ message: "Purchase supplier must belong to this company." });
+    }
+    updateData.commissionSupplierId = supplier?.parentId ?? null;
+    input.b.commissionSupplierId = updateData.commissionSupplierId;
+  }
+}
+async function resolveCommissionAccount(input: ContainerUpdate, res: Response) {
+  const { companyId, updateData } = input;
+  if (
+    input.b.commissionSupplierId !== undefined &&
+    updateData.commissionSupplierId !== input.existing.commissionSupplierId
+  ) {
+    const [recipient] = updateData.commissionSupplierId
+      ? await db
+          .select({ id: factorySuppliers.id, name: factorySuppliers.name })
+          .from(factorySuppliers)
+          .where(
+            and(eq(factorySuppliers.id, updateData.commissionSupplierId), eq(factorySuppliers.companyId, companyId))
+          )
+      : [];
+    if (updateData.commissionSupplierId && !recipient) {
+      return res.status(400).json({ message: "Commission recipient must belong to this company." });
+    }
+    updateData.commissionAccountId =
+      recipient && toMoney(updateData.commissionAmount ?? input.existing.commissionAmount).gt(0)
+        ? await getOrCreateLedgerAccount(
+            companyId,
+            "COMM_SUP_" + recipient.id,
+            "Commission Payable - " + recipient.name,
+            "LIABILITY"
+          )
+        : null;
+    input.b.commissionAccountId = updateData.commissionAccountId;
+  }
+}
+function sendContainerUpdateError(res: Response, error: unknown) {
+  const pgErr = (error as { cause?: unknown }).cause ?? error;
+  const pgMsg = getErrorMessage(pgErr) ?? getErrorMessage(error) ?? "Unknown error";
+  const pgCode = (pgErr as { code?: string }).code;
+  const pgConstraint = (pgErr as { constraint?: string }).constraint;
+  logger.error("[factory-container PATCH] DB error:", {
+    pgCode,
+    pgConstraint,
+    pgMsg,
+    full: getErrorMessage(error),
+  });
+  const userMsg = pgCode
+    ? `${pgMsg}${pgConstraint ? ` (constraint: ${pgConstraint})` : ""}`
+    : pgMsg.split("\n\n").pop() || pgMsg;
+  res.status(400).json({ message: userMsg });
+}
+
+async function syncContainerDaybook(input: ContainerUpdate, updated: ContainerUpdate["existing"]) {
+  const { id, companyId, updateData } = input;
+  // ── Sync CONTAINER_IMPORT daybook entry ────────────────────────────────
+  // If any description-relevant fields were changed (container number, supplier,
+  // quantity, rate, currency, arrival date), update the stored daybook entry so
+  // the daybook always shows current data without requiring a separate migration.
+  const descRelevantFields = ["containerNumber", "supplierId", "totalKg", "ratePerKg", "currencyCode", "arrivalDate"];
+  const touchedDescField = descRelevantFields.some((f) => f in updateData);
+  if (touchedDescField) {
+    const supplierNameForSync = await daybookSupplierName(updated.supplierId);
+    const kgExact = toMoney(updated.totalKg);
+    const rateExact = toMoney(updated.ratePerKg);
+    const kgForSync = kgExact.toNumber();
+    const rateForSync = rateExact.toNumber();
+    const ccyForSync = updated.currencyCode || "USD";
+    const syncDescParts = [
+      updated.containerNumber,
+      supplierNameForSync,
+      kgForSync > 0 ? `${kgForSync.toLocaleString()} kg` : null,
+      rateForSync > 0 ? `${rateForSync} ${ccyForSync}/kg` : null,
+    ].filter(Boolean);
+    const syncDesc = syncDescParts.join(" · ");
+    const syncAmount = rateExact.times(kgExact);
+    const storedFx = toMoney(updated.fxRateToUsd);
+    const syncFxRate = storedFx.isZero() ? toMoney(1) : storedFx;
+    const daybookUpdateSet: Partial<typeof factoryDaybookEntries.$inferInsert> = { description: syncDesc };
+    if (syncAmount.greaterThan(0)) {
+      daybookUpdateSet.amountCurrency = syncAmount.toFixed();
+      daybookUpdateSet.amountUsd = syncAmount.times(syncFxRate).toFixed();
+    }
+    if ("arrivalDate" in updateData && updated.arrivalDate) {
+      daybookUpdateSet.txDate = updated.arrivalDate;
+    }
+    await db
+      .update(factoryDaybookEntries)
+      .set(daybookUpdateSet)
+      .where(
+        and(
+          eq(factoryDaybookEntries.companyId, companyId),
+          eq(factoryDaybookEntries.txType, "CONTAINER_IMPORT"),
+          eq(factoryDaybookEntries.referenceId, id)
+        )
+      );
+  }
+}
+
+async function daybookSupplierName(supplierId: number | null) {
+  let supplierNameForSync = "";
+  if (supplierId) {
+    const [sup] = await db
+      .select({ name: factorySuppliers.name })
+      .from(factorySuppliers)
+      .where(eq(factorySuppliers.id, supplierId));
+    supplierNameForSync = sup?.name || "";
+  }
+  return supplierNameForSync;
 }

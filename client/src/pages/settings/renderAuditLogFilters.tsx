@@ -148,10 +148,8 @@ export function renderAuditLogFilters(
       </BrowseRangeNavigation>
     </>
   );
-
   if (inline) {
-    return (
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card/70 p-3 shadow-xs">
+    const renderRefreshCw = () => <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card/70 p-3 shadow-xs">
         {searchControl}
         {filterControls}
 
@@ -177,7 +175,9 @@ export function renderAuditLogFilters(
         >
           <RefreshCw className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
         </Button>
-      </div>
+      </div>;
+    return (
+      renderRefreshCw()
     );
   }
 

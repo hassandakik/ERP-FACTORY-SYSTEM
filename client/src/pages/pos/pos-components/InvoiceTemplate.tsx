@@ -60,6 +60,26 @@ export function InvoiceTemplate({
     hasLockedZmw && nativeInvoiceTotal !== undefined
       ? formatMoneyDisplay(Number(nativeInvoiceTotal), { currency: "ZMW" })
       : displaySaleMoney(baseInvoiceTotal);
+  const resolveHasLockedZmwSelected = () => (hasLockedZmw ||
+    (selectedCompany?.name?.toLowerCase().includes("mali") &&
+      (savedSale?.voucher?.exchangeRate || exchangeRate))) && (
+    <div
+      style={{
+        fontSize: "8pt",
+        fontWeight: "700",
+        marginBottom: "4px",
+        padding: "3px",
+        border: "1.5px solid black",
+        textAlign: "center",
+      }}
+    >
+      <span style={{ fontWeight: "900" }}>{t("pos.invoiceTemplate.dailyRate")}</span> $1 ={" "}
+      {hasLockedZmw
+        ? lockedRate.toLocaleString(undefined, { maximumFractionDigits: 6 })
+        : formatNumber(parseFloat(String(savedSale?.voucher?.exchangeRate ?? "")) || exchangeRate || 0)}{" "}
+      {hasLockedZmw ? "ZMW" : "CFA"}
+    </div>
+  );
   return (
     <div style={{ position: "fixed", top: 0, left: "-99999px", width: "680px", pointerEvents: "none", zIndex: -1 }}>
       <div
@@ -117,28 +137,8 @@ export function InvoiceTemplate({
           <span>{tNode("pos.invoiceTemplate.date", { saleDate: savedSale?.saleDate })}</span>
           <span>{tNode("pos.invoiceTemplate.user", { printUserName })}</span>
         </div>
-
         {/* Historical rate on Mali receipts and locked USD/ZMW on Zambia invoices. */}
-        {(hasLockedZmw ||
-          (selectedCompany?.name?.toLowerCase().includes("mali") &&
-            (savedSale?.voucher?.exchangeRate || exchangeRate))) && (
-          <div
-            style={{
-              fontSize: "8pt",
-              fontWeight: "700",
-              marginBottom: "4px",
-              padding: "3px",
-              border: "1.5px solid black",
-              textAlign: "center",
-            }}
-          >
-            <span style={{ fontWeight: "900" }}>{t("pos.invoiceTemplate.dailyRate")}</span> $1 ={" "}
-            {hasLockedZmw
-              ? lockedRate.toLocaleString(undefined, { maximumFractionDigits: 6 })
-              : formatNumber(parseFloat(String(savedSale?.voucher?.exchangeRate ?? "")) || exchangeRate || 0)}{" "}
-            {hasLockedZmw ? "ZMW" : "CFA"}
-          </div>
-        )}
+        {resolveHasLockedZmwSelected()}
 
         {/* Credit Sale Customer Info */}
         {savedSale?.isCreditSale && savedSale?.customer && (

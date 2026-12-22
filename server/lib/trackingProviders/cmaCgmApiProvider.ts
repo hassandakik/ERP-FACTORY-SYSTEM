@@ -180,12 +180,7 @@ function parseEvents(containerNumber: string, rawEvents: DcsaEvent[], base: Carr
     .filter((ev) => ev.eventClassifierCode === "ACT" && ev.eventDateTime)
     .sort((a, b) => new Date(b.eventDateTime).getTime() - new Date(a.eventDateTime).getTime())[0];
 
-  const latestStatus =
-    latestAct?.carrierSpecificData?.internalEventLabel ??
-    latestAct?.transportEventTypeCode ??
-    latestAct?.equipmentEventTypeCode ??
-    events[0]?.status ??
-    null;
+  const latestStatus = getLatestStatus(latestAct, events);
 
   const latestLocation = latestAct?.transportCall?.location?.locationName ?? events[0]?.location ?? null;
 
@@ -212,4 +207,14 @@ function parseEvents(containerNumber: string, rawEvents: DcsaEvent[], base: Carr
     events,
     raw: rawEvents,
   };
+}
+
+function getLatestStatus(latestAct: DcsaEvent, events: TrackingEvent[]) {
+  return (
+    latestAct?.carrierSpecificData?.internalEventLabel ??
+    latestAct?.transportEventTypeCode ??
+    latestAct?.equipmentEventTypeCode ??
+    events[0]?.status ??
+    null
+  );
 }

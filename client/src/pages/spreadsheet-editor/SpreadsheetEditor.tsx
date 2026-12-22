@@ -94,6 +94,23 @@ export default function SpreadsheetEditor() {
   } = useSpreadsheetEditorState();
 
   if (openSheetId !== null) {
+    const renderLoadingState = () => sheetError && !openedSheet ? (
+        <ErrorState onAction={() => void refetchSheet()} actionLabel="Try again" className="h-full" />
+      ) : sheetLoading || !openedSheet ? (
+        <LoadingState title="Loading spreadsheet…" className="h-full" />
+      ) : (
+        <Workbook
+          ref={workbookRef}
+          key={openSheetId}
+          data={initialData}
+          onChange={handleChange}
+          showToolbar
+          showFormulaBar
+          showSheetTabs
+          lang="en"
+          toolbarItems={TOOLBAR_ITEMS}
+        />
+      );
     return (
       <div
         className="-mx-3 sm:-mx-6 -mt-3 sm:-mt-6 flex flex-col"
@@ -150,28 +167,11 @@ export default function SpreadsheetEditor() {
           onKeyDown={markInteracted}
           onTouchStart={markInteracted}
         >
-          {sheetError && !openedSheet ? (
-            <ErrorState onAction={() => void refetchSheet()} actionLabel="Try again" className="h-full" />
-          ) : sheetLoading || !openedSheet ? (
-            <LoadingState title="Loading spreadsheet…" className="h-full" />
-          ) : (
-            <Workbook
-              ref={workbookRef}
-              key={openSheetId}
-              data={initialData}
-              onChange={handleChange}
-              showToolbar
-              showFormulaBar
-              showSheetTabs
-              lang="en"
-              toolbarItems={TOOLBAR_ITEMS}
-            />
-          )}
+          {renderLoadingState()}
         </div>
       </div>
     );
   }
-
   return (
     <div>
       <input

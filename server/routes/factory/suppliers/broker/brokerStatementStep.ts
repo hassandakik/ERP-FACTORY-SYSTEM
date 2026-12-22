@@ -69,26 +69,28 @@ export async function brokerStatementStep({
     supplierId != null ? supplierNameMap[supplierId] || "Unknown" : "Unknown";
 
   // Containers — exclude OTW unless caller opts in; always exclude soft-deleted
-  const containersWhereClause = includeOtw
-    ? and(
-        eq(factoryContainers.companyId, companyId),
-        inArray(factoryContainers.supplierId, allSupplierIds),
-        knownAt
-          ? sql`(${factoryContainers.deletedAt} IS NULL OR NOT ${recorded(sql`${factoryContainers.deletedAt}`)})`
-          : isNull(factoryContainers.deletedAt),
-        recorded(sql`${factoryContainers.createdAt}`),
-        !knownAt && asOf ? sql`DATE(${factoryContainers.createdAt}) <= ${asOf}::date` : undefined
-      )
-    : and(
-        eq(factoryContainers.companyId, companyId),
-        inArray(factoryContainers.supplierId, allSupplierIds),
-        knownAt
-          ? sql`(${factoryContainers.deletedAt} IS NULL OR NOT ${recorded(sql`${factoryContainers.deletedAt}`)})`
-          : isNull(factoryContainers.deletedAt),
-        sql`${factoryContainers.status} NOT IN ('PENDING', 'IN_TRANSIT')`,
-        recorded(sql`${factoryContainers.createdAt}`),
-        !knownAt && asOf ? sql`DATE(${factoryContainers.createdAt}) <= ${asOf}::date` : undefined
-      );
+  const containerConditions = () =>
+    includeOtw
+      ? and(
+          eq(factoryContainers.companyId, companyId),
+          inArray(factoryContainers.supplierId, allSupplierIds),
+          knownAt
+            ? sql`(${factoryContainers.deletedAt} IS NULL OR NOT ${recorded(sql`${factoryContainers.deletedAt}`)})`
+            : isNull(factoryContainers.deletedAt),
+          recorded(sql`${factoryContainers.createdAt}`),
+          !knownAt && asOf ? sql`DATE(${factoryContainers.createdAt}) <= ${asOf}::date` : undefined
+        )
+      : and(
+          eq(factoryContainers.companyId, companyId),
+          inArray(factoryContainers.supplierId, allSupplierIds),
+          knownAt
+            ? sql`(${factoryContainers.deletedAt} IS NULL OR NOT ${recorded(sql`${factoryContainers.deletedAt}`)})`
+            : isNull(factoryContainers.deletedAt),
+          sql`${factoryContainers.status} NOT IN ('PENDING', 'IN_TRANSIT')`,
+          recorded(sql`${factoryContainers.createdAt}`),
+          !knownAt && asOf ? sql`DATE(${factoryContainers.createdAt}) <= ${asOf}::date` : undefined
+        );
+  const containersWhereClause = containerConditions();
   const allContainers =
     allSupplierIds.length > 0
       ? await executor
@@ -118,63 +120,49 @@ export async function brokerStatementStep({
       : [];
 
   // Voucher-based payments (from general accounting, linked via factorySupplierId)
-  const allVoucherPayments =
-    allSupplierIds.length > 0
-      ? await executor
-          .select({
-            id: voucherEntries.id,
-            ...voucherEntryCurrencyColumns,
-            supplierId: voucherEntries.factorySupplierId,
-            voucherDate: vouchers.voucherDate,
-            description: vouchers.description,
-            voucherNumber: vouchers.voucherNumber,
-            optional: vouchers.optional,
-          })
-          .from(voucherEntries)
-          .innerJoin(vouchers, eq(voucherEntries.voucherId, vouchers.id))
-          .where(
-            and(
-              inArray(voucherEntries.factorySupplierId, allSupplierIds),
-              // A voucher line belongs to its voucher's company; deleted and optional
-              // vouchers never reach a balance (soft delete keeps the lines).
-              eq(vouchers.companyId, companyId),
-              eq(vouchers.optional, false),
-              knownAt
-                ? sql`(${vouchers.deletedAt} IS NULL OR NOT ${recorded(sql`${vouchers.deletedAt}`)})`
-                : isNull(vouchers.deletedAt),
-              sql`${voucherEntries.debitAmount}::numeric > 0`,
-              sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-PAY-%'`,
-              // Financial supplier FX journals are already represented by the source
-              // FX-transfer rows. Counting their supplier debit as a second payment
-              // subtracts the same transfer twice from operational balances.
-              sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-SFX-%'`,
-              // Audited supplier reclassification and its compensating reversal
-              // are balanced GL transfers, NOT payments. Counting only their
-              // debit legs creates fake payments and corrupts broker pools.
-              sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-PAYABLE-RECLASS-%'`,
-              // Posted freight/FX repair journals are non-payment ledger corrections.
-              sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-CORRECTION-%'`,
-              knownAt
-                ? netPositionKnownTransactionThrough(
-                    sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate})`,
-                    sql`${vouchers.createdAt}`,
-                    knownAt,
-                    "utc-naive-timestamp"
-                  )
-                : asOf
-                  ? sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate}) <= ${asOf}`
-                  : undefined,
-              knownAt
-                ? netPositionVoucherEntryKnown(
-                    sql`${voucherEntries.createdAt}`,
-                    sql`${voucherEntries.voucherId}`,
-                    knownAt
-                  )
-                : sql`TRUE`
-            )
-          )
-          .orderBy(vouchers.voucherDate)
-      : [];
+  const loadSupplierEntries = () =>
+    executor
+      .select({
+        id: voucherEntries.id,
+        ...voucherEntryCurrencyColumns,
+        supplierId: voucherEntries.factorySupplierId,
+        voucherDate: vouchers.voucherDate,
+        description: vouchers.description,
+        voucherNumber: vouchers.voucherNumber,
+        optional: vouchers.optional,
+      })
+      .from(voucherEntries)
+      .innerJoin(vouchers, eq(voucherEntries.voucherId, vouchers.id))
+      .where(
+        and(
+          inArray(voucherEntries.factorySupplierId, allSupplierIds),
+          // A voucher line belongs to its voucher's company; deleted and optional
+          // vouchers never reach a balance (soft delete keeps the lines).
+          eq(vouchers.companyId, companyId),
+          eq(vouchers.optional, false),
+          knownAt
+            ? sql`(${vouchers.deletedAt} IS NULL OR NOT ${recorded(sql`${vouchers.deletedAt}`)})`
+            : isNull(vouchers.deletedAt),
+          sql`${voucherEntries.debitAmount}::numeric > 0`,
+          sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-PAY-%'`,
+          // Financial supplier FX journals are already represented by the source
+          // FX-transfer rows. Counting their supplier debit as a second payment
+          // subtracts the same transfer twice from operational balances.
+          sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-SFX-%'`,
+          // Audited supplier reclassification and its compensating reversal
+          // are balanced GL transfers, NOT payments. Counting only their
+          // debit legs creates fake payments and corrupts broker pools.
+          sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-PAYABLE-RECLASS-%'`,
+          // Posted freight/FX repair journals are non-payment ledger corrections.
+          sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-CORRECTION-%'`,
+          reportCutoff(knownAt, asOf),
+          knownAt
+            ? netPositionVoucherEntryKnown(sql`${voucherEntries.createdAt}`, sql`${voucherEntries.voucherId}`, knownAt)
+            : sql`TRUE`
+        )
+      )
+      .orderBy(vouchers.voucherDate);
+  const allVoucherPayments = allSupplierIds.length > 0 ? await loadSupplierEntries() : [];
 
   // FX transfers (involving any of the suppliers)
   const allFx =
@@ -196,58 +184,56 @@ export async function brokerStatementStep({
   // Offload additional charges explicitly assigned to any of the broker's suppliers.
   // Only rows where supplierId IS NOT NULL are included — if a charge was posted to a ledger
   // account (loan, payable, etc.) its supplierId is null intentionally and must NOT appear here.
-  const allOffloadCharges =
-    allSupplierIds.length > 0
-      ? await executor
-          .select({
-            id: factoryOffloadAdditionalCharges.id,
-            containerId: factoryOffloadAdditionalCharges.containerId,
-            description: factoryOffloadAdditionalCharges.description,
-            amount: factoryOffloadAdditionalCharges.amount,
-            currencyCode: factoryOffloadAdditionalCharges.currencyCode,
-            fxRateToUsd: factoryOffloadAdditionalCharges.fxRateToUsd,
-            createdAt: factoryOffloadAdditionalCharges.createdAt,
-            supplierId: factoryOffloadAdditionalCharges.supplierId,
-          })
-          .from(factoryOffloadAdditionalCharges)
-          .where(
-            and(
-              eq(factoryOffloadAdditionalCharges.companyId, companyId),
-              sql`${factoryOffloadAdditionalCharges.supplierId} = ANY(${sqlArray(allSupplierIds)})`,
-              !knownAt && asOf ? sql`DATE(${factoryOffloadAdditionalCharges.createdAt}) <= ${asOf}::date` : undefined,
-              recorded(sql`${factoryOffloadAdditionalCharges.createdAt}`)
-            )
-          )
-          .orderBy(factoryOffloadAdditionalCharges.createdAt)
-      : [];
+  const loadOffloadCharges = () =>
+    executor
+      .select({
+        id: factoryOffloadAdditionalCharges.id,
+        containerId: factoryOffloadAdditionalCharges.containerId,
+        description: factoryOffloadAdditionalCharges.description,
+        amount: factoryOffloadAdditionalCharges.amount,
+        currencyCode: factoryOffloadAdditionalCharges.currencyCode,
+        fxRateToUsd: factoryOffloadAdditionalCharges.fxRateToUsd,
+        createdAt: factoryOffloadAdditionalCharges.createdAt,
+        supplierId: factoryOffloadAdditionalCharges.supplierId,
+      })
+      .from(factoryOffloadAdditionalCharges)
+      .where(
+        and(
+          eq(factoryOffloadAdditionalCharges.companyId, companyId),
+          sql`${factoryOffloadAdditionalCharges.supplierId} = ANY(${sqlArray(allSupplierIds)})`,
+          !knownAt && asOf ? sql`DATE(${factoryOffloadAdditionalCharges.createdAt}) <= ${asOf}::date` : undefined,
+          recorded(sql`${factoryOffloadAdditionalCharges.createdAt}`)
+        )
+      )
+      .orderBy(factoryOffloadAdditionalCharges.createdAt);
+  const allOffloadCharges = allSupplierIds.length > 0 ? await loadOffloadCharges() : [];
 
   // Container-level other charges (entered per-container, use charge's own currency first)
-  const allContainerOtherCharges =
-    allSupplierIds.length > 0
-      ? await executor
-          .select({
-            id: factoryContainerOtherCharges.id,
-            containerId: factoryContainerOtherCharges.containerId,
-            description: factoryContainerOtherCharges.description,
-            amount: factoryContainerOtherCharges.amount,
-            createdAt: factoryContainerOtherCharges.createdAt,
-            supplierId: factoryContainers.supplierId,
-            chargeCurrencyCode: factoryContainerOtherCharges.currencyCode,
-            containerCurrencyCode: factoryContainers.currencyCode,
-            containerNumber: factoryContainers.containerNumber,
-          })
-          .from(factoryContainerOtherCharges)
-          .innerJoin(factoryContainers, eq(factoryContainerOtherCharges.containerId, factoryContainers.id))
-          .where(
-            and(
-              eq(factoryContainerOtherCharges.companyId, companyId),
-              inArray(factoryContainers.supplierId, allSupplierIds),
-              !knownAt && asOf ? sql`DATE(${factoryContainerOtherCharges.createdAt}) <= ${asOf}::date` : undefined,
-              recorded(sql`${factoryContainerOtherCharges.createdAt}`)
-            )
-          )
-          .orderBy(factoryContainerOtherCharges.createdAt)
-      : [];
+  const loadOtherCharges = () =>
+    executor
+      .select({
+        id: factoryContainerOtherCharges.id,
+        containerId: factoryContainerOtherCharges.containerId,
+        description: factoryContainerOtherCharges.description,
+        amount: factoryContainerOtherCharges.amount,
+        createdAt: factoryContainerOtherCharges.createdAt,
+        supplierId: factoryContainers.supplierId,
+        chargeCurrencyCode: factoryContainerOtherCharges.currencyCode,
+        containerCurrencyCode: factoryContainers.currencyCode,
+        containerNumber: factoryContainers.containerNumber,
+      })
+      .from(factoryContainerOtherCharges)
+      .innerJoin(factoryContainers, eq(factoryContainerOtherCharges.containerId, factoryContainers.id))
+      .where(
+        and(
+          eq(factoryContainerOtherCharges.companyId, companyId),
+          inArray(factoryContainers.supplierId, allSupplierIds),
+          !knownAt && asOf ? sql`DATE(${factoryContainerOtherCharges.createdAt}) <= ${asOf}::date` : undefined,
+          recorded(sql`${factoryContainerOtherCharges.createdAt}`)
+        )
+      )
+      .orderBy(factoryContainerOtherCharges.createdAt);
+  const allContainerOtherCharges = allSupplierIds.length > 0 ? await loadOtherCharges() : [];
 
   return {
     done: false as const,
@@ -266,4 +252,17 @@ export async function brokerStatementStep({
     allOffloadCharges,
     allContainerOtherCharges,
   };
+}
+
+function reportCutoff(knownAt: FactoryNetPositionAsOf | undefined, asOf: string | null | undefined) {
+  return knownAt
+    ? netPositionKnownTransactionThrough(
+        sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate})`,
+        sql`${vouchers.createdAt}`,
+        knownAt,
+        "utc-naive-timestamp"
+      )
+    : asOf
+      ? sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate}) <= ${asOf}`
+      : undefined;
 }

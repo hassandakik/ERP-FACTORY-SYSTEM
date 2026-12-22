@@ -1,3 +1,6 @@
+import { recordClaimConflict } from "./whatsappClaimConflict";
+
+import type { ContainersWaSettings } from "../whatsapp-green-api-transport/whatsappGroupSettings";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { fetchAllCompanies } from "../export-data";
@@ -30,7 +33,7 @@ export async function checkAndRunContainersWhatsApp(): Promise<void> {
     const settings = await getContainersWaSettings();
 
     if (!settings?.scheduleEnabled || !settings?.groupChatId) return;
-    if (!settings?.instanceId || !settings?.apiToken || !settings?.enabled) return;
+    if (whatsappUnavailable(settings)) return;
 
     const recipientKey = `group:${settings.groupChatId}`;
     let claim = await claimRetryableScheduledWhatsAppOccurrence({
@@ -69,62 +72,26 @@ export async function checkAndRunContainersWhatsApp(): Promise<void> {
     }
 
     if (!claim?.acquired) {
-      if (claim) {
-        logger.info("[ContainersWA] Occurrence already owned or completed — skipping.", {
-          occurrenceKey: claim.occurrenceKey,
-          recipient: recipientKey,
-          result: claim.status,
-        });
-      }
+      recordClaimConflict(claim, recipientKey);
       return;
     }
 
     const pdfState = claim.attachments.find((attachment) => attachment.key === "pdf");
-    if (pdfState?.status !== "sent") {
-      let generated: Awaited<
-        ReturnType<(typeof import("../../helpers/generateContainersPdf"))["generateContainersPdf"]>
-      > | null = null;
-      try {
-        const { generateContainersPdf } = await import("../../helpers/generateContainersPdf");
-        generated = await generateContainersPdf();
-      } catch (error) {
-        const attempt = await recordScheduledWhatsAppAttachmentPreparationFailure({
-          claim,
-          attachmentKey: "pdf",
-          error,
-        });
-        if (attempt) {
-          await logScheduledWhatsAppAttachmentResult({
+    const checkPdfState = async () => {
+      if (pdfState?.status !== "sent") {
+        let generated: Awaited<
+          ReturnType<(typeof import("../../helpers/generateContainersPdf"))["generateContainersPdf"]>
+        > | null = null;
+        try {
+          const { generateContainersPdf } = await import("../../helpers/generateContainersPdf");
+          generated = await generateContainersPdf();
+        } catch (error) {
+          const attempt = await recordScheduledWhatsAppAttachmentPreparationFailure({
             claim,
-            recipient: recipientKey,
-            attachment: "pdf",
-            attempt,
-            success: false,
+            attachmentKey: "pdf",
             error,
           });
-        }
-      }
-
-      if (generated) {
-        const attempt = await beginScheduledWhatsAppAttachmentAttempt(claim, "pdf");
-        if (attempt) {
-          const fileName = `Containers_${claim.scheduledLocalDate}.pdf`;
-          let result: Awaited<ReturnType<typeof sendWhatsAppFileToChatId>> | null = null;
-          try {
-            result = await sendWhatsAppFileToChatId(
-              settings.groupChatId,
-              generated.buffer,
-              fileName,
-              "",
-              "application/pdf"
-            );
-          } catch (error) {
-            await finishScheduledWhatsAppAttachmentAttempt({
-              claim,
-              attachmentKey: "pdf",
-              success: false,
-              error: getErrorMessage(error),
-            });
+          if (attempt) {
             await logScheduledWhatsAppAttachmentResult({
               claim,
               recipient: recipientKey,
@@ -134,8 +101,40 @@ export async function checkAndRunContainersWhatsApp(): Promise<void> {
               error,
             });
           }
+        }
 
-          if (result) {
+        if (generated) {
+          const attempt = await beginScheduledWhatsAppAttachmentAttempt(claim, "pdf");
+          const sendContainersPdf = async () => {
+            if (!attempt) return;
+            const fileName = `Containers_${claim.scheduledLocalDate}.pdf`;
+            let result: Awaited<ReturnType<typeof sendWhatsAppFileToChatId>> | null = null;
+            try {
+              result = await sendWhatsAppFileToChatId(
+                settings.groupChatId,
+                generated.buffer,
+                fileName,
+                "",
+                "application/pdf"
+              );
+            } catch (error) {
+              await finishScheduledWhatsAppAttachmentAttempt({
+                claim,
+                attachmentKey: "pdf",
+                success: false,
+                error: getErrorMessage(error),
+              });
+              await logScheduledWhatsAppAttachmentResult({
+                claim,
+                recipient: recipientKey,
+                attachment: "pdf",
+                attempt,
+                success: false,
+                error,
+              });
+            }
+
+            if (!result) return;
             if (result.deliveryOutcome === "uncertain") {
               await recordScheduledWhatsAppAttachmentUncertain({
                 claim,
@@ -176,10 +175,12 @@ export async function checkAndRunContainersWhatsApp(): Promise<void> {
                 });
               }
             }
-          }
+          };
+          await sendContainersPdf();
         }
       }
-    }
+    };
+    await checkPdfState();
 
     const final = await finalizeScheduledWhatsAppOccurrence(claim);
     if (final.allSent) {
@@ -285,3 +286,7 @@ export async function triggerDailyWhatsAppSendNow(fromDate?: string, toDate?: st
 }
 
 export { runDailyExport };
+
+function whatsappUnavailable(settings: ContainersWaSettings) {
+  return !settings?.instanceId || !settings?.apiToken || !settings?.enabled;
+}

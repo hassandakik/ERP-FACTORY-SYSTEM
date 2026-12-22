@@ -52,7 +52,6 @@ export async function erpInventoryAccountingAuditTx(
   const partner = await isSupplierPartnerCompany(tx, input.companyId);
   const active = (d: string) => !partner && cutoff(d, cutover);
   const companyId = input.companyId;
-
   // Every source has a company predicate on its owning document and a cap.
   // The journal join also includes company, live/posted, and its exact stable
   // number. Old retired generations cannot masquerade as active postings.
@@ -227,22 +226,23 @@ export async function erpInventoryAccountingAuditTx(
   const book = ledger.get("INVENTORY") ?? new Decimal(0);
   const sub = value ? number(value.subLedgerTotal) : null;
   const mode = partner ? "SUPPLIER_PARTNER" : cutover ? "PERPETUAL" : "PERIODIC";
+  const resolveValuation = () => ({
+    subLedgerAtCost: sub === null ? null : fixed(sub),
+    ledgerInventory: mode === "PERPETUAL" ? fixed(book) : null,
+    difference: mode === "PERPETUAL" && sub !== null ? fixed(book.minus(sub)) : null,
+    basis:
+      mode === "PERPETUAL"
+        ? "Inventory GL (debit positive) vs ERP stock total_value at cost, excluding Factory bale mirrors"
+        : "Periodic or Supplier Partner ledger: stock is not expected in the perpetual Inventory control account",
+    historicalReliable: date >= now,
+  });
   return {
     companyId,
     asOfDate: date,
     postingReady: PERPETUAL_INVENTORY_POSTING_READY,
     cutover: cutover ? { effectiveFrom: cutover.effectiveFrom, openingVoucherId: cutover.openingVoucherId } : null,
     accountingMode: mode,
-    valuation: {
-      subLedgerAtCost: sub === null ? null : fixed(sub),
-      ledgerInventory: mode === "PERPETUAL" ? fixed(book) : null,
-      difference: mode === "PERPETUAL" && sub !== null ? fixed(book.minus(sub)) : null,
-      basis:
-        mode === "PERPETUAL"
-          ? "Inventory GL (debit positive) vs ERP stock total_value at cost, excluding Factory bale mirrors"
-          : "Periodic or Supplier Partner ledger: stock is not expected in the perpetual Inventory control account",
-      historicalReliable: date >= now,
-    },
+    valuation: resolveValuation(),
     summary: totals,
     journals: all,
     policy: {

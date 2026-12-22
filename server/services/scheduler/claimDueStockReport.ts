@@ -48,43 +48,9 @@ export async function withSchedulerPreflightTimeout<T>(label: string, operation:
 }
 
 export async function claimDueStockReport() {
-  const r = await withSchedulerPreflightTimeout(
-    "StockReport settings read",
-    pool.query(
-      `SELECT company_id, recipient_id, auto_send, enabled,
-                frequency, send_hour, send_day_of_week, last_sent_at
-         FROM whatsapp_stock_settings WHERE id = 1`
-    )
-  );
-  if (!r.rows.length) return { done: true as const, value: undefined };
-  const row = r.rows[0];
-
-  if (!row.enabled || !row.auto_send) return { done: true as const, value: undefined };
-  if (!row.company_id || !row.recipient_id) return { done: true as const, value: undefined };
-
-  const cfg = {
-    frequency: (row.frequency ?? "daily") as string,
-    sendHour: (row.send_hour ?? 18) as number,
-    sendDayOfWeek: (row.send_day_of_week ?? null) as number | null,
-    lastSentAt: row.last_sent_at ? new Date(row.last_sent_at) : null,
-  };
-
-  const rq = await pool.query("SELECT chat_id FROM whatsapp_recipients WHERE id = $1 AND active = true", [
-    row.recipient_id,
-  ]);
-  if (!rq.rows.length) {
-    logger.info("[StockReport] Recipient inactive — skipping.");
-    return { done: true as const, value: undefined };
-  }
-  const chatId = rq.rows[0].chat_id as string;
-
-  const allCompanies = await storage.getAllCompanies();
-  const company = allCompanies.find((candidate) => candidate.id === row.company_id);
-  if (!company) {
-    logger.info(`[StockReport] Company ${row.company_id} not found.`);
-    return { done: true as const, value: undefined };
-  }
-
+  const context = await loadStockReportContext();
+  if (context.done) return context;
+  const { row, chatId, company, cfg } = context;
   const recipientKey = `recipient:${row.recipient_id}:chat:${chatId}`;
   let claim = await claimRetryableScheduledWhatsAppOccurrence({
     jobType: "stock_report",
@@ -129,35 +95,14 @@ export async function claimDueStockReport() {
 
   const pdfState = claim.attachments.find((attachment) => attachment.key === "pdf");
   if (pdfState?.status !== "sent") {
-    let pdfBuf: Awaited<ReturnType<typeof generateStockPdf>>["buffer"] | null = null;
-    try {
-      let generated: Awaited<ReturnType<typeof generateStockPdf>> | null;
+    const generatePdf = async () => {
+      let pdfBuf: Awaited<ReturnType<typeof generateStockPdf>>["buffer"] | null = null;
       try {
-        generated = await generateStockPdf(row.company_id, company.name, undefined, undefined, true);
-        pdfBuf = generated.buffer;
-      } catch (error) {
-        const attempt = await recordScheduledWhatsAppAttachmentPreparationFailure({
-          claim,
-          attachmentKey: "pdf",
-          error,
-        });
-        if (attempt) {
-          await logScheduledWhatsAppAttachmentResult({
-            claim,
-            recipient: recipientKey,
-            attachment: "pdf",
-            attempt,
-            success: false,
-            error,
-          });
-        }
-        generated = null;
-      }
-
-      if (pdfBuf && generated) {
-        const maxAllowedPages = Math.ceil(generated.rowCount / 20) + 5;
-        if (generated.pageCount > maxAllowedPages) {
-          const error = `PDF safety guard rejected ${generated.pageCount} pages for ${generated.rowCount} rows`;
+        let generated: Awaited<ReturnType<typeof generateStockPdf>> | null;
+        try {
+          generated = await generateStockPdf(row.company_id, company.name, undefined, undefined, true);
+          pdfBuf = generated.buffer;
+        } catch (error) {
           const attempt = await recordScheduledWhatsAppAttachmentPreparationFailure({
             claim,
             attachmentKey: "pdf",
@@ -173,22 +118,19 @@ export async function claimDueStockReport() {
               error,
             });
           }
-        } else {
-          const attempt = await beginScheduledWhatsAppAttachmentAttempt(claim, "pdf");
-          if (attempt) {
-            const pdfName = `Stock_${company.name.replace(/[^a-z0-9]/gi, "_")}_${reportDate}.pdf`;
-            let pdfRes: Awaited<ReturnType<typeof sendWhatsAppFileToChatId>> | null = null;
-            try {
-              pdfRes = await sendWhatsAppFileToChatId(chatId, pdfBuf, pdfName, "", "application/pdf");
-            } catch (error) {
-              // Exceptions here occur before the upload helper can classify a
-              // provider response, so this is a known local/pre-dispatch failure.
-              await finishScheduledWhatsAppAttachmentAttempt({
-                claim,
-                attachmentKey: "pdf",
-                success: false,
-                error: getErrorMessage(error),
-              });
+          generated = null;
+        }
+
+        if (pdfBuf && generated) {
+          const maxAllowedPages = Math.ceil(generated.rowCount / 20) + 5;
+          if (generated.pageCount > maxAllowedPages) {
+            const error = `PDF safety guard rejected ${generated.pageCount} pages for ${generated.rowCount} rows`;
+            const attempt = await recordScheduledWhatsAppAttachmentPreparationFailure({
+              claim,
+              attachmentKey: "pdf",
+              error,
+            });
+            if (attempt) {
               await logScheduledWhatsAppAttachmentResult({
                 claim,
                 recipient: recipientKey,
@@ -198,8 +140,34 @@ export async function claimDueStockReport() {
                 error,
               });
             }
+          } else {
+            const attempt = await beginScheduledWhatsAppAttachmentAttempt(claim, "pdf");
+            const sendStockPdf = async (attachment: NonNullable<typeof pdfBuf>) => {
+              if (!attempt) return;
+              const pdfName = `Stock_${company.name.replace(/[^a-z0-9]/gi, "_")}_${reportDate}.pdf`;
+              let pdfRes: Awaited<ReturnType<typeof sendWhatsAppFileToChatId>> | null = null;
+              try {
+                pdfRes = await sendWhatsAppFileToChatId(chatId, attachment, pdfName, "", "application/pdf");
+              } catch (error) {
+                // Exceptions here occur before the upload helper can classify a
+                // provider response, so this is a known local/pre-dispatch failure.
+                await finishScheduledWhatsAppAttachmentAttempt({
+                  claim,
+                  attachmentKey: "pdf",
+                  success: false,
+                  error: getErrorMessage(error),
+                });
+                await logScheduledWhatsAppAttachmentResult({
+                  claim,
+                  recipient: recipientKey,
+                  attachment: "pdf",
+                  attempt,
+                  success: false,
+                  error,
+                });
+              }
 
-            if (pdfRes) {
+              if (!pdfRes) return;
               if (pdfRes.deliveryOutcome === "uncertain") {
                 await recordScheduledWhatsAppAttachmentUncertain({
                   claim,
@@ -233,13 +201,60 @@ export async function claimDueStockReport() {
                   error: pdfRes.error,
                 });
               }
-            }
+            };
+            await sendStockPdf(pdfBuf);
           }
         }
+      } finally {
+        if (pdfBuf) await releaseManagedExportAttachment(pdfBuf);
       }
-    } finally {
-      if (pdfBuf) await releaseManagedExportAttachment(pdfBuf);
-    }
+    };
+    await generatePdf();
   }
   return { done: false as const, row, chatId, company, recipientKey, claim, reportDate, yearStart };
+}
+
+async function loadStockReportContext() {
+  const r = await withSchedulerPreflightTimeout(
+    "StockReport settings read",
+    pool.query(
+      `SELECT company_id, recipient_id, auto_send, enabled,
+                frequency, send_hour, send_day_of_week, last_sent_at
+         FROM whatsapp_stock_settings WHERE id = 1`
+    )
+  );
+  if (!r.rows.length) return { done: true as const, value: undefined };
+  const row = r.rows[0];
+
+  if (!row.enabled || !row.auto_send) return { done: true as const, value: undefined };
+  if (!row.company_id || !row.recipient_id) return { done: true as const, value: undefined };
+
+  const cfg = stockSchedule(row);
+
+  const rq = await pool.query("SELECT chat_id FROM whatsapp_recipients WHERE id = $1 AND active = true", [
+    row.recipient_id,
+  ]);
+  if (!rq.rows.length) {
+    logger.info("[StockReport] Recipient inactive — skipping.");
+    return { done: true as const, value: undefined };
+  }
+  const chatId = rq.rows[0].chat_id as string;
+
+  const allCompanies = await storage.getAllCompanies();
+  const company = allCompanies.find((candidate) => candidate.id === row.company_id);
+  if (!company) {
+    logger.info(`[StockReport] Company ${row.company_id} not found.`);
+    return { done: true as const, value: undefined };
+  }
+
+  return { done: false as const, row, chatId, company, cfg };
+}
+
+function stockSchedule(row: import("pg").QueryResultRow) {
+  return {
+    frequency: (row.frequency ?? "daily") as string,
+    sendHour: (row.send_hour ?? 18) as number,
+    sendDayOfWeek: (row.send_day_of_week ?? null) as number | null,
+    lastSentAt: row.last_sent_at ? new Date(row.last_sent_at) : null,
+  };
 }

@@ -102,24 +102,7 @@ export function SpOffloadDialogPostingPreview({
               ))}
               {costs.activeCharges.map((c, idx) => {
                 const amt = parseFloat(c.amountUsd || "0");
-                let creditLabel: string;
-                if (c.chargeType === "prepaid_used") {
-                  const p = (container.prepaid || []).find((x) => String(x.id) === c.prepaidChargeId);
-                  creditLabel = costs.prepaidAcct?.name ?? "SP Prepaid Charges";
-                  if (p) creditLabel += ` — ${p.chargeType}`;
-                } else if (c.chargeType === "paid_now") {
-                  const b = (sp.statusData?.bankAccounts || []).find((x) => String(x.id) === c.creditBankAccountId);
-                  creditLabel = b ? b.bankName : "Bank Account";
-                } else if (c.chargeType === "unpaid_payable" || c.chargeType === "other") {
-                  const a = sp.ledgerAccounts.find((x) => String(x.id) === c.creditLedgerAccountId);
-                  creditLabel = a ? `${a.name}` : "Ledger Account";
-                } else if (c.chargeType === "parent_agent") {
-                  creditLabel = costs.prepaidExpAcct?.name ?? "Prepaid Expenses";
-                  const agent = sp.parentAgents.find((x) => String(x.ledger_account_id) === c.parentAgentAccountId);
-                  if (agent) creditLabel += ` (via ${agent.account_name})`;
-                } else {
-                  creditLabel = `${costs.costClrAcct?.name ?? "Cost Clearing"} — freight`;
-                }
+                const creditLabel = chargeCreditLabel(c, sp, costs, container);
                 return (
                   <div
                     key={idx}
@@ -189,7 +172,6 @@ export function SpOffloadDialogPostingPreview({
     </>
   );
 }
-
 function FreshStartOffloadPreview({ costs }: { costs: SpOffloadDialogView }) {
   return (
     <div
@@ -219,4 +201,32 @@ function FreshStartOffloadPreview({ costs }: { costs: SpOffloadDialogView }) {
       )}
     </div>
   );
+}
+function chargeCreditLabel(
+  c: SpOffloadDialogView["activeCharges"][number],
+  sp: SpOffloadDialogModel,
+  costs: SpOffloadDialogView,
+  container: NonNullable<SpOffloadDialogProps["container"]>
+) {
+  if (c.chargeType === "prepaid_used") {
+    const p = (container.prepaid || []).find((x) => String(x.id) === c.prepaidChargeId);
+    const label = costs.prepaidAcct?.name ?? "SP Prepaid Charges";
+    const buildLabelCharge = () => p ? `${label} — ${p.chargeType}` : label;
+    return buildLabelCharge();
+  }
+  if (c.chargeType === "paid_now") {
+    const bank = (sp.statusData?.bankAccounts || []).find((x) => String(x.id) === c.creditBankAccountId);
+    const buildBankNameBankAccount = () => bank ? bank.bankName : "Bank Account";
+    return buildBankNameBankAccount();
+  }
+  if (c.chargeType === "unpaid_payable" || c.chargeType === "other") {
+    const account = sp.ledgerAccounts.find((x) => String(x.id) === c.creditLedgerAccountId);
+    return account ? String(account.name) : "Ledger Account";
+  }
+  if (c.chargeType === "parent_agent") {
+    const label = costs.prepaidExpAcct?.name ?? "Prepaid Expenses";
+    const agent = sp.parentAgents.find((x) => String(x.ledger_account_id) === c.parentAgentAccountId);
+    return agent ? `${label} (via ${agent.account_name})` : label;
+  }
+  return `${costs.costClrAcct?.name ?? "Cost Clearing"} — freight`;
 }

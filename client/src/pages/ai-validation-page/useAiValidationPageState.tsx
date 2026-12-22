@@ -200,26 +200,27 @@ export function useAiValidationPageState() {
     });
     downloadBlob(blob, exportFileName(`validation ${result.validationType}`, "xlsx"));
   };
-
   // Build summary cards for the result
   const summaryCards = (): SummaryCardProps[] => {
     if (!result) return [];
     const s = result.summary;
     const cards: SummaryCardProps[] = [];
-
     if (typeof s.totalChecked === "number") cards.push({ label: "Total Rows", value: s.totalChecked });
+    const foundVariant = (count: number) => count > 0 ? "good" : "default";
     if (typeof s.found === "number")
-      cards.push({ label: "Found", value: s.found, variant: s.found > 0 ? "good" : "default" });
+      cards.push({ label: "Found", value: s.found, variant: foundVariant(s.found) });
+    const missingCard = (count: number): SummaryCardProps => ({ label: "Missing", value: count, variant: count > 0 ? "bad" : "good" });
     if (typeof s.missing === "number")
-      cards.push({ label: "Missing", value: s.missing, variant: s.missing > 0 ? "bad" : "good" });
+      cards.push(missingCard(s.missing));
     if (typeof s.duplicateInFile === "number")
       cards.push({
         label: "Duplicates (file)",
         value: s.duplicateInFile,
         variant: s.duplicateInFile > 0 ? "bad" : "good",
       });
+    const addCloseMatches = (count: number) => cards.push({ label: "Close Matches", value: count, variant: count > 0 ? "warn" : "good" });
     if (typeof s.closeMatches === "number")
-      cards.push({ label: "Close Matches", value: s.closeMatches, variant: s.closeMatches > 0 ? "warn" : "good" });
+      addCloseMatches(s.closeMatches);
     if (typeof s.duplicateGroups === "number")
       cards.push({
         label: "Duplicate Groups",
@@ -228,7 +229,6 @@ export function useAiValidationPageState() {
       });
     if (typeof s.duplicateItems === "number")
       cards.push({ label: "Affected Rows", value: s.duplicateItems, variant: s.duplicateItems > 0 ? "warn" : "good" });
-
     return cards;
   };
   return {

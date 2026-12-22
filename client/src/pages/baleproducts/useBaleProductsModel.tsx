@@ -1,6 +1,7 @@
+import { readBaleWeight, readProductName, readItemIdentity } from "./baleProductImport";
 import { getErrorDetails } from "@shared/errorUtils";
-import { isProductSourceOnlyRow,readProductSource } from "@shared/factoryProductSource";
-import type { GroupedProduct,ImportPreviewRow } from "./types";
+
+import type { GroupedProduct, ImportPreviewRow } from "./types";
 import { useBaleProductsState } from "./useBaleProductsState";
 import { useBaleProductsMutations } from "./useBaleProductsMutations";
 import { downloadBaleProductTemplate } from "./downloadBaleProductTemplate";
@@ -203,39 +204,17 @@ function useBaleProductsModelPart3({
       }
 
       const preview: ImportPreviewRow[] = rows.map((row) => {
-        const itemNumber = row.itemNumber || row.item_number || row.ItemNumber;
-        const source = readProductSource(row);
-        const sourceOnly = isProductSourceOnlyRow(row, hasSourceColumn);
-        let articleCode = (
-          row["Article Code"] ||
-          row.articleCode ||
-          row.article_code ||
-          row.ArticleCode ||
-          (sourceOnly ? row.barcode || row.Barcode : "") ||
-          ""
-        )
-          .toString()
-          .trim();
-        if (!articleCode && itemNumber) {
-          const num = parseInt(String(itemNumber));
-          if (!isNaN(num) && num >= 1 && num <= 99) {
-            articleCode = `HMD${String(num).padStart(2, "0")}000`;
-          }
-        }
+        const { source, sourceOnly, articleCode } = readItemIdentity(row, hasSourceColumn);
         const rawSellPrice =
           row["Selling Price"] ?? row["selling price"] ?? row.sellingPrice ?? row.selling_price ?? null;
         return {
           articleCode: articleCode || "",
-          name: (row["Name"] || row.name || row.Name || row["Product Name"] || row.product_name || "")
-            .toString()
-            .trim(),
+          name: readProductName(row),
           category: (row.category || row.Category || row.category_name || "").toString().trim(),
           source,
           sourceOnly,
           description: (row.description || row.Description || "").toString().trim(),
-          weightPerBaleKg:
-            (row["Weight Per Bale"] || row.weightPerBaleKg || row.weight_per_bale_kg || row.weight || "").toString() ||
-            undefined,
+          weightPerBaleKg: readBaleWeight(row),
           sellingPrice:
             rawSellPrice !== null && rawSellPrice !== "" ? parseFloat(String(rawSellPrice)) || undefined : undefined,
           active: row.active === undefined ? true : Boolean(row.active),

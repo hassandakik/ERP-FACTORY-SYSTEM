@@ -97,7 +97,57 @@ export function SendStockTransferWhatsAppDialog({
         : previous.filter((x) => x !== id)
     );
   }
-
+  const renderCheckCircle2 = () => <div className="space-y-3">
+    {!groupsQuery.data?.connected && !groupsQuery.isLoading && (
+      <p className="text-sm text-warning-soft-foreground">The main WhatsApp instance is not connected and enabled.</p>
+    )}
+    {groupsQuery.isLoading ? (
+      <p className="text-sm text-muted-foreground">Loading saved groups…</p>
+    ) : groupsQuery.isError ? (
+      <p className="text-sm text-destructive">Unable to load saved WhatsApp groups.</p>
+    ) : groupsQuery.data?.groups.length ? (
+      <div className="space-y-2 max-h-60 overflow-y-auto">
+        {groupsQuery.data.groups.map((group) => (
+          <label key={group.id} className="flex cursor-pointer items-center gap-3 rounded-md border px-3 py-3">
+            <Checkbox
+              checked={selectedGroupIds.includes(group.id)}
+              disabled={send.isPending || (selectedGroupIds.length === 2 && !selectedGroupIds.includes(group.id))}
+              onCheckedChange={(checked) => toggle(group.id, checked === true)}
+              data-testid={"transfer-wa-checkbox-" + group.id}
+            />
+            <div className="min-w-0">
+              <div className="font-medium text-sm">{group.name}</div>
+              <div className="text-xs text-muted-foreground">WhatsApp group</div>
+            </div>
+          </label>
+        ))}
+      </div>
+    ) : (
+      <p className="text-sm text-muted-foreground">
+        No groups configured for this company. Add groups in Settings → Export Center.
+      </p>
+    )}
+    <div className="text-xs text-muted-foreground">
+      Selected {selectedGroupIds.length} of 2 maximum. This sends only item names, locations and quantities —
+      never rates, prices, amounts or costs.
+    </div>
+    {result && (
+      <div className="space-y-1 rounded-md border p-3 text-sm">
+        {result.results.map((group) => (
+          <div key={group.groupId} className="flex items-start gap-2">
+            {group.success ? (
+              <CheckCircle2 className="mt-0.5 h-4 w-4 text-success-soft-foreground" />
+            ) : (
+              <XCircle className="mt-0.5 h-4 w-4 text-destructive" />
+            )}
+            <div>
+              <strong>{group.name}:</strong> {group.success ? "Sent" : group.error || "Failed"}
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="sm:max-w-xl" data-testid="stock-transfer-wa-dialog">
@@ -127,57 +177,7 @@ export function SendStockTransferWhatsAppDialog({
           </>
         ) : (
         <>
-        <div className="space-y-3">
-          {!groupsQuery.data?.connected && !groupsQuery.isLoading && (
-            <p className="text-sm text-warning-soft-foreground">The main WhatsApp instance is not connected and enabled.</p>
-          )}
-          {groupsQuery.isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading saved groups…</p>
-          ) : groupsQuery.isError ? (
-            <p className="text-sm text-destructive">Unable to load saved WhatsApp groups.</p>
-          ) : groupsQuery.data?.groups.length ? (
-            <div className="space-y-2 max-h-60 overflow-y-auto">
-              {groupsQuery.data.groups.map((group) => (
-                <label key={group.id} className="flex cursor-pointer items-center gap-3 rounded-md border px-3 py-3">
-                  <Checkbox
-                    checked={selectedGroupIds.includes(group.id)}
-                    disabled={send.isPending || (selectedGroupIds.length === 2 && !selectedGroupIds.includes(group.id))}
-                    onCheckedChange={(checked) => toggle(group.id, checked === true)}
-                    data-testid={"transfer-wa-checkbox-" + group.id}
-                  />
-                  <div className="min-w-0">
-                    <div className="font-medium text-sm">{group.name}</div>
-                    <div className="text-xs text-muted-foreground">WhatsApp group</div>
-                  </div>
-                </label>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              No groups configured for this company. Add groups in Settings → Export Center.
-            </p>
-          )}
-          <div className="text-xs text-muted-foreground">
-            Selected {selectedGroupIds.length} of 2 maximum. This sends only item names, locations and quantities —
-            never rates, prices, amounts or costs.
-          </div>
-          {result && (
-            <div className="space-y-1 rounded-md border p-3 text-sm">
-              {result.results.map((group) => (
-                <div key={group.groupId} className="flex items-start gap-2">
-                  {group.success ? (
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 text-success-soft-foreground" />
-                  ) : (
-                    <XCircle className="mt-0.5 h-4 w-4 text-destructive" />
-                  )}
-                  <div>
-                    <strong>{group.name}:</strong> {group.success ? "Sent" : group.error || "Failed"}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        {renderCheckCircle2()}
         <DialogFooter>
           <Button variant="outline" disabled={send.isPending} onClick={() => setOpen(false)}>
             Close

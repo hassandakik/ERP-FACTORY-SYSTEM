@@ -160,10 +160,10 @@ export function registerExactStockAdjustmentLifecycleRoutes(app: Express): void 
         .from(stockAdjustmentVouchers)
         .where(eq(stockAdjustmentVouchers.voucherId, voucherId))
         .limit(1);
-      if (!adjustment && !candidate.deletedAt && !isAdjustmentVoucherType(candidate.voucherType)) return next();
+      const matchesAdjustmentCandidateDeletedAdjustment = () => !adjustment && !candidate.deletedAt && !isAdjustmentVoucherType(candidate.voucherType);
+      if (matchesAdjustmentCandidateDeletedAdjustment()) return next();
       if (!adjustment && !candidate.deletedAt) return next();
       if (!adjustment && candidate.deletedAt && !isAdjustmentVoucherType(candidate.voucherType)) return next();
-
       try {
         // Phase 21 (B): the delete audit is written on the deletion's transaction.
         const result = await deleteStockAdjustmentVoucher({ companyId, voucherId }, async (tx, deleted) => {

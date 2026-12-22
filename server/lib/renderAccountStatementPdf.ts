@@ -51,8 +51,8 @@ export async function renderAccountStatementPdf({
   const doc = new PDFDocument({ margin: 36, size: "A4" });
   if (hasArabicFont) doc.registerFont("Arabic", arabicFontPath);
 
-  const boldFont = isRTL && hasArabicFont ? "Arabic" : "Helvetica-Bold";
-  const normalFont = isRTL && hasArabicFont ? "Arabic" : "Helvetica";
+  const boldFont = getBoldFont(isRTL, hasArabicFont);
+  const normalFont = getNormalFont(isRTL, hasArabicFont);
 
   let convertArabic: ((t: string) => string) | null = null;
   let bidiInst: ReturnType<typeof bidiFactory> | null = null;
@@ -120,29 +120,11 @@ export async function renderAccountStatementPdf({
   let logoWidth = 0;
 
   // Try company logo
-  if (logoUrl && logoUrl.startsWith("/")) {
-    const logoPath = `.${logoUrl}`;
-    if (fs.existsSync(logoPath)) {
-      try {
-        doc.image(logoPath, LM, headerY, { height: 44, fit: [70, 44] });
-        logoWidth = 80;
-      } catch {
-        // Failure here is non-fatal and the surrounding flow continues deliberately.
-      }
-    }
-  }
+
+  drawCompanyLogo();
   // Fallback: try hmd-logo.png
-  if (logoWidth === 0) {
-    const fallbackLogo = pathMod.join(process.cwd(), "server", "hmd-logo.png");
-    if (fs.existsSync(fallbackLogo)) {
-      try {
-        doc.image(fallbackLogo, LM, headerY, { height: 44, fit: [70, 44] });
-        logoWidth = 80;
-      } catch {
-        // Failure here is non-fatal and the surrounding flow continues deliberately.
-      }
-    }
-  }
+
+  drawFallbackLogo();
 
   const textX = LM + logoWidth;
   const textW = USABLE - logoWidth;
@@ -197,4 +179,40 @@ export async function renderAccountStatementPdf({
     MIN_ROW_H,
     chunks,
   };
+
+  function drawFallbackLogo() {
+    if (logoWidth === 0) {
+      const fallbackLogo = pathMod.join(process.cwd(), "server", "hmd-logo.png");
+      if (fs.existsSync(fallbackLogo)) {
+        try {
+          doc.image(fallbackLogo, LM, headerY, { height: 44, fit: [70, 44] });
+          logoWidth = 80;
+        } catch {
+          // Failure here is non-fatal and the surrounding flow continues deliberately.
+        }
+      }
+    }
+  }
+
+  function drawCompanyLogo() {
+    if (logoUrl && logoUrl.startsWith("/")) {
+      const logoPath = `.${logoUrl}`;
+      if (fs.existsSync(logoPath)) {
+        try {
+          doc.image(logoPath, LM, headerY, { height: 44, fit: [70, 44] });
+          logoWidth = 80;
+        } catch {
+          // Failure here is non-fatal and the surrounding flow continues deliberately.
+        }
+      }
+    }
+  }
+}
+
+function getBoldFont(isRTL: boolean, hasArabicFont: boolean) {
+  return isRTL && hasArabicFont ? "Arabic" : "Helvetica-Bold";
+}
+
+function getNormalFont(isRTL: boolean, hasArabicFont: boolean) {
+  return isRTL && hasArabicFont ? "Arabic" : "Helvetica";
 }

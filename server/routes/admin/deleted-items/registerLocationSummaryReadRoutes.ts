@@ -87,17 +87,21 @@ export function registerLocationSummaryReadRoutes(app: Express) {
 
       // Group stock items by their stockGroupId
       const itemsByGroup = new Map<number, typeof allStockItems>();
-      const ungroupedItems: typeof allStockItems = [];
+      const collectUngroupedItems = () => {
+        const ungroupedItems: typeof allStockItems = [];
 
-      for (const item of allStockItems) {
-        if (item.stockGroupId) {
-          const groupItems = itemsByGroup.get(item.stockGroupId);
-          if (groupItems) groupItems.push(item);
-          else itemsByGroup.set(item.stockGroupId, [item]);
-        } else {
-          ungroupedItems.push(item);
+        for (const item of allStockItems) {
+          if (item.stockGroupId) {
+            const groupItems = itemsByGroup.get(item.stockGroupId);
+            if (groupItems) groupItems.push(item);
+            else itemsByGroup.set(item.stockGroupId, [item]);
+          } else {
+            ungroupedItems.push(item);
+          }
         }
-      }
+        return ungroupedItems;
+      };
+      const ungroupedItems = collectUngroupedItems();
 
       // Build stock groups with their items and location data
       for (const group of allStockGroups) {
@@ -129,43 +133,46 @@ export function registerLocationSummaryReadRoutes(app: Express) {
           locationData: Record<number, { quantity: number; rate: number; value: number }>;
         }> = [];
 
-        for (const item of groupItems) {
-          const itemLocationData: Record<number, { quantity: number; rate: number; value: number }> = {};
-          let itemHasInventory = false;
+        const collectGroupItems = () => {
+          for (const item of groupItems) {
+            const itemLocationData: Record<number, { quantity: number; rate: number; value: number }> = {};
+            let itemHasInventory = false;
 
-          for (const locId of locationIds) {
-            const key = `${locId}-${item.id}`;
-            const inv = inventoryMap.get(key);
+            for (const locId of locationIds) {
+              const key = `${locId}-${item.id}`;
+              const inv = inventoryMap.get(key);
 
-            if (inv && inv.quantity !== 0) {
-              itemHasInventory = true;
-              itemLocationData[locId] = inv;
+              if (inv && inv.quantity !== 0) {
+                itemHasInventory = true;
+                itemLocationData[locId] = inv;
 
-              // Add to group totals
-              groupLocationData[locId].quantity += inv.quantity;
-              groupLocationData[locId].value += inv.value;
-            } else {
-              itemLocationData[locId] = { quantity: 0, rate: 0, value: 0 };
+                // Add to group totals
+                groupLocationData[locId].quantity += inv.quantity;
+                groupLocationData[locId].value += inv.value;
+              } else {
+                itemLocationData[locId] = { quantity: 0, rate: 0, value: 0 };
+              }
+            }
+
+            if (itemHasInventory) {
+              itemsData.push({
+                id: item.id,
+                code: item.code,
+                name: item.name,
+                uom: item.uom,
+                locationData: itemLocationData,
+              });
             }
           }
 
-          if (itemHasInventory) {
-            itemsData.push({
-              id: item.id,
-              code: item.code,
-              name: item.name,
-              uom: item.uom,
-              locationData: itemLocationData,
-            });
+          // Calculate average rate for group totals
+          for (const locId of locationIds) {
+            if (groupLocationData[locId].quantity > 0) {
+              groupLocationData[locId].rate = groupLocationData[locId].value / groupLocationData[locId].quantity;
+            }
           }
-        }
-
-        // Calculate average rate for group totals
-        for (const locId of locationIds) {
-          if (groupLocationData[locId].quantity > 0) {
-            groupLocationData[locId].rate = groupLocationData[locId].value / groupLocationData[locId].quantity;
-          }
-        }
+        };
+        collectGroupItems();
 
         result.push({
           id: group.id,
@@ -178,85 +185,95 @@ export function registerLocationSummaryReadRoutes(app: Express) {
 
       // Handle ungrouped items
       if (ungroupedItems.length > 0) {
-        const ungroupedLocationData: Record<number, { quantity: number; rate: number; value: number }> = {};
-        for (const locId of locationIds) {
-          ungroupedLocationData[locId] = { quantity: 0, rate: 0, value: 0 };
-        }
-
-        const ungroupedItemsData: Array<{
-          id: number;
-          code: string;
-          name: string;
-          uom: string;
-          locationData: Record<number, { quantity: number; rate: number; value: number }>;
-        }> = [];
-
-        for (const item of ungroupedItems) {
-          const itemLocationData: Record<number, { quantity: number; rate: number; value: number }> = {};
-          let itemHasInventory = false;
-
+        const buildUngroupedTotals = () => {
+          const ungroupedLocationData: Record<number, { quantity: number; rate: number; value: number }> = {};
           for (const locId of locationIds) {
-            const key = `${locId}-${item.id}`;
-            const inv = inventoryMap.get(key);
+            ungroupedLocationData[locId] = { quantity: 0, rate: 0, value: 0 };
+          }
 
-            if (inv && inv.quantity !== 0) {
-              itemHasInventory = true;
-              itemLocationData[locId] = inv;
-              ungroupedLocationData[locId].quantity += inv.quantity;
-              ungroupedLocationData[locId].value += inv.value;
-            } else {
-              itemLocationData[locId] = { quantity: 0, rate: 0, value: 0 };
+          const ungroupedItemsData: Array<{
+            id: number;
+            code: string;
+            name: string;
+            uom: string;
+            locationData: Record<number, { quantity: number; rate: number; value: number }>;
+          }> = [];
+
+          const populateUngroupedItems = () => {
+            for (const item of ungroupedItems) {
+              const itemLocationData: Record<number, { quantity: number; rate: number; value: number }> = {};
+              let itemHasInventory = false;
+
+              for (const locId of locationIds) {
+                const key = `${locId}-${item.id}`;
+                const inv = inventoryMap.get(key);
+
+                if (inv && inv.quantity !== 0) {
+                  itemHasInventory = true;
+                  itemLocationData[locId] = inv;
+                  ungroupedLocationData[locId].quantity += inv.quantity;
+                  ungroupedLocationData[locId].value += inv.value;
+                } else {
+                  itemLocationData[locId] = { quantity: 0, rate: 0, value: 0 };
+                }
+              }
+
+              if (itemHasInventory) {
+                ungroupedItemsData.push({
+                  id: item.id,
+                  code: item.code,
+                  name: item.name,
+                  uom: item.uom,
+                  locationData: itemLocationData,
+                });
+              }
             }
-          }
 
-          if (itemHasInventory) {
-            ungroupedItemsData.push({
-              id: item.id,
-              code: item.code,
-              name: item.name,
-              uom: item.uom,
-              locationData: itemLocationData,
-            });
-          }
-        }
+            if (ungroupedItemsData.length > 0) {
+              for (const locId of locationIds) {
+                if (ungroupedLocationData[locId].quantity > 0) {
+                  ungroupedLocationData[locId].rate =
+                    ungroupedLocationData[locId].value / ungroupedLocationData[locId].quantity;
+                }
+              }
 
-        if (ungroupedItemsData.length > 0) {
-          for (const locId of locationIds) {
-            if (ungroupedLocationData[locId].quantity > 0) {
-              ungroupedLocationData[locId].rate =
-                ungroupedLocationData[locId].value / ungroupedLocationData[locId].quantity;
+              result.push({
+                id: 0,
+                code: "UNGROUPED",
+                name: "Ungrouped Items",
+                locationData: ungroupedLocationData,
+                items: ungroupedItemsData,
+              });
             }
-          }
-
-          result.push({
-            id: 0,
-            code: "UNGROUPED",
-            name: "Ungrouped Items",
-            locationData: ungroupedLocationData,
-            items: ungroupedItemsData,
-          });
-        }
+          };
+          populateUngroupedItems();
+        };
+        buildUngroupedTotals();
       }
 
       // Calculate grand totals per location
-      const grandTotals: Record<number, { quantity: number; rate: number; value: number }> = {};
-      for (const locId of locationIds) {
-        grandTotals[locId] = { quantity: 0, rate: 0, value: 0 };
-      }
-
-      for (const group of result) {
+      const initializeGrandTotals = () => {
+        const grandTotals: Record<number, { quantity: number; rate: number; value: number }> = {};
         for (const locId of locationIds) {
-          grandTotals[locId].quantity += group.locationData[locId]?.quantity || 0;
-          grandTotals[locId].value += group.locationData[locId]?.value || 0;
+          grandTotals[locId] = { quantity: 0, rate: 0, value: 0 };
         }
-      }
 
-      // Calculate average rate for grand totals
-      for (const locId of locationIds) {
-        if (grandTotals[locId].quantity > 0) {
-          grandTotals[locId].rate = grandTotals[locId].value / grandTotals[locId].quantity;
+        for (const group of result) {
+          for (const locId of locationIds) {
+            grandTotals[locId].quantity += group.locationData[locId]?.quantity || 0;
+            grandTotals[locId].value += group.locationData[locId]?.value || 0;
+          }
         }
-      }
+
+        // Calculate average rate for grand totals
+        for (const locId of locationIds) {
+          if (grandTotals[locId].quantity > 0) {
+            grandTotals[locId].rate = grandTotals[locId].value / grandTotals[locId].quantity;
+          }
+        }
+        return grandTotals;
+      };
+      const grandTotals = initializeGrandTotals();
 
       res.json({
         stockGroups: result,

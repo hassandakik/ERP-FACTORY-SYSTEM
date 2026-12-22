@@ -80,17 +80,17 @@ export function registerFactorySupplierScoreRoutes(app: Express, requireAuth: Au
         const container = containerMap.get(rs.containerId);
         const supplierId = container?.supplierId;
         if (!supplierId) continue;
-
         if (!supplierStats[supplierId]) {
           const supplier = supplierMap.get(supplierId);
-          supplierStats[supplierId] = {
+          const resolveSupplierIdNameName = () => ({
             supplierId,
             supplierName: supplier?.name || "Unknown",
             totalKg: 0,
             totalCost: 0,
             wasteKg: 0,
             outputBales: 0,
-          };
+          });
+          supplierStats[supplierId] = resolveSupplierIdNameName();
         }
 
         const kg = toMoney(rs.receivedKg).toNumber();

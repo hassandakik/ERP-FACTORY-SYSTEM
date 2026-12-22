@@ -87,25 +87,15 @@ export function registerFactoryMixBatchTopUpRoutes(app: Express) {
             })
             .where(eq(factoryMixBatches.id, id))
             .returning();
-
           for (const sr of sourceRecords) {
+            const resolveSourceId = () => sr.supplierId || sr.containerId || sr.sourceBatchId || null;
             await tx.insert(factoryMixBatchSources).values({
               mixBatchId: id,
               containerId: sr.containerId || null,
               supplierId: sr.supplierId || null,
               sourceBatchId: sr.sourceBatchId || null,
-              sourceType: sr.supplierAdvance
-                ? "SUPPLIER_ADVANCE"
-                : sr.adjustmentBacked
-                  ? "SUPPLIER_ADJUSTMENT_BACKED"
-                  : sr.sourceBatchId
-                    ? "BATCH"
-                    : sr.supplierId
-                      ? sr.containerId
-                        ? "SUPPLIER_FIFO"
-                        : "SUPPLIER"
-                      : "CONTAINER_DIRECT",
-              sourceId: sr.supplierId || sr.containerId || sr.sourceBatchId || null,
+              sourceType: sr.supplierAdvance ? "SUPPLIER_ADVANCE" : isAdjustmentBacked(sr),
+              sourceId: resolveSourceId(),
               weightKg: sr.weightKg,
               quantityKg: sr.weightKg,
               costPerKg: sr.costPerKg,
@@ -124,10 +114,8 @@ export function registerFactoryMixBatchTopUpRoutes(app: Express) {
             sourceType: "factory-mix-batch-top-up",
             sourceId: id,
           });
-
           const toppedUp = updated;
-          await logAudit(
-            {
+          const buildLogAuditInput = (): Parameters<typeof logAudit>[0] => ({
               userId: getSessionUserId(req),
               username: req.session.username || getSessionUserId(req),
               companyId,
@@ -145,7 +133,9 @@ export function registerFactoryMixBatchTopUpRoutes(app: Express) {
                   new: toMoney(toppedUp.totalCost).toFixed(2),
                 },
               },
-            },
+            });
+          await logAudit(
+            buildLogAuditInput(),
             tx
           );
 
@@ -178,4 +168,16 @@ export function registerFactoryMixBatchTopUpRoutes(app: Express) {
       }
     }
   );
+}
+
+function isAdjustmentBacked(sr: TopUpSourceRecord) {
+  return sr.adjustmentBacked
+    ? "SUPPLIER_ADJUSTMENT_BACKED"
+    : sr.sourceBatchId
+      ? "BATCH"
+      : sr.supplierId
+        ? sr.containerId
+          ? "SUPPLIER_FIFO"
+          : "SUPPLIER"
+        : "CONTAINER_DIRECT";
 }

@@ -96,12 +96,12 @@ export default function LedgerMonthlySummary() {
       </div>
     );
   }
-
-  return (
-    <div className="min-h-dvh bg-background">
-      {/* Header */}
-      <div className="sm:px-4 sm:pt-4">
-        <PageHeader
+  const renderTrendingDown = (activeData: NonNullable<typeof data>) => activeData.grandTotal.closingBalance >= 0 ? (
+      <TrendingUp className="h-4 w-4 text-success-soft-foreground" />
+    ) : (
+      <TrendingDown className="h-4 w-4 text-destructive-soft-foreground" />
+    );
+  const renderPeriodFilter = () => <PageHeader
           title={data?.account?.name || "Loading..."}
           onBack={handleBack}
           meta={
@@ -111,13 +111,13 @@ export default function LedgerMonthlySummary() {
             </>
           }
         >
-          <ReportPeriodFilter
-            jumpMode="day"
-            value={periodFilter}
-            onChange={setPeriodFilter}
-            data-testid="period-filter"
-          />
-        </PageHeader>
+          <ReportPeriodFilter jumpMode="day" value={periodFilter} onChange={setPeriodFilter} data-testid="period-filter" />
+        </PageHeader>;
+  return (
+    <div className="min-h-dvh bg-background">
+      {/* Header */}
+      <div className="sm:px-4 sm:pt-4">
+        {renderPeriodFilter()}
       </div>
 
       <div className="space-y-6 sm:p-4">
@@ -181,16 +181,11 @@ export default function LedgerMonthlySummary() {
                 </CardContent>
               </Card>
             ) : null}
-
             {/* Bar Chart */}
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-2">
-                  {data.grandTotal.closingBalance >= 0 ? (
-                    <TrendingUp className="h-4 w-4 text-success-soft-foreground" />
-                  ) : (
-                    <TrendingDown className="h-4 w-4 text-destructive-soft-foreground" />
-                  )}
+                  {renderTrendingDown(data)}
                   Monthly Transactions
                 </CardTitle>
               </CardHeader>

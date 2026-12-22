@@ -1,3 +1,4 @@
+import type { StockItem, LineItem } from "./types";
 // Extracted from ./PurchaseOrderEdit.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -118,16 +119,11 @@ export function PurchaseOrderEditSection({
                       }, 200);
                     }}
                     onKeyDown={(event) => {
-                      if (event.key === "ArrowDown") {
-                        if (showItemSidebar && filteredStockItems.length > 0) {
-                          event.preventDefault();
-                          setHighlightedIndex(Math.min(filteredStockItems.length - 1, highlightedIndex + 1));
-                        }
-                      } else if (event.key === "ArrowUp") {
-                        if (showItemSidebar && filteredStockItems.length > 0) {
-                          event.preventDefault();
-                          setHighlightedIndex(Math.max(0, highlightedIndex - 1));
-                        }
+                      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                        if (!showItemSidebar || !filteredStockItems.length) return;
+                        event.preventDefault();
+
+                        moveItemHighlight(setHighlightedIndex, event, filteredStockItems, highlightedIndex);
                       } else if (event.key === "Enter") {
                         event.preventDefault();
                         event.stopPropagation();
@@ -135,15 +131,7 @@ export function PurchaseOrderEditSection({
                           handleSelectItem(filteredStockItems[highlightedIndex]);
                         }
                       } else if (event.key === "Tab" && !event.shiftKey) {
-                        if (index + 1 < items.length) {
-                          event.preventDefault();
-                          focusScopedTestId(`input-item-name-${index + 1}`, {
-                            anchor: event.currentTarget,
-                          });
-                        } else {
-                          setShowItemSidebar(false);
-                          setSearchTerm("");
-                        }
+                        navigatePurchaseItems({ index, items, event, setShowItemSidebar, setSearchTerm });
                       }
                     }}
                     placeholder="Type to search..."
@@ -211,4 +199,41 @@ export function PurchaseOrderEditSection({
       </div>
     </div>
   );
+}
+
+function moveItemHighlight(
+  setHighlightedIndex: React.Dispatch<React.SetStateAction<number>>,
+  event: React.KeyboardEvent<HTMLInputElement>,
+  filteredStockItems: StockItem[],
+  highlightedIndex: number
+) {
+  setHighlightedIndex(
+    event.key === "ArrowDown"
+      ? Math.min(filteredStockItems.length - 1, highlightedIndex + 1)
+      : Math.max(0, highlightedIndex - 1)
+  );
+}
+
+function navigatePurchaseItems({
+  index,
+  items,
+  event,
+  setShowItemSidebar,
+  setSearchTerm,
+}: {
+  index: number;
+  items: LineItem[];
+  event: React.KeyboardEvent<HTMLInputElement>;
+  setShowItemSidebar: React.Dispatch<React.SetStateAction<boolean>>;
+  setSearchTerm: React.Dispatch<React.SetStateAction<string>>;
+}) {
+  if (index + 1 < items.length) {
+    event.preventDefault();
+    focusScopedTestId(`input-item-name-${index + 1}`, {
+      anchor: event.currentTarget,
+    });
+  } else {
+    setShowItemSidebar(false);
+    setSearchTerm("");
+  }
 }

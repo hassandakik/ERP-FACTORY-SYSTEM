@@ -48,7 +48,6 @@ export function registerInsuranceImportApplyRoutes(app: Express) {
           }
           duplicateKeys.add(key);
         }
-
         const result = await db.transaction(async (tx) => {
           await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${"insurance-import:" + companyId}))`);
           const existingRows = await tx
@@ -58,7 +57,9 @@ export function registerInsuranceImportApplyRoutes(app: Express) {
           const existingByName = new Map<string, typeof existingRows>();
           for (const member of existingRows) {
             const key = normalizedMemberName(member.name);
-            existingByName.set(key, [...(existingByName.get(key) ?? []), member]);
+            const resolveExistingNameKeyMember = () =>
+              existingByName.set(key, [...(existingByName.get(key) ?? []), member]);
+            resolveExistingNameKeyMember();
           }
           for (const [name, matches] of existingByName) {
             if (matches.length > 1) {
@@ -67,13 +68,12 @@ export function registerInsuranceImportApplyRoutes(app: Express) {
               );
             }
           }
-
           const rowsByMember = new Map<string, InsuranceImportRow[]>();
           for (const row of rows) {
             const key = normalizedMemberName(row.name);
-            rowsByMember.set(key, [...(rowsByMember.get(key) ?? []), row]);
+            const resolveRowsMemberKey = () => rowsByMember.set(key, [...(rowsByMember.get(key) ?? []), row]);
+            resolveRowsMemberKey();
           }
-
           let createdMembers = 0;
           let updatedMembers = 0;
           let monthlyAmountsUpserted = 0;
@@ -87,22 +87,20 @@ export function registerInsuranceImportApplyRoutes(app: Express) {
                 firstRow.startDate
               );
               const ledger = await findOrCreateLedgerTx(tx, companyId, `Insurance - ${firstRow.name}`, "Liability");
-              const [inserted] = await tx
-                .insert(insuranceMembers)
-                .values({
-                  companyId,
-                  name: firstRow.name,
-                  nationality: firstRow.nationality ?? null,
-                  positionWorking: firstRow.positionWorking ?? null,
-                  insuranceNumber: firstRow.insuranceNumber ?? null,
-                  startDate: earliestStartDate,
-                  amount: memberRows[memberRows.length - 1].amount,
-                  dob: firstRow.dob ?? null,
-                  notes: firstRow.notes ?? null,
-                  active: true,
-                  ledgerAccountId: ledger.id,
-                })
-                .returning();
+              const buildValuesInput = () => ({
+                companyId,
+                name: firstRow.name,
+                nationality: firstRow.nationality ?? null,
+                positionWorking: firstRow.positionWorking ?? null,
+                insuranceNumber: firstRow.insuranceNumber ?? null,
+                startDate: earliestStartDate,
+                amount: memberRows[memberRows.length - 1].amount,
+                dob: firstRow.dob ?? null,
+                notes: firstRow.notes ?? null,
+                active: true,
+                ledgerAccountId: ledger.id,
+              });
+              const [inserted] = await tx.insert(insuranceMembers).values(buildValuesInput()).returning();
               if (!inserted) throw new Error(`Failed to create Insurance member ${firstRow.name}`);
               member = inserted;
               existingByName.set(memberKey, [member]);
@@ -149,20 +147,21 @@ export function registerInsuranceImportApplyRoutes(app: Express) {
                 .where(and(eq(insuranceMembers.companyId, companyId), eq(insuranceMembers.id, member.id)));
             }
           }
-
-          await tx.insert(auditLog).values({
-            userId: String(req.session.userId ?? "system"),
-            username: req.session.username ?? "unknown",
-            companyId,
-            action: "import",
-            tableName: "insurance_members",
-            recordIdentifier: "multi-sheet-excel-import",
-            changes: {
-              createdMembers: { old: null, new: createdMembers },
-              updatedMembers: { old: null, new: updatedMembers },
-              monthlyAmountsUpserted: { old: null, new: monthlyAmountsUpserted },
-            },
-          });
+          const resolveInsertAuditLogValues = () =>
+            tx.insert(auditLog).values({
+              userId: String(req.session.userId ?? "system"),
+              username: req.session.username ?? "unknown",
+              companyId,
+              action: "import",
+              tableName: "insurance_members",
+              recordIdentifier: "multi-sheet-excel-import",
+              changes: {
+                createdMembers: { old: null, new: createdMembers },
+                updatedMembers: { old: null, new: updatedMembers },
+                monthlyAmountsUpserted: { old: null, new: monthlyAmountsUpserted },
+              },
+            });
+          await resolveInsertAuditLogValues();
           return { createdMembers, updatedMembers, monthlyAmountsUpserted };
         });
         return res.json(result);

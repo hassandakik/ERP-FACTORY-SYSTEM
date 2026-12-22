@@ -134,6 +134,26 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
     const isLegacy = editingCharge.supplierLockedRateBefore === null;
     const isBusy = editMutation.isPending || rebuildMutation.isPending;
 
+    const renderDialogFooter = () => <DialogFooter className="gap-2 pt-2 border-t flex-wrap">
+      <Button
+        variant="outline"
+        onClick={() => {
+          setEditingCharge(null);
+          setEditResult(null);
+        }}
+      >
+        {editResult ? "Back" : "Cancel"}
+      </Button>
+      {!editResult && (
+        <>
+          {renderLegacyRateAction(isLegacy, editLegacyRate, handleLegacyRebuild, isBusy, rebuildMutation)}
+          <Button onClick={handleSaveEdit} disabled={isBusy || !editAmount || parseFloat(editAmount) <= 0}>
+            {editMutation.isPending ? "Saving..." : "Save Edit"}
+          </Button>
+        </>
+      )}
+      {editResult && <Button onClick={handleClose}>Close</Button>}
+    </DialogFooter>;
     return (
       <>
         <Dialog
@@ -216,36 +236,7 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
                 </>
               )}
             </div>
-
-            <DialogFooter className="gap-2 pt-2 border-t flex-wrap">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setEditingCharge(null);
-                  setEditResult(null);
-                }}
-              >
-                {editResult ? "Back" : "Cancel"}
-              </Button>
-              {!editResult && (
-                <>
-                  {isLegacy && editLegacyRate && (
-                    <Button
-                      variant="outline"
-                      onClick={handleLegacyRebuild}
-                      disabled={isBusy}
-                      title="Fix supplier rate using the legacy baseline without changing the charge amount or accounting"
-                    >
-                      {rebuildMutation.isPending ? "Rebuilding..." : "Rebuild Rate Only"}
-                    </Button>
-                  )}
-                  <Button onClick={handleSaveEdit} disabled={isBusy || !editAmount || parseFloat(editAmount) <= 0}>
-                    {editMutation.isPending ? "Saving..." : "Save Edit"}
-                  </Button>
-                </>
-              )}
-              {editResult && <Button onClick={handleClose}>Close</Button>}
-            </DialogFooter>
+            {renderDialogFooter()}
           </DialogContent>
         </Dialog>
         {AdminDialog}
@@ -280,5 +271,27 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
       />
       {AdminDialog}
     </>
+  );
+}
+
+function renderLegacyRateAction(
+  isLegacy: boolean,
+  editLegacyRate: string,
+  handleLegacyRebuild: () => void,
+  isBusy: boolean,
+  rebuildMutation: { isPending: boolean }
+) {
+  return (
+    isLegacy &&
+    editLegacyRate && (
+      <Button
+        variant="outline"
+        onClick={handleLegacyRebuild}
+        disabled={isBusy}
+        title="Fix supplier rate using the legacy baseline without changing the charge amount or accounting"
+      >
+        {rebuildMutation.isPending ? "Rebuilding..." : "Rebuild Rate Only"}
+      </Button>
+    )
   );
 }

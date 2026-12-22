@@ -123,14 +123,14 @@ export function useDaybookFiltersModel({ user }: { user: { user: { user?: Dayboo
     if (salesItems.length === 0) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
-      if (tag === "input" || tag === "textarea" || (e.target as HTMLElement)?.isContentEditable) return;
+      if (isEditingText(tag, e)) return;
       if (e.key === "ArrowDown") {
         e.preventDefault();
         setSelectedDialogRow((p) => (p === null ? 0 : Math.min(p + 1, salesItems.length - 1)));
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
         setSelectedDialogRow((p) => (p === null ? salesItems.length - 1 : Math.max(p - 1, 0)));
-      } else if (e.altKey && (e.key === "s" || e.key === "S")) {
+      } else if (isAltS(e)) {
         e.preventDefault();
         const itemId = selectedDialogRow !== null ? salesItems[selectedDialogRow]?.stockItemId : null;
         if (itemId) {
@@ -261,4 +261,12 @@ export function useDaybookFiltersModel({ user }: { user: { user: { user?: Dayboo
     editAppend,
     editRemove,
   };
+}
+
+function isEditingText(tag: string, e: KeyboardEvent) {
+  return tag === "input" || tag === "textarea" || (e.target as HTMLElement)?.isContentEditable;
+}
+
+function isAltS(e: KeyboardEvent) {
+  return e.altKey && (e.key === "s" || e.key === "S");
 }

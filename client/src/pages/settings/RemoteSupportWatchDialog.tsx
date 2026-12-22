@@ -51,22 +51,7 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
     username,
     viewerSurfaceRef,
   } = useScreenFeedDialogState(props);
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
-        className="dark fixed! inset-0! left-0! top-0! flex h-dvh! w-screen! max-w-none! translate-x-0! translate-y-0! flex-col gap-0! overflow-hidden rounded-none! border-0! bg-card p-0! text-slate-100 [&>button.absolute]:hidden"
-        data-testid="dialog-watch-user"
-        data-watched-user-id={userId}
-        data-watched-tab-id={selectedTabId}
-        data-screenfeed-ignore="true"
-      >
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-800/80 bg-card px-4 py-3 lg:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600/20 text-blue-300">
-              <Monitor className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
+  const renderWifiOff = () => <div className="min-w-0">
               <div className="flex min-w-0 items-center gap-2">
                 <h2 className="truncate text-base font-bold tracking-tight lg:text-lg" data-watch-username={username}>
                   {t("Watching")} {username}
@@ -88,7 +73,22 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
                   </span>
                 ) : null}
               </div>
+            </div>;
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        className="dark fixed! inset-0! left-0! top-0! flex h-dvh! w-screen! max-w-none! translate-x-0! translate-y-0! flex-col gap-0! overflow-hidden rounded-none! border-0! bg-card p-0! text-slate-100 [&>button.absolute]:hidden"
+        data-testid="dialog-watch-user"
+        data-watched-user-id={userId}
+        data-watched-tab-id={selectedTabId}
+        data-screenfeed-ignore="true"
+      >
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-800/80 bg-card px-4 py-3 lg:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600/20 text-blue-300">
+              <Monitor className="h-5 w-5" aria-hidden="true" />
             </div>
+            {renderWifiOff()}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {fastMode !== false ? (

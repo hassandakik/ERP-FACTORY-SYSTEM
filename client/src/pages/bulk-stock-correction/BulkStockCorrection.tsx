@@ -106,7 +106,7 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
   );
   const duplicate = new Set(selected.map((s) => s.lineId)).size !== selected.length;
   const total = selected.reduce((n, s) => n + s.remove, 0);
-  const ready = preview.length === rows.length && selected.length > 0 && valid && !duplicate && !receipt;
+  const ready = getPreviewRows(preview, rows, selected, valid, duplicate) && !receipt;
   async function apply() {
     if (!ready) return;
     setBusy(true);
@@ -128,7 +128,15 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
       setBusy(false);
     }
   }
-
+  const renderCorrectionFilePicker = () => <div className="flex flex-wrap items-center gap-2">
+    <Button disabled={busy || !paste.trim()} onClick={loadPaste}>
+      Load pasted rows
+    </Button>
+    <CorrectionFilePicker {...{ busy, loadFile }} />
+    <Button variant="outline" disabled={busy || !rows.length || !!receipt} onClick={() => void runPreview()}>
+      Find original vouchers
+    </Button>
+  </div>;
   return (
     <div className="space-y-4 p-4">
       <PageHeader
@@ -151,15 +159,7 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
             reset([]);
           }}
         />
-        <div className="flex flex-wrap items-center gap-2">
-          <Button disabled={busy || !paste.trim()} onClick={loadPaste}>
-            Load pasted rows
-          </Button>
-          <CorrectionFilePicker {...{ busy, loadFile }} />
-          <Button variant="outline" disabled={busy || !rows.length || !!receipt} onClick={() => void runPreview()}>
-            Find original vouchers
-          </Button>
-        </div>
+        {renderCorrectionFilePicker()}
         <p className="text-sm text-muted-foreground">
           Use MM/DD/YYYY or YYYY-MM-DD. Blank removal quantities are skipped. Only exact date, location, item and
           produced-quantity matches can be applied.
@@ -256,4 +256,14 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
       )}
     </div>
   );
+}
+
+function getPreviewRows(
+  preview: Preview[],
+  rows: CorrectionInput[],
+  selected: { voucherId: number; lineId: number; token: string; remove: number }[],
+  valid: boolean,
+  duplicate: boolean
+) {
+  return preview.length === rows.length && selected.length > 0 && valid && !duplicate;
 }

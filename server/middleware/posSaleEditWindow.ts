@@ -36,9 +36,9 @@ export async function requirePosSaleEditWindow(req: Request, res: Response, next
       res.status(403).json({ code: "POS_SALE_EDIT_VIEW_ONLY", message: posDaybookEditMessages.viewOnly });
       return;
     }
-
     const voucherId = Number(req.params.id);
-    if (!Number.isSafeInteger(voucherId) || voucherId <= 0) {
+    const hasPosSaleIdInvalid = () => !Number.isSafeInteger(voucherId) || voucherId <= 0;
+    if (hasPosSaleIdInvalid()) {
       res.status(400).json({ code: "POS_SALE_ID_INVALID", message: posDaybookEditMessages.invalidSaleId });
       return;
     }
@@ -83,11 +83,11 @@ export async function requirePosSaleEditWindow(req: Request, res: Response, next
         )
       )
       .limit(1);
-    if (!sale.locationId || (!locationAccess && context.assignedLocationId !== sale.locationId)) {
+    const hasPosSaleLocationDenied = () => !sale.locationId || (!locationAccess && context.assignedLocationId !== sale.locationId);
+    if (hasPosSaleLocationDenied()) {
       res.status(403).json({ code: "POS_SALE_LOCATION_DENIED", message: posDaybookEditMessages.locationNotAssigned });
       return;
     }
-
     const businessDate = await companyBusinessDate(context.companyId);
     const eligibility = posDaybookEditEligibility({
       originalDate: String(sale.voucherDate),
@@ -96,24 +96,19 @@ export async function requirePosSaleEditWindow(req: Request, res: Response, next
       viewOnly: context.posViewOnly,
     });
     if (!eligibility.allowed) {
+      const resolveMessage = () => eligibility.reason === "disabled" ? posDaybookEditMessages.disabled : posDaybookEditMessages.date;
       res.status(403).json({
         code: `POS_SALE_EDIT_${eligibility.reason.toUpperCase().replace(/-/g, "_")}`,
-        message: eligibility.reason === "disabled" ? posDaybookEditMessages.disabled : posDaybookEditMessages.date,
+        message: resolveMessage(),
       });
       return;
     }
-
-    if (req.body?.voucherDate !== undefined && req.body.voucherDate !== sale.voucherDate) {
+    const hasPosSaleEditLocked = () => req.body?.voucherDate !== undefined && req.body.voucherDate !== sale.voucherDate;
+    if (hasPosSaleEditLocked()) {
       res.status(403).json({ code: "POS_SALE_EDIT_DATE_LOCKED", message: posDaybookEditMessages.noRedate });
       return;
     }
-
-    if (
-      typeof req.body?.isCreditSale !== "boolean" ||
-      req.body.isCreditSale !== Boolean(sale.isCreditSale) ||
-      req.body?.paymentAccountType != null ||
-      req.body?.paymentAccountId != null
-    ) {
+    if (isInvalidCreditFlag(req, sale)) {
       res.status(403).json({ code: "POS_SALE_EDIT_PAYMENT_LOCKED", message: posDaybookEditMessages.noPaymentChange });
       return;
     }
@@ -132,4 +127,16 @@ export async function requirePosSaleEditWindow(req: Request, res: Response, next
     }
     next(error);
   }
+}
+
+function isInvalidCreditFlag(
+  req: Request,
+  sale: { id: number; locationId: number | null; voucherDate: string; isCreditSale: boolean | null; optional: boolean }
+) {
+  return (
+    typeof req.body?.isCreditSale !== "boolean" ||
+    req.body.isCreditSale !== Boolean(sale.isCreditSale) ||
+    req.body?.paymentAccountType != null ||
+    req.body?.paymentAccountId != null
+  );
 }

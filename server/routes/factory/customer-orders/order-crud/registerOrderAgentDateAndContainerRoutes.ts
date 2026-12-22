@@ -121,7 +121,6 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
             .set({ orderDate, updatedAt: new Date() })
             .where(eq(customerOrders.id, orderId))
             .returning();
-
           await logAudit(
             {
               userId: getSessionUserId(req),
@@ -144,7 +143,6 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
       }
     }
   );
-
   // Single source of truth for the Invoicing table, loading form, shipping
   // containers, tracking and invoice detail. Never mirror these values into a
   // separate display-only table.
@@ -154,25 +152,27 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
     validateRequest(assignContainerInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveCompanyId();
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-
         const orderId = parseId(req.params.id);
         if (orderId === null) return res.status(400).json({ message: "Invalid id" });
+        const resolveContainerNumbershippingCompanyco = () => req.body || {};
         const { containerNumber, shippingCompany, containerNotes, bookingInfo, agentName, destination } =
-          req.body || {};
+          resolveContainerNumbershippingCompanyco();
         // Existing loading forms may submit an empty bookingInfo along with
         // unrelated changes. Treat that as omitted for non-privileged staff;
         // never let them change or clear the private stored value.
         let requestedBookingInfo: unknown = bookingInfo;
-        if (bookingInfo !== undefined && !canViewBookingInfo(req.session)) {
-          if (bookingInfo === "" || bookingInfo === null) {
+        const hasOnlyAdminOwnerDeveloper = () => bookingInfo !== undefined && !canViewBookingInfo(req.session);
+        if (hasOnlyAdminOwnerDeveloper()) {
+          const matchesBookingInfo = () => bookingInfo === "" || bookingInfo === null;
+          if (matchesBookingInfo()) {
             requestedBookingInfo = undefined;
           } else {
             return res.status(403).json({ message: "Only Admin, Owner or Developer can edit booking info" });
           }
         }
-
         const normalizeText = (value: unknown, max: number, field: string): string | null | undefined => {
           if (value === undefined) return undefined;
           if (value === null) return null;
@@ -184,7 +184,8 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
         const normalizedContainer = normalizeText(containerNumber, 100, "Container");
         const normalizedShipping = normalizeText(shippingCompany, 200, "Shipping company");
         const normalizedNotes = normalizeText(containerNotes, 10000, "Notes");
-        if (requestedBookingInfo !== undefined && !isValidBookingInfo(requestedBookingInfo)) {
+        const hasBookingInfoMustBe = () => requestedBookingInfo !== undefined && !isValidBookingInfo(requestedBookingInfo);
+        if (hasBookingInfoMustBe()) {
           return res.status(400).json({ message: "Booking info must be text up to 2000 characters" });
         }
         const normalizedBooking = normalizeText(requestedBookingInfo, 2000, "Booking info");
@@ -202,15 +203,10 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
           }
         }
         const normalizedDestination = normalizeText(destination, 500, "Destination");
-        const updateData: Partial<typeof customerOrders.$inferInsert> = {};
-        if (normalizedContainer !== undefined) updateData.containerNumber = normalizedContainer;
-        if (normalizedShipping !== undefined) updateData.shippingCompany = normalizedShipping;
-        if (normalizedNotes !== undefined) updateData.containerNotes = normalizedNotes;
-        if (normalizedBooking !== undefined) updateData.bookingInfo = normalizedBooking;
+        const updateData = buildUpdateDataAnd$inferInsert(normalizedContainer, normalizedShipping, normalizedNotes, normalizedBooking);
         if (normalizedAgent !== undefined) updateData.agentName = normalizedAgent;
         if (normalizedDestination !== undefined) updateData.destination = normalizedDestination;
         if (!Object.keys(updateData).length) return res.status(400).json({ message: "No fields to update" });
-
         const updated = await db.transaction(async (tx) => {
           const [order] = await tx
             .select()
@@ -218,7 +214,6 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
             .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)))
             .for("update");
           if (!order || order.deletedAt) throw new HttpError(404, "Loading not found");
-
           const changes: Record<string, { old: string | null; new: string | null }> = {};
           const fieldNames = [
             "containerNumber",
@@ -255,11 +250,26 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
           return written;
         });
         // Booking information is private even when the caller edits other fields.
-        res.json(canViewBookingInfo(req.session) ? updated : { ...updated, bookingInfo: null, agentName: null });
+        const resolveCanViewBookingInfo = () => res.json(canViewBookingInfo(req.session) ? updated : { ...updated, bookingInfo: null, agentName: null });
+        resolveCanViewBookingInfo();
       } catch (error: unknown) {
         logger.error("Error updating container details:", { error });
         sendHttpError(res, error);
       }
     }
   );
+}
+
+function buildUpdateDataAnd$inferInsert(
+  normalizedContainer: string | null | undefined,
+  normalizedShipping: string | null | undefined,
+  normalizedNotes: string | null | undefined,
+  normalizedBooking: string | null | undefined
+) {
+  const updateData: Partial<typeof customerOrders.$inferInsert> = {};
+  if (normalizedContainer !== undefined) updateData.containerNumber = normalizedContainer;
+  if (normalizedShipping !== undefined) updateData.shippingCompany = normalizedShipping;
+  if (normalizedNotes !== undefined) updateData.containerNotes = normalizedNotes;
+  if (normalizedBooking !== undefined) updateData.bookingInfo = normalizedBooking;
+  return updateData;
 }

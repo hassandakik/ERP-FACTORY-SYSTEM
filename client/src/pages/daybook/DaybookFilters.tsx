@@ -48,24 +48,10 @@ export function DaybookFilters({
     enabled: !!selectedCompany?.id && canFilterByCostCenter,
     staleTime: 30000,
   });
-  const centers = centerCatalog?.costCenters || [];
-  const hasActiveNonPeriodFilters =
-    filters.voucherType !== "all" ||
-    !!filters.searchQuery ||
-    !!filters.minAmount ||
-    !!filters.maxAmount ||
-    filters.statusFilter !== "all" ||
-    (filters.costCenterId || "all") !== "all";
-
-  const costCenterId = filters.costCenterId || "all";
-  const activeFilterCount = [
-    filters.voucherType !== "all",
-    filters.statusFilter !== "all",
-    filters.costCenterId !== "all",
-    !!filters.minAmount,
-    !!filters.maxAmount,
-  ].filter(Boolean).length;
-  const chips: DaybookFilterChip[] = [
+  const centers = costCenterOptions(centerCatalog);
+  const hasActiveNonPeriodFilters = hasVoucherFilters(filters) || (filters.costCenterId || "all") !== "all";
+  const { costCenterId, activeFilterCount } = summarizeFilters(filters);
+  const resolveChips = () => [
     ...(filters.voucherType !== "all"
       ? [
           {
@@ -126,6 +112,7 @@ export function DaybookFilters({
         ]
       : []),
   ];
+  const chips: DaybookFilterChip[] = resolveChips();
 
   return (
     <DaybookFilterBar
@@ -207,4 +194,42 @@ export function DaybookFilters({
       )}
     </DaybookFilterBar>
   );
+}
+
+function summarizeFilters(filters: {
+  costCenterId: string;
+  voucherType: string;
+  statusFilter: "active" | "optional" | "all";
+  minAmount: string;
+  maxAmount: string;
+}) {
+  const costCenterId = filters.costCenterId || "all";
+  const activeFilterCount = [
+    filters.voucherType !== "all",
+    filters.statusFilter !== "all",
+    filters.costCenterId !== "all",
+    !!filters.minAmount,
+    !!filters.maxAmount,
+  ].filter(Boolean).length;
+  return { costCenterId, activeFilterCount };
+}
+
+function hasVoucherFilters(filters: {
+  voucherType: string;
+  searchQuery: string;
+  minAmount: string;
+  maxAmount: string;
+  statusFilter: "active" | "optional" | "all";
+}) {
+  return (
+    filters.voucherType !== "all" ||
+    !!filters.searchQuery ||
+    !!filters.minAmount ||
+    !!filters.maxAmount ||
+    filters.statusFilter !== "all"
+  );
+}
+
+function costCenterOptions(centerCatalog: CostCenterCatalog | undefined) {
+  return centerCatalog?.costCenters || [];
 }

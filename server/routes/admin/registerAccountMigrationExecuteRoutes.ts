@@ -153,114 +153,117 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
 
           stage = "inspect-voucher-history";
           if (touchedVoucherIds.length > 0) {
-            const voucherPlans = await inspectMigrationVouchersTx(
-              tx,
-              touchedVoucherIds,
-              srcCompanyId,
-              destCompanyId,
-              selectedAccountSet
-            );
-            exclusiveVoucherIds = voucherPlans.filter((item) => item.moveIntact).map((item) => item.plan.voucherId);
-            const sharedPlans = voucherPlans.filter((item) => !item.moveIntact);
-
-            let sourceClearingAccountId: number | null = null;
-            let destinationClearingAccountId: number | null = null;
-            stage = "load-clearing-ledgers";
-            if (sharedPlans.length > 0) {
-              const sourceClearing = await getOrCreateMigrationClearingAccount(tx, {
-                companyId: srcCompanyId,
-                code: migrationClearingCode("AM-TO", destinationCompany.code),
-                name: `Account Migration Clearing - ${destinationCompany.name}`,
-                accountType: "Asset",
-                selectedAccountIds: selectedAccountSet,
-              });
-              const destinationClearing = await getOrCreateMigrationClearingAccount(tx, {
-                companyId: destCompanyId,
-                code: migrationClearingCode("AM-FROM", sourceCompany.code),
-                name: `Account Migration Clearing - ${sourceCompany.name}`,
-                accountType: "Liability",
-                selectedAccountIds: selectedAccountSet,
-              });
-              sourceClearingAccountId = sourceClearing.id;
-              destinationClearingAccountId = destinationClearing.id;
-            }
-
-            stage = "post-shared-vouchers";
-            for (const item of sharedPlans) {
-              if (sourceClearingAccountId === null || destinationClearingAccountId === null) {
-                throw new AccountMigrationConflict("Account-migration clearing accounts were not initialized.");
-              }
-              const { plan, sourceVoucher } = item;
-              const voucherNumber = `AM-${migrationId.slice(0, 8)}-${sourceVoucher.id}`;
-              const sourceIdentity = infrastructurePostingIdentity(
-                "account-migration",
-                `${srcCompanyId}:${destCompanyId}:${migrationIdentityAccountIds}:${sourceVoucher.id}`,
-                "shared-voucher"
-              );
-              const { voucher: destinationVoucher } = await insertInfrastructureVoucherTx(
+            const executeVoucherPlans = async () => {
+              const voucherPlans = await inspectMigrationVouchersTx(
                 tx,
-                {
+                touchedVoucherIds,
+                srcCompanyId,
+                destCompanyId,
+                selectedAccountSet
+              );
+              exclusiveVoucherIds = voucherPlans.filter((item) => item.moveIntact).map((item) => item.plan.voucherId);
+              const sharedPlans = voucherPlans.filter((item) => !item.moveIntact);
+
+              let sourceClearingAccountId: number | null = null;
+              let destinationClearingAccountId: number | null = null;
+              stage = "load-clearing-ledgers";
+              if (sharedPlans.length > 0) {
+                const sourceClearing = await getOrCreateMigrationClearingAccount(tx, {
+                  companyId: srcCompanyId,
+                  code: migrationClearingCode("AM-TO", destinationCompany.code),
+                  name: `Account Migration Clearing - ${destinationCompany.name}`,
+                  accountType: "Asset",
+                  selectedAccountIds: selectedAccountSet,
+                });
+                const destinationClearing = await getOrCreateMigrationClearingAccount(tx, {
                   companyId: destCompanyId,
-                  locationId: null,
-                  locationName: sourceVoucher.locationName,
-                  voucherNumber,
-                  voucherType: "Journal",
-                  voucherDate: sourceVoucher.voucherDate,
-                  description: /* data-business-value */ `Account migration from ${sourceCompany.name}: ${sourceVoucher.description || sourceVoucher.voucherNumber}`,
-                  totalAmount: migrationDestinationTotal(plan),
-                  currency: sourceVoucher.currency || "USD",
-                  // Keep archived/optional history archived/optional after splitting.
-                  // Making an excluded voucher live changes the receiving balance.
-                  optional: sourceVoucher.optional ?? false,
-                  deletedAt: sourceVoucher.deletedAt,
-                  exchangeRate: sourceVoucher.exchangeRate,
-                  sourceModule: "ERP",
-                  isCreditSale: false,
-                  effectiveDate: sourceVoucher.effectiveDate,
-                },
-                sourceIdentity,
-                {
-                  selectedEntryIds: plan.selectedEntries.map((entry) => entry.id).sort((left, right) => left - right),
-                  destinationClearingAccountId,
+                  code: migrationClearingCode("AM-FROM", sourceCompany.code),
+                  name: `Account Migration Clearing - ${sourceCompany.name}`,
+                  accountType: "Liability",
+                  selectedAccountIds: selectedAccountSet,
+                });
+                sourceClearingAccountId = sourceClearing.id;
+                destinationClearingAccountId = destinationClearing.id;
+              }
+
+              stage = "post-shared-vouchers";
+              for (const item of sharedPlans) {
+                if (sourceClearingAccountId === null || destinationClearingAccountId === null) {
+                  throw new AccountMigrationConflict("Account-migration clearing accounts were not initialized.");
                 }
-              );
+                const { plan, sourceVoucher } = item;
+                const voucherNumber = `AM-${migrationId.slice(0, 8)}-${sourceVoucher.id}`;
+                const sourceIdentity = infrastructurePostingIdentity(
+                  "account-migration",
+                  `${srcCompanyId}:${destCompanyId}:${migrationIdentityAccountIds}:${sourceVoucher.id}`,
+                  "shared-voucher"
+                );
+                const { voucher: destinationVoucher } = await insertInfrastructureVoucherTx(
+                  tx,
+                  {
+                    companyId: destCompanyId,
+                    locationId: null,
+                    locationName: sourceVoucher.locationName,
+                    voucherNumber,
+                    voucherType: "Journal",
+                    voucherDate: sourceVoucher.voucherDate,
+                    description: /* data-business-value */ `Account migration from ${sourceCompany.name}: ${sourceVoucher.description || sourceVoucher.voucherNumber}`,
+                    totalAmount: migrationDestinationTotal(plan),
+                    currency: sourceVoucher.currency || "USD",
+                    // Keep archived/optional history archived/optional after splitting.
+                    // Making an excluded voucher live changes the receiving balance.
+                    optional: sourceVoucher.optional ?? false,
+                    deletedAt: sourceVoucher.deletedAt,
+                    exchangeRate: sourceVoucher.exchangeRate,
+                    sourceModule: "ERP",
+                    isCreditSale: false,
+                    effectiveDate: sourceVoucher.effectiveDate,
+                  },
+                  sourceIdentity,
+                  {
+                    selectedEntryIds: plan.selectedEntries.map((entry) => entry.id).sort((left, right) => left - right),
+                    destinationClearingAccountId,
+                  }
+                );
 
-              if (plan.selectedEntries.length > 0) {
-                await tx
-                  .insert(voucherEntries)
-                  .values(destinationEntries(plan, destinationVoucher.id, sourceVoucher.voucherNumber));
+                if (plan.selectedEntries.length > 0) {
+                  await tx
+                    .insert(voucherEntries)
+                    .values(destinationEntries(plan, destinationVoucher.id, sourceVoucher.voucherNumber));
+                }
+
+                const clearing = clearingEntry(
+                  plan,
+                  destinationVoucher.id,
+                  destinationClearingAccountId,
+                  sourceVoucher.voucherNumber
+                );
+                if (clearing) await tx.insert(voucherEntries).values(clearing);
+
+                const remappedEntries = plan.selectedEntries.map((entry) => ({
+                  entryId: entry.id,
+                  originalLedgerAccountId: defined(entry.ledgerAccountId, "selected entry ledger account"),
+                }));
+                if (remappedEntries.length > 0) {
+                  await tx
+                    .update(voucherEntries)
+                    .set({ ledgerAccountId: sourceClearingAccountId })
+                    .where(
+                      inArray(
+                        voucherEntries.id,
+                        remappedEntries.map((entry) => entry.entryId)
+                      )
+                    );
+                }
+                splitSnapshots.push({
+                  sourceVoucherId: sourceVoucher.id,
+                  destinationVoucherId: destinationVoucher.id,
+                  sourceClearingAccountId,
+                  remappedEntries,
+                });
               }
-
-              const clearing = clearingEntry(
-                plan,
-                destinationVoucher.id,
-                destinationClearingAccountId,
-                sourceVoucher.voucherNumber
-              );
-              if (clearing) await tx.insert(voucherEntries).values(clearing);
-
-              const remappedEntries = plan.selectedEntries.map((entry) => ({
-                entryId: entry.id,
-                originalLedgerAccountId: defined(entry.ledgerAccountId, "selected entry ledger account"),
-              }));
-              if (remappedEntries.length > 0) {
-                await tx
-                  .update(voucherEntries)
-                  .set({ ledgerAccountId: sourceClearingAccountId })
-                  .where(
-                    inArray(
-                      voucherEntries.id,
-                      remappedEntries.map((entry) => entry.entryId)
-                    )
-                  );
-              }
-              splitSnapshots.push({
-                sourceVoucherId: sourceVoucher.id,
-                destinationVoucherId: destinationVoucher.id,
-                sourceClearingAccountId,
-                remappedEntries,
-              });
-            }
+            };
+            await executeVoucherPlans();
           }
 
           stage = "reconcile-and-record";

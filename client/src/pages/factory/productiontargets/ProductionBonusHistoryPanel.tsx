@@ -106,6 +106,15 @@ export function ProductionBonusHistoryPanel() {
     }
   };
 
+  const renderFileDown = () => <div className="flex items-center gap-2">
+    <Button variant="outline" onClick={() => void refetch()} disabled={!valid || isLoading}>
+      Refresh
+    </Button>
+    <Button onClick={() => void exportExcel()} disabled={!selected?.rows.length || exporting || isLoading}>
+      {exporting ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <FileDown className="me-2 h-4 w-4" />}
+      Export formatted Excel
+    </Button>
+  </div>;
   return (
     <section className="space-y-4" data-testid="production-bonus-history">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -117,17 +126,8 @@ export function ProductionBonusHistoryPanel() {
             Worker statements, proposed bonuses, approved unpaid amounts and posted payments.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => void refetch()} disabled={!valid || isLoading}>
-            Refresh
-          </Button>
-          <Button onClick={() => void exportExcel()} disabled={!selected?.rows.length || exporting || isLoading}>
-            {exporting ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <FileDown className="me-2 h-4 w-4" />}
-            Export formatted Excel
-          </Button>
-        </div>
+        {renderFileDown()}
       </div>
-
       <ProductionBonusHistoryFilters
         {...{ start, end, worker, status, setStart, setEnd, setWorker, setStatus }}
         rows={data?.rows ?? []}

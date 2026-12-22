@@ -1,9 +1,9 @@
-import { useDateFormat } from "@/contexts/DateFormatContext";
-import { useLocation } from "wouter";
+import type { SpContainerWithLines } from "../containers/types";
+import type { UseQueryResult } from "@tanstack/react-query";
+import { useContainerPageContext } from "./useContainerPageContext";
+import { useContainerListHeaders } from "./useContainerListHeaders";
 import { Package, Truck, Check, MapPin } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { useCompany } from "@/contexts/CompanyContext";
-import { useCurrencyContext } from "@/contexts/CurrencyContext";
 // Split-out hooks
 import { useContainerQueries } from "../containers/useContainerQueries";
 import { useContainerNumberEdit } from "../containers/useContainerNumberEdit";
@@ -20,20 +20,12 @@ import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { ContainerSpView } from "../containers/ContainerSpView";
 import { ContainerConfirmDialogs } from "../containers/ContainerConfirmDialogs";
 import { getContainerTotalCost } from "../containers/containerTotalCost";
-import { useMemo } from "react";
-import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { voidAsync } from "@/lib/voidAsync";
-import { containerListFields, containerListColumns } from "./containerListColumns";
+import { containerListFields } from "./containerListColumns";
 
 export default function Containers() {
-  const { formatDisplayDate } = useDateFormat();
-  const { selectedCompany } = useCompany();
-  const { formatAmount } = useCurrencyContext();
-  const [, setLocation] = useLocation();
-
-  const isProperties = selectedCompany?.companyType === "properties";
-  const isSupplierPartner = selectedCompany?.companyType === "supplier_partner";
-  const isFactory = selectedCompany?.companyType === "factory" || selectedCompany?.companyType === "factory_v2";
+  const { formatDisplayDate, selectedCompany, formatAmount, setLocation, isProperties, isSupplierPartner, isFactory } =
+    useContainerPageContext();
 
   const {
     allContainers,
@@ -64,23 +56,13 @@ export default function Containers() {
     clearFilters,
   } = useContainerFilters(allContainers, soldContainers);
 
-  const getSupplierName = (supplierId: number) => {
-    const supplier = suppliers.find((s) => s.id === supplierId);
-    return supplier ? supplier.legalName : "Unknown";
-  };
-  const supplierNames = useMemo(
-    () => new Map(suppliers.map((supplier) => [supplier.id, supplier.legalName])),
-    [suppliers]
+  const { getSupplierName, listHeaders, columnRulesReady, displayedContainers } = useContainerListHeaders(
+    suppliers,
+    containers,
+    hasLoadedContainers,
+    hasLoadedSuppliers,
+    selectedCompany
   );
-  const listColumns = useMemo(() => containerListColumns(supplierNames), [supplierNames]);
-  const listHeaders = useLoadedTableColumnMenus(
-    hasLoadedContainers && hasLoadedSuppliers ? containers : [],
-    listColumns,
-    `erp-containers:${selectedCompany?.id ?? "none"}`,
-    "erp-containers"
-  );
-  const columnRulesReady = hasLoadedContainers && hasLoadedSuppliers;
-  const displayedContainers = columnRulesReady ? listHeaders.filteredRows : containers;
 
   const numberEdit = useContainerNumberEdit();
   // View Only and Create Only cannot rename containers or re-sync their vouchers.
@@ -95,8 +77,7 @@ export default function Containers() {
     canExportFiltered: columnRulesReady,
   });
 
-  const loadError = containersError || (isSupplierPartner ? spContainersQuery.error : null);
-  const hasLoadedSources = hasLoadedContainers && (!isSupplierPartner || spContainersQuery.data !== undefined);
+  const { loadError, hasLoadedSources } = resolveContainerLoadState(containersError, isSupplierPartner, spContainersQuery, hasLoadedContainers);
   const containerErrorState = loadError && (
     <ErrorState
       title="Cannot load containers for the selected company"
@@ -107,8 +88,7 @@ export default function Containers() {
         if (isSupplierPartner && spContainersQuery.isError) void spContainersQuery.refetch();
       }}
       actionPending={
-        (!!containersError && containersFetching) ||
-        (isSupplierPartner && spContainersQuery.isError && spContainersQuery.isFetching)
+        isRetryingLoad(containersError, containersFetching, isSupplierPartner, spContainersQuery)
       }
     />
   );
@@ -131,6 +111,41 @@ export default function Containers() {
     );
   }
 
+  const renderActiveContainersTable = () => isLoading ? (
+      <LoadingState title="Loading containers…" />
+    ) : (
+      hasLoadedSources &&
+      (!loadError || containers.length > 0) && (
+        <ActiveContainersTable
+          containers={displayedContainers}
+          allContainers={allContainers}
+          propertiesMode={isProperties}
+          hideContainerCosts={hideContainerCosts}
+          formatDisplayDate={formatDisplayDate}
+          formatAmount={formatAmount}
+          editingNumberId={numberEdit.editingNumberId}
+          editingNumberValue={numberEdit.editingNumberValue}
+          onEditNumberStart={
+            canChangeExistingRecords
+              ? (id, number) => {
+                  numberEdit.setEditingNumberId(id);
+                  numberEdit.setEditingNumberValue(number);
+                }
+              : undefined
+          }
+          onEditNumberChange={numberEdit.setEditingNumberValue}
+          onEditNumberSave={(id, containerNumber) =>
+            numberEdit.editContainerNumberMutation.mutate({ id, containerNumber })
+          }
+          onEditNumberCancel={() => {
+            numberEdit.setEditingNumberId(null);
+            numberEdit.setEditingNumberValue("");
+          }}
+          isEditNumberPending={numberEdit.editContainerNumberMutation.isPending}
+          getSupplierName={getSupplierName}
+        />
+      )
+    );
   return (
     <div className="space-y-4 sm:space-y-6">
       <PageHeader
@@ -235,42 +250,7 @@ export default function Containers() {
           )}
         </div>
       )}
-
-      {isLoading ? (
-        <LoadingState title="Loading containers…" />
-      ) : (
-        hasLoadedSources &&
-        (!loadError || containers.length > 0) && (
-          <ActiveContainersTable
-            containers={displayedContainers}
-            allContainers={allContainers}
-            propertiesMode={isProperties}
-            hideContainerCosts={hideContainerCosts}
-            formatDisplayDate={formatDisplayDate}
-            formatAmount={formatAmount}
-            editingNumberId={numberEdit.editingNumberId}
-            editingNumberValue={numberEdit.editingNumberValue}
-            onEditNumberStart={
-              canChangeExistingRecords
-                ? (id, number) => {
-                    numberEdit.setEditingNumberId(id);
-                    numberEdit.setEditingNumberValue(number);
-                  }
-                : undefined
-            }
-            onEditNumberChange={numberEdit.setEditingNumberValue}
-            onEditNumberSave={(id, containerNumber) =>
-              numberEdit.editContainerNumberMutation.mutate({ id, containerNumber })
-            }
-            onEditNumberCancel={() => {
-              numberEdit.setEditingNumberId(null);
-              numberEdit.setEditingNumberValue("");
-            }}
-            isEditNumberPending={numberEdit.editContainerNumberMutation.isPending}
-            getSupplierName={getSupplierName}
-          />
-        )
-      )}
+      {renderActiveContainersTable()}
 
       <ContainerConfirmDialogs
         syncAllConfirmOpen={syncAll.syncAllConfirmOpen}
@@ -288,4 +268,27 @@ export default function Containers() {
       />
     </div>
   );
+}
+
+function isRetryingLoad(
+  containersError: Error | null,
+  containersFetching: boolean,
+  isSupplierPartner: boolean,
+  spContainersQuery: UseQueryResult<SpContainerWithLines[], Error>
+) {
+  return (
+    (!!containersError && containersFetching) ||
+    (isSupplierPartner && spContainersQuery.isError && spContainersQuery.isFetching)
+  );
+}
+
+function resolveContainerLoadState(
+  containersError: Error | null,
+  isSupplierPartner: boolean,
+  spContainersQuery: UseQueryResult<SpContainerWithLines[], Error>,
+  hasLoadedContainers: boolean
+) {
+  const loadError = containersError || (isSupplierPartner ? spContainersQuery.error : null);
+  const hasLoadedSources = hasLoadedContainers && (!isSupplierPartner || spContainersQuery.data !== undefined);
+  return { loadError, hasLoadedSources };
 }

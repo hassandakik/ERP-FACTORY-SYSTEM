@@ -65,7 +65,8 @@ export function registerBaleLookupRoutes(app: Express) {
             sql`regexp_replace(lower(coalesce(${factoryBales.referenceNumber}::text, '')), '[^[:alnum:]]+', '', 'g') = ${normalizedRef}`
           )).limit(2).for("update");
           const ambiguous = { status: 409, body: { message: "Conflicting bale references; reconcile the label link before changing the product.", code: "AMBIGUOUS_REFERENCE" } };
-          if (labelMatches.length > 1 || directMatches.length > 1) return ambiguous;
+          const matchesLabelMatchesDirect = () => labelMatches.length > 1 || directMatches.length > 1;
+          if (matchesLabelMatchesDirect()) return ambiguous;
           const label = labelMatches[0];
           let bale = directMatches[0];
           if (label?.productionBaleId != null) {
@@ -73,14 +74,12 @@ export function registerBaleLookupRoutes(app: Express) {
               eq(factoryBales.companyId, companyId), eq(factoryBales.id, label.productionBaleId)
             )).limit(1).for("update");
             if (linked) {
-              if ((bale && bale.id !== linked.id) ||
-                  String(linked.referenceNumber ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "") !== normalizedRef) return ambiguous;
+              if (conflictingBale(bale, linked, normalizedRef)) return ambiguous;
               bale = linked;
             }
           }
           if (!bale) return { status: 404, body: { message: "Bale not found for this reference" } };
           if (bale.status === "LOST") return { status: 409, body: { message: "Recover the lost bale before changing its product." } };
-
           // Never modify the product of a bale already assigned to a live
           // loading or a posted sale; release/correct that order first.
           const orders = await tx.select({ status: customerOrders.status })
@@ -100,8 +99,8 @@ export function registerBaleLookupRoutes(app: Express) {
             eq(factoryBaleProducts.active, true), isNull(factoryBaleProducts.deletedAt)
           )).limit(1);
           if (!newProduct) return { status: 404, body: { message: "Active target product not found" } };
-
-          const newArticleCode = newProduct.articleCode || newProduct.code;
+          const resolveNewArticleCode = () => newProduct.articleCode || newProduct.code;
+          const newArticleCode = resolveNewArticleCode();
           const newBaleCode = newProduct.code;
           const newProductName = newProduct.name;
 
@@ -119,20 +118,19 @@ export function registerBaleLookupRoutes(app: Express) {
             id: factoryBales.id, productId: factoryBales.productId, articleCode: factoryBales.articleCode,
             productName: factoryBales.productName,
           });
-          if (!updated || updated.productId !== newProduct.id || updated.articleCode !== newArticleCode ||
-              updated.productName !== newProductName) throw new Error("Bale product update did not persist");
+          verifyBaleUpdate(updated, newProduct.id, newArticleCode, newProductName);
           if (labels.length) {
             const updatedLabels = await tx.update(baleLabelPrints).set({
               productionBaleId: bale.id, articleCode: newArticleCode, productId: newProduct.id,
             }).where(and(eq(baleLabelPrints.companyId, companyId), inArray(baleLabelPrints.id, labels.map(row => row.id))))
               .returning({ id: baleLabelPrints.id, productionBaleId: baleLabelPrints.productionBaleId,
                 productId: baleLabelPrints.productId, articleCode: baleLabelPrints.articleCode });
-            if (updatedLabels.length !== labels.length || updatedLabels.some(row =>
-              row.productionBaleId !== bale.id || row.productId !== newProduct.id || row.articleCode !== newArticleCode))
+            const hasLinkedLabelProductUpdate = () => updatedLabels.length !== labels.length || updatedLabels.some(row =>
+              row.productionBaleId !== bale.id || row.productId !== newProduct.id || row.articleCode !== newArticleCode);
+            if (hasLinkedLabelProductUpdate())
               throw new Error("Linked label product update did not persist");
           }
-
-          await writeAuditEvent({
+          const buildWriteAuditEventInput = (): Parameters<typeof writeAuditEvent>[0] => ({
             userId: String(req.session.userId ?? "unknown"),
             username: req.session.username || "unknown",
             companyId, action: "update", tableName: "factory_bales", recordId: bale.id,
@@ -145,8 +143,8 @@ export function registerBaleLookupRoutes(app: Express) {
               linkedLabels: { old: labels.map(row => ({ id: row.id, productId: row.productId, articleCode: row.articleCode, productionBaleId: row.productionBaleId })),
                 new: labels.map(row => ({ id: row.id, productId: newProduct.id, articleCode: newArticleCode, productionBaleId: bale.id })) },
             },
-          }, tx);
-
+          });
+          await writeAuditEvent(buildWriteAuditEventInput(), tx);
           return { status: 200, body: { message: "Bale and linked product changed", newArticleCode, newProductName, baleId: bale.id } };
         });
         res.status(result.status).json(result.body);
@@ -156,4 +154,30 @@ export function registerBaleLookupRoutes(app: Express) {
       }
     }
   );
+}
+
+type Bale = typeof factoryBales.$inferSelect;
+
+function conflictingBale(bale: Bale | undefined, linked: Bale, normalizedRef: string) {
+  return (
+    (bale && bale.id !== linked.id) ||
+    String(linked.referenceNumber ?? "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "") !== normalizedRef
+  );
+}
+
+function verifyBaleUpdate(
+  updated: Pick<Bale, "productId" | "articleCode" | "productName"> | undefined,
+  productId: number,
+  newArticleCode: Bale["articleCode"],
+  newProductName: Bale["productName"]
+) {
+  if (
+    !updated ||
+    updated.productId !== productId ||
+    updated.articleCode !== newArticleCode ||
+    updated.productName !== newProductName
+  )
+    throw new Error("Bale product update did not persist");
 }

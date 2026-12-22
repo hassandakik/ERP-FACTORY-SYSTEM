@@ -122,13 +122,8 @@ async function apply(
     if (!target.rows.length) {
       throw new Phase9EventConflict("PHASE9_LEDGER_ACCOUNT_MERGE_TARGET_MISSING", { mergeInto: context.mergeInto });
     }
-    if (String(target.rows[0].account_type) !== p.account.accountType) {
-      throw new Phase9EventConflict("PHASE9_LEDGER_ACCOUNT_MERGE_TYPE_MISMATCH", {
-        mergeInto: context.mergeInto,
-        accountType: p.account.accountType,
-        existingType: String(target.rows[0].account_type),
-      });
-    }
+
+    validateTargetAccountType();
     // An opening balance the PC recorded would silently disappear in a merge.
     if (Number(p.account.openingBalance) !== 0) {
       throw new Phase9EventConflict("PHASE9_LEDGER_ACCOUNT_MERGE_OPENING_BALANCE", {
@@ -142,6 +137,16 @@ async function apply(
       cloudId: context.mergeInto,
     });
     return { outcome: "already-present", cloudRef: context.mergeInto, businessDate: p.businessDate };
+
+    function validateTargetAccountType() {
+      if (String(target.rows[0].account_type) !== p.account.accountType) {
+        throw new Phase9EventConflict("PHASE9_LEDGER_ACCOUNT_MERGE_TYPE_MISMATCH", {
+          mergeInto: context.mergeInto,
+          accountType: p.account.accountType,
+          existingType: String(target.rows[0].account_type),
+        });
+      }
+    }
   }
 
   const a = p.account;

@@ -33,8 +33,8 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
       const month = parseInt(req.query.month as string);
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-      if (!year || !month || month < 1 || month > 12) return res.status(400).json({ message: "Invalid year/month" });
-
+      const hasInvalidYearMonth = () => !year || !month || month < 1 || month > 12;
+      if (hasInvalidYearMonth()) return res.status(400).json({ message: "Invalid year/month" });
       const inTx = [];
       const outTx = [];
 
@@ -68,28 +68,14 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
         const costPrice = toMoney(r.costPrice);
         const sellingPrice = toMoney(r.sellingPrice);
         const totalSales = toMoney(r.totalSales);
-        const ZERO = new MoneyDecimal(0);
-
-        // Preserve the inventory-valuation contract used by other consumers.
-        // Legacy rows may not have cost fields, so retain the existing sale-value fallback.
-        const inventoryValue = totalCost.greaterThan(0)
-          ? totalCost
-          : costPrice.greaterThan(0)
-            ? costPrice.times(qty)
-            : totalSales.greaterThan(0)
-              ? totalSales
-              : sellingPrice.times(qty);
-        const inventoryRate = qty.greaterThan(0) ? inventoryValue.dividedBy(qty) : ZERO;
-
-        // Stock-out sale detail should display what the item actually sold for,
-        // not its inventory cost. Prefer the recorded unit selling price, with
-        // totalSales as the legacy fallback when a unit price is missing.
-        const sellingRate = sellingPrice.greaterThan(0)
-          ? sellingPrice
-          : qty.greaterThan(0) && totalSales.greaterThan(0)
-            ? totalSales.dividedBy(qty)
-            : ZERO;
-        const sellingValue = totalSales.greaterThan(0) ? totalSales : sellingRate.times(qty);
+        const { inventoryValue, ZERO } = calculateInventoryValue(totalCost, costPrice, qty, totalSales, sellingPrice);
+        const { inventoryRate, sellingRate, sellingValue } = calculateSellingValue(
+          qty,
+          inventoryValue,
+          ZERO,
+          sellingPrice,
+          totalSales
+        );
 
         outTx.push({
           type: "Sale",
@@ -133,17 +119,17 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
       for (const r of transferRows) {
         const qty = toMoney(r.qty);
         const val = toMoney(r.totalAmount);
+        const resolveRate = () => qty.greaterThan(0) ? val.dividedBy(qty).toNumber() : 0;
         const entry = {
           date: r.date,
           reference: r.ref,
           qty: qty.toNumber(),
-          rate: qty.greaterThan(0) ? val.dividedBy(qty).toNumber() : 0,
+          rate: resolveRate(),
           value: val.toNumber(),
         };
         if (r.srcLoc === locationId) outTx.push({ ...entry, type: "Transfer Out" });
         if (r.dstLoc === locationId) inTx.push({ ...entry, type: "Transfer In" });
       }
-
       // ── Stock Adjustments ────────────────────────────────────────────────────
       const adjRows = await db
         .select({
@@ -171,18 +157,19 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
         const signedQty = toMoney(r.qty);
         const qty = signedQty.abs();
         const val = toMoney(r.totalAmount).abs();
-        const entry = {
+        const resolveEntry = () => ({
           date: r.date,
           reference: r.ref,
           qty: qty.toNumber(),
           rate: qty.greaterThan(0) ? val.dividedBy(qty).toNumber() : 0,
           value: val.toNumber(),
-        };
-        if (r.adjustmentType === "Production" || signedQty.greaterThan(0))
+        });
+        const entry = resolveEntry();
+        const matchesAdjustmentProductionSignedQty = () => r.adjustmentType === "Production" || signedQty.greaterThan(0);
+        if (matchesAdjustmentProductionSignedQty())
           inTx.push({ ...entry, type: `Adjustment (${r.adjustmentType})` });
         else outTx.push({ ...entry, type: `Adjustment (${r.adjustmentType})` });
       }
-
       // ── Credit / Debit Notes ─────────────────────────────────────────────────
       const noteRows = await db
         .select({
@@ -217,7 +204,6 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
         if (r.noteType === "Credit Note") inTx.push({ ...entry, type: "Credit Note" });
         else outTx.push({ ...entry, type: "Debit Note" });
       }
-
       const byDate = (
         a: { type: string; date: string; reference: string; qty: number; rate: number; value: number },
         b: { type: string; date: string; reference: string; qty: number; rate: number; value: number }
@@ -227,4 +213,46 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function calculateSellingValue(
+  qty: import("decimal.js").default,
+  inventoryValue: import("decimal.js").default,
+  ZERO: import("decimal.js").default,
+  sellingPrice: import("decimal.js").default,
+  totalSales: import("decimal.js").default
+) {
+  const inventoryRate = qty.greaterThan(0) ? inventoryValue.dividedBy(qty) : ZERO;
+
+  // Stock-out sale detail should display what the item actually sold for,
+  // not its inventory cost. Prefer the recorded unit selling price, with
+  // totalSales as the legacy fallback when a unit price is missing.
+  const sellingRate = sellingPrice.greaterThan(0)
+    ? sellingPrice
+    : qty.greaterThan(0) && totalSales.greaterThan(0)
+      ? totalSales.dividedBy(qty)
+      : ZERO;
+  const sellingValue = totalSales.greaterThan(0) ? totalSales : sellingRate.times(qty);
+  return { inventoryRate, sellingRate, sellingValue };
+}
+
+function calculateInventoryValue(
+  totalCost: import("decimal.js").default,
+  costPrice: import("decimal.js").default,
+  qty: import("decimal.js").default,
+  totalSales: import("decimal.js").default,
+  sellingPrice: import("decimal.js").default
+) {
+  const ZERO = new MoneyDecimal(0);
+
+  // Preserve the inventory-valuation contract used by other consumers.
+  // Legacy rows may not have cost fields, so retain the existing sale-value fallback.
+  const inventoryValue = totalCost.greaterThan(0)
+    ? totalCost
+    : costPrice.greaterThan(0)
+      ? costPrice.times(qty)
+      : totalSales.greaterThan(0)
+        ? totalSales
+        : sellingPrice.times(qty);
+  return { inventoryValue, ZERO };
 }

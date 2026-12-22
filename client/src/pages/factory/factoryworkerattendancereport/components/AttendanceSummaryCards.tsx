@@ -14,7 +14,6 @@ export type AttendanceSalaryKpi = {
   totalPaid: number;
   totalRemaining: number;
 };
-
 export function AttendanceSummaryCards({
   filteredWorkers,
   overallPct,
@@ -107,33 +106,39 @@ export function AttendanceSummaryCards({
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl print:hidden bg-warning-soft text-warning-soft-foreground">
             <Wallet className="h-6 w-6" />
           </div>
-          <div className="min-w-0">
-            <p className="mb-1 text-xs font-medium text-muted-foreground">Remaining Salary</p>
-            <p
-              className={cn(
-                "break-words text-xl font-bold tabular-nums tracking-tight",
-                !salaryKpi
-                  ? "text-muted-foreground"
-                  : salaryKpi.totalRemaining < 0
-                    ? "text-blue-600 dark:text-blue-400"
-                    : salaryKpi.totalRemaining === 0
-                      ? "text-success-soft-foreground"
-                      : "text-warning-soft-foreground"
-              )}
-              data-testid="stat-remaining-salary"
-            >
-              {salaryKpi
-                ? salaryKpi.totalRemaining < 0
-                  ? `Overpaid ${fmtCurrency(Math.abs(salaryKpi.totalRemaining))}`
-                  : fmtCurrency(salaryKpi.totalRemaining)
-                : "—"}
-            </p>
-            {salaryKpi && salaryKpi.totalRemaining < 0 && (
-              <p className="text-[11px] text-blue-500 dark:text-blue-400 mt-0.5">Overpaid</p>
-            )}
-          </div>
+          {renderRemainingSalary(salaryKpi)}
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function renderRemainingSalary(salaryKpi: AttendanceSalaryKpi | null) {
+  return (
+    <div className="min-w-0">
+      <p className="mb-1 text-xs font-medium text-muted-foreground">Remaining Salary</p>
+      <p
+        className={cn(
+          "break-words text-xl font-bold tabular-nums tracking-tight",
+          !salaryKpi
+            ? "text-muted-foreground"
+            : salaryKpi.totalRemaining < 0
+              ? "text-blue-600 dark:text-blue-400"
+              : salaryKpi.totalRemaining === 0
+                ? "text-success-soft-foreground"
+                : "text-warning-soft-foreground"
+        )}
+        data-testid="stat-remaining-salary"
+      >
+        {salaryKpi
+          ? salaryKpi.totalRemaining < 0
+            ? `Overpaid ${fmtCurrency(Math.abs(salaryKpi.totalRemaining))}`
+            : fmtCurrency(salaryKpi.totalRemaining)
+          : "—"}
+      </p>
+      {salaryKpi && salaryKpi.totalRemaining < 0 && (
+        <p className="text-[11px] text-blue-500 dark:text-blue-400 mt-0.5">Overpaid</p>
+      )}
     </div>
   );
 }

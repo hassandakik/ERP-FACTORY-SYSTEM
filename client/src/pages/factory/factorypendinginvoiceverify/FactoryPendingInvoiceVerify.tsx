@@ -108,6 +108,42 @@ export default function FactoryPendingInvoiceVerify() {
     );
   }
 
+  const renderAlertTriangle = () => !verificationLoading &&
+    (verification?.totalLoadedBales ?? 0) === 0 &&
+    // An empty, active continuation is normal — it has not scanned yet.
+    // Recovery is relevant only after the loading was submitted.
+    !["LOADING", "DRAFT"].includes(verification?.order?.status || "") &&
+    verification?.dataSource !== "order_lines" &&
+    isAdminOrOwner &&
+    canChange && (
+      <div
+        className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-soft-border bg-warning-soft p-4"
+        data-testid="panel-zero-bales-warning"
+      >
+        <div className="flex items-start gap-3">
+          <AlertTriangle className="h-5 w-5 text-warning-soft-foreground mt-0.5 shrink-0" />
+          <div>
+            <p className="text-sm font-medium text-warning-soft-foreground">
+              No bale records found for this order
+            </p>
+            <p className="text-xs text-warning-soft-foreground mt-0.5">
+              Bale scans may have failed while the database columns were missing. If you have the bale reference
+              numbers, use <strong>Recover Bales</strong> to re-link them. Otherwise use{" "}
+              <strong>Return to Loading</strong> to re-scan.
+            </p>
+          </div>
+        </div>
+        <Button
+          variant="outline"
+          onClick={() => setShowRecoverDialog(true)}
+          className="border-warning text-warning-soft-foreground"
+          data-testid="button-recover-bales"
+        >
+          <RefreshCw className="me-2 h-4 w-4" />
+          Recover Bales
+        </Button>
+      </div>
+    );
   return (
     <div
       className={`flex h-full flex-col overflow-y-auto sm:p-4 lg:p-6 ${isPending || isVerified ? `${FACTORY_MOBILE_ACTION_BAR_CLEARANCE} sm:pb-4 lg:pb-6` : ""}`}
@@ -144,44 +180,8 @@ export default function FactoryPendingInvoiceVerify() {
             setShowRecoverDialog={setShowRecoverDialog}
           />
         )}
-
       {/* Recovery banner — shown when the order has 0 linked bales, no fallback, and the user is admin */}
-      {!verificationLoading &&
-        (verification?.totalLoadedBales ?? 0) === 0 &&
-        // An empty, active continuation is normal — it has not scanned yet.
-        // Recovery is relevant only after the loading was submitted.
-        !["LOADING", "DRAFT"].includes(verification?.order?.status || "") &&
-        verification?.dataSource !== "order_lines" &&
-        isAdminOrOwner &&
-        canChange && (
-          <div
-            className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-soft-border bg-warning-soft p-4"
-            data-testid="panel-zero-bales-warning"
-          >
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 text-warning-soft-foreground mt-0.5 shrink-0" />
-              <div>
-                <p className="text-sm font-medium text-warning-soft-foreground">
-                  No bale records found for this order
-                </p>
-                <p className="text-xs text-warning-soft-foreground mt-0.5">
-                  Bale scans may have failed while the database columns were missing. If you have the bale reference
-                  numbers, use <strong>Recover Bales</strong> to re-link them. Otherwise use{" "}
-                  <strong>Return to Loading</strong> to re-scan.
-                </p>
-              </div>
-            </div>
-            <Button
-              variant="outline"
-              onClick={() => setShowRecoverDialog(true)}
-              className="border-warning text-warning-soft-foreground"
-              data-testid="button-recover-bales"
-            >
-              <RefreshCw className="me-2 h-4 w-4" />
-              Recover Bales
-            </Button>
-          </div>
-        )}
+      {renderAlertTriangle()}
 
       <FactoryPendingInvoiceVerifySection
         totalNotLoadedBales={totalNotLoadedBales}

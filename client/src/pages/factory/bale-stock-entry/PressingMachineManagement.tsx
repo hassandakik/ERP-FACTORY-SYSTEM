@@ -56,14 +56,9 @@ export default function PressingMachineManagement({ active }: { active: boolean 
   const companyId = access.data?.companyId;
   const userId = access.data?.userId;
   const validCompany = companyId === selectedCompany?.id;
-  const assignment = validCompany ? (access.data?.assignment ?? null) : null;
-  const fullControls = validCompany && access.data?.canManage === true;
-  const canScan = validCompany && access.data?.canScan === true;
+  const { canScan, assignment, fullControls } = resolveScanAccess(validCompany, access);
   const viewOnly = validCompany && access.data?.canScan === false;
-  const scanner = usePressingOfflineSync(
-    active && validCompany && canScan && companyId !== undefined && userId ? { companyId, userId } : null,
-    active
-  );
+  const scanner = usePressingOfflineSync(renderScanControls(active, validCompany, canScan, companyId, userId), active);
 
   const activate = useCallback(async () => {
     if (!active || !validCompany || !access.data || assignment || !canScan) return;
@@ -131,6 +126,43 @@ export default function PressingMachineManagement({ active }: { active: boolean 
   };
   const outstanding = scanner.snapshot.pending + scanner.snapshot.syncing;
 
+  const renderCompanyStatus = () =>
+    active &&
+    validCompany &&
+    companyId !== undefined &&
+    userId &&
+    (fullControls || viewOnly ? (
+      <PressingHistoryReport key={companyId + ":" + userId} active={active} companyId={companyId} userId={userId} />
+    ) : assignment ? (
+      <div key={companyId + ":" + userId} className="min-w-0 space-y-4">
+        <PressingWorkerTotals active={active} companyId={companyId} userId={userId} />
+        <PressingHourlyTargets active={active} companyId={companyId} />
+      </div>
+    ) : null);
+  const renderButton = () => canScan && !assignment && !access.isLoading && !access.isError && (
+      <div className="rounded-md border p-3 text-sm">
+        {activationError ? (
+          <>
+            <p role="alert" className="text-destructive">
+              {activationError}
+            </p>
+            <Button
+              size="sm"
+              className="mt-2"
+              variant="outline"
+              onClick={() => {
+                activating.current = null;
+                void activate();
+              }}
+            >
+              Retry access setup
+            </Button>
+          </>
+        ) : (
+          "Preparing your pressing scanner…"
+        )}
+      </div>
+    );
   return (
     <div className="min-w-0 space-y-5" data-testid="pressing-machine-management">
       <div className="flex flex-wrap items-center gap-3">
@@ -144,37 +176,13 @@ export default function PressingMachineManagement({ active }: { active: boolean 
           </Badge>
         )}
       </div>
-
       {access.isLoading && <p className="text-sm">Checking pressing access…</p>}
       {access.isError && (
         <p className="text-sm text-destructive" role="alert">
           {problem(access.error)}
         </p>
       )}
-      {canScan && !assignment && !access.isLoading && !access.isError && (
-        <div className="rounded-md border p-3 text-sm">
-          {activationError ? (
-            <>
-              <p role="alert" className="text-destructive">
-                {activationError}
-              </p>
-              <Button
-                size="sm"
-                className="mt-2"
-                variant="outline"
-                onClick={() => {
-                  activating.current = null;
-                  void activate();
-                }}
-              >
-                Retry access setup
-              </Button>
-            </>
-          ) : (
-            "Preparing your pressing scanner…"
-          )}
-        </div>
-      )}
+      {renderButton()}
 
       {viewOnly && (
         <div
@@ -223,18 +231,27 @@ export default function PressingMachineManagement({ active }: { active: boolean 
         <PressingOfflineQueueStatus snapshot={scanner.snapshot} retryNow={scanner.retryNow} />
       )}
 
-      {active &&
-        validCompany &&
-        companyId !== undefined &&
-        userId &&
-        (fullControls || viewOnly ? (
-          <PressingHistoryReport key={companyId + ":" + userId} active={active} companyId={companyId} userId={userId} />
-        ) : assignment ? (
-          <div key={companyId + ":" + userId} className="min-w-0 space-y-4">
-            <PressingWorkerTotals active={active} companyId={companyId} userId={userId} />
-            <PressingHourlyTargets active={active} companyId={companyId} />
-          </div>
-        ) : null)}
+      {renderCompanyStatus()}
     </div>
   );
+}
+
+function resolveScanAccess(
+  validCompany: boolean,
+  access: import("@tanstack/react-query").UseQueryResult<MyAccess, Error>
+) {
+  const assignment = validCompany ? (access.data?.assignment ?? null) : null;
+  const fullControls = validCompany && access.data?.canManage === true;
+  const canScan = validCompany && access.data?.canScan === true;
+  return { canScan, assignment, fullControls };
+}
+
+function renderScanControls(
+  active: boolean,
+  validCompany: boolean,
+  canScan: boolean,
+  companyId: number | undefined,
+  userId: string | undefined
+) {
+  return active && validCompany && canScan && companyId !== undefined && userId ? { companyId, userId } : null;
 }

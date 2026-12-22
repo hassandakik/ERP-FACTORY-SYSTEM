@@ -1,18 +1,25 @@
+import {
+  renderBillOfLading,
+  renderAgent,
+  renderTransportFee,
+  renderTransporter,
+  renderSentDate,
+  renderDocumentReceipt,
+  renderDelay,
+  renderOffloadDeadline,
+  renderEtaCell,
+  renderShopCell,
+  renderSupplierCell,
+  renderContainerLink,
+} from "./containerTableCells";
+
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import React from "react";
-import { Link } from "wouter";
+
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { fmtDate, canEditTrackedContainer } from "./gitContainerTypes";
-import {
-  EtaCell,
-  InlineTextCell,
-  InlineDateCell,
-  InlineNumberCell,
-  InlineTransporterCell,
-  InlineBoolCell,
-} from "./InlineCells";
-import { cn } from "@/lib/utils";
-import { gitContainerDetailPath } from "./gitTrackingPatchUrl";
+import { InlineDateCell } from "./InlineCells";
+
 import { useBoundedTableRows } from "@/hooks/useBoundedTableRows";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { ContainerTableHeader, type ContainerTableProps } from "./ContainerTableHeader";
@@ -90,6 +97,17 @@ export function ContainerTable({
                     const canEditRow = canEditTrackedContainer(c, sessionCompanyId, readOnly);
                     // Use the same server-enriched date as the header filter.
                     const maxOffDate = c.maxOffloadDate;
+                    const renderInlineDateCell = () => colVis.borderDate && (
+                        <TableCell className="h-10">
+                          {canEditRow ? (
+                            <InlineDateCell id={c.id} field="borderDate" value={c.borderDate} />
+                          ) : (
+                            fmtDate(c.borderDate)
+                          )}
+                        </TableCell>
+                      );
+                    const resolveColVisSupplierRender = () => colVis.supplier && renderSupplierCell(c);
+                    const resolveColVisShopName = () => colVis.shopName && renderShopCell(c, canEditRow);
                     return (
                       <TableRow
                         key={c.id}
@@ -104,36 +122,9 @@ export function ContainerTable({
                           {idx + 1}
                         </TableCell>
                         <TableCell className="font-mono font-bold text-[11px] h-10">
-                          {propertiesMode && sessionCompanyId === null ? (
-                            <button
-                              type="button"
-                              className="text-foreground hover:text-primary hover:underline underline-offset-2 transition-colors"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                onOpenDrawer(c);
-                              }}
-                              data-testid={`link-container-${c.id}`}
-                            >
-                              {c.containerNumber}
-                            </button>
-                          ) : (
-                            <Link
-                              href={gitContainerDetailPath(c.id, propertiesMode)}
-                              className="text-foreground hover:text-primary hover:underline underline-offset-2 transition-colors"
-                              onClick={(event) => event.stopPropagation()}
-                              data-testid={`link-container-${c.id}`}
-                            >
-                              {c.containerNumber}
-                            </Link>
-                          )}
+                          {renderContainerLink(propertiesMode, sessionCompanyId, onOpenDrawer, c)}
                         </TableCell>
-                        {colVis.supplier && (
-                          <TableCell className="text-muted-foreground h-10">
-                            <span className="truncate block max-w-[90px]" title={c.supplierName ?? ""}>
-                              {c.supplierCode || "—"}
-                            </span>
-                          </TableCell>
-                        )}
+                        {resolveColVisSupplierRender()}
                         {colVis.company && (
                           <TableCell className="font-medium h-10">
                             <span className="truncate block max-w-[110px]" title={c.companyName}>
@@ -141,67 +132,19 @@ export function ContainerTable({
                             </span>
                           </TableCell>
                         )}
-                        {colVis.shopName && (
-                          <TableCell className="h-10">
-                            <span className="truncate block max-w-[90px]" title={c.shopName ?? ""}>
-                              {canEditRow ? (
-                                <InlineTextCell id={c.id} field="shopName" value={c.shopName} width="90px" />
-                              ) : (
-                                c.shopName || "—"
-                              )}
-                            </span>
-                          </TableCell>
-                        )}
-                        {colVis.eta && (
-                          <TableCell className="h-10">
-                            {canEditRow ? <EtaCell container={c} /> : fmtDate(c.eta)}
-                          </TableCell>
-                        )}
+                        {resolveColVisShopName()}
+                        {colVis.eta && renderEtaCell(canEditRow, c)}
                         <ContainerCostCells c={c} colVis={colVis} />
                         {colVis.truckNo && <ContainerTruckNoCell canEditRow={canEditRow} c={c} />}
                         {colVis.location && <ContainerTrackingLocationCell c={c} canEditRow={canEditRow} />}
-                        {colVis.borderDate && (
-                          <TableCell className="h-10">
-                            {canEditRow ? (
-                              <InlineDateCell id={c.id} field="borderDate" value={c.borderDate} />
-                            ) : (
-                              fmtDate(c.borderDate)
-                            )}
-                          </TableCell>
-                        )}
+                        {renderInlineDateCell()}
                         {colVis.maxOffload && (
-                          <TableCell className="h-10 font-medium">
-                            {maxOffDate ? (
-                              <span className={cn(c.isOverdue && "text-destructive-soft-foreground")}>
-                                {fmtDate(maxOffDate)}
-                              </span>
-                            ) : (
-                              "—"
-                            )}
-                          </TableCell>
+                          <TableCell className="h-10 font-medium">{renderOffloadDeadline(maxOffDate, c)}</TableCell>
                         )}
-                        {colVis.delayed && (
-                          <TableCell className="text-center h-10">
-                            {c.daysDelayed && c.daysDelayed > 0 ? (
-                              <span className="px-1.5 py-0.5 bg-destructive-soft text-destructive-soft-foreground rounded-md font-bold">
-                                {c.daysDelayed}d
-                              </span>
-                            ) : (
-                              "—"
-                            )}
-                          </TableCell>
-                        )}
+                        {colVis.delayed && <TableCell className="text-center h-10">{renderDelay(c)}</TableCell>}
                         {colVis.docs && (
                           <TableCell className="h-10">
-                            <div className="flex justify-center">
-                              {canEditRow ? (
-                                <InlineBoolCell id={c.id} field="docReceived" value={c.docReceived} />
-                              ) : c.docReceived ? (
-                                "✅"
-                              ) : (
-                                "❌"
-                              )}
-                            </div>
+                            <div className="flex justify-center">{renderDocumentReceipt(canEditRow, c)}</div>
                           </TableCell>
                         )}
                         {colVis.docsSent && (
@@ -213,58 +156,18 @@ export function ContainerTable({
                             )}
                           </TableCell>
                         )}
-                        {colVis.transporter && (
-                          <TableCell className="h-10">
-                            {canEditRow ? (
-                              <InlineTransporterCell id={c.id} value={c.transporter} />
-                            ) : (
-                              c.transporter || "—"
-                            )}
-                          </TableCell>
-                        )}
+                        {colVis.transporter && <TableCell className="h-10">{renderSentDate(canEditRow, c)}</TableCell>}
                         {colVis.transportFee && (
                           <TableCell className="text-end h-10">
-                            {canEditRow ? (
-                              <InlineNumberCell id={c.id} field="transportFee" value={c.transportFee} width="70px" />
-                            ) : c.transportFee ? (
-                              displayAmount(c.transportFee, 0, 2)
-                            ) : (
-                              "—"
-                            )}
+                            {renderTransporter(canEditRow, c, displayAmount)}
                           </TableCell>
                         )}
-                        {colVis.agent && (
-                          <TableCell className="h-10">
-                            {canEditRow ? (
-                              <InlineTextCell id={c.id} field="agent" value={c.agent} width="80px" />
-                            ) : (
-                              c.agent || "—"
-                            )}
-                          </TableCell>
-                        )}
+                        {colVis.agent && <TableCell className="h-10">{renderTransportFee(canEditRow, c)}</TableCell>}
                         {colVis.dutyFee && (
-                          <TableCell className="text-end h-10">
-                            {canEditRow ? (
-                              <InlineNumberCell id={c.id} field="dutyFee" value={c.dutyFee} width="70px" />
-                            ) : c.dutyFee ? (
-                              displayAmount(c.dutyFee, 0, 2)
-                            ) : (
-                              "—"
-                            )}
-                          </TableCell>
+                          <TableCell className="text-end h-10">{renderAgent(canEditRow, c, displayAmount)}</TableCell>
                         )}
                         {colVis.notes && <ContainerTrackingNotesCell c={c} canEditRow={canEditRow} />}
-                        {colVis.blDocs && (
-                          <TableCell className="h-10">
-                            <span className="truncate block max-w-[110px]" title={c.blDocs ?? ""}>
-                              {canEditRow ? (
-                                <InlineTextCell id={c.id} field="blDocs" value={c.blDocs} width="110px" />
-                              ) : (
-                                c.blDocs || "—"
-                              )}
-                            </span>
-                          </TableCell>
-                        )}
+                        {colVis.blDocs && renderBillOfLading(c, canEditRow)}
                       </TableRow>
                     );
                   })}

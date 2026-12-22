@@ -82,38 +82,7 @@ export async function replaySupplierTimeline(
       continue;
     }
     if (event.kind === "ADD_ADJUSTMENT") {
-      const quantity = new Decimal(event.adjustKg ?? 0);
-      if (quantity.gt(0)) {
-        const valuationBasis = event.valuationBasis as string | undefined;
-        if (valuationBasis === "VALUED_TRANSFER") {
-          // Add both kg and USD value to moving average.
-          const adjRate = new Decimal(event.costPerKgUsd ?? 0);
-          const oldPositiveRemaining = Decimal.max(0, remaining);
-          const denominator = oldPositiveRemaining.plus(quantity);
-          rate = denominator.gt(0)
-            ? oldPositiveRemaining.times(rate).plus(quantity.times(adjRate)).div(denominator)
-            : adjRate;
-          remaining = remaining.plus(quantity);
-        } else if (valuationBasis === "OPENING_BALANCE") {
-          // Establish opening quantity and value (replaces current state).
-          const adjRate = new Decimal(event.costPerKgUsd ?? 0);
-          if (remaining.lte(0)) {
-            remaining = quantity;
-            rate = adjRate;
-          } else {
-            // If opening balance is applied on top of existing stock, treat as VALUED_TRANSFER.
-            const oldPositiveRemaining = Decimal.max(0, remaining);
-            const denominator = oldPositiveRemaining.plus(quantity);
-            rate = denominator.gt(0)
-              ? oldPositiveRemaining.times(rate).plus(quantity.times(adjRate)).div(denominator)
-              : adjRate;
-            remaining = remaining.plus(quantity);
-          }
-        } else {
-          // QUANTITY_ONLY (or unclassified — still applies quantity without shifting rate).
-          remaining = remaining.plus(quantity);
-        }
-      }
+      ({ remaining, rate } = addAdjustment(event, remaining, rate));
       continue;
     }
     if (event.kind === "REMOVE_ADJUSTMENT" || event.kind === "DEDUCT_ADJUSTMENT") {
@@ -134,9 +103,7 @@ export async function replaySupplierTimeline(
   const endingRate = rate.toDecimalPlaces(8).toNumber();
   const quantityMismatch = Math.abs(replayRemainingKg - authoritativeRemainingKg) > 0.001;
   const reasons: string[] = [];
-  if (quantityMismatch) reasons.push("TIMELINE_QUANTITY_MISMATCH");
-  if (missingDates > 0) reasons.push("MISSING_EVENT_DATES");
-  if (ambiguous) reasons.push("TIMELINE_ORDER_AMBIGUOUS");
+  addQuantityMismatch(quantityMismatch, reasons, missingDates, ambiguous);
 
   return {
     supplierId,
@@ -155,4 +122,25 @@ export async function replaySupplierTimeline(
     expectedRateAtBatch,
     affectedContainerCount: affectedContainers.size,
   };
+}
+
+function addAdjustment(event: SupplierEvent, remaining: Decimal, rate: Decimal) {
+  const quantity = new Decimal(event.adjustKg ?? 0);
+  if (!quantity.gt(0)) return { remaining, rate };
+  const basis = event.valuationBasis as string | undefined;
+  if (basis !== "OPENING_BALANCE" && basis !== "VALUED_TRANSFER") return { remaining: remaining.plus(quantity), rate };
+  const adjRate = new Decimal(event.costPerKgUsd ?? 0);
+  if (basis === "OPENING_BALANCE" && remaining.lte(0)) return { remaining: quantity, rate: adjRate };
+  const oldPositiveRemaining = Decimal.max(0, remaining);
+  const denominator = oldPositiveRemaining.plus(quantity);
+  return {
+    remaining: remaining.plus(quantity),
+    rate: denominator.gt(0) ? oldPositiveRemaining.times(rate).plus(quantity.times(adjRate)).div(denominator) : adjRate,
+  };
+}
+
+function addQuantityMismatch(quantityMismatch: boolean, reasons: string[], missingDates: number, ambiguous: boolean) {
+  if (quantityMismatch) reasons.push("TIMELINE_QUANTITY_MISMATCH");
+  if (missingDates > 0) reasons.push("MISSING_EVENT_DATES");
+  if (ambiguous) reasons.push("TIMELINE_ORDER_AMBIGUOUS");
 }

@@ -73,8 +73,8 @@ function registerSpContainerUpdateRoutes(app: Express) {
 
       const { containerId, prepaidDate, chargeType, agentName, amountPaidUsd, bankAccountId, debitAccountId, notes } =
         req.body;
-
-      if (!chargeType || !amountPaidUsd) {
+      const hasChargeAmountPaidUsd = () => !chargeType || !amountPaidUsd;
+      if (hasChargeAmountPaidUsd()) {
         return res.status(400).json({ message: "chargeType, amountPaidUsd required" });
       }
 
@@ -105,8 +105,8 @@ function registerSpContainerUpdateRoutes(app: Express) {
           .where(and(eq(bankAccounts.id, parseInt(bankAccountId)), eq(bankAccounts.companyId, companyId)));
         if (!bank) return res.status(400).json({ message: "Bank account not found for this company" });
       }
-
-      const amount = (parseMoneyInput(amountPaidUsd) ?? toMoney(0)).toDecimalPlaces(2);
+      const resolveMoneyInputAmountPaid = () => parseMoneyInput(amountPaidUsd) ?? toMoney(0);
+      const amount = (resolveMoneyInputAmountPaid()).toDecimalPlaces(2);
       const date = prepaidDate || getClientDate(req);
 
       const result = await db.transaction(async (tx) => {

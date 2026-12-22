@@ -33,21 +33,8 @@ export async function computeWeeklyReportBalances({
   // 5b. Close the "no-source" gap: any container whose usedKg exceeds the sum of its tracked
   //     mix-batch sources has un-dated consumption. Attribute that gap to the container's
   //     offloadedAt date so the opening-balance formula always collapses to exactly zero.
-  for (const r of rawStockRows) {
-    const cid = r.containerId as number;
-    const actualUsed = toMoney(r.usedKg as string).toNumber();
-    if (actualUsed <= 0) continue;
-    const sourceTotal = sourceSumByContainer.get(cid) || 0;
-    const gap = actualUsed - sourceTotal;
-    if (gap <= 0.001) continue; // no gap or fully covered by sources
 
-    const dateStr = (r.offloadedAt as Date).toISOString().slice(0, 10);
-    const ck = getCatKey(r.categoryId as number | null);
-    const catName = getCatName(r.categoryId as number | null);
-    const dm = dayAmounts(consumptionByDate, dateStr);
-    dm.set(ck, (dm.get(ck) || 0) + gap);
-    if (!catBalMap.has(ck)) catBalMap.set(ck, { name: catName, currentBalance: 0 });
-  }
+  aggregateRawStock();
 
   // 5c. Merge manual REMOVE adjustments into consumptionByDate
   for (const [dateStr, catMap] of manualRemoveByDate) {
@@ -130,4 +117,22 @@ export async function computeWeeklyReportBalances({
     displayWeekKeys,
     periodLabel,
   };
+
+  function aggregateRawStock() {
+    for (const r of rawStockRows) {
+      const cid = r.containerId as number;
+      const actualUsed = toMoney(r.usedKg as string).toNumber();
+      if (actualUsed <= 0) continue;
+      const sourceTotal = sourceSumByContainer.get(cid) || 0;
+      const gap = actualUsed - sourceTotal;
+      if (gap <= 0.001) continue; // no gap or fully covered by sources
+
+      const dateStr = (r.offloadedAt as Date).toISOString().slice(0, 10);
+      const ck = getCatKey(r.categoryId as number | null);
+      const catName = getCatName(r.categoryId as number | null);
+      const dm = dayAmounts(consumptionByDate, dateStr);
+      dm.set(ck, (dm.get(ck) || 0) + gap);
+      if (!catBalMap.has(ck)) catBalMap.set(ck, { name: catName, currentBalance: 0 });
+    }
+  }
 }

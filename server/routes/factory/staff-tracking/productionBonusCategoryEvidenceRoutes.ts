@@ -102,16 +102,15 @@ export function registerProductionBonusCategoryEvidenceRoutes(app: Express): voi
       const date = req.body?.date;
       const workerId = Number(req.body?.workerId);
       const raw = req.body?.allocations;
-      if (
-        !isBonusCategoryDate(date) ||
+      const hasConfirmOneWorkerDay = () => !isBonusCategoryDate(date) ||
         !isProductionWorkday(date) ||
         !Number.isSafeInteger(workerId) ||
         workerId <= 0 ||
         !Array.isArray(raw) ||
         raw.length < 1 ||
         raw.length > 100 ||
-        req.body?.confirm !== true
-      ) {
+        req.body?.confirm !== true;
+      if (hasConfirmOneWorkerDay()) {
         return res.status(400).json({ message: "Confirm one worker/day and 1–100 category target allocations" });
       }
       const allocations: Array<{ categoryKey: string; targetBales: number }> = [];
@@ -150,8 +149,7 @@ export function registerProductionBonusCategoryEvidenceRoutes(app: Express): voi
           ) as Array<{ id: number | string; target: string }>;
           if (existing.length) {
             const existingAllocation = evidence.allocations.filter((a) => a.workerId === workerId);
-            const same =
-              Number(existing[0].target) === worker.dailyTargetBales &&
+            const resolveSame = () => Number(existing[0].target) === worker.dailyTargetBales &&
               existingAllocation.length === allocations.length &&
               allocations.every((a) =>
                 existingAllocation.some(
@@ -161,6 +159,8 @@ export function registerProductionBonusCategoryEvidenceRoutes(app: Express): voi
                     old.creditedBales === worker.categories.find((c) => c.categoryKey === a.categoryKey)?.creditedBales
                 )
               );
+            const same =
+              resolveSame();
             if (!same) fail(409, "Worker/day category targets already saved; historical snapshots are immutable");
             return { replayed: true, allocationSetId: Number(existing[0].id) };
           }

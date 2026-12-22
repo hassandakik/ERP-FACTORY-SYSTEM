@@ -173,8 +173,9 @@ export async function syncFactoryInvoiceTx(
        WHERE c.order_id = ${orderId}
     `
   );
-  const receivable = toMoney(order.grand_total ?? 0)
-    .minus(toMoney(vouchered?.amount ?? 0))
+  const resolveMoneyOrderGrandTotal = () => toMoney(order.grand_total ?? 0)
+    .minus(toMoney(vouchered?.amount ?? 0));
+  const receivable = resolveMoneyOrderGrandTotal()
     .toDecimalPlaces(2);
   const [cost] = postInventoryCost
     ? await rows<{ cost: string }>(
@@ -192,7 +193,6 @@ export async function syncFactoryInvoiceTx(
   const currency = normalizeFactoryCurrency(order.currency);
   const rate = await findFactoryFxRateOnOrBefore(tx, companyId, currency, order.invoice_date);
   if (!rate) throw new FactoryInvoiceRateRefusalError(currency, order.invoice_date);
-
   const zero = new MoneyDecimal(0);
   const accounts = postInventoryCost
     ? await systemAccountIdsTx(tx, companyId, ["COGS", "FACTORY_FINISHED_GOODS"])

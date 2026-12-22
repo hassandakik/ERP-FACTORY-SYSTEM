@@ -165,18 +165,7 @@ function CartRows({ model }: { model: FactoryPosModel }) {
                   {row.productId ? `${ccPrefix}${formatNum(row.quantity * row.unitPrice)}` : ""}
                 </div>
               ) : col.key === "productName" ? (
-                <div className="flex items-center h-full px-3 text-sm font-medium">
-                  {row.productId ? (
-                    <div className="min-w-0">
-                      <div className="truncate">{row.productName}</div>
-                      {row.articleCode && (
-                        <div className="text-xs text-muted-foreground truncate">{row.articleCode}</div>
-                      )}
-                    </div>
-                  ) : (
-                    <span className="text-muted-foreground/50 text-xs">Click a product →</span>
-                  )}
-                </div>
+                <CartProductName row={row} />
               ) : (
                 <input
                   ref={(el) => {
@@ -184,7 +173,7 @@ function CartRows({ model }: { model: FactoryPosModel }) {
                   }}
                   type="number"
                   inputMode="decimal"
-                  value={!row.productId ? "" : col.key === "quantity" ? row.quantity : row.unitPrice}
+                  value={cartInputValue(row, col.key)}
                   onChange={(e) =>
                     row.productId && model.updateRow(idx, col.key as "quantity" | "unitPrice", e.target.value)
                   }
@@ -277,5 +266,27 @@ export function FactoryPosCartTable({ model }: { model: FactoryPosModel }) {
         <ExpenseDeductions model={model} />
       </div>
     </>
+  );
+}
+
+function cartInputValue(row: FactoryPosModel["rows"][number], column: string) {
+  if (!row.productId) return "";
+  return column === "quantity" ? row.quantity : row.unitPrice;
+}
+
+function CartProductName({ row }: { row: FactoryPosModel["rows"][number] }) {
+  return (
+    <div className="flex items-center h-full px-3 text-sm font-medium">
+      {row.productId ? (
+        <div className="min-w-0">
+          <div className="truncate">{row.productName}</div>
+          {row.articleCode && (
+            <div className="text-xs text-muted-foreground truncate">{row.articleCode}</div>
+          )}
+        </div>
+      ) : (
+        <span className="text-muted-foreground/50 text-xs">Click a product →</span>
+      )}
+    </div>
   );
 }

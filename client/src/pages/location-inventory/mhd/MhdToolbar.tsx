@@ -61,6 +61,19 @@ export function MhdToolbar(props: Props) {
         label: start ? start + " – " + end : "All time",
       }
     : null;
+  const renderCoverage = () => {
+    if (!ids.length) return "Select companies";
+    if (!url) return "Enter a valid date range";
+    if (!rows.length) return "Open inventory to check matches";
+    if (query.isError)
+      return (
+        <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
+          Comparison unavailable · Retry
+        </Button>
+      );
+    if (query.data?.sourceCompanyId !== active.id) return "Checking item codes…";
+    return <MhdCoverage data={query.data} companies={selected} rows={rows} />;
+  };
   return (
     <MhdSales.Provider value={view}>
       <div className="flex flex-wrap items-center gap-2 border-b px-3 py-1.5 text-xs">
@@ -124,21 +137,7 @@ export function MhdToolbar(props: Props) {
               </>
             )}
             <div aria-live="polite" className="min-w-0 text-muted-foreground">
-              {!ids.length ? (
-                "Select companies"
-              ) : !url ? (
-                "Enter a valid date range"
-              ) : !rows.length ? (
-                "Open inventory to check matches"
-              ) : query.isError ? (
-                <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
-                  Comparison unavailable · Retry
-                </Button>
-              ) : query.data?.sourceCompanyId === active.id ? (
-                <MhdCoverage data={query.data} companies={selected} rows={rows} />
-              ) : (
-                "Checking item codes…"
-              )}
+              {renderCoverage()}
             </div>
           </>
         )}

@@ -37,9 +37,9 @@ export async function trackOneContainer(
     .from(containers)
     .where(eq(containers.id, containerId))
     .limit(1);
-  let currentEta: string | null = currentRow?.eta ?? null;
+  const resolveCurrentEta = () => currentRow?.eta ?? null;
+  let currentEta: string | null = resolveCurrentEta();
   const lastCheckedAt: Date | null = currentRow?.trackingLastCheckedAt ?? null;
-
   // ── JSONCargo — tried FIRST for Maersk/Hapag-Lloyd/MSC/CMA CGM ──────────────
   // ETA-only, on its own weekly cadence (JSONCARGO_REFRESH_HOURS). Never blocks or
   // replaces the status/location provider chain below — it only opportunistically
@@ -53,12 +53,12 @@ export async function trackOneContainer(
         logger.info(`[ContainerTracking] ${containerNumber}: jsoncargo → ${jc.status} (${jc.message})`);
       }
     } catch (err: unknown) {
-      logger.warn(`[ContainerTracking] ${containerNumber}: jsoncargo pre-check error —`, {
+      const buildWarnInput = () => ({
         error: getErrorMessage(err) ?? err,
       });
+      logger.warn(`[ContainerTracking] ${containerNumber}: jsoncargo pre-check error —`, buildWarnInput());
     }
   }
-
   // Guard: reject invalid container numbers before any API call
   if (!isValidContainerNumber(containerNumber)) {
     const errMsg = `Invalid container number format: "${containerNumber}" (must be 4 letters + 7 digits)`;
@@ -91,10 +91,10 @@ export async function trackOneContainer(
     if (result.success) {
       await saveDirectEvents(containerId, result);
       await saveTrackingCheck(containerId, result.provider, "success", null, result.raw);
-
-      const { eta: finalEta, source: etaSrc } = resolveEtaFromProvider(result.eta ?? null, result.events, currentEta);
-      logEtaResolution(containerNumber, result.provider, currentEta, result.eta ?? null, finalEta, etaSrc);
-
+      const resolveResultEta = () => result.eta ?? null;
+      const { eta: finalEta, source: etaSrc } = resolveEtaFromProvider(resolveResultEta(), result.events, currentEta);
+      const resolveLogEtaResolutionContainer = () => logEtaResolution(containerNumber, result.provider, currentEta, result.eta ?? null, finalEta, etaSrc);
+      resolveLogEtaResolutionContainer();
       const updateSet: Record<string, unknown> = {
         trackingLastCheckedAt: now,
         trackingLastStatus: result.latestStatus,
@@ -113,6 +113,7 @@ export async function trackOneContainer(
       }
 
       await db.update(containers).set(updateSet).where(eq(containers.id, containerId));
+      const resolveFinalEtaProviderReturned = () => !finalEta ? "provider returned no ETA and no events with dates" : undefined;
       await logAndConfirmEta(
         containerId,
         containerNumber,
@@ -120,10 +121,10 @@ export async function trackOneContainer(
         finalEta,
         etaSrc,
         result.provider,
-        !finalEta ? "provider returned no ETA and no events with dates" : undefined
+        resolveFinalEtaProviderReturned()
       );
-      logger.info(`[ContainerTracking] ${containerNumber} → ${result.provider}: status=${result.latestStatus ?? "?"}`);
-
+      const resolveLoggerInfoContainerTracking = () => logger.info(`[ContainerTracking] ${containerNumber} → ${result.provider}: status=${result.latestStatus ?? "?"}`);
+      resolveLoggerInfoContainerTracking();
       return {
         success: true,
         lastStatus: result.latestStatus,
@@ -133,12 +134,11 @@ export async function trackOneContainer(
         error: null,
       };
     }
-
     const reason = deriveFallbackReason(result);
-    const checkStatus = result.blocked ? "blocked" : result.noData ? "no_data" : "error";
-
-    await saveTrackingCheck(containerId, result.provider, checkStatus, result.error ?? reason, null);
-
+    const resolveCheckStatus = () => result.blocked ? "blocked" : result.noData ? "no_data" : "error";
+    const checkStatus = resolveCheckStatus();
+    const resolveSaveTrackingCheckContainer = () => saveTrackingCheck(containerId, result.provider, checkStatus, result.error ?? reason, null);
+    await resolveSaveTrackingCheckContainer();
     logger.info(`[ContainerTracking] ${containerNumber}: ${result.provider} failed (${reason}) — trying next provider`);
 
     lastDirectFallbackReason = reason;

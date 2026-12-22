@@ -1,3 +1,5 @@
+import { evaluateExtraItemPrice, useExtraItemAccess } from "./useContainerExtraItemPolicy";
+
 /**
  * Extra expected article lines belonging to ONE loading/container only.
  * This is deliberately not a proforma editor and never updates its master.
@@ -56,10 +58,7 @@ export function ContainerExtraItemsDialog({
   const [selectedCode, setSelectedCode] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [priceInput, setPriceInput] = useState("");
-  const { data: user } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path], retry: false });
-  const authorized = recordChanges.allowed && ["Admin", "Owner", "Developer"].includes(user?.role ?? "");
-  const editable = ["DRAFT", "LOADING", "PENDING_VERIFICATION", "VERIFIED"].includes(status || "");
-  const enabled = open && authorized && !!orderId && !!customerId;
+  const { authorized, editable, enabled } = useExtraItemAccess(recordChanges, status, open, orderId, customerId);
   const endpoint = `/api/factory/customer-orders/${orderId}/container-extra-items`;
 
   const { data: extras = [] } = useQuery<ExtraItem[]>({
@@ -97,10 +96,7 @@ export function ContainerExtraItemsDialog({
   );
   const selectedProduct = products.find((p) => p.articleCode?.trim().toUpperCase() === selectedCode);
   const price = selectedCode ? priceByCode.get(selectedCode) : undefined;
-  const selling = Number(selectedProduct?.sellingPrice ?? 0);
-  const suggestedPrice = Number(price ?? 0) > 0 ? Number(price) : selling > 0 ? selling : 0;
-  const manualPriceValid =
-    !priceInput.trim() || (/^\d+(?:\.\d{1,4})?$/.test(priceInput.trim()) && Number(priceInput) <= 99999999);
+  const { selling, suggestedPrice, manualPriceValid } = evaluateExtraItemPrice(selectedProduct, price, priceInput);
   const matchingProducts = useMemo(() => {
     return products
       .filter((p) => p.articleCode && p.active !== false && searchAny(search, p.articleCode, p.name))
@@ -144,6 +140,63 @@ export function ContainerExtraItemsDialog({
   const validQty = Number.isSafeInteger(Number(quantity)) && Number(quantity) > 0 && Number(quantity) <= 100000;
   const hasAgreedPrice = price !== undefined && Number(price) > 0;
 
+  const renderProductFields = (product: NonNullable<typeof selectedProduct>) => <div className="space-y-3 rounded-lg border bg-muted/20 p-3">
+    <p className="text-sm font-medium">
+      {product.articleCode} — {product.name}
+    </p>
+    <div className="flex flex-wrap items-end gap-3">
+      <div className="w-32 space-y-1">
+        <Label htmlFor="container-extra-qty">Extra bales</Label>
+        <NumericInput
+          id="container-extra-qty"
+          min="1"
+          max="100000"
+          step="1"
+          value={quantity}
+          onChange={(e) => setQuantity(e.target.value)}
+          data-testid="input-container-extra-qty"
+        />
+      </div>
+      <div className="min-w-[160px] flex-1 space-y-1">
+        <Label htmlFor="container-extra-price">Price per bale (optional)</Label>
+        <Input
+          id="container-extra-price"
+          value={priceInput}
+          inputMode="decimal"
+          placeholder={suggestedPrice > 0 ? suggestedPrice.toFixed(2) + " auto" : "0.00"}
+          onChange={(e) => setPriceInput(e.target.value)}
+          data-testid="input-container-extra-price"
+        />
+      </div>
+      <Button
+        disabled={!validQty || !manualPriceValid || save.isPending}
+        onClick={() => save.mutate()}
+        data-testid="button-save-container-extra"
+      >
+        {save.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+        Save to this container
+      </Button>
+    </div>
+    <p className="text-xs text-muted-foreground">
+      {hasAgreedPrice
+        ? "Agreed price: $" + Number(price).toFixed(2)
+        : selling > 0
+          ? "No agreed price · Selling price: $" + selling.toFixed(2)
+          : "No agreed or selling price"}
+      {" · Leave blank to use automatic price, or enter a manual price (including 0)."}
+    </p>
+    {!manualPriceValid && (
+      <p className="text-xs text-destructive">Enter a valid non-negative price with up to 4 decimals.</p>
+    )}
+    {!suggestedPrice && !priceInput.trim() && (
+      <p className="text-xs text-warning-soft-foreground">
+        No price set. You can still save now, then edit the price later.
+      </p>
+    )}
+    <p className="text-xs text-muted-foreground">
+      Saving an existing row replaces its extra quantity; it does not change the master's requested quantity.
+    </p>
+  </div>;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -174,65 +227,8 @@ export function ContainerExtraItemsDialog({
           setPriceInput={setPriceInput}
           selectedCode={selectedCode}
         />
-
         {selectedProduct && (
-          <div className="space-y-3 rounded-lg border bg-muted/20 p-3">
-            <p className="text-sm font-medium">
-              {selectedProduct.articleCode} — {selectedProduct.name}
-            </p>
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="w-32 space-y-1">
-                <Label htmlFor="container-extra-qty">Extra bales</Label>
-                <NumericInput
-                  id="container-extra-qty"
-                  min="1"
-                  max="100000"
-                  step="1"
-                  value={quantity}
-                  onChange={(e) => setQuantity(e.target.value)}
-                  data-testid="input-container-extra-qty"
-                />
-              </div>
-              <div className="min-w-[160px] flex-1 space-y-1">
-                <Label htmlFor="container-extra-price">Price per bale (optional)</Label>
-                <Input
-                  id="container-extra-price"
-                  value={priceInput}
-                  inputMode="decimal"
-                  placeholder={suggestedPrice > 0 ? suggestedPrice.toFixed(2) + " auto" : "0.00"}
-                  onChange={(e) => setPriceInput(e.target.value)}
-                  data-testid="input-container-extra-price"
-                />
-              </div>
-              <Button
-                disabled={!validQty || !manualPriceValid || save.isPending}
-                onClick={() => save.mutate()}
-                data-testid="button-save-container-extra"
-              >
-                {save.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-                Save to this container
-              </Button>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {hasAgreedPrice
-                ? "Agreed price: $" + Number(price).toFixed(2)
-                : selling > 0
-                  ? "No agreed price · Selling price: $" + selling.toFixed(2)
-                  : "No agreed or selling price"}
-              {" · Leave blank to use automatic price, or enter a manual price (including 0)."}
-            </p>
-            {!manualPriceValid && (
-              <p className="text-xs text-destructive">Enter a valid non-negative price with up to 4 decimals.</p>
-            )}
-            {!suggestedPrice && !priceInput.trim() && (
-              <p className="text-xs text-warning-soft-foreground">
-                No price set. You can still save now, then edit the price later.
-              </p>
-            )}
-            <p className="text-xs text-muted-foreground">
-              Saving an existing row replaces its extra quantity; it does not change the master's requested quantity.
-            </p>
-          </div>
+          renderProductFields(selectedProduct)
         )}
 
         <div className="space-y-2">

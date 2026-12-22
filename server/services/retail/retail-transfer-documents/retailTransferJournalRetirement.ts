@@ -39,11 +39,7 @@ export async function retireFullyOffsetTransferJournalsTx(
     new Set(postings.map(row => row.marker.sourceId)).size === postings.length,
     "Duplicate accounting postings exist for this transfer");
   for (const { marker, voucher } of postings) {
-    check(voucher.postedByEngine && voucher.sourceModule === "Retail" && voucher.voucherType === "Journal" &&
-      !voucher.optional && !voucher.deletedAt && !voucher.reversalOfVoucherId &&
-      marker.idempotencyKey === "retail-stock-transfer:" + marker.sourceId &&
-      voucher.voucherNumber === "RETAIL-STK-TRANSFER-" + marker.sourceId,
-      "A linked transfer journal is not in its original live state");
+    validateOriginalTransferJournal(voucher, marker);
     const match = /-revision-([0-9]+)$/.exec(marker.sourceId);
     check(!match || Number(match[1]) <= revision, "Unexpected transfer revision posting");
   }
@@ -74,4 +70,15 @@ export async function retireFullyOffsetTransferJournalsTx(
     metadata: { retailTransferId: operationId, revision, reversalVoucherId: input.reversalVoucherId },
   });
   check(retired.length === voucherIds.length, "Not every linked transfer journal could be retired");
+}
+
+function validateOriginalTransferJournal(
+  voucher: typeof vouchers.$inferSelect,
+  marker: typeof accountingPostingRequests.$inferSelect
+) {
+  check(voucher.postedByEngine && voucher.sourceModule === "Retail" && voucher.voucherType === "Journal" &&
+    !voucher.optional && !voucher.deletedAt && !voucher.reversalOfVoucherId &&
+    marker.idempotencyKey === "retail-stock-transfer:" + marker.sourceId &&
+    voucher.voucherNumber === "RETAIL-STK-TRANSFER-" + marker.sourceId,
+    "A linked transfer journal is not in its original live state");
 }

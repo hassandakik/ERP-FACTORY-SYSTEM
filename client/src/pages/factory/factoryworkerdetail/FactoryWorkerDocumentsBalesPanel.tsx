@@ -61,99 +61,7 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
     "worker-bale-history",
     "Bale history filters"
   );
-  return (
-    <>
-      {showDocuments && (
-        <TabsContent value="documents" className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-semibold">Worker Documents</h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {documents?.length || 0} file{documents?.length !== 1 ? "s" : ""} uploaded
-              </p>
-            </div>
-            {canChangeExistingRecords && (
-              <div>
-                <input
-                  ref={docInputRef}
-                  type="file"
-                  className="hidden"
-                  accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xlsx,.xls"
-                  onChange={voidAsync(handleDocUpload)}
-                  data-testid="input-doc-upload"
-                />
-                {renderButtonUploadDoc(docInputRef, uploadingDoc)}
-              </div>
-            )}
-          </div>
-
-          {docsLoading ? (
-            <div className="space-y-2">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="h-14 w-full rounded-md" />
-              ))}
-            </div>
-          ) : !documents?.length ? (
-            <EmptyState
-              icon={FileText}
-              title="No documents uploaded yet"
-              description="Upload contracts, IDs, permits, or any other files"
-              className="py-16"
-            />
-          ) : (
-            <Card>
-              <CardContent className="p-0">
-                <div className="divide-y">
-                  {documents.map((doc) => (
-                    <WorkerDocumentRow key={doc.id} doc={doc} model={model} />
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )}
-        </TabsContent>
-      )}
-
-      {showBales && (
-        <TabsContent value="bales">
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <CardTitle className="text-sm flex items-center gap-2">
-                  <Package className="h-3.5 w-3.5" /> Bale History
-                </CardTitle>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <ReportPeriodFilter
-                    scopeKey={String(model.workerId)}
-                    value={{
-                      fromDate: startDate,
-                      toDate: endDate,
-                      preset: startDate || endDate ? "custom" : "all_time",
-                    }}
-                    onChange={(v) => {
-                      setStartDate(v.fromDate);
-                      setEndDate(v.toDate);
-                    }}
-                    data-testid="bale-history-period"
-                  />
-                  {(startDate || endDate) && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setStartDate("");
-                        setEndDate("");
-                      }}
-                      data-testid="button-clear-bale-dates"
-                    >
-                      Clear
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {balesLoading ? (
+  const renderTableHeader = () => balesLoading ? (
                 <Skeleton className="h-48 w-full" />
               ) : bales?.length ? (
                 <div className="table-responsive">
@@ -206,7 +114,99 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
                   description={`No bale records${startDate || endDate ? " in selected range" : ""}`}
                   className="rounded-none border-0 bg-transparent py-10"
                 />
-              )}
+              );
+  return (
+    <>
+      {showDocuments && (
+        <TabsContent value="documents" className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold">Worker Documents</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {documents?.length || 0} file{documents?.length !== 1 ? "s" : ""} uploaded
+              </p>
+            </div>
+            {canChangeExistingRecords && (
+              <div>
+                <input
+                  ref={docInputRef}
+                  type="file"
+                  className="hidden"
+                  accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xlsx,.xls"
+                  onChange={voidAsync(handleDocUpload)}
+                  data-testid="input-doc-upload"
+                />
+                {renderButtonUploadDoc(docInputRef, uploadingDoc)}
+              </div>
+            )}
+          </div>
+
+          {docsLoading ? (
+            <div className="space-y-2">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-14 w-full rounded-md" />
+              ))}
+            </div>
+          ) : !documents?.length ? (
+            <EmptyState
+              icon={FileText}
+              title="No documents uploaded yet"
+              description="Upload contracts, IDs, permits, or any other files"
+              className="py-16"
+            />
+          ) : (
+            <Card>
+              <CardContent className="p-0">
+                <div className="divide-y">
+                  {documents.map((doc) => (
+                    <WorkerDocumentRow key={doc.id} doc={doc} model={model} />
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+      )}
+      {showBales && (
+        <TabsContent value="bales">
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Package className="h-3.5 w-3.5" /> Bale History
+                </CardTitle>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <ReportPeriodFilter
+                    scopeKey={String(model.workerId)}
+                    value={{
+                      fromDate: startDate,
+                      toDate: endDate,
+                      preset: startDate || endDate ? "custom" : "all_time",
+                    }}
+                    onChange={(v) => {
+                      setStartDate(v.fromDate);
+                      setEndDate(v.toDate);
+                    }}
+                    data-testid="bale-history-period"
+                  />
+                  {(startDate || endDate) && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setStartDate("");
+                        setEndDate("");
+                      }}
+                      data-testid="button-clear-bale-dates"
+                    >
+                      Clear
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {renderTableHeader()}
             </CardContent>
           </Card>
         </TabsContent>

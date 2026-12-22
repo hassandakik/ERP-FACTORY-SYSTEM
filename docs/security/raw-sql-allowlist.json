@@ -119,22 +119,6 @@
       "reason": "Table names are read from pg_catalog of the test database and company.id is bound as $1; runs only in test teardown cleanupTestData (tests/setup.ts:523)."
     },
     {
-      "id": "0243235aa7ba6f0cee44",
-      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
-      "kind": "assembled-sql-text",
-      "context": "registerFactoryStockEntryHistoryPaginationRoutes",
-      "classification": "placeholder-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "workerCategoryPlaceholders",
-          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:108 workerCategoryIds.map((id)=>bind(id)).join(\", \")",
-          "validation": "bind() (:85-88) returns only `$${values.length}`; the ids (parseCsvPositiveIds of req.query.workerCategoryId) are pushed to values"
-        }
-      ],
-      "reason": "The text is a comma list of bind()-generated $n placeholders; the request's category ids are bound parameters."
-    },
-    {
       "id": "025a810304db1aa88a94",
       "path": "server/services/factory/productionBaleScope.ts",
       "kind": "assembled-sql-text",
@@ -459,10 +443,10 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/integrity/auditTrailChecks.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "id": "09372b375a12a71464b5",
+      "id": "106e2aacb9e575505df7",
       "path": "server/inventoryHelper.ts",
       "kind": "assembled-sql-text",
-      "context": "adjustInventory",
+      "context": "inventoryReceiptValue",
       "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [
@@ -510,22 +494,6 @@
         }
       ],
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
-    },
-    {
-      "id": "09aab962320c583076d3",
-      "path": "server/services/factory/historical-replay/scope.ts",
-      "kind": "query-text",
-      "context": "buildHistoricalReplayScopeInternal",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "finalizedIn",
-          "source": "server/services/factory/historical-replay/scope.ts:506 finalizedIn = FINALIZED_BALE_STATUSES.map(s=>`'${s}'`).join(\",\")",
-          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
-        }
-      ],
-      "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
     },
     {
       "id": "09dc99fc22af9cd5992e",
@@ -1202,27 +1170,6 @@
       "reason": "False positive: .query(query) is supertest's URL query-string builder for an HTTP GET to /api/retail/products-page, not a database query; the server binds every filter value."
     },
     {
-      "id": "165d86eca5190446e231",
-      "path": "server/lib/maerskDirectScraper.ts",
-      "kind": "assembled-sql-text",
-      "context": "scrapeMaerskDirect",
-      "classification": "not-sql-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "events.length",
-          "source": "length of an in-memory array/Buffer built in scrapeMaerskDirect (server/lib/maerskDirectScraper.ts:732)",
-          "validation": "Array/Buffer length is an integer; the text is a log/console line, never executed as SQL"
-        },
-        {
-          "expression": "eta ?? \"none\"",
-          "source": "eta from __NEXT_DATA__ scraped JSON (server/lib/maerskDirectScraper.ts:728)",
-          "validation": "Not SQL: logger.info only (:730-734)"
-        }
-      ],
-      "reason": "NOT SQL: scanner false positive (key=value text). Log message only."
-    },
-    {
       "id": "1699bb2738010955904e",
       "path": "server/services/accounting/balances/periodReportRules.ts",
       "kind": "sql.raw",
@@ -1444,37 +1391,6 @@
         }
       ],
       "reason": "alias is a closure-local parameter only ever given the literals \"nv\" or \"rv\" in the same function, so the raw fragment is code-owned."
-    },
-    {
-      "id": "1966d5b5e7e141e359cb",
-      "path": "server/lib/maerskDirectScraper.ts",
-      "kind": "assembled-sql-text",
-      "context": "scrapeMaerskDirect",
-      "classification": "not-sql-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "status ?? \"?\"",
-          "source": "status from scraped Maersk response (server/lib/maerskDirectScraper.ts:689)",
-          "validation": "Not SQL: logger.info only (:690-694)"
-        },
-        {
-          "expression": "best.events.length",
-          "source": "length of an in-memory array/Buffer built in scrapeMaerskDirect (server/lib/maerskDirectScraper.ts:692)",
-          "validation": "Array/Buffer length is an integer; the text is a log/console line, never executed as SQL"
-        },
-        {
-          "expression": "best.eta ?? \"none\"",
-          "source": "best.eta from scraped data (:692)",
-          "validation": "Not SQL: logger.info only"
-        },
-        {
-          "expression": "best.score",
-          "source": "best.score numeric heuristic (:692)",
-          "validation": "Not SQL: logger.info only"
-        }
-      ],
-      "reason": "NOT SQL: scanner false positive (key=value text). External carrier data is only written to a log message here, never into query text."
     },
     {
       "id": "1974bbf77cf03ad29898",
@@ -2979,42 +2895,6 @@
       "reason": "Test double that captures the query plan of the live production bonus query to prove the physical bale scan does not repeat per worker, then runs the same drizzle SQL object unchanged. Test-only code in a rolled-back transaction; it adds no SQL text of its own beyond the EXPLAIN prefix."
     },
     {
-      "id": "1b217bde7ef09db56f5c",
-      "path": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts",
-      "kind": "assembled-sql-text",
-      "context": "rewindCheckpointToLegacySales.rewindMovement",
-      "classification": "not-sql-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "nextMovement?.movementId ?? movement.movementId",
-          "source": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:216 movement ids from in-memory replay (nextMovement from nextMovementAtKey at :154)",
-          "validation": "value is part of a check.detail data string, not SQL; persisted via bound param in persistChecks (historicalSalesCostRepairPersistProposalRows.ts:99 check.detail ?? null)"
-        },
-        {
-          "expression": "defined(costMemoryReset, \"cost memory reset\").movementId",
-          "source": "historicalSalesCostRepairRewind.ts:217 costMemoryReset from costMemoryResetByKey.get(key) at :187; defined() from shared/defined.ts only asserts non-null",
-          "validation": "same: becomes bound $n value"
-        },
-        {
-          "expression": "movement.movementId",
-          "source": "historicalSalesCostRepairRewind.ts:218 movement.movementId",
-          "validation": "same: becomes bound $n value"
-        },
-        {
-          "expression": "recorded.toFixed(2)",
-          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:132)",
-          "validation": "Decimal#toFixed / Number#toFixed render only digits, '-' and '.'; the text is a log/console line, never executed as SQL"
-        },
-        {
-          "expression": "inferred.toFixed(2)",
-          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:133)",
-          "validation": "Decimal#toFixed / Number#toFixed render only digits, '-' and '.'; the text is a log/console line, never executed as SQL"
-        }
-      ],
-      "reason": "Scanner false positive: this template is a human-readable detail message stored in check.detail, which is passed as a bound parameter in persistChecks (historicalSalesCostRepairPersistProposalRows.ts:83-105), never as SQL text."
-    },
-    {
       "id": "360a06a4fb8827567794",
       "path": "server/routes/account-transaction-pagination/customerBalanceStatement.ts",
       "kind": "assembled-sql-text",
@@ -3422,37 +3302,46 @@
       "dynamicInputs": [
         {
           "expression": "productionDate",
-          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:93 productionDate = productionBaleDateSql(\"fb\")",
-          "validation": "productionBaleDateSql (server/services/factory/productionBaleScope.ts) takes a literal-typed alias and returns fixed COALESCE(alias.stock_entry_date, alias.created_at::date) text"
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts productionBaleDateSql(\"fb\")",
+          "validation": "The alias is a fixed literal and the date expression comes from the production scope helper."
+        },
+        {
+          "expression": "companyParam",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts bind(companyId) from the active company",
+          "validation": "Only the parameter index enters SQL. The company ID is in the values array."
         },
         {
           "expression": "conditions.join(\" AND \")",
-          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:92-147 conditions: literals and literal wrappers around bind()-generated $n lists",
-          "validation": "startDate/endDate, worker/product/location/category ids, statuses, search all go through bind() into values (:85-88,96-146)"
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts Validated group conditions, column header predicates and filter builders",
+          "validation": "The builders use fixed SQL clauses and bind values separately, including each ID and search term."
         },
         {
           "expression": "GROUP_ORDER_SQL",
-          "source": "parseGroupConditions.GROUP_ORDER_SQL in server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts (registerFactoryStockEntryHistoryPaginationRoutes)",
-          "validation": "The group order is a constant list of quoted stock entry, location and worker columns with fixed directions and null placement."
-        }
-      ],
-      "reason": "The conditions wrap bound values for company, dates, IDs, statuses and search. The lite flag selects a static empty JSON array or the detailed bale JSON projection using the fixed effectiveFinalizedAtSql CASE expression; limit and offset are bound."
-    },
-    {
-      "id": "3d6ea75aafca8130dac3",
-      "path": "server/edge/applyStagedEventOnce.mjs",
-      "kind": "query-text",
-      "context": "applyStagedEventOnce",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts Fixed grouping column order in the history query",
+          "validation": "Only predefined date, worker and location ordering expressions are used."
+        },
         {
-          "expression": "RECEIPT_COLUMNS",
-          "source": "Module constant RECEIPT_COLUMNS exported from server/edge/stageEvents.mjs: a fixed template literal listing factory_edge_applied_events columns, with no interpolation",
-          "validation": "Code-owned constant with no ${} placeholders; no request, import or stored value can reach it. It is the same column list the scanner proved static before the module split moved it"
+          "expression": "limitParam",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts bind(limit) after pagination parsing",
+          "validation": "The integer is stored in values and the text contains only a positional placeholder."
+        },
+        {
+          "expression": "offsetParam",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts bind(offset) after pagination parsing",
+          "validation": "The offset is sent in the parameter array, never concatenated into the statement."
+        },
+        {
+          "expression": "effectiveFinalizedAtSql",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts Fixed CASE expression for stock-entry timestamps",
+          "validation": "The company parameter is a positional placeholder. All field names and operators are literals."
+        },
+        {
+          "expression": "balesProjection",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts Server-selected lite or detailed JSON projection",
+          "validation": "The lite flag selects between two predefined SQL expressions. Neither accepts request SQL."
         }
       ],
-      "reason": "The only dynamic part is RECEIPT_COLUMNS, a literal column list owned by the edge event store module and shared between its split modules; every value in the query (site id, stream, sequence, payload) is a bound parameter, so no untrusted SQL syntax can reach the text."
+      "reason": "The history statement combines fixed projections and filter predicates. All request values are passed separately to pool.query."
     },
     {
       "id": "3db00eba5c1a5d506048",
@@ -5048,161 +4937,6 @@
       "reason": "Runs the production parent-import destination query over a literal fixture CTE; both pieces are constant text and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "39be895b4c23989b4836",
-      "path": "server/routes/voucher/daybookPaginationRoutesSql.ts",
-      "kind": "assembled-sql-text",
-      "context": "daybookBaseCtes",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "gcDaybookCtes(voucherConditions, hideStockTransferAmountsParam)",
-          "source": "server/routes/voucher/goldenCoastDaybookSql.ts gcDaybookCtes, reviewed in its own entry",
-          "validation": "code-owned CTE text over the same reviewed voucherConditions and the bind(isPos) placeholder"
-        },
-        {
-          "expression": "gcCancelledOffloadVoucherIdsSql",
-          "source": "server-owned constant in server/routes/voucher/goldenCoastDaybookSql.ts",
-          "validation": "static SQL with no interpolation; company is the bound $1 placeholder"
-        },
-        {
-          "expression": "hideStockTransferAmountsParam",
-          "source": "only caller passes bind(isPos) (daybookPaginationRoutes.ts:147)",
-          "validation": "a `$n` placeholder"
-        },
-        {
-          "expression": "voucherConditions.join(\" AND \")",
-          "source": "voucherConditions built in daybookPaginationRoutes.ts: literals, a numeric constant, operationalHistoricalSupplierExclusionSql and bind() placeholders",
-          "validation": "search, amounts, types and locations are bound values"
-        },
-        {
-          "expression": "offloadConditions.join(\" AND \")",
-          "source": "three string literals in daybookPaginationRoutes.ts",
-          "validation": "fixed SQL with fixed placeholders"
-        },
-        {
-          "expression": "retailTransferCte",
-          "source": "only caller passes retailTransferDaybookCte(...) (daybookPaginationRoutes.ts:152-157) or undefined",
-          "validation": "code-owned CTE text reviewed in its own entry; values are bound"
-        },
-        {
-          "expression": "retailReceiptCte",
-          "source": "only caller passes retailSupplierReceiptDaybookCteForUser(voucherConditions, current, bind) (daybookPaginationRoutes.ts:155-156) or undefined",
-          "validation": "code-owned CTE text reviewed in its own entries (retailSupplierReceiptDaybookSql.ts); its values are bound"
-        },
-        {
-          "expression": "linkedOffloadDaybookCte",
-          "source": "Server-owned constant in linkedOffloadDaybookSql.ts",
-          "validation": "Static SQL only; selection uses a server schema probe and values in the CTE are the existing bound company and date placeholders."
-        },
-        {
-          "expression": "groupedLinkedOffloadDaybookRows",
-          "source": "server/routes/voucher/linkedOffloadDaybookSql.ts groupedLinkedOffloadDaybookRows",
-          "validation": "Fixed SELECT over combined and linked_offload_rows with constant JSON keys, no interpolated input and matching company and receipt journal IDs."
-        }
-      ],
-      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters. Re-reviewed 2026-12-11: the added ERP_POS_CORRECTION totalAmount branch is literal SQL with no new dynamic input. Linked receipts use a static same-company anti-join. Re-reviewed 2026-12-21: the Golden Coast offload CTEs come from gcDaybookCtes, whose only inputs are the same reviewed conditions and placeholder. Re-reviewed 2026-12-21 (v3.24.10): the cancelled-offload CTE is a static server constant."
-    },
-    {
-      "id": "fdbcaeeb7926898e9c12",
-      "path": "server/routes/voucher/goldenCoastDaybookSql.ts",
-      "kind": "assembled-sql-text",
-      "context": "gcDaybookCtes",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "isPosParam",
-          "source": "only production caller daybookBaseCtes passes bind(isPos)",
-          "validation": "a `$n` placeholder"
-        },
-        {
-          "expression": "GC_OFFLOAD_VIEW_BASE",
-          "source": "numeric constant 2147483648 in shared/goldenCoastDaybookIds.ts",
-          "validation": "fixed integer literal"
-        },
-        {
-          "expression": "GC_CHARGE_VIEW_BASE",
-          "source": "numeric constant 4294967296 in shared/goldenCoastDaybookIds.ts",
-          "validation": "fixed integer literal"
-        },
-        {
-          "expression": "gcDocumentPredicates(conditions)",
-          "source": "rewrites the reviewed daybook voucherConditions with fixed column-name substitutions",
-          "validation": "only literal column renames over literals, code-owned helper output and bind() placeholders; no request text is added"
-        }
-      ],
-      "reason": "Reviewed 2026-12-21: Golden Coast offload Daybook view (#4122/#4123). Only server-owned SQL constants and numeric ID-offset constants reach the text; company, offload, charge and date values are bound parameters."
-    },
-    {
-      "id": "3e42adc6a41d47824f08",
-      "path": "server/services/sp/goldenCoastOffloadDetail.ts",
-      "kind": "query-text",
-      "context": "readGcOffloadDetail",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "gcOffloadSourcesSql",
-          "source": "server-owned constant in server/routes/voucher/goldenCoastDaybookSql.ts",
-          "validation": "static SQL; company is the bound $1 placeholder and gcOffloadPredicate is a fixed literal"
-        },
-        {
-          "expression": "GC_OFFLOAD_VIEW_BASE",
-          "source": "numeric constant 2147483648 in shared/goldenCoastDaybookIds.ts",
-          "validation": "fixed integer literal"
-        }
-      ],
-      "reason": "Reviewed 2026-12-21: Golden Coast offload Daybook view (#4122/#4123). Only server-owned SQL constants and numeric ID-offset constants reach the text; company, offload, charge and date values are bound parameters."
-    },
-    {
-      "id": "321606045b1ea73a1c52",
-      "path": "server/services/sp/goldenCoastOffloadDetail.ts",
-      "kind": "query-text",
-      "context": "readGcChargeEntries",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "gcOffloadSourcesSql",
-          "source": "server-owned constant in server/routes/voucher/goldenCoastDaybookSql.ts",
-          "validation": "static SQL; company is the bound $1 placeholder and gcOffloadPredicate is a fixed literal"
-        },
-        {
-          "expression": "gcChargeDescriptionSql",
-          "source": "server-owned constant in server/routes/voucher/goldenCoastDaybookSql.ts",
-          "validation": "static CASE expression over table columns; no input"
-        },
-        {
-          "expression": "gcExplicitChargeCreditSql(\"s.voucher_id\", \"s.container_id\")",
-          "source": "server/routes/voucher/goldenCoastDaybookSql.ts, called with two literal column names",
-          "validation": "its parameters are typed as fixed column-name literals; the returned SQL is reviewed in its own entry"
-        }
-      ],
-      "reason": "Reviewed 2026-12-21: Golden Coast offload Daybook view (#4122/#4123). Only server-owned SQL constants and numeric ID-offset constants reach the text; company, offload, charge and date values are bound parameters. Re-reviewed 2026-12-21 (v3.24.11): adds the explicit-charge credit subquery built from literal column names."
-    },
-    {
-      "id": "0d6db0732eee94a85ec5",
-      "path": "server/routes/voucher/goldenCoastDaybookSql.ts",
-      "kind": "assembled-sql-text",
-      "context": "gcExplicitChargeCreditSql",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "voucherId",
-          "source": "TypeScript literal union \"v.id\" | \"s.voucher_id\"; callers pass those literals only",
-          "validation": "fixed column reference"
-        },
-        {
-          "expression": "containerId",
-          "source": "TypeScript literal union \"so.container_id\" | \"s.container_id\"; callers pass those literals only",
-          "validation": "fixed column reference"
-        }
-      ],
-      "reason": "Reviewed 2026-12-21 (v3.24.11): both interpolated parts are column names fixed by literal-union parameter types at all call sites; charge accounts and amounts come from table columns, not request input."
-    },
-    {
       "id": "6007ae4dfe2a1ceaeebc",
       "path": "server/routes/suppliers/supplierRepository.ts",
       "kind": "sql.raw",
@@ -6123,27 +5857,6 @@
         }
       ],
       "reason": "DROP DATABASE targets only the disposable database this test created; test-only."
-    },
-    {
-      "id": "724c033f2375470c0f35",
-      "path": "server/routes/debug/offloadRoutes.ts",
-      "kind": "assembled-sql-text",
-      "context": "registerOffloadDetailRoutes",
-      "classification": "not-sql-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "row.id",
-          "source": "row.id integer PK, offloadRoutes.ts:653",
-          "validation": "message-only sink errorDetails (offloadRoutes.ts:806) -> res.json :811"
-        },
-        {
-          "expression": "getErrorMessage(err)",
-          "source": "getErrorMessage(err) of a caught exception, offloadRoutes.ts:806",
-          "validation": "message-only sink, never executed"
-        }
-      ],
-      "reason": "False positive: error text appended to the errorDetails response array (offloadRoutes.ts:806, :811), not SQL text sent to Postgres."
     },
     {
       "id": "725abc552111714c1f8e",
@@ -7110,22 +6823,6 @@
       "reason": "Exercises the zero-value supplier receipt daybook CTE with literal conditions and bound company/date values. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "7f464d019348fae6ff86",
-      "path": "server/services/sp-sales-form/generate.ts",
-      "kind": "assembled-sql-text",
-      "context": "generateSpSalesFormExcelStep4",
-      "classification": "not-sql-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "S_DATE_START",
-          "source": "Module constant `export const S_DATE_START = 6` at server/services/sp-sales-form/layout.ts:122, imported at generate.ts:30.",
-          "validation": "Compile-time numeric constant; the string is a workbook-layout mismatch message pushed to `mismatches` (generate.ts:670), never passed to a database query."
-        }
-      ],
-      "reason": "S_DATE_START is a hard-coded number in layout.ts:122, and the template literal is a diagnostic message for the Excel layout self-check, not SQL at all (scanner false positive). No request, spreadsheet or DB value reaches it."
-    },
-    {
       "id": "7f6a7d0b8564c304d663",
       "path": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts",
       "kind": "query-text",
@@ -7993,22 +7690,6 @@
         }
       ],
       "reason": "Savepoint name at :107 inside the rejects helper is a literal prefix plus a local integer counter (:96, :98); it does not depend on the helper's arguments. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
-    },
-    {
-      "id": "93a16c9ff6adcb37ca54",
-      "path": "server/services/factory/historical-replay/scope.ts",
-      "kind": "query-text",
-      "context": "classifyBalesByFinalization",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "finalizedIn",
-          "source": "server/services/factory/historical-replay/scope.ts:577 finalizedIn = FINALIZED_BALE_STATUSES.map(s=>`'${s}'`).join(\",\")",
-          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
-        }
-      ],
-      "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
     },
     {
       "id": "9462459675886f74046e",
@@ -8908,22 +8589,6 @@
       "reason": "Literal arguments produce a predicate made only of constant column names; partyId is bound."
     },
     {
-      "id": "a9364826018a5308b5e1",
-      "path": "server/routes/debug/offloadRoutes.ts",
-      "kind": "assembled-sql-text",
-      "context": "registerOffloadDetailRoutes",
-      "classification": "not-sql-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "chargeId",
-          "source": "row.id (integer PK of the charge row from chargesRes, server/routes/debug/offloadRoutes.ts:653/688)",
-          "validation": "integer column; message pushed to errorDetails (offloadRoutes.ts:711) and returned via res.json at :811, never executed as SQL"
-        }
-      ],
-      "reason": "False positive: the string is an entry of the errorDetails array returned in the JSON response (offloadRoutes.ts:811); it never reaches a query. All SQL in this loop uses drizzle sql`` bound parameters (:722-732)."
-    },
-    {
       "id": "a990dbeeb99dae494750",
       "path": "server/routes/cost-center/registerCostCenterCatalogRoutes.ts",
       "kind": "query-text",
@@ -9485,37 +9150,6 @@
         }
       ],
       "reason": "Facet query interpolates only buildCatalogWhere's placeholder text; all filter values are bound via where.params."
-    },
-    {
-      "id": "b6ef6179c1eb720a21c1",
-      "path": "server/routes/debug/offloadRoutes.ts",
-      "kind": "assembled-sql-text",
-      "context": "registerOffloadDetailRoutes",
-      "classification": "not-sql-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "chargeId",
-          "source": "row.id integer PK, offloadRoutes.ts:688",
-          "validation": "message-only sink errorDetails (offloadRoutes.ts:752) -> res.json :811"
-        },
-        {
-          "expression": "rateError.code",
-          "source": "FactoryFxRateRequiredError.code = FACTORY_FX_RATE_REQUIRED constant, server/services/factory/factoryDocumentFxRate.ts:31",
-          "validation": "constant; message-only sink"
-        },
-        {
-          "expression": "rateError.currency",
-          "source": "FactoryFxRateRequiredError.currency (row.currency_code), factoryDocumentFxRate.ts:33",
-          "validation": "message-only sink, no query"
-        },
-        {
-          "expression": "rateError.documentDate",
-          "source": "FactoryFxRateRequiredError.documentDate (voucherDate ISO slice), offloadRoutes.ts:695-697",
-          "validation": "message-only sink, no query"
-        }
-      ],
-      "reason": "False positive: the template builds a human-readable error detail returned in the response body (offloadRoutes.ts:752, :811); no query executor consumes it."
     },
     {
       "id": "b7159e300d9d11e98356",
@@ -13253,90 +12887,6 @@
       "reason": "headerSqlForDrizzle splits SQL text built by columnHeaderWhere/columnFacetSql on a NUL token; even parts are that code-owned SQL and every bound value becomes a drizzle sql.param, so no value reaches sql.raw."
     },
     {
-      "id": "0071d304cbed71fb2ce6",
-      "path": "server/routes/global/globalDaybookFeed.ts",
-      "kind": "assembled-sql-text",
-      "context": "runJournalQueries",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "cte",
-          "source": "server/routes/global/globalDaybookFeed.ts getGlobalDaybookFeed combined CTE (voucherWhere/offloadWhere/linkedWhere joins)",
-          "validation": "the CTE contains only literals, constant helper SQL and bind() $n placeholders"
-        },
-        {
-          "expression": "where",
-          "source": "server/lib/columnHeaderSql.ts columnHeaderWhere over journalColumns with headers parsed by globalJournalColumnContract",
-          "validation": "headers are parsed by the contract (fields, kinds and operators allowlisted); every rule value is bound via bindHeader"
-        }
-      ],
-      "reason": "The filtered CTE wraps the code-owned combined CTE with a WHERE built by columnHeaderWhere from contract-validated header rules, whose values are bound parameters. The fixed anti-join matches receipt journal and company IDs before header filtering."
-    },
-    {
-      "id": "166da37ea630d051edf3",
-      "path": "server/routes/global/globalDaybookFeed.ts",
-      "kind": "indirect-query-text",
-      "context": "runJournalQueries",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "filteredCte",
-          "source": "server/routes/global/globalDaybookFeed.ts runJournalQueries filteredCte (combined CTE + columnHeaderWhere)",
-          "validation": "only code-owned SQL and $n placeholders; rule values are parameters"
-        },
-        {
-          "expression": "columnHeaderOrder(journalColumns, headers)",
-          "source": "server/lib/columnHeaderSql.ts columnHeaderOrder: typed code-owned expression plus ASC or DESC",
-          "validation": "direction is mapped to a literal ASC/DESC; the field is contract-validated"
-        },
-        {
-          "expression": "bindHeader(limit)",
-          "source": "server/routes/global/globalDaybookFeed.ts JournalInput.limit parsed as an integer by the route",
-          "validation": "bound as a parameter; only $n enters the text"
-        },
-        {
-          "expression": "bindHeader((page - 1) * limit)",
-          "source": "server/routes/global/globalDaybookFeed.ts JournalInput.page/limit parsed as integers by the route",
-          "validation": "bound as a parameter; only $n enters the text"
-        }
-      ],
-      "reason": "The page query is the code-owned filtered CTE plus an ORDER BY from columnHeaderOrder (an allowlisted field expression and ASC/DESC only) and bound LIMIT/OFFSET placeholders."
-    },
-    {
-      "id": "6a7c38fc2adddbdea68b",
-      "path": "server/routes/global/globalDaybookFeed.ts",
-      "kind": "query-text",
-      "context": "runJournalQueries",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "filteredCte",
-          "source": "server/routes/global/globalDaybookFeed.ts runJournalQueries filteredCte (combined CTE + columnHeaderWhere)",
-          "validation": "only code-owned SQL and $n placeholders; rule values are parameters"
-        }
-      ],
-      "reason": "The count query runs over the code-owned filtered CTE; every toolbar and header value is in the bound parameter list, not in the SQL text."
-    },
-    {
-      "id": "411c1e2a6764dbfd0cdb",
-      "path": "server/routes/global/globalDaybookFeed.ts",
-      "kind": "query-text",
-      "context": "runJournalQueries",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "cte",
-          "source": "server/routes/global/globalDaybookFeed.ts getGlobalDaybookFeed combined CTE",
-          "validation": "the CTE contains only literals, constant helper SQL and bind() $n placeholders"
-        }
-      ],
-      "reason": "The per-company summary reads the code-owned combined CTE with the toolbar-scope parameters only; header rules are deliberately not applied."
-    },
-    {
       "id": "0b37d03df5b8af6bc02e",
       "path": "server/services/retail/retailVariantReports.ts",
       "kind": "sql.raw",
@@ -13973,6 +13523,576 @@
         }
       ],
       "reason": "The receipt predicate uses numeric positions produced by detailParams.push. Only the fixed match_variant alias changes to v. Allowed locations use an array parameter and product IDs are bound at $2."
+    },
+    {
+      "id": "fbd1aa8df5df560178f6",
+      "path": "server/edge/applyStagedEventOnce.mjs",
+      "kind": "query-text",
+      "context": "recordAppliedEvent",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "RECEIPT_COLUMNS",
+          "source": "Module constant RECEIPT_COLUMNS exported from server/edge/stageEvents.mjs: a fixed template literal listing factory_edge_applied_events columns, with no interpolation",
+          "validation": "Code-owned constant with no ${} placeholders; no request, import or stored value can reach it. It is the same column list the scanner proved static before the module split moved it"
+        }
+      ],
+      "reason": "The only dynamic part is RECEIPT_COLUMNS, a literal column list owned by the edge event store module and shared between its split modules; every value in the query (site id, stream, sequence, payload) is a bound parameter, so no untrusted SQL syntax can reach the text."
+    },
+    {
+      "id": "90e54040824e2793151f",
+      "path": "server/lib/maerskDirectScraper.ts",
+      "kind": "assembled-sql-text",
+      "context": "scrapeMaerskDirect.logCapturedShipment",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "status ?? \"?\"",
+          "source": "status from scraped Maersk response (server/lib/maerskDirectScraper.ts (scrapeMaerskDirect.logCapturedShipment))",
+          "validation": "Not SQL: logger.info only (:690-694)"
+        },
+        {
+          "expression": "best.events.length",
+          "source": "length of an in-memory array/Buffer built in scrapeMaerskDirect (server/lib/maerskDirectScraper.ts (scrapeMaerskDirect.logCapturedShipment))",
+          "validation": "Array/Buffer length is an integer; the text is a log/console line, never executed as SQL"
+        },
+        {
+          "expression": "best.eta ?? \"none\"",
+          "source": "best.eta from scraped data (:692)",
+          "validation": "Not SQL: logger.info only"
+        },
+        {
+          "expression": "best.score",
+          "source": "best.score numeric heuristic (:692)",
+          "validation": "Not SQL: logger.info only"
+        }
+      ],
+      "reason": "NOT SQL: scanner false positive (key=value text). External carrier data is only written to a log message here, never into query text."
+    },
+    {
+      "id": "c3db9c96b35a6b9741ec",
+      "path": "server/lib/maerskDirectScraper.ts",
+      "kind": "assembled-sql-text",
+      "context": "scrapeMaerskDirect.logEmbeddedShipment",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "events.length",
+          "source": "length of an in-memory array/Buffer built in scrapeMaerskDirect (server/lib/maerskDirectScraper.ts (scrapeMaerskDirect.logEmbeddedShipment))",
+          "validation": "Array/Buffer length is an integer; the text is a log/console line, never executed as SQL"
+        },
+        {
+          "expression": "eta ?? \"none\"",
+          "source": "eta from __NEXT_DATA__ scraped JSON (server/lib/maerskDirectScraper.ts (scrapeMaerskDirect.logEmbeddedShipment))",
+          "validation": "Not SQL: logger.info only (:730-734)"
+        }
+      ],
+      "reason": "NOT SQL: scanner false positive (key=value text). Log message only."
+    },
+    {
+      "id": "052981d3b56a0f064cab",
+      "path": "server/routes/debug/offloadRoutes.ts",
+      "kind": "assembled-sql-text",
+      "context": "registerOffloadDetailRoutes.postChargeRow",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "chargeId",
+          "source": "row.id (integer PK of the charge row from chargesRes, server/routes/debug/offloadRoutes.ts (registerOffloadDetailRoutes.postChargeRow)/688)",
+          "validation": "integer column; message pushed to errorDetails (offloadRoutes.ts:711) and returned via res.json at :811, never executed as SQL"
+        }
+      ],
+      "reason": "False positive: the string is an entry of the errorDetails array returned in the JSON response (offloadRoutes.ts:811); it never reaches a query. All SQL in this loop uses drizzle sql`` bound parameters (:722-732)."
+    },
+    {
+      "id": "6a8b6a620b5513b99a11",
+      "path": "server/routes/debug/offloadRoutes.ts",
+      "kind": "assembled-sql-text",
+      "context": "registerOffloadDetailRoutes.postChargeRow",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "chargeId",
+          "source": "row.id integer PK, offloadRoutes.ts:688",
+          "validation": "message-only sink errorDetails (offloadRoutes.ts:752) -> res.json :811"
+        },
+        {
+          "expression": "rateError.code",
+          "source": "FactoryFxRateRequiredError.code = FACTORY_FX_RATE_REQUIRED constant, server/services/factory/factoryDocumentFxRate.ts:31",
+          "validation": "constant; message-only sink"
+        },
+        {
+          "expression": "rateError.currency",
+          "source": "FactoryFxRateRequiredError.currency (row.currency_code), factoryDocumentFxRate.ts:33",
+          "validation": "message-only sink, no query"
+        },
+        {
+          "expression": "rateError.documentDate",
+          "source": "FactoryFxRateRequiredError.documentDate (voucherDate ISO slice), offloadRoutes.ts:695-697",
+          "validation": "message-only sink, no query"
+        }
+      ],
+      "reason": "False positive: the template builds a human-readable error detail returned in the response body (offloadRoutes.ts:752, :811); no query executor consumes it."
+    },
+    {
+      "id": "b27b50207ffb61bbe5db",
+      "path": "server/routes/debug/offloadRoutes.ts",
+      "kind": "assembled-sql-text",
+      "context": "registerOffloadDetailRoutes.postChargeRow",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "row.id",
+          "source": "row.id integer PK, offloadRoutes.ts:653",
+          "validation": "message-only sink errorDetails (offloadRoutes.ts:806) -> res.json :811"
+        },
+        {
+          "expression": "getErrorMessage(err)",
+          "source": "getErrorMessage(err) of a caught exception, offloadRoutes.ts:806",
+          "validation": "message-only sink, never executed"
+        }
+      ],
+      "reason": "False positive: error text appended to the errorDetails response array (offloadRoutes.ts:806, :811), not SQL text sent to Postgres."
+    },
+    {
+      "id": "6f8d0bcb089864fc543c",
+      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
+      "kind": "assembled-sql-text",
+      "context": "registerFactoryStockEntryHistoryPaginationRoutes",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "companyParam",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts bind(companyId) from the active company",
+          "validation": "Only the parameter index enters SQL. The company ID is in the values array."
+        }
+      ],
+      "reason": "Company scoping uses the positional marker from the local parameter collector."
+    },
+    {
+      "id": "57ba8e28f70dcaff5ba1",
+      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
+      "kind": "assembled-sql-text",
+      "context": "registerFactoryStockEntryHistoryPaginationRoutes",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "companyParam",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts bind(companyId) from the active company",
+          "validation": "Only the parameter index enters SQL. The company ID is in the values array."
+        }
+      ],
+      "reason": "The timestamp fallback is fixed SQL with one bound company comparison."
+    },
+    {
+      "id": "5aceaf927cf3008a211c",
+      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
+      "kind": "assembled-sql-text",
+      "context": "registerFactoryStockEntryHistoryPaginationRoutes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "finalizedAtJsonSql",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts UTC projection of effectiveFinalizedAtSql",
+          "validation": "Static timezone and fixed CASE expression reference only server-defined columns and a bound company ID."
+        },
+        {
+          "expression": "effectiveFinalizedAtSql",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts Fixed CASE expression for stock-entry timestamps",
+          "validation": "The company parameter is a positional placeholder. All field names and operators are literals."
+        }
+      ],
+      "reason": "The JSON aggregate uses a fixed timestamp expression and UTC conversion."
+    },
+    {
+      "id": "3bc6408d8322e4761702",
+      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
+      "kind": "assembled-sql-text",
+      "context": "registerFactoryStockEntryHistoryPaginationRoutes.filterCategories",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "bind(categoryIds[0])",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts Single category from the validated category filter",
+          "validation": "bind stores the ID in values and emits only a dollar sign and a numeric position."
+        }
+      ],
+      "reason": "A single category uses exactly one generated positional marker."
+    },
+    {
+      "id": "27fd4441b3d6b1ef799b",
+      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
+      "kind": "assembled-sql-text",
+      "context": "registerFactoryStockEntryHistoryPaginationRoutes.filterWorkerCategories",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "companyParam",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts bind(companyId) from the active company",
+          "validation": "Only the parameter index enters SQL. The company ID is in the values array."
+        },
+        {
+          "expression": "workerCategoryPlaceholders",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts workerCategoryIds.map(bind) joined by a fixed comma separator",
+          "validation": "Each category is bound separately. Only generated positional markers and separators enter the IN clause."
+        }
+      ],
+      "reason": "The company and worker category list share the statement parameter collector."
+    },
+    {
+      "id": "9e609f1ca4274f235e9e",
+      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
+      "kind": "assembled-sql-text",
+      "context": "filterSearchText",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "rawParam",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts bind of the lowercase search pattern",
+          "validation": "Wildcards and text are carried in values and the query sees only the generated placeholder."
+        },
+        {
+          "expression": "compactParam",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts bind of the normalized search pattern",
+          "validation": "The normalized text and wildcards remain parameters and cannot change the LIKE expression."
+        }
+      ],
+      "reason": "Both variants of the reference search use values bound separately from the LIKE operators."
+    },
+    {
+      "id": "21f5435efacc0c12e0ef",
+      "path": "server/routes/global/journalFeedQuery.ts",
+      "kind": "assembled-sql-text",
+      "context": "runJournalQueries",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "cte",
+          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
+        },
+        {
+          "expression": "where",
+          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
+        }
+      ],
+      "reason": "The filtered CTE wraps the code-owned combined CTE with a WHERE built by columnHeaderWhere from contract-validated header rules, whose values are bound parameters. The fixed anti-join matches receipt journal and company IDs before header filtering."
+    },
+    {
+      "id": "60074a2be622de309e94",
+      "path": "server/routes/global/journalFeedQuery.ts",
+      "kind": "indirect-query-text",
+      "context": "runJournalQueries",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "filteredCte",
+          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
+        },
+        {
+          "expression": "columnHeaderOrder(journalColumns, headers)",
+          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
+        },
+        {
+          "expression": "bindHeader(limit)",
+          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
+        },
+        {
+          "expression": "bindHeader((page - 1) * limit)",
+          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
+        }
+      ],
+      "reason": "The page query is the code-owned filtered CTE plus an ORDER BY from columnHeaderOrder (an allowlisted field expression and ASC/DESC only) and bound LIMIT/OFFSET placeholders."
+    },
+    {
+      "id": "ae4f21a39a3aa9eeb4c2",
+      "path": "server/routes/global/journalFeedQuery.ts",
+      "kind": "query-text",
+      "context": "runJournalQueries",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "filteredCte",
+          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
+        }
+      ],
+      "reason": "The count query runs over the code-owned filtered CTE; every toolbar and header value is in the bound parameter list, not in the SQL text."
+    },
+    {
+      "id": "e66629829b118070b2f0",
+      "path": "server/routes/global/journalFeedQuery.ts",
+      "kind": "query-text",
+      "context": "runJournalQueries",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "cte",
+          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
+        }
+      ],
+      "reason": "The per-company summary reads the code-owned combined CTE with the toolbar-scope parameters only; header rules are deliberately not applied."
+    },
+    {
+      "id": "63924456b188e6905d0a",
+      "path": "server/services/factory/historical-replay/historicalBaleSelection.ts",
+      "kind": "query-text",
+      "context": "classifyBalesByFinalization",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "finalizedIn",
+          "source": "FINALIZED_BALE_STATUSES in server/services/factory/historical-replay/types.ts",
+          "validation": "Only statuses from the fixed application constant form the SQL list. Selected record IDs remain bound parameters."
+        }
+      ],
+      "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
+    },
+    {
+      "id": "306cd26a56c2ba9fc74f",
+      "path": "server/services/factory/historical-replay/scope.ts",
+      "kind": "query-text",
+      "context": "buildHistoricalReplayScopeInternal.collectBatchUpdates",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "finalizedIn",
+          "source": "FINALIZED_BALE_STATUSES in server/services/factory/historical-replay/types.ts",
+          "validation": "Only statuses from the fixed application constant form the SQL list. Selected record IDs remain bound parameters."
+        }
+      ],
+      "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
+    },
+    {
+      "id": "73b8a45fb7558211795d",
+      "path": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts",
+      "kind": "assembled-sql-text",
+      "context": "rewindCheckpointToLegacySales.rewindMovement.recordRewindBoundary",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "nextMovement?.movementId ?? movement.movementId",
+          "source": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts (rewindCheckpointToLegacySales.rewindMovement.recordRewindBoundary) movement ids from in-memory replay (nextMovement from nextMovementAtKey at :154)",
+          "validation": "value is part of a check.detail data string, not SQL; persisted via bound param in persistChecks (historicalSalesCostRepairPersistProposalRows.ts:99 check.detail ?? null)"
+        },
+        {
+          "expression": "defined(costMemoryReset, \"cost memory reset\").movementId",
+          "source": "historicalSalesCostRepairRewind.ts:217 costMemoryReset from costMemoryResetByKey.get(key) at :187; defined() from shared/defined.ts only asserts non-null",
+          "validation": "same: becomes bound $n value"
+        },
+        {
+          "expression": "movement.movementId",
+          "source": "historicalSalesCostRepairRewind.ts:218 movement.movementId",
+          "validation": "same: becomes bound $n value"
+        },
+        {
+          "expression": "recorded.toFixed(2)",
+          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts (rewindCheckpointToLegacySales.rewindMovement.recordRewindBoundary))",
+          "validation": "Decimal#toFixed / Number#toFixed render only digits, '-' and '.'; the text is a log/console line, never executed as SQL"
+        },
+        {
+          "expression": "inferred.toFixed(2)",
+          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts (rewindCheckpointToLegacySales.rewindMovement.recordRewindBoundary))",
+          "validation": "Decimal#toFixed / Number#toFixed render only digits, '-' and '.'; the text is a log/console line, never executed as SQL"
+        }
+      ],
+      "reason": "Scanner false positive: this template is a human-readable detail message stored in check.detail, which is passed as a bound parameter in persistChecks (historicalSalesCostRepairPersistProposalRows.ts:83-105), never as SQL text."
+    },
+    {
+      "id": "8f2b498aaba66dacdef4",
+      "path": "server/services/sp-sales-form/generate.ts",
+      "kind": "assembled-sql-text",
+      "context": "generateSpSalesFormExcelStep4.collectMismatches",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "S_DATE_START",
+          "source": "Module constant `export const S_DATE_START = 6` at server/services/sp-sales-form/layout.ts:122, imported at generate.ts:30.",
+          "validation": "Compile-time numeric constant; the string is a workbook-layout mismatch message pushed to `mismatches` (generate.ts:670), never passed to a database query."
+        }
+      ],
+      "reason": "S_DATE_START is a hard-coded number in layout.ts:122, and the template literal is a diagnostic message for the Excel layout self-check, not SQL at all (scanner false positive). No request, spreadsheet or DB value reaches it."
+    },
+    {
+      "id": "39be895b4c23989b4836",
+      "path": "server/routes/voucher/daybookPaginationRoutesSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "daybookBaseCtes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "gcDaybookCtes(voucherConditions, hideStockTransferAmountsParam)",
+          "source": "server/routes/voucher/goldenCoastDaybookSql.ts gcDaybookCtes, reviewed in its own entry",
+          "validation": "code-owned CTE text over the same reviewed voucherConditions and the bind(isPos) placeholder"
+        },
+        {
+          "expression": "gcCancelledOffloadVoucherIdsSql",
+          "source": "server-owned constant in server/routes/voucher/goldenCoastDaybookSql.ts",
+          "validation": "static SQL with no interpolation; company is the bound $1 placeholder"
+        },
+        {
+          "expression": "hideStockTransferAmountsParam",
+          "source": "only caller passes bind(isPos) (daybookPaginationRoutes.ts:147)",
+          "validation": "a `$n` placeholder"
+        },
+        {
+          "expression": "voucherConditions.join(\" AND \")",
+          "source": "voucherConditions built in daybookPaginationRoutes.ts: literals, a numeric constant, operationalHistoricalSupplierExclusionSql and bind() placeholders",
+          "validation": "search, amounts, types and locations are bound values"
+        },
+        {
+          "expression": "offloadConditions.join(\" AND \")",
+          "source": "three string literals in daybookPaginationRoutes.ts",
+          "validation": "fixed SQL with fixed placeholders"
+        },
+        {
+          "expression": "retailTransferCte",
+          "source": "only caller passes retailTransferDaybookCte(...) (daybookPaginationRoutes.ts:152-157) or undefined",
+          "validation": "code-owned CTE text reviewed in its own entry; values are bound"
+        },
+        {
+          "expression": "retailReceiptCte",
+          "source": "only caller passes retailSupplierReceiptDaybookCteForUser(voucherConditions, current, bind) (daybookPaginationRoutes.ts:155-156) or undefined",
+          "validation": "code-owned CTE text reviewed in its own entries (retailSupplierReceiptDaybookSql.ts); its values are bound"
+        },
+        {
+          "expression": "linkedOffloadDaybookCte",
+          "source": "Server-owned constant in linkedOffloadDaybookSql.ts",
+          "validation": "Static SQL only; selection uses a server schema probe and values in the CTE are the existing bound company and date placeholders."
+        },
+        {
+          "expression": "groupedLinkedOffloadDaybookRows",
+          "source": "server/routes/voucher/linkedOffloadDaybookSql.ts groupedLinkedOffloadDaybookRows",
+          "validation": "Fixed SELECT over combined and linked_offload_rows with constant JSON keys, no interpolated input and matching company and receipt journal IDs."
+        }
+      ],
+      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters. Re-reviewed 2026-12-11: the added ERP_POS_CORRECTION totalAmount branch is literal SQL with no new dynamic input. Linked receipts use a static same-company anti-join. Re-reviewed 2026-12-21: the Golden Coast offload CTEs come from gcDaybookCtes, whose only inputs are the same reviewed conditions and placeholder. Re-reviewed 2026-12-21 (v3.24.10): the cancelled-offload CTE is a static server constant."
+    },
+    {
+      "id": "fdbcaeeb7926898e9c12",
+      "path": "server/routes/voucher/goldenCoastDaybookSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "gcDaybookCtes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "isPosParam",
+          "source": "only production caller daybookBaseCtes passes bind(isPos)",
+          "validation": "a `$n` placeholder"
+        },
+        {
+          "expression": "GC_OFFLOAD_VIEW_BASE",
+          "source": "numeric constant 2147483648 in shared/goldenCoastDaybookIds.ts",
+          "validation": "fixed integer literal"
+        },
+        {
+          "expression": "GC_CHARGE_VIEW_BASE",
+          "source": "numeric constant 4294967296 in shared/goldenCoastDaybookIds.ts",
+          "validation": "fixed integer literal"
+        },
+        {
+          "expression": "gcDocumentPredicates(conditions)",
+          "source": "rewrites the reviewed daybook voucherConditions with fixed column-name substitutions",
+          "validation": "only literal column renames over literals, code-owned helper output and bind() placeholders; no request text is added"
+        }
+      ],
+      "reason": "Reviewed 2026-12-21: Golden Coast offload Daybook view (#4122/#4123). Only server-owned SQL constants and numeric ID-offset constants reach the text; company, offload, charge and date values are bound parameters."
+    },
+    {
+      "id": "3e42adc6a41d47824f08",
+      "path": "server/services/sp/goldenCoastOffloadDetail.ts",
+      "kind": "query-text",
+      "context": "readGcOffloadDetail",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "gcOffloadSourcesSql",
+          "source": "server-owned constant in server/routes/voucher/goldenCoastDaybookSql.ts",
+          "validation": "static SQL; company is the bound $1 placeholder and gcOffloadPredicate is a fixed literal"
+        },
+        {
+          "expression": "GC_OFFLOAD_VIEW_BASE",
+          "source": "numeric constant 2147483648 in shared/goldenCoastDaybookIds.ts",
+          "validation": "fixed integer literal"
+        }
+      ],
+      "reason": "Reviewed 2026-12-21: Golden Coast offload Daybook view (#4122/#4123). Only server-owned SQL constants and numeric ID-offset constants reach the text; company, offload, charge and date values are bound parameters."
+    },
+    {
+      "id": "321606045b1ea73a1c52",
+      "path": "server/services/sp/goldenCoastOffloadDetail.ts",
+      "kind": "query-text",
+      "context": "readGcChargeEntries",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "gcOffloadSourcesSql",
+          "source": "server-owned constant in server/routes/voucher/goldenCoastDaybookSql.ts",
+          "validation": "static SQL; company is the bound $1 placeholder and gcOffloadPredicate is a fixed literal"
+        },
+        {
+          "expression": "gcChargeDescriptionSql",
+          "source": "server-owned constant in server/routes/voucher/goldenCoastDaybookSql.ts",
+          "validation": "static CASE expression over table columns; no input"
+        },
+        {
+          "expression": "gcExplicitChargeCreditSql(\"s.voucher_id\", \"s.container_id\")",
+          "source": "server/routes/voucher/goldenCoastDaybookSql.ts, called with two literal column names",
+          "validation": "its parameters are typed as fixed column-name literals; the returned SQL is reviewed in its own entry"
+        }
+      ],
+      "reason": "Reviewed 2026-12-21: Golden Coast offload Daybook view (#4122/#4123). Only server-owned SQL constants and numeric ID-offset constants reach the text; company, offload, charge and date values are bound parameters. Re-reviewed 2026-12-21 (v3.24.11): adds the explicit-charge credit subquery built from literal column names."
+    },
+    {
+      "id": "0d6db0732eee94a85ec5",
+      "path": "server/routes/voucher/goldenCoastDaybookSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "gcExplicitChargeCreditSql",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "voucherId",
+          "source": "TypeScript literal union \"v.id\" | \"s.voucher_id\"; callers pass those literals only",
+          "validation": "fixed column reference"
+        },
+        {
+          "expression": "containerId",
+          "source": "TypeScript literal union \"so.container_id\" | \"s.container_id\"; callers pass those literals only",
+          "validation": "fixed column reference"
+        }
+      ],
+      "reason": "Reviewed 2026-12-21 (v3.24.11): both interpolated parts are column names fixed by literal-union parameter types at all call sites; charge accounts and amounts come from table columns, not request input."
     },
     {
       "id": "8acb280016b96bc6c6da",

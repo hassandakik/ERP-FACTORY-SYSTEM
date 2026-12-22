@@ -120,13 +120,17 @@ export function registerProductionBonusCheckoutRoutes(app: Express): void {
             error,
             typeof (error as { status?: unknown })?.status === "number" ? (error as { status: number }).status : 500
           );
-        if (status >= 500) logger.error("Manual production bonus payout failed", { error });
+        logProductionFailure();
         return res.status(status).json({
           message:
             status >= 500
               ? "Manual payment could not be posted"
               : (translated?.message ?? (error instanceof Error ? error.message : "Invalid manual bonus payment")),
         });
+
+        function logProductionFailure() {
+          if (status >= 500) logger.error("Manual production bonus payout failed", { error });
+        }
       }
     }
   );
@@ -158,13 +162,17 @@ export function registerProductionBonusCheckoutRoutes(app: Express): void {
             error,
             typeof (error as { status?: unknown })?.status === "number" ? (error as { status: number }).status : 500
           );
-        if (status >= 500) logger.error("Manual bonus reversal failed", { error });
+        logBonusFailure();
         return res.status(status).json({
           message:
             status >= 500
               ? "Manual reversal failed"
               : (translated?.message ?? (error instanceof Error ? error.message : "Invalid manual bonus reversal")),
         });
+
+        function logBonusFailure() {
+          if (status >= 500) logger.error("Manual bonus reversal failed", { error });
+        }
       }
     }
   );

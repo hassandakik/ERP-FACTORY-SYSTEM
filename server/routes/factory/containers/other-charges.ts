@@ -1,3 +1,11 @@
+import {
+  syncOtherChargesInput,
+  type OtherChargeInput,
+  prepareVoucherCharges,
+  resolveChargeAmount,
+  resolveCompanyId,
+  chargeDescription,
+} from "./otherChargePosting";
 /**
  * factoryContainersRoutes: FactoryContainerOtherCharges endpoints.
  *
@@ -7,7 +15,7 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { parseId } from "../../../lib/parseId";
-import { getClientDate } from "../../../lib/dateUtils";
+
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -17,53 +25,13 @@ import { FactoryFxRateRequiredError, factoryDocumentRate } from "../../../servic
 import { factoryContainers, factoryContainerOtherCharges, vouchers } from "@shared/schema";
 import { eq, and, ilike } from "drizzle-orm";
 import { postFactoryVoucherTx } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
-import { parseMoneyInput, sumMoney, toMoney } from "../../../lib/money";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
-import { z } from "zod";
+import { sumMoney, toMoney } from "../../../lib/money";
 import {
-  clientRequestId,
-  emptyQuery,
-  idParams,
-  validateRequest,
-  validatedInput,
-  type RequestSchemas,
-} from "../../../lib/validateRequest";
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../services/accounting/voucher-retirement/voucherRetirement";
 
-// description stays optional so the handler keeps its own "required" answer.
-const syncOtherChargesInput = {
-  params: idParams,
-  query: emptyQuery,
-  body: z.strictObject({
-    clientRequestId,
-    charges: z
-      .array(
-        z.strictObject({
-          description: z.string().optional(),
-          amount: z.union([z.string(), z.number()]).optional(),
-          currencyCode: z.string().optional(),
-          ledgerAccountId: z.number().nullable().optional(),
-        })
-      )
-      .optional(),
-  }),
-} satisfies RequestSchemas;
-
-type OtherChargeInput = {
-  description: string;
-  amount: string;
-  currencyCode?: string;
-  ledgerAccountId?: number | null;
-};
-
-type PreparedCharge = {
-  companyId: number;
-  containerId: number;
-  description: string;
-  amount: string;
-  currencyCode: string;
-  ledgerAccountId: number | null;
-  fxRate: string | null;
-};
+import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 
 export function registerFactoryContainerOtherChargesRoutes(app: Express) {
   app.get("/api/factory/containers/:id/other-charges", requireAuth, async (req: Request, res: Response) => {
@@ -94,7 +62,7 @@ export function registerFactoryContainerOtherChargesRoutes(app: Express) {
     validateRequest(syncOtherChargesInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const containerId = validatedInput(req, syncOtherChargesInput).params.id;
         const { charges } = req.body as { charges?: OtherChargeInput[]; isCreate?: boolean };
@@ -120,50 +88,53 @@ export function registerFactoryContainerOtherChargesRoutes(app: Express) {
           .limit(1);
         if (!container) return res.status(404).json({ message: "Container not found" });
 
-        const today = getClientDate(req);
-        const containerCreatedDate = container.createdAt
-          ? new Date(container.createdAt).toISOString().slice(0, 10)
-          : today;
-        const voucherDate = container.arrivalDate || containerCreatedDate;
-
-        // Resolve every external dependency before the destructive portion starts.
-        // In particular, unresolved FX must leave all existing rows/vouchers intact.
-        const preparedCharges: PreparedCharge[] = [];
+        const { voucherDate, preparedCharges } = prepareVoucherCharges(req, container);
         for (const rawCharge of charges ?? []) {
-          const description = rawCharge.description?.trim() ?? "";
+          const description = chargeDescription(rawCharge);
           if (!description) return res.status(400).json({ message: "Charge description is required" });
 
-          let ledgerAccountId = rawCharge.ledgerAccountId || null;
-          if (!ledgerAccountId) {
-            const code = ("OC_" + description.toUpperCase().replace(/[^A-Z0-9]/g, "_")).slice(0, 50);
-            ledgerAccountId = await getOrCreateLedgerAccount(companyId, code, description);
-          }
+          const resolveLedgerAccount = async () => {
+            let ledgerAccountId = rawCharge.ledgerAccountId || null;
+            if (!ledgerAccountId) {
+              const code = ("OC_" + description.toUpperCase().replace(/[^A-Z0-9]/g, "_")).slice(0, 50);
+              ledgerAccountId = await getOrCreateLedgerAccount(companyId, code, description);
+            }
+            return ledgerAccountId;
+          };
+          const ledgerAccountId = await resolveLedgerAccount();
 
-          const chargeCcy = rawCharge.currencyCode || container.currencyCode || "USD";
-          const chargeAmt = parseMoneyInput(rawCharge.amount || "0");
+          const { chargeAmt, chargeCcy } = resolveChargeAmount(rawCharge, container);
           if (!chargeAmt) {
             return res.status(400).json({ message: `Invalid amount for ${description}` });
           }
 
           let fxRate: string | null = null;
-          if (chargeAmt.gt(0) && ledgerAccountId) {
-            if (chargeCcy === "USD") {
-              fxRate = "1";
-            } else if (chargeCcy === (container.currencyCode || "USD")) {
-              const { fxRate: storedRate, looksSet } = resolveStoredFxRate(
-                chargeCcy,
-                container.fxRateToUsd,
-                container.fxRateConfirmed
-              );
-              if (!looksSet) {
-                return res.status(400).json({ message: new UnresolvedExchangeRateError(chargeCcy).message });
+          const postCharge = async () => {
+            if (chargeAmt.gt(0) && ledgerAccountId) {
+              const useStoredRate = chargeCcy !== "USD" && chargeCcy === (container.currencyCode || "USD");
+              if (useStoredRate) {
+                const { fxRate: storedRate, looksSet } = resolveStoredFxRate(
+                  chargeCcy,
+                  container.fxRateToUsd,
+                  container.fxRateConfirmed
+                );
+                if (!looksSet) {
+                  return {
+                    value: res.status(400).json({ message: new UnresolvedExchangeRateError(chargeCcy).message }),
+                  };
+                }
+                fxRate = String(storedRate);
+              } else if (chargeCcy === "USD") {
+                fxRate = "1";
+              } else {
+                // Phase 19 C (M2): the recorded factory rate on or before the voucher date, or 409.
+                fxRate = (await factoryDocumentRate(db, companyId, chargeCcy, voucherDate)).rate;
               }
-              fxRate = String(storedRate);
-            } else {
-              // Phase 19 C (M2): the recorded factory rate on or before the voucher date, or 409.
-              fxRate = (await factoryDocumentRate(db, companyId, chargeCcy, voucherDate)).rate;
             }
-          }
+            return null;
+          };
+          const postChargeResult = await postCharge();
+          if (postChargeResult) return postChargeResult.value;
 
           preparedCharges.push({
             companyId,
@@ -180,9 +151,11 @@ export function registerFactoryContainerOtherChargesRoutes(app: Express) {
         const hasPostableCharge = preparedCharges.some(
           (charge) => toMoney(charge.amount).gt(0) && !!charge.ledgerAccountId
         );
-        const payableAccId = hasPostableCharge
-          ? await getOrCreateLedgerAccount(companyId, "FACTORY_CHARGES_PAYABLE", "Factory Charges Payable")
-          : null;
+        const resolvePayableAccount = async () =>
+          hasPostableCharge
+            ? await getOrCreateLedgerAccount(companyId, "FACTORY_CHARGES_PAYABLE", "Factory Charges Payable")
+            : null;
+        const payableAccId = await resolvePayableAccount();
 
         const result = await db.transaction(async (tx) => {
           // Void any previously created other-charge vouchers for this container

@@ -39,11 +39,60 @@ export function ContainerImportView({
   const totalKg = c ? apiNumber(c.totalKg || "0") : 0;
   const ratePerKg = c ? apiNumber(c.ratePerKg || "0") : 0;
   const goodsTotal = totalKg * ratePerKg;
-  const freight = c ? apiNumber(c.freight || "0") : 0;
-  const commission = c ? apiNumber(c.commissionAmount || "0") : 0;
-  const balanceValue = supplierBalance?.balance ?? supplierBalance?.outstandingUsd;
-  const balanceUsd = balanceValue == null ? null : apiNumber(balanceValue);
+  const { balanceUsd, freight, commission } = computeLandedAmounts(c, supplierBalance);
 
+  const rowClass = () =>
+    !c ? (
+      <p className="text-sm text-muted-foreground">Loading container details…</p>
+    ) : (
+      <>
+        <div className="flex items-start justify-between gap-2 flex-wrap">
+          <div>
+            <p className="font-semibold text-base">{c.supplierName || "Unknown Supplier"}</p>
+            {balanceUsd !== null && (
+              <p className="text-sm text-muted-foreground mt-0.5">
+                Balance:{" "}
+                <span className="font-mono font-medium text-foreground">
+                  {formatProjectedUsd(projection, balanceUsd, 0, 2)}
+                </span>
+              </p>
+            )}
+            <p className="text-xs text-muted-foreground mt-0.5">Container: {c.containerNumber}</p>
+            {c.origin && <p className="text-xs text-muted-foreground">Origin: {c.origin}</p>}
+            {totalKg > 0 && apiNumber(c.actualReceivedKg || "0") < totalKg && (
+              <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                <span className="text-xs text-muted-foreground">Total KG imported:</span>
+                <span className="font-mono text-sm font-semibold">{formatNumber(totalKg)} kg</span>
+                {apiNumber(c.actualReceivedKg || "0") === 0 ? (
+                  <Badge variant="warning" className="text-xs">
+                    Pending
+                  </Badge>
+                ) : (
+                  <span className="text-xs text-muted-foreground">
+                    ({formatNumber(apiNumber(c.actualReceivedKg))} kg received)
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+          <Button
+            size="sm"
+            variant="default"
+            onClick={() => {
+              onClose();
+              onNavigate(`/factory/containers?edit=${entry.referenceId}`);
+            }}
+            data-testid="button-open-container"
+          >
+            Open
+          </Button>
+        </div>
+      </>
+    );
+  const renderTd = (activeC: NonNullable<typeof c>) => <td className="px-3 py-2 text-end font-mono font-medium">
+    {currencySymbol(activeC.freightCurrencyCode || activeC.currencyCode || "USD")}
+    {formatNumber(freight)}
+  </td>;
   return (
     <>
       <DialogHeader>
@@ -52,56 +101,7 @@ export function ContainerImportView({
       </DialogHeader>
       <div className="space-y-4">
         {/* Supplier card */}
-        <div className="rounded-md border p-4 space-y-2">
-          {!c ? (
-            <p className="text-sm text-muted-foreground">Loading container details…</p>
-          ) : (
-            <>
-              <div className="flex items-start justify-between gap-2 flex-wrap">
-                <div>
-                  <p className="font-semibold text-base">{c.supplierName || "Unknown Supplier"}</p>
-                  {balanceUsd !== null && (
-                    <p className="text-sm text-muted-foreground mt-0.5">
-                      Balance:{" "}
-                      <span className="font-mono font-medium text-foreground">
-                        {formatProjectedUsd(projection, balanceUsd, 0, 2)}
-                      </span>
-                    </p>
-                  )}
-                  <p className="text-xs text-muted-foreground mt-0.5">Container: {c.containerNumber}</p>
-                  {c.origin && <p className="text-xs text-muted-foreground">Origin: {c.origin}</p>}
-                  {totalKg > 0 && apiNumber(c.actualReceivedKg || "0") < totalKg && (
-                    <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                      <span className="text-xs text-muted-foreground">Total KG imported:</span>
-                      <span className="font-mono text-sm font-semibold">{formatNumber(totalKg)} kg</span>
-                      {apiNumber(c.actualReceivedKg || "0") === 0 ? (
-                        <Badge variant="warning" className="text-xs">
-                          Pending
-                        </Badge>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">
-                          ({formatNumber(apiNumber(c.actualReceivedKg))} kg received)
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <Button
-                  size="sm"
-                  variant="default"
-                  onClick={() => {
-                    onClose();
-                    onNavigate(`/factory/containers?edit=${entry.referenceId}`);
-                  }}
-                  data-testid="button-open-container"
-                >
-                  Open
-                </Button>
-              </div>
-            </>
-          )}
-        </div>
-
+        <div className="rounded-md border p-4 space-y-2">{rowClass()}</div>
         {/* Cost breakdown table */}
         {c && (
           <div className="rounded-md border overflow-x-auto">
@@ -142,10 +142,7 @@ export function ContainerImportView({
                     <td className="px-3 py-2 font-medium">Freight</td>
                     <td className="px-3 py-2 text-end text-muted-foreground">—</td>
                     <td className="px-3 py-2 text-end text-muted-foreground">—</td>
-                    <td className="px-3 py-2 text-end font-mono font-medium">
-                      {currencySymbol(c.freightCurrencyCode || c.currencyCode || "USD")}
-                      {formatNumber(freight)}
-                    </td>
+                    {renderTd(c)}
                   </tr>
                 )}
                 {/* Commission row */}
@@ -188,4 +185,15 @@ export function ContainerImportView({
       </div>
     </>
   );
+}
+
+function computeLandedAmounts(
+  c: ContainerImportDetail | null | undefined,
+  supplierBalance: SupplierBalance | null | undefined
+) {
+  const freight = c ? apiNumber(c.freight || "0") : 0;
+  const commission = c ? apiNumber(c.commissionAmount || "0") : 0;
+  const balanceValue = supplierBalance?.balance ?? supplierBalance?.outstandingUsd;
+  const balanceUsd = balanceValue == null ? null : apiNumber(balanceValue);
+  return { balanceUsd, freight, commission };
 }

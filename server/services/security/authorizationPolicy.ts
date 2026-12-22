@@ -101,6 +101,15 @@ export function decideAuthorization(request: AuthorizationRequest): Authorizatio
     return { effect: "deny", code: "ROLE_NOT_ALLOWED" };
   }
 
+  return evaluateRequiredPermissions(actor, permissions);
+}
+
+export function assertAuthorized(request: AuthorizationRequest): void {
+  const decision = decideAuthorization(request);
+  if (decision.effect === "deny") throw new AuthorizationDeniedError(decision);
+}
+
+function evaluateRequiredPermissions(actor: AuthorizationActor, permissions: readonly string[]): AuthorizationDecision {
   if (!privilegedRoles.has(actor.role) && permissions.length > 0) {
     const granted = new Set(actor.permissions ?? []);
     if (!permissions.every((permission) => granted.has(permission))) {
@@ -109,9 +118,4 @@ export function decideAuthorization(request: AuthorizationRequest): Authorizatio
   }
 
   return { effect: "allow", code: "AUTHORIZED" };
-}
-
-export function assertAuthorized(request: AuthorizationRequest): void {
-  const decision = decideAuthorization(request);
-  if (decision.effect === "deny") throw new AuthorizationDeniedError(decision);
 }

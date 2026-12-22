@@ -214,6 +214,7 @@ export function useSalesReportLegacyModel() {
     grouping,
     profitFilter,
     isMultiCompanyMode,
+    selectedCompanies,
     selectedRowDate,
     formatAmount,
     isLoading,

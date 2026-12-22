@@ -70,13 +70,8 @@ export async function loadSupplierStatementFxTransfers({
       .from(factoryFxAllocations)
       .innerJoin(factoryContainers, eq(factoryFxAllocations.containerId, factoryContainers.id))
       .where(inArray(factoryFxAllocations.fxTransferId, incomingFxIds));
-    for (const a of fxAllocs) {
-      if (!fxContainerRefsMap[a.fxTransferId]) fxContainerRefsMap[a.fxTransferId] = [];
-      fxContainerRefsMap[a.fxTransferId].push({
-        containerNumber: a.containerNumber,
-        allocatedAmount: String(a.allocatedAmount),
-      });
-    }
+
+    indexTransferReferences(fxAllocs, fxContainerRefsMap);
   }
 
   const enrichedFxTransfers = fxTransfers.map((t) => ({
@@ -225,4 +220,17 @@ export async function loadSupplierStatementFxTransfers({
     totalNetPayableUsd,
     totalObCommissions,
   };
+}
+
+function indexTransferReferences(
+  fxAllocs: { fxTransferId: number; containerId: number; allocatedAmount: string; containerNumber: string }[],
+  fxContainerRefsMap: Record<number, { containerNumber: string; allocatedAmount: string }[]>
+) {
+  for (const a of fxAllocs) {
+    if (!fxContainerRefsMap[a.fxTransferId]) fxContainerRefsMap[a.fxTransferId] = [];
+    fxContainerRefsMap[a.fxTransferId].push({
+      containerNumber: a.containerNumber,
+      allocatedAmount: String(a.allocatedAmount),
+    });
+  }
 }

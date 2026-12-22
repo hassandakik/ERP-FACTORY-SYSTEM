@@ -108,13 +108,12 @@ const held = (reason: string) => new Phase9EventConflict("PHASE9_BROWSER_RECEIVI
 
 export async function assertBrowserReceivingSnapshot(client: PoolClient, event: Phase9ReceivingEvent): Promise<void> {
   const p = event.payload;
-  if (
-    p.mode !== "create" ||
+  const matchesModeCreateOffloadAgent = () => p.mode !== "create" ||
     p.offload.agentChargeLines.length ||
     p.offload.inventoryCostCorrections.length ||
     Number(p.offload.officeCharges) !== 0 ||
-    Number(p.offload.transferCharges) !== 0
-  )
+    Number(p.offload.transferCharges) !== 0;
+  if (matchesModeCreateOffloadAgent())
     throw held("unsupported_receipt");
   // Same two-key advisory lock as the normal live preflight. Do not wait
   // behind a live request whose own transaction needs the same PO rows.

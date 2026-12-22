@@ -92,6 +92,16 @@ export function POSHeader({
   const showSeasonalArtwork =
     settingQuery.data?.enabled === true && (settingQuery.data?.visuals?.effects.gifts ?? true);
 
+  const renderPosSaleSubmitButton = () => save && (
+      <PosSaleSubmitButton
+        onClick={save.onSave}
+        disabled={save.pending || !save.hasValidItems || save.blocked}
+        data-testid="button-save-sale"
+        pending={save.pending}
+        pendingLabel="Saving..."
+        label={editVoucherId ? "Update" : "Save"}
+      />
+    );
   const desktopHeader = (
     <div className="hidden px-4 pt-4 lg:block" data-pos-desktop-header="true">
       <PosSaleHeader
@@ -205,17 +215,7 @@ export function POSHeader({
                 </DropdownMenu>
               </>
             )}
-
-            {save && (
-              <PosSaleSubmitButton
-                onClick={save.onSave}
-                disabled={save.pending || !save.hasValidItems || save.blocked}
-                data-testid="button-save-sale"
-                pending={save.pending}
-                pendingLabel="Saving..."
-                label={editVoucherId ? "Update" : "Save"}
-              />
-            )}
+            {renderPosSaleSubmitButton()}
           </>
         }
       />

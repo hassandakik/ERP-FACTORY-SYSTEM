@@ -78,6 +78,16 @@ export async function permanentlyDeleteItemByType({
       await permanentDeleteOrphanedPosSale({ pd1, req });
       break;
     }
+    default:
+      return deleteProductionRecord(pd1, res);
+  }
+  return { done: false as const };
+}
+
+async function deleteProductionRecord(pd1: Extract<PermanentDeleteStepResult, { done: false }>, res: Response) {
+  const { type, removeOne, itemId, companyId } = pd1;
+
+  switch (type) {
     // === Wave 1 permanent deletes ===
     // Note: these only remove the row + immediate dependent rows. They do NOT
     // attempt to reverse historical financial vouchers/daybook entries — that
@@ -122,6 +132,14 @@ export async function permanentlyDeleteItemByType({
         tx.delete(factoryBales).where(and(eq(factoryBales.id, itemId), eq(factoryBales.companyId, companyId)))
       );
       break;
+    default:
+      return deleteCustomerDocument(pd1, res);
+  }
+  return { done: false as const };
+}
+
+async function deleteCustomerDocument(pd1: Extract<PermanentDeleteStepResult, { done: false }>, res: Response) {
+  switch (pd1.type) {
     case "customerProforma":
       await permanentDeleteCustomerProforma({ pd1 });
       break;

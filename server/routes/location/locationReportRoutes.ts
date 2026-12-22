@@ -82,30 +82,35 @@ export function registerLocationReportRoutes(app: Express) {
         if (location.companyId !== companyId) return res.status(403).json({ message: "Access denied" });
 
         const includeCost = parseIncludeCost(req.body?.includeCost);
-        const hasGroupFilter = Object.prototype.hasOwnProperty.call(req.body ?? {}, "stockGroupId");
+        const hasGroupFilter = resolveHasGroupFilter(req);
         let stockGroupId: number | null | undefined = undefined;
         let stockGroupName: string | null = null;
 
-        if (hasGroupFilter) {
-          const rawGroupId = req.body?.stockGroupId;
-          if (rawGroupId === null || rawGroupId === "none") {
-            stockGroupId = null;
-            stockGroupName = "Unassigned";
-          } else {
-            const parsedGroupId = Number.parseInt(String(rawGroupId), 10);
-            if (!Number.isFinite(parsedGroupId) || parsedGroupId <= 0) {
-              return res.status(400).json({ message: "Invalid stock group ID" });
+        const applyGroupFilter = async () => {
+          if (hasGroupFilter) {
+            const rawGroupId = req.body?.stockGroupId;
+            if (rawGroupId === null || rawGroupId === "none") {
+              stockGroupId = null;
+              stockGroupName = "Unassigned";
+            } else {
+              const parsedGroupId = Number.parseInt(String(rawGroupId), 10);
+              if (!Number.isFinite(parsedGroupId) || parsedGroupId <= 0) {
+                return { value: res.status(400).json({ message: "Invalid stock group ID" }) };
+              }
+              const [group] = await db
+                .select({ id: stockGroups.id, name: stockGroups.name })
+                .from(stockGroups)
+                .where(and(eq(stockGroups.id, parsedGroupId), eq(stockGroups.companyId, companyId)))
+                .limit(1);
+              if (!group) return { value: res.status(404).json({ message: "Stock group not found for this company" }) };
+              stockGroupId = group.id;
+              stockGroupName = group.name;
             }
-            const [group] = await db
-              .select({ id: stockGroups.id, name: stockGroups.name })
-              .from(stockGroups)
-              .where(and(eq(stockGroups.id, parsedGroupId), eq(stockGroups.companyId, companyId)))
-              .limit(1);
-            if (!group) return res.status(404).json({ message: "Stock group not found for this company" });
-            stockGroupId = group.id;
-            stockGroupName = group.name;
           }
-        }
+          return null;
+        };
+        const applyGroupFilterResult = await applyGroupFilter();
+        if (applyGroupFilterResult) return applyGroupFilterResult.value;
 
         const result = await deliverLocationStockWhatsApp({
           companyId,
@@ -146,7 +151,7 @@ export function registerLocationReportRoutes(app: Express) {
         try {
           await logAudit({
             userId: getSessionUserId(req),
-            username: req.session.username || "unknown",
+            username: getUsername(req),
             companyId,
             action: "send_location_stock_whatsapp",
             tableName: "location_whatsapp_stock_deliveries",
@@ -155,7 +160,7 @@ export function registerLocationReportRoutes(app: Express) {
             changes: {
               source: { old: null, new: "manual" },
               includeCost: { old: null, new: includeCost },
-              stockGroupId: { old: null, new: stockGroupId ?? null },
+              stockGroupId: getStockGroupId(stockGroupId),
               stockGroupName: { old: null, new: stockGroupName },
               itemCount: { old: null, new: result.itemCount },
               pageCount: { old: null, new: result.pageCount },
@@ -185,4 +190,16 @@ export function registerLocationReportRoutes(app: Express) {
       }
     }
   );
+}
+
+function resolveHasGroupFilter(req: Request) {
+  return Object.prototype.hasOwnProperty.call(req.body ?? {}, "stockGroupId");
+}
+
+function getStockGroupId(stockGroupId: number | null | undefined) {
+  return { old: null, new: stockGroupId ?? null };
+}
+
+function getUsername(req: Request) {
+  return req.session.username || "unknown";
 }

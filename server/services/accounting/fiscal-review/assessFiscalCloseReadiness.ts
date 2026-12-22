@@ -19,7 +19,6 @@ import {
   type Row,
   type ClosureRow,
 } from "./fiscalReviewShared";
-
 export async function assessFiscalCloseReadiness(
   input: {
     companyId: number;
@@ -44,17 +43,7 @@ export async function assessFiscalCloseReadiness(
   SELECT base_currency FROM companies WHERE id=${companyId}
  `)
   )[0];
-  if (
-    !books ||
-    String(books.base_currency ?? "USD")
-      .trim()
-      .toUpperCase() !== "USD"
-  )
-    blockers.push(
-      "Reviewed close requires a USD functional company; foreign functional currencies need a certified translation policy"
-    );
-  if (end >= today)
-    blockers.push("Period close requires an ended accounting period before today's company-local business date");
+  checkBookCurrency(books, blockers, end, today);
   // Every close candidate is checked against the company-only chart account,
   // and the existing writer retains its own independent equity-side validation.
   const retained = resultRows<Row & { id: number; account_type: string; deleted_at: string | null; active: boolean }>(
@@ -64,12 +53,11 @@ export async function assessFiscalCloseReadiness(
  LIMIT 1
  `)
   )[0];
-  if (
-    !retained ||
+  const matchesToLowerCase = () => !retained ||
     String(retained.account_type).trim().toLowerCase() !== "equity" ||
     !!retained.deleted_at ||
-    retained.active === false
-  )
+    retained.active === false;
+  if (matchesToLowerCase())
     blockers.push("Select an active Equity/Retained Earnings ledger account owned by this company");
   const closures = resultRows<ClosureRow>(
     await tx.execute(sql`
@@ -81,7 +69,8 @@ export async function assessFiscalCloseReadiness(
   );
   const last = closures[0]?.period_end_date ?? null;
   const next = last ? new Date(new Date(last + "T00:00:00Z").getTime() + 86400000).toISOString().slice(0, 10) : null;
-  if (last && (start !== next || end <= last))
+  const matchesLastStartNextEnd = () => last && (start !== next || end <= last);
+  if (matchesLastStartNextEnd())
     blockers.push(`Periods must be contiguous after last close ${last}; required next start ${next}`);
   if (closures.some((c) => c.period_end_date === end))
     blockers.push("A closed period with this ending date already exists");
@@ -214,4 +203,23 @@ export async function assessFiscalCloseReadiness(
  `),
   ]);
   return { companyId, start, end, today, blockers, warnings, closures, last, next, trial, totals, protection };
+}
+
+function checkBookCurrency(
+  books: Row & { base_currency: string | null },
+  blockers: string[],
+  end: string,
+  today: string
+) {
+  if (
+    !books ||
+    String(books.base_currency ?? "USD")
+      .trim()
+      .toUpperCase() !== "USD"
+  )
+    blockers.push(
+      "Reviewed close requires a USD functional company; foreign functional currencies need a certified translation policy"
+    );
+  if (end >= today)
+    blockers.push("Period close requires an ended accounting period before today's company-local business date");
 }

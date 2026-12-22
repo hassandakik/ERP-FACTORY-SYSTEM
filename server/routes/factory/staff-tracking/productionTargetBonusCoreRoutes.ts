@@ -204,13 +204,12 @@ export function registerProductionTargetBonusCoreRoutes(app: Express): void {
         const note = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, 500) : "";
         const requestKey = String(req.body?.requestKey ?? "").trim();
         if (
-          !["company", "worker"].includes(scope) ||
-          !effectiveFrom ||
+          hasInvalidBonusScope(scope, effectiveFrom) ||
           typeof enabled !== "boolean" ||
           rate === null ||
           !/^[A-Za-z0-9_-]{8,128}$/.test(requestKey) ||
           (scope === "company" && req.body?.workerId != null) ||
-          (scope === "worker" && (!Number.isSafeInteger(workerId) || (workerId ?? 0) <= 0))
+          hasInvalidWorkerId(scope, workerId)
         )
           return res
             .status(400)
@@ -233,8 +232,7 @@ export function registerProductionTargetBonusCoreRoutes(app: Express): void {
           const previous = resultRows(seen)[0];
           if (previous) {
             if (!(
-              previous.scope === scope &&
-              Number(previous.workerId ?? 0) === (workerId ?? 0) &&
+              matchesPreviousRule(previous, scope, workerId) &&
               previous.effectiveFrom === effectiveFrom &&
               previous.enabled === enabled &&
               new Decimal(String(previous.ratePerExtraBale)).equals(rate) &&
@@ -261,4 +259,16 @@ export function registerProductionTargetBonusCoreRoutes(app: Express): void {
       }
     }
   );
+}
+
+function hasInvalidBonusScope(scope: string, effectiveFrom: string | null) {
+  return !["company", "worker"].includes(scope) || !effectiveFrom;
+}
+
+function hasInvalidWorkerId(scope: string, workerId: number | null) {
+  return scope === "worker" && (!Number.isSafeInteger(workerId) || (workerId ?? 0) <= 0);
+}
+
+function matchesPreviousRule(previous: Record<string, unknown>, scope: string, workerId: number | null) {
+  return previous.scope === scope && Number(previous.workerId ?? 0) === (workerId ?? 0);
 }

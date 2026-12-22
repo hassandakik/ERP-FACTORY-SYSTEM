@@ -44,7 +44,7 @@ export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const userRole = (req.session.currentRole as string) || (req.session.factoryRole as string) || "";
+      const userRole = resolveCurrentRole(req);
       const isPrivileged = ["Admin", "Owner", "Manager", "Developer"].includes(userRole);
 
       const {
@@ -63,50 +63,29 @@ export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
       const today = getClientDate(req);
       const effectiveStart = startDate || today;
       const effectiveEnd = endDate || today;
-
       // Pagination — page ≥ 1, limit 1–250 (default 100)
-      const rawPage = parseInt(String(req.query.page ?? ""), 10);
-      const rawLimit = parseInt(String(req.query.limit ?? ""), 10);
-      const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
-      const limit = Math.min(Number.isFinite(rawLimit) && rawLimit > 0 ? rawLimit : 100, 250);
+      const resolveQueryPage = () => String(req.query.page ?? "");
+      const rawPage = parseInt(resolveQueryPage(), 10);
+      const resolveQueryLimit = () => String(req.query.limit ?? "");
+      const rawLimit = parseInt(resolveQueryLimit(), 10);
+      const page = pageNumber(rawPage);
+      const limit = pageLimit(rawLimit);
       const offset = (page - 1) * limit;
-
       const workerFilter = workerId ? sql`AND fb.finalized_by = ${parseInt(workerId)}` : sql``;
       const productFilter = productId ? sql`AND fb.product_id = ${parseInt(productId)}` : sql``;
       const locationFilter = locationId ? sql`AND fb.erp_location_id = ${parseInt(locationId)}` : sql``;
       // categoryId may be comma-separated for multi-select; build an IN(...) clause
-      const categoryIds2 = categoryId
-        ? categoryId
-            .split(",")
-            .map((s: string) => parseInt(s, 10))
-            .filter((n: number) => Number.isFinite(n) && n > 0)
-        : [];
-      const categoryFilter2 =
-        categoryIds2.length === 1
-          ? sql`AND fbp.category_id = ${categoryIds2[0]}`
-          : categoryIds2.length > 1
-            ? sql`AND fbp.category_id = ANY(${categoryIds2}::int[])`
-            : sql``;
+      const categoryIds2 = parseCategoryIds(categoryId);
+      const categoryFilter2 = categoryFilter(categoryIds2);
       const statusFilter = status ? sql`AND fb.status = ${status}` : sql``;
-      const searchFilter = search
-        ? sql`AND (
-            LOWER(fb.reference_number) LIKE ${"%" + String(search).toLowerCase() + "%"}
-            OR regexp_replace(lower(coalesce(fb.reference_number, '')), '[^[:alnum:]]+', '', 'g') LIKE ${"%" + normalizeSearchText(search) + "%"}
-          )`
-        : sql``;
+      const searchFilter = resolveSearchFilter(search);
       const unassignedFilter = includeUnassigned === "false" ? sql`AND fb.finalized_by IS NOT NULL` : sql``;
       // Privileged users can see deleted bales when searching by ref code;
       // otherwise exclude deleted/removed bales (consistent with daily-summary)
-      const deletedFilter =
-        isPrivileged && search
-          ? sql``
-          : sql`AND fb.status NOT IN ('DELETED', 'REMOVED', 'REPACKED', 'PENDING_PRESSING') AND fb.deleted_at IS NULL`;
+      const deletedFilter = resolveDeletedFilter(isPrivileged, search);
       // Explicit date ranges always constrain reference searches; legacy search
       // without date parameters may still find historical references globally.
-      const dateFilter =
-        search && !startDate && !endDate
-          ? sql``
-          : sql`AND COALESCE(fb.stock_entry_date, fb.created_at::date) >= ${effectiveStart} AND COALESCE(fb.stock_entry_date, fb.created_at::date) <= ${effectiveEnd}`;
+      const dateFilter = resolveDateFilter(search, startDate, endDate, effectiveStart, effectiveEnd);
 
       // Shared WHERE base reused by both the data query and the COUNT subquery.
       // Date and worker filters must apply together when the caller supplies a range.
@@ -160,7 +139,6 @@ export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
           hasPreviousPage: page > 1 && totalPages > 0,
         };
       }
-
       // Lite mode: omit per-bale JSON_AGG — returns a summary-only payload (~95% smaller).
       // The condensed view uses this for the initial page load; bale details are fetched on demand.
       if (lite === "1") {
@@ -188,13 +166,14 @@ export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
           `),
           db.execute(countQuery),
         ]);
-        const total = parseInt(String(countResult.rows[0]?.total ?? "0"), 10);
+        const resolveCountResultRowsTotal = () => String(countResult.rows[0]?.total ?? "0");
+        const total = parseInt(resolveCountResultRowsTotal(), 10);
         const totalBales = parseInt(String(countResult.rows[0]?.total_bales ?? "0"), 10);
-        const totalWeight = toMoney(String(countResult.rows[0]?.total_weight ?? "0")).toNumber();
+        const resolveMoneyCountResultRows = () => toMoney(String(countResult.rows[0]?.total_weight ?? "0"));
+        const totalWeight = resolveMoneyCountResultRows().toNumber();
         const items = liteResult.rows.map((r) => ({ ...r, bales: [] }));
         return res.json(buildPaginatedResponse(items, total, totalBales, totalWeight));
       }
-
       const [dataResult, countResult] = await Promise.all([
         db.execute(sql`
           SELECT
@@ -242,4 +221,60 @@ export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function resolveDateFilter(
+  search: string,
+  startDate: string,
+  endDate: string,
+  effectiveStart: string,
+  effectiveEnd: string
+) {
+  return search && !startDate && !endDate
+    ? sql``
+    : sql`AND COALESCE(fb.stock_entry_date, fb.created_at::date) >= ${effectiveStart} AND COALESCE(fb.stock_entry_date, fb.created_at::date) <= ${effectiveEnd}`;
+}
+
+function categoryFilter(categoryIds2: number[]) {
+  return categoryIds2.length === 1
+    ? sql`AND fbp.category_id = ${categoryIds2[0]}`
+    : categoryIds2.length > 1
+      ? sql`AND fbp.category_id = ANY(${categoryIds2}::int[])`
+      : sql``;
+}
+
+function resolveCurrentRole(req: Request) {
+  return (req.session.currentRole as string) || (req.session.factoryRole as string) || "";
+}
+
+function pageLimit(rawLimit: number) {
+  return Math.min(Number.isFinite(rawLimit) && rawLimit > 0 ? rawLimit : 100, 250);
+}
+
+function resolveDeletedFilter(isPrivileged: boolean, search: string) {
+  return isPrivileged && search
+    ? sql``
+    : sql`AND fb.status NOT IN ('DELETED', 'REMOVED', 'REPACKED', 'PENDING_PRESSING') AND fb.deleted_at IS NULL`;
+}
+
+function pageNumber(rawPage: number) {
+  return Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+}
+
+function resolveSearchFilter(search: string) {
+  return search
+    ? sql`AND (
+            LOWER(fb.reference_number) LIKE ${"%" + String(search).toLowerCase() + "%"}
+            OR regexp_replace(lower(coalesce(fb.reference_number, '')), '[^[:alnum:]]+', '', 'g') LIKE ${"%" + normalizeSearchText(search) + "%"}
+          )`
+    : sql``;
+}
+
+function parseCategoryIds(categoryId: string) {
+  return categoryId
+    ? categoryId
+        .split(",")
+        .map((s: string) => parseInt(s, 10))
+        .filter((n: number) => Number.isFinite(n) && n > 0)
+    : [];
 }

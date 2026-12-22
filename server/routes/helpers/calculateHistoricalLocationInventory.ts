@@ -40,12 +40,12 @@ export async function calculateHistoricalLocationInventory(
   if (locationInventoryMovementsResult.done) return locationInventoryMovementsResult.value;
   const { cutoffDateStr, currentInventory, evidenceAfterDate, inventoryMap, adjustmentsAfterDate } =
     locationInventoryMovementsResult;
-
   // TEMP DEBUG (historical opening-stock audit): show the reversal effect for
   // one sample stock item so a "stock added today, exported for a past range"
   // scenario can be verified end-to-end (current vs. after-cutoff adjustments
   // reversed vs. resulting historical qty).
-  if (DEBUG_HISTORICAL_INVENTORY && adjustmentsAfterDate.length > 0) {
+  const matchesAdjustmentsAfterDate = () => DEBUG_HISTORICAL_INVENTORY && adjustmentsAfterDate.length > 0;
+  if (matchesAdjustmentsAfterDate()) {
     const sample = adjustmentsAfterDate[0];
     const currentSample = currentInventory.find((i) => i.stockItemId === sample.stockItemId);
     const currentQty = toMoney(currentSample?.quantity).toString();
@@ -144,10 +144,10 @@ export async function calculateHistoricalLocationInventory(
     // PO line returned stock (its value_moved is negative too), so it is
     // replayed as an issue, not as a receipt of a negative amount.
     const amount = exactMovementValue(offload.totalValue, qty, toMoney(offload.rate), offload.valueMoved);
-    const value = qty.isNegative() ? amount.negated() : amount;
+    const resolveValue = () => qty.isNegative() ? amount.negated() : amount;
+    const value = resolveValue();
     applyHistoricalMovement(inventoryMap, offload.stockItemId, qty.negated(), value.negated());
   }
-
   // Reverse credit/debit notes AFTER the target date. Credit Notes restored
   // stock (were inward) so reverse by subtracting; Debit Notes reduced stock
   // (were outward) so reverse by adding back — mirrors the sign convention
@@ -199,7 +199,37 @@ export async function calculateHistoricalLocationInventory(
   const stockItemIdList = Array.from(inventoryMap.keys());
   if (stockItemIdList.length === 0) return [];
 
-  const itemDetails = await executor
+  const itemDetails = await loadHistoricalItems(executor).where(inArray(stockItemsTable.id, stockItemIdList));
+
+  const detailMap = new Map(itemDetails.map((d) => [d.id, d]));
+
+  const results: HistoricalLocationInventoryRow[] = [];
+  for (const [stockItemId, data] of Array.from(inventoryMap.entries())) {
+    const accumulateDetail = () => {
+      const detail = detailMap.get(stockItemId);
+      results.push({
+        stockItemId,
+        quantity: plainNumber(data.quantity),
+        averageRate: data.rate.toString(),
+        totalValue: plainNumber(data.totalValue),
+        stockItemCode: detail?.code ?? "",
+        stockItemName: detail?.name ?? "",
+        stockItemUom: detail?.uom ?? "",
+        stockGroupId: detail?.stockGroupId ?? null,
+        stockGroupName: detail?.stockGroupName ?? "",
+        stockGroupCode: detail?.stockGroupCode ?? "",
+        categoryId: detail?.categoryId ?? null,
+        categoryName: detail?.categoryName ?? null,
+        stockItemActive: detail?.active ?? true,
+      });
+    };
+    accumulateDetail();
+  }
+  return results;
+}
+
+function loadHistoricalItems(executor: DatabaseOrTransaction) {
+  return executor
     .select({
       id: stockItemsTable.id,
       code: stockItemsTable.code,
@@ -214,29 +244,5 @@ export async function calculateHistoricalLocationInventory(
     })
     .from(stockItemsTable)
     .leftJoin(stockGroupsTable, eq(stockItemsTable.stockGroupId, stockGroupsTable.id))
-    .leftJoin(stockCategoriesTable, eq(stockItemsTable.categoryId, stockCategoriesTable.id))
-    .where(inArray(stockItemsTable.id, stockItemIdList));
-
-  const detailMap = new Map(itemDetails.map((d) => [d.id, d]));
-
-  const results: HistoricalLocationInventoryRow[] = [];
-  for (const [stockItemId, data] of Array.from(inventoryMap.entries())) {
-    const detail = detailMap.get(stockItemId);
-    results.push({
-      stockItemId,
-      quantity: plainNumber(data.quantity),
-      averageRate: data.rate.toString(),
-      totalValue: plainNumber(data.totalValue),
-      stockItemCode: detail?.code ?? "",
-      stockItemName: detail?.name ?? "",
-      stockItemUom: detail?.uom ?? "",
-      stockGroupId: detail?.stockGroupId ?? null,
-      stockGroupName: detail?.stockGroupName ?? "",
-      stockGroupCode: detail?.stockGroupCode ?? "",
-      categoryId: detail?.categoryId ?? null,
-      categoryName: detail?.categoryName ?? null,
-      stockItemActive: detail?.active ?? true,
-    });
-  }
-  return results;
+    .leftJoin(stockCategoriesTable, eq(stockItemsTable.categoryId, stockCategoriesTable.id));
 }

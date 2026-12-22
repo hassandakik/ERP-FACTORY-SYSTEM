@@ -1,3 +1,5 @@
+import { buildJournalEditEntries } from "./buildJournalEditEntries";
+import { insertJournalEditEntriesTx } from "../../services/vouchers/insertJournalEditEntriesTx";
 import {
   assertLockedZmwVoucherEdit,
   assertResolvedZmwVoucherEntriesTx,
@@ -11,7 +13,6 @@ import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { journalBodyFields } from "./voucherWriteInputSchemas";
 import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
-import { syncEmployeeBalancesFromEntries } from "../helpers/_helpers";
 import { logger } from "../../lib/logger";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { vouchers, voucherEntries } from "@shared/schema";
@@ -21,14 +22,8 @@ import {
   recordVoucherEditAuditTx,
   sendVoucherCorrectionRefusal,
 } from "../../services/accounting/voucherCorrection";
-import { rebalanceVoucherRoundingTx } from "../../services/accounting/engineRounding";
 import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
-import { normalizeVoucherEntryAmounts } from "../../services/accounting/currencyAmounts";
-import {
-  isVoucherAccountType,
-  voucherEntryAccountLink,
-} from "../../services/accounting/voucher/voucherEntryAccountLink";
-import { journalBaseTotal, journalRate, journalTotals, syncJournalToOrderCharge } from "./syncJournalToOrderCharge";
+import { journalBaseTotal, journalRate, journalTotals } from "./syncJournalToOrderCharge";
 import { registerVoucherJournalCreateRoutes } from "./registerVoucherJournalCreateRoutes";
 import { assertPostingLedgerLeavesTx } from "../../services/accounting/postableLedgerAccountPolicy";
 import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
@@ -168,59 +163,18 @@ function registerVoucherJournalEditRoutes(app: Express) {
           // Delete existing voucher entries
           await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
 
-          const voucherEntriesToCreate = [];
+          const voucherEntriesToCreate = buildJournalEditEntries(
+            entries,
+            vCurrencyPatch,
+            vRateRawPatch,
+            updatedVoucher.id
+          );
 
-          // Create new entries with dual-currency normalization.
-          for (const entry of entries) {
-            const amount: string = entry.amount;
-            const narration = entry.narration || null;
-
-            // Determine account field
-            const accountField = isVoucherAccountType(entry.accountType)
-              ? voucherEntryAccountLink(entry.accountType, entry.accountId)
-              : {};
-
-            const norm = normalizeVoucherEntryAmounts({
-              transactionCurrency: vCurrencyPatch,
-              baseCurrency: "USD",
-              transactionDebitAmount: entry.type === "DR" ? amount : "0",
-              transactionCreditAmount: entry.type === "CR" ? amount : "0",
-              historicalRate: vRateRawPatch,
-            });
-
-            voucherEntriesToCreate.push({
-              voucherId: updatedVoucher.id,
-              ...accountField,
-              debitAmount: norm.debitAmount,
-              creditAmount: norm.creditAmount,
-              transactionCurrency: norm.transactionCurrency,
-              transactionDebitAmount: norm.transactionDebitAmount,
-              transactionCreditAmount: norm.transactionCreditAmount,
-              baseDebitAmount: norm.baseDebitAmount,
-              baseCreditAmount: norm.baseCreditAmount,
-              historicalExchangeRate: norm.historicalExchangeRate,
-              rateConvention: norm.rateConvention,
-              narration,
-            });
-          }
-
-          // Batch insert all new voucher entries
-          const insertedEntries = await tx.insert(voucherEntries).values(voucherEntriesToCreate).returning();
-          // Phase 22 A (D3): the rounding remainder of an engine voucher's new lines.
-          await rebalanceVoucherRoundingTx(tx, { companyId: existingVoucher.companyId, voucherId });
-
-          // Wave 12: employee balances move in this transaction (reverse the old
-          // lines, apply the new), and the edit is audited with the full
-          // before/after snapshot before it commits.
-          if (!existingVoucher.optional) {
-            await syncEmployeeBalancesFromEntries(oldEntries, companyId, true, tx);
-          }
-          if (!updatedVoucher.optional) {
-            await syncEmployeeBalancesFromEntries(insertedEntries, companyId, false, tx);
-          }
-          // Sync order charges: a customer line + a CR ledger line matching a charge
-          // on one of their orders updates that charge, in this transaction.
-          await syncJournalToOrderCharge(tx, companyId, insertedEntries, voucherId);
+          await insertJournalEditEntriesTx(tx, companyId, oldEntries, voucherEntriesToCreate, {
+            voucherId,
+            wasOptional: existingVoucher.optional,
+            optional: updatedVoucher.optional,
+          });
           const audited = await recordVoucherEditAuditTx(tx, {
             voucherId,
             before: editContext.before,

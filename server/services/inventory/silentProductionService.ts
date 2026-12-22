@@ -62,12 +62,11 @@ export async function applySilentProduction(input: SilentProductionInput): Promi
       const parsedQty = parseMoneyInput(item.quantity);
       const normalizedQty = parsedQty ? Number(inventoryQuantity(parsedQty.abs())) : 0;
       const parsedRate = parseMoneyInput(item.rate || "0");
-      const rate = parsedRate && parsedRate.gte(0) ? parsedRate.toNumber() : 0;
+      const resolveRate = () => parsedRate && parsedRate.gte(0) ? parsedRate.toNumber() : 0;
+      const rate = resolveRate();
       if (normalizedQty <= 0 || !item.stockItemId) continue;
-
       const stockItemId = parseInt(String(item.stockItemId));
       if (!Number.isInteger(stockItemId) || stockItemId <= 0) continue;
-
       let movementUnitCost = rate;
       if (type === "Consumption") {
         const [existingInventory] = await tx
@@ -77,20 +76,18 @@ export async function applySilentProduction(input: SilentProductionInput): Promi
           .limit(1);
         movementUnitCost = Math.max(toInventoryDecimal(existingInventory?.averageRate).toNumber(), 0);
       }
-
       const delta = type === "Production" ? normalizedQty : -normalizedQty;
+      const resolveProductionRate = () => type === "Production" ? rate : undefined;
       const adjustment = await adjustInventory(
         tx,
         locationId,
         stockItemId,
         delta,
         companyId,
-        type === "Production" ? rate : undefined
+        resolveProductionRate()
       );
       movementLines.push(inventoryMovementLine(adjustment, { stockItemId, locationId }));
-      await postStockMovementTx(
-        tx,
-        {
+      const buildPostStockMovementTxInput = (): Parameters<typeof postStockMovementTx>[1] => ({
           companyId,
           stockItemId,
           kind: "adjustment",
@@ -105,13 +102,16 @@ export async function applySilentProduction(input: SilentProductionInput): Promi
             idempotencyKey: `silent-production:${companyId}:${operationId}:${index}:${stockItemId}`,
           },
           allowNegativeStock: true,
-        },
+        });
+      await postStockMovementTx(
+        tx,
+        buildPostStockMovementTxInput(),
         canonicalStockMovementAdapter
       );
       applied++;
     }
     // Wave 11: under perpetual inventory the ledger moves with the sub-ledger.
-    await postInventoryMovementJournalTx(tx, {
+    const buildPostInventoryMovementJournalTxInput = (): Parameters<typeof postInventoryMovementJournalTx>[1] => ({
       companyId,
       sourceType: type === "Production" ? "silent-production" : "silent-consumption",
       sourceId: operationId,
@@ -123,7 +123,7 @@ export async function applySilentProduction(input: SilentProductionInput): Promi
       actor,
       locationId,
     });
+    await postInventoryMovementJournalTx(tx, buildPostInventoryMovementJournalTxInput());
   });
-
   return { applied };
 }

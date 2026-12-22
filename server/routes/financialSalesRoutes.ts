@@ -229,16 +229,10 @@ function indexTransactionPaymentAccounts(
     if (!toMoney(paymentAmount).gt(0)) continue;
 
     const id = voucher.id;
-    if (entry.customerName && !customerByVoucher.has(id)) {
-      customerByVoucher.set(id, entry.customerName);
-    }
-    if (entry.accountType === "Cash" && entry.accountName && !cashAccountByVoucher.has(id)) {
-      cashAccountByVoucher.set(id, entry.accountName);
-    }
+    rememberFirst(customerByVoucher, id, entry.customerName);
+    if (entry.accountType === "Cash") rememberFirst(cashAccountByVoucher, id, entry.accountName);
     const bankName = entry.bankName || (entry.accountType === "Bank" ? entry.accountName : null);
-    if (bankName && !bankAccountByVoucher.has(id)) {
-      bankAccountByVoucher.set(id, bankName);
-    }
+    rememberFirst(bankAccountByVoucher, id, bankName);
     indexCreditAccount(creditAccountByVoucher, voucher, entry);
   }
   return { cashAccountByVoucher, bankAccountByVoucher, customerByVoucher, creditAccountByVoucher };
@@ -297,4 +291,8 @@ function indexCreditAccount(
 function transactionNativeCurrency(voucher: SalesVoucher, nativeZmwTotal: string | undefined) {
   if (voucher.currency !== "ZMW" && voucher.currency !== "CFA") return {};
   return { currency: voucher.currency, exchangeRate: voucher.exchangeRate, nativeZmwTotal };
+}
+
+function rememberFirst(index: Map<number, string>, id: number, name: string | null | undefined) {
+  if (name && !index.has(id)) index.set(id, name);
 }

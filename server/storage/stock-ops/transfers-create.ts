@@ -28,16 +28,15 @@ export async function createStockAdjustment(
   afterWriteTx?: (tx: DbTransaction, result: Awaited<ReturnType<typeof createStockAdjustmentTx>>) => Promise<void>
 ) {
   return await db.transaction(async (tx) => {
-    const result = await createStockAdjustmentTx(
-      tx,
+    const result = await createStockAdjustmentTx(tx, {
       voucherId,
       locationId,
       adjustmentType,
       notes,
       items,
       voucherHeader,
-      storedAdjustmentType
-    );
+      storedAdjustmentType,
+    });
     if (afterWriteTx) await afterWriteTx(tx, result);
     return result;
   });
@@ -77,15 +76,14 @@ export async function createStockAdjustmentWithVoucherTx(
   voucherHeader?: { currency?: string }
 ) {
   const { voucher: created } = await insertInfrastructureVoucherTx(tx, voucher, postingSource, voucher);
-  const result = await createStockAdjustmentTx(
-    tx,
-    created.id,
+  const result = await createStockAdjustmentTx(tx, {
+    voucherId: created.id,
     locationId,
-    voucher.voucherType,
+    adjustmentType: voucher.voucherType,
     notes,
     items,
-    voucherHeader
-  );
+    voucherHeader,
+  });
   const [stored] = await tx.select().from(schema.vouchers).where(eq(schema.vouchers.id, created.id));
   return { ...result, voucher: stored ?? result.voucher };
 }

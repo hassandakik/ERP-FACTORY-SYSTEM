@@ -71,20 +71,7 @@ export function registerLedgerAccountPaginationRoutes(app: Express): void {
       const postingPicker = req.query.profile === "picker" || req.query.profile === "voucher-picker";
       if (postingPicker) conditions.push(ledgerPostingLeafCondition(companyId));
 
-      const accountType = typeof req.query.accountType === "string" ? req.query.accountType.trim() : "";
-      if (accountType) conditions.push(eq(ledgerAccounts.accountType, accountType));
-
-      const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
-      if (search) {
-        conditions.push(
-          postingPicker
-            ? punctuationInsensitiveSearch(ledgerAccounts.name, search)
-            : or(
-                punctuationInsensitiveSearch(ledgerAccounts.name, search),
-                punctuationInsensitiveSearch(ledgerAccounts.code, search)
-              )
-        );
-      }
+      filterByAccountType(req, conditions, postingPicker);
 
       const { page, limit, offset } = parsePagination(req);
       const where = and(...conditions);
@@ -137,4 +124,21 @@ export function registerLedgerAccountPaginationRoutes(app: Express): void {
       return res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function filterByAccountType(req: Request, conditions: (SQL | undefined)[], postingPicker: boolean) {
+  const accountType = typeof req.query.accountType === "string" ? req.query.accountType.trim() : "";
+  if (accountType) conditions.push(eq(ledgerAccounts.accountType, accountType));
+
+  const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+  if (search) {
+    conditions.push(
+      postingPicker
+        ? punctuationInsensitiveSearch(ledgerAccounts.name, search)
+        : or(
+            punctuationInsensitiveSearch(ledgerAccounts.name, search),
+            punctuationInsensitiveSearch(ledgerAccounts.code, search)
+          )
+    );
+  }
 }

@@ -143,7 +143,6 @@ export function useFactoryLoadingDispatchPosting(
     },
   });
   const submitDisabled = mutation.isPending || !mode || (mode === "post" ? !canPost : !canReverse);
-
   const [exportingInvoice, setExportingInvoice] = useState(false);
   const exportTripInvoice = async (includeCosts: boolean) => {
     setExportingInvoice(true);

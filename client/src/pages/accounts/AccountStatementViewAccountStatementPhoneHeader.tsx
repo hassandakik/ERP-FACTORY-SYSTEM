@@ -97,6 +97,44 @@ export function AccountStatementViewAccountStatementPhoneHeader({
   | "showWhatsApp"
   | "waRule"
 >) {
+  const renderPropertyActions = () =>
+    appMode === "properties" &&
+    selectedAccount.type === "ledger" &&
+    canChangeExistingRecords &&
+    !isEurTab && (
+      <PropertiesWhatsAppStatement
+        key={selectedAccount.accountId}
+        accountId={selectedAccount.accountId}
+        accountName={selectedAccount.name}
+        fromDate={periodFilter.fromDate}
+        toDate={periodFilter.toDate}
+        compact
+      />
+    );
+  const renderFileDown = () => <div className="mt-3 grid grid-cols-2 gap-2 *:min-h-11" data-testid="account-statement-phone-actions">
+    <Button
+      type="button"
+      variant="outline"
+      className={showWhatsApp && waRule?.enabled && !isEurTab ? undefined : "col-span-2"}
+      onClick={voidAsync(() => openPdf(phonePdfLanguage))}
+      data-testid="button-pdf-phone"
+    >
+      <FileDown className="me-2 h-4 w-4" aria-hidden="true" />
+      {isEurTab ? "EUR PDF" : "PDF"}
+    </Button>
+    {!isEurTab && showWhatsApp && waRule?.enabled && (
+      <Button
+        type="button"
+        variant="outline"
+        onClick={sendWaStatement}
+        disabled={sendWaStatementMutation.isPending}
+        data-testid="button-wa-send-phone"
+      >
+        <Send className="me-2 h-4 w-4" aria-hidden="true" />
+        WhatsApp
+      </Button>
+    )}
+  </div>;
   return (
     <div className="space-y-3" data-testid="account-statement-phone-header">
       <div className="rounded-lg border bg-card p-3">
@@ -118,16 +156,7 @@ export function AccountStatementViewAccountStatementPhoneHeader({
               <p className="font-mono text-xs text-muted-foreground">#{selectedAccount.accountId}</p>
             )}
           </div>
-          {appMode === "properties" && selectedAccount.type === "ledger" && canChangeExistingRecords && !isEurTab && (
-            <PropertiesWhatsAppStatement
-              key={selectedAccount.accountId}
-              accountId={selectedAccount.accountId}
-              accountName={selectedAccount.name}
-              fromDate={periodFilter.fromDate}
-              toDate={periodFilter.toDate}
-              compact
-            />
-          )}
+          {renderPropertyActions()}
           <ErpMobileActionsMenu
             iconOnly
             data-testid="button-statement-actions"
@@ -179,15 +208,7 @@ export function AccountStatementViewAccountStatementPhoneHeader({
                 separated: true,
                 testId: "button-show-deleted",
               },
-              !isEurTab &&
-                canChangeExistingRecords &&
-                selectedVoucherIds.size > 0 && {
-                  label: `Delete Selected (${selectedVoucherIds.size})`,
-                  icon: Trash2,
-                  destructive: true,
-                  onSelect: () => setShowBulkDeleteConfirm(true),
-                  testId: "button-bulk-delete",
-                },
+              renderEuroActions(isEurTab, canChangeExistingRecords, selectedVoucherIds, setShowBulkDeleteConfirm),
             ]}
           />
         </div>
@@ -202,30 +223,7 @@ export function AccountStatementViewAccountStatementPhoneHeader({
         )}
         {/* The everyday actions stay one tap away; exports in other languages, WhatsApp
                 settings and deleted-voucher controls remain in the Actions menu. */}
-        <div className="mt-3 grid grid-cols-2 gap-2 *:min-h-11" data-testid="account-statement-phone-actions">
-          <Button
-            type="button"
-            variant="outline"
-            className={showWhatsApp && waRule?.enabled && !isEurTab ? undefined : "col-span-2"}
-            onClick={voidAsync(() => openPdf(phonePdfLanguage))}
-            data-testid="button-pdf-phone"
-          >
-            <FileDown className="me-2 h-4 w-4" aria-hidden="true" />
-            {isEurTab ? "EUR PDF" : "PDF"}
-          </Button>
-          {!isEurTab && showWhatsApp && waRule?.enabled && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={sendWaStatement}
-              disabled={sendWaStatementMutation.isPending}
-              data-testid="button-wa-send-phone"
-            >
-              <Send className="me-2 h-4 w-4" aria-hidden="true" />
-              WhatsApp
-            </Button>
-          )}
-        </div>
+        {renderFileDown()}
       </div>
       <div className="*:w-full">
         <ReportPeriodFilter
@@ -238,5 +236,23 @@ export function AccountStatementViewAccountStatementPhoneHeader({
         {destinationSelect}
       </div>
     </div>
+  );
+}
+function renderEuroActions(
+  isEurTab: boolean,
+  canChangeExistingRecords: boolean,
+  selectedVoucherIds: Set<number>,
+  setShowBulkDeleteConfirm: React.Dispatch<React.SetStateAction<boolean>>
+) {
+  return (
+    !isEurTab &&
+    canChangeExistingRecords &&
+    selectedVoucherIds.size > 0 && {
+      label: `Delete Selected (${selectedVoucherIds.size})`,
+      icon: Trash2,
+      destructive: true,
+      onSelect: () => setShowBulkDeleteConfirm(true),
+      testId: "button-bulk-delete",
+    }
   );
 }

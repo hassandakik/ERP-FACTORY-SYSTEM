@@ -95,24 +95,29 @@ export function registerOrderRepricingRoutes(app: Express) {
                   destination,
                 });
                 const updates: PriceUpdate[] = [];
-                for (const bale of orderBales) {
-                  const code = normalizeFactoryPriceCode(bale.articleCode);
-                  const agreed = defaults.get(code)?.agreedPrice;
-                  const raw = agreed == null || agreed === "" ? null : String(agreed);
-                  if (!raw) {
-                    unmatched++;
-                    continue;
-                  }
-                  // Recalculation treats linked per-kg proforma rates as authoritative.
-                  // Never store a conflicting per-bale price or modify the shared proforma.
-                  if (perKg.has(code)) {
-                    retainedPerKg++;
-                    continue;
-                  }
-                  const price = changedPrice(raw, bale.priceUsed);
-                  if (price) updates.push({ baleRowId: bale.id, price });
-                }
+
+                applyAgreedPrices();
                 return updates;
+
+                function applyAgreedPrices() {
+                  for (const bale of orderBales) {
+                    const code = normalizeFactoryPriceCode(bale.articleCode);
+                    const agreed = defaults.get(code)?.agreedPrice;
+                    const raw = agreed == null || agreed === "" ? null : String(agreed);
+                    if (!raw) {
+                      unmatched++;
+                      continue;
+                    }
+                    // Recalculation treats linked per-kg proforma rates as authoritative.
+                    // Never store a conflicting per-bale price or modify the shared proforma.
+                    if (perKg.has(code)) {
+                      retainedPerKg++;
+                      continue;
+                    }
+                    const price = changedPrice(raw, bale.priceUsed);
+                    if (price) updates.push({ baleRowId: bale.id, price });
+                  }
+                }
               }
             )
           );
@@ -210,11 +215,8 @@ export function registerOrderRepricingRoutes(app: Express) {
             if (proformaPerKgLines.length === 0) continue;
 
             const perKgMap = new Map<string, ReturnType<typeof toMoney>>();
-            for (const pl of proformaPerKgLines) {
-              if (pl.articleCode && pl.pricePerKg) {
-                perKgMap.set(pl.articleCode.toLowerCase(), toMoney(String(pl.pricePerKg)));
-              }
-            }
+
+            indexWeightPrices();
 
             // These orders are not finalized (LOADING / PENDING_VERIFICATION): no
             // invoice journal or customer balance moves; the order row is locked.
@@ -253,6 +255,14 @@ export function registerOrderRepricingRoutes(app: Express) {
             if (repaired > 0) {
               balesRepaired += repaired;
               changedOrderIds.push(order.id);
+            }
+
+            function indexWeightPrices() {
+              for (const pl of proformaPerKgLines) {
+                if (pl.articleCode && pl.pricePerKg) {
+                  perKgMap.set(pl.articleCode.toLowerCase(), toMoney(String(pl.pricePerKg)));
+                }
+              }
             }
           } catch (err: unknown) {
             errors.push(`Order ${order.id}: ${getErrorMessage(err)}`);

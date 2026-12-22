@@ -13,14 +13,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { supplierProfitReconciliationReportBody } from "./supplierProfitReconciliationRoutesReport";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
-
-const positiveId = (value: unknown): number | null =>
-  typeof value === "string" && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : null;
-const validDate = (value: unknown): value is string =>
-  typeof value === "string" &&
-  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-  !Number.isNaN(Date.parse(value)) &&
-  new Date(value).toISOString().slice(0, 10) === value;
+import { positiveId, validDate, registerSupplierProfitOptionsRoute } from "./supplierProfitDates";
 
 export function registerSupplierProfitReconciliationRoutes(app: Express) {
   registerSupplierProfitOptionsRoute(app);
@@ -35,23 +28,9 @@ export function registerSupplierProfitReconciliationRoutes(app: Express) {
       res.set("Cache-Control", "no-store");
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const supplierId = positiveId(req.query.supplierId);
-      const groupId =
-        req.query.groupId === undefined || req.query.groupId === "" ? null : positiveId(req.query.groupId);
-      if (!supplierId || (req.query.groupId && !groupId)) {
-        return res.status(400).json({ message: "Choose a valid supplier and stock group" });
-      }
-      const from = req.query.startDate === undefined || req.query.startDate === "" ? null : req.query.startDate;
-      const to = req.query.endDate === undefined || req.query.endDate === "" ? null : req.query.endDate;
-      if (
-        (from !== null && !validDate(from)) ||
-        (to !== null && !validDate(to)) ||
-        (typeof from === "string" && typeof to === "string" && from > to)
-      ) {
-        return res.status(400).json({ message: "Invalid date range" });
-      }
-      const grouping =
-        req.query.grouping === "monthly" || req.query.grouping === "yearly" ? req.query.grouping : "daily";
+      const filters = supplierReportFilters(req);
+      if ("error" in filters) return res.status(400).json({ message: filters.error });
+      const { supplierId, groupId, from, to, grouping } = filters;
       const bucketSql = supplierProfitBucketSql(grouping);
       const params = [companyId, supplierId, groupId, from, to];
       const client = await pool.connect();
@@ -70,15 +49,9 @@ export function registerSupplierProfitReconciliationRoutes(app: Express) {
           await client.query("ROLLBACK");
           return res.status(404).json({ message: "Supplier has no containers in this company" });
         }
-        if (groupId) {
-          const group = await client.query(
-            "SELECT id FROM stock_groups WHERE id=$2 AND company_id=$1 AND deleted_at IS NULL",
-            [companyId, groupId]
-          );
-          if (group.rowCount !== 1) {
-            await client.query("ROLLBACK");
-            return res.status(404).json({ message: "Stock group not in active company" });
-          }
+        if (!(await hasReportGroup(client, companyId, groupId))) {
+          await client.query("ROLLBACK");
+          return res.status(404).json({ message: "Stock group not in active company" });
         }
         // Deliberately restrict to an item received from this supplier; no
         // fabricated attribution via the supplier's current default group.
@@ -273,45 +246,38 @@ function supplierProfitBucketSql(grouping: "yearly" | "monthly" | "daily") {
       : "TO_CHAR(v.voucher_date::date, 'YYYY-MM-DD')";
 }
 
-function registerSupplierProfitOptionsRoute(app: Express) {
-  app.get(
-    "/api/supplier-profit-reconciliation/options",
-    requireAuth,
-    requireNonPOS,
-    requirePermission("mod_analytics"),
-    requirePageAccess("page_sales_report"),
-    async (req, res) => {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const client = await pool.connect();
-      try {
-        await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-        await client.query("SELECT set_config('app.current_company_id', $1, true)", [String(companyId)]);
-        const suppliers = await client.query(
-          `
-        SELECT DISTINCT s.id, s.legal_name AS name, s.stock_group_id
-        FROM suppliers s JOIN containers c ON c.supplier_id = s.id
-        WHERE c.company_id = $1 AND s.deleted_at IS NULL
-        ORDER BY name, s.id
-      `,
-          [companyId]
-        );
-        const groups = await client.query(
-          `
-        SELECT id, name FROM stock_groups
-        WHERE company_id = $1 AND deleted_at IS NULL ORDER BY name, id
-      `,
-          [companyId]
-        );
-        await client.query("ROLLBACK");
-        return res.json({ suppliers: suppliers.rows, groups: groups.rows });
-      } catch (error) {
-        await client.query("ROLLBACK").catch(() => undefined);
-        logger.error("Supplier profit options failed", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
-      } finally {
-        client.release();
-      }
-    }
-  );
+function supplierReportFilters(req: import("express").Request) {
+  const supplierId = positiveId(req.query.supplierId);
+  const groupId = req.query.groupId === undefined || req.query.groupId === "" ? null : positiveId(req.query.groupId);
+  if (!supplierId || (req.query.groupId && !groupId)) {
+    return { error: "Choose a valid supplier and stock group" } as const;
+  }
+  const period = supplierReportPeriod(req);
+  if (period.error) return { error: period.error } as const;
+  const { from, to } = period;
+  const grouping: "monthly" | "yearly" | "daily" =
+    req.query.grouping === "monthly" || req.query.grouping === "yearly" ? req.query.grouping : "daily";
+  return { supplierId, groupId, from, to, grouping };
+}
+
+async function hasReportGroup(client: import("pg").PoolClient, companyId: number, groupId: number | null) {
+  if (!groupId) return true;
+  const group = await client.query("SELECT id FROM stock_groups WHERE id=$2 AND company_id=$1 AND deleted_at IS NULL", [
+    companyId,
+    groupId,
+  ]);
+  return group.rowCount === 1;
+}
+
+function supplierReportPeriod(req: import("express").Request) {
+  const from = req.query.startDate === undefined || req.query.startDate === "" ? null : req.query.startDate;
+  const to = req.query.endDate === undefined || req.query.endDate === "" ? null : req.query.endDate;
+  if (
+    (from !== null && !validDate(from)) ||
+    (to !== null && !validDate(to)) ||
+    (typeof from === "string" && typeof to === "string" && from > to)
+  ) {
+    return { error: "Invalid date range" } as const;
+  }
+  return { from, to };
 }

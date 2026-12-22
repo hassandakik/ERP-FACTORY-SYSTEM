@@ -127,32 +127,7 @@ export function resolveUniversalExcelAppearance(
   ) {
     throw new Error("Invalid Excel logo");
   }
-  const base = preset === "slate" ? SLATE_PALETTE : DEFAULT_PALETTE;
-  let primary = base.primary;
-  if (options.accentColor !== undefined) {
-    if (!/^#?[0-9A-Fa-f]{6}$/.test(options.accentColor)) {
-      throw new Error("Invalid Excel accent color; expected #RRGGBB");
-    }
-    primary = "FF" + options.accentColor.replace("#", "").toUpperCase();
-  }
-  return {
-    brandName,
-    showBranding: options.showBranding ?? true,
-    alternateRows: options.alternateRows ?? true,
-    printLayout: options.printLayout ?? true,
-    logoDataUrl,
-    headerText: text(options.headerText, "print header"),
-    footerText: text(options.footerText, "print footer"),
-    showCompanyName: options.showCompanyName ?? true,
-    showExportDate: options.showExportDate ?? true,
-    dateFormat: options.dateFormat ?? "dd/mm/yyyy",
-    palette: {
-      ...base,
-      primary,
-      onPrimary: readableTextOn(primary),
-    },
-    maxAlternatingRows: DEFAULT_UNIVERSAL_EXCEL_APPEARANCE.maxAlternatingRows,
-  };
+  return resolveBasePreset(preset, options, brandName, logoDataUrl, text);
 }
 
 export function paintExcelRow(
@@ -241,4 +216,39 @@ export function applyUniversalExcelPrintLayout(
   const footerText = args.design.footerText ? safePrintText(args.design.footerText) : "";
   worksheet.headerFooter.oddHeader = (brand ? "&L" + brand : "") + "&C" + headerText;
   worksheet.headerFooter.oddFooter = (footerText ? "&L" + footerText : brand ? "&L" + brand : "") + "&RPage &P of &N";
+}
+
+function resolveBasePreset(
+  preset: UniversalExcelPreset,
+  options: UniversalExcelAppearance,
+  brandName: string,
+  logoDataUrl: string | null,
+  text: (raw: string | undefined, label: string) => string
+) {
+  const base = preset === "slate" ? SLATE_PALETTE : DEFAULT_PALETTE;
+  let primary = base.primary;
+  if (options.accentColor !== undefined) {
+    if (!/^#?[0-9A-Fa-f]{6}$/.test(options.accentColor)) {
+      throw new Error("Invalid Excel accent color; expected #RRGGBB");
+    }
+    primary = "FF" + options.accentColor.replace("#", "").toUpperCase();
+  }
+  return {
+    brandName,
+    showBranding: options.showBranding ?? true,
+    alternateRows: options.alternateRows ?? true,
+    printLayout: options.printLayout ?? true,
+    logoDataUrl,
+    headerText: text(options.headerText, "print header"),
+    footerText: text(options.footerText, "print footer"),
+    showCompanyName: options.showCompanyName ?? true,
+    showExportDate: options.showExportDate ?? true,
+    dateFormat: options.dateFormat ?? "dd/mm/yyyy",
+    palette: {
+      ...base,
+      primary,
+      onPrimary: readableTextOn(primary),
+    },
+    maxAlternatingRows: DEFAULT_UNIVERSAL_EXCEL_APPEARANCE.maxAlternatingRows,
+  };
 }

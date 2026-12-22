@@ -43,49 +43,8 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
               className="border-border/40 hover:bg-blue-500/[0.035] dark:hover:bg-blue-400/[0.055]"
               data-testid={`row-record-${r.id}`}
             >
-              {m.colVis.orderDate && (
-                <TableCell className="text-xs whitespace-nowrap">{fmtDate(r.orderDate)}</TableCell>
-              )}
-
-              {/* Sticky: Invoice # */}
-              {m.colVis.invoiceNumber && (
-                <TableCell className={cn(stickyCellBase, "shipping-sticky")} style={{ left: INV_LEFT }}>
-                  <span className="font-mono font-medium text-xs whitespace-nowrap">{r.invoiceNumber}</span>
-                </TableCell>
-              )}
-
-              {/* Sticky: Client */}
-              {m.colVis.clientName && (
-                <TableCell
-                  className={cn(stickyCellBase, "shipping-sticky font-medium text-xs max-w-[144px] truncate")}
-                  style={{ left: m.clientLeft }}
-                  title={r.clientName || ""}
-                >
-                  {r.clientName || "—"}
-                </TableCell>
-              )}
-
-              {m.colVis.status && (
-                <TableCell>
-                  <button
-                    className="focus:outline-hidden"
-                    title="Open order"
-                    onClick={() => {
-                      if (!r.customerOrderId) return;
-                      if (r.status === "FINALIZED") {
-                        m.navigate(`/factory/sales/invoices/${r.customerOrderId}`);
-                      } else {
-                        m.navigate(`/factory/sales/pending-invoices/${r.customerOrderId}/verify`);
-                      }
-                    }}
-                    data-testid={`button-status-${r.id}`}
-                  >
-                    <ShippingStatusBadge status={r.status} />
-                  </button>
-                </TableCell>
-              )}
-
-              {/* Sticky: Container # */}
+              {renderInvoiceCells(m, r)}
+              {renderStatusCell(m, r)}
               {m.colVis.containerNumber && (
                 <TableCell className={cn(stickyCellBase, "shipping-sticky")} style={{ left: m.containerLeft }}>
                   <EditableCellInput
@@ -109,49 +68,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
                 </TableCell>
               )}
 
-              {m.colVis.eta && (
-                <TableCell>
-                  {r._trackedEta ? (
-                    <span
-                      className="text-xs text-blue-600 dark:text-blue-400 font-medium whitespace-nowrap"
-                      title="Auto from tracking"
-                    >
-                      {fmtDate(r._trackedEta)}
-                    </span>
-                  ) : (
-                    <DateCellInput
-                      value={r.eta || ""}
-                      placeholder="Set ETA"
-                      onSave={(v) => m.patchRowMutation.mutate({ id: r.id, patch: { eta: v || null } })}
-                      testId={`cell-eta-${r.id}`}
-                    />
-                  )}
-                </TableCell>
-              )}
-
-              {m.colVis.arrived && (
-                <TableCell>
-                  <DateCellInput
-                    value={r.containerArrivedDate || ""}
-                    placeholder="Not arrived"
-                    onSave={(v) => m.patchRowMutation.mutate({ id: r.id, patch: { containerArrivedDate: v || null } })}
-                    testId={`cell-arrived-${r.id}`}
-                  />
-                </TableCell>
-              )}
-
-              {m.colVis.finalized && (
-                <TableCell className="whitespace-nowrap">
-                  {r.finalizedDate ? (
-                    <span className="shipping-date shipping-date-complete">
-                      <CheckCircle2 className="me-1 h-3 w-3" /> {fmtDate(r.finalizedDate)}
-                    </span>
-                  ) : (
-                    <span className="shipping-date shipping-date-pending">Not finalized</span>
-                  )}
-                </TableCell>
-              )}
-
+              {renderTransitDates(m, r)}
               {m.colVis.shippingCo && (
                 <TableCell>
                   <EditableCellInput
@@ -212,42 +129,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
                 </TableCell>
               )}
 
-              {m.colVis.whatsapp && (
-                <TableCell>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="border-success-soft-border text-success-soft-foreground whitespace-nowrap"
-                    onClick={() => m.setWaRowId(r.id)}
-                    data-testid={`button-prepare-wa-${r.id}`}
-                  >
-                    <MessageCircle className="h-3.5 w-3.5 me-1" /> Prepare
-                  </Button>
-                </TableCell>
-              )}
-
-              {m.colVis.done && (
-                <TableCell>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => m.setPendingDoneId(r.id)}
-                      data-testid={`button-mark-done-${r.id}`}
-                    >
-                      <Check className="h-3.5 w-3.5 me-1" /> Done
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => m.setPendingDeleteId(r.id)}
-                      {...deleteRowButton(r.id)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                    </Button>
-                  </div>
-                </TableCell>
-              )}
+              {renderShippingActions(m, r)}
             </TableRow>
           ))
         )}
@@ -262,5 +144,152 @@ function ShippingCostAmount({ value }: { value: string | number | null }) {
     <span className="shipping-cost">
       {formatProjectedUsd(projection, value, 0, projection.currencyCode === "USD" ? 3 : 2)}
     </span>
+  );
+}
+function renderInvoiceCells(
+  m: FactoryShippingContainersModel,
+  r: FactoryShippingContainersModel["visibleRows"][number]
+) {
+  return (
+    <>
+      {m.colVis.orderDate && <TableCell className="text-xs whitespace-nowrap">{fmtDate(r.orderDate)}</TableCell>}
+
+      {/* Sticky: Invoice # */}
+      {m.colVis.invoiceNumber && (
+        <TableCell className={cn(stickyCellBase, "shipping-sticky")} style={{ left: INV_LEFT }}>
+          <span className="font-mono font-medium text-xs whitespace-nowrap">{r.invoiceNumber}</span>
+        </TableCell>
+      )}
+
+      {/* Sticky: Client */}
+      {m.colVis.clientName && (
+        <TableCell
+          className={cn(stickyCellBase, "shipping-sticky font-medium text-xs max-w-[144px] truncate")}
+          style={{ left: m.clientLeft }}
+          title={r.clientName || ""}
+        >
+          {r.clientName || "—"}
+        </TableCell>
+      )}
+    </>
+  );
+}
+function renderStatusCell(m: FactoryShippingContainersModel, r: FactoryShippingContainersModel["visibleRows"][number]) {
+  return (
+    <>
+      {m.colVis.status && (
+        <TableCell>
+          <button
+            className="focus:outline-hidden"
+            title="Open order"
+            onClick={() => {
+              if (!r.customerOrderId) return;
+              if (r.status === "FINALIZED") {
+                m.navigate(`/factory/sales/invoices/${r.customerOrderId}`);
+              } else {
+                m.navigate(`/factory/sales/pending-invoices/${r.customerOrderId}/verify`);
+              }
+            }}
+            data-testid={`button-status-${r.id}`}
+          >
+            <ShippingStatusBadge status={r.status} />
+          </button>
+        </TableCell>
+      )}
+
+      {/* Sticky: Container # */}
+    </>
+  );
+}
+function renderTransitDates(
+  m: FactoryShippingContainersModel,
+  r: FactoryShippingContainersModel["visibleRows"][number]
+) {
+  return (
+    <>
+      {m.colVis.eta && (
+        <TableCell>
+          {r._trackedEta ? (
+            <span
+              className="text-xs text-blue-600 dark:text-blue-400 font-medium whitespace-nowrap"
+              title="Auto from tracking"
+            >
+              {fmtDate(r._trackedEta)}
+            </span>
+          ) : (
+            <DateCellInput
+              value={r.eta || ""}
+              placeholder="Set ETA"
+              onSave={(v) => m.patchRowMutation.mutate({ id: r.id, patch: { eta: v || null } })}
+              testId={`cell-eta-${r.id}`}
+            />
+          )}
+        </TableCell>
+      )}
+
+      {m.colVis.arrived && (
+        <TableCell>
+          <DateCellInput
+            value={r.containerArrivedDate || ""}
+            placeholder="Not arrived"
+            onSave={(v) => m.patchRowMutation.mutate({ id: r.id, patch: { containerArrivedDate: v || null } })}
+            testId={`cell-arrived-${r.id}`}
+          />
+        </TableCell>
+      )}
+
+      {m.colVis.finalized && (
+        <TableCell className="whitespace-nowrap">
+          {r.finalizedDate ? (
+            <span className="shipping-date shipping-date-complete">
+              <CheckCircle2 className="me-1 h-3 w-3" /> {fmtDate(r.finalizedDate)}
+            </span>
+          ) : (
+            <span className="shipping-date shipping-date-pending">Not finalized</span>
+          )}
+        </TableCell>
+      )}
+    </>
+  );
+}
+
+function renderShippingActions(
+  m: FactoryShippingContainersModel,
+  r: FactoryShippingContainersModel["visibleRows"][number]
+) {
+  return (
+    <>
+      {" "}
+      {m.colVis.whatsapp && (
+        <TableCell>
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-success-soft-border text-success-soft-foreground whitespace-nowrap"
+            onClick={() => m.setWaRowId(r.id)}
+            data-testid={`button-prepare-wa-${r.id}`}
+          >
+            <MessageCircle className="h-3.5 w-3.5 me-1" /> Prepare
+          </Button>
+        </TableCell>
+      )}
+      {m.colVis.done && (
+        <TableCell>
+          <div className="flex items-center gap-1">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => m.setPendingDoneId(r.id)}
+              data-testid={`button-mark-done-${r.id}`}
+            >
+              <Check className="h-3.5 w-3.5 me-1" /> Done
+            </Button>
+            <Button size="icon" variant="ghost" onClick={() => m.setPendingDeleteId(r.id)} {...deleteRowButton(r.id)}>
+              <Trash2 className="h-3.5 w-3.5 text-destructive" />
+            </Button>
+          </div>
+        </TableCell>
+      )}
+    </>
   );
 }

@@ -42,6 +42,71 @@ export default function SupplierProfitReconciliation() {
     salesReportUrl,
   } = useSupplierProfitReconciliationState();
 
+  const renderSummarySection = (activeReport: NonNullable<typeof report>, activeTotals: NonNullable<typeof totals>) => <CardContent className="space-y-4 p-4 sm:p-6">
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 className="text-lg font-semibold">{activeReport.supplier.name}</h2>
+        <p className="text-xs text-muted-foreground">{isFullHistory(isAllTime, range)}</p>
+      </div>
+      <Button size="sm" variant="outline" onClick={() => navigate(salesReportUrl)}>
+        <ExternalLink className="me-2 h-4 w-4" />
+        Open Sales Report
+      </Button>
+    </div>
+
+    <SummarySection title="CONTAINERS">
+      <SummaryRow
+        label={"Offloading cost (" + activeTotals.offloadedContainers + " offloaded containers)"}
+        value={dollars(activeTotals.offloadingCharges)}
+      />
+      <SummaryRow
+        label={"Offloaded " + activeTotals.offloadedContainers + " containers (without offloading cost)"}
+        value={dollars(activeTotals.offloadedBase)}
+      />
+      <SummaryRow
+        label={"OTW " + activeTotals.otwContainers + " containers (without offloading cost)"}
+        value={dollars(activeTotals.otwBase)}
+      />
+      {isAllTime && (
+        <SummaryRow
+          label="Total cost of all containers"
+          value={dollars(activeTotals.offloadedBase + activeTotals.offloadingCharges + activeTotals.otwBase)}
+          emphasis
+        />
+      )}
+    </SummarySection>
+
+    <SummarySection title="STOCK + SALES">
+      <SummaryRow label="Sold bales" value={dollars(activeTotals.salesRevenue)} />
+      <SummaryRow label="Stock in hand (including offloading cost)" value={dollars(activeTotals.currentStock)} />
+      <SummaryRow
+        label="Total stock + sales"
+        value={dollars(activeTotals.salesRevenue + activeTotals.currentStock)}
+        emphasis
+      />
+    </SummarySection>
+
+    <SummarySection title="PROFIT & SUPPLIER BALANCE">
+      {isAllTime && (
+        <SummaryRow label="Calculated profit from containers" value={dollars(activeTotals.modeledProfit)} />
+      )}
+      <SummaryRow label="Total profit on the system" value={dollars(activeTotals.storedProfit)} emphasis />
+      {isAllTime && (
+        <SummaryRow label="Difference" value={dollars(bridgeGap)} attention={Math.abs(bridgeGap) > 0.009} />
+      )}
+      <SummaryRow
+        label="Amount owed to supplier"
+        value={renderBalanceStatus(supplierBalanceQuery)}
+        emphasis
+      />
+    </SummarySection>
+
+    <p className="text-xs leading-relaxed text-muted-foreground">
+      {isAllTime
+        ? "Container profit is an estimate; shared stock items can belong to other suppliers. Supplier balance comes from the ledger."
+        : "Sales and offloaded receipts follow the selected dates. Stock, OTW and supplier balance are current; historical container profit is not calculated."}
+    </p>
+  </CardContent>;
   return (
     <div className="flex h-full min-w-0 flex-col" data-testid="supplier-profit-reconciliation">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-background px-4 py-3">
@@ -188,86 +253,27 @@ export default function SupplierProfitReconciliation() {
           {!optionsQuery.isLoading && !options?.suppliers.length && (
             <p className="text-sm text-muted-foreground">No container-linked suppliers in this company.</p>
           )}
-
           {report && totals && validRange && (
             <Card>
-              <CardContent className="space-y-4 p-4 sm:p-6">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-lg font-semibold">{report.supplier.name}</h2>
-                    <p className="text-xs text-muted-foreground">
-                      {isAllTime ? "All time" : (range.from || "Beginning") + " — " + (range.to || "Now")}
-                    </p>
-                  </div>
-                  <Button size="sm" variant="outline" onClick={() => navigate(salesReportUrl)}>
-                    <ExternalLink className="me-2 h-4 w-4" />
-                    Open Sales Report
-                  </Button>
-                </div>
-
-                <SummarySection title="CONTAINERS">
-                  <SummaryRow
-                    label={"Offloading cost (" + totals.offloadedContainers + " offloaded containers)"}
-                    value={dollars(totals.offloadingCharges)}
-                  />
-                  <SummaryRow
-                    label={"Offloaded " + totals.offloadedContainers + " containers (without offloading cost)"}
-                    value={dollars(totals.offloadedBase)}
-                  />
-                  <SummaryRow
-                    label={"OTW " + totals.otwContainers + " containers (without offloading cost)"}
-                    value={dollars(totals.otwBase)}
-                  />
-                  {isAllTime && (
-                    <SummaryRow
-                      label="Total cost of all containers"
-                      value={dollars(totals.offloadedBase + totals.offloadingCharges + totals.otwBase)}
-                      emphasis
-                    />
-                  )}
-                </SummarySection>
-
-                <SummarySection title="STOCK + SALES">
-                  <SummaryRow label="Sold bales" value={dollars(totals.salesRevenue)} />
-                  <SummaryRow label="Stock in hand (including offloading cost)" value={dollars(totals.currentStock)} />
-                  <SummaryRow
-                    label="Total stock + sales"
-                    value={dollars(totals.salesRevenue + totals.currentStock)}
-                    emphasis
-                  />
-                </SummarySection>
-
-                <SummarySection title="PROFIT & SUPPLIER BALANCE">
-                  {isAllTime && (
-                    <SummaryRow label="Calculated profit from containers" value={dollars(totals.modeledProfit)} />
-                  )}
-                  <SummaryRow label="Total profit on the system" value={dollars(totals.storedProfit)} emphasis />
-                  {isAllTime && (
-                    <SummaryRow label="Difference" value={dollars(bridgeGap)} attention={Math.abs(bridgeGap) > 0.009} />
-                  )}
-                  <SummaryRow
-                    label="Amount owed to supplier"
-                    value={
-                      supplierBalanceQuery.isLoading
-                        ? "…"
-                        : supplierBalanceQuery.data
-                          ? dollars(supplierBalanceQuery.data.balance)
-                          : "Unavailable"
-                    }
-                    emphasis
-                  />
-                </SummarySection>
-
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {isAllTime
-                    ? "Container profit is an estimate; shared stock items can belong to other suppliers. Supplier balance comes from the ledger."
-                    : "Sales and offloaded receipts follow the selected dates. Stock, OTW and supplier balance are current; historical container profit is not calculated."}
-                </p>
-              </CardContent>
+              {renderSummarySection(report, totals)}
             </Card>
           )}
         </div>
       </div>
     </div>
   );
+}
+
+function isFullHistory(isAllTime: boolean, range: { from: string; to: string }) {
+  return isAllTime ? "All time" : (range.from || "Beginning") + " — " + (range.to || "Now");
+}
+
+function renderBalanceStatus(
+  supplierBalanceQuery: import("@tanstack/react-query").UseQueryResult<{ balance: string | number }, Error>
+) {
+  return supplierBalanceQuery.isLoading
+    ? "…"
+    : supplierBalanceQuery.data
+      ? dollars(supplierBalanceQuery.data.balance)
+      : "Unavailable";
 }

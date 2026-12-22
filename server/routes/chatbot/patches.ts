@@ -77,13 +77,14 @@ export function registerChatbotPatchRoutes(app: Express) {
     async (req, res) => {
       try {
         const { files, message: commitMessage } = req.body;
-        if (!Array.isArray(files) || files.length === 0) {
+        const hasFilesRequired = () => !Array.isArray(files) || files.length === 0;
+        if (hasFilesRequired()) {
           return res.status(400).json({ message: "files array is required" });
         }
-        if (!commitMessage || !String(commitMessage).trim()) {
+        const hasCommitMessageRequired = () => !commitMessage || !String(commitMessage).trim();
+        if (hasCommitMessageRequired()) {
           return res.status(400).json({ message: "Commit message is required" });
         }
-
         // Validate all paths
         for (const f of files) {
           try {
@@ -92,20 +93,19 @@ export function registerChatbotPatchRoutes(app: Express) {
             return res.status(400).json({ message: getErrorMessage(e) });
           }
         }
-
         // Load GitHub settings from DB at request time (not from potentially stale process.env)
         const { rawToken, baseUrl } = await loadRawToken();
         // New GitHub settings tokens use authenticated v2 encryption.
         // Obsolete CryptoJS ciphertext must be replaced, not passed as a credential.
         const isEncryptedToken = rawToken.startsWith("v2:") || rawToken.startsWith("U2FsdGVkX1");
         const token = isEncryptedToken ? decryptToken(rawToken) : rawToken;
-        if (isEncryptedToken && !token) {
+        const hasTokenReset = () => isEncryptedToken && !token;
+        if (hasTokenReset()) {
           return res.status(422).json({
             success: false,
             error: "TOKEN_RESET",
           });
         }
-
         if (!baseUrl) {
           return res.status(422).json({
             success: false,
@@ -115,14 +115,14 @@ export function registerChatbotPatchRoutes(app: Express) {
 
         const { buildAuthenticatedUrl } = await import("../../lib/githubPush");
         const authenticatedUrl = buildAuthenticatedUrl(baseUrl, token);
-
-        const result = await commitAndPush({
+        const buildCommitAndPushInput = () => ({
           files,
           message: String(commitMessage).trim(),
           repoUrl: authenticatedUrl,
           authorName: req.session.userId ? String(req.session.userId) : "ERP Agent",
           authorEmail: "agent@erp.local",
         });
+        const result = await commitAndPush(buildCommitAndPushInput());
 
         if (!result.success) {
           return res.status(422).json({ success: false, error: result.error });

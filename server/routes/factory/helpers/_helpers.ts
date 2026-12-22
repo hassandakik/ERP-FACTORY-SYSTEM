@@ -92,55 +92,26 @@ export async function verifySupervisorPassword(password: string, hash: string): 
 }
 
 export async function recalculateOrderTotals(
-  dbConn: DatabaseOrTransaction, orderId: number, postedPrices?: ReadonlyMap<number, string>
+  dbConn: DatabaseOrTransaction,
+  orderId: number,
+  postedPrices?: ReadonlyMap<number, string>
 ) {
   const bales = await dbConn.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
 
-  // Fetch proforma pricing mode and per-kg rate for this order (if proforma-linked)
-  const [order] = await dbConn
-    .select({ proformaIdUsed: customerOrders.proformaIdUsed })
-    .from(customerOrders)
-    .where(eq(customerOrders.id, orderId));
-  const proformaPricing = new Map<string, { pricingMode: string; pricePerKg: string | null }>();
-  if (order?.proformaIdUsed) {
-    const pLines = await dbConn
-      .select({
-        articleCode: customerProformaLines.articleCode,
-        pricingMode: customerProformaLines.pricingMode,
-        pricePerKg: customerProformaLines.pricePerKg,
-      })
-      .from(customerProformaLines)
-      .where(eq(customerProformaLines.proformaId, order.proformaIdUsed));
-    for (const pl of pLines) {
-      if (pl.articleCode) {
-        proformaPricing.set(pl.articleCode.toLowerCase(), {
-          pricingMode: pl.pricingMode ?? "per_bale",
-          pricePerKg: pl.pricePerKg ?? null,
-        });
-      }
-    }
-    // Supplements are scoped to this order, and override per-kg pricing
-    // only here. The master proforma stays untouched for sibling loadings.
-    const extras = resultRows<{ article_code: string }>(
-      await dbConn.execute(sql`
-      SELECT article_code FROM customer_order_extra_expected_lines WHERE order_id = ${orderId}
-    `)
-    );
-    for (const extra of extras) {
-      proformaPricing.set(extra.article_code.trim().toLowerCase(), {
-        pricingMode: "per_bale",
-        pricePerKg: null,
-      });
-    }
-  }
+  const proformaPricing = await loadOrderPricing(dbConn, orderId);
 
   await dbConn.delete(customerOrderLines).where(eq(customerOrderLines.orderId, orderId));
 
   const grouped: Record<
     string,
     {
-      articleCode: string; baleName: string; qty: number; totalWeight: Decimal; totalPrice: Decimal;
-      postedWeight: Decimal; postedPrice: Decimal;
+      articleCode: string;
+      baleName: string;
+      qty: number;
+      totalWeight: Decimal;
+      totalPrice: Decimal;
+      postedWeight: Decimal;
+      postedPrice: Decimal;
     }
   > = {};
   for (const b of bales) {
@@ -171,32 +142,29 @@ export async function recalculateOrderTotals(
   const lineTotalPriceOf = (line: (typeof grouped)[string]) => {
     const pricing = proformaPricing.get(line.articleCode.toLowerCase());
     const pkgRate = toMoney(pricing?.pricePerKg);
-    return (pricing?.pricingMode ?? "per_bale") === "per_kg" &&
-      pkgRate.greaterThan(0) &&
-      line.totalWeight.greaterThan(0)
+    return pricing?.pricingMode === "per_kg" && pkgRate.greaterThan(0) && line.totalWeight.greaterThan(0)
       ? line.totalWeight.minus(line.postedWeight).times(pkgRate).plus(line.postedPrice)
       : line.totalPrice;
   };
 
-  // Amounts are written at their columns' scales (weights 3, money 2), rounded
-  // half away from zero as Postgres rounds them.
+  // Persist weights at scale 3 and money at scale 2, matching PostgreSQL rounding.
+  const perBale = (value: InstanceType<typeof MoneyDecimal>, qty: number) =>
+    qty > 0 ? value.dividedBy(qty) : new MoneyDecimal(0);
   for (const line of Object.values(grouped)) {
     const pricing = proformaPricing.get(line.articleCode.toLowerCase());
-    const pricingMode = pricing?.pricingMode ?? "per_bale";
-    const pricePerKg = pricing?.pricePerKg ?? null;
     const lineTotalPrice = lineTotalPriceOf(line);
-    const pricePerBaleEffective = line.qty > 0 ? lineTotalPrice.dividedBy(line.qty) : new MoneyDecimal(0);
+    const pricePerBaleEffective = perBale(lineTotalPrice, line.qty);
     await dbConn.insert(customerOrderLines).values({
       orderId,
       articleCode: line.articleCode,
       baleName: line.baleName,
       qty: line.qty,
-      weightPerBale: (line.qty > 0 ? line.totalWeight.dividedBy(line.qty) : new MoneyDecimal(0)).toFixed(3),
+      weightPerBale: perBale(line.totalWeight, line.qty).toFixed(3),
       totalWeight: line.totalWeight.toFixed(3),
       pricePerBale: pricePerBaleEffective.toFixed(2),
       totalPrice: lineTotalPrice.toFixed(2),
-      pricingMode,
-      pricePerKg: pricePerKg ?? null,
+      pricingMode: pricing?.pricingMode ?? "per_bale",
+      pricePerKg: pricing?.pricePerKg ?? null,
     });
   }
 
@@ -281,4 +249,49 @@ export function checkFactoryAdmin(req: import("express").Request, res: import("e
     requiresAdminOverride: true,
   });
   return false;
+}
+
+function indexProformaLines(
+  pLines: { articleCode: string; pricingMode: string; pricePerKg: string | null }[],
+  proformaPricing: Map<string, { pricingMode: string; pricePerKg: string | null }>
+) {
+  for (const pl of pLines) {
+    if (pl.articleCode) {
+      proformaPricing.set(pl.articleCode.toLowerCase(), {
+        pricingMode: pl.pricingMode ?? "per_bale",
+        pricePerKg: pl.pricePerKg ?? null,
+      });
+    }
+  }
+}
+
+async function loadOrderPricing(dbConn: DatabaseOrTransaction, orderId: number) {
+  // Fetch proforma pricing mode and per-kg rate for this order (if proforma-linked)
+  const [order] = await dbConn
+    .select({ proformaIdUsed: customerOrders.proformaIdUsed })
+    .from(customerOrders)
+    .where(eq(customerOrders.id, orderId));
+  const proformaPricing = new Map<string, { pricingMode: string; pricePerKg: string | null }>();
+  if (order?.proformaIdUsed) {
+    const pLines = await dbConn
+      .select({
+        articleCode: customerProformaLines.articleCode,
+        pricingMode: customerProformaLines.pricingMode,
+        pricePerKg: customerProformaLines.pricePerKg,
+      })
+      .from(customerProformaLines)
+      .where(eq(customerProformaLines.proformaId, order.proformaIdUsed));
+    indexProformaLines(pLines, proformaPricing);
+    // Supplements are scoped to this order, and override per-kg pricing
+    // only here. The master proforma stays untouched for sibling loadings.
+    const extras = resultRows<{ article_code: string }>(
+      await dbConn.execute(sql`
+      SELECT article_code FROM customer_order_extra_expected_lines WHERE order_id = ${orderId}
+    `)
+    );
+    for (const extra of extras) {
+      proformaPricing.set(extra.article_code.trim().toLowerCase(), { pricingMode: "per_bale", pricePerKg: null });
+    }
+  }
+  return proformaPricing;
 }

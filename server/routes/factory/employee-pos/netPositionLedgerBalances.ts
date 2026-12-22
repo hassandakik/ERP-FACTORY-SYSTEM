@@ -134,49 +134,55 @@ export async function loadNetPositionLedgerBalances({
       new Set(wallets.map((wallet) => wallet.ledgerAccountId)),
       totals
     );
-    for (const wallet of wallets) {
-      const account = factoryAccounts.find((a) => a.id === wallet.ledgerAccountId);
-      const basis = walletLedgerBases.get(wallet.ledgerAccountId);
-      if (!account || !basis) continue;
-      const rate = configFxRates.EUR ? String(configFxRates.EUR) : null;
-      const historical = await historicalWalletBasis(wallet, asOf, asOfContext, basis.preciseUsd.toFixed(6));
-      const snapshot = await getFxAgentWalletSnapshot(wallet, asOf, db, rate, historical);
-      const { matching, change } = reconcileFxWalletReport(basis, snapshot);
-      fxAgentWallets.push({
-        accountId: account.id,
-        name: account.name,
-        eur: snapshot.state.eur,
-        usd: snapshot.state.usd,
-        currentUsd: snapshot.currentUsd,
-        rate,
-        synchronized: matching,
-      });
-      if (change === null) {
-        fxAgentWalletWarnings.push(
-          !matching
-            ? account.name + ": FX wallet and posted ledger do not agree; showing historical ledger value"
-            : account.name + ": Set EUR rate in Factory Settings to value this FX balance"
-        );
-        continue;
-      }
-      if (asOfContext.isHistorical) {
-        // Historical snapshots retain their existing dated wallet valuation
-        // and never acquire new FX display rows.
-        const before = projectedAccountBalances.get(account.id) || { debit: 0, credit: 0 };
-        projectedAccountBalances.set(account.id, {
-          debit: before.debit + (change.gt(0) ? change.toNumber() : 0),
-          credit: before.credit + (change.lt(0) ? change.negated().toNumber() : 0),
-        });
-      } else if (!change.isZero()) {
-        walletFxDifferences.set(account.id, {
+    const includeWallets = async () => {
+      for (const wallet of wallets) {
+        const account = factoryAccounts.find((a) => a.id === wallet.ledgerAccountId);
+        const basis = walletLedgerBases.get(wallet.ledgerAccountId);
+        if (!account || !basis) continue;
+        const rate = configFxRates.EUR ? String(configFxRates.EUR) : null;
+        const historical = await historicalWalletBasis(wallet, asOf, asOfContext, basis.preciseUsd.toFixed(6));
+        const snapshot = await getFxAgentWalletSnapshot(wallet, asOf, db, rate, historical);
+        const { matching, change } = reconcileFxWalletReport(basis, snapshot);
+        fxAgentWallets.push({
+          accountId: account.id,
           name: account.name,
-          delta: round2(change.toNumber()),
-          bookUsd: round2(basis.postedUsd.toNumber()),
-          currentUsd: round2(basis.postedUsd.plus(change).toNumber()),
-          native: `${snapshot.state.eur} EUR`,
+          eur: snapshot.state.eur,
+          usd: snapshot.state.usd,
+          currentUsd: snapshot.currentUsd,
+          rate,
+          synchronized: matching,
         });
+        if (change === null) {
+          fxAgentWalletWarnings.push(
+            !matching
+              ? account.name + ": FX wallet and posted ledger do not agree; showing historical ledger value"
+              : account.name + ": Set EUR rate in Factory Settings to value this FX balance"
+          );
+          continue;
+        }
+        const includeHistoricalBalances = () => {
+          if (asOfContext.isHistorical) {
+            // Historical snapshots retain their existing dated wallet valuation
+            // and never acquire new FX display rows.
+            const before = projectedAccountBalances.get(account.id) || { debit: 0, credit: 0 };
+            projectedAccountBalances.set(account.id, {
+              debit: before.debit + (change.gt(0) ? change.toNumber() : 0),
+              credit: before.credit + (change.lt(0) ? change.negated().toNumber() : 0),
+            });
+          } else if (!change.isZero()) {
+            walletFxDifferences.set(account.id, {
+              name: account.name,
+              delta: round2(change.toNumber()),
+              bookUsd: round2(basis.postedUsd.toNumber()),
+              currentUsd: round2(basis.postedUsd.plus(change).toNumber()),
+              native: `${snapshot.state.eur} EUR`,
+            });
+          }
+        };
+        includeHistoricalBalances();
       }
-    }
+    };
+    await includeWallets();
   }
 
   return {

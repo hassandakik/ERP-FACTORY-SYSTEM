@@ -62,17 +62,17 @@ export function registerFactoryDailyReportRoutes(app: Express) {
 
   app.get("/api/factory/daily-report/export", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveCompanyId();
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-
       const dateParam = req.query.date as string | undefined;
-      const format = (req.query.format as string) || "excel";
+      const resolveFormat = () => (req.query.format as string) || "excel";
+      const format = resolveFormat();
       const allTime = !dateParam || dateParam === "all";
       const filenameDate = allTime ? "all-time" : dateParam;
       const whereClause = allTime
         ? eq(factoryDailyUsages.companyId, companyId)
         : and(eq(factoryDailyUsages.companyId, companyId), sql`${factoryDailyUsages.usedDate} = ${dateParam}`);
-
       const usages = await db
         .select({
           id: factoryDailyUsages.id,
@@ -121,6 +121,7 @@ export function registerFactoryDailyReportRoutes(app: Express) {
           ...(showCost ? { costPerKg: toInventoryDecimal(usage.costPerKg).toNumber() } : {}),
           notes: usage.notes || "",
         }));
+        const resolveCostCostPerKg = () => showCost ? { costPerKg: null } : {};
         const { workbook } = buildUniversalExcelWorkbook({
           schemaVersion: 1,
           mode: "report",
@@ -137,7 +138,7 @@ export function registerFactoryDailyReportRoutes(app: Express) {
                 batchName: "",
                 operatorUser: "",
                 kgUsed: totalKgUsed.toNumber(),
-                ...(showCost ? { costPerKg: null } : {}),
+                ...(resolveCostCostPerKg()),
                 notes: "",
               },
             },
@@ -149,7 +150,6 @@ export function registerFactoryDailyReportRoutes(app: Express) {
         res.setHeader("Content-Length", buffer.byteLength);
         return res.end(buffer);
       }
-
       if (format === "pdf") {
         const PDFDocument = (await import("pdfkit")).default;
         const doc = new PDFDocument({ margin: 40, size: "A4", layout: "landscape" });
@@ -157,20 +157,7 @@ export function registerFactoryDailyReportRoutes(app: Express) {
         res.setHeader("Content-Disposition", `attachment; filename="raw-production-report-${filenameDate}.pdf"`);
         doc.pipe(res);
 
-        const logoPath = path.join(process.cwd(), "server", "hmd-logo.png");
-        if (fs.existsSync(logoPath)) {
-          try {
-            doc.image(logoPath, (doc.page.width - 220) / 2, doc.y, { width: 220 });
-            doc.moveDown(0.4);
-          } catch {
-            // Failure here is non-fatal and the surrounding flow continues deliberately.
-          }
-        }
-        doc
-          .fontSize(16)
-          .font("Helvetica-Bold")
-          .text(allTime ? "Raw Production Report — All Time" : "Raw Production Report", { align: "center" });
-        if (!allTime) doc.fontSize(11).font("Helvetica").text(`Date: ${dateParam}`, { align: "center" });
+        addCompanyLogo(doc, allTime, dateParam);
         doc.moveDown();
 
         const columnX = [40, 120, 230, 380, 470, 545, 620];
@@ -183,11 +170,10 @@ export function registerFactoryDailyReportRoutes(app: Express) {
         doc.moveDown(0.3);
         doc.moveTo(40, doc.y).lineTo(752, doc.y).stroke();
         doc.moveDown(0.3);
-
         doc.font("Helvetica").fontSize(8);
         for (const usage of usages) {
           const y = doc.y;
-          const values = [
+          const resolveValues = () => [
             usage.usedDate || "—",
             usage.batchCode,
             usage.batchName || "—",
@@ -196,6 +182,7 @@ export function registerFactoryDailyReportRoutes(app: Express) {
             `$${inventoryUnitCost(usage.costPerKg)}`,
             usage.notes || "—",
           ];
+          const values = resolveValues();
           values.forEach((value, index) =>
             doc.text(String(value), columnX[index], y, { width: columnWidth[index], lineBreak: false })
           );
@@ -220,4 +207,21 @@ export function registerFactoryDailyReportRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function addCompanyLogo(doc: PDFKit.PDFDocument, allTime: boolean, dateParam: string | undefined) {
+  const logoPath = path.join(process.cwd(), "server", "hmd-logo.png");
+  if (fs.existsSync(logoPath)) {
+    try {
+      doc.image(logoPath, (doc.page.width - 220) / 2, doc.y, { width: 220 });
+      doc.moveDown(0.4);
+    } catch {
+      // Failure here is non-fatal and the surrounding flow continues deliberately.
+    }
+  }
+  doc
+    .fontSize(16)
+    .font("Helvetica-Bold")
+    .text(allTime ? "Raw Production Report — All Time" : "Raw Production Report", { align: "center" });
+  if (!allTime) doc.fontSize(11).font("Helvetica").text(`Date: ${dateParam}`, { align: "center" });
 }

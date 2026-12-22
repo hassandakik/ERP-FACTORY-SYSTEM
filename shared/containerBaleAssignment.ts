@@ -62,31 +62,9 @@ export function planBaleAssignment(
       rejected.push(rejection(entry.token, null, "NOT_FOUND", "No bale in this company matches this code."));
       continue;
     }
-    if (seen.has(bale.id)) {
-      rejected.push(rejection(entry.token, bale, "DUPLICATE_IN_REQUEST", "This bale was scanned twice in one batch."));
-      continue;
-    }
-    if (bale.assignedContainerId === target.containerId) {
-      rejected.push(
-        rejection(entry.token, bale, "ALREADY_ASSIGNED_HERE", "This bale is already assigned to this container.")
-      );
-      continue;
-    }
-    if (bale.assignedContainerId != null) {
-      rejected.push(
-        rejection(
-          entry.token,
-          bale,
-          "ASSIGNED_TO_OTHER_CONTAINER",
-          `This bale is already reserved by ${bale.assignedContainerName || "another container"}.`
-        )
-      );
-      continue;
-    }
-    if (bale.status !== "IN_STOCK") {
-      rejected.push(
-        rejection(entry.token, bale, "NOT_IN_STOCK", `This bale is ${bale.status} and cannot be loaded from stock.`)
-      );
+    const invalid = checkBaleAvailability(entry.token, bale, seen, target);
+    if (invalid) {
+      rejected.push(invalid);
       continue;
     }
 
@@ -285,4 +263,30 @@ export function selectOverAssignedBaleIds(
   }
 
   return release.sort((a, b) => a - b);
+}
+
+function checkBaleAvailability(
+  token: string,
+  bale: AssignableBale,
+  seen: ReadonlySet<number>,
+  target: ContainerAssignmentTarget
+): BaleAssignmentRejection | null {
+  if (seen.has(bale.id)) {
+    return rejection(token, bale, "DUPLICATE_IN_REQUEST", "This bale was scanned twice in one batch.");
+  }
+  if (bale.assignedContainerId === target.containerId) {
+    return rejection(token, bale, "ALREADY_ASSIGNED_HERE", "This bale is already assigned to this container.");
+  }
+  if (bale.assignedContainerId != null) {
+    return rejection(
+      token,
+      bale,
+      "ASSIGNED_TO_OTHER_CONTAINER",
+      `This bale is already reserved by ${bale.assignedContainerName || "another container"}.`
+    );
+  }
+  if (bale.status !== "IN_STOCK") {
+    return rejection(token, bale, "NOT_IN_STOCK", `This bale is ${bale.status} and cannot be loaded from stock.`);
+  }
+  return null;
 }

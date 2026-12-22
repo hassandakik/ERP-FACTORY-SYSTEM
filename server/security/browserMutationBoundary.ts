@@ -153,21 +153,21 @@ function applyBrowserMutationBoundary(
         userId: req.session.userId,
         companyId: req.session.currentCompanyId ?? null,
       });
+      const resolveCompanyScopeCodeCompany = () => companyScope.code === "COMPANY_SCOPE_INVALID"
+        ? "The request company scope is invalid."
+        : "The active company changed. Review the draft and retry under the correct company.";
       return rejectBrowserMutation(
         res,
         409,
         companyScope.code,
-        companyScope.code === "COMPANY_SCOPE_INVALID"
-          ? "The request company scope is invalid."
-          : "The active company changed. Review the draft and retry under the correct company."
+        resolveCompanyScopeCodeCompany()
       );
     }
   }
-
   const sourceDecision = browserSourceAllowed(req);
   if (!sourceDecision.browserRequest) return next();
   if (!sourceDecision.allowed) {
-    logger.warn("Browser mutation rejected by fail-closed origin boundary", {
+    const buildWarnInput = () => ({
       module: "security",
       action: "browserMutationOriginRejected",
       code: sourceDecision.code,
@@ -176,9 +176,9 @@ function applyBrowserMutationBoundary(
       userId: req.session?.userId ?? null,
       companyId: req.session?.currentCompanyId ?? null,
     });
+    logger.warn("Browser mutation rejected by fail-closed origin boundary", buildWarnInput());
     return rejectBrowserMutation(res, 403, sourceDecision.code, sourceDecision.message);
   }
-
   if (!req.session?.userId) return next();
 
   const expected = req.session.csrfToken;

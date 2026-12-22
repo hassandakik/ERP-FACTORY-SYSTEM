@@ -109,8 +109,12 @@ export async function syncJournalToOrderCharge(
         )
         .where(and(eq(customerOrderCharges.ledgerAccountId, ledgerAccountId), isNull(customerOrderCharges.voucherId)));
 
-      if (byLedger.length === 1) {
-        matchingCharges = byLedger;
+      matchLedgerCharge();
+
+      function matchLedgerCharge() {
+        if (byLedger.length === 1) {
+          matchingCharges = byLedger;
+        }
       }
     }
 
@@ -124,13 +128,15 @@ export async function syncJournalToOrderCharge(
     // invoice balance commit with the journal or not at all.
     {
       // Update charge amount and stamp voucherId for direct future lookups
-      await tx
-        .update(customerOrderCharges)
-        .set({
-          amount: newAmount.toFixed(2),
-          ...(voucherId ? { voucherId } : {}),
-        })
-        .where(eq(customerOrderCharges.id, charge.id));
+      const updateOrderCharge = () =>
+        tx
+          .update(customerOrderCharges)
+          .set({
+            amount: newAmount.toFixed(2),
+            ...(voucherId ? { voucherId } : {}),
+          })
+          .where(eq(customerOrderCharges.id, charge.id));
+      await updateOrderCharge();
 
       if (!amountChanged) continue; // voucherId stamp done, but no recalc needed
 

@@ -69,6 +69,53 @@ export function CompanyCustomersDialogSection({
     "Customer statement"
   );
   const lines = [...statement.openingLines, ...statementRules.filteredRows];
+  const renderDataTable = () => retailHistoryLoading ? (
+                <Skeleton className="h-12 w-full" />
+              ) : retailHistoryError ? (
+                <p className="text-xs text-destructive">Could not load Retail POS purchase history.</p>
+              ) : !retailHistory?.sales.length && !retailHistory?.returns.length ? (
+                <p className="text-xs text-muted-foreground">No Retail POS purchases or returns yet.</p>
+              ) : (
+                <DataTable
+                  className="text-xs"
+                  wrapperClassName="rounded-lg"
+                  rows={[
+                    ...(retailHistory?.sales ?? []).map((sale) => ({
+                      key: `sale-${sale.id}`,
+                      createdAt: sale.createdAt,
+                      label: `Sale #${sale.id}`,
+                      status: sale.status,
+                      amount: sale.totalAmount,
+                    })),
+                    ...(retailHistory?.returns ?? []).map((entry) => ({
+                      key: `return-${entry.id}`,
+                      createdAt: entry.createdAt,
+                      label: `Return #${entry.id} (sale #${entry.saleId ?? "—"})`,
+                      status: "Refund",
+                      amount: entry.refundAmount,
+                    })),
+                  ]}
+                  rowKey={(row) => row.key}
+                  rowProps={(row) => ({ "data-testid": `retail-customer-${row.key}` })}
+                  columns={[
+                    {
+                      id: "date",
+                      header: "Date",
+                      className: "whitespace-nowrap",
+                      cell: (row) => format(new Date(row.createdAt), "dd/MM/yyyy"),
+                    },
+                    { id: "transaction", header: "Transaction", phone: "title", cell: (row) => row.label },
+                    { id: "status", header: "Status", cell: (row) => row.status },
+                    {
+                      id: "amount",
+                      header: "Amount",
+                      numeric: true,
+                      className: "font-mono",
+                      cell: (row) => formatHistoricalBaseAmount(row.amount),
+                    },
+                  ]}
+                />
+              );
   return (
     <Dialog open={!!statementCustomer} onOpenChange={(open) => !open && setStatementCustomer(null)}>
       <DialogContent className="max-w-3xl w-[95vw] max-h-[85vh] overflow-hidden flex flex-col gap-4">
@@ -95,7 +142,6 @@ export function CompanyCustomersDialogSection({
             )}
           </div>
         </DialogHeader>
-
         <div className="flex-1 overflow-y-auto min-h-0">
           {txnsLoading ? (
             <div className="space-y-2">
@@ -211,53 +257,7 @@ export function CompanyCustomersDialogSection({
           {selectedCompany?.companyType === "retail" && statementCustomer && (
             <section className="mt-4 space-y-2 border-t pt-3" data-testid="retail-customer-purchases">
               {renderCompanyCustomersDialogSectionDiv()}
-              {retailHistoryLoading ? (
-                <Skeleton className="h-12 w-full" />
-              ) : retailHistoryError ? (
-                <p className="text-xs text-destructive">Could not load Retail POS purchase history.</p>
-              ) : !retailHistory?.sales.length && !retailHistory?.returns.length ? (
-                <p className="text-xs text-muted-foreground">No Retail POS purchases or returns yet.</p>
-              ) : (
-                <DataTable
-                  className="text-xs"
-                  wrapperClassName="rounded-lg"
-                  rows={[
-                    ...(retailHistory?.sales ?? []).map((sale) => ({
-                      key: `sale-${sale.id}`,
-                      createdAt: sale.createdAt,
-                      label: `Sale #${sale.id}`,
-                      status: sale.status,
-                      amount: sale.totalAmount,
-                    })),
-                    ...(retailHistory?.returns ?? []).map((entry) => ({
-                      key: `return-${entry.id}`,
-                      createdAt: entry.createdAt,
-                      label: `Return #${entry.id} (sale #${entry.saleId ?? "—"})`,
-                      status: "Refund",
-                      amount: entry.refundAmount,
-                    })),
-                  ]}
-                  rowKey={(row) => row.key}
-                  rowProps={(row) => ({ "data-testid": `retail-customer-${row.key}` })}
-                  columns={[
-                    {
-                      id: "date",
-                      header: "Date",
-                      className: "whitespace-nowrap",
-                      cell: (row) => format(new Date(row.createdAt), "dd/MM/yyyy"),
-                    },
-                    { id: "transaction", header: "Transaction", phone: "title", cell: (row) => row.label },
-                    { id: "status", header: "Status", cell: (row) => row.status },
-                    {
-                      id: "amount",
-                      header: "Amount",
-                      numeric: true,
-                      className: "font-mono",
-                      cell: (row) => formatHistoricalBaseAmount(row.amount),
-                    },
-                  ]}
-                />
-              )}
+              {renderDataTable()}
             </section>
           )}
         </div>

@@ -172,28 +172,25 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
             eq(propertyMonthlyLedger.month, alloc.month)
           )
         );
-
-      const [p] = await tx
-        .insert(propertyPayments)
-        .values({
-          companyId: companyId,
-          module: mod,
-          contractId: contract.id,
-          unitId: contract.unitId,
-          ledgerRowId: lr?.id ?? null,
-          cashAccountId: cashAccountId ?? null,
-          voucherId: null,
-          amount: alloc.chunk,
-          paymentDate: paymentDate,
-          forYear: alloc.year,
-          forMonth: alloc.month,
-          currency: currency || "USD",
-          exchangeRate: recordedRate,
-          notes: allocations.length > 1 ? `${notes ? notes + " | " : ""}Split from ${amount} payment` : (notes ?? null),
-          postingStatus: "SCHEDULED",
-          paymentGroupId,
-        })
-        .returning();
+      const buildRentalPaymentValues = () => ({
+        companyId: companyId,
+        module: mod,
+        contractId: contract.id,
+        unitId: contract.unitId,
+        ledgerRowId: lr?.id ?? null,
+        cashAccountId: cashAccountId ?? null,
+        voucherId: null,
+        amount: alloc.chunk,
+        paymentDate: paymentDate,
+        forYear: alloc.year,
+        forMonth: alloc.month,
+        currency: currency || "USD",
+        exchangeRate: recordedRate,
+        notes: allocations.length > 1 ? `${notes ? notes + " | " : ""}Split from ${amount} payment` : (notes ?? null),
+        postingStatus: "SCHEDULED",
+        paymentGroupId,
+      });
+      const [p] = await tx.insert(propertyPayments).values(buildRentalPaymentValues()).returning();
       created.push(p);
     }
     // Previously the inserts committed first, then voucher posting ran in a

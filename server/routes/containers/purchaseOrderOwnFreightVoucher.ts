@@ -13,7 +13,10 @@ import type { Container, PurchaseOrder } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { moneyString, toMoney } from "../../lib/money";
 import { retireVouchersForRequestTx } from "../../services/accounting/voucher-retirement/voucherRetirement";
-import { postFactoryVoucherTx, usdLineAmounts } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import {
+  postFactoryVoucherTx,
+  usdLineAmounts,
+} from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../../services/factory/factoryVoucherCorrection";
 
 export interface PurchaseOrderOwnFreightSyncInput {
@@ -40,16 +43,9 @@ export async function syncPurchaseOrderOwnFreightVoucherTx(
   }: PurchaseOrderOwnFreightSyncInput
 ): Promise<void> {
   const freightVoucherNum = `FREIGHT-${container?.containerNumber ?? existingPO.containerId}-${existingPO.poNumber}`;
-  if (freightVoucherNeedsUpdate && newFreight.gt(0) && newFreightOwnAccountId) {
-    // Find the Purchases account used as debit in the supplier voucher
-    let purchasesAcctId: number | null = null;
-    if (existingPO.voucherId) {
-      const svEntries = await tx
-        .select()
-        .from(voucherEntries)
-        .where(eq(voucherEntries.voucherId, existingPO.voucherId));
-      purchasesAcctId = svEntries.find((e) => toMoney(e.debitAmount).gt(0))?.ledgerAccountId ?? null;
-    }
+  const postingAccountId = freightAccountToPost(freightVoucherNeedsUpdate, newFreight, newFreightOwnAccountId);
+  if (postingAccountId) {
+    const purchasesAcctId = existingPO.voucherId ? await resolvePurchasesAccount(tx, existingPO.voucherId) : null;
     const [existingFV] = await tx
       .select()
       .from(vouchers)
@@ -82,7 +78,7 @@ export async function syncPurchaseOrderOwnFreightVoucherTx(
                 .update(voucherEntries)
                 .set({
                   ...usdLineAmounts(0, moneyString(newFreight)),
-                  ledgerAccountId: newFreightOwnAccountId,
+                  ledgerAccountId: postingAccountId,
                 })
                 .where(eq(voucherEntries.id, fe.id));
             }
@@ -108,14 +104,14 @@ export async function syncPurchaseOrderOwnFreightVoucherTx(
             narration: `Freight - ${container?.containerNumber}`,
           },
           {
-            ledgerAccountId: newFreightOwnAccountId,
+            ledgerAccountId: postingAccountId,
             credit: newFreight,
             narration: `Freight - ${container?.containerNumber}`,
           },
         ],
       });
     }
-  } else if (oldFreightPaidBy === "own" && newFreightPaidBy === "supplier") {
+  } else if (switchedToSupplierFreight(oldFreightPaidBy, newFreightPaidBy)) {
     // Switched back to supplier — remove the standalone freight voucher
     const [existingFV] = await tx
       .select()
@@ -126,4 +122,21 @@ export async function syncPurchaseOrderOwnFreightVoucherTx(
     const fvIds = existingFV ? [existingFV.id] : [];
     await retireVouchersForRequestTx(tx, req, existingPO.companyId, fvIds, "po-freight-voucher-removed");
   }
+}
+
+function freightAccountToPost(
+  freightVoucherNeedsUpdate: boolean,
+  newFreight: Decimal,
+  newFreightOwnAccountId: number | null
+) {
+  return freightVoucherNeedsUpdate && newFreight.gt(0) ? newFreightOwnAccountId : null;
+}
+
+function switchedToSupplierFreight(oldFreightPaidBy: string, newFreightPaidBy: string) {
+  return oldFreightPaidBy === "own" && newFreightPaidBy === "supplier";
+}
+
+async function resolvePurchasesAccount(tx: DbTransaction, voucherId: number) {
+  const entries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
+  return entries.find((entry) => toMoney(entry.debitAmount).gt(0))?.ledgerAccountId ?? null;
 }

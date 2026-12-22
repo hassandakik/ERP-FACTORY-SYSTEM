@@ -45,8 +45,8 @@ export default function LedgerVouchers() {
     "ledger-vouchers-column"
   );
   const visibleRows = menus.filteredRows;
-
-  if (!accountId || !year || !month) {
+  const matchesAccountId = () => !accountId || !year || !month;
+  if (matchesAccountId()) {
     return (
       <div className="p-6">
         <p className="text-muted-foreground">Invalid parameters</p>
@@ -69,12 +69,7 @@ export default function LedgerVouchers() {
         })),
       ]
     : [];
-
-  return (
-    <div className="min-h-dvh bg-background">
-      {/* Header */}
-      <div className="sm:px-4 sm:pt-4">
-        <PageHeader
+  const renderRowsExportMenu = () => <PageHeader
           title={data?.account?.name || "Loading..."}
           onBack={() => navigate(`${routePrefix}/ledger-monthly/${accountId}`)}
           meta={<span>Ledger Vouchers</span>}
@@ -119,7 +114,12 @@ export default function LedgerVouchers() {
             period={data ? { from: data.startDate, to: data.endDate } : undefined}
             resource="erp.accounts"
           />
-        </PageHeader>
+        </PageHeader>;
+  return (
+    <div className="min-h-dvh bg-background">
+      {/* Header */}
+      <div className="sm:px-4 sm:pt-4">
+        {renderRowsExportMenu()}
       </div>
 
       <div className="space-y-6 sm:p-4">

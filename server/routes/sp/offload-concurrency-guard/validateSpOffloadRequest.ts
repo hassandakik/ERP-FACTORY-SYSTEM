@@ -52,6 +52,7 @@ export async function validateSpOffloadRequest(
               o.company_id AS "companyId",
               o.container_id AS "containerId",
               o.offload_date AS "offloadDate",
+              to_char(o.offload_date, 'YYYY-MM-DD') AS "replayDay",
               o.total_qty AS "totalQty",
               o.total_base_cost_usd AS "totalBaseCostUsd",
               o.total_landed_cost_usd AS "totalLandedCostUsd",
@@ -89,15 +90,11 @@ export async function validateSpOffloadRequest(
   }
 
   const requestedCharges = Array.isArray(req.body?.chargeLines) ? req.body.chargeLines : [];
-  const requestedLandedTotal = requestedCharges.reduce(
-    (sum: number, charge: Record<string, unknown>) =>
-      sum + (Number.isFinite(Number(charge?.amountUsd)) ? Number(charge.amountUsd) : 0),
-    0
-  );
+  const requestedLandedTotal = sumRequestedCharges(requestedCharges);
   const replayCompatible = existingOffload
     ? isCompatibleSpOffloadReplay(
         {
-          offloadDate: normalizeSpOffloadDate(existingOffload.offloadDate),
+          offloadDate: normalizeSpOffloadDate(existingOffload.replayDay),
           locationId: Number(existingOffload.locationId),
           totalLandedCostUsd: Number(existingOffload.totalLandedCostUsd ?? 0),
           chargeSignature: existingChargeSignature,
@@ -113,7 +110,7 @@ export async function validateSpOffloadRequest(
   const decision = classifySpOffloadState(container.status, Boolean(existingOffload), replayCompatible);
 
   if (decision === "replay") {
-    const { locationId: _locationId, ...responseOffload } = existingOffload;
+    const { locationId: _locationId, replayDay: _replayDay, ...responseOffload } = existingOffload;
     res.setHeader("X-Idempotent-Replay", "true");
     res.json(responseOffload);
     return { done: true as const, value: undefined };
@@ -160,4 +157,12 @@ export async function validateSpOffloadRequest(
     return { done: true as const, value: undefined };
   }
   return { done: false as const, requestedCharges };
+}
+
+function sumRequestedCharges(requestedCharges: Record<string, unknown>[]) {
+  return requestedCharges.reduce(
+    (sum: number, charge: Record<string, unknown>) =>
+      sum + (Number.isFinite(Number(charge?.amountUsd)) ? Number(charge.amountUsd) : 0),
+    0
+  );
 }

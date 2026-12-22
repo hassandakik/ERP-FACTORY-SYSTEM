@@ -1,3 +1,4 @@
+import { validatePrepaidBalance } from "./prepaidBalance";
 // Extracted from ./rentalPaymentPostingService.ts to keep that module under the source-size cap.
 import { db } from "../../db";
 import { sql } from "drizzle-orm";
@@ -92,44 +93,49 @@ export async function postGroupCore(
       const chunk = new Decimal(alloc.chunk);
       const due = isAllocationDue(alloc, billingDay, paymentDate, contract, terms);
 
-      if (due) {
-        // A non-null monthly accrual link does NOT establish an AP liability.
-        // It may point to a prepaid/advance recognition journal, a deleted
-        // voucher, or a control account in a different company. Confirm an
-        // actual live credit to this payer's Accrued Rent Payable before
-        // debiting that account in the payment voucher.
-        let wasAccrued = false;
-        if (alloc.ledgerRowId) {
+      if (!due) {
+        prepaidAmt = prepaidAmt.plus(chunk);
+        if (alloc.ledgerRowId) prepaidLedgerIds.push(alloc.ledgerRowId);
+        continue;
+      }
+      // A non-null monthly accrual link does NOT establish an AP liability.
+      // It may point to a prepaid/advance recognition journal, a deleted
+      // voucher, or a control account in a different company. Confirm an
+      // actual live credit to this payer's Accrued Rent Payable before
+      // debiting that account in the payment voucher.
+      let wasAccrued = false;
+      if (alloc.ledgerRowId) {
+        const loadEvidence = async () => {
           const evidence = (
             await tx.execute(sql`
-            SELECT ml.id, ml.notes, ml.expected_amount, ml.paid_amount,
-              ml.used_prepaid_account, ml.used_advance_account, ml.accrual_voucher_id,
-              v.id IS NOT NULL AS accrual_live,
-              EXISTS (
-                SELECT 1 FROM voucher_entries ve
-                JOIN ledger_accounts la ON la.id=ve.ledger_account_id
-                  AND la.company_id=${companyId} AND la.deleted_at IS NULL
-                WHERE ve.company_id=${companyId} AND ve.voucher_id=v.id
-                  AND ve.credit_amount::numeric > 0
-                  AND la.account_type='Liability'
-                  AND (
-                    la.name='Accrued Rent Payable'
-                    OR EXISTS (SELECT 1 FROM audit_log a WHERE a.company_id=la.company_id AND a.record_id=la.id
-                      AND a.table_name='ledger_accounts' AND a.action='update' AND a.changes->'name'->>'old'='Accrued Rent Payable')
-                    OR la.code='ACC-RENT-PAY' OR la.code LIKE 'ACC-RENT-PAY-%'
-                    OR la.code='ACCR-RENT-PAY' OR la.code LIKE 'ACCR-RENT-PAY-%'
-                  )
-              ) AS credited_payable
-            FROM property_monthly_ledger ml
-            LEFT JOIN vouchers v ON v.id=ml.accrual_voucher_id
-              AND v.company_id=${companyId} AND v.deleted_at IS NULL
-              AND v.optional=FALSE
-            WHERE ml.id=${alloc.ledgerRowId}
-              AND ml.company_id=${contract.companyId}
-              AND ml.contract_id=${contract.id}
-              AND ml.year=${alloc.forYear} AND ml.month=${alloc.forMonth}
-            LIMIT 1
-          `)
+          SELECT ml.id, ml.notes, ml.expected_amount, ml.paid_amount,
+            ml.used_prepaid_account, ml.used_advance_account, ml.accrual_voucher_id,
+            v.id IS NOT NULL AS accrual_live,
+            EXISTS (
+              SELECT 1 FROM voucher_entries ve
+              JOIN ledger_accounts la ON la.id=ve.ledger_account_id
+                AND la.company_id=${companyId} AND la.deleted_at IS NULL
+              WHERE ve.company_id=${companyId} AND ve.voucher_id=v.id
+                AND ve.credit_amount::numeric > 0
+                AND la.account_type='Liability'
+                AND (
+                  la.name='Accrued Rent Payable'
+                  OR EXISTS (SELECT 1 FROM audit_log a WHERE a.company_id=la.company_id AND a.record_id=la.id
+                    AND a.table_name='ledger_accounts' AND a.action='update' AND a.changes->'name'->>'old'='Accrued Rent Payable')
+                  OR la.code='ACC-RENT-PAY' OR la.code LIKE 'ACC-RENT-PAY-%'
+                  OR la.code='ACCR-RENT-PAY' OR la.code LIKE 'ACCR-RENT-PAY-%'
+                )
+            ) AS credited_payable
+          FROM property_monthly_ledger ml
+          LEFT JOIN vouchers v ON v.id=ml.accrual_voucher_id
+            AND v.company_id=${companyId} AND v.deleted_at IS NULL
+            AND v.optional=FALSE
+          WHERE ml.id=${alloc.ledgerRowId}
+            AND ml.company_id=${contract.companyId}
+            AND ml.contract_id=${contract.id}
+            AND ml.year=${alloc.forYear} AND ml.month=${alloc.forMonth}
+          LIMIT 1
+        `)
           ).rows as Array<{
             id: number;
             notes: string | null;
@@ -144,12 +150,18 @@ export async function postGroupCore(
           if (evidence.length !== 1) {
             throw new Error("RENTAL_PAYMENT_MONTH_LINK_CHANGED");
           }
-          wasAccrued = shouldSettleAccruedRentPayable({
-            dueOnPaymentDate: due,
-            accrualVoucherLive: evidence[0].accrual_live,
-            creditedAccruedPayable: evidence[0].credited_payable,
-            recognitionHold: isRentRecognitionHeld(evidence[0].notes),
-          });
+          return evidence;
+        };
+        const evidence = await loadEvidence();
+        wasAccrued = shouldSettleAccruedRentPayable({
+          dueOnPaymentDate: due,
+          accrualVoucherLive: evidence[0].accrual_live,
+          creditedAccruedPayable: evidence[0].credited_payable,
+          recognitionHold: isRentRecognitionHeld(evidence[0].notes),
+        });
+        const recognitionContractId = () => (isKitweCalendarContract(companyId, contract.id) ? 52 : undefined);
+        const ledgerRowId = alloc.ledgerRowId;
+        const verifyEvidence = async () => {
           if (
             !wasAccrued &&
             evidence[0].used_prepaid_account &&
@@ -167,24 +179,18 @@ export async function postGroupCore(
             const dueDate = allocationDueDate(alloc, billingDay, contract, terms);
             const paidBeforeBilling = (
               await tx.execute(sql`
-              SELECT COALESCE(SUM(p.amount::numeric),0) AS amount
-              FROM property_payments p
-              JOIN vouchers v ON v.id=p.voucher_id AND v.company_id=p.company_id
-                AND v.deleted_at IS NULL AND v.optional=FALSE
-              WHERE p.ledger_row_id=${alloc.ledgerRowId} AND p.company_id=${companyId}
-                AND p.posting_status='POSTED'
-                AND p.payment_date < ${dueDate}::date
-            `)
+            SELECT COALESCE(SUM(p.amount::numeric),0) AS amount
+            FROM property_payments p
+            JOIN vouchers v ON v.id=p.voucher_id AND v.company_id=p.company_id
+              AND v.deleted_at IS NULL AND v.optional=FALSE
+            WHERE p.ledger_row_id=${alloc.ledgerRowId} AND p.company_id=${companyId}
+              AND p.posting_status='POSTED'
+              AND p.payment_date < ${dueDate}::date
+          `)
             ).rows as Array<{ amount: string }>;
             const actualPrepaid = toMoney(paidBeforeBilling[0]?.amount ?? 0).toDecimalPlaces(2);
             const remainingPayable = expected.minus(actualPrepaid);
-            if (!actualPrepaid.eq(prior) || remainingPayable.lt(chunk) || !remainingPayable.gt("0.005")) {
-              const error: RentalPostingError = new Error(
-                "RENTAL_PREPAID_SOURCE_REQUIRES_REVIEW: posted prepaid vouchers and monthly rent do not agree"
-              );
-              error.status = 409;
-              throw error;
-            }
+            validatePrepaidBalance(actualPrepaid, prior, remainingPayable, chunk);
             const expenseId = await findOrCreateLedgerAccount(
               tx,
               companyId,
@@ -213,8 +219,8 @@ export async function postGroupCore(
                 { ledgerAccountId: prepaidId, credit: actualPrepaid, narration: desc },
                 { ledgerAccountId: payableId, credit: remainingPayable, narration: desc },
               ],
-              ledgerRowIds: [alloc.ledgerRowId],
-              kitweContractId: isKitweCalendarContract(companyId, contract.id) ? 52 : undefined,
+              ledgerRowIds: [ledgerRowId],
+              kitweContractId: recognitionContractId(),
               options: { trigger: "route" },
             });
             wasAccrued = true;
@@ -224,23 +230,29 @@ export async function postGroupCore(
             // previously paid prepaid/advance months as new rent. They need
             // existing-voucher review or normal scheduled recognition FIRST.
             const lr = evidence[0];
-            if (
-              isRentRecognitionHeld(lr.notes) ||
-              lr.accrual_voucher_id !== null ||
-              lr.used_prepaid_account ||
-              lr.used_advance_account ||
-              toMoney(lr.paid_amount).gt("0.005") ||
-              toMoney(lr.expected_amount).lt(chunk)
-            ) {
-              const error: RentalPostingError = new Error(
-                "RENTAL_MONTH_RECOGNITION_REQUIRES_REVIEW: cannot settle or re-accrue this existing month until its posted voucher is reconciled"
-              );
-              error.status = 409;
-              throw error;
+            function checkAdvanceEligibility() {
+              const review =
+                isRentRecognitionHeld(lr.notes) ||
+                lr.accrual_voucher_id !== null ||
+                lr.used_prepaid_account ||
+                lr.used_advance_account ||
+                toMoney(lr.paid_amount).gt("0.005") ||
+                toMoney(lr.expected_amount).lt(chunk);
+              if (review) {
+                const error: RentalPostingError = new Error(
+                  "RENTAL_MONTH_RECOGNITION_REQUIRES_REVIEW: cannot settle or re-accrue this existing month until its posted voucher is reconciled"
+                );
+                error.status = 409;
+                throw error;
+              }
             }
+            checkAdvanceEligibility();
             advanceExpectedAmt = advanceExpectedAmt.plus(toMoney(lr.expected_amount));
           }
-        }
+        };
+        await verifyEvidence();
+      }
+      const applyAccrual = () => {
         if (wasAccrued) {
           accrualAmt = accrualAmt.plus(chunk);
           if (alloc.ledgerRowId) {
@@ -251,10 +263,8 @@ export async function postGroupCore(
           advanceAmt = advanceAmt.plus(chunk);
           if (alloc.ledgerRowId) advanceLedgerIds.push(alloc.ledgerRowId);
         }
-      } else {
-        prepaidAmt = prepaidAmt.plus(chunk);
-        if (alloc.ledgerRowId) prepaidLedgerIds.push(alloc.ledgerRowId);
-      }
+      };
+      applyAccrual();
     }
 
     return await postShopRentPaymentGroup(

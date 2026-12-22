@@ -88,41 +88,48 @@ export function projectGoldenCoastPartnerEquity({
       .map((account) => Number(account.id ?? 0))
       .filter((id) => Number.isInteger(id) && id > 0)
   );
-  for (const accountId of currentTranslatedLedgerAccountIds(body)) existingIds.add(accountId);
-  if (roles.gcSalesCash) existingIds.add(roles.gcSalesCash.id);
+  collectAccountIds(body, existingIds, roles);
 
   // The generic Supplier Partner dashboard intentionally uses a narrow account
   // set. Golden Coast adds the remaining display balance-sheet accounts such as
   // OTW, prepaid and genuine liabilities. Customers stay excluded from this Net
   // Position view. HADI Intercompany is also excluded because GC Sales Cash is
   // its Net Position cash presentation; showing both would double-count proceeds.
-  for (const account of roles.active) {
-    if (existingIds.has(account.id)) continue;
-    if (INTERNAL_SP_SUBTYPES.has(account.subType || "")) continue;
-    if (account.subType === "sp_goods_otw") continue; // displayed once above from ledger
-    if (account.id === roles.fresh.id || account.id === roles.hassan.id) continue;
-    if (account.subType === "sp_hadi_intercompany") continue;
-    if (isCustomerNetPositionAccount(account)) continue;
+  const projectAccount = (account: (typeof roles.active)[number]) => {
+    if (existingIds.has(account.id)) return;
+    const isInternalEntry = () => INTERNAL_SP_SUBTYPES.has(account.subType || "");
+    if (isInternalEntry()) return;
+    if (account.subType === "sp_goods_otw") return; // displayed once above from ledger
+    const matchesFreshStart = () => account.id === roles.fresh.id || account.id === roles.hassan.id;
+    if (matchesFreshStart()) return;
+    if (account.subType === "sp_hadi_intercompany") return;
+    if (isCustomerNetPositionAccount(account)) return;
 
-    const isAsset = ASSET_TYPES.has(account.accountType || "");
-    const isLiability = LIABILITY_TYPES.has(account.accountType || "");
-    if (!isAsset && !isLiability) continue;
+    const { isAsset, isLiability } = classifyAccount(account);
+    if (!isAsset && !isLiability) return;
 
     const net = round2(getAccountNetBalance(account, accountBalances));
-    if (Math.abs(net) < 0.005) continue;
+    if (Math.abs(net) < 0.005) return;
 
     if (isLiability) {
-      if (net < 0) {
-        const value = round2(Math.abs(net));
-        onUsTotal = round2(onUsTotal + value);
-        onUsAccounts.push({
-          id: account.id,
-          name: account.name,
-          code: account.code || "",
-          value,
-          category: displayCategory(account, "liability"),
-        });
-      } else {
+      const applyNegativeBalance = () => {
+        if (net < 0) {
+          const value = round2(Math.abs(net));
+          onUsTotal = round2(onUsTotal + value);
+          addLiability(onUsAccounts, account, value);
+        } else {
+          const value = round2(net);
+          forUsTotal = round2(forUsTotal + value);
+          addAsset(forUsAccounts, account, value);
+        }
+      };
+      applyNegativeBalance();
+      existingIds.add(account.id);
+      return;
+    }
+
+    const applyPositiveBalance = () => {
+      if (net > 0) {
         const value = round2(net);
         forUsTotal = round2(forUsTotal + value);
         forUsAccounts.push({
@@ -130,65 +137,72 @@ export function projectGoldenCoastPartnerEquity({
           name: account.name,
           code: account.code || "",
           value,
-          category: `${displayCategory(account, "asset")} Deposit`,
+          category: displayCategory(account, "asset"),
         });
-      }
-      existingIds.add(account.id);
-      continue;
-    }
-
-    if (net > 0) {
-      const value = round2(net);
-      forUsTotal = round2(forUsTotal + value);
-      forUsAccounts.push({
-        id: account.id,
-        name: account.name,
-        code: account.code || "",
-        value,
-        category: displayCategory(account, "asset"),
-      });
-    } else if (
-      (account.code || "").trim().toUpperCase() === "INVENTORY" ||
-      (account.name || "").trim().toLowerCase() === "inventory"
-    ) {
-      // Inventory is a contra-asset, not an outside party we owe.
-      // Offset the existing computed stock figure so the current net position
-      // remains identical while What We Owe contains only genuine liabilities.
-      forUsTotal = round2(forUsTotal + net);
-      const stockLine = forUsAccounts.find((line) => line.code === "COMPUTED" && line.category === "Inventory");
-      if (stockLine) stockLine.value = round2(stockLine.value + net);
-      else {
-        forUsAccounts.push({
+      } else if (normalizeAccountCode(account)) {
+        // Inventory is a contra-asset, not an outside party we owe.
+        // Offset the existing computed stock figure so the current net position
+        // remains identical while What We Owe contains only genuine liabilities.
+        forUsTotal = round2(forUsTotal + net);
+        adjustStockLine(forUsAccounts, net, account);
+      } else {
+        const value = round2(Math.abs(net));
+        onUsTotal = round2(onUsTotal + value);
+        onUsAccounts.push({
           id: account.id,
           name: account.name,
           code: account.code || "",
-          value: net,
-          category: "Inventory",
+          value,
+          category: `${displayCategory(account, "liability")} Overdraft`,
         });
       }
-    } else {
-      const value = round2(Math.abs(net));
-      onUsTotal = round2(onUsTotal + value);
-      onUsAccounts.push({
-        id: account.id,
-        name: account.name,
-        code: account.code || "",
-        value,
-        category: `${displayCategory(account, "liability")} Overdraft`,
-      });
-    }
+    };
+    applyPositiveBalance();
     existingIds.add(account.id);
-  }
+  };
+  for (const account of roles.active) projectAccount(account);
 
-  forUsTotal = round2(forUsTotal);
-  onUsTotal = round2(onUsTotal);
-  const netPosition = round2(forUsTotal - onUsTotal);
+  const addOurShare = () => {
+    forUsTotal = round2(forUsTotal);
+    onUsTotal = round2(onUsTotal);
+    const netPosition = round2(forUsTotal - onUsTotal);
 
-  const freshStartLedgerClaim = goldenCoastPartnerClaim(roles.fresh, accountBalances);
-  const hassanClaim = goldenCoastPartnerClaim(roles.hassan, accountBalances);
-  const freshStartResidual = round2(netPosition - hassanClaim);
-  const partnerCapitalTotal = round2(freshStartResidual + hassanClaim);
+    const freshStartLedgerClaim = goldenCoastPartnerClaim(roles.fresh, accountBalances);
+    const hassanClaim = goldenCoastPartnerClaim(roles.hassan, accountBalances);
+    const freshStartResidual = round2(netPosition - hassanClaim);
+    const partnerCapitalTotal = round2(freshStartResidual + hassanClaim);
 
+    const equityAccounts = calculateEquity(roles, freshStartResidual, hassanClaim);
+
+    const equity = {
+      ...(body.equity || {}),
+      total: netPosition,
+      accounts: equityAccounts,
+      includedInNetPosition: false,
+      balanceSheetIdentity: "assets_minus_liabilities_equals_equity",
+      residualFormula: "net_position_minus_hassan",
+      freshStartResidual,
+      freshStartClaim: freshStartResidual,
+      freshStartLedgerClaim,
+      freshStartTotalEntitlement: freshStartResidual,
+      hassanClaim,
+      partnerCapitalTotal,
+      unclosedEarnings: 0,
+      currencyTranslationAdjustment: 0,
+      gcSalesCashPayable,
+      gcSalesCashNetPositionValue,
+      legacyOpeningPayableReclassification: 0,
+    };
+    return { netPosition, equity, onUsTotal, forUsTotal };
+  };
+  return addOurShare();
+}
+
+function calculateEquity(
+  roles: { active: LedgerRow[]; fresh: LedgerRow; hassan: LedgerRow; gcSalesCash: LedgerRow | null },
+  freshStartResidual: number,
+  hassanClaim: number
+) {
   const equityAccounts: DisplayAccount[] = [
     {
       id: roles.fresh.id,
@@ -207,25 +221,61 @@ export function projectGoldenCoastPartnerEquity({
       balanceSide: hassanClaim >= 0 ? "Cr" : "Dr",
     },
   ];
+  return equityAccounts;
+}
 
-  const equity = {
-    ...(body.equity || {}),
-    total: netPosition,
-    accounts: equityAccounts,
-    includedInNetPosition: false,
-    balanceSheetIdentity: "assets_minus_liabilities_equals_equity",
-    residualFormula: "net_position_minus_hassan",
-    freshStartResidual,
-    freshStartClaim: freshStartResidual,
-    freshStartLedgerClaim,
-    freshStartTotalEntitlement: freshStartResidual,
-    hassanClaim,
-    partnerCapitalTotal,
-    unclosedEarnings: 0,
-    currencyTranslationAdjustment: 0,
-    gcSalesCashPayable,
-    gcSalesCashNetPositionValue,
-    legacyOpeningPayableReclassification: 0,
-  };
-  return { netPosition, equity, onUsTotal, forUsTotal };
+function adjustStockLine(forUsAccounts: DisplayAccount[], net: number, account: LedgerRow) {
+  const stockLine = forUsAccounts.find((line) => line.code === "COMPUTED" && line.category === "Inventory");
+  if (stockLine) stockLine.value = round2(stockLine.value + net);
+  else {
+    forUsAccounts.push({
+      id: account.id,
+      name: account.name,
+      code: account.code || "",
+      value: net,
+      category: "Inventory",
+    });
+  }
+}
+
+function normalizeAccountCode(account: LedgerRow) {
+  return (
+    (account.code || "").trim().toUpperCase() === "INVENTORY" ||
+    (account.name || "").trim().toLowerCase() === "inventory"
+  );
+}
+
+function addAsset(forUsAccounts: DisplayAccount[], account: LedgerRow, value: number) {
+  forUsAccounts.push({
+    id: account.id,
+    name: account.name,
+    code: account.code || "",
+    value,
+    category: `${displayCategory(account, "asset")} Deposit`,
+  });
+}
+
+function addLiability(onUsAccounts: DisplayAccount[], account: LedgerRow, value: number) {
+  onUsAccounts.push({
+    id: account.id,
+    name: account.name,
+    code: account.code || "",
+    value,
+    category: displayCategory(account, "liability"),
+  });
+}
+
+function classifyAccount(account: LedgerRow) {
+  const isAsset = ASSET_TYPES.has(account.accountType || "");
+  const isLiability = LIABILITY_TYPES.has(account.accountType || "");
+  return { isAsset, isLiability };
+}
+
+function collectAccountIds(
+  body: NetProfitResponse,
+  existingIds: Set<number>,
+  roles: { active: LedgerRow[]; fresh: LedgerRow; hassan: LedgerRow; gcSalesCash: LedgerRow | null }
+) {
+  for (const accountId of currentTranslatedLedgerAccountIds(body)) existingIds.add(accountId);
+  if (roles.gcSalesCash) existingIds.add(roles.gcSalesCash.id);
 }

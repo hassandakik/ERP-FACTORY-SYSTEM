@@ -1,3 +1,4 @@
+import type { Request as HttpRequest, Response as HttpResponse } from "express";
 import type { Express } from "express";
 import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -106,52 +107,9 @@ export function registerBankAssetRoutes(app: Express) {
     validateRequest(poImportParseInput),
     async (req, res) => {
       try {
-        const companyId = req.session.currentCompanyId;
-        if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
-        }
-
-        if (!req.file) {
-          return res.status(400).json({ message: "No file uploaded" });
-        }
-
-        const workbook = await readExcel(req.file.buffer);
-        const sheetName = workbook.SheetNames[0];
-        const worksheet = workbook.Sheets[sheetName];
-        const rawData = sheetToJson(worksheet);
-
-        if (rawData.length === 0) {
-          return res.status(400).json({ message: "Excel file is empty" });
-        }
-
-        // Calculate file hash for idempotency
-        const fileHash = createHash("md5").update(req.file.buffer).digest("hex");
-
-        // Check if file already imported
-        const existingImport = await storage.getImportLogByHash(fileHash);
-        if (existingImport) {
-          return res.status(400).json({
-            message: "This file has already been imported",
-            importedAt: existingImport.createdAt,
-            containerId: existingImport.containerId,
-          });
-        }
-
-        // Parse and structure the data. The sheet reader is shared with the
-        // Supplier Partner Excel import, so both company types read the same file
-        // the same way.
-        const parsed = await parsePoImportSheetRows(rawData, {
-          getStockItemByCodeOrAlias: (codeOrAlias) => storage.getStockItemByCodeOrAlias(codeOrAlias, companyId),
-          allStockItems: await storage.getAllStockItems(companyId),
-        });
-
-        // Basic structural errors only (validation of item existence happens in validate step)
-        if (!parsed.ok) {
-          if (parsed.kind === "row-errors") {
-            return res.status(400).json({ message: "Validation errors", errors: parsed.errors });
-          }
-          return res.status(400).json({ message: "No valid item rows found" });
-        }
+        const inputCheck = await preparePurchaseOrderImport(req, res);
+        if (inputCheck.done) return inputCheck.value;
+        const { companyId, file, rawData, fileHash, parsed } = inputCheck;
         const preview = parsed.preview;
 
         // Exact Factory dispatch PO identities are checked at the very first
@@ -187,7 +145,7 @@ export function registerBankAssetRoutes(app: Express) {
 
         res.json({
           fileHash,
-          fileName: req.file.originalname,
+          fileName: file.originalname,
           rowCount: rawData.length,
           preview,
         });
@@ -202,4 +160,60 @@ export function registerBankAssetRoutes(app: Express) {
   );
 
   // PO Import - Validate data before import
+}
+
+async function preparePurchaseOrderImport(req: HttpRequest, res: HttpResponse) {
+  const companyId = req.session.currentCompanyId;
+  if (!companyId) {
+    return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  }
+
+  if (!req.file) {
+    return { done: true as const, value: res.status(400).json({ message: "No file uploaded" }) };
+  }
+
+  const workbook = await readExcel(req.file.buffer);
+  const sheetName = workbook.SheetNames[0];
+  const worksheet = workbook.Sheets[sheetName];
+  const rawData = sheetToJson(worksheet);
+
+  if (rawData.length === 0) {
+    return { done: true as const, value: res.status(400).json({ message: "Excel file is empty" }) };
+  }
+
+  // Calculate file hash for idempotency
+  const fileHash = createHash("md5").update(req.file.buffer).digest("hex");
+
+  // Check if file already imported
+  const existingImport = await storage.getImportLogByHash(fileHash);
+  if (existingImport) {
+    return {
+      done: true as const,
+      value: res.status(400).json({
+        message: "This file has already been imported",
+        importedAt: existingImport.createdAt,
+        containerId: existingImport.containerId,
+      }),
+    };
+  }
+
+  // Parse and structure the data. The sheet reader is shared with the
+  // Supplier Partner Excel import, so both company types read the same file
+  // the same way.
+  const parsed = await parsePoImportSheetRows(rawData, {
+    getStockItemByCodeOrAlias: (codeOrAlias) => storage.getStockItemByCodeOrAlias(codeOrAlias, companyId),
+    allStockItems: await storage.getAllStockItems(companyId),
+  });
+
+  // Basic structural errors only (validation of item existence happens in validate step)
+  if (!parsed.ok) {
+    if (parsed.kind === "row-errors") {
+      return {
+        done: true as const,
+        value: res.status(400).json({ message: "Validation errors", errors: parsed.errors }),
+      };
+    }
+    return { done: true as const, value: res.status(400).json({ message: "No valid item rows found" }) };
+  }
+  return { done: false as const, companyId, file: req.file, rawData, fileHash, parsed };
 }

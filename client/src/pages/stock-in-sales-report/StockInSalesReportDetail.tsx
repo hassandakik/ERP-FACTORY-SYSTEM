@@ -183,13 +183,11 @@ export default function StockInSalesReportDetail() {
             </div>
           </div>
         </section>
-
         <StockInSalesReportSalesTable m={m} />
       </>
     );
   };
-  return (
-    <div className="w-full min-w-0 max-w-full space-y-6 p-0 sm:p-6">
+  const renderErpReportPrintFooter = () => <div className="w-full min-w-0 max-w-full space-y-6 p-0 sm:p-6">
       <PageHeader
         title="Stock Flow Details"
         meta={
@@ -233,7 +231,9 @@ export default function StockInSalesReportDetail() {
         fromDate={m.startDate}
         toDate={m.endDate}
       />
-    </div>
+    </div>;
+  return (
+    renderErpReportPrintFooter()
   );
 }
 

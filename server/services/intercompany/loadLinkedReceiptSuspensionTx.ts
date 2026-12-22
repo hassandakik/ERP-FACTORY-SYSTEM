@@ -4,25 +4,33 @@ import { linkedReceiptStockEvidence } from "./linkedReceiptStockEvidence";
 
 type Image = ReturnType<typeof linkedReceiptStockEvidence>;
 type Suspension = {
-  tradeId:number;locationId:number;originalPostingDate:string;correctionDate:string;
-  suspendedAt:string;sourceCompanyId:number;relationshipId:number;containerId:number;
-  originalStock:Image[];
-  stock:{itemId:number;originalMovementId:number;reversalMovementId:number;quantity:string;value:string}[];
-  journals:{originalVoucherId:number;compensationVoucherId:number;replacementVoucherId:null}[];
+  tradeId: number;
+  locationId: number;
+  originalPostingDate: string;
+  correctionDate: string;
+  suspendedAt: string;
+  sourceCompanyId: number;
+  relationshipId: number;
+  containerId: number;
+  originalStock: Image[];
+  stock: { itemId: number; originalMovementId: number; reversalMovementId: number; quantity: string; value: string }[];
+  journals: { originalVoucherId: number; compensationVoucherId: number; replacementVoucherId: null }[];
 };
 
-const records = <T>(value:unknown):T[] => {
-  if(value && typeof value==="object" && "rows" in value && Array.isArray(value.rows)) return value.rows as T[];
+const records = <T>(value: unknown): T[] => {
+  if (value && typeof value === "object" && "rows" in value && Array.isArray(value.rows)) return value.rows as T[];
   throw new Error("Linked suspension evidence query did not return rows");
 };
 
 export async function loadLinkedReceiptSuspensionTx(
-  tx:CompanyScopedTransaction,input:{companyId:number;receiptId:number},
+  tx: CompanyScopedTransaction,
+  input: { companyId: number; receiptId: number }
 ) {
-  if(!Number.isSafeInteger(input.receiptId)||input.receiptId<1) throw new Error("Invalid receipt");
-  const companyId=await assertTransactionCompanyScope(tx,input.companyId);
-  const receiptId=input.receiptId;
-  const found=records<Suspension>(await tx.execute(sql`
+  if (!Number.isSafeInteger(input.receiptId) || input.receiptId < 1) throw new Error("Invalid receipt");
+  const companyId = await assertTransactionCompanyScope(tx, input.companyId);
+  const receiptId = input.receiptId;
+  const found = records<Suspension>(
+    await tx.execute(sql`
     SELECT t.id AS "tradeId", t.source_company_id AS "sourceCompanyId", t.relationship_id AS "relationshipId",
       t.physical_container_id AS "containerId", r.location_id AS "locationId",
       r.posting_date::text AS "originalPostingDate", s.created_at::text AS "suspendedAt",
@@ -49,16 +57,25 @@ export async function loadLinkedReceiptSuspensionTx(
       AND a.payload->>'stockEvidenceVersion'='linked-receipt-stock-v1'
     WHERE r.id=${receiptId} AND r.destination_company_id=${companyId}
     FOR UPDATE OF t,r
-  `));
-  const state=found[0];
-  if(found.length!==1||!Array.isArray(state.originalStock)||!Array.isArray(state.stock)||
-    !state.stock.length||state.stock.length!==state.originalStock.length||!Array.isArray(state.journals)) {
+  `)
+  );
+  const state = found[0];
+  if (
+    found.length !== 1 ||
+    !Array.isArray(state.originalStock) ||
+    !Array.isArray(state.stock) ||
+    !state.stock.length ||
+    state.stock.length !== state.originalStock.length ||
+    !Array.isArray(state.journals)
+  ) {
     throw new Error("No verified suspended linked receipt was found");
   }
-  const committed=records(await tx.execute(sql`
+  const committed = records(
+    await tx.execute(sql`
     SELECT id FROM public.intercompany_audit_events WHERE event_key=${`ic-linked-receipt-lifecycle:${receiptId}:3`}
-  `));
-  if(committed.length) throw new Error("This linked receipt has already been restored");
+  `)
+  );
+  if (committed.length) throw new Error("This linked receipt has already been restored");
 
   await tx.execute(sql`
     SELECT i.id FROM public.inventory i
@@ -66,11 +83,20 @@ export async function loadLinkedReceiptSuspensionTx(
     WHERE i.company_id=${companyId} AND i.location_id=${state.locationId}
     ORDER BY i.stock_item_id FOR UPDATE OF i
   `);
-  const movements=records<{
-    originalId:number;itemId:number;quantity:string;value:string;unitCost:string;
-    reversalId:number; stockChanged:boolean; present:boolean;
-    currentQuantity:string|null;currentValue:string|null;currentCost:string|null;
-  }>(await tx.execute(sql`
+  const movements = records<{
+    originalId: number;
+    itemId: number;
+    quantity: string;
+    value: string;
+    unitCost: string;
+    reversalId: number;
+    stockChanged: boolean;
+    present: boolean;
+    currentQuantity: string | null;
+    currentValue: string | null;
+    currentCost: string | null;
+  }>(
+    await tx.execute(sql`
     SELECT m.id::text AS "originalId", ri.stock_item_id AS "itemId",
       ri.quantity::text AS quantity, ri.value_moved::text AS value, m.unit_cost::text AS "unitCost",
       rev.id::text AS "reversalId", (i.id IS NOT NULL) AS present,
@@ -102,26 +128,51 @@ export async function loadLinkedReceiptSuspensionTx(
     WHERE ri.receipt_id=${receiptId}
     ORDER BY ri.stock_item_id
     FOR UPDATE OF si,m,rev
-  `));
-  if(movements.length!==state.stock.length) throw new Error("Incomplete suspended receipt stock movement chain");
+  `)
+  );
+  if (movements.length !== state.stock.length) throw new Error("Incomplete suspended receipt stock movement chain");
 
-  const checked=new Set<number>();
-  const items=movements.map(m=>{
-    const id=Number(m.originalId), reversalId=Number(m.reversalId);
-    const proof=state.originalStock.find(row=>row.stockItemId===m.itemId);
-    const journal=state.stock.find(row=>row.itemId===m.itemId);
-    if(!proof||!journal||checked.has(m.itemId)||m.stockChanged!==false||
-      !Number.isSafeInteger(id)||!Number.isSafeInteger(reversalId)||reversalId<=id||
-      journal.originalMovementId!==id||journal.reversalMovementId!==reversalId||
-      journal.quantity!==m.quantity||journal.value!==m.value||proof.existedBefore!==m.present||
-      (m.present&&(m.currentQuantity!==proof.before.quantity||m.currentValue!==proof.before.totalValue||
-        m.currentCost!==proof.before.costMemory))) throw new Error("Stock changed while the linked receipt was suspended");
+  const checked = new Set<number>();
+  const items = movements.map((m) => {
+    const id = Number(m.originalId),
+      reversalId = Number(m.reversalId);
+    const proof = state.originalStock.find((row) => row.stockItemId === m.itemId);
+    const journal = state.stock.find((row) => row.itemId === m.itemId);
+
+    const invalidMovement = () =>
+      checked.has(m.itemId) ||
+      m.stockChanged !== false ||
+      !Number.isSafeInteger(id) ||
+      !Number.isSafeInteger(reversalId) ||
+      reversalId <= id;
+    if (
+      !proof ||
+      !journal ||
+      invalidMovement() ||
+      journal.originalMovementId !== id ||
+      journal.reversalMovementId !== reversalId ||
+      journal.quantity !== m.quantity ||
+      journal.value !== m.value ||
+      proof.existedBefore !== m.present ||
+      (m.present &&
+        (m.currentQuantity !== proof.before.quantity ||
+          m.currentValue !== proof.before.totalValue ||
+          m.currentCost !== proof.before.costMemory))
+    )
+      throw new Error("Stock changed while the linked receipt was suspended");
     checked.add(m.itemId);
-    const rebuilt=linkedReceiptStockEvidence({companyId,receiptId,locationId:state.locationId,
-      stockItemId:m.itemId,movementId:id,receivedQuantity:m.quantity,receivedValue:m.value,
-      image:{existedBefore:proof.existedBefore,before:proof.before,after:proof.after}});
-    if(rebuilt.digest!==proof.digest) throw new Error("Suspension stock image is not the original verified receipt");
-    return {...rebuilt,unitCost:m.unitCost,reversalMovementId:reversalId};
+    const rebuilt = linkedReceiptStockEvidence({
+      companyId,
+      receiptId,
+      locationId: state.locationId,
+      stockItemId: m.itemId,
+      movementId: id,
+      receivedQuantity: m.quantity,
+      receivedValue: m.value,
+      image: { existedBefore: proof.existedBefore, before: proof.before, after: proof.after },
+    });
+    if (rebuilt.digest !== proof.digest) throw new Error("Suspension stock image is not the original verified receipt");
+    return { ...rebuilt, unitCost: m.unitCost, reversalMovementId: reversalId };
   });
-  return {...state,items};
+  return { ...state, items };
 }

@@ -19,13 +19,7 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
     (alerts?.pendingPayrolls.length ?? 0);
 
   if (!isLoading && totalAlerts === 0) return null;
-
-  return (
-    <div
-      className="mx-3 mt-3 mb-1 rounded-md border border-warning-soft-border bg-amber-50/60 dark:bg-amber-950/30 text-sm overflow-hidden"
-      data-testid="alerts-digest"
-    >
-      <button
+  const renderAlertTriangle = () => <button
         className="w-full flex items-center justify-between px-3 py-2 text-warning-soft-foreground font-medium"
         onClick={() => setExpanded((v) => !v)}
         data-testid="button-toggle-alerts"
@@ -48,7 +42,37 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
           </button>
           {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
         </span>
-      </button>
+      </button>;
+  const renderOpenOrders = (digest: NonNullable<typeof alerts>) => digest.openPOs.length > 0 && (
+            <div>
+              <p className="flex items-center gap-1 text-xs font-semibold text-warning-soft-foreground mb-1">
+                <FileText className="h-3 w-3" /> Open POs ({digest.openPOs.length})
+              </p>
+              <ul className="space-y-0.5">
+                {digest.openPOs.slice(0, 3).map((po) => (
+                  <li key={po.id} className="text-xs text-muted-foreground flex items-center justify-between gap-2">
+                    <span>{po.poNumber}</span>
+                    <button
+                      className="text-xs text-primary underline shrink-0"
+                      onClick={() => onPrefill(`Show details for purchase order ${po.poNumber}`)}
+                      data-testid={`alert-action-po-${po.id}`}
+                    >
+                      Details
+                    </button>
+                  </li>
+                ))}
+                {digest.openPOs.length > 3 && (
+                  <li className="text-xs text-muted-foreground italic">+{digest.openPOs.length - 3} more</li>
+                )}
+              </ul>
+            </div>
+          );
+  return (
+    <div
+      className="mx-3 mt-3 mb-1 rounded-md border border-warning-soft-border bg-amber-50/60 dark:bg-amber-950/30 text-sm overflow-hidden"
+      data-testid="alerts-digest"
+    >
+      {renderAlertTriangle()}
 
       {expanded && !isLoading && alerts && (
         <div className="px-3 pb-3 space-y-2 border-t border-warning-soft-border">
@@ -82,31 +106,7 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
               </ul>
             </div>
           )}
-
-          {alerts.openPOs.length > 0 && (
-            <div>
-              <p className="flex items-center gap-1 text-xs font-semibold text-warning-soft-foreground mb-1">
-                <FileText className="h-3 w-3" /> Open POs ({alerts.openPOs.length})
-              </p>
-              <ul className="space-y-0.5">
-                {alerts.openPOs.slice(0, 3).map((po) => (
-                  <li key={po.id} className="text-xs text-muted-foreground flex items-center justify-between gap-2">
-                    <span>{po.poNumber}</span>
-                    <button
-                      className="text-xs text-primary underline shrink-0"
-                      onClick={() => onPrefill(`Show details for purchase order ${po.poNumber}`)}
-                      data-testid={`alert-action-po-${po.id}`}
-                    >
-                      Details
-                    </button>
-                  </li>
-                ))}
-                {alerts.openPOs.length > 3 && (
-                  <li className="text-xs text-muted-foreground italic">+{alerts.openPOs.length - 3} more</li>
-                )}
-              </ul>
-            </div>
-          )}
+          {renderOpenOrders(alerts)}
 
           {alerts.overdueCustomers.length > 0 && (
             <div>

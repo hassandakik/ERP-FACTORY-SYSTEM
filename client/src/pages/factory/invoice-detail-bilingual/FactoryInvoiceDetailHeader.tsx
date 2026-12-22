@@ -2,25 +2,25 @@
 import { Button } from "@/components/ui/button";
 import { FinalizedContainerReferenceDialog } from "./FinalizedContainerReferenceDialog";
 import {
-FileSpreadsheet,
-FileText,
-Trash2,
-ClipboardCheck,
-CheckCircle,
-RefreshCw,
-RotateCcw,
-ChevronDown,
-GitCompare,
-DollarSign,
-ScanLine,
+  FileSpreadsheet,
+  FileText,
+  Trash2,
+  ClipboardCheck,
+  CheckCircle,
+  RefreshCw,
+  RotateCcw,
+  ChevronDown,
+  GitCompare,
+  DollarSign,
+  ScanLine,
 } from "lucide-react";
 import {
-DropdownMenu,
-DropdownMenuContent,
-DropdownMenuItem,
-DropdownMenuSeparator,
-DropdownMenuTrigger,
-DropdownMenuLabel,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { FactoryInvoiceDetailDialog1 } from "../factoryinvoicedetail/components/FactoryInvoiceDetailDialog1";
 import { FactoryInvoiceDetailDialog2 } from "../factoryinvoicedetail/components/FactoryInvoiceDetailDialog2";
@@ -37,6 +37,73 @@ export function FactoryInvoiceDetailHeader({
   m: ReturnType<typeof useFactoryInvoiceDetailPageModel>;
   v: ReturnType<typeof deriveFactoryInvoiceView>;
 }) {
+  const renderEditControls = () =>
+    m.isAdmin &&
+    m.canChange &&
+    (v.isFinalized || order.status !== "FINALIZED") &&
+    order.status !== "CANCELLED" && <DropdownMenuSeparator />;
+  const renderFinalizedActions = () =>
+    v.isFinalized &&
+    m.isAdmin &&
+    m.canChange &&
+    !order.dispatchBatchId &&
+    order.containerNumber && <FinalizedContainerReferenceDialog key={order.id} order={order} />;
+  const renderVerificationState = () =>
+    (v.isPendingVerification || v.isVerifiedStatus || v.isLoadingStatus) && (
+      <Button
+        variant="outline"
+        onClick={() => m.navigate(`/factory/sales/pending-invoices/${order.id}/verify`)}
+        data-testid="button-go-to-verify"
+      >
+        {v.isPendingVerification ? (
+          <>
+            <ClipboardCheck className="me-2 h-4 w-4" />
+            View Verification
+          </>
+        ) : v.isVerifiedStatus ? (
+          <>
+            <CheckCircle className="me-2 h-4 w-4" />
+            Charges &amp; Finalize
+          </>
+        ) : (
+          <>
+            <ClipboardCheck className="me-2 h-4 w-4" />
+            View Loading
+          </>
+        )}
+      </Button>
+    );
+  const renderAdminActions = () =>
+    m.isAdmin &&
+    m.canChange && (
+      <>
+        <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">Pricing</DropdownMenuLabel>
+        {(v.isVerifiedStatus || v.isFinalized) && (
+          <DropdownMenuItem
+            onClick={() => m.repriceMutation.mutate()}
+            disabled={m.repriceMutation.isPending}
+            data-testid="button-apply-prices"
+          >
+            <RefreshCw className={`h-4 w-4 ${m.repriceMutation.isPending ? "animate-spin" : ""}`} />
+            Apply Selling Prices
+          </DropdownMenuItem>
+        )}
+        {order.status !== "CANCELLED" && (
+          <DropdownMenuItem
+            onClick={() => {
+              m.setSelectedProformaId("");
+              m.setShowProformaDialog(true);
+            }}
+            disabled={m.applyProformaMutation.isPending}
+            data-testid="button-apply-proforma-prices"
+          >
+            <DollarSign className="h-4 w-4" />
+            Apply Proforma Prices
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuSeparator />
+      </>
+    );
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
       <div className="flex flex-wrap gap-6">
@@ -46,30 +113,9 @@ export function FactoryInvoiceDetailHeader({
             {order.customerName || "-"}
           </p>
         </div>
-        {order.containerNumber && (
-          <div>
-            <p className="text-sm text-muted-foreground">Container No.</p>
-            <p className="font-semibold font-mono" data-testid="text-container-number">
-              {order.containerNumber}
-            </p>
-          </div>
-        )}
-        {order.shippingCompany && (
-          <div>
-            <p className="text-sm text-muted-foreground">Shipping</p>
-            <p className="font-semibold" data-testid="text-shipping-company">
-              {order.shippingCompany}
-            </p>
-          </div>
-        )}
-        {order.destination && (
-          <div>
-            <p className="text-sm text-muted-foreground">Destination</p>
-            <p className="font-semibold" data-testid="text-destination">
-              {order.destination}
-            </p>
-          </div>
-        )}
+        {renderContainerNumber(order)}
+        {renderCarrier(order)}
+        {renderDestination(order)}
       </div>
       <div className="flex items-center gap-2 flex-wrap">
         {/* Primary context action */}
@@ -82,30 +128,7 @@ export function FactoryInvoiceDetailHeader({
             Continue Editing
           </Button>
         )}
-        {(v.isPendingVerification || v.isVerifiedStatus || v.isLoadingStatus) && (
-          <Button
-            variant="outline"
-            onClick={() => m.navigate(`/factory/sales/pending-invoices/${order.id}/verify`)}
-            data-testid="button-go-to-verify"
-          >
-            {v.isPendingVerification ? (
-              <>
-                <ClipboardCheck className="me-2 h-4 w-4" />
-                View Verification
-              </>
-            ) : v.isVerifiedStatus ? (
-              <>
-                <CheckCircle className="me-2 h-4 w-4" />
-                Charges &amp; Finalize
-              </>
-            ) : (
-              <>
-                <ClipboardCheck className="me-2 h-4 w-4" />
-                View Loading
-              </>
-            )}
-          </Button>
-        )}
+        {renderVerificationState()}
         {v.isFinalized && m.canChange && (
           <Button
             onClick={() => m.navigate(`/factory/invoices/${order.id}/loading-scan`)}
@@ -116,9 +139,7 @@ export function FactoryInvoiceDetailHeader({
           </Button>
         )}
 
-        {v.isFinalized && m.isAdmin && m.canChange && !order.dispatchBatchId && order.containerNumber && (
-          <FinalizedContainerReferenceDialog key={order.id} order={order} />
-        )}
+        {renderFinalizedActions()}
 
         {/* Actions dropdown */}
         <DropdownMenu>
@@ -143,35 +164,7 @@ export function FactoryInvoiceDetailHeader({
               </>
             )}
 
-            {m.isAdmin && m.canChange && (
-              <>
-                <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">Pricing</DropdownMenuLabel>
-                {(v.isVerifiedStatus || v.isFinalized) && (
-                  <DropdownMenuItem
-                    onClick={() => m.repriceMutation.mutate()}
-                    disabled={m.repriceMutation.isPending}
-                    data-testid="button-apply-prices"
-                  >
-                    <RefreshCw className={`h-4 w-4 ${m.repriceMutation.isPending ? "animate-spin" : ""}`} />
-                    Apply Selling Prices
-                  </DropdownMenuItem>
-                )}
-                {order.status !== "CANCELLED" && (
-                  <DropdownMenuItem
-                    onClick={() => {
-                      m.setSelectedProformaId("");
-                      m.setShowProformaDialog(true);
-                    }}
-                    disabled={m.applyProformaMutation.isPending}
-                    data-testid="button-apply-proforma-prices"
-                  >
-                    <DollarSign className="h-4 w-4" />
-                    Apply Proforma Prices
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-              </>
-            )}
+            {renderAdminActions()}
 
             <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">Export</DropdownMenuLabel>
             <DropdownMenuItem onClick={m.handleExportExcel} data-testid="button-export-excel">
@@ -197,10 +190,7 @@ export function FactoryInvoiceDetailHeader({
               </DropdownMenuItem>
             )}
 
-            {m.isAdmin &&
-              m.canChange &&
-              (v.isFinalized || order.status !== "FINALIZED") &&
-              order.status !== "CANCELLED" && <DropdownMenuSeparator />}
+            {renderEditControls()}
             {m.isAdmin && m.canChange && v.isFinalized && (
               <DropdownMenuItem
                 className="text-destructive focus:text-destructive"
@@ -230,5 +220,44 @@ export function FactoryInvoiceDetailHeader({
 
       <FactoryInvoiceDetailDialog2 model={m.model} />
     </div>
+  );
+}
+
+function renderContainerNumber(order: OrderDetail) {
+  return (
+    order.containerNumber && (
+      <div>
+        <p className="text-sm text-muted-foreground">Container No.</p>
+        <p className="font-semibold font-mono" data-testid="text-container-number">
+          {order.containerNumber}
+        </p>
+      </div>
+    )
+  );
+}
+
+function renderCarrier(order: OrderDetail) {
+  return (
+    order.shippingCompany && (
+      <div>
+        <p className="text-sm text-muted-foreground">Shipping</p>
+        <p className="font-semibold" data-testid="text-shipping-company">
+          {order.shippingCompany}
+        </p>
+      </div>
+    )
+  );
+}
+
+function renderDestination(order: OrderDetail) {
+  return (
+    order.destination && (
+      <div>
+        <p className="text-sm text-muted-foreground">Destination</p>
+        <p className="font-semibold" data-testid="text-destination">
+          {order.destination}
+        </p>
+      </div>
+    )
   );
 }

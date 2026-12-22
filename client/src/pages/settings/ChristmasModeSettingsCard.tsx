@@ -76,7 +76,24 @@ export function ChristmasModeSettingsCard() {
     toggleUser,
     save,
   } = useChristmasModeSettingsCardState();
-
+  const renderShieldCheck = () => <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/30 p-3">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {enabled && selectedIds.length > 0
+                    ? `Enabled for ${selectedIds.length} selected user${selectedIds.length === 1 ? "" : "s"} once saved.`
+                    : "No users will see Christmas effects unless the master switch is ON and they are selected."}
+                </span>
+              </div>
+              <Button
+                type="button"
+                onClick={save}
+                disabled={!changed || loading || saving}
+                data-testid="button-save-christmas-access"
+              >
+                {saving ? "Saving..." : "Save changes"}
+              </Button>
+            </div>;
   return (
     <Card className="max-w-3xl" data-testid="settings-christmas-mode-card">
       <CardHeader>
@@ -245,24 +262,7 @@ export function ChristmasModeSettingsCard() {
                 )}
               </div>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/30 p-3">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  {enabled && selectedIds.length > 0
-                    ? `Enabled for ${selectedIds.length} selected user${selectedIds.length === 1 ? "" : "s"} once saved.`
-                    : "No users will see Christmas effects unless the master switch is ON and they are selected."}
-                </span>
-              </div>
-              <Button
-                type="button"
-                onClick={save}
-                disabled={!changed || loading || saving}
-                data-testid="button-save-christmas-access"
-              >
-                {saving ? "Saving..." : "Save changes"}
-              </Button>
-            </div>
+            {renderShieldCheck()}
             <p className="flex items-start gap-2 text-xs text-muted-foreground" role="status">
               <Globe2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>

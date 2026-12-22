@@ -117,9 +117,7 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
       toast({ title: "Print failed", description: "Allow pop-ups to print.", variant: "destructive" });
     }
   };
-
-  return (
-    <div className="space-y-4" data-testid="person-attendance-panel">
+  const renderReportExportMenu = () => <div className="space-y-4" data-testid="person-attendance-panel">
       <div className="flex flex-wrap items-center gap-3">
         <ReportPeriodFilter
           scopeKey={endpoint}
@@ -177,7 +175,9 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
           )}
         </CardContent>
       </Card>
-    </div>
+    </div>;
+  return (
+    renderReportExportMenu()
   );
 }
 

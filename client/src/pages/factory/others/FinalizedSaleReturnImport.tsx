@@ -41,51 +41,51 @@ export default function FinalizedSaleReturnImport() {
     downloadTemplate,
     applyAll,
   } = useFinalizedSaleReturnImportState();
-
+  const renderSelectTrigger = () => <div className="space-y-2">
+    <Label htmlFor="finalized-return-customer">{copy.importCustomerLabel}</Label>
+    <Select
+      value={customerId == null ? "__none__" : String(customerId)}
+      disabled={reading || posting || customersLoading}
+      onValueChange={(v) => {
+        const next = v === "__none__" ? null : Number(v) || null;
+        setCustomerId(next);
+        setPreview(null);
+        setSelectedOrders([]);
+        setOutcomes({});
+        setFileName("");
+      }}
+    >
+      <SelectTrigger
+        id="finalized-return-customer"
+        data-testid="finalized-return-customer"
+        className="h-10 w-full max-w-lg"
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="__none__">
+          {customersLoading ? copy.importCustomerLoading : copy.importCustomerPlaceholder}
+        </SelectItem>
+        {customers.map((customer) => (
+          <SelectItem key={customer.id} value={String(customer.id)}>
+            {customer.legalName}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+    {customersError && (
+      <p role="alert" className="text-sm text-destructive">
+        {copy.importCustomerLoadFailed}
+      </p>
+    )}
+  </div>;
   return (
     <section className="space-y-4 rounded-lg border p-4" data-testid="finalized-return-excel-import">
       <div>
         <h3 className="font-semibold">{copy.importTitle}</h3>
         <p className="text-sm text-muted-foreground">{copy.importDescription}</p>
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="finalized-return-customer">{copy.importCustomerLabel}</Label>
-        <Select
-          value={customerId == null ? "__none__" : String(customerId)}
-          disabled={reading || posting || customersLoading}
-          onValueChange={(v) => {
-            const next = v === "__none__" ? null : Number(v) || null;
-            setCustomerId(next);
-            setPreview(null);
-            setSelectedOrders([]);
-            setOutcomes({});
-            setFileName("");
-          }}
-        >
-          <SelectTrigger
-            id="finalized-return-customer"
-            data-testid="finalized-return-customer"
-            className="h-10 w-full max-w-lg"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="__none__">
-              {customersLoading ? copy.importCustomerLoading : copy.importCustomerPlaceholder}
-            </SelectItem>
-            {customers.map((customer) => (
-              <SelectItem key={customer.id} value={String(customer.id)}>
-                {customer.legalName}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {customersError && (
-          <p role="alert" className="text-sm text-destructive">
-            {copy.importCustomerLoadFailed}
-          </p>
-        )}
-      </div>
+      {renderSelectTrigger()}
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-64 flex-1 space-y-2">
           <Label htmlFor="finalized-returns-excel">{copy.importFile}</Label>

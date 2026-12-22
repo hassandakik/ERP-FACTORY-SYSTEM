@@ -67,7 +67,26 @@ export function AutomaticPriorityPrintingCard() {
   const canEdit = data?.canEdit === true;
   const isDisabled = companyId === null || isPending || isError || mutation.isPending || !canEdit;
   const enabled = data?.enabled === true;
-
+  const renderButton = () => isError ? (
+      <div className="flex items-center justify-between gap-2 text-sm text-destructive" role="alert">
+        <span>Unable to read the current setting. No changes are allowed until it loads.</span>
+        <Button variant="outline" size="sm" onClick={() => void refetch()}>
+          Retry
+        </Button>
+      </div>
+    ) : isPending || !companyId ? (
+      <p className="text-xs text-muted-foreground">Loading company setting…</p>
+    ) : !canEdit ? (
+      <p className="text-xs text-muted-foreground">
+        Only Admin or Developer users can change this company-wide setting.
+      </p>
+    ) : (
+      <p className="text-xs text-muted-foreground" data-testid="automatic-priority-mode-status">
+        {enabled
+          ? "ON — future eligible prints use automatic loading."
+          : "OFF — current printing and manual Priority Scan remain unchanged."}
+      </p>
+    );
   return (
     <Card data-testid="automatic-priority-mode-card">
       <CardHeader>
@@ -93,26 +112,7 @@ export function AutomaticPriorityPrintingCard() {
             onCheckedChange={(nextEnabled) => mutation.mutate(nextEnabled)}
           />
         </div>
-        {isError ? (
-          <div className="flex items-center justify-between gap-2 text-sm text-destructive" role="alert">
-            <span>Unable to read the current setting. No changes are allowed until it loads.</span>
-            <Button variant="outline" size="sm" onClick={() => void refetch()}>
-              Retry
-            </Button>
-          </div>
-        ) : isPending || !companyId ? (
-          <p className="text-xs text-muted-foreground">Loading company setting…</p>
-        ) : !canEdit ? (
-          <p className="text-xs text-muted-foreground">
-            Only Admin or Developer users can change this company-wide setting.
-          </p>
-        ) : (
-          <p className="text-xs text-muted-foreground" data-testid="automatic-priority-mode-status">
-            {enabled
-              ? "ON — future eligible prints use automatic loading."
-              : "OFF — current printing and manual Priority Scan remain unchanged."}
-          </p>
-        )}
+        {renderButton()}
       </CardContent>
     </Card>
   );

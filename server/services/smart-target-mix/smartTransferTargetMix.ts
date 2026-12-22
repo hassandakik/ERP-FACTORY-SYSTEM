@@ -68,33 +68,28 @@ export async function buildSmartTransferTargetBalancedPreview(
     0,
     options
   );
-  if (autoTarget || full.lines.length === 0) return full;
-
+  const matchesAutoTarget = () => autoTarget || full.lines.length === 0;
+  if (matchesAutoTarget()) return full;
   const requestedTarget = wholeNonNegative(targetQuantity);
   if (requestedTarget >= full.achievedQuantity) {
     const shortfallQuantity = Math.max(0, requestedTarget - full.achievedQuantity);
+    const resolveWarnings = () => shortfallQuantity > 0
+          ? [
+              ...full.warnings,
+              `The manual target exceeds the full Phase 3 calculated demand pool by ${shortfallQuantity} unit(s); the generator did not invent extra demand.`,
+            ]
+          : full.warnings;
     return {
       ...full,
       targetQuantity: requestedTarget,
       shortfallQuantity,
       shortfall: shortfallQuantity > 0,
       warnings:
-        shortfallQuantity > 0
-          ? [
-              ...full.warnings,
-              `The manual target exceeds the full Phase 3 calculated demand pool by ${shortfallQuantity} unit(s); the generator did not invent extra demand.`,
-            ]
-          : full.warnings,
+        resolveWarnings(),
       summary: `Phase 3 evaluated the full candidate pool and produced ${full.achievedQuantity} of ${requestedTarget} manually requested unit(s).`,
     };
   }
-
-  const linesByItem = new Map<number, SmartTransferBusinessRuleLine[]>();
-  for (const line of full.lines) {
-    const list = linesByItem.get(line.stockItemId) ?? [];
-    list.push(line);
-    linesByItem.set(line.stockItemId, list);
-  }
+  const linesByItem = groupTransferLines(full);
 
   const itemShareCap =
     linesByItem.size <= 1 ? requestedTarget : Math.ceil((requestedTarget * full.businessRules.maxItemSharePct) / 100);
@@ -109,44 +104,21 @@ export async function buildSmartTransferTargetBalancedPreview(
       ? requestedTarget
       : Math.ceil((requestedTarget * full.businessRules.maxStockGroupSharePct) / 100);
 
-  const items: TargetItem[] = [];
-  for (const [stockItemId, itemLines] of linesByItem.entries()) {
-    const representative = itemLines[0];
-    const capacity = itemLines.reduce((sum, line) => sum + wholeNonNegative(line.suggestedQuantity), 0);
-    if (capacity <= 0) continue;
-    items.push({
-      stockItemId,
-      representative,
-      sources: itemLines,
-      capacity,
-      itemCap: Math.min(capacity, Math.max(1, itemShareCap)),
-      categoryKey: representative.categoryId ?? UNASSIGNED_KEY,
-      stockGroupKey: representative.stockGroupId ?? UNASSIGNED_KEY,
-      weight:
-        Math.max(1, representative.businessPriorityScore) *
-        Math.max(1, representative.forecastDailyRate * 10) *
-        Math.max(1, capacity),
-    });
-  }
-
-  const categoryTargetShare = new Map<number, number>();
-  for (const row of full.categoryMix) categoryTargetShare.set(row.id ?? UNASSIGNED_KEY, row.targetSharePct / 100);
-  const groupTargetShare = new Map<number, number>();
-  for (const row of full.stockGroupMix) groupTargetShare.set(row.id ?? UNASSIGNED_KEY, row.targetSharePct / 100);
-
+  const { items, categoryTargetShare, groupTargetShare } = buildTargetItems(linesByItem, itemShareCap, full);
   const categoryCaps = new Map<number, number>();
   const groupCaps = new Map<number, number>();
   const categoryTargets = new Map<number, number>();
   const groupTargets = new Map<number, number>();
   for (const key of categoryKeys) {
     categoryCaps.set(key, categoryShareCap);
-    categoryTargets.set(key, Math.round(requestedTarget * (categoryTargetShare.get(key) ?? 0)));
+    const resolveCategoryTargetsKeyRound = () => categoryTargets.set(key, Math.round(requestedTarget * (categoryTargetShare.get(key) ?? 0)));
+    resolveCategoryTargetsKeyRound();
   }
   for (const key of groupKeys) {
     groupCaps.set(key, groupShareCap);
-    groupTargets.set(key, Math.round(requestedTarget * (groupTargetShare.get(key) ?? 0)));
+    const resolveGroupTargetsKeyRound = () => groupTargets.set(key, Math.round(requestedTarget * (groupTargetShare.get(key) ?? 0)));
+    resolveGroupTargetsKeyRound();
   }
-
   let allocations = allocateTarget({
     items,
     requested: requestedTarget,
@@ -188,34 +160,7 @@ export async function buildSmartTransferTargetBalancedPreview(
     });
   }
 
-  const itemsById = new Map(items.map((item) => [item.stockItemId, item]));
-  const categoryTotals = totalByBucket(allocations, itemsById, "category");
-  const groupTotals = totalByBucket(allocations, itemsById, "stockGroup");
-  const finalTotal = Array.from(allocations.values()).reduce((sum, quantity) => sum + quantity, 0);
-  const lines: SmartTransferBusinessRuleLine[] = [];
-
-  for (const item of items) {
-    const itemQty = allocations.get(item.stockItemId) ?? 0;
-    if (itemQty <= 0) continue;
-    const sourceAllocations = allocateExistingSources(item.sources, itemQty);
-    const categoryShare = (categoryTotals.get(item.categoryKey) ?? 0) / Math.max(1, finalTotal);
-    const groupShare = (groupTotals.get(item.stockGroupKey) ?? 0) / Math.max(1, finalTotal);
-
-    for (const sourceLine of item.sources) {
-      const suggestedQuantity = sourceAllocations.get(sourceLine.sourceLocationId) ?? 0;
-      if (suggestedQuantity <= 0) continue;
-      lines.push({
-        ...sourceLine,
-        suggestedQuantity,
-        itemSuggestedTotal: itemQty,
-        itemBusinessCapQty: item.itemCap,
-        finalCategorySharePct: roundNumber(categoryShare * 100, 2),
-        finalStockGroupSharePct: roundNumber(groupShare * 100, 2),
-        mixAdjustmentReason: `${sourceLine.mixAdjustmentReason} Manual target was rebalanced against the complete eligible candidate pool.`,
-        reason: `${sourceLine.reason} Manual target adjustment: rebalanced against the complete eligible candidate pool before source allocation.`,
-      });
-    }
-  }
+  const { categoryTotals, groupTotals, lines } = calculateTargetTotals(items, allocations);
 
   lines.sort(
     (a, b) =>
@@ -273,4 +218,78 @@ export async function buildSmartTransferTargetBalancedPreview(
     stockGroupMix: rebuildMix(full.stockGroupMix, groupTotals, achievedQuantity),
     summary: `Phase 3 balanced ${achievedQuantity} of ${requestedTarget} manually requested unit(s) against the complete eligible candidate pool before applying source allocations.`,
   };
+}
+
+function calculateTargetTotals(items: TargetItem[], allocations: Map<number, number>) {
+  const itemsById = new Map(items.map((item) => [item.stockItemId, item]));
+  const categoryTotals = totalByBucket(allocations, itemsById, "category");
+  const groupTotals = totalByBucket(allocations, itemsById, "stockGroup");
+  const finalTotal = Array.from(allocations.values()).reduce((sum, quantity) => sum + quantity, 0);
+  const lines: SmartTransferBusinessRuleLine[] = [];
+
+  for (const item of items) {
+    const itemQty = allocations.get(item.stockItemId) ?? 0;
+    if (itemQty <= 0) continue;
+    const sourceAllocations = allocateExistingSources(item.sources, itemQty);
+    const categoryShare = (categoryTotals.get(item.categoryKey) ?? 0) / Math.max(1, finalTotal);
+    const groupShare = (groupTotals.get(item.stockGroupKey) ?? 0) / Math.max(1, finalTotal);
+
+    for (const sourceLine of item.sources) {
+      const suggestedQuantity = sourceAllocations.get(sourceLine.sourceLocationId) ?? 0;
+      if (suggestedQuantity <= 0) continue;
+      lines.push({
+        ...sourceLine,
+        suggestedQuantity,
+        itemSuggestedTotal: itemQty,
+        itemBusinessCapQty: item.itemCap,
+        finalCategorySharePct: roundNumber(categoryShare * 100, 2),
+        finalStockGroupSharePct: roundNumber(groupShare * 100, 2),
+        mixAdjustmentReason: `${sourceLine.mixAdjustmentReason} Manual target was rebalanced against the complete eligible candidate pool.`,
+        reason: `${sourceLine.reason} Manual target adjustment: rebalanced against the complete eligible candidate pool before source allocation.`,
+      });
+    }
+  }
+  return { categoryTotals, groupTotals, lines };
+}
+
+function buildTargetItems(
+  linesByItem: Map<number, SmartTransferBusinessRuleLine[]>,
+  itemShareCap: number,
+  full: SmartTransferBusinessRuleResult
+) {
+  const items: TargetItem[] = [];
+  for (const [stockItemId, itemLines] of linesByItem.entries()) {
+    const representative = itemLines[0];
+    const capacity = itemLines.reduce((sum, line) => sum + wholeNonNegative(line.suggestedQuantity), 0);
+    if (capacity <= 0) continue;
+    items.push({
+      stockItemId,
+      representative,
+      sources: itemLines,
+      capacity,
+      itemCap: Math.min(capacity, Math.max(1, itemShareCap)),
+      categoryKey: representative.categoryId ?? UNASSIGNED_KEY,
+      stockGroupKey: representative.stockGroupId ?? UNASSIGNED_KEY,
+      weight:
+        Math.max(1, representative.businessPriorityScore) *
+        Math.max(1, representative.forecastDailyRate * 10) *
+        Math.max(1, capacity),
+    });
+  }
+
+  const categoryTargetShare = new Map<number, number>();
+  for (const row of full.categoryMix) categoryTargetShare.set(row.id ?? UNASSIGNED_KEY, row.targetSharePct / 100);
+  const groupTargetShare = new Map<number, number>();
+  for (const row of full.stockGroupMix) groupTargetShare.set(row.id ?? UNASSIGNED_KEY, row.targetSharePct / 100);
+  return { items, categoryTargetShare, groupTargetShare };
+}
+
+function groupTransferLines(full: SmartTransferBusinessRuleResult) {
+  const linesByItem = new Map<number, SmartTransferBusinessRuleLine[]>();
+  for (const line of full.lines) {
+    const list = linesByItem.get(line.stockItemId) ?? [];
+    list.push(line);
+    linesByItem.set(line.stockItemId, list);
+  }
+  return linesByItem;
 }

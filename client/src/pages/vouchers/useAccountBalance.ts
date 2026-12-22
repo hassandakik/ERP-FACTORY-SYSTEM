@@ -77,41 +77,33 @@ export function useAccountBalance({
       if (paymentAccountType === "bank") {
         const account = bankAccounts.find((b) => b.id === paymentAccountId);
         return account ? parseFloat(account.balance || "0") : 0;
-      } else if (paymentAccountType === "ledger") {
-        const account = await readBalanceJson<AccountOpeningBalance>(`/api/ledger-accounts/${paymentAccountId}`);
-        const transactions = await readBalanceTransactions(`/api/accounts/ledger/${paymentAccountId}/transactions`);
-        let openingBalance = parseFloat(String(account.openingBalance || "0"));
-        if (account.openingBalanceSide === "Cr") openingBalance = -openingBalance;
-        return transactions.reduce((sum: number, t) => {
-          return sum + parseFloat(String(t.debitAmount || "0")) - parseFloat(String(t.creditAmount || "0"));
-        }, openingBalance);
-      } else if (paymentAccountType === "supplier") {
-        const supplier = await readBalanceJson<AccountOpeningBalance>(`/api/suppliers/${paymentAccountId}`);
-        const transactions = await readBalanceTransactions(`/api/accounts/supplier/${paymentAccountId}/transactions`);
-        const openingBalance = parseFloat(String(supplier.openingBalance || "0"));
-        return transactions.reduce((sum: number, t) => {
-          return sum + parseFloat(String(t.creditAmount || "0")) - parseFloat(String(t.debitAmount || "0"));
-        }, openingBalance);
-      } else if (paymentAccountType === "employee") {
+      }
+      if (paymentAccountType === "ledger") {
+        return ledgerBalance(paymentAccountId);
+      }
+      if (paymentAccountType === "supplier") {
+        return supplierBalance(paymentAccountId);
+      }
+      if (paymentAccountType === "employee") {
         const openingBalance = parseFloat(selectedAccountOpeningBalance || "0");
         const transactions = await readBalanceTransactions(`/api/accounts/employee/${paymentAccountId}/transactions`);
         return transactions.reduce((sum: number, t) => {
           return sum + parseFloat(String(t.creditAmount || "0")) - parseFloat(String(t.debitAmount || "0"));
         }, openingBalance);
-      } else if (paymentAccountType === "fixedAsset") {
+      }
+      if (paymentAccountType === "fixedAsset") {
         const openingBalance = parseFloat(selectedAccountOpeningBalance || "0");
-        const transactions = await readBalanceTransactions(`/api/accounts/fixed-asset/${paymentAccountId}/transactions`);
+        const transactions = await readBalanceTransactions(
+          `/api/accounts/fixed-asset/${paymentAccountId}/transactions`
+        );
         return transactions.reduce((sum: number, t) => {
           return sum + parseFloat(String(t.debitAmount || "0")) - parseFloat(String(t.creditAmount || "0"));
         }, openingBalance);
-      } else if (paymentAccountType === "customer") {
-        const customer = await readBalanceJson<AccountOpeningBalance>(`/api/customers/${paymentAccountId}`);
-        const transactions = await readBalanceTransactions(`/api/accounts/customer/${paymentAccountId}/transactions`);
-        const openingBalance = parseFloat(String(customer.openingBalance || "0"));
-        return transactions.reduce((sum: number, t) => {
-          return sum + parseFloat(String(t.debitAmount || "0")) - parseFloat(String(t.creditAmount || "0"));
-        }, openingBalance);
-      } else if (paymentAccountType === "factorySupplier") {
+      }
+      if (paymentAccountType === "customer") {
+        return customerBalance(paymentAccountId);
+      }
+      if (paymentAccountType === "factorySupplier") {
         const res = await fetch(`/api/factory/suppliers/${paymentAccountId}/balance`);
         const data = await res.json();
         return parseFloat(data.outstandingUsd || "0");
@@ -171,4 +163,32 @@ export function useAccountBalance({
   });
 
   return { accountBalance, accountCurrencyBalances, sidebarAccount };
+}
+
+async function ledgerBalance(paymentAccountId: number | string) {
+  const account = await readBalanceJson<AccountOpeningBalance>(`/api/ledger-accounts/${paymentAccountId}`);
+  const transactions = await readBalanceTransactions(`/api/accounts/ledger/${paymentAccountId}/transactions`);
+  let openingBalance = parseFloat(String(account.openingBalance || "0"));
+  if (account.openingBalanceSide === "Cr") openingBalance = -openingBalance;
+  return transactions.reduce((sum: number, t) => {
+    return sum + parseFloat(String(t.debitAmount || "0")) - parseFloat(String(t.creditAmount || "0"));
+  }, openingBalance);
+}
+
+async function supplierBalance(paymentAccountId: number | string) {
+  const supplier = await readBalanceJson<AccountOpeningBalance>(`/api/suppliers/${paymentAccountId}`);
+  const transactions = await readBalanceTransactions(`/api/accounts/supplier/${paymentAccountId}/transactions`);
+  const openingBalance = parseFloat(String(supplier.openingBalance || "0"));
+  return transactions.reduce((sum: number, t) => {
+    return sum + parseFloat(String(t.creditAmount || "0")) - parseFloat(String(t.debitAmount || "0"));
+  }, openingBalance);
+}
+
+async function customerBalance(paymentAccountId: number | string) {
+  const customer = await readBalanceJson<AccountOpeningBalance>(`/api/customers/${paymentAccountId}`);
+  const transactions = await readBalanceTransactions(`/api/accounts/customer/${paymentAccountId}/transactions`);
+  const openingBalance = parseFloat(String(customer.openingBalance || "0"));
+  return transactions.reduce((sum: number, t) => {
+    return sum + parseFloat(String(t.debitAmount || "0")) - parseFloat(String(t.creditAmount || "0"));
+  }, openingBalance);
 }

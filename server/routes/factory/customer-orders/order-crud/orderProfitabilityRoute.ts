@@ -85,8 +85,7 @@ export function registerOrderProfitabilityRoute(app: Express): void {
         } else {
           totalCostKnown = false;
         }
-
-        return {
+        const buildArticleCodeBaleName = () => ({
           articleCode: line.articleCode,
           baleName: line.baleName,
           qty,
@@ -98,7 +97,8 @@ export function registerOrderProfitabilityRoute(app: Express): void {
           marginPct: hideCostData ? null : marginPct,
           missingCost: !hasCost,
           pricePerBale: toMoney(line.pricePerBale).toNumber(),
-        };
+        });
+        return buildArticleCodeBaleName();
       });
 
       const totalProfit = totalCostKnown ? totalSelling - totalCost : null;
@@ -106,8 +106,7 @@ export function registerOrderProfitabilityRoute(app: Express): void {
         totalCostKnown && totalCost !== 0 ? ((totalSelling - totalCost) / totalCost) * 100 : null;
       const totalMarginPct =
         totalCostKnown && totalSelling !== 0 ? ((totalSelling - totalCost) / totalSelling) * 100 : null;
-
-      res.json({
+      const buildOrderIdIdInvoiceResponse = () => ({
         orderId: id,
         invoiceNumber: order.invoiceNumber,
         customerName: order.customerName,
@@ -121,6 +120,7 @@ export function registerOrderProfitabilityRoute(app: Express): void {
         costHidden: hideCostData,
         costBasis: "catalogue-production-price-per-bale", // Wave 11: a selling value, not the bales' recorded cost.
       });
+      res.json(buildOrderIdIdInvoiceResponse());
     } catch (error: unknown) {
       logger.error("Error fetching order profitability:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

@@ -68,6 +68,61 @@ export default function FactoryLoadingDispatchDetail({ state }: { state: State }
     { label: "Remaining on loading", value: printNumber(remainingQty), icon: ClipboardCheck },
   ] as const;
 
+  const renderFactoryLoadingDispatchPostingPanel = () => <div className="space-y-4 border-t border-border p-4">
+    {(canEdit || canDeleteDispatch) && selectedTrip.status === "OPEN" && (
+      <div className="flex flex-wrap gap-2">
+        {canEdit && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setEditTrip(fromTrip(selectedTrip));
+              setEditOpen(true);
+            }}
+            data-testid="button-edit-dispatch"
+          >
+            <Edit3 className="me-1.5 h-4 w-4" /> Edit details
+          </Button>
+        )}
+        {canDeleteDispatch && (
+          <Button
+            size="sm"
+            variant="destructive"
+            onClick={() => {
+              setDeleteOpen(true);
+            }}
+            data-testid="button-delete-dispatch"
+          >
+            <Trash2 className="me-1.5 h-4 w-4" /> Delete dispatch
+          </Button>
+        )}
+      </div>
+    )}
+    {canViewFinancialDashboard && (
+      <div className="grid gap-4 lg:grid-cols-2">
+        <ErrorBoundary resetKey={"dispatch-finance-" + dispatchId}>
+          <FactoryLoadingDispatchFinance
+            key={dispatchId}
+            orderId={orderId}
+            dispatchId={dispatchId}
+            companyId={companyId}
+            status={selectedTrip.status}
+            role={role}
+          />
+        </ErrorBoundary>
+        <ErrorBoundary resetKey={"dispatch-posting-" + dispatchId}>
+          <FactoryLoadingDispatchPostingPanel
+            key={dispatchId}
+            orderId={orderId}
+            dispatchId={dispatchId}
+            companyId={companyId}
+            status={selectedTrip.status}
+            role={role}
+          />
+        </ErrorBoundary>
+      </div>
+    )}
+  </div>;
   return (
     <div className="space-y-4" data-testid="dispatch-simplified-trip-detail">
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -137,7 +192,6 @@ export default function FactoryLoadingDispatchDetail({ state }: { state: State }
         scanned={scanned}
         weight={weight}
       />
-
       {(canEdit || canViewFinancialDashboard || canDeleteDispatch) && (
         <div
           className="overflow-hidden rounded-xl border border-border bg-card"
@@ -154,61 +208,7 @@ export default function FactoryLoadingDispatchDetail({ state }: { state: State }
             <ChevronDown className={"h-4 w-4 transition-transform " + (advancedOpen ? "rotate-180" : "")} />
           </button>
           {advancedOpen && (
-            <div className="space-y-4 border-t border-border p-4">
-              {(canEdit || canDeleteDispatch) && selectedTrip.status === "OPEN" && (
-                <div className="flex flex-wrap gap-2">
-                  {canEdit && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setEditTrip(fromTrip(selectedTrip));
-                        setEditOpen(true);
-                      }}
-                      data-testid="button-edit-dispatch"
-                    >
-                      <Edit3 className="me-1.5 h-4 w-4" /> Edit details
-                    </Button>
-                  )}
-                  {canDeleteDispatch && (
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      onClick={() => {
-                        setDeleteOpen(true);
-                      }}
-                      data-testid="button-delete-dispatch"
-                    >
-                      <Trash2 className="me-1.5 h-4 w-4" /> Delete dispatch
-                    </Button>
-                  )}
-                </div>
-              )}
-              {canViewFinancialDashboard && (
-                <div className="grid gap-4 lg:grid-cols-2">
-                  <ErrorBoundary resetKey={"dispatch-finance-" + dispatchId}>
-                    <FactoryLoadingDispatchFinance
-                      key={dispatchId}
-                      orderId={orderId}
-                      dispatchId={dispatchId}
-                      companyId={companyId}
-                      status={selectedTrip.status}
-                      role={role}
-                    />
-                  </ErrorBoundary>
-                  <ErrorBoundary resetKey={"dispatch-posting-" + dispatchId}>
-                    <FactoryLoadingDispatchPostingPanel
-                      key={dispatchId}
-                      orderId={orderId}
-                      dispatchId={dispatchId}
-                      companyId={companyId}
-                      status={selectedTrip.status}
-                      role={role}
-                    />
-                  </ErrorBoundary>
-                </div>
-              )}
-            </div>
+            renderFactoryLoadingDispatchPostingPanel()
           )}
         </div>
       )}

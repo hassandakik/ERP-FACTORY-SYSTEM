@@ -60,6 +60,33 @@ export function AccountDialogs({
   const selectedChatId = waRuleDraft.whatsappChatId;
   const selectedChat = filteredWaChats.find((chat) => chat.id === selectedChatId);
   const formatChatId = (id: string) => id.endsWith("@c.us") ? `+${id.slice(0, -5)}` : id;
+  const renderCheckCircle2 = () => waChatsLoading ? (
+                  <div className="p-4 text-center text-sm text-muted-foreground">Loading chats...</div>
+                ) : waChatsError && filteredWaChats.length === 0 ? (
+                  <div className="p-4 text-center text-sm text-destructive">Unable to load WhatsApp contacts. Refresh contacts or enter a full international phone number.</div>
+                ) : filteredWaChats.length === 0 ? (
+                  <div className="p-4 text-center text-sm text-muted-foreground">{waChatSearch.trim() ? "No matching chats. Try another name or enter a full international phone number." : "No chats returned. Refresh contacts or enter a full international phone number."}</div>
+                ) : (
+                  filteredWaChats.map((chat) => (
+                    <button
+                      type="button"
+                      key={chat.id}
+                      className={`w-full text-start px-3 py-2 text-sm hover:bg-muted transition-colors flex items-center justify-between ${
+                        waRuleDraft.whatsappChatId === chat.id ? "bg-primary/10" : ""
+                      }`}
+                      onClick={() => setWaRuleDraft({ ...waRuleDraft, whatsappChatId: chat.id })}
+                    >
+                      <span className="min-w-0 break-words">
+                        <span className="block">{chat.contactName || chat.name}</span>
+                        {chat.contactName && chat.contactName !== chat.name && chat.name !== chat.id && (
+                          <span className="block text-xs text-muted-foreground">{chat.name}</span>
+                        )}
+                        <span className="block text-xs text-muted-foreground">{formatChatId(chat.id)}</span>
+                      </span>
+                      {waRuleDraft.whatsappChatId === chat.id && <CheckCircle2 className="w-4 h-4 text-primary" />}
+                    </button>
+                  ))
+                );
   return (
     <>
       <DeleteConfirmDialog
@@ -94,7 +121,6 @@ export function AccountDialogs({
                 onCheckedChange={(c) => setWaRuleDraft({ ...waRuleDraft, enabled: !!c })}
               />
             </div>
-
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <Label>WhatsApp Chat</Label>
@@ -114,33 +140,7 @@ export function AccountDialogs({
                 </div>
               )}
               <div className="border rounded-md max-h-48 overflow-y-auto mt-2">
-                {waChatsLoading ? (
-                  <div className="p-4 text-center text-sm text-muted-foreground">Loading chats...</div>
-                ) : waChatsError && filteredWaChats.length === 0 ? (
-                  <div className="p-4 text-center text-sm text-destructive">Unable to load WhatsApp contacts. Refresh contacts or enter a full international phone number.</div>
-                ) : filteredWaChats.length === 0 ? (
-                  <div className="p-4 text-center text-sm text-muted-foreground">{waChatSearch.trim() ? "No matching chats. Try another name or enter a full international phone number." : "No chats returned. Refresh contacts or enter a full international phone number."}</div>
-                ) : (
-                  filteredWaChats.map((chat) => (
-                    <button
-                      type="button"
-                      key={chat.id}
-                      className={`w-full text-start px-3 py-2 text-sm hover:bg-muted transition-colors flex items-center justify-between ${
-                        waRuleDraft.whatsappChatId === chat.id ? "bg-primary/10" : ""
-                      }`}
-                      onClick={() => setWaRuleDraft({ ...waRuleDraft, whatsappChatId: chat.id })}
-                    >
-                      <span className="min-w-0 break-words">
-                        <span className="block">{chat.contactName || chat.name}</span>
-                        {chat.contactName && chat.contactName !== chat.name && chat.name !== chat.id && (
-                          <span className="block text-xs text-muted-foreground">{chat.name}</span>
-                        )}
-                        <span className="block text-xs text-muted-foreground">{formatChatId(chat.id)}</span>
-                      </span>
-                      {waRuleDraft.whatsappChatId === chat.id && <CheckCircle2 className="w-4 h-4 text-primary" />}
-                    </button>
-                  ))
-                )}
+                {renderCheckCircle2()}
               </div>
               {manualChatId && !filteredWaChats.some((chat) => chat.id === manualChatId) && (
                 <Button

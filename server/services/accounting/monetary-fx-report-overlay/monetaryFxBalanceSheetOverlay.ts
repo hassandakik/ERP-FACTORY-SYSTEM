@@ -65,7 +65,7 @@ export function applyCurrentBalanceSheetFxOverlay(
     skipped,
     translationDifferenceUsd: "0.000000",
   });
-  if (payload.asOfDate || !payload.assets || !payload.liabilities || !payload.equity) return none();
+  if (resolveAsOfDate(payload)) return none();
   const sum = (lines: MonetaryBalanceSheetLine[]) =>
     lines.reduce((total, line) => total.plus(line.balance), new Decimal(0));
   const assets = [...payload.assets.lines];
@@ -73,16 +73,17 @@ export function applyCurrentBalanceSheetFxOverlay(
   let difference = new Decimal(0);
   for (const val of valuation.accounts) {
     if (val.eligibility === "needs_review" || val.manualFxBookOverride) continue;
-    if (val.provisional || val.currentTranslatedUsd === null || val.historicalBaseUsd === null) {
+    const currentTranslatedUsd = resolvedTranslation(val);
+    if (currentTranslatedUsd === null) {
       skipped.push({ key: val.accountKey, reason: "unresolved" });
       continue;
     }
-    const matches: Array<{ side: "assets" | "liabilities"; line: MonetaryBalanceSheetLine }> = [];
-    for (const line of assets) if (balanceSheetLineKey(line) === val.accountKey) matches.push({ side: "assets", line });
-    for (const line of liabilities)
-      if (balanceSheetLineKey(line) === val.accountKey) matches.push({ side: "liabilities", line });
+    const matches = findBalanceMatches(assets, liabilities, val.accountKey);
     if (matches.length !== 1) {
-      skipped.push({ key: val.accountKey, reason: matches.length ? "duplicate_report_row" : "missing_in_report" });
+      const recordSkip = () => {
+        skipped.push({ key: val.accountKey, reason: matches.length ? "duplicate_report_row" : "missing_in_report" });
+      };
+      recordSkip();
       continue;
     }
     const { side, line } = matches[0];
@@ -91,7 +92,7 @@ export function applyCurrentBalanceSheetFxOverlay(
       skipped.push({ key: val.accountKey, reason: "historical_usd_mismatch" });
       continue;
     }
-    const translated = new Decimal(val.currentTranslatedUsd);
+    const translated = new Decimal(currentTranslatedUsd);
     if (!translated.isFinite()) {
       skipped.push({ key: val.accountKey, reason: "unresolved" });
       continue;
@@ -106,15 +107,53 @@ export function applyCurrentBalanceSheetFxOverlay(
       currencyRevalued: true,
       monetaryFxCategory: val.category,
       historicalBookUsd: signedBook.toDecimalPlaces(2).toFixed(2),
-      currentTranslatedUsd: val.currentTranslatedUsd,
+      currentTranslatedUsd,
       nativeBalancesByCurrency: val.nativeBalancesByCurrency,
     };
-    if (!displayed.isZero()) (displayed.gte(0) ? assets : liabilities).push(replaced);
+    const applyDisplayedBalance = () => {
+      if (!displayed.isZero()) (displayed.gte(0) ? assets : liabilities).push(replaced);
+    };
+    applyDisplayedBalance();
     difference = difference.plus(displayed.minus(signedBook));
     appliedKeys.push(val.accountKey);
   }
-  if (appliedKeys.length === 0) return none();
+  const checkAppliedKeys = () => {
+    if (appliedKeys.length === 0) return none();
 
+    const { equityLines, assetsTotal } = summarizeEquity(payload, difference, sum, assets);
+    const liabilitiesTotal = sum(liabilities);
+    const equityTotal = sum(equityLines).plus(payload.equity.currentEarnings);
+    const unclassifiedTotal = unclassifiedAmount(payload);
+    const nextDifference = assetsTotal.minus(liabilitiesTotal).minus(equityTotal).minus(unclassifiedTotal);
+    return {
+      payload: {
+        ...payload,
+        assets: { ...payload.assets, lines: assets, total: assetsTotal.toFixed(2) },
+        liabilities: { ...payload.liabilities, lines: liabilities, total: liabilitiesTotal.toFixed(2) },
+        equity: { ...payload.equity, lines: equityLines, total: equityTotal.toFixed(2) },
+        // The trial balance's own unexplained difference is untouched: the
+        // equity line above balances every replaced monetary line exactly.
+        difference: nextDifference.toFixed(2),
+        balanced: nextDifference.isZero(),
+      },
+      appliedKeys,
+      skipped,
+      translationDifferenceUsd: difference.toDecimalPlaces(6).toFixed(6),
+    };
+  };
+  return checkAppliedKeys();
+}
+
+function buildSignedBook(line: MonetaryBalanceSheetLine, side: "assets" | "liabilities") {
+  return new Decimal(line.balance).mul(side === "assets" ? 1 : -1);
+}
+
+function summarizeEquity(
+  payload: MonetaryBalanceSheetPayload,
+  difference: Decimal,
+  sum: (lines: MonetaryBalanceSheetLine[]) => Decimal,
+  assets: MonetaryBalanceSheetLine[]
+) {
   const equityLines = [...payload.equity.lines];
   const rounded = difference.toDecimalPlaces(2);
   if (!rounded.isZero()) {
@@ -130,27 +169,29 @@ export function applyCurrentBalanceSheetFxOverlay(
     });
   }
   const assetsTotal = sum(assets);
-  const liabilitiesTotal = sum(liabilities);
-  const equityTotal = sum(equityLines).plus(payload.equity.currentEarnings);
-  const unclassifiedTotal = new Decimal(payload.unclassified?.total ?? 0);
-  const nextDifference = assetsTotal.minus(liabilitiesTotal).minus(equityTotal).minus(unclassifiedTotal);
-  return {
-    payload: {
-      ...payload,
-      assets: { ...payload.assets, lines: assets, total: assetsTotal.toFixed(2) },
-      liabilities: { ...payload.liabilities, lines: liabilities, total: liabilitiesTotal.toFixed(2) },
-      equity: { ...payload.equity, lines: equityLines, total: equityTotal.toFixed(2) },
-      // The trial balance's own unexplained difference is untouched: the
-      // equity line above balances every replaced monetary line exactly.
-      difference: nextDifference.toFixed(2),
-      balanced: nextDifference.isZero(),
-    },
-    appliedKeys,
-    skipped,
-    translationDifferenceUsd: difference.toDecimalPlaces(6).toFixed(6),
-  };
+  return { equityLines, assetsTotal };
 }
 
-function buildSignedBook(line: MonetaryBalanceSheetLine, side: "assets" | "liabilities") {
-  return new Decimal(line.balance).mul(side === "assets" ? 1 : -1);
+function resolveAsOfDate(payload: MonetaryBalanceSheetPayload) {
+  return payload.asOfDate || !payload.assets || !payload.liabilities || !payload.equity;
+}
+
+function unclassifiedAmount(payload: MonetaryBalanceSheetPayload) {
+  return new Decimal(payload.unclassified?.total ?? 0);
+}
+
+function findBalanceMatches(
+  assets: MonetaryBalanceSheetLine[],
+  liabilities: MonetaryBalanceSheetLine[],
+  accountKey: string
+) {
+  const matches: Array<{ side: "assets" | "liabilities"; line: MonetaryBalanceSheetLine }> = [];
+  for (const line of assets) if (balanceSheetLineKey(line) === accountKey) matches.push({ side: "assets", line });
+  for (const line of liabilities)
+    if (balanceSheetLineKey(line) === accountKey) matches.push({ side: "liabilities", line });
+  return matches;
+}
+
+function resolvedTranslation(account: MonetaryFxValuationResult["accounts"][number]) {
+  return account.provisional || account.historicalBaseUsd === null ? null : account.currentTranslatedUsd;
 }

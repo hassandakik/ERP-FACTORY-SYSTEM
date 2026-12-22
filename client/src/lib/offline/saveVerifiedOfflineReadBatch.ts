@@ -1,43 +1,24 @@
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 // Extracted from ./offlineReadCache.ts to keep that module under the source-size cap.
 import { offlineError } from "./offlineError";
-import {
-  deriveOfflineVaultKey,
-  OFFLINE_VAULT_SCHEME,
-  type OfflineVaultKey,
-  openOfflineVaultBody,
-  vaultCheckScope,
-} from "./secureSnapshotVault";
+import { type OfflineVaultKey } from "./secureSnapshotVault";
 import { setColdStartReadOnlyUntil } from "./coldStartState";
 import {
-  COLD_START_WINDOW_MS,
-  MAX_OFFLINE_READ_AGE,
-  VAULT_CHECK_VALUE,
-  findColdStartTicket,
-  getOfflineReadGrant,
-  type ColdStartIdentity,
-  type OfflineReadActor,
-  type ReadBatchInput,
+    MAX_OFFLINE_READ_AGE,
+    type ColdStartIdentity,
+    type OfflineReadActor,
+    type ReadBatchInput,
 } from "./offlineReadCacheFindColdStartTicket";
+import { coldStartTicketParticipantsAgree, isSameOfflineReadActor } from "./offlineReadScopeChecks";
 import {
-  coldStartTicketParticipantsAgree,
-  isSameOfflineReadActor,
-  isUnlockableVaultGrant,
-} from "./offlineReadScopeChecks";
-import {
-  buildOfflineReadGrant,
-  buildOfflineReadRows,
-  deleteColdStartAccess,
-  openColdStartTicket,
-  identityPermitsOfflineRead,
-  parseVerifiedIdentityResponses,
-  sealOfflineReadRows,
-  storeOfflineReadBatch,
-  writeColdStartTicket,
-  type VerifiedIdentityFacts,
+    buildOfflineReadGrant,
+    deleteColdStartAccess,
+    parseVerifiedIdentityResponses,
+    storeOfflineReadBatch,
+    type VerifiedIdentityFacts,
 } from "./saveVerifiedOfflineReadBatchHelpers";
-import { API } from "@/lib/api/endpoints";
-import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
-
+import { fetchIdentityResponses, fetchRefreshIdentity, hasSameIdentity } from "./offlineIdentityChecks";
+import { persistColdTicket, prepareSealedBatch, readColdTicket, openVerifiedVault } from "./offlineVaultAccess";
 export let verifiedScope: (OfflineReadActor & { expiresAt: number; verifiedAt: number; coldStart: boolean }) | null =
   null;
 
@@ -79,21 +60,9 @@ export async function unlockVerifiedOfflineReadVault(passphrase: string): Promis
   if (!scope) return false;
   const currentVersion = verificationVersion;
   try {
-    const grant = await getOfflineReadGrant(scope);
-    if (!isUnlockableVaultGrant(grant)) return false;
-    const vault = await deriveOfflineVaultKey(passphrase, grant.vaultSalt);
-    const check = await openOfflineVaultBody(
-      grant.vaultCheck,
-      vault,
-      vaultCheckScope(scope, grant.preparedAt, grant.expiresAt)
-    );
+    const vault = await openVerifiedVault(scope, passphrase);
     const verified = getVerifiedOfflineReadScope();
-    if (
-      check !== VAULT_CHECK_VALUE ||
-      verificationVersion !== currentVersion ||
-      !isSameOfflineReadActor(verified, scope)
-    )
-      return false;
+    if (!vault || verificationVersion !== currentVersion || !isSameOfflineReadActor(verified, scope)) return false;
     unlockedVault = { ...scope, vault };
     await issueColdStartTicket();
     if (typeof window !== "undefined") window.dispatchEvent(new Event("erp:offline-vault-state-changed"));
@@ -143,25 +112,6 @@ export function getVerifiedOfflineReadScope(): OfflineReadActor | null {
   return { companyId: verifiedScope.companyId, userId: verifiedScope.userId };
 }
 
-/** The live identity responses a verification reads, or null when any request failed. */
-async function fetchIdentityResponses(): Promise<{ user: unknown; selected: unknown; assignments: unknown } | null> {
-  const [userRes, companyRes, assignmentsRes] = await Promise.all([
-    fetch(API.auth.me.path, { credentials: "include", cache: "no-store" }),
-    fetch(OFFLINE_API.identity.sessionCompany, { credentials: "include", cache: "no-store" }),
-    fetch(OFFLINE_API.identity.userCompanies, { credentials: "include", cache: "no-store" }),
-  ]);
-  if (
-    [userRes, companyRes, assignmentsRes].some(
-      (res) => !res.ok || res.redirected || res.headers.has("X-ERP-Offline-Snapshot")
-    )
-  )
-    return null;
-  const user: unknown = await userRes.json();
-  const selected: unknown = await companyRes.json();
-  const assignments: unknown = await assignmentsRes.json();
-  return { user, selected, assignments };
-}
-
 /**
  * Plan batch 5: the server answered and this account is disabled or no
  * longer belongs to the company, so its cold-start key on this laptop goes.
@@ -201,11 +151,7 @@ export async function verifyOfflineReadScope(companyId: number): Promise<Offline
     activateVerifiedOfflineReadScope(actor);
     lastVerifiedIdentity = {
       ...actor,
-      identity: {
-        [OFFLINE_API.identity.me]: user,
-        [OFFLINE_API.identity.sessionCompany]: selected,
-        [OFFLINE_API.identity.userCompanies]: assignments,
-      },
+      identity: { [OFFLINE_API.identity.me]: user, [OFFLINE_API.identity.sessionCompany]: selected, [OFFLINE_API.identity.userCompanies]: assignments },
     };
     if (typeof window !== "undefined") window.dispatchEvent(new Event("erp:offline-read-scope-verified"));
     return actor;
@@ -224,34 +170,7 @@ export async function saveVerifiedOfflineReadBatch(input: ReadBatchInput, passph
   }
   const currentVersion = verificationVersion;
   const now = Date.now();
-  // An encrypted cache may serve a read-only cold start for 24 hours (decision 10).
-  const lifetime = passphrase !== undefined ? COLD_START_WINDOW_MS : MAX_OFFLINE_READ_AGE;
-  const rows = buildOfflineReadRows(input, now, lifetime);
-  let reusableVaultSalt: string | undefined;
-  if (passphrase !== undefined) {
-    const previous = await getOfflineReadGrant(input);
-    if (
-      previous?.status === "ready" &&
-      previous.protection === OFFLINE_VAULT_SCHEME &&
-      typeof previous.vaultSalt === "string" &&
-      typeof previous.vaultCheck === "string" &&
-      previous.expiresAt > now
-    ) {
-      try {
-        const candidate = await deriveOfflineVaultKey(passphrase, previous.vaultSalt);
-        const check = await openOfflineVaultBody(
-          previous.vaultCheck,
-          candidate,
-          vaultCheckScope(input, previous.preparedAt, previous.expiresAt)
-        );
-        if (check === VAULT_CHECK_VALUE) reusableVaultSalt = previous.vaultSalt;
-      } catch {
-        // A changed passphrase starts a new vault generation. Old page
-        // snapshots stay sealed under their prior salt and cannot reappear.
-      }
-    }
-  }
-  const sealed = await sealOfflineReadRows(rows, passphrase, input, now, lifetime, reusableVaultSalt);
+  const { rows, sealed, lifetime } = await prepareSealedBatch(input, now, passphrase);
   const { vault } = sealed;
   const stillVerified = getVerifiedOfflineReadScope();
   if (verificationVersion !== currentVersion || !isSameOfflineReadActor(stillVerified, input)) {
@@ -274,13 +193,7 @@ export async function issueColdStartTicket(): Promise<void> {
   const vault = unlockedVault;
   const identity = lastVerifiedIdentity;
   if (!scope || !vault || !identity || !coldStartTicketParticipantsAgree(scope, vault, identity)) return;
-  try {
-    const grant = await getOfflineReadGrant(scope);
-    if (!grant || grant.protection !== OFFLINE_VAULT_SCHEME || grant.vaultSalt !== vault.vault.salt) return;
-    await writeColdStartTicket(scope, vault, identity);
-  } catch {
-    // A ticket is a convenience for a later outage; never fail the unlock over it.
-  }
+  return persistColdTicket(scope, vault, identity);
 }
 
 /**
@@ -289,14 +202,10 @@ export async function issueColdStartTicket(): Promise<void> {
  * authenticated session and never a write.
  */
 export async function unlockColdStartReadOnly(passphrase: string): Promise<boolean> {
-  const ticket = await findColdStartTicket();
-  if (!ticket) return false;
   try {
-    const opened = await openColdStartTicket(passphrase, ticket);
+    const opened = await readColdTicket(passphrase);
     if (!opened) return false;
-    const { vault, identity } = opened;
-    const grant = await getOfflineReadGrant(ticket);
-    if (!grant || grant.vaultSalt !== ticket.vaultSalt || grant.expiresAt <= Date.now()) return false;
+    const { ticket, grant, identity, vault } = opened;
     verificationVersion++;
     verifiedScope = {
       companyId: ticket.companyId,
@@ -328,12 +237,6 @@ export function isColdStartReadOnly(): boolean {
 export async function wipeColdStartAccess(userId: string, companyId?: number): Promise<void> {
   await deleteColdStartAccess(userId, companyId);
   if (verifiedScope?.userId === userId) revokeOfflineReadScope();
-}
-
-function unusableIdentityResponse(responses: readonly Response[]) {
-  return responses.some(
-    (response) => !response.ok || response.redirected || response.headers.has("X-ERP-Offline-Snapshot")
-  );
 }
 
 /** A Phase 3 refresh must obtain live authorization without losing the already
@@ -369,24 +272,9 @@ export async function reverifyUnlockedOfflineScope(
     await wipeColdStartAccess(actor.userId, actor.companyId);
   };
   try {
-    const responses = await Promise.all(
-      COLD_IDENTITY_PATHS.map((url) =>
-        transport(url, { method: "GET", credentials: "include", cache: "no-store", redirect: "error", signal })
-      )
-    );
-    if (!same()) return false;
-    if (responses.some((response) => response.status === 401 || response.status === 403)) {
-      await invalidate();
-      return false;
-    }
-    if (unusableIdentityResponse(responses)) return false;
-    const [user, selected, assignments]: unknown[] = await Promise.all(responses.map((response) => response.json()));
-    if (!same()) return false;
-    const facts = parseVerifiedIdentityResponses(user, selected, assignments, actor.companyId);
-    if (!identityPermitsOfflineRead(facts, actor)) {
-      await invalidate();
-      return false;
-    }
+    const refreshed = await fetchRefreshIdentity(actor, transport, signal, same, invalidate);
+    if (!refreshed || !same()) return false;
+    const { user, selected, assignments } = refreshed;
     // Compare server identity and the actor's company assignment. If the role,
     // location, station or other access-bearing identity changed, require fresh
     // preparation rather than retaining responses downloaded under the old role.
@@ -396,14 +284,7 @@ export async function reverifyUnlockedOfflineScope(
       [OFFLINE_API.identity.sessionCompany]: selected,
       [OFFLINE_API.identity.userCompanies]: assignments,
     };
-    if (
-      !previous ||
-      identityFingerprint(
-        previous[OFFLINE_API.identity.me],
-        previous[OFFLINE_API.identity.userCompanies],
-        actor.companyId
-      ) !== identityFingerprint(user, assignments, actor.companyId)
-    ) {
+    if (!hasSameIdentity(previous, user, assignments, actor)) {
       await invalidate();
       return false;
     }
@@ -416,56 +297,4 @@ export async function reverifyUnlockedOfflineScope(
   } catch {
     return false;
   }
-}
-
-const COLD_IDENTITY_PATHS = [
-  API.auth.me.path,
-  OFFLINE_API.identity.sessionCompany,
-  OFFLINE_API.identity.userCompanies,
-] as const;
-function identityFingerprint(user: unknown, assignments: unknown, companyId: number): string {
-  const u = user && typeof user === "object" ? (user as Record<string, unknown>) : {};
-  const fields = [
-    "id",
-    "active",
-    "role",
-    "currentRole",
-    "currentCompanyId",
-    "assignedLocationId",
-    "currentLocationId",
-    "cashAccountId",
-    "posStation",
-    "currentPOSStation",
-    "posViewOnly",
-    "canSellNegativeStock",
-    "canAccessCustomers",
-    "canDeleteRecords",
-    "daybookEditDays",
-  ];
-  const assignment = Array.isArray(assignments)
-    ? assignments.find(
-        (row) => row && typeof row === "object" && Number((row as Record<string, unknown>).companyId) === companyId
-      )
-    : null;
-  const a = assignment && typeof assignment === "object" ? (assignment as Record<string, unknown>) : {};
-  // Developer assignments synthesize createdAt on every GET. Compare only
-  // authorization-bearing fields, not incidental timestamps or names.
-  const membershipFields = [
-    "id",
-    "userId",
-    "companyId",
-    "companyActive",
-    "companyType",
-    "role",
-    "assignedLocationId",
-    "cashAccountId",
-    "posStation",
-    "canSellNegativeStock",
-    "daybookEditDays",
-    "canAccessCustomers",
-    "canDeleteRecords",
-    "posViewOnly",
-  ];
-  const membership = membershipFields.map((key) => a[key]);
-  return JSON.stringify([fields.map((key) => u[key]), membership]);
 }

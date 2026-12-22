@@ -83,10 +83,7 @@ export async function validateSupplierRows(
       else if (batchCodes.has(lower)) errors.push(`code "${code}" duplicated within this import`);
       else batchCodes.add(lower);
     }
-    mapped.code = code || null;
-    mapped.phone = String(raw.phone ?? raw.Phone ?? "").trim() || null;
-    mapped.email = String(raw.email ?? raw.Email ?? "").trim() || null;
-    mapped.openingBalance = String(toMoney(String(raw.openingBalance ?? raw["Opening Balance"] ?? "")).toNumber());
+    mapItemFields(mapped, code, raw);
 
     const status: "valid" | "warning" | "error" =
       errors.length > 0 ? "error" : warnings.length > 0 ? "warning" : "valid";
@@ -124,30 +121,9 @@ export async function validateVoucherRows(
 
   return rows.map((row) => {
     const raw = row.rawData as RawImportRow;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    const mapped = {} as MappedVoucher;
+    const { mapped, errors, warnings } = initializeImportRow(raw);
 
-    // date
-    const rawDate = String(raw.date ?? raw.Date ?? raw["Voucher Date"] ?? "").trim();
-    if (!rawDate) errors.push("date is required");
-    else if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) errors.push(`date "${rawDate}" must be YYYY-MM-DD`);
-    mapped.voucherDate = rawDate;
-
-    // type
-    const voucherType = String(raw.type ?? raw.Type ?? raw["Voucher Type"] ?? "").trim();
-    if (!["Payment", "Receipt", "Journal"].includes(voucherType))
-      errors.push(`type must be Payment, Receipt, or Journal — got "${voucherType}"`);
-    mapped.voucherType = voucherType;
-
-    mapped.description = String(raw.description ?? raw.Description ?? raw.narration ?? "").trim();
-
-    // debit/credit accounts
-    const debitRef = String(raw.debitAccount ?? raw["Debit Account"] ?? "").trim();
-    const creditRef = String(raw.creditAccount ?? raw["Credit Account"] ?? "").trim();
-
-    if (!debitRef) errors.push("debitAccount is required");
-    if (!creditRef) errors.push("creditAccount is required");
+    const { debitRef, creditRef } = getPostingReferences(mapped, raw, errors);
 
     // Resolve debit account — correction memory wins over name/code lookup
     function resolveAccount(ref: string): { id: number; name: string } | null {
@@ -192,3 +168,41 @@ export function validateGenericRows(rows: { id: number; rowNumber: number; rawDa
 // ─── Per-type posters ─────────────────────────────────────────────────────────
 
 // ─── Route registration ───────────────────────────────────────────────────────
+
+function mapItemFields(mapped: MappedSupplier, code: string, raw: RawImportRow) {
+  mapped.code = code || null;
+  mapped.phone = String(raw.phone ?? raw.Phone ?? "").trim() || null;
+  mapped.email = String(raw.email ?? raw.Email ?? "").trim() || null;
+  mapped.openingBalance = String(toMoney(String(raw.openingBalance ?? raw["Opening Balance"] ?? "")).toNumber());
+}
+
+function initializeImportRow(raw: RawImportRow) {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const mapped = {} as MappedVoucher;
+
+  // date
+  const rawDate = String(raw.date ?? raw.Date ?? raw["Voucher Date"] ?? "").trim();
+  if (!rawDate) errors.push("date is required");
+  else if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) errors.push(`date "${rawDate}" must be YYYY-MM-DD`);
+  mapped.voucherDate = rawDate;
+
+  // type
+  const voucherType = String(raw.type ?? raw.Type ?? raw["Voucher Type"] ?? "").trim();
+  if (!["Payment", "Receipt", "Journal"].includes(voucherType))
+    errors.push(`type must be Payment, Receipt, or Journal — got "${voucherType}"`);
+  mapped.voucherType = voucherType;
+  return { mapped, errors, warnings };
+}
+
+function getPostingReferences(mapped: MappedVoucher, raw: RawImportRow, errors: string[]) {
+  mapped.description = String(raw.description ?? raw.Description ?? raw.narration ?? "").trim();
+
+  // debit/credit accounts
+  const debitRef = String(raw.debitAccount ?? raw["Debit Account"] ?? "").trim();
+  const creditRef = String(raw.creditAccount ?? raw["Credit Account"] ?? "").trim();
+
+  if (!debitRef) errors.push("debitAccount is required");
+  if (!creditRef) errors.push("creditAccount is required");
+  return { debitRef, creditRef };
+}

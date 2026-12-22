@@ -45,7 +45,11 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
   const existingPostings = history.data?.postings ?? [];
 
   if (!roleCanPost(role)) return null;
-
+  const renderPreviewError = () => enabled && preview.isError && (
+      <p className="rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-xs text-warning-soft-foreground">
+        {errorText(preview.error)}
+      </p>
+    );
   return (
     <>
       <Card className="border-success-soft-border bg-white dark:bg-card" data-testid="dispatch-trip-financial-posting">
@@ -55,11 +59,7 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
             <Badge variant="outline">{financialStatus}</Badge>
           </div>
           {!enabled && <p className="rounded-lg bg-muted p-3 text-xs">End Dispatch before financial finalization.</p>}
-          {enabled && preview.isError && (
-            <p className="rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-xs text-warning-soft-foreground">
-              {errorText(preview.error)}
-            </p>
-          )}
+          {renderPreviewError()}
           {enabled && preview.data?.sourceError && (
             <p className="rounded-lg bg-warning-soft p-3 text-xs text-warning-soft-foreground">
               {preview.data.sourceError.message}

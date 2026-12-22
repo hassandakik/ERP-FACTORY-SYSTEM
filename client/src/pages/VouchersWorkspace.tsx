@@ -36,17 +36,7 @@ export function VouchersWorkspace({
             No Voucher tabs are available for this user.
           </div>
         )}
-        {!shell.isPOS &&
-          (shell.activeTab === "payment" || shell.activeTab === "receipt") &&
-          shell.canShowVoucherTab(shell.activeTab) && (
-            <PaymentReceiptVoucherPanel
-              key={shell.activeTab}
-              kind={shell.activeTab}
-              editor={editor}
-              isEditMode={!!shell.voucherIdToEdit}
-              isFactoryCompany={shell.isFactoryCompany}
-            />
-          )}
+        {renderVoucherShell(shell, editor)}
 
         {!shell.isPOS && shell.canShowVoucherTab("journal") && shell.activeTab === "journal" && (
           <JournalForm voucherIdToEdit={shell.voucherIdToEdit} isPOS={shell.isPOS} />
@@ -64,14 +54,7 @@ export function VouchersWorkspace({
           <StockAdjustmentForm voucherIdToEdit={shell.voucherIdToEdit} isPOS={shell.isPOS} />
         )}
 
-        {!shell.isPOS && shell.canShowVoucherTab("creditnote") && shell.activeTab === "creditnote" && (
-          <div className="space-y-4">
-            <CreditNoteTab
-              allAccounts={editor.accounts.all}
-              editVoucherId={shell.activeTab === "creditnote" ? editor.editVoucherId : null}
-            />
-          </div>
-        )}
+        {renderVoucherTab(shell, editor)}
 
         {!shell.isPOS && shell.canShowVoucherTab("transferorder") && shell.activeTab === "transferorder" && (
           <StockTransferOrder
@@ -85,5 +68,36 @@ export function VouchersWorkspace({
         )}
       </div>
     </div>
+  );
+}
+
+function renderVoucherShell(shell: VoucherWorkspaceShell, editor: PaymentReceiptEditor) {
+  return (
+    !shell.isPOS &&
+    (shell.activeTab === "payment" || shell.activeTab === "receipt") &&
+    shell.canShowVoucherTab(shell.activeTab) && (
+      <PaymentReceiptVoucherPanel
+        key={shell.activeTab}
+        kind={shell.activeTab}
+        editor={editor}
+        isEditMode={!!shell.voucherIdToEdit}
+        isFactoryCompany={shell.isFactoryCompany}
+      />
+    )
+  );
+}
+
+function renderVoucherTab(shell: VoucherWorkspaceShell, editor: PaymentReceiptEditor) {
+  return (
+    !shell.isPOS &&
+    shell.canShowVoucherTab("creditnote") &&
+    shell.activeTab === "creditnote" && (
+      <div className="space-y-4">
+        <CreditNoteTab
+          allAccounts={editor.accounts.all}
+          editVoucherId={shell.activeTab === "creditnote" ? editor.editVoucherId : null}
+        />
+      </div>
+    )
   );
 }

@@ -131,9 +131,9 @@ export function registerFactoryContainerImportRoutes(app: Express) {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-
         const { rows } = req.body;
-        if (!Array.isArray(rows) || rows.length === 0) {
+        const hasRowsImport = () => !Array.isArray(rows) || rows.length === 0;
+        if (hasRowsImport()) {
           return res.status(400).json({ message: "No rows to import" });
         }
 
@@ -149,11 +149,11 @@ export function registerFactoryContainerImportRoutes(app: Express) {
           const row = rows[i];
           const rowNum = i + 1;
           try {
-            if (!row.containerNumber || !row.containerNumber.trim()) {
+            const matchesContainerNumber = () => !row.containerNumber || !row.containerNumber.trim();
+            if (matchesContainerNumber()) {
               errors.push(`Row ${rowNum}: Missing container number`);
               continue;
             }
-
             const parsedRow = parseImportRow(row, rowNum);
             if ("error" in parsedRow) {
               errors.push(parsedRow.error);
@@ -168,6 +168,7 @@ export function registerFactoryContainerImportRoutes(app: Express) {
             // otherwise. It used to fetch an external rate and mark it confirmed.
             let fxRate: number;
             try {
+              const resolveManualRateRateConfirmed = () => manualRate !== null ? { rate: manualRate, confirmed: true } : undefined;
               fxRate = toMoney(
                 (
                   await factoryDocumentRate(
@@ -175,7 +176,7 @@ export function registerFactoryContainerImportRoutes(app: Express) {
                     companyId,
                     currencyCode,
                     importDate,
-                    manualRate !== null ? { rate: manualRate, confirmed: true } : undefined
+                    resolveManualRateRateConfirmed()
                   )
                 ).rate
               ).toNumber();
@@ -183,7 +184,6 @@ export function registerFactoryContainerImportRoutes(app: Express) {
               errors.push(`Row ${rowNum} (${row.containerNumber}): ${getErrorMessage(fxErr)}`);
               continue;
             }
-
             await db.transaction(async (tx) => {
               let supplierId: number | null = null;
               if (row.supplierName && row.supplierName.trim()) {

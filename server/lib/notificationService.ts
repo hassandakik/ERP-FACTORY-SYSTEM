@@ -108,14 +108,7 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
       // Advisory transaction lock serializes concurrent deliveries for one
       // recipient + event + entity; the unique key also protects explicit retries.
       const insertedId = await db.transaction(async (tx): Promise<number | null> => {
-        const identity = [
-          opts.companyId,
-          recipientUserId,
-          opts.eventType,
-          opts.entityType ?? "",
-          opts.entityId ?? "",
-          stableKey ?? "",
-        ].join(":");
+        const identity = notificationIdentity(opts, recipientUserId, stableKey);
         await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${identity}, 0))`);
         if (stableKey) {
           const delivered = await tx
@@ -149,18 +142,7 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
         }
         const [inserted] = await tx
           .insert(notifications)
-          .values({
-            recipientUserId,
-            eventType: opts.eventType,
-            idempotencyKey: stableKey,
-            title: opts.title,
-            message: opts.message,
-            entityType: opts.entityType ?? null,
-            entityId: opts.entityId ?? null,
-            triggeredByUserId: opts.triggeredByUserId ?? null,
-            companyId: opts.companyId,
-            isRead: false,
-          })
+          .values(buildDeliveryRecord(recipientUserId, opts, stableKey))
           .onConflictDoNothing()
           .returning({ id: notifications.id });
         // Transactional outbox: a committed inbox row can never lose its
@@ -198,4 +180,30 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
   } catch (err: unknown) {
     logger.error("[NotificationService] Failed to dispatch notification:", { error: getErrorMessage(err) });
   }
+}
+
+function notificationIdentity(opts: DispatchOptions, recipientUserId: string, stableKey: string | null) {
+  return [
+    opts.companyId,
+    recipientUserId,
+    opts.eventType,
+    opts.entityType ?? "",
+    opts.entityId ?? "",
+    stableKey ?? "",
+  ].join(":");
+}
+
+function buildDeliveryRecord(recipientUserId: string, opts: DispatchOptions, stableKey: string | null) {
+  return {
+    recipientUserId,
+    eventType: opts.eventType,
+    idempotencyKey: stableKey,
+    title: opts.title,
+    message: opts.message,
+    entityType: opts.entityType ?? null,
+    entityId: opts.entityId ?? null,
+    triggeredByUserId: opts.triggeredByUserId ?? null,
+    companyId: opts.companyId,
+    isRead: false,
+  };
 }

@@ -51,6 +51,21 @@ export function LoginSection({
   | "triggerBiometric"
   | "username"
 >) {
+  const renderBiometricIcon = () => <button
+              type="button"
+              onClick={voidAsync(() => triggerBiometric())}
+              disabled={biometryPending || loginMutation.isPending}
+              data-testid="button-biometric-login"
+              className="w-full h-11 rounded-xl font-semibold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60 transition-opacity"
+              style={{
+                background: isDark ? "rgba(212,175,55,0.08)" : "rgba(212,175,55,0.10)",
+                border: `1px solid rgba(212,175,55,0.30)`,
+                color: GOLD_LIGHT,
+              }}
+            >
+              <BiometricIcon className="h-4.5 w-4.5" />
+              {biometryPending ? "Verifying…" : `Sign in with ${biometricLabel}`}
+            </button>;
   return (
     <div className="flex flex-1 flex-col relative overflow-hidden bg-card dark:bg-card">
       {/* Light mode: warm champagne center radial */}
@@ -133,24 +148,9 @@ export function LoginSection({
                 : `linear-gradient(90deg, rgba(212,175,55,0.4) 0%, rgba(212,175,55,0.12) 50%, transparent 100%)`,
             }}
           />
-
           {/* Biometric quick-sign-in */}
           {showBiometricButton && (
-            <button
-              type="button"
-              onClick={voidAsync(() => triggerBiometric())}
-              disabled={biometryPending || loginMutation.isPending}
-              data-testid="button-biometric-login"
-              className="w-full h-11 rounded-xl font-semibold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60 transition-opacity"
-              style={{
-                background: isDark ? "rgba(212,175,55,0.08)" : "rgba(212,175,55,0.10)",
-                border: `1px solid rgba(212,175,55,0.30)`,
-                color: GOLD_LIGHT,
-              }}
-            >
-              <BiometricIcon className="h-4.5 w-4.5" />
-              {biometryPending ? "Verifying…" : `Sign in with ${biometricLabel}`}
-            </button>
+            renderBiometricIcon()
           )}
 
           {/* Form */}

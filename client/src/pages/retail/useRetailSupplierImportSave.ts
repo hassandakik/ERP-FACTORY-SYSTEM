@@ -202,9 +202,7 @@ export function useRetailSupplierImportSave({
             body: formData,
           });
           const uploadResult = (await uploadResponse.json().catch(() => ({}))) as { id?: number; message?: string };
-          if (!uploadResponse.ok || !uploadResult.id) {
-            throw new Error(uploadResult.message || "Supplier invoice could not be uploaded");
-          }
+          validateInvoiceUpload(uploadResponse, uploadResult);
           invoiceFileId = uploadResult.id;
           uploadedInvoiceCache.current = { file: invoiceFile, id: invoiceFileId };
         }
@@ -243,4 +241,13 @@ export function useRetailSupplierImportSave({
   const knownSupplier = suppliers.find((supplier) => String(supplier.id) === supplierId);
   const knownLocation = locations.find((location) => String(location.id) === locationId);
   return { checkPurchaseStatus, knownLocation, knownSupplier, saveMutation, startNextDelivery };
+}
+
+function validateInvoiceUpload(
+  uploadResponse: Response,
+  uploadResult: { id?: number; message?: string }
+): asserts uploadResult is { id: number } {
+  if (!uploadResponse.ok || !uploadResult.id) {
+    throw new Error(uploadResult.message || "Supplier invoice could not be uploaded");
+  }
 }

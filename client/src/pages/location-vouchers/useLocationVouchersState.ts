@@ -38,12 +38,7 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
   useEffect(() => setHeaderFilters(""), [locationId, stockItemId, year, month, showAllMonths]);
 
   // Single-month query
-  const {
-    data: monthData,
-    isLoading: monthLoading,
-    isError: monthError,
-    refetch: refetchMonth,
-  } = useQuery<LocationVouchersData>({
+  const monthQuery = useQuery<LocationVouchersData>({
     queryKey: [
       `/api/locations/${locationId}/stock-items/${stockItemId}/vouchers/${year}/${month}`,
       periodFilter.fromDate,
@@ -64,12 +59,7 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
   // All-months (date range) query
   const allMonthsStart = `${year}-01-01`;
   const allMonthsEnd = `${year}-12-31`;
-  const {
-    data: rangeData,
-    isLoading: rangeLoading,
-    isError: rangeError,
-    refetch: refetchRange,
-  } = useQuery<RangeVouchersData>({
+  const rangeQuery = useQuery<RangeVouchersData>({
     queryKey: [`/api/locations/${locationId}/stock-items/${stockItemId}/transactions`, allMonthsStart, allMonthsEnd],
     queryFn: async () => {
       const url = `/api/locations/${locationId}/stock-items/${stockItemId}/transactions?startDate=${allMonthsStart}&endDate=${allMonthsEnd}`;
@@ -80,10 +70,7 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
     enabled: locationId > 0 && stockItemId > 0 && year > 0 && showAllMonths,
   });
 
-  const isLoading = showAllMonths ? rangeLoading : monthLoading;
-  const data = showAllMonths ? rangeData : monthData;
-  const isError = showAllMonths ? rangeError : monthError;
-  const refetch = showAllMonths ? refetchRange : refetchMonth;
+  const { isLoading, data, isError, refetch } = showAllMonths ? rangeQuery : monthQuery;
   const formatNumber = (num: number | null | undefined, decimals = 2) => {
     if (num == null || isNaN(num) || num === 0) return "";
     return num.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
@@ -197,17 +184,19 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
       if (e.key === "ArrowUp") {
         e.preventDefault();
         setSelectedRowIndex((prev) => Math.max(-1, prev - 1));
-      } else if (e.key === "ArrowDown") {
+        return;
+      }
+      if (e.key === "ArrowDown") {
         e.preventDefault();
         if (selectedRowIndex === -1) setSelectedRowIndex(0);
         else if (selectedRowIndex < navigableRows.length - 1) setSelectedRowIndex((prev) => prev + 1);
-      } else if (e.key === "Enter") {
-        e.preventDefault();
-        if (selectedRowIndex >= 0 && selectedRowIndex < navigableRows.length) {
-          const url = getTransactionEditUrl(navigableRows[selectedRowIndex]);
-          if (url) navigate(url);
-        }
+        return;
       }
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      if (selectedRowIndex < 0 || selectedRowIndex >= navigableRows.length) return;
+      const url = getTransactionEditUrl(navigableRows[selectedRowIndex]);
+      if (url) navigate(url);
     },
     [navigableRows, navigate, selectedRowIndex, setSelectedRowIndex]
   );

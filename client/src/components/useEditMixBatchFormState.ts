@@ -78,7 +78,6 @@ export function useEditMixBatchFormState(
   // Pre-load fields when batch + sources are ready
   useEffect(() => {
     if (readOnly || !open || !batch || !currentSources || !supplierStock || initialized) return;
-
     setBatchName(batch.name || "");
     setNotes(batch.notes || "");
     setBatchDate(batch.batchDate || toIsoLocalDate(new Date()));
@@ -90,63 +89,13 @@ export function useEditMixBatchFormState(
     >();
     const batchSourceList: SourceSelection[] = [];
 
+    const isCompleted = () => batch.status === "COMPLETED" || batch.status === "CLOSED";
     for (const src of currentSources) {
+      const completed = isCompleted();
       if (src.sourceBatchId) {
-        // A batch can have multiple records from the same upstream mix after
-        // top-ups. Merge these so the reviewed payload has one ID per source.
-        const srcBatch = existingBatches?.find((b) => b.id === src.sourceBatchId);
-        const remaining = srcBatch ? parseFloat(srcBatch.totalWeightKg) - parseFloat(srcBatch.usedKg) : 0;
-        const weight = parseFloat(src.weightKg);
-        const currentCost =
-          batch.status === "COMPLETED" || batch.status === "CLOSED"
-            ? parseFloat(src.costPerKg ?? "0")
-            : srcBatch
-              ? parseFloat(srcBatch.costPerKg || "0")
-              : parseFloat(src.costPerKg ?? "0");
-        const existing = batchSourceList.find((item) => item.sourceId === src.sourceBatchId);
-        if (existing) {
-          existing.weightKg += weight;
-          existing.totalCost = existing.weightKg * currentCost;
-          existing.costPerKg = currentCost;
-          existing.availableKg = remaining + existing.weightKg;
-        } else {
-          batchSourceList.push({
-            type: "batch",
-            sourceId: src.sourceBatchId,
-            label: src.sourceBatchCode || `Batch #${src.sourceBatchId}`,
-            weightKg: weight,
-            costPerKg: currentCost,
-            totalCost: weight * currentCost,
-            availableKg: remaining + weight,
-          });
-        }
+        addUpstreamSource(src, src.sourceBatchId, batchSourceList, existingBatches, completed);
       } else if (src.supplierId) {
-        // Supplier source (may span multiple containers — aggregate by supplierId).
-        // Completed batches display their original source USD snapshots. Only
-        // editable batches use the latest locked supplier rate as a preview.
-        // Never silently present current supplier prices as saved batch values.
-        const existing = supplierMap.get(src.supplierId);
-        const stockRow = supplierStock.find((s) => s.supplierId === src.supplierId);
-        // Available = current remaining + what was consumed (returns on edit)
-        const currentRemaining = stockRow ? parseFloat(stockRow.remainingKg) : 0;
-        const currentRate = stockRow ? parseFloat(stockRow.costPerKgUsd || stockRow.costPerKg || "0") : 0;
-        const srcWeight = parseFloat(src.weightKg);
-        const isCompleted = batch.status === "COMPLETED" || batch.status === "CLOSED";
-        const savedUsd = Number(src.totalCost) || 0;
-        if (existing) {
-          existing.weightKg += srcWeight;
-          existing.totalCost = isCompleted ? existing.totalCost + savedUsd : existing.weightKg * currentRate;
-          buildExistingCostPerKg(existing, isCompleted, currentRate);
-          existing.availableKg = currentRemaining + existing.weightKg;
-        } else {
-          supplierMap.set(src.supplierId, {
-            weightKg: srcWeight,
-            costPerKg: isCompleted && srcWeight > 0 ? savedUsd / srcWeight : currentRate,
-            totalCost: isCompleted ? savedUsd : srcWeight * currentRate,
-            label: src.supplierName || `Supplier #${src.supplierId}`,
-            availableKg: currentRemaining + srcWeight,
-          });
-        }
+        addSupplierSource(src, src.supplierId, supplierMap, supplierStock, completed);
       }
     }
 
@@ -231,4 +180,78 @@ function buildExistingCostPerKg(
   currentRate: number
 ) {
   existing.costPerKg = isCompleted ? (existing.weightKg > 0 ? existing.totalCost / existing.weightKg : 0) : currentRate;
+}
+
+function addUpstreamSource(
+  src: StoredMixBatchSource,
+  sourceId: number,
+  batchSourceList: SourceSelection[],
+  existingBatches: FactoryMixBatch[] | undefined,
+  completed: boolean
+) {
+  // A batch can have multiple records from the same upstream mix after
+  // top-ups. Merge these so the reviewed payload has one ID per source.
+  const srcBatch = existingBatches?.find((b) => b.id === sourceId);
+  const remaining = srcBatch ? parseFloat(srcBatch.totalWeightKg) - parseFloat(srcBatch.usedKg) : 0;
+  const weight = parseFloat(src.weightKg);
+  const currentCost = completed
+    ? parseFloat(src.costPerKg ?? "0")
+    : srcBatch
+      ? parseFloat(srcBatch.costPerKg || "0")
+      : parseFloat(src.costPerKg ?? "0");
+  const existing = batchSourceList.find((item) => item.sourceId === sourceId);
+  if (existing) {
+    existing.weightKg += weight;
+    existing.totalCost = existing.weightKg * currentCost;
+    existing.costPerKg = currentCost;
+    existing.availableKg = remaining + existing.weightKg;
+  } else {
+    batchSourceList.push({
+      type: "batch",
+      sourceId: sourceId,
+      label: src.sourceBatchCode || `Batch #${sourceId}`,
+      weightKg: weight,
+      costPerKg: currentCost,
+      totalCost: weight * currentCost,
+      availableKg: remaining + weight,
+    });
+  }
+}
+
+function addSupplierSource(
+  src: StoredMixBatchSource,
+  supplierId: number,
+  supplierMap: Parameters<typeof buildSupplierSources>[0],
+  supplierStock: SupplierRawStock[],
+  isCompleted: boolean
+) {
+  // Supplier source (may span multiple containers — aggregate by supplierId).
+  // Completed batches display their original source USD snapshots. Only
+  // editable batches use the latest locked supplier rate as a preview.
+  // Never silently present current supplier prices as saved batch values.
+  const existing = supplierMap.get(supplierId);
+  const stockRow = supplierStock.find((s) => s.supplierId === supplierId);
+  // Available = current remaining + what was consumed (returns on edit)
+  const currentRemaining = stockRow ? parseFloat(stockRow.remainingKg) : 0;
+  const currentRate = stockRow ? supplierRate(stockRow) : 0;
+  const srcWeight = parseFloat(src.weightKg);
+  const savedUsd = Number(src.totalCost) || 0;
+  if (existing) {
+    existing.weightKg += srcWeight;
+    existing.totalCost = isCompleted ? existing.totalCost + savedUsd : existing.weightKg * currentRate;
+    buildExistingCostPerKg(existing, isCompleted, currentRate);
+    existing.availableKg = currentRemaining + existing.weightKg;
+  } else {
+    supplierMap.set(supplierId, {
+      weightKg: srcWeight,
+      costPerKg: isCompleted && srcWeight > 0 ? savedUsd / srcWeight : currentRate,
+      totalCost: isCompleted ? savedUsd : srcWeight * currentRate,
+      label: src.supplierName || `Supplier #${supplierId}`,
+      availableKg: currentRemaining + srcWeight,
+    });
+  }
+}
+
+function supplierRate(stock: SupplierRawStock) {
+  return parseFloat(stock.costPerKgUsd || stock.costPerKg || "0");
 }

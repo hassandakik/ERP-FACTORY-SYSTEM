@@ -137,9 +137,7 @@ export function publishRemoteMouseCommand(input: {
 
   const deltaX = type === "scroll" ? boundedDelta(input.deltaX ?? 0) : undefined;
   const deltaY = type === "scroll" ? boundedDelta(input.deltaY ?? 0) : undefined;
-  if (type === "scroll" && (deltaX === null || deltaY === null || (deltaX === 0 && deltaY === 0))) {
-    throw new RemoteMouseControlError("INVALID_SCROLL", 400, "A bounded scroll delta is required.");
-  }
+  validateScroll(type, deltaX, deltaY);
 
   if (!input.admitted) assertRateLimit(session.id, type, now);
 
@@ -273,3 +271,9 @@ export function resetRemoteMouseCommandStateForTests(): void {
 
 const cleanupTimer = setInterval(() => cleanupRemoteMouseCommandState(), 3000);
 cleanupTimer.unref?.();
+
+function validateScroll(type: unknown, deltaX: number | null | undefined, deltaY: number | null | undefined) {
+  if (type === "scroll" && (deltaX === null || deltaY === null || (deltaX === 0 && deltaY === 0))) {
+    throw new RemoteMouseControlError("INVALID_SCROLL", 400, "A bounded scroll delta is required.");
+  }
+}

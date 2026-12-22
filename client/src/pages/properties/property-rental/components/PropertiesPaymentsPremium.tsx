@@ -84,6 +84,47 @@ export function PropertiesPaymentsPremium({
     selectedTenant !== "all" ||
     columnRulesActive;
 
+  const renderPropertiesPaymentRow = () => isLoading ? (
+      <LoadingState title="Loading payments…" />
+    ) : isError ? (
+      <ErrorState title="Payment history could not be loaded. Please retry." />
+    ) : payments.length === 0 ? (
+      <EmptyState
+        icon={ReceiptText}
+        title={totalRecords === 0 ? "No payments recorded yet." : "No payments match the current filters."}
+      />
+    ) : (
+      <MobileCardsTable
+        data-mobile-card-density="compact"
+        className="properties-payments-table"
+        data-testid="table-prop-rental-payments"
+      >
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Client / Tenant</th>
+            <th scope="col">Unit</th>
+            <th scope="col" className="properties-payments-right">
+              Cash Received
+            </th>
+            <th scope="col">For Month</th>
+            <th scope="col">Notes</th>
+            <th scope="col">Daybook</th>
+            <th scope="col">
+              <span className="sr-only">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <DirectoryChunks
+          table
+          columns={9}
+          count={payments.length}
+          render={(start, end) =>
+            payments.slice(start, end).map((p) => <PropertiesPaymentRow key={p.id} p={p} onDelete={onDelete} />)
+          }
+        />
+      </MobileCardsTable>
+    );
   return (
     <div className="properties-payments-premium" data-testid="properties-payments-premium">
       <PaymentsSummaryStats
@@ -156,51 +197,10 @@ export function PropertiesPaymentsPremium({
           Could not retrieve the complete payment history. Totals are unavailable; no accounting data has been changed.
         </p>
       )}
-
       {columnRuleControls}
       <div className="properties-payments-table-shell">
         <div className="properties-payments-table-scroll" data-horizontal-scroll="true">
-          {isLoading ? (
-            <LoadingState title="Loading payments…" />
-          ) : isError ? (
-            <ErrorState title="Payment history could not be loaded. Please retry." />
-          ) : payments.length === 0 ? (
-            <EmptyState
-              icon={ReceiptText}
-              title={totalRecords === 0 ? "No payments recorded yet." : "No payments match the current filters."}
-            />
-          ) : (
-            <MobileCardsTable
-              data-mobile-card-density="compact"
-              className="properties-payments-table"
-              data-testid="table-prop-rental-payments"
-            >
-              <thead>
-                <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Client / Tenant</th>
-                  <th scope="col">Unit</th>
-                  <th scope="col" className="properties-payments-right">
-                    Cash Received
-                  </th>
-                  <th scope="col">For Month</th>
-                  <th scope="col">Notes</th>
-                  <th scope="col">Daybook</th>
-                  <th scope="col">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <DirectoryChunks
-                table
-                columns={9}
-                count={payments.length}
-                render={(start, end) =>
-                  payments.slice(start, end).map((p) => <PropertiesPaymentRow key={p.id} p={p} onDelete={onDelete} />)
-                }
-              />
-            </MobileCardsTable>
-          )}
+          {renderPropertiesPaymentRow()}
         </div>
         <div className="properties-payments-footer" role="status" aria-live="polite">
           <span className="properties-payments-records">

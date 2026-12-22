@@ -66,54 +66,7 @@ export function RawStockOperationsPanelSection({
   | "unchangedCount"
   | "visibleChangedRows"
 >) {
-  return (
-    <>
-      <RawStockRecalcActions
-        partialOffloadCandidates={partialOffloadCandidates}
-        applyMutation={applyMutation}
-        handleFixPartialOffloads={handleFixPartialOffloads}
-        selected={selected}
-        handleApply={handleApply}
-      />
-
-      {isPreviewError ? (
-        <div className="border border-destructive-soft-border bg-destructive-soft rounded-md p-3 text-sm text-destructive-soft-foreground space-y-2">
-          <div className="font-medium">Failed to load recalculation preview.</div>
-          <div className="text-xs">
-            {getRawStockErrorMessage(previewErrorMsg, "An unexpected error occurred. Check server logs.")}
-          </div>
-          <Button size="sm" variant="outline" onClick={voidAsync(() => refetch())}>
-            Retry
-          </Button>
-        </div>
-      ) : isLoading ? (
-        <div className="text-sm text-muted-foreground py-12 text-center">Computing recalculation preview...</div>
-      ) : (
-        <>
-          {fxUnresolvedRows.length > 0 && (
-            <div className="border border-warning-soft-border bg-warning-soft rounded-md p-3 text-xs text-warning-soft-foreground space-y-1">
-              <div className="font-medium">
-                {fxUnresolvedRows.length} container(s) have an unresolved/unconfirmed exchange rate and were skipped.
-              </div>
-              <div className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono">
-                {fxUnresolvedRows.map((r) => (
-                  <span key={r.containerId}>
-                    {r.containerNumber} ({r.currencyCode})
-                  </span>
-                ))}
-              </div>
-              <div>Resolve/confirm these containers' exchange rates first, then refresh.</div>
-            </div>
-          )}
-
-          {hiddenHistoricalCount > 0 && (
-            <div className="text-xs text-muted-foreground bg-muted/40 border rounded-md px-3 py-2">
-              {hiddenHistoricalCount} CLOSED/COMPLETED container(s) with mismatches are hidden — enable "Include
-              CLOSED/COMPLETED containers" to see and repair them.
-            </div>
-          )}
-
-          {visibleChangedRows.length === 0 && rows !== undefined ? (
+  const renderRawStockRecalcContainersHeader = () => visibleChangedRows.length === 0 && rows !== undefined ? (
             <div className="text-sm text-muted-foreground py-12 text-center border rounded-md bg-card">
               Nothing to fix — every container's cost/kg already matches its stored charges.
               {unchangedCount > 0 && ` (${unchangedCount} container(s) checked, all correct.)`}
@@ -163,8 +116,55 @@ export function RawStockOperationsPanelSection({
                 </Table>
               </div>
             </>
+          );
+  const matchesBatchesLoadingAffectedBatches = () => !batchesLoading && (affectedBatches || []).length === 0;
+  return (
+    <>
+      <RawStockRecalcActions
+        partialOffloadCandidates={partialOffloadCandidates}
+        applyMutation={applyMutation}
+        handleFixPartialOffloads={handleFixPartialOffloads}
+        selected={selected}
+        handleApply={handleApply}
+      />
+
+      {isPreviewError ? (
+        <div className="border border-destructive-soft-border bg-destructive-soft rounded-md p-3 text-sm text-destructive-soft-foreground space-y-2">
+          <div className="font-medium">Failed to load recalculation preview.</div>
+          <div className="text-xs">
+            {getRawStockErrorMessage(previewErrorMsg, "An unexpected error occurred. Check server logs.")}
+          </div>
+          <Button size="sm" variant="outline" onClick={voidAsync(() => refetch())}>
+            Retry
+          </Button>
+        </div>
+      ) : isLoading ? (
+        <div className="text-sm text-muted-foreground py-12 text-center">Computing recalculation preview...</div>
+      ) : (
+        <>
+          {fxUnresolvedRows.length > 0 && (
+            <div className="border border-warning-soft-border bg-warning-soft rounded-md p-3 text-xs text-warning-soft-foreground space-y-1">
+              <div className="font-medium">
+                {fxUnresolvedRows.length} container(s) have an unresolved/unconfirmed exchange rate and were skipped.
+              </div>
+              <div className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono">
+                {fxUnresolvedRows.map((r) => (
+                  <span key={r.containerId}>
+                    {r.containerNumber} ({r.currencyCode})
+                  </span>
+                ))}
+              </div>
+              <div>Resolve/confirm these containers' exchange rates first, then refresh.</div>
+            </div>
           )}
 
+          {hiddenHistoricalCount > 0 && (
+            <div className="text-xs text-muted-foreground bg-muted/40 border rounded-md px-3 py-2">
+              {hiddenHistoricalCount} CLOSED/COMPLETED container(s) with mismatches are hidden — enable "Include
+              CLOSED/COMPLETED containers" to see and repair them.
+            </div>
+          )}
+          {renderRawStockRecalcContainersHeader()}
           {selectedIds.length > 0 && (
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -172,7 +172,7 @@ export function RawStockOperationsPanelSection({
                 Mix batches that would be affected by the selected container(s)
                 {batchesLoading && " — loading..."}
               </div>
-              {!batchesLoading && (affectedBatches || []).length === 0 ? (
+              {matchesBatchesLoadingAffectedBatches() ? (
                 <div className="text-xs text-muted-foreground py-6 text-center border rounded-md bg-card">
                   No mix batches are sourced from the selected container(s)
                   {!includeCompletedBatches ? " (that are still open)." : "."}

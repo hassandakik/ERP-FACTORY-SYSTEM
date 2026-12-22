@@ -63,8 +63,8 @@ export async function buildSmartTransferPreview(
   // strong sellers to take significantly more than average while keeping some
   // balance. Items whose calculatedNeed is below the cap are naturally bounded
   // by that need, so in practice the cap only constrains runaway strong sellers.
-  const fairShareCap = candidates.length > 0 ? Math.ceil((requestedTarget / candidates.length) * 3) : requestedTarget;
-
+  const resolveFairShareCap = () => candidates.length > 0 ? Math.ceil((requestedTarget / candidates.length) * 3) : requestedTarget;
+  const fairShareCap = resolveFairShareCap();
   const itemAllocations = allocateWholeUnitsByWeight(
     candidates.map((candidate) => ({
       id: String(candidate.performance.stockItemId),
@@ -77,9 +77,9 @@ export async function buildSmartTransferPreview(
 
   const lines: SmartTransferPreviewLine[] = [];
   for (const candidate of candidates) {
-    const itemSuggestedTotal = itemAllocations.get(String(candidate.performance.stockItemId)) ?? 0;
+    const resolveItemSuggestedTotal = () => itemAllocations.get(String(candidate.performance.stockItemId)) ?? 0;
+    const itemSuggestedTotal = resolveItemSuggestedTotal();
     if (itemSuggestedTotal <= 0) continue;
-
     const sourceAllocations = allocateWholeUnitsByWeight(
       candidate.sourceStocks.map((source) => ({
         id: String(source.sourceLocationId),
@@ -89,9 +89,9 @@ export async function buildSmartTransferPreview(
       })),
       itemSuggestedTotal
     );
-
     for (const source of candidate.sourceStocks) {
-      const suggestedQuantity = sourceAllocations.get(String(source.sourceLocationId)) ?? 0;
+      const resolveSuggestedQuantity = () => sourceAllocations.get(String(source.sourceLocationId)) ?? 0;
+      const suggestedQuantity = resolveSuggestedQuantity();
       if (suggestedQuantity <= 0) continue;
       const perf = candidate.performance;
       lines.push({

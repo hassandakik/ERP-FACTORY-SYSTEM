@@ -63,7 +63,7 @@ export async function computeNetProfitBalances({
     for (const line of lines) {
       const key = partyCategoryKey(line, side);
       categoryTotals[key] = round2(plusMoney(categoryTotals[key] || 0, line.value));
-      (side === "asset" ? forUsAccounts : onUsAccounts).push({
+      const resolveSideAssetUsAccounts = () => (side === "asset" ? forUsAccounts : onUsAccounts).push({
         ...(line.id !== undefined ? { id: line.id } : {}),
         ...(line.bankAccountId !== undefined ? { bankAccountId: line.bankAccountId } : {}),
         // The owner identity of the party row. The current-rate monetary
@@ -77,11 +77,11 @@ export async function computeNetProfitBalances({
         value: line.value,
         category: line.category,
       });
+      resolveSideAssetUsAccounts();
     }
   }
   snp1.forUsTotal = round2(plusMoney(snp1.forUsTotal, parties.forUsTotal));
   snp1.onUsTotal = round2(plusMoney(snp1.onUsTotal, parties.onUsTotal));
-
   // Stock OTW — historical as of toDate (containers that were in transit on that date).
   // SP (supplier_partner) companies track OTW via the sp_goods_otw ledger account instead
   // of the containers table, so skip the container-based calculation to avoid double-counting.
@@ -126,15 +126,14 @@ export async function computeNetProfitBalances({
     if (value === 0) continue;
     const roundedValue = round2(value);
 
-    if (key.startsWith("asset_")) {
-      forUsBreakdown.push({ name: key.replace("asset_", ""), value: roundedValue });
-    } else if (key.startsWith("liability_")) {
-      onUsBreakdown.push({ name: key.replace("liability_", ""), value: roundedValue });
-    } else if (key.startsWith("exp_")) {
-      expensesBreakdown.push({ name: key.replace("exp_", ""), value: roundedValue });
-    } else if (key.startsWith("income_")) {
-      incomeBreakdown.push({ name: key.replace("income_", ""), value: roundedValue });
-    }
+    const categories = [
+      ["asset_", forUsBreakdown],
+      ["liability_", onUsBreakdown],
+      ["exp_", expensesBreakdown],
+      ["income_", incomeBreakdown],
+    ] as const;
+    const match = categories.find(([prefix]) => key.startsWith(prefix));
+    if (match) match[1].push({ name: key.slice(match[0].length), value: roundedValue });
   }
 
   // Round individual account values

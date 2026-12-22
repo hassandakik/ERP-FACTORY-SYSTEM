@@ -104,18 +104,12 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
             FOR UPDATE
           `)
           ).rows;
-          if (!container || container.status !== "offloaded") {
-            throw new SpLifecycleError(
-              "Only the currently offloaded container can be reversed.",
-              "SP_LIFECYCLE_CONFLICT",
-              409
-            );
-          }
+          validateOffloadedContainer(container);
 
           const movements = await loadSpOffloadMovementsForReversal(tx, { companyId, offloadId, offload });
-
           for (const movement of movements) {
-            const qtyIn = Number(movement.qtyIn ?? 0);
+            const resolveMovementQty = () => movement.qtyIn ?? 0;
+            const qtyIn = Number(resolveMovementQty());
             const qtyRemaining = Number(movement.qtyRemaining ?? 0);
             if (Math.abs(qtyIn - qtyRemaining) > 0.0001) {
               throw new SpLifecycleError(
@@ -131,9 +125,9 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
             .select()
             .from(spOffloadCharges)
             .where(and(eq(spOffloadCharges.companyId, companyId), eq(spOffloadCharges.offloadId, offloadId)));
-
           for (const charge of charges) {
-            if (charge.chargeType !== "prepaid_used" || !charge.prepaidChargeId) continue;
+            const matchesChargePrepaidUsedCharge = () => charge.chargeType !== "prepaid_used" || !charge.prepaidChargeId;
+            if (matchesChargePrepaidUsedCharge()) continue;
             const [prepaid] = (
               await tx.execute<RawQueryRow<SpPrepaidChargeRow>>(sql`
               SELECT * FROM sp_prepaid_charges
@@ -141,7 +135,8 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
               FOR UPDATE
             `)
             ).rows;
-            if (!prepaid || Number(prepaid.amount_used_usd ?? 0) + 0.0001 < Number(charge.amountUsd ?? 0)) {
+            const hasPrepaidChargePrepaidCharge = () => !prepaid || Number(prepaid.amount_used_usd ?? 0) + 0.0001 < Number(charge.amountUsd ?? 0);
+            if (hasPrepaidChargePrepaidCharge()) {
               throw new SpLifecycleError(
                 `Prepaid charge #${charge.prepaidChargeId} cannot be restored exactly.`,
                 "SP_LIFECYCLE_CONFLICT",
@@ -238,13 +233,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
               .where(and(eq(spStockMovements.id, movement.id), eq(spStockMovements.companyId, companyId)));
           }
 
-          const notes = appendSpLifecycleNote({
-            existingNotes: container.notes,
-            action: "OFFLOAD REVERSED",
-            reason,
-            username: req.user?.username ?? req.session?.username,
-            date: reversalDate,
-          });
+          const notes = getNotes(container, reason, req, reversalDate);
           await tx
             .update(spContainers)
             .set({ status: "open", notes })
@@ -256,6 +245,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
             charges,
             parentVoucherIds: parentVouchers.map((voucher) => Number(voucher.id)),
           };
+          const resolveUserUsernameSession = () => req.user?.username ?? req.session?.username ?? null;
           const [reversalRow] = (
             await tx.execute<RawQueryRow<Record<string, unknown>>>(sql`
             INSERT INTO sp_offload_reversals (
@@ -263,7 +253,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
               voucher_ids_original, voucher_ids_reversal, snapshot
             ) VALUES (
               ${companyId}, ${offload.container_id}, ${offloadId}, ${reversalDate}, ${reason},
-              ${req.user?.username ?? req.session?.username ?? null},
+              ${resolveUserUsernameSession()},
               ${JSON.stringify(originalVoucherIds)}::jsonb,
               ${JSON.stringify(reversalVoucherIds)}::jsonb,
               ${JSON.stringify(snapshot)}::jsonb
@@ -271,7 +261,6 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
             RETURNING *
           `)
           ).rows;
-
           return {
             reversal: reversalRow,
             containerId: Number(offload.container_id),
@@ -320,5 +309,21 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
+  });
+}
+
+function validateOffloadedContainer(container: RawQueryRow<SpContainerRow>) {
+  if (!container || container.status !== "offloaded") {
+    throw new SpLifecycleError("Only the currently offloaded container can be reversed.", "SP_LIFECYCLE_CONFLICT", 409);
+  }
+}
+
+function getNotes(container: RawQueryRow<SpContainerRow>, reason: string, req: Request, reversalDate: string) {
+  return appendSpLifecycleNote({
+    existingNotes: container.notes,
+    action: "OFFLOAD REVERSED",
+    reason,
+    username: req.user?.username ?? req.session?.username,
+    date: reversalDate,
   });
 }

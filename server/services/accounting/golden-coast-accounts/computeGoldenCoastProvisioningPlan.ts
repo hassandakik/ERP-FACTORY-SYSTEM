@@ -1,3 +1,4 @@
+import type { GoldenCoastAccountDefinition } from "./getGoldenCoastAccountDefinition";
 // Extracted from ./goldenCoastAccounts.ts
 import {
   GOLDEN_COAST_PHASE2_ACCOUNT_DEFS,
@@ -73,42 +74,29 @@ export function computeGoldenCoastProvisioningPlan(input: {
   const warnings: string[] = [];
 
   for (const definition of GOLDEN_COAST_PHASE2_ACCOUNT_DEFS) {
-    const item: GoldenCoastRolePlanItem = {
-      role: definition.role,
-      subType: definition.subType,
-      code: definition.code,
-      name: definition.name,
-      accountType: definition.accountType,
-      requiresVisible: definition.requiresVisible,
-      openingBalanceTargetUsd: definition.openingBalanceTargetUsd ?? null,
-      ownershipSharePct: definition.ownershipSharePct ?? null,
-      settingsKey: definition.settingsKey ?? null,
-      action: "create",
-      accountId: null,
-      repairs: [],
-      warnings: [],
-      duplicateAccountIds: [],
-    };
+    const item = planProvisioningRole(definition);
 
     const canonical = pickForSubType(accounts, definition.subType).filter(
       (account) => !claimedAccountIds.has(account.id)
     );
     let match = canonical.find(isLive) ?? canonical[0] ?? null;
     let adopted = false;
-
     if (!match) {
-      for (const legacySubType of definition.legacySubTypes) {
-        const legacy = pickForSubType(accounts, legacySubType).filter((account) => !claimedAccountIds.has(account.id));
-        const candidate = legacy.find(isLive) ?? legacy[0] ?? null;
-        if (candidate) {
-          match = candidate;
-          adopted = true;
-          break;
+      const processDefinitionlegacySubTypes = () => {
+        for (const legacySubType of definition.legacySubTypes) {
+          const legacy = pickForSubType(accounts, legacySubType).filter((account) => !claimedAccountIds.has(account.id));
+          const candidate = legacy.find(isLive) ?? legacy[0] ?? null;
+          if (candidate) {
+            match = candidate;
+            adopted = true;
+            break;
+          }
         }
-      }
+      };
+      processDefinitionlegacySubTypes();
     }
-
-    if (match) {
+    const updateClaimedAccountIds = () => {
+      if (match) {
       const resolved = match;
       claimedAccountIds.add(resolved.id);
       claimedNames.add(resolved.name);
@@ -136,66 +124,12 @@ export function computeGoldenCoastProvisioningPlan(input: {
         });
       }
 
-      if (!definition.acceptedAccountTypes.includes(resolved.accountType)) {
-        item.repairs.push({
-          field: "accountType",
-          from: resolved.accountType,
-          to: definition.accountType,
-          reason: `Role ${definition.role} requires account type ${definition.accountType}`,
-        });
-      }
-
-      if (resolved.name !== definition.name) {
-        if (definition.legacyNames.includes(resolved.name) && nameIsFree(definition.name, resolved.id)) {
-          claimedNames.add(definition.name);
-          item.repairs.push({
-            field: "name",
-            from: resolved.name,
-            to: definition.name,
-            reason: "Rename legacy Supplier Partner account to its Golden Coast role name",
-          });
-        } else if (definition.legacyNames.includes(resolved.name)) {
-          // Renaming would collide with another live account in this company.
-          item.name = resolved.name;
-          item.warnings.push(
-            `Account #${resolved.id} kept the name "${resolved.name}": another active account is already named "${definition.name}"`
-          );
-        } else {
-          item.name = resolved.name;
-          item.warnings.push(
-            `Account #${resolved.id} uses the custom name "${resolved.name}"; Phase 2 kept it instead of renaming to "${definition.name}"`
-          );
-        }
-      }
-
-      if (definition.requiresVisible && resolved.isHidden) {
-        item.repairs.push({
-          field: "isHidden",
-          from: true,
-          to: false,
-          reason: "Golden Coast requires this account to be readable on the balance sheet",
-        });
-      }
-
-      if (!resolved.active) {
-        item.repairs.push({
-          field: "active",
-          from: false,
-          to: true,
-          reason: "Required Golden Coast role was inactive",
-        });
-      }
-      if (resolved.deletedAt != null) {
-        item.repairs.push({
-          field: "deletedAt",
-          from: String(resolved.deletedAt),
-          to: null,
-          reason: "Required Golden Coast role was soft deleted",
-        });
-      }
+      checkAccountType(definition, resolved, item, nameIsFree, claimedNames);
 
       item.action = adopted ? "adopt" : item.repairs.length > 0 ? "repair" : "none";
     }
+    };
+    updateClaimedAccountIds();
 
     if (item.accountId === null) {
       // Nothing existing to adopt: make sure the name we plan to insert cannot
@@ -227,4 +161,90 @@ export function computeGoldenCoastProvisioningPlan(input: {
     warnings,
     isClean: createRoles.length === 0 && adoptRoles.length === 0 && repairRoles.length === 0,
   };
+}
+
+function checkAccountType(
+  definition: GoldenCoastAccountDefinition,
+  resolved: GoldenCoastLedgerRow,
+  item: GoldenCoastRolePlanItem,
+  nameIsFree: (name: string, ownerId: number | null) => boolean,
+  claimedNames: Set<string>
+) {
+  if (!definition.acceptedAccountTypes.includes(resolved.accountType)) {
+    item.repairs.push({
+      field: "accountType",
+      from: resolved.accountType,
+      to: definition.accountType,
+      reason: `Role ${definition.role} requires account type ${definition.accountType}`,
+    });
+  }
+
+  if (resolved.name !== definition.name) {
+    if (definition.legacyNames.includes(resolved.name) && nameIsFree(definition.name, resolved.id)) {
+      claimedNames.add(definition.name);
+      item.repairs.push({
+        field: "name",
+        from: resolved.name,
+        to: definition.name,
+        reason: "Rename legacy Supplier Partner account to its Golden Coast role name",
+      });
+    } else if (definition.legacyNames.includes(resolved.name)) {
+      // Renaming would collide with another live account in this company.
+      item.name = resolved.name;
+      item.warnings.push(
+        `Account #${resolved.id} kept the name "${resolved.name}": another active account is already named "${definition.name}"`
+      );
+    } else {
+      item.name = resolved.name;
+      item.warnings.push(
+        `Account #${resolved.id} uses the custom name "${resolved.name}"; Phase 2 kept it instead of renaming to "${definition.name}"`
+      );
+    }
+  }
+
+  if (definition.requiresVisible && resolved.isHidden) {
+    item.repairs.push({
+      field: "isHidden",
+      from: true,
+      to: false,
+      reason: "Golden Coast requires this account to be readable on the balance sheet",
+    });
+  }
+
+  if (!resolved.active) {
+    item.repairs.push({
+      field: "active",
+      from: false,
+      to: true,
+      reason: "Required Golden Coast role was inactive",
+    });
+  }
+  if (resolved.deletedAt != null) {
+    item.repairs.push({
+      field: "deletedAt",
+      from: String(resolved.deletedAt),
+      to: null,
+      reason: "Required Golden Coast role was soft deleted",
+    });
+  }
+}
+
+function planProvisioningRole(definition: GoldenCoastAccountDefinition) {
+  const item: GoldenCoastRolePlanItem = {
+    role: definition.role,
+    subType: definition.subType,
+    code: definition.code,
+    name: definition.name,
+    accountType: definition.accountType,
+    requiresVisible: definition.requiresVisible,
+    openingBalanceTargetUsd: definition.openingBalanceTargetUsd ?? null,
+    ownershipSharePct: definition.ownershipSharePct ?? null,
+    settingsKey: definition.settingsKey ?? null,
+    action: "create",
+    accountId: null,
+    repairs: [],
+    warnings: [],
+    duplicateAccountIds: [],
+  };
+  return item;
 }

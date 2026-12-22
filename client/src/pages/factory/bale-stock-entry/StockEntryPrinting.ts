@@ -61,21 +61,7 @@ export const openBrowserPrint = (
       a4Window.document.write(labelHtml);
       a4Window.document.close();
       a4Window.focus();
-      const a4Imgs = a4Window.document.images;
-      let a4Loaded = 0;
-      const a4Total = a4Imgs.length;
-      const tryA4Print = () => {
-        a4Loaded++;
-        if (a4Loaded >= a4Total) setTimeout(() => a4Window.print(), 200);
-      };
-      if (a4Total === 0) {
-        setTimeout(() => a4Window.print(), 200);
-      } else {
-        for (let i = 0; i < a4Total; i++) {
-          if (a4Imgs[i].complete) tryA4Print();
-          else a4Imgs[i].onload = a4Imgs[i].onerror = tryA4Print;
-        }
-      }
+      printWhenImagesLoad(a4Window, 200);
     }
   } else {
     if (preOpened?.a4 && !preOpened.a4.closed) preOpened.a4.close();
@@ -86,21 +72,7 @@ export const openBrowserPrint = (
     stickerWindow.document.write(generateStickerLabelsHtml(labels));
     stickerWindow.document.close();
     stickerWindow.focus();
-    const imgs = stickerWindow.document.images;
-    let loaded = 0;
-    const total = imgs.length;
-    const tryPrint = () => {
-      loaded++;
-      if (loaded >= total) setTimeout(() => stickerWindow.print(), 300);
-    };
-    if (total === 0) {
-      setTimeout(() => stickerWindow.print(), 300);
-    } else {
-      for (let i = 0; i < total; i++) {
-        if (imgs[i].complete) tryPrint();
-        else imgs[i].onload = imgs[i].onerror = tryPrint;
-      }
-    }
+    printWhenImagesLoad(stickerWindow, 300);
   }
 };
 
@@ -174,28 +146,7 @@ export const printLabels = async (
     });
 
     // Color HMD lettering requires color printing; monochrome Zebra ZPL cannot reproduce it.
-    if (isZebraMode() && !labels.some((label) => label.priorityColor)) {
-      try {
-        await printRawZpl(buildZplBatch(labels, true));
-        toast({ title: "Labels sent to Zebra printer" });
-        if (preOpenedWindowsRef.current) {
-          if (preOpenedWindowsRef.current.a4) preOpenedWindowsRef.current.a4.close();
-          if (preOpenedWindowsRef.current.sticker) preOpenedWindowsRef.current.sticker.close();
-          preOpenedWindowsRef.current = null;
-        }
-      } catch {
-        openBrowserPrint(labels, undefined, preOpenedWindowsRef);
-      }
-    } else {
-      if (isZebraMode()) {
-        toast({
-          title: "Priority labels need a color printer",
-          description:
-            "Bales assigned to a priority loading print through the browser so the priority color box is kept.",
-        });
-      }
-      openBrowserPrint(labels, undefined, preOpenedWindowsRef);
-    }
+    await sendPreparedLabels(labels, toast, preOpenedWindowsRef);
   } catch (error) {
     // Do not leave blank pre-opened print tabs behind when preparation fails.
     const preOpened = preOpenedWindowsRef.current;
@@ -205,3 +156,50 @@ export const printLabels = async (
     toast({ title: "Print Error", description: getErrorDetails(error).message, variant: "destructive" });
   }
 };
+
+function printWhenImagesLoad(target: Window, delay: number) {
+  const imgs = target.document.images;
+  let loaded = 0;
+  const total = imgs.length;
+  const tryPrint = () => {
+    loaded++;
+    if (loaded >= total) setTimeout(() => target.print(), delay);
+  };
+  if (total === 0) {
+    setTimeout(() => target.print(), delay);
+  } else {
+    for (let i = 0; i < total; i++) {
+      if (imgs[i].complete) tryPrint();
+      else imgs[i].onload = imgs[i].onerror = tryPrint;
+    }
+  }
+}
+
+async function sendPreparedLabels(
+  labels: LabelData[],
+  toast: ToastFn,
+  preOpenedWindowsRef: Parameters<typeof printLabels>[6]
+) {
+  if (isZebraMode() && !labels.some((label) => label.priorityColor)) {
+    try {
+      await printRawZpl(buildZplBatch(labels, true));
+      toast({ title: "Labels sent to Zebra printer" });
+      if (preOpenedWindowsRef.current) {
+        if (preOpenedWindowsRef.current.a4) preOpenedWindowsRef.current.a4.close();
+        if (preOpenedWindowsRef.current.sticker) preOpenedWindowsRef.current.sticker.close();
+        preOpenedWindowsRef.current = null;
+      }
+    } catch {
+      openBrowserPrint(labels, undefined, preOpenedWindowsRef);
+    }
+  } else {
+    if (isZebraMode()) {
+      toast({
+        title: "Priority labels need a color printer",
+        description:
+          "Bales assigned to a priority loading print through the browser so the priority color box is kept.",
+      });
+    }
+    openBrowserPrint(labels, undefined, preOpenedWindowsRef);
+  }
+}

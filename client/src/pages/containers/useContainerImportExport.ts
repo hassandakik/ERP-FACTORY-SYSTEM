@@ -84,7 +84,7 @@ export function useContainerImportExport({
     const data = filteredOtwContainers.map((c) => ({
       "Container #": c.containerNumber,
       Supplier: getSupplierName(c.supplierId),
-      ...(canExportCosts ? { Amount: parseFloat(c.grandTotal || "0") } : {}),
+      ...exportAmount(c, canExportCosts),
       Shop: c.shopName || "",
       ETA: c.eta || "",
       Transporter: c.transporter || "",
@@ -178,19 +178,9 @@ export function useContainerImportExport({
         throw new Error("The Excel file is empty. Please add data rows and try again.");
       }
       const headerRow = utils.sheet_to_json<string[]>(sheet, { header: 1 })[0] || [];
-      const columns = headerRow.map((h) => String(h || "").trim());
-      const containerColAliases = ["Container #", "Container Number", "containerNumber"];
-      const hasContainerCol = containerColAliases.some((alias) => columns.includes(alias));
-      if (!hasContainerCol) {
-        throw new Error(
-          `Missing required column: "Container #"\n\n` +
-            `Expected columns: Container #, Shop, ETA, Transporter, etc.\n` +
-            `Found columns: ${columns.slice(0, 5).join(", ")}${columns.length > 5 ? "..." : ""}\n\n` +
-            `Tip: Download the template to see the expected format.`
-        );
-      }
+      validateContainerColumns(headerRow);
       const rows = jsonData.map((row) => ({
-        containerNumber: cellStr(row["Container #"] || row["Container Number"] || row["containerNumber"]),
+        containerNumber: readContainerNumber(row),
         shopName: cellStr(row["Shop"] || row["Shop Name"] || row["shopName"]),
         eta: excelDateToString(cellVal(row["ETA"] || row["eta"])),
         transporter: cellStr(row["Transporter"] || row["transporter"]),
@@ -235,4 +225,26 @@ export function useContainerImportExport({
     handleFileImport,
     canChangeExistingRecords: recordChanges.allowed,
   };
+}
+
+function validateContainerColumns(headerRow: string[]) {
+  const columns = headerRow.map((h) => String(h || "").trim());
+  const containerColAliases = ["Container #", "Container Number", "containerNumber"];
+  const hasContainerCol = containerColAliases.some((alias) => columns.includes(alias));
+  if (!hasContainerCol) {
+    throw new Error(
+      `Missing required column: "Container #"\n\n` +
+        `Expected columns: Container #, Shop, ETA, Transporter, etc.\n` +
+        `Found columns: ${columns.slice(0, 5).join(", ")}${columns.length > 5 ? "..." : ""}\n\n` +
+        `Tip: Download the template to see the expected format.`
+    );
+  }
+}
+
+function exportAmount(container: Container, canExportCosts: boolean) {
+  return canExportCosts ? { Amount: parseFloat(container.grandTotal || "0") } : {};
+}
+
+function readContainerNumber(row: Record<string, unknown>) {
+  return cellStr(row["Container #"] || row["Container Number"] || row["containerNumber"]);
 }

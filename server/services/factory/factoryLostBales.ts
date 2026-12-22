@@ -179,8 +179,7 @@ export async function applyFactoryBaleStockActionTx(
   }
   const recover = bale.status === "LOST";
   const move = input.sourceLocationId !== input.destinationLocationId;
-  if (!recover && !move) throw new HttpError(400, "Choose a different destination.");
-  const reason = notes || (recover ? "Lost bale physically recovered" : "Moved from Barcode Lookup");
+  const reason = validateRecoveryRequest(recover, move, notes);
   if (recover) {
     const updated = await transitionFactoryBalesTx(tx, {
       companyId, baleIds: [bale.id], fromStatuses: ["LOST"], toStatus: "IN_STOCK", activeOnly: true,
@@ -211,4 +210,10 @@ export async function applyFactoryBaleStockActionTx(
     changes: { input: { new: fingerprint }, receipt: { new: result } }, reason,
   }, tx);
   return result;
+}
+
+function validateRecoveryRequest(recover: boolean, move: boolean, notes: string) {
+  if (!recover && !move) throw new HttpError(400, "Choose a different destination.");
+  const reason = notes || (recover ? "Lost bale physically recovered" : "Moved from Barcode Lookup");
+  return reason;
 }

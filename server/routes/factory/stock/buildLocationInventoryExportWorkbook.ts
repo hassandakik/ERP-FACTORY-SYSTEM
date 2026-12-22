@@ -142,49 +142,7 @@ export async function buildLocationInventoryExportWorkbook({
     let lastLoc = "";
     let altIdx = 0;
 
-    for (const row of rows) {
-      // Location separator row
-      if (row.locationName !== lastLoc && lastLoc !== "") {
-        const sepRow = ws.addRow({});
-        sepRow.height = 6;
-        altIdx = 0;
-      }
-      if (row.locationName !== lastLoc) {
-        lastLoc = row.locationName;
-      }
-
-      const wpb = row.baleCount > 0 ? row.totalWeight.dividedBy(row.baleCount) : new MoneyDecimal(0);
-      const tv = row.productionPrice.times(row.baleCount);
-      totalBales += row.baleCount;
-      totalLost += row.lostCount;
-      totalKg = totalKg.plus(row.totalWeight);
-      totalValue = totalValue.plus(tv);
-
-      const rd: Record<string, string | number> = {
-        locationName: row.locationName,
-        articleCode: row.articleCode,
-        productName: row.productName,
-        category: row.category,
-        baleCount: row.baleCount,
-        ...(bookView ? { lostCount: row.lostCount, availableCount: row.baleCount - row.lostCount } : {}),
-        weightPerBale: cents(wpb),
-        totalWeight: cents(row.totalWeight),
-      };
-      if (includeCost) {
-        rd.productionPrice = row.productionPrice.toNumber();
-        rd.totalValue = cents(tv);
-      }
-      const exRow = ws.addRow(rd);
-      applyDataRow(exRow, altIdx % 2 === 1, altColor);
-      exRow.getCell("baleCount").numFmt = INT_FMT;
-      exRow.getCell("weightPerBale").numFmt = NUM_FMT;
-      exRow.getCell("totalWeight").numFmt = NUM_FMT;
-      if (includeCost) {
-        exRow.getCell("productionPrice").numFmt = rateFmt;
-        exRow.getCell("totalValue").numFmt = moneyFmt;
-      }
-      altIdx++;
-    }
+    addLocationHeading();
 
     ws.addRow({});
     const td: Record<string, string | number> = {
@@ -212,6 +170,52 @@ export async function buildLocationInventoryExportWorkbook({
 
     ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: cols.length } };
     ws.views = [{ state: "frozen", ySplit: 1 }];
+
+    function addLocationHeading() {
+      for (const row of rows) {
+        // Location separator row
+        if (row.locationName !== lastLoc && lastLoc !== "") {
+          const sepRow = ws.addRow({});
+          sepRow.height = 6;
+          altIdx = 0;
+        }
+        if (row.locationName !== lastLoc) {
+          lastLoc = row.locationName;
+        }
+
+        const wpb = row.baleCount > 0 ? row.totalWeight.dividedBy(row.baleCount) : new MoneyDecimal(0);
+        const tv = row.productionPrice.times(row.baleCount);
+        totalBales += row.baleCount;
+        totalLost += row.lostCount;
+        totalKg = totalKg.plus(row.totalWeight);
+        totalValue = totalValue.plus(tv);
+
+        const rd: Record<string, string | number> = {
+          locationName: row.locationName,
+          articleCode: row.articleCode,
+          productName: row.productName,
+          category: row.category,
+          baleCount: row.baleCount,
+          ...(bookView ? { lostCount: row.lostCount, availableCount: row.baleCount - row.lostCount } : {}),
+          weightPerBale: cents(wpb),
+          totalWeight: cents(row.totalWeight),
+        };
+        if (includeCost) {
+          rd.productionPrice = row.productionPrice.toNumber();
+          rd.totalValue = cents(tv);
+        }
+        const exRow = ws.addRow(rd);
+        applyDataRow(exRow, altIdx % 2 === 1, altColor);
+        exRow.getCell("baleCount").numFmt = INT_FMT;
+        exRow.getCell("weightPerBale").numFmt = NUM_FMT;
+        exRow.getCell("totalWeight").numFmt = NUM_FMT;
+        if (includeCost) {
+          exRow.getCell("productionPrice").numFmt = rateFmt;
+          exRow.getCell("totalValue").numFmt = moneyFmt;
+        }
+        altIdx++;
+      }
+    }
   };
 
   // Sheet 1: Stock Summary (main items)

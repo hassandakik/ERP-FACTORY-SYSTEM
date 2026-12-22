@@ -195,28 +195,31 @@ export function registerStockTransferImportPreviewRoutes(app: Express) {
             )
             .limit(1);
 
-          if (inventoryItem) {
-            const currentQty = toMoney(inventoryItem.quantity).toNumber();
-            const transferQty = requestQuantity(item.quantity).toNumber();
-            const remainingQty = currentQty - transferQty;
+          const checkTransferAvailability = () => {
+            if (inventoryItem) {
+              const currentQty = toMoney(inventoryItem.quantity).toNumber();
+              const transferQty = requestQuantity(item.quantity).toNumber();
+              const remainingQty = currentQty - transferQty;
 
-            validatedItem.currentStock = currentQty;
-            validatedItem.remainingStock = remainingQty;
-            validatedItem.averageRate = inventoryItem.averageRate;
+              validatedItem.currentStock = currentQty;
+              validatedItem.remainingStock = remainingQty;
+              validatedItem.averageRate = inventoryItem.averageRate;
 
-            if (remainingQty < 0) {
-              validatedItem.warning = `Stock will go negative (Available: ${currentQty.toFixed(2)})`;
-              warnings.push(
-                `${stockItem.name}: Stock will go negative (Available: ${currentQty.toFixed(2)}, Requested: ${transferQty.toFixed(2)})`
-              );
+              if (remainingQty < 0) {
+                validatedItem.warning = `Stock will go negative (Available: ${currentQty.toFixed(2)})`;
+                warnings.push(
+                  `${stockItem.name}: Stock will go negative (Available: ${currentQty.toFixed(2)}, Requested: ${transferQty.toFixed(2)})`
+                );
+              }
+            } else {
+              validatedItem.currentStock = 0;
+              validatedItem.remainingStock = -requestQuantity(item.quantity).toNumber();
+              validatedItem.averageRate = "0";
+              validatedItem.warning = `No stock at source location, will go negative`;
+              warnings.push(`${stockItem.name}: No stock at source location`);
             }
-          } else {
-            validatedItem.currentStock = 0;
-            validatedItem.remainingStock = -requestQuantity(item.quantity).toNumber();
-            validatedItem.averageRate = "0";
-            validatedItem.warning = `No stock at source location, will go negative`;
-            warnings.push(`${stockItem.name}: No stock at source location`);
-          }
+          };
+          checkTransferAvailability();
         }
 
         validatedItems.push(validatedItem);

@@ -67,14 +67,17 @@ export async function buildCutoverReadiness(sourceId: number, targetId: number):
   const deltas: Array<{ code: string; message: string; count: number }> = [];
 
   const completed = await getCompletedActions(sourceId, targetId);
-  for (const action of ["gc_stock_master", "gc_stock_opening", "gc_sales_readonly", "gc_containers"]) {
-    if (!completed.has(action)) {
-      blockers.push({
-        code: `MISSING_${action.toUpperCase()}`,
-        message: `Required migration action ${action} is not complete.`,
-      });
+  const checkRequiredActions = () => {
+    for (const action of ["gc_stock_master", "gc_stock_opening", "gc_sales_readonly", "gc_containers"]) {
+      if (!completed.has(action)) {
+        blockers.push({
+          code: `MISSING_${action.toUpperCase()}`,
+          message: `Required migration action ${action} is not complete.`,
+        });
+      }
     }
-  }
+  };
+  checkRequiredActions();
 
   const missingAccountsResult = await db.execute(sql`
     SELECT required.sub_type
@@ -115,12 +118,14 @@ export async function buildCutoverReadiness(sourceId: number, targetId: number):
       sourceRow.location_id ? pn(sourceRow.location_id) : null
     );
     if (!targetStockItemId || !locationMap) {
-      unmappedInventory.push({
+      const recordUnmappedInventory = () => ({
         sourceInventoryId: pn(sourceRow.id),
         sourceStockItemId: pn(sourceRow.stock_item_id),
         sourceLocationId: sourceRow.location_id ? pn(sourceRow.location_id) : null,
         missing: !targetStockItemId ? "stock_item" : "location",
       });
+      const unmappedInventoryRow = recordUnmappedInventory();
+      if (unmappedInventoryRow) unmappedInventory.push(unmappedInventoryRow);
       continue;
     }
 
@@ -129,20 +134,24 @@ export async function buildCutoverReadiness(sourceId: number, targetId: number):
     const sourceRate = pn(sourceRow.average_rate);
     const targetQty = pn(targetRow?.quantity);
     const targetRate = pn(targetRow?.average_rate);
-    if (Math.abs(sourceQty - targetQty) > 0.0001 || Math.abs(sourceRate - targetRate) > 0.0001) {
-      stockDiffs.push({
-        sourceInventoryId: pn(sourceRow.id),
-        targetInventoryId: targetRow ? pn(targetRow.id) : null,
-        sourceStockItemId: pn(sourceRow.stock_item_id),
-        targetStockItemId,
-        sourceLocationId: sourceRow.location_id ? pn(sourceRow.location_id) : null,
-        targetLocationId: locationMap.targetLocationId,
-        sourceQty,
-        targetQty,
-        sourceRate,
-        targetRate,
-      });
-    }
+    const checkQuantity = () => {
+      if (Math.abs(sourceQty - targetQty) > 0.0001 || Math.abs(sourceRate - targetRate) > 0.0001) {
+        return {
+          sourceInventoryId: pn(sourceRow.id),
+          targetInventoryId: targetRow ? pn(targetRow.id) : null,
+          sourceStockItemId: pn(sourceRow.stock_item_id),
+          targetStockItemId,
+          sourceLocationId: sourceRow.location_id ? pn(sourceRow.location_id) : null,
+          targetLocationId: locationMap.targetLocationId,
+          sourceQty,
+          targetQty,
+          sourceRate,
+          targetRate,
+        };
+      }
+    };
+    const stockDiffsRow = checkQuantity();
+    if (stockDiffsRow) stockDiffs.push(stockDiffsRow);
   }
 
   if (unmappedInventory.length) {

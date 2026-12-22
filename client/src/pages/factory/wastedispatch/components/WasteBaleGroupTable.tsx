@@ -167,77 +167,77 @@ function WasteBaleGroupRow({
   const groupCheckState: boolean | "indeterminate" = allSelected ? true : partiallySelected ? "indeterminate" : false;
   const detailQuery = groupQueryById.get(group.productId);
   const bales = (detailQuery?.data as WasteBale[] | undefined) ?? [];
-
-  return (
-    <Fragment>
-      <TableRow
+  const renderWasteDispatchViewingAmount = () => <TableRow
+    className={
+      allSelected
+        ? "bg-orange-100/70 dark:bg-orange-500/15"
+        : partiallySelected
+          ? "bg-orange-50/70 dark:bg-orange-500/10"
+          : "transition-colors hover:bg-orange-50/60 dark:hover:bg-slate-800/80"
+    }
+  >
+    <TableCell className="px-3 py-2">
+      <Checkbox
+        checked={groupCheckState}
+        onCheckedChange={() => void toggleGroupSelection(group)}
+        {...groupCheckboxProps(group)}
+      />
+    </TableCell>
+    <TableCell className="cursor-pointer px-3 py-2.5" onClick={() => toggleExpandGroup(group.productId)}>
+      <div className="flex items-center gap-2">
+        {isExpanded ? (
+          <ChevronDown className="h-3.5 w-3.5" />
+        ) : (
+          <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
+        )}
+        <span className="text-sm font-semibold tracking-tight">{group.productName}</span>
+        {selectedInGroup > 0 && (
+          <Badge variant="outline" className="text-xs">
+            {selectedInGroup} selected
+          </Badge>
+        )}
+      </div>
+    </TableCell>
+    <TableCell className="cursor-pointer px-3 py-2" onClick={() => toggleExpandGroup(group.productId)}>
+      <Badge
+        variant="outline"
         className={
-          allSelected
-            ? "bg-orange-100/70 dark:bg-orange-500/15"
-            : partiallySelected
-              ? "bg-orange-50/70 dark:bg-orange-500/10"
-              : "transition-colors hover:bg-orange-50/60 dark:hover:bg-slate-800/80"
+          group.categoryName.toUpperCase().includes("GARBAGE")
+            ? "rounded-md border-warning-soft-border bg-warning-soft px-2 py-0.5 text-[11px] font-semibold uppercase text-warning-soft-foreground"
+            : "border-transparent bg-info-soft text-info-soft-foreground rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase"
         }
       >
-        <TableCell className="px-3 py-2">
-          <Checkbox
-            checked={groupCheckState}
-            onCheckedChange={() => void toggleGroupSelection(group)}
-            {...groupCheckboxProps(group)}
-          />
-        </TableCell>
-        <TableCell className="cursor-pointer px-3 py-2.5" onClick={() => toggleExpandGroup(group.productId)}>
-          <div className="flex items-center gap-2">
-            {isExpanded ? (
-              <ChevronDown className="h-3.5 w-3.5" />
-            ) : (
-              <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
-            )}
-            <span className="text-sm font-semibold tracking-tight">{group.productName}</span>
-            {selectedInGroup > 0 && (
-              <Badge variant="outline" className="text-xs">
-                {selectedInGroup} selected
-              </Badge>
-            )}
-          </div>
-        </TableCell>
-        <TableCell className="cursor-pointer px-3 py-2" onClick={() => toggleExpandGroup(group.productId)}>
-          <Badge
-            variant="outline"
-            className={
-              group.categoryName.toUpperCase().includes("GARBAGE")
-                ? "rounded-md border-warning-soft-border bg-warning-soft px-2 py-0.5 text-[11px] font-semibold uppercase text-warning-soft-foreground"
-                : "border-transparent bg-info-soft text-info-soft-foreground rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase"
-            }
-          >
-            {group.categoryName}
-          </Badge>
-        </TableCell>
-        <TableCell
-          className="cursor-pointer px-3 py-2 text-end text-sm"
-          onClick={() => toggleExpandGroup(group.productId)}
-        >
-          {group.baleCount}
-        </TableCell>
-        <TableCell
-          className="cursor-pointer px-3 py-2 text-end text-sm"
-          onClick={() => toggleExpandGroup(group.productId)}
-        >
-          {fmtKg(group.totalWeight)}
-        </TableCell>
-        <TableCell
-          className="cursor-pointer px-3 py-2 text-end text-xs text-muted-foreground"
-          onClick={() => toggleExpandGroup(group.productId)}
-        >
-          <WasteDispatchViewingAmount value={group.avgRate} positiveOnly />
-        </TableCell>
-        <TableCell
-          className="cursor-pointer px-3 py-2 text-end text-sm font-medium"
-          onClick={() => toggleExpandGroup(group.productId)}
-        >
-          <WasteDispatchViewingAmount value={group.totalCost} positiveOnly />
-        </TableCell>
-      </TableRow>
+        {group.categoryName}
+      </Badge>
+    </TableCell>
+    <TableCell
+      className="cursor-pointer px-3 py-2 text-end text-sm"
+      onClick={() => toggleExpandGroup(group.productId)}
+    >
+      {group.baleCount}
+    </TableCell>
+    <TableCell
+      className="cursor-pointer px-3 py-2 text-end text-sm"
+      onClick={() => toggleExpandGroup(group.productId)}
+    >
+      {fmtKg(group.totalWeight)}
+    </TableCell>
+    <TableCell
+      className="cursor-pointer px-3 py-2 text-end text-xs text-muted-foreground"
+      onClick={() => toggleExpandGroup(group.productId)}
+    >
+      <WasteDispatchViewingAmount value={group.avgRate} positiveOnly />
+    </TableCell>
+    <TableCell
+      className="cursor-pointer px-3 py-2 text-end text-sm font-medium"
+      onClick={() => toggleExpandGroup(group.productId)}
+    >
+      <WasteDispatchViewingAmount value={group.totalCost} positiveOnly />
+    </TableCell>
+  </TableRow>;
+  return (
+    <Fragment>
+      {renderWasteDispatchViewingAmount()}
 
       {isExpanded && detailQuery?.isLoading && (
         <TableRow>

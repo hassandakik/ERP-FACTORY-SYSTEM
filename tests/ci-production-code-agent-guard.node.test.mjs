@@ -57,7 +57,13 @@ test("all chatbot workspace and repository routes require the production guard",
 test("production code intents stop before assistant file reads", () => {
   const source = readFileSync(new URL("../server/runChatWithProviders.ts", import.meta.url), "utf8");
   const guard = source.indexOf("effectiveChatIntent(classifiedIntent, access, isCodeAgentEnabled())");
-  assert.ok(guard >= 0 && guard < source.indexOf('if (intent === "code_read")'));
+  const prepare = source.indexOf("await prepareChatPrompt(");
+  assert.ok(guard >= 0 && guard < prepare);
+  assert.match(source, /const intent = effectiveChatIntent\(classifiedIntent, access, isCodeAgentEnabled\(\)\)/);
+  assert.match(source, /await prepareChatPrompt\(\{\s*intent,/);
+  const prompt = readFileSync(new URL("../server/prepareChatPrompt.ts", import.meta.url), "utf8");
+  assert.match(prompt, /if \(intent === "code_read"\) \{\s*const codeRead = await buildCodeReadPrompt\(/);
+  assert.match(prompt, /if \(intent === "code_edit"\) \{\s*const codeEdit = await buildCodeEditPrompt\(/);
   const access = readFileSync(new URL("../server/chat/chatAccess.ts", import.meta.url), "utf8");
   assert.match(
     access,

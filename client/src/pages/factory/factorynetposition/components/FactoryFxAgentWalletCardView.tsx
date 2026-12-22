@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./FactoryFxAgentWalletCard.tsx to keep that module under the source-size cap.
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -49,8 +50,61 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
     visibleWallets,
     write,
   } = useFactoryFxAgentWalletCardState(props);
-
   if (error) return <p className="text-sm text-destructive">FX agent account data could not be loaded.</p>;
+  const renderButton = () => active.hasOperations ? (
+      <p className="text-sm text-destructive">
+        FX conversions or payouts already exist. Review the ledger changes before any new operation; an
+        existing wallet with movements cannot be reset.
+      </p>
+    ) : (
+      <>
+        <p className="text-sm text-muted-foreground">
+          This wallet has no FX transactions. If the posted ledger is still entirely USD, you can restart
+          the wallet from today's posted USD balance. This does not change vouchers, and the previous
+          baseline remains in the audit history. Older dates use the ordinary posted ledger balance.
+        </p>
+        {canEdit && (
+          <>
+            <Input
+              placeholder="Reason for resetting the unused USD baseline (required)"
+              aria-label="Reason for FX wallet baseline reset"
+              maxLength={500}
+              value={rebaselineReason}
+              onChange={(e) => setRebaselineReason(e.target.value)}
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={write.isPending || !rebaselineReason.trim() || Number(active.ledgerBookUsd) <= 0}
+              onClick={voidAsync(async () => {
+                if (
+                  await confirmAction({
+                    title: "Reset this unused FX wallet?",
+                    description:
+                      "It will be reset to the current posted ledger balance. Its activation date will become today. Existing vouchers are unchanged.",
+                    details: [{ label: "Ledger balance (USD)", value: fmt(active.ledgerBookUsd) }],
+                    confirmText: "Reset wallet",
+                    tone: "warning",
+                  })
+                ) {
+                  write.mutate({
+                    path: "/api/factory/fx-agent-wallets/" + active.wallet.id + "/rebaseline",
+                    body: {
+                      expectedOpeningUsd: active.state.usd,
+                      expectedLedgerBookUsd: active.ledgerBookUsd,
+                      confirmUsdSource: true,
+                      reason: rebaselineReason.trim(),
+                    },
+                  });
+                }
+              })}
+            >
+              Reconcile unused USD wallet
+            </Button>
+          </>
+        )}
+      </>
+    );
   return (
     <Card data-testid="factory-fx-agent-wallets">
       <CardHeader className="pb-3">
@@ -61,11 +115,7 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
               Native EUR held by an agent; Net Position values it at the dated Settings rate.
             </CardDescription>
           </div>
-          {scopeAccountId == null && (
-            <Button size="sm" variant="outline" onClick={() => setOpen((v) => !v)}>
-              {open ? "Hide" : "Manage"}
-            </Button>
-          )}
+          {renderWalletToggle(scopeAccountId, setOpen, open)}
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -105,30 +155,7 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
                 write={write}
               />
             )}
-            {visibleWallets.length > 0 && (
-              <section className="space-y-2">
-                {scopeAccountId == null && <h4 className="text-sm font-semibold">Choose agent</h4>}
-                {scopeAccountId == null && (
-                  <UnifiedAccountPicker
-                    value={String(active?.wallet.id || "")}
-                    onChange={setWalletId}
-                    options={visibleWallets.map((item) => ({
-                      value: String(item.wallet.id),
-                      name: item.wallet.accountName,
-                    }))}
-                    placeholder="Choose agent"
-                    ariaLabel="Choose agent"
-                    className="h-10"
-                  />
-                )}
-                {!!active && (
-                  <p className="text-xs text-muted-foreground">
-                    EUR available: {fmt(active.state.eur)}. Historical USD basis: {fmt(active.state.eurBookUsd)}.
-                    Settings EUR rate: {active.currentRateUsdPerEur || "Not set"}.
-                  </p>
-                )}
-              </section>
-            )}
+            {visibleWallets.length > 0 && renderWalletSelector(scopeAccountId, active, setWalletId, visibleWallets)}
             {!!active && !active.synchronized && (
               <section
                 className="space-y-3 rounded-lg border border-destructive/50 p-3"
@@ -140,60 +167,7 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
                   <strong>USD {fmt(active.ledgerBookUsd)}</strong>. Difference:{" "}
                   <strong>USD {fmt(active.bookDifferenceUsd)}</strong>.
                 </p>
-                {active.hasOperations ? (
-                  <p className="text-sm text-destructive">
-                    FX conversions or payouts already exist. Review the ledger changes before any new operation; an
-                    existing wallet with movements cannot be reset.
-                  </p>
-                ) : (
-                  <>
-                    <p className="text-sm text-muted-foreground">
-                      This wallet has no FX transactions. If the posted ledger is still entirely USD, you can restart
-                      the wallet from today's posted USD balance. This does not change vouchers, and the previous
-                      baseline remains in the audit history. Older dates use the ordinary posted ledger balance.
-                    </p>
-                    {canEdit && (
-                      <>
-                        <Input
-                          placeholder="Reason for resetting the unused USD baseline (required)"
-                          aria-label="Reason for FX wallet baseline reset"
-                          maxLength={500}
-                          value={rebaselineReason}
-                          onChange={(e) => setRebaselineReason(e.target.value)}
-                        />
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={write.isPending || !rebaselineReason.trim() || Number(active.ledgerBookUsd) <= 0}
-                          onClick={voidAsync(async () => {
-                            if (
-                              await confirmAction({
-                                title: "Reset this unused FX wallet?",
-                                description:
-                                  "It will be reset to the current posted ledger balance. Its activation date will become today. Existing vouchers are unchanged.",
-                                details: [{ label: "Ledger balance (USD)", value: fmt(active.ledgerBookUsd) }],
-                                confirmText: "Reset wallet",
-                                tone: "warning",
-                              })
-                            ) {
-                              write.mutate({
-                                path: "/api/factory/fx-agent-wallets/" + active.wallet.id + "/rebaseline",
-                                body: {
-                                  expectedOpeningUsd: active.state.usd,
-                                  expectedLedgerBookUsd: active.ledgerBookUsd,
-                                  confirmUsdSource: true,
-                                  reason: rebaselineReason.trim(),
-                                },
-                              });
-                            }
-                          })}
-                        >
-                          Reconcile unused USD wallet
-                        </Button>
-                      </>
-                    )}
-                  </>
-                )}
+                {renderButton()}
               </section>
             )}
             {canEdit && active?.synchronized && (
@@ -224,13 +198,7 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
                 write={write}
               />
             )}
-            {canEdit && !!active && (
-              <Input
-                placeholder="Optional transaction narration"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-            )}
+            {renderWalletNotes(canEdit, active, notes, setNotes)}
             {!canEdit && (
               <p className="text-xs text-muted-foreground">
                 Read-only: historical mode or role without FX settlement permission.
@@ -240,5 +208,65 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function renderWalletNotes(
+  canEdit: boolean,
+  active: ReturnType<typeof useFactoryFxAgentWalletCardState>["active"],
+  notes: string,
+  setNotes: Dispatch<SetStateAction<string>>
+) {
+  return (
+    canEdit &&
+    !!active && (
+      <Input placeholder="Optional transaction narration" value={notes} onChange={(e) => setNotes(e.target.value)} />
+    )
+  );
+}
+
+function renderWalletSelector(
+  scopeAccountId: number | undefined,
+  active: ReturnType<typeof useFactoryFxAgentWalletCardState>["active"],
+  setWalletId: Dispatch<SetStateAction<string>>,
+  visibleWallets: ReturnType<typeof useFactoryFxAgentWalletCardState>["visibleWallets"]
+) {
+  return (
+    <section className="space-y-2">
+      {scopeAccountId == null && <h4 className="text-sm font-semibold">Choose agent</h4>}
+      {scopeAccountId == null && (
+        <UnifiedAccountPicker
+          value={String(active?.wallet.id || "")}
+          onChange={setWalletId}
+          options={visibleWallets.map((item) => ({
+            value: String(item.wallet.id),
+            name: item.wallet.accountName,
+          }))}
+          placeholder="Choose agent"
+          ariaLabel="Choose agent"
+          className="h-10"
+        />
+      )}
+      {!!active && (
+        <p className="text-xs text-muted-foreground">
+          EUR available: {fmt(active.state.eur)}. Historical USD basis: {fmt(active.state.eurBookUsd)}. Settings EUR
+          rate: {active.currentRateUsdPerEur || "Not set"}.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function renderWalletToggle(
+  scopeAccountId: number | undefined,
+  setOpen: Dispatch<SetStateAction<boolean>>,
+  open: boolean
+) {
+  return (
+    scopeAccountId == null && (
+      <Button size="sm" variant="outline" onClick={() => setOpen((v) => !v)}>
+        {open ? "Hide" : "Manage"}
+      </Button>
+    )
   );
 }

@@ -73,13 +73,13 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
   }, [searchTerm]);
 
   useEffect(() => setHeaderFiltersState(""), [selectedCompany?.id, selectedCompany?.role, appMode]);
-
-  const stockQueryUrl = erpRequestUrl("/api/stock-query/directory", {
+  const buildStockQueryParams = () => ({
     page: currentPage,
     pageSize,
     search: debouncedSearch.trim() || undefined,
     headerFilters: headerFilters || undefined,
   });
+  const stockQueryUrl = erpRequestUrl("/api/stock-query/directory", buildStockQueryParams());
 
   const {
     data: pagedStockItems,
@@ -127,6 +127,44 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
   const hasSearch = debouncedSearch.trim().length > 0;
   const totalResults = isFactory ? items.length : (pagedStockItems?.total ?? 0);
 
+  const renderStockQueryResults = () => isError ? (
+      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-20" />
+    ) : items.length === 0 && (isFactory || !headerFilters) ? (
+      <EmptyState
+        icon={Search}
+        title={hasSearch ? "No items match your search" : "Search for a stock item to get started"}
+        description={hasSearch ? "Try a different name or code" : undefined}
+        className="py-20"
+      />
+    ) : (
+      <>
+        <StockQueryResults
+          items={items}
+          companyId={selectedCompany?.id}
+          showDensityControl={!isFactory}
+          onItemClick={presentation.onItemClick}
+          renderHeader={(field) => (
+            <StockQueryHeaderFilter
+              field={field}
+              encoded={headerFilters}
+              setEncoded={setHeaderFilters}
+              companyId={selectedCompany?.id}
+              search={debouncedSearch}
+              surface="table"
+            />
+          )}
+        />
+        {!isFactory && pagedStockItems ? (
+          <ErpListPagination
+            page={currentPage}
+            totalPages={pagedStockItems.totalPages}
+            totalItems={pagedStockItems.total}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+          />
+        ) : null}
+      </>
+    );
   return (
     <div className="flex flex-col gap-4 sm:p-4 md:p-6">
       {/* ── Header + Search ── */}
@@ -175,7 +213,6 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
         totalResults={totalResults}
         debouncedSearch={debouncedSearch}
       />
-
       {/* ── Table ── */}
       {isLoading ? (
         <div className="border rounded-xl overflow-hidden">
@@ -188,44 +225,7 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
             </div>
           ))}
         </div>
-      ) : isError ? (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-20" />
-      ) : items.length === 0 && (isFactory || !headerFilters) ? (
-        <EmptyState
-          icon={Search}
-          title={hasSearch ? "No items match your search" : "Search for a stock item to get started"}
-          description={hasSearch ? "Try a different name or code" : undefined}
-          className="py-20"
-        />
-      ) : (
-        <>
-          <StockQueryResults
-            items={items}
-            companyId={selectedCompany?.id}
-            showDensityControl={!isFactory}
-            onItemClick={presentation.onItemClick}
-            renderHeader={(field) => (
-              <StockQueryHeaderFilter
-                field={field}
-                encoded={headerFilters}
-                setEncoded={setHeaderFilters}
-                companyId={selectedCompany?.id}
-                search={debouncedSearch}
-                surface="table"
-              />
-            )}
-          />
-          {!isFactory && pagedStockItems ? (
-            <ErpListPagination
-              page={currentPage}
-              totalPages={pagedStockItems.totalPages}
-              totalItems={pagedStockItems.total}
-              pageSize={pageSize}
-              onPageChange={setCurrentPage}
-            />
-          ) : null}
-        </>
-      )}
+      ) : renderStockQueryResults()}
     </div>
   );
 }

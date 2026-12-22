@@ -2,11 +2,11 @@
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express } from "express";
-import { db,type RawQueryRow } from "../../../db";
+import { db, type RawQueryRow } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { createDatabaseStockMovementAdapter } from "../../../services/inventory/databaseStockMovementAdapter";
-import { factoryBaleProducts,factoryCategories } from "@shared/schema";
-import { eq,sql } from "drizzle-orm";
+import { factoryBaleProducts, factoryCategories } from "@shared/schema";
+import { eq, sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
 import { toMoney } from "../../../lib/money";
 
@@ -208,36 +208,22 @@ export function registerBaleLedgerRoute(app: Express) {
           const key = `${bale.productId ?? "null"}-${label.productName}`;
           const waste = isWasteProduct(bale.productId, bale.articleCode);
 
-          if (bale.status === "SOLD") {
-            if (pendingOrderBaleIds.has(Number(bale.id))) {
-              // SOLD but still linked to a PENDING_VERIFICATION or VERIFIED order (not yet shipped/finalized)
-              addToBucket(buckets.pendingLoading, key, label, bale);
-            } else {
-              addToBucket(buckets.sold, key, label, bale);
+          const resolveBucket = () => {
+            if (bale.status === "SOLD") {
+              // A sold bale still attached to an unshipped order is pending loading.
+              return pendingOrderBaleIds.has(Number(bale.id)) ? buckets.pendingLoading : buckets.sold;
             }
-          } else if (bale.status === "FINALIZED") {
-            // FINALIZED means the customer order was completed — bale is sold/shipped.
-            // Never count as in-stock; always goes to the sold bucket.
-            addToBucket(buckets.sold, key, label, bale);
-          } else if (bale.status === "DISPATCHED" && bale.wasteDispatchId) {
-            addToBucket(buckets.wasteDispatched, key, label, bale);
-          } else if (bale.status === "RESERVED_FOR_ORDER") {
-            // Bale is physically reserved/scanned into a loading order
-            addToBucket(buckets.pendingLoading, key, label, bale);
-          } else if (bale.status === "IN_STOCK") {
-            if (pendingOrderBaleIds.has(Number(bale.id))) {
-              // Bale is linked to a LOADING/PENDING_VERIFICATION/VERIFIED order but not yet reserved
-              addToBucket(buckets.pendingLoading, key, label, bale);
-            } else if (staleOrderBaleIds.has(Number(bale.id))) {
-              // Stale: still IN_STOCK in DB but the order was FINALIZED/DISPATCHED/SOLD.
-              // The bale is physically gone — count it as sold, matching Location Inventory.
-              addToBucket(buckets.sold, key, label, bale);
-            } else if (waste) {
-              addToBucket(buckets.wasteStock, key, label, bale);
-            } else {
-              addToBucket(buckets.currentStock, key, label, bale);
-            }
-          }
+            if (bale.status === "FINALIZED") return buckets.sold;
+            if (bale.status === "DISPATCHED" && bale.wasteDispatchId) return buckets.wasteDispatched;
+            if (bale.status === "RESERVED_FOR_ORDER") return buckets.pendingLoading;
+            if (bale.status !== "IN_STOCK") return null;
+            if (pendingOrderBaleIds.has(Number(bale.id))) return buckets.pendingLoading;
+            // A finalized order takes precedence over stale in-stock flags.
+            if (staleOrderBaleIds.has(Number(bale.id))) return buckets.sold;
+            return waste ? buckets.wasteStock : buckets.currentStock;
+          };
+          const bucket = resolveBucket();
+          if (bucket) addToBucket(bucket, key, label, bale);
         }
 
         function bucketToArray(m: Map<string, BucketRow>) {

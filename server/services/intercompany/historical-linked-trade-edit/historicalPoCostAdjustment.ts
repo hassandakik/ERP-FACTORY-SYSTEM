@@ -92,24 +92,18 @@ export function planHistoricalCostSplit(input: {
 
 export async function prepareHistoricalCostAdjustment(
   tx: DbTransaction,
-  data: TradeData,
-  goodsAfter: string,
-  requested: HistoricalChargeAmounts | undefined,
-  postingDate: string,
-  payerChange?: HistoricalFreightPayerChange
+  { data, goodsAfter, requested, postingDate, payerChange }: AdjustmentContext
 ) {
-  if (data.originKind !== "historical-po" || data.source.length !== 1 || !data.historicalReceiptBasis)
-    throw new Error("Historical single-PO cost evidence required");
+  validateHistoricalOrigin(data);
   const source = data.source[0].po,
     destination = data.destination.po;
-  if (
-    source.freightPaidBy !== "supplier" ||
+  const hasLinkedResalePayerFields = () => source.freightPaidBy !== "supplier" ||
     destination.freightPaidBy !== "supplier" ||
     source.freightOwnAccountId ||
     source.freightParentAccountId ||
     destination.freightOwnAccountId ||
-    destination.freightParentAccountId
-  )
+    destination.freightParentAccountId;
+  if (hasLinkedResalePayerFields())
     throw new Error("Linked resale payer fields do not match immutable conversion");
   const before = storedCharges(source),
     other = storedCharges(destination);
@@ -263,3 +257,16 @@ export async function applyHistoricalCostAdjustmentTx(
     .where(eq(intercompanyImportBatchContainers.id, data.imported.id));
   return { amountAfter: plan.landed, vouchers };
 }
+
+function validateHistoricalOrigin(data: TradeData) {
+  if (data.originKind !== "historical-po" || data.source.length !== 1 || !data.historicalReceiptBasis)
+    throw new Error("Historical single-PO cost evidence required");
+}
+
+type AdjustmentContext = {
+  data: TradeData;
+  goodsAfter: string;
+  requested: HistoricalChargeAmounts | undefined;
+  postingDate: string;
+  payerChange?: HistoricalFreightPayerChange;
+};

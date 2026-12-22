@@ -202,7 +202,6 @@ export async function createRetailReturnInTx(
     const sold = toNumber(saleItem.quantity);
     const alreadyReturned = toNumber(saleItem.returnedQuantity);
     const nextReturnedQuantity = validateRetailReturnQuantity(sold, alreadyReturned, quantity);
-
     const { after, tracked, exactStock, stock } = await restoreStock(tx, saleItem, {
       saleId,
       companyId,
@@ -215,19 +214,19 @@ export async function createRetailReturnInTx(
       .update(retailPosSaleItems)
       .set({ returnedQuantity: String(nextReturnedQuantity) })
       .where(eq(retailPosSaleItems.id, saleItem.id));
-
     // Refund basis: the historic tax-inclusive price paid for this line.
     // Exact money (wave 17 C): Decimal, never a float product.
-    const grossPerUnit = toMoney(saleItem.grossUnitPrice).gt(0)
+    const resolveGrossPerUnit = () => toMoney(saleItem.grossUnitPrice).gt(0)
       ? toMoney(saleItem.grossUnitPrice)
       : toMoney(saleItem.unitPrice);
+    const grossPerUnit = resolveGrossPerUnit();
     const lineRefund = lineAmount(quantity, grossPerUnit).toDecimalPlaces(6);
+    const resolveLineRefundTax = () => sold > 0 ? toMoney(saleItem.taxAmount).times(quantity).div(sold).toDecimalPlaces(6) : new MoneyDecimal(0);
     const lineRefundTax =
-      sold > 0 ? toMoney(saleItem.taxAmount).times(quantity).div(sold).toDecimalPlaces(6) : new MoneyDecimal(0);
+      resolveLineRefundTax();
     refundAmount = refundAmount.plus(lineRefund);
     refundTaxAmount = refundTaxAmount.plus(lineRefundTax);
     if (restock) costValue = costValue.plus(tracked?.costValue ?? lineAmount(quantity, saleItem.unitCost));
-
     const [returnItem] = await tx
       .insert(retailPosReturnItems)
       .values({
@@ -245,7 +244,7 @@ export async function createRetailReturnInTx(
       })
       .returning({ id: retailPosReturnItems.id });
     if (!returnItem) throw Error("Return item was not created");
-    await addMovement(tx, {
+    const buildAddMovementInput = () => ({
       companyId,
       variantId: saleItem.variantId,
       locationId: sale.locationId,
@@ -269,6 +268,7 @@ export async function createRetailReturnInTx(
         ...(tracked ? { sackReturnAllocation: tracked.evidence } : {}),
       },
     });
+    await addMovement(tx, buildAddMovementInput());
   }
   refundAmount = refundAmount.toDecimalPlaces(6);
   refundTaxAmount = refundTaxAmount.toDecimalPlaces(6);

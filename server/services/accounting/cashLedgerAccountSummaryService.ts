@@ -1,10 +1,17 @@
+import { summarizeTranslation } from "./cashTranslationSummary";
 import Decimal from "decimal.js";
 import { and, eq, isNull, or } from "drizzle-orm";
 import { db, pool } from "../../db";
 import { ledgerAccounts } from "@shared/schema";
-import type { CashBankCurrencySummary, NativeBalancesByCurrency } from "./cash-bank-revaluation/cashBankRevaluationService";
+import type {
+  CashBankCurrencySummary,
+  NativeBalancesByCurrency,
+} from "./cash-bank-revaluation/cashBankRevaluationService";
 import { normalizeCurrencyCode } from "./currencyAmounts";
-import { getCashBankTranslationRates, type CashBankTranslationRates } from "./cash-bank-translation-rates/cashBankTranslationRates";
+import {
+  getCashBankTranslationRates,
+  type CashBankTranslationRates,
+} from "./cash-bank-translation-rates/cashBankTranslationRates";
 
 const DP_AMOUNT = 6;
 const DP_RATE = 10;
@@ -193,50 +200,33 @@ function summarizeLedgerAccount(
   const openingCurrency = normalizeStoredCurrency(account.openingBalanceCurrency);
   let openingBalanceCurrencyUnresolved = false;
   let unresolvedOpeningBalanceRaw: string | null = null;
-
-  if (!openingRaw.isZero()) {
-    const hasResolvedOpening =
-      openingCurrency && account.openingBalanceNativeAmount != null && account.openingBalanceBaseAmount != null;
-    if (hasResolvedOpening) {
-      native.set(openingCurrency, (native.get(openingCurrency) || new Decimal(0)).plus(openingRaw));
-      const openingBase = amount(account.openingBalanceBaseAmount);
-      historicalBase = historicalBase.plus(account.openingBalanceSide === "Cr" ? openingBase.neg() : openingBase);
-    } else {
-      openingBalanceCurrencyUnresolved = true;
-      unresolvedOpeningBalanceRaw = openingRaw.toDecimalPlaces(DP_AMOUNT).toFixed(DP_AMOUNT);
+  const updateNative = () => {
+    if (!openingRaw.isZero()) {
+      const hasResolvedOpening =
+        openingCurrency && account.openingBalanceNativeAmount != null && account.openingBalanceBaseAmount != null;
+      if (hasResolvedOpening) {
+        native.set(openingCurrency, (native.get(openingCurrency) || new Decimal(0)).plus(openingRaw));
+        const openingBase = amount(account.openingBalanceBaseAmount);
+        historicalBase = historicalBase.plus(account.openingBalanceSide === "Cr" ? openingBase.neg() : openingBase);
+      } else {
+        openingBalanceCurrencyUnresolved = true;
+        unresolvedOpeningBalanceRaw = openingRaw.toDecimalPlaces(DP_AMOUNT).toFixed(DP_AMOUNT);
+      }
     }
-  }
+  };
+  updateNative();
 
   const nativeBalancesByCurrency: NativeBalancesByCurrency = {};
   for (const [currency, value] of native) {
     if (!value.isZero()) nativeBalancesByCurrency[currency] = value.toDecimalPlaces(DP_AMOUNT).toFixed(DP_AMOUNT);
   }
 
-  const unresolvedTranslationCurrencies: string[] = [];
-  let translated = new Decimal(0);
-  let currentRateMissing = false;
-
-  for (const [currency, value] of native) {
-    if (currency === "USD") {
-      translated = translated.plus(value);
-    } else if (currency === "CFA" || currency === "ZMW") {
-      const rate = rates[currency];
-      if (!rate) {
-        currentRateMissing = true;
-        unresolvedTranslationCurrencies.push(currency);
-      } else {
-        translated = translated.plus(value.div(rate));
-      }
-    } else {
-      unresolvedTranslationCurrencies.push(currency);
-    }
-  }
-
-  const totalsProvisional =
-    openingBalanceCurrencyUnresolved ||
-    unresolvedLegacyEntryCount > 0 ||
-    currentRateMissing ||
-    unresolvedTranslationCurrencies.length > 0;
+  const { unresolvedTranslationCurrencies, translated, currentRateMissing, totalsProvisional } = summarizeTranslation(
+    native,
+    rates,
+    openingBalanceCurrencyUnresolved,
+    unresolvedLegacyEntryCount
+  );
   const currentTranslatedBaseBalance = totalsProvisional
     ? null
     : translated.toDecimalPlaces(DP_AMOUNT).toFixed(DP_AMOUNT);

@@ -96,23 +96,7 @@ export function buildProformaCapacitySnapshot(
   lineRows: ProformaLineRow[],
   contributionRows: ContributionRow[]
 ): ProformaCapacitySnapshot {
-  const currentOrderId = options.currentOrderId ?? null;
-  const requestedByArticle = new Map<string, { articleCode: string; requestedQty: number; isOnProforma: true }>();
-
-  for (const line of lineRows) {
-    const normalized = normalizeLoadingArticleCode(line.articleCode);
-    if (!normalized) continue;
-    const existing = requestedByArticle.get(normalized);
-    if (existing) {
-      existing.requestedQty += nonNegativeQuantity(line.quantity);
-    } else {
-      requestedByArticle.set(normalized, {
-        articleCode: String(line.articleCode ?? "").trim() || normalized,
-        requestedQty: nonNegativeQuantity(line.quantity),
-        isOnProforma: true,
-      });
-    }
-  }
+  const { currentOrderId, requestedByArticle } = prepareProformaRequest(options, lineRows);
 
   const contributionsByArticle = new Map<string, Map<number, ProformaCapacityContribution>>();
   for (const row of contributionRows) {
@@ -186,6 +170,36 @@ export function buildProformaCapacitySnapshot(
       };
     });
 
+  return summarizeProformaCapacity(articles, options, proforma, currentOrderId);
+}
+
+function prepareProformaRequest(options: ProformaCapacityOptions, lineRows: ProformaLineRow[]) {
+  const currentOrderId = options.currentOrderId ?? null;
+  const requestedByArticle = new Map<string, { articleCode: string; requestedQty: number; isOnProforma: true }>();
+
+  for (const line of lineRows) {
+    const normalized = normalizeLoadingArticleCode(line.articleCode);
+    if (!normalized) continue;
+    const existing = requestedByArticle.get(normalized);
+    if (existing) {
+      existing.requestedQty += nonNegativeQuantity(line.quantity);
+    } else {
+      requestedByArticle.set(normalized, {
+        articleCode: String(line.articleCode ?? "").trim() || normalized,
+        requestedQty: nonNegativeQuantity(line.quantity),
+        isOnProforma: true,
+      });
+    }
+  }
+  return { currentOrderId, requestedByArticle };
+}
+
+function summarizeProformaCapacity(
+  articles: ProformaCapacityArticle[],
+  options: ProformaCapacityOptions,
+  proforma: ProformaRow,
+  currentOrderId: number | null
+) {
   const onProforma = articles.filter((article) => article.isOnProforma);
   const requestedTotalQty = onProforma.reduce((sum, article) => sum + article.requestedQty, 0);
   const currentOrderLoadedTotalQty = onProforma.reduce((sum, article) => sum + article.currentOrderLoadedQty, 0);

@@ -68,14 +68,14 @@ export default function ProductionSummary() {
     "production-summary-batches",
     "Batch utilization filters"
   );
+  const resolveRawStockLoading = () => rawStockLoading || rawStockError ? [] : (rawStock ?? []);
   const rawRules = useToolbarColumnRules(
-    rawStockLoading || rawStockError ? [] : (rawStock ?? []),
+    resolveRawStockLoading(),
     rawColumns,
     JSON.stringify([selectedCompany?.id, selectedCompany?.role, rawStockLoading, rawStockError]),
     "production-summary-raw",
     "Raw stock filters"
   );
-
   if (isLoading) {
     return renderLoadingSkeleton();
   }
@@ -121,6 +121,37 @@ export default function ProductionSummary() {
   const monthCount = monthBales.length;
   const monthWeight = monthBales.reduce((sum, row) => sum + parseFloat(row.bale.weightKg || "0"), 0);
 
+  const renderCardContent = () => <CardContent>
+    {rawRules.controls}
+    {rawRules.noMatches && (
+      <p className="text-sm text-muted-foreground">No stock rows match the column filters.</p>
+    )}
+    {allRawStock.length > 0 ? (
+      <div className="overflow-x-auto">
+        <Table mobileLayout="cards">
+          <TableHeader className="sticky top-0 z-30 bg-background">
+            <TableRow>
+              <TableHead>Supplier / Container</TableHead>
+              <TableHead className="text-end">Received (kg)</TableHead>
+              <TableHead className="text-end">Used (kg)</TableHead>
+              <TableHead className="text-end">Remaining (kg)</TableHead>
+              <TableHead className="text-end">Cost/kg</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {(rawStockError ? allRawStock : rawRules.filteredRows).map((row) => {
+              const remaining = parseFloat(row.remainingKg || "0");
+              return renderTableRow(row, remaining);
+            })}
+          </TableBody>
+        </Table>
+      </div>
+    ) : (
+      <p className="text-sm text-muted-foreground text-center py-6" data-testid="text-no-raw-stock">
+        No raw stock entries
+      </p>
+    )}
+  </CardContent>;
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3 flex-wrap">
@@ -249,7 +280,6 @@ export default function ProductionSummary() {
           )}
         </CardContent>
       </Card>
-
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2 flex-wrap">
@@ -257,37 +287,7 @@ export default function ProductionSummary() {
             <CardTitle className="text-base">Raw Stock Status</CardTitle>
           </div>
         </CardHeader>
-        <CardContent>
-          {rawRules.controls}
-          {rawRules.noMatches && (
-            <p className="text-sm text-muted-foreground">No stock rows match the column filters.</p>
-          )}
-          {allRawStock.length > 0 ? (
-            <div className="overflow-x-auto">
-              <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 z-30 bg-background">
-                  <TableRow>
-                    <TableHead>Supplier / Container</TableHead>
-                    <TableHead className="text-end">Received (kg)</TableHead>
-                    <TableHead className="text-end">Used (kg)</TableHead>
-                    <TableHead className="text-end">Remaining (kg)</TableHead>
-                    <TableHead className="text-end">Cost/kg</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(rawStockError ? allRawStock : rawRules.filteredRows).map((row) => {
-                    const remaining = parseFloat(row.remainingKg || "0");
-                    return renderTableRow(row, remaining);
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground text-center py-6" data-testid="text-no-raw-stock">
-              No raw stock entries
-            </p>
-          )}
-        </CardContent>
+        {renderCardContent()}
       </Card>
     </div>
   );

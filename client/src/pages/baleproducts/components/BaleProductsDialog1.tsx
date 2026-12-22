@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { useBaleProductsModel } from "../useBaleProductsModel";
-import { type ProductEditPayload } from "./ProductEditPayload";
+import { changedProductFields } from "./changedProductFields";
 
 type Model = ReturnType<typeof useBaleProductsModel>;
 
@@ -43,36 +43,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
     // Price-only edits must not resend nullable catalog fields. In particular,
     // converting the stored decimal weight ("45.00") to a JS number (45)
     // previously made the cascade endpoint think the bale weight had changed.
-    const payload: ProductEditPayload = {};
-    const name = editForm.name.trim();
-    if (name !== editingProduct.name) payload.name = name;
-
-    const articleCode = editForm.articleCode.trim();
-    if (articleCode !== (editingProduct.articleCode ?? "")) payload.articleCode = articleCode;
-
-    const weight = editForm.weightPerBaleKg.trim() === "" ? null : Number(editForm.weightPerBaleKg);
-    const previousWeight = editingProduct.weightPerBaleKg == null ? null : Number(editingProduct.weightPerBaleKg);
-    if (weight !== previousWeight) payload.weightPerBaleKg = weight;
-
-    const categoryId = editForm.categoryId ? Number(editForm.categoryId) : null;
-    if (categoryId !== (editingProduct.categoryId ?? null)) payload.categoryId = categoryId;
-    const source = editForm.source.trim() || null;
-    if (source !== (editingProduct.source ?? null)) payload.source = source;
-
-    const description = editForm.description.trim();
-    if (description !== (editingProduct.description ?? "")) payload.description = description;
-
-    // An empty price input represents zero, not a null value or an instruction
-    // to rewrite another field. Include prices only when their value changes.
-    const selling = editForm.sellingPrice.trim();
-    if (Number(selling || 0) !== Number(editingProduct.sellingPrice ?? 0)) payload.sellingPrice = selling || "0";
-
-    const labelColor = editForm.labelDesignColor || null;
-    if (!automaticColor && labelColor !== (editingProduct.labelDesignColor ?? null))
-      payload.labelDesignColor = labelColor;
-
-    // An inferred grade is display-only; never cascade it for a price edit.
-    if (editForm.grade) payload.grade = editForm.grade;
+    const payload = changedProductFields(editForm, editingProduct, Boolean(automaticColor));
     if (Object.keys(payload).length === 0) {
       setEditingProduct(null);
       return;

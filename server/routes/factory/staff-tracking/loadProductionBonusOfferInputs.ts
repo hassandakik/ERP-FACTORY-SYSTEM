@@ -110,7 +110,6 @@ export async function loadProductionBonusOfferInputs(
   // regardless of the number of surplus bales or production days displayed.
   // The in-progress figure below is a read-only projection; actual approval
   // remains exclusively in the frozen weekly review and payroll workflows.
-  type WeeklyDisplay = { weekStart: string; amount: string; state: "projected" | "approved" };
   const weeklyDisplays = new Map<string, WeeklyDisplay>();
   const summaries = new Map<string, { extra: number; dailyClaim: boolean }>();
   for (const row of daily) {
@@ -122,24 +121,8 @@ export async function loadProductionBonusOfferInputs(
       claimsByDay.has(row.date + ":" + row.workerId) || categoryClaims.has(row.date + ":" + row.workerId);
     summaries.set(key, previous);
   }
-  for (const [key, summary] of summaries) {
-    const weekStart = key.slice(0, 10);
-    const workerId = Number(key.slice(11));
-    const review = weeklyReviews.find(
-      (row) => Number(row.id) === workerId && String(row.start).slice(0, 10) === weekStart
-    );
-    if (review) {
-      // A rejected or already reviewed week must never be recalculated.
-      if (review.status === "approved" && Number(review.amount) > 0)
-        weeklyDisplays.set(key, { weekStart, amount: usd(String(review.amount)), state: "approved" });
-      continue;
-    }
-    const version = weeklyMethods.find((row) => String(row.week).slice(0, 10) <= weekStart);
-    if (version?.method !== "weekly_flat" || summary.extra <= 0 || summary.dailyClaim) continue;
-    const fee = Number(version.flatBonusUsd);
-    if (!Number.isFinite(fee) || fee <= 0) continue;
-    weeklyDisplays.set(key, { weekStart, amount: usd(String(version.flatBonusUsd)), state: "projected" });
-  }
+
+  indexWeeklySummaries(summaries, weeklyReviews, weeklyDisplays, weeklyMethods);
   const shownWeekly = new Set<string>();
   const rateForWorker = (workerId: number) => {
     const rate = latestUnpaidWorkerRate(activeStandardRates, workerId);
@@ -174,4 +157,32 @@ export async function loadProductionBonusOfferInputs(
     rateForWorker,
     rateForCategory,
   };
+}
+
+type WeeklyDisplay = { weekStart: string; amount: string; state: "projected" | "approved" };
+
+function indexWeeklySummaries(
+  summaries: Map<string, { extra: number; dailyClaim: boolean }>,
+  weeklyReviews: Record<string, unknown>[],
+  weeklyDisplays: Map<string, WeeklyDisplay>,
+  weeklyMethods: Record<string, unknown>[]
+) {
+  for (const [key, summary] of summaries) {
+    const weekStart = key.slice(0, 10);
+    const workerId = Number(key.slice(11));
+    const review = weeklyReviews.find(
+      (row) => Number(row.id) === workerId && String(row.start).slice(0, 10) === weekStart
+    );
+    if (review) {
+      // A rejected or already reviewed week must never be recalculated.
+      if (review.status === "approved" && Number(review.amount) > 0)
+        weeklyDisplays.set(key, { weekStart, amount: usd(String(review.amount)), state: "approved" });
+      continue;
+    }
+    const version = weeklyMethods.find((row) => String(row.week).slice(0, 10) <= weekStart);
+    if (version?.method !== "weekly_flat" || summary.extra <= 0 || summary.dailyClaim) continue;
+    const fee = Number(version.flatBonusUsd);
+    if (!Number.isFinite(fee) || fee <= 0) continue;
+    weeklyDisplays.set(key, { weekStart, amount: usd(String(version.flatBonusUsd)), state: "projected" });
+  }
 }

@@ -88,13 +88,10 @@ export function historicalStockAssignments(
         originalMasterName: old.name,
       };
       if (override) {
-        const evidence = override.evidence.trim();
-        if (evidence.length < 8 || evidence.length > 2000)
-          throw new Error("Explicit article mapping requires documentary evidence");
+        const evidence = mappingEvidence(override);
         if (override.action === "existing") {
           const target = byId.get(override.targetStockItemId);
-          if (!target || target.companyId !== propertiesId || !valid(target) || norm(target.uom) !== norm(old.uom))
-            throw new Error("Reviewed Properties article has wrong owner, status or unit");
+          assertMappingTarget(target, propertiesId, old);
           return {
             ...base,
             ...historicalStockMetadata(d, old, target, propertiesId, target.code),
@@ -105,17 +102,7 @@ export function historicalStockAssignments(
             reviewedMappingEvidence: evidence,
           };
         }
-        const code = old.code,
-          name = override.name.trim();
-        if (override.code !== code)
-          throw new Error("New Properties article must keep its original stock code: " + code);
-        if (!code || code.length > 50 || !name || name.length > 500 || hasHistoricalControlCharacter(code + name))
-          throw new Error("Invalid reviewed new Properties article identity");
-        if (
-          properties.some((s) => norm(s.code) === norm(code)) ||
-          d.stockAliases.some((a) => a.companyId === propertiesId && norm(a.aliasCode) === norm(code))
-        )
-          throw new Error("Reviewed new code or alias is already present in Properties");
+        const { code, name } = buildStockCandidate(old, override, properties, d, propertiesId);
         return {
           ...base,
           ...historicalStockMetadata(d, old, undefined, propertiesId, code),
@@ -126,32 +113,15 @@ export function historicalStockAssignments(
           reviewedMappingEvidence: evidence,
         };
       }
-      const code = norm(old.code);
-      const aliasRows = d.stockAliases.filter((a) => a.companyId === propertiesId && norm(a.aliasCode) === code);
-      if (aliasRows.some((a) => byId.get(a.stockItemId)?.companyId !== propertiesId))
-        throw new Error("Invalid Properties stock alias");
-      const ids = new Set([
-        ...properties.filter((s) => norm(s.code) === code).map((s) => s.id),
-        ...aliasRows.map((a) => a.stockItemId),
-      ]);
-      if (ids.size > 1) throw new Error("Ambiguous Properties stock identity: " + old.code);
-      const target = ids.size ? byId.get([...ids][0]) : undefined;
-      if (ids.size && !target) throw new Error("Missing Properties stock identity");
-      if (target && (!valid(target) || norm(target.name) !== norm(old.name) || norm(target.uom) !== norm(old.uom)))
-        throw new Error("Conflicting Properties stock identity: " + old.code);
+      const { code, target } = resolveCode(old, d, propertiesId, byId, properties);
       if (target) {
-        const previous = targets.get(target.id);
-        if (previous !== undefined && previous !== old.id)
-          throw new Error("Multiple ERP articles map to one Properties item");
-        targets.set(target.id, old.id);
+        claimMapping(targets, target.id, old.id, "Multiple ERP articles map to one Properties item");
       } else {
         // Same-name different-code products may be distinct, but do not create a
         // duplicate until the owner has reviewed the identity.
         if (!preserveDistinctCodes && properties.some((s) => norm(s.name) === norm(old.name)))
           throw new Error("Existing same-name Properties stock requires explicit code mapping: " + old.code);
-        const previous = createdCodes.get(code);
-        if (previous !== undefined && previous !== old.id) throw new Error("Ambiguous ERP stock code");
-        createdCodes.set(code, old.id);
+        claimMapping(createdCodes, code, old.id, "Ambiguous ERP stock code");
       }
       return {
         ...base,
@@ -175,43 +145,13 @@ export function groupHistoricalStockConflicts(
   assignments: readonly HistoricalStockAssignment[],
   preserveDistinctCodes = false
 ): number[] {
-  const groups = new Map<string, HistoricalStockAssignment[]>();
-  const names = new Map<string, HistoricalStockAssignment[]>();
-  const targetGroups = new Map<number, HistoricalStockAssignment[]>();
-  for (const item of assignments) {
-    const code = norm(item.code);
-    const group = groups.get(code) ?? [];
-    group.push(item);
-    groups.set(code, group);
-    const name = norm(item.name);
-    const sameName = names.get(name) ?? [];
-    sameName.push(item);
-    names.set(name, sameName);
-    if (item.propertiesStockItemId !== null) {
-      const sameTarget = targetGroups.get(item.propertiesStockItemId) ?? [];
-      sameTarget.push(item);
-      targetGroups.set(item.propertiesStockItemId, sameTarget);
-    }
-  }
+  const groups = groupByArticle(assignments, (item) => norm(item.code));
+  const names = groupByArticle(assignments, (item) => norm(item.name));
+  const targetGroups = groupByArticle(assignments, (item) => item.propertiesStockItemId);
   const held = new Set<number>();
   const hold = (items: HistoricalStockAssignment[]) => items.forEach((a) => held.add(a.erpStockItemId));
   for (const group of groups.values()) {
-    const identities = new Set(
-      group.map((a) =>
-        JSON.stringify([norm(a.name), norm(a.uom), a.propertiesStockItemId, a.category ? norm(a.category) : null])
-      )
-    );
-    const byCompany = new Map<number, Set<number>>();
-    for (const item of group) {
-      const ids = byCompany.get(item.erpCompanyId) ?? new Set<number>();
-      ids.add(item.erpStockItemId);
-      byCompany.set(item.erpCompanyId, ids);
-    }
-    if (
-      identities.size !== 1 ||
-      ([...byCompany.values()].some((ids) => ids.size !== 1) && group.some((a) => !a.reviewedMappingEvidence))
-    )
-      hold(group);
+    if (hasArticleConflict(group)) hold(group);
   }
   if (!preserveDistinctCodes) {
     for (const group of names.values()) {
@@ -233,18 +173,15 @@ function addHistoricalMetadataConflicts(
   hold: (items: HistoricalStockAssignment[]) => void
 ) {
   const claims = new Map<string, HistoricalStockAssignment[]>();
-  const groups = new Map<string, HistoricalStockAssignment[]>();
-  const categories = new Map<string, HistoricalStockAssignment[]>();
-  const add = (map: typeof claims, code: string, item: HistoricalStockAssignment) => {
-    const key = norm(code);
-    const rows = map.get(key) ?? [];
-    rows.push(item);
-    map.set(key, rows);
-  };
+  const groups = groupByArticle(assignments, (item) => (item.group ? norm(item.group.code) : null));
+  const categories = groupByArticle(assignments, (item) => (item.category ? norm(item.category) : null));
   for (const item of assignments) {
-    for (const code of [item.code, ...item.aliases]) add(claims, code, item);
-    if (item.group) add(groups, item.group.code, item);
-    if (item.category) add(categories, item.category, item);
+    for (const code of [item.code, ...item.aliases]) {
+      const key = norm(code);
+      const rows = claims.get(key) ?? [];
+      rows.push(item);
+      claims.set(key, rows);
+    }
   }
   for (const rows of claims.values()) {
     const identities = rows.map((a) =>
@@ -265,4 +202,92 @@ function addHistoricalMetadataConflicts(
   for (const rows of categories.values()) {
     if (new Set(rows.map((a) => a.category)).size > 1) hold(rows);
   }
+}
+
+function resolveCode(old: Stock, d: Documents, propertiesId: number, byId: Map<number, Stock>, properties: Stock[]) {
+  const code = norm(old.code);
+  const aliasRows = d.stockAliases.filter((a) => a.companyId === propertiesId && norm(a.aliasCode) === code);
+  if (aliasRows.some((a) => byId.get(a.stockItemId)?.companyId !== propertiesId))
+    throw new Error("Invalid Properties stock alias");
+  const ids = new Set([
+    ...properties.filter((s) => norm(s.code) === code).map((s) => s.id),
+    ...aliasRows.map((a) => a.stockItemId),
+  ]);
+  if (ids.size > 1) throw new Error("Ambiguous Properties stock identity: " + old.code);
+  const target = ids.size ? byId.get([...ids][0]) : undefined;
+  if (ids.size && !target) throw new Error("Missing Properties stock identity");
+  if (target && (!valid(target) || norm(target.name) !== norm(old.name) || norm(target.uom) !== norm(old.uom)))
+    throw new Error("Conflicting Properties stock identity: " + old.code);
+  return { code, target };
+}
+
+function buildStockCandidate(
+  old: Stock,
+  override: { sourceStockItemId: number; action: "create"; code: string; name: string; evidence: string },
+  properties: Stock[],
+  d: Documents,
+  propertiesId: number
+) {
+  const code = old.code,
+    name = override.name.trim();
+  if (override.code !== code) throw new Error("New Properties article must keep its original stock code: " + code);
+  if (!code || code.length > 50 || !name || name.length > 500 || hasHistoricalControlCharacter(code + name))
+    throw new Error("Invalid reviewed new Properties article identity");
+  if (
+    properties.some((s) => norm(s.code) === norm(code)) ||
+    d.stockAliases.some((a) => a.companyId === propertiesId && norm(a.aliasCode) === norm(code))
+  )
+    throw new Error("Reviewed new code or alias is already present in Properties");
+  return { code, name };
+}
+
+function assertMappingTarget(target: Stock | undefined, propertiesId: number, old: Stock): asserts target is Stock {
+  if (!target || target.companyId !== propertiesId || !valid(target) || norm(target.uom) !== norm(old.uom))
+    throw new Error("Reviewed Properties article has wrong owner, status or unit");
+}
+
+function claimMapping<K>(claims: Map<K, number>, key: K, source: number, message: string) {
+  const previous = claims.get(key);
+  if (previous !== undefined && previous !== source) throw new Error(message);
+  claims.set(key, source);
+}
+
+function mappingEvidence(override: HistoricalStockOverride) {
+  const evidence = override.evidence.trim();
+  if (evidence.length < 8 || evidence.length > 2000)
+    throw new Error("Explicit article mapping requires documentary evidence");
+  return evidence;
+}
+
+function groupByArticle<K>(
+  items: readonly HistoricalStockAssignment[],
+  key: (item: HistoricalStockAssignment) => K | null
+) {
+  const groups = new Map<K, HistoricalStockAssignment[]>();
+  for (const item of items) {
+    const value = key(item);
+    if (value === null) continue;
+    const group = groups.get(value) ?? [];
+    group.push(item);
+    groups.set(value, group);
+  }
+  return groups;
+}
+
+function hasArticleConflict(group: HistoricalStockAssignment[]) {
+  const identities = new Set(
+    group.map((a) =>
+      JSON.stringify([norm(a.name), norm(a.uom), a.propertiesStockItemId, a.category ? norm(a.category) : null])
+    )
+  );
+  const byCompany = new Map<number, Set<number>>();
+  for (const item of group) {
+    const ids = byCompany.get(item.erpCompanyId) ?? new Set<number>();
+    ids.add(item.erpStockItemId);
+    byCompany.set(item.erpCompanyId, ids);
+  }
+  return (
+    identities.size !== 1 ||
+    ([...byCompany.values()].some((ids) => ids.size !== 1) && group.some((a) => !a.reviewedMappingEvidence))
+  );
 }

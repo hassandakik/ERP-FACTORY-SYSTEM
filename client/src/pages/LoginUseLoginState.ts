@@ -1,3 +1,4 @@
+import type { BiometryType as NativeBiometry } from "@aparajita/capacitor-biometric-auth";
 // Extracted from ./Login.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
 import { useCallback, useEffect, useRef } from "react";
@@ -109,17 +110,8 @@ export function useLoginState() {
         if (cancelled || !info.isAvailable) return;
         const primaryType = info.biometryTypes?.[0];
         setBiometryAvailable(true);
-        if (primaryType === BiometryType.faceId) {
-          setBiometricLabel("Face ID");
-          setBiometricUsesFaceIcon(true);
-        } else if (primaryType === BiometryType.touchId) {
-          setBiometricLabel("Touch ID");
-        } else if (primaryType === BiometryType.faceAuthentication) {
-          setBiometricLabel("Face Unlock");
-          setBiometricUsesFaceIcon(true);
-        } else if (primaryType === BiometryType.fingerprintAuthentication) {
-          setBiometricLabel("Fingerprint");
-        }
+
+        setBiometryLabel(primaryType, BiometryType, setBiometricLabel, setBiometricUsesFaceIcon);
 
         const creds = await loadBiometricCredentials();
         if (cancelled || !creds) return;
@@ -254,4 +246,23 @@ export function useLoginState() {
     triggerBiometric,
     username,
   };
+}
+
+function setBiometryLabel(
+  primaryType: NativeBiometry,
+  BiometryType: typeof NativeBiometry,
+  setBiometricLabel: React.Dispatch<React.SetStateAction<string>>,
+  setBiometricUsesFaceIcon: React.Dispatch<React.SetStateAction<boolean>>
+) {
+  if (primaryType === BiometryType.faceId) {
+    setBiometricLabel("Face ID");
+    setBiometricUsesFaceIcon(true);
+  } else if (primaryType === BiometryType.touchId) {
+    setBiometricLabel("Touch ID");
+  } else if (primaryType === BiometryType.faceAuthentication) {
+    setBiometricLabel("Face Unlock");
+    setBiometricUsesFaceIcon(true);
+  } else if (primaryType === BiometryType.fingerprintAuthentication) {
+    setBiometricLabel("Fingerprint");
+  }
 }

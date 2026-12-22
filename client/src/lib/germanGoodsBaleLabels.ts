@@ -35,6 +35,10 @@ export function allHaveGermanGoodsBaleBanners(labels: LabelData[]): boolean {
   return labels.length > 0 && labels.every(germanGoodsBaleBanner);
 }
 
+export function needsFactoryBaleBannerPicker(format: string, designColor: string | undefined, labels: LabelData[]) {
+  return format === "A4" && !designColor && !allHaveGermanGoodsBaleBanners(labels);
+}
+
 export function withGermanGoodsBaleBrand(labels: LabelData[], companyName?: string | null): LabelData[] {
   if (balePrefix(companyName) !== "H&M") return labels;
   return labels.map((label) => (bannerForArticle(label.articleCode) ? { ...label, defaultLogo: "H&M" } : label));

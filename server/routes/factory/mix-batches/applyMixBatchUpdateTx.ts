@@ -9,7 +9,7 @@ import { and, eq } from "drizzle-orm";
 import { recordFactoryStockValueEventTx } from "../../../services/factory/factoryStockValueEvents";
 import { toMoney } from "../../../lib/money";
 import { MixEditRequestError } from "../../../services/factory/mixBatchEditRequest";
-import { prepareMixBatchUpdate } from "./prepareMixBatchUpdate";
+import { mixMetadataPatch, prepareMixBatchUpdate } from "./prepareMixBatchUpdate";
 import { reverseMixBatchSourcesTx } from "./reverseMixBatchSourcesTx";
 import { applyMixBatchSourcesTx } from "./applyMixBatchSourcesTx";
 import { getSessionUserId } from "../../../lib/requestContext";
@@ -33,7 +33,7 @@ export async function applyMixBatchUpdateTx(
 ) {
   // Full source edit: reverse old consumption, apply new atomically.
   const result = await db.transaction(async (tx) => {
-    const sourceReversal = await reverseMixBatchSourcesTx(tx, id, companyId, sourceInputs, reason, batchDate, req);
+    const sourceReversal = await reverseMixBatchSourcesTx(tx, { id, companyId, sourceInputs, reason, batchDate, req });
     const { batch, oldSources, batchBefore, review, oldPriceDelta } = sourceReversal;
 
     const sourceApplication = await applyMixBatchSourcesTx(sourceInputs, weightOf, tx, companyId, ZERO);
@@ -60,10 +60,8 @@ export async function applyMixBatchUpdateTx(
       costPerKg: settled.costPerKg.toFixed(7),
       totalCost: settled.totalCost.toFixed(7),
       updatedAt: new Date(),
+      ...mixMetadataPatch(name, notes, batchDate),
     };
-    if (name !== undefined) batchUpdates.name = name?.trim() || null;
-    if (notes !== undefined) batchUpdates.notes = notes?.trim() || null;
-    if (batchDate !== undefined) batchUpdates.batchDate = batchDate || null;
 
     const [updated] = await tx
       .update(factoryMixBatches)
@@ -73,28 +71,7 @@ export async function applyMixBatchUpdateTx(
 
     // ── 6. Insert new source records ──
     for (const sr of sourceRecords) {
-      await tx.insert(factoryMixBatchSources).values({
-        mixBatchId: id,
-        containerId: sr.containerId || null,
-        supplierId: sr.supplierId || null,
-        sourceBatchId: sr.sourceBatchId || null,
-        sourceType: sr.sourceBatchId
-          ? "BATCH"
-          : sr.supplierId
-            ? sr.containerId
-              ? "SUPPLIER_FIFO"
-              : "SUPPLIER"
-            : "CONTAINER_DIRECT",
-        sourceId: sr.supplierId || sr.containerId || sr.sourceBatchId || null,
-        weightKg: sr.weightKg,
-        quantityKg: sr.weightKg,
-        costPerKg: sr.costPerKg,
-        totalCost: sr.totalCost,
-        // V7: explicit inventory ownership. supplierId here is always the container's
-        // supplier (populated from ctnSupplierId2 for container sources), so this
-        // expression correctly identifies the inventory owner for all source types.
-        inventorySupplierId: sr.sourceBatchId != null ? null : (sr.supplierId ?? null),
-      });
+      await tx.insert(factoryMixBatchSources).values(mixSourceRow(id, sr));
     }
 
     await recordFactoryStockValueEventTx(tx, {
@@ -104,8 +81,36 @@ export async function applyMixBatchUpdateTx(
       sourceType: "factory-mix-batch-edit",
       sourceId: id,
     });
-
     const edited = updated;
+    const resolveChanges = () => ({
+      ...(name !== undefined ? { name: { old: batchBefore.name ?? null, new: name?.trim() || null } } : {}),
+      ...(notes !== undefined ? { notes: { old: batchBefore.notes ?? null, new: notes?.trim() || null } } : {}),
+      totalWeightKg: {
+        old: toMoney(batchBefore.totalWeightKg).toFixed(3),
+        new: toMoney(edited.totalWeightKg).toFixed(3),
+      },
+      totalCost: {
+        old: toMoney(batchBefore.totalCost).toFixed(7),
+        new: toMoney(edited.totalCost).toFixed(7),
+      },
+      sourceEdit: {
+        old: oldSources.map((s) => ({
+          sourceId: s.id,
+          supplierId: s.supplierId,
+          containerId: s.containerId,
+          sourceBatchId: s.sourceBatchId,
+          weightKg: s.weightKg,
+          costPerKg: s.costPerKg,
+          totalCost: s.totalCost,
+        })),
+        new: {
+          reason,
+          reviewHash: review.reviewHash,
+          newSupplierSources: sourceInputs.supplierSources,
+          newBatchSources: sourceInputs.batchSources,
+        },
+      },
+    });
     await logAudit(
       {
         userId: getSessionUserId(req),
@@ -115,35 +120,7 @@ export async function applyMixBatchUpdateTx(
         tableName: "factory_mix_batches",
         recordId: edited.id,
         recordIdentifier: edited.batchCode + (edited.name ? ` – ${edited.name}` : ""),
-        changes: {
-          ...(name !== undefined ? { name: { old: batchBefore.name ?? null, new: name?.trim() || null } } : {}),
-          ...(notes !== undefined ? { notes: { old: batchBefore.notes ?? null, new: notes?.trim() || null } } : {}),
-          totalWeightKg: {
-            old: toMoney(batchBefore.totalWeightKg).toFixed(3),
-            new: toMoney(edited.totalWeightKg).toFixed(3),
-          },
-          totalCost: {
-            old: toMoney(batchBefore.totalCost).toFixed(7),
-            new: toMoney(edited.totalCost).toFixed(7),
-          },
-          sourceEdit: {
-            old: oldSources.map((s) => ({
-              sourceId: s.id,
-              supplierId: s.supplierId,
-              containerId: s.containerId,
-              sourceBatchId: s.sourceBatchId,
-              weightKg: s.weightKg,
-              costPerKg: s.costPerKg,
-              totalCost: s.totalCost,
-            })),
-            new: {
-              reason,
-              reviewHash: review.reviewHash,
-              newSupplierSources: sourceInputs.supplierSources,
-              newBatchSources: sourceInputs.batchSources,
-            },
-          },
-        },
+        changes: resolveChanges(),
       },
       tx
     );
@@ -173,4 +150,31 @@ export async function applyMixBatchUpdateTx(
     return edited;
   });
   return { result };
+}
+
+type AppliedSource = Awaited<ReturnType<typeof applyMixBatchSourcesTx>>["sourceRecords"][number];
+
+function sourceKind(sr: AppliedSource) {
+  if (sr.sourceBatchId) return "BATCH";
+  if (!sr.supplierId) return "CONTAINER_DIRECT";
+  return sr.containerId ? "SUPPLIER_FIFO" : "SUPPLIER";
+}
+
+function mixSourceRow(id: number, sr: AppliedSource): typeof factoryMixBatchSources.$inferInsert {
+  return {
+    mixBatchId: id,
+    containerId: sr.containerId || null,
+    supplierId: sr.supplierId || null,
+    sourceBatchId: sr.sourceBatchId || null,
+    sourceType: sourceKind(sr),
+    sourceId: sr.supplierId || sr.containerId || sr.sourceBatchId || null,
+    weightKg: sr.weightKg,
+    quantityKg: sr.weightKg,
+    costPerKg: sr.costPerKg,
+    totalCost: sr.totalCost,
+    // V7: explicit inventory ownership. supplierId here is always the container's
+    // supplier (populated from ctnSupplierId2 for container sources), so this
+    // expression correctly identifies the inventory owner for all source types.
+    inventorySupplierId: sr.sourceBatchId != null ? null : (sr.supplierId ?? null),
+  };
 }

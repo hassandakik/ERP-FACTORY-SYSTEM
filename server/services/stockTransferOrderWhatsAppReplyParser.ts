@@ -20,8 +20,7 @@ export interface StockTransferOrderWaReply {
 type RecordValue = Record<string, unknown>;
 
 function record(value: unknown): RecordValue | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? value as RecordValue : null;
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? (value as RecordValue) : null;
 }
 function cleanId(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -35,8 +34,8 @@ export function parseStockTransferOrderWaReply(payload: unknown): StockTransferO
   // Never accept outgoingAPIMessageReceived: API-originated messages must not
   // authorize stock movements. All branches still require exact sender/group/
   // quote/instance checks in the immutable decision recorder.
-  if (!root || (root.typeWebhook !== "incomingMessageReceived" &&
-                root.typeWebhook !== "outgoingMessageReceived")) return null;
+  if (!root || (root.typeWebhook !== "incomingMessageReceived" && root.typeWebhook !== "outgoingMessageReceived"))
+    return null;
   const fromLinkedPhone = root.typeWebhook === "outgoingMessageReceived";
 
   const instance = record(root.instanceData);
@@ -48,19 +47,34 @@ export function parseStockTransferOrderWaReply(payload: unknown): StockTransferO
   const chatId = sender.chatId;
   const senderChatId = sender.sender;
   const incomingMessageId = cleanId(root.idMessage);
-  if (!/^[1-9][0-9]{4,19}$/.test(instanceId) ||
-      typeof chatId !== "string" || !/^[0-9]{5,25}@g[.]us$/.test(chatId) ||
-      typeof senderChatId !== "string" || !/^[1-9][0-9]{6,14}@c[.]us$/.test(senderChatId) ||
-      !incomingMessageId) return null;
-  if (fromLinkedPhone) {
-    // GREEN API signs this event at the webhook transport; verify the
-    // platform's own linked WhatsApp ID matches the purported sender.
-    // A forged / relayed group sender cannot approve a transfer.
-    if (typeof instance.wid !== "string" ||
-        !/^[1-9][0-9]{6,14}@c[.]us$/.test(instance.wid) ||
-        instance.wid !== senderChatId) return null;
-  }
+  if (
+    !/^[1-9][0-9]{4,19}$/.test(instanceId) ||
+    typeof chatId !== "string" ||
+    !/^[0-9]{5,25}@g[.]us$/.test(chatId) ||
+    typeof senderChatId !== "string" ||
+    !/^[1-9][0-9]{6,14}@c[.]us$/.test(senderChatId) ||
+    !incomingMessageId
+  )
+    return null;
+  if (fromLinkedPhone && !linkedSenderMatches(instance, senderChatId)) return null;
 
+  const reply = quotedCommand(message);
+  if (!reply) return null;
+  const { command, quotedMessageId } = reply;
+  const timestamp = webhookTime(root.timestamp);
+  return {
+    instanceId,
+    chatId,
+    senderChatId,
+    senderE164: "+" + senderChatId.slice(0, -"@c.us".length),
+    quotedMessageId,
+    incomingMessageId,
+    command,
+    timestamp,
+  };
+}
+
+function quotedCommand(message: RecordValue): Pick<StockTransferOrderWaReply, "command" | "quotedMessageId"> | null {
   let text: unknown;
   let quote: unknown;
   if (message.typeMessage === "textMessage") {
@@ -82,17 +96,18 @@ export function parseStockTransferOrderWaReply(payload: unknown): StockTransferO
   if (normalized !== "DONE" && normalized !== "DECLINE") return null;
   const quotedMessageId = cleanId(quote);
   if (!quotedMessageId) return null;
+  return { command: normalized, quotedMessageId };
+}
 
-  const timestamp = typeof root.timestamp === "number" && Number.isSafeInteger(root.timestamp) &&
-    root.timestamp > 0 ? root.timestamp : null;
-  return {
-    instanceId,
-    chatId,
-    senderChatId,
-    senderE164: "+" + senderChatId.slice(0, -"@c.us".length),
-    quotedMessageId,
-    incomingMessageId,
-    command: normalized,
-    timestamp,
-  };
+function linkedSenderMatches(instance: RecordValue, senderChatId: string) {
+  // GREEN API signs this event at the webhook transport; verify the
+  // platform's own linked WhatsApp ID matches the purported sender.
+  // A forged / relayed group sender cannot approve a transfer.
+  return (
+    typeof instance.wid === "string" && /^[1-9][0-9]{6,14}@c[.]us$/.test(instance.wid) && instance.wid === senderChatId
+  );
+}
+
+function webhookTime(value: unknown) {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : null;
 }

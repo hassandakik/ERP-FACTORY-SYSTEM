@@ -63,9 +63,9 @@ export function registerSupplierProfitImportRoutes(app: Express, requireAuth: Re
         );
         const validCodes = normalizedCodes.filter(Boolean);
         if (validCodes.length === 0) return res.status(400).json({ message: "No valid codes provided" });
-
         let supplierId: number | null = null;
-        if (rawSupplierId !== undefined && rawSupplierId !== null && rawSupplierId !== "") {
+        const hasInvalidSupplierId = () => rawSupplierId !== undefined && rawSupplierId !== null && rawSupplierId !== "";
+        if (hasInvalidSupplierId()) {
           supplierId = Number(rawSupplierId);
           if (!Number.isInteger(supplierId) || supplierId <= 0) {
             return res.status(400).json({ message: "Invalid supplierId" });

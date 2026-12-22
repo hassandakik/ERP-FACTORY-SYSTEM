@@ -76,9 +76,9 @@ export async function loadAccountStatementExportData(req: Request, res: Response
     ]);
     sheet.mergeCells(`A${rOb.number}:F${rOb.number}`);
   }
-
   if (startDate || endDate) {
-    const rPeriod = sheet.addRow([`Period: ${startDate || "Start"} to ${endDate || "End"}`]);
+    const resolvePeriodStartStartEnd = () => [`Period: ${startDate || "Start"} to ${endDate || "End"}`];
+    const rPeriod = sheet.addRow(resolvePeriodStartStartEnd());
     rPeriod.getCell(1).font = { italic: true, color: { argb: "FF555555" } };
     sheet.mergeCells(`A${rPeriod.number}:F${rPeriod.number}`);
   }
@@ -88,7 +88,6 @@ export async function loadAccountStatementExportData(req: Request, res: Response
   ]);
   sheet.mergeCells(`A${rPrinted.number}:F${rPrinted.number}`);
   sheet.addRow([]);
-
   const hdr = sheet.addRow(["Date", "Voucher No.", "Particulars", "Debit (Dr)", "Credit (Cr)", "Balance"]);
   hdr.height = 22;
   hdr.eachCell((cell) => {
@@ -107,16 +106,16 @@ export async function loadAccountStatementExportData(req: Request, res: Response
       showGridLines: false,
     },
   ];
-
   if (!startDate && openingBalance !== 0) {
-    const obRow = sheet.addRow([
+    const resolveOpeningBalanceOpeningSide = () => [
       "",
       "—",
       "Opening Balance",
       openingBalanceSide === "Dr" ? openingBalance : null,
       openingBalanceSide === "Cr" ? openingBalance : null,
       openingBalance,
-    ]);
+    ];
+    const obRow = sheet.addRow(resolveOpeningBalanceOpeningSide());
     obRow.eachCell((cell) => {
       cell.fill = lightBlueFill;
       cell.border = allBorders;
@@ -131,14 +130,15 @@ export async function loadAccountStatementExportData(req: Request, res: Response
   } else if (startDate && !bfExact.isZero()) {
     const bfAbs = Math.abs(bfBalance);
     const bfSide = bfBalance >= 0 ? "Dr" : "Cr";
-    const bfRow = sheet.addRow([
+    const resolveNormalizeStatementStartBalance = () => [
       normalizeStatementDate(startDate) ?? "",
       "—",
       "Balance Brought Forward",
       bfSide === "Dr" ? bfAbs : null,
       bfSide === "Cr" ? bfAbs : null,
       bfAbs,
-    ]);
+    ];
+    const bfRow = sheet.addRow(resolveNormalizeStatementStartBalance());
     bfRow.eachCell((cell) => {
       cell.fill = lightBlueFill;
       cell.font = { bold: true };

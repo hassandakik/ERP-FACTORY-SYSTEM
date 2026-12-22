@@ -39,6 +39,15 @@ export function MixBatchesDialogSection({
   | "sourceBatchId"
   | "unlinkedBales"
 >) {
+  const renderButton = () => <Button
+              disabled={!sourceBatchId || selectedBaleIds.size === 0 || overLimit || assignMutation.isPending}
+              data-testid="button-confirm-assign"
+              onClick={() => assignMutation.mutate()}
+            >
+              {assignMutation.isPending
+                ? "Assigning…"
+                : `Assign ${selectedBaleIds.size > 0 ? selectedBaleIds.size : ""} Bale${selectedBaleIds.size !== 1 ? "s" : ""}`}
+            </Button>;
   return (
     <Dialog
       open={assignDialogOpen}
@@ -202,20 +211,11 @@ export function MixBatchesDialogSection({
               )}
             </div>
           )}
-
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="outline" onClick={() => setAssignDialogOpen(false)} data-testid="button-cancel-assign">
               Cancel
             </Button>
-            <Button
-              disabled={!sourceBatchId || selectedBaleIds.size === 0 || overLimit || assignMutation.isPending}
-              data-testid="button-confirm-assign"
-              onClick={() => assignMutation.mutate()}
-            >
-              {assignMutation.isPending
-                ? "Assigning…"
-                : `Assign ${selectedBaleIds.size > 0 ? selectedBaleIds.size : ""} Bale${selectedBaleIds.size !== 1 ? "s" : ""}`}
-            </Button>
+            {renderButton()}
           </div>
         </div>
       </DialogContent>

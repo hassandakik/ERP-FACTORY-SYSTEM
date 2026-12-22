@@ -148,10 +148,11 @@ export async function sendAccountStatementExcel(
   for (const rawRow of enrichedRows) {
     const row = presentAccountMigrationStatementRow(rawRow);
     const projected = row.projected;
+    const resolveNarrationVoucherDescription = () => row.narration || row.voucherDescription || row.voucherType || "—";
     const detail = currencySheet.addRow([
       normalizeStatementDate(row.voucherDate) ?? "",
       row.voucherNumber || "—",
-      row.narration || row.voucherDescription || row.voucherType || "—",
+      resolveNarrationVoucherDescription(),
       projected.transactionCurrency || "UNRESOLVED",
       Number(projected.nativeDebit) || null,
       Number(projected.nativeCredit) || null,
@@ -182,7 +183,6 @@ export async function sendAccountStatementExcel(
     .getCell(2).numFmt = numFmt;
   currencySheet.columns = CURRENCY_DETAIL_WIDTHS.map((width) => ({ width }));
   currencySheet.views = [{ state: "frozen", ySplit: 7 }];
-
   sheet.pageSetup.printArea = `A1:F${cbRow.number}`;
   sheet.headerFooter.oddFooter = "&LAccount Statement&CPage &P of &N&R&D";
 

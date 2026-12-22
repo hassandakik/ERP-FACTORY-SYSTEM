@@ -112,16 +112,7 @@ export async function reverseVoucherTx(
     );
   }
   const original = await lockVoucherTx(tx, input.voucherId, input.companyId);
-  if (isRentalWorkflowVoucher(original)) {
-    throw new VoucherCorrectionError(409, "RENTAL_VOUCHER_WORKFLOW_LOCKED", RENTAL_WORKFLOW_VOUCHER_LOCK_MESSAGE, {
-      voucherId: original.id,
-    });
-  }
-  if (isIntercompanyPairedVoucher(original)) {
-    throw new VoucherCorrectionError(409, "IC_VOUCHER_IMMUTABLE", INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE, {
-      voucherId: original.id,
-    });
-  }
+  assertStandaloneVoucher(original);
   const companyId = original.companyId;
   await assertTransactionCompanyScope(tx, companyId);
   if (await isDispatchFinancialVoucherTx(tx, companyId, original.id)) {
@@ -273,5 +264,18 @@ async function assertNotFxSourceVoucherTx(tx: DbTransaction, companyId: number, 
   }
   if (await isFxAgentSettlementVoucherTx(tx, companyId, [voucherId])) {
     throw new VoucherCorrectionError(409, FX_AGENT_VOUCHER_LOCKED, FX_AGENT_VOUCHER_LOCKED_MESSAGE, { voucherId });
+  }
+}
+
+function assertStandaloneVoucher(original: Voucher) {
+  if (isRentalWorkflowVoucher(original)) {
+    throw new VoucherCorrectionError(409, "RENTAL_VOUCHER_WORKFLOW_LOCKED", RENTAL_WORKFLOW_VOUCHER_LOCK_MESSAGE, {
+      voucherId: original.id,
+    });
+  }
+  if (isIntercompanyPairedVoucher(original)) {
+    throw new VoucherCorrectionError(409, "IC_VOUCHER_IMMUTABLE", INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE, {
+      voucherId: original.id,
+    });
   }
 }

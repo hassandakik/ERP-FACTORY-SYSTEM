@@ -127,12 +127,11 @@ export function registerBrowserSyncRoutes(app: Express): void {
       const parsed = operationSchema.safeParse(req.body);
       if (!parsed.success) return res.status(422).json({ code: "OFFLINE_BROWSER_REQUEST_INVALID" });
       const posCashOnly = posCashSyncEnabled();
-      if (
-        posCashOnly &&
+      const hasOfflineBrowserKindSupported = () => posCashOnly &&
         (parsed.data.kind !== OFFLINE_POS_SALE_KIND ||
           !isOfflinePosCashInput(parsed.data.input) ||
-          parsed.data.operationId !== parsed.data.input.clientSaleId)
-      ) {
+          parsed.data.operationId !== parsed.data.input.clientSaleId);
+      if (hasOfflineBrowserKindSupported()) {
         return res.status(422).json({ code: "OFFLINE_BROWSER_KIND_NOT_SUPPORTED" });
       }
       try {

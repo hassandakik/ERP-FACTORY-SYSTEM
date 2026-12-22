@@ -54,12 +54,16 @@ export function createReverseOffload(
     const restoredFreight = hasSnapshot ? String(preFreight || "0") : "0";
     const restoredFreightAccountId = hasSnapshot ? container.preOffloadFreightAccountId || null : null;
     const restoredFreightSupplierId = hasSnapshot ? container.preOffloadFreightSupplierId || null : null;
-    const restoredFreightCurrencyCode = hasSnapshot
-      ? container.preOffloadFreightCurrencyCode || container.currencyCode || "USD"
-      : container.currencyCode || "USD";
+    const resolveFreightCurrency = () =>
+      hasSnapshot
+        ? container.preOffloadFreightCurrencyCode || container.currencyCode || "USD"
+        : container.currencyCode || "USD";
+    const restoredFreightCurrencyCode = resolveFreightCurrency();
     const restoredOtherCharges = hasSnapshot ? String(container.preOffloadOtherCharges || "0") : "0";
-    const restoredOtherChargesAccountId = hasSnapshot ? container.preOffloadOtherChargesAccountId || null : null;
-    const restoredOtherChargesSupplierId = hasSnapshot ? container.preOffloadOtherChargesSupplierId || null : null;
+    const resolveChargeAccount = () => (hasSnapshot ? container.preOffloadOtherChargesAccountId || null : null);
+    const restoredOtherChargesAccountId = resolveChargeAccount();
+    const resolveChargeSupplier = () => (hasSnapshot ? container.preOffloadOtherChargesSupplierId || null : null);
+    const restoredOtherChargesSupplierId = resolveChargeSupplier();
 
     // Re-post the original creation-time FACTORY-FREIGHT voucher if one existed
     // before offload. The number matches the one factory container creation
@@ -90,43 +94,36 @@ export function createReverseOffload(
             actor: sessionRetirementActor(req),
           })
         : null;
-    if (restoredOriginalFreightId !== null) {
-      // Restored as posted; nothing to post.
-    } else if (
-      restoredFreightAmt > 0 &&
-      restoredFreightAccountId &&
-      (restoredFreightCreditSupplierId !== null || hasRestoredFreightCreditLedger)
-    ) {
-      const restoredFreightVoucherNum = `FACTORY-FREIGHT-${containerId}`;
-      const restoredFreightDate = container.arrivalDate || getClientDate(req);
-      // A new posting of a non-USD document: the container's own rate when it
-      // is in that currency and set, and a confirmed factory rate on or before
-      // the date must exist (409 FACTORY_FX_RATE_REQUIRED otherwise). It used
-      // to fall back to the legacy shape at the container's rate or 1.
-      const restoredFreightRate = (
-        await factoryDocumentRate(
-          tx,
-          companyId,
-          restoredFreightCurrencyCode,
-          String(restoredFreightDate).slice(0, 10),
-          restoredFreightCurrencyCode === (container.currencyCode || "USD")
-            ? { rate: container.fxRateToUsd, confirmed: container.fxRateConfirmed }
-            : undefined
-        )
-      ).rate;
-      // Phase 22 (C): through the engine with the container's freight posting
-      // identity (the create route's), Dr Freight Expense / Cr the supplier when
-      // pre-offload freight was supplier-paid, else the own account (never
-      // container.supplierId — that would debit the material supplier).
-      await postFactoryVoucherTx(tx, {
-        companyId,
-        voucherNumber: restoredFreightVoucherNum,
-        voucherDate: restoredFreightDate,
-        description: `Freight on container ${container.containerNumber}`,
-        currency: restoredFreightCurrencyCode,
-        fxRateToUsd: restoredFreightRate,
-        source: { sourceType: "factory-container-freight", sourceId: containerId, phase: "freight" },
-        lines: [
+    const restoreFreight = async () => {
+      if (restoredOriginalFreightId !== null) {
+        // Restored as posted; nothing to post.
+      } else if (
+        restoredFreightAmt > 0 &&
+        restoredFreightAccountId &&
+        (restoredFreightCreditSupplierId !== null || hasRestoredFreightCreditLedger)
+      ) {
+        const restoredFreightVoucherNum = `FACTORY-FREIGHT-${containerId}`;
+        const restoredFreightDate = container.arrivalDate || getClientDate(req);
+        // A new posting of a non-USD document: the container's own rate when it
+        // is in that currency and set, and a confirmed factory rate on or before
+        // the date must exist (409 FACTORY_FX_RATE_REQUIRED otherwise). It used
+        // to fall back to the legacy shape at the container's rate or 1.
+        const restoredFreightRate = (
+          await factoryDocumentRate(
+            tx,
+            companyId,
+            restoredFreightCurrencyCode,
+            String(restoredFreightDate).slice(0, 10),
+            restoredFreightCurrencyCode === (container.currencyCode || "USD")
+              ? { rate: container.fxRateToUsd, confirmed: container.fxRateConfirmed }
+              : undefined
+          )
+        ).rate;
+        // Phase 22 (C): through the engine with the container's freight posting
+        // identity (the create route's), Dr Freight Expense / Cr the supplier when
+        // pre-offload freight was supplier-paid, else the own account (never
+        // container.supplierId — that would debit the material supplier).
+        const buildReversalLines = () => [
           {
             ledgerAccountId: restoredFreightAccountId,
             debit: restoredFreight,
@@ -143,105 +140,119 @@ export function createReverseOffload(
                 credit: restoredFreight,
                 narration: `Freight paid via own account - container ${container.containerNumber}`,
               },
-        ],
-      });
-    } else if (restoredFreightAmt > 0 && restoredFreightAccountId) {
-      // The freight itself is still restored onto the container in step 10, so
-      // no amount is lost — but with no counterparty to credit there is no
-      // balanced voucher to post. Recorded rather than silently half-booked.
-      logger.warn("reverse-offload skipped a freight voucher with no credit leg", {
-        module: "factoryRawStock",
-        action: "reverseOffload",
-        companyId,
-        containerId,
-        freightAmount: restoredFreightAmt,
-        freightAccountId: restoredFreightAccountId,
-        freightSupplierId: restoredFreightSupplierId,
-        freightOwnAccountId: container.freightOwnAccountId,
-      });
-    }
+        ];
+        await postFactoryVoucherTx(tx, {
+          companyId,
+          voucherNumber: restoredFreightVoucherNum,
+          voucherDate: restoredFreightDate,
+          description: `Freight on container ${container.containerNumber}`,
+          currency: restoredFreightCurrencyCode,
+          fxRateToUsd: restoredFreightRate,
+          source: { sourceType: "factory-container-freight", sourceId: containerId, phase: "freight" },
+          lines: buildReversalLines(),
+        });
+      } else if (restoredFreightAmt > 0 && restoredFreightAccountId) {
+        // The freight itself is still restored onto the container in step 10, so
+        // no amount is lost — but with no counterparty to credit there is no
+        // balanced voucher to post. Recorded rather than silently half-booked.
+        logger.warn("reverse-offload skipped a freight voucher with no credit leg", {
+          module: "factoryRawStock",
+          action: "reverseOffload",
+          companyId,
+          containerId,
+          freightAmount: restoredFreightAmt,
+          freightAccountId: restoredFreightAccountId,
+          freightSupplierId: restoredFreightSupplierId,
+          freightOwnAccountId: container.freightOwnAccountId,
+        });
+      }
+    };
+    await restoreFreight();
 
     // Restore pre-offload commission snapshot (if one was saved)
     const preCommAmt = container.preOffloadCommissionAmount;
     const hasCommSnapshot = preCommAmt !== null && preCommAmt !== undefined;
-    const restoredCommissionAmount = hasCommSnapshot ? String(preCommAmt || "0") : "0";
-    const restoredCommissionCurrencyCode = hasCommSnapshot
-      ? container.preOffloadCommissionCurrencyCode || "USD"
-      : "USD";
-    const restoredCommissionAccountId = hasCommSnapshot ? container.preOffloadCommissionAccountId || null : null;
-    const restoredCommissionSupplierId = hasCommSnapshot ? container.preOffloadCommissionSupplierId || null : null;
-    const restoredCommissionNotes = hasCommSnapshot ? container.preOffloadCommissionNotes || null : null;
+    const restoreCommission = async () => {
+      const restoredCommissionAmount = hasCommSnapshot ? String(preCommAmt || "0") : "0";
+      const restoredCommissionCurrencyCode = hasCommSnapshot
+        ? container.preOffloadCommissionCurrencyCode || "USD"
+        : "USD";
+      const restoredCommissionAccountId = hasCommSnapshot ? container.preOffloadCommissionAccountId || null : null;
+      const restoredCommissionSupplierId = hasCommSnapshot ? container.preOffloadCommissionSupplierId || null : null;
+      const restoredCommissionNotes = hasCommSnapshot ? container.preOffloadCommissionNotes || null : null;
 
-    // Restore pre-offload status (fallback to "ARRIVED" for legacy containers without snapshot)
-    const restoredStatus = container.preOffloadStatus || "ARRIVED";
+      // Restore pre-offload status (fallback to "ARRIVED" for legacy containers without snapshot)
+      const restoredStatus = container.preOffloadStatus || "ARRIVED";
 
-    await tx
-      .update(factoryContainers)
-      .set({
-        status: restoredStatus,
-        actualReceivedKg: null,
-        differenceKg: null,
-        declaredKg: null,
-        // Restore pre-offload freight (or zero if no snapshot)
-        freight: restoredFreight,
-        freightCurrencyCode: restoredFreightCurrencyCode,
-        freightAccountId: restoredFreightAccountId,
-        freightSupplierId: restoredFreightSupplierId,
-        // Restore pre-offload other charges (or zero if no snapshot)
-        otherCharges: restoredOtherCharges,
-        otherChargesAccountId: restoredOtherChargesAccountId,
-        otherChargesSupplierId: restoredOtherChargesSupplierId,
-        // Restore pre-offload commission
-        commissionAmount: restoredCommissionAmount,
-        commissionCurrencyCode: restoredCommissionCurrencyCode,
-        commissionAccountId: restoredCommissionAccountId,
-        commissionSupplierId: restoredCommissionSupplierId,
-        commissionNotes: restoredCommissionNotes,
-        // Clear duty (always offload-specific)
-        dutyAmount: null,
-        dutyAccountId: null,
-        dutyStatus: "NONE",
-        dutyNotes: null,
-        // Clear computed financials
-        finalPayableAmount: null,
-        finalPayableAmountUsd: null,
-        ratePerKgUsd: null,
-        fxRateToUsdOffload: null,
-        fxRateDateOffload: null,
-        // Clear the pre-offload snapshot columns
-        preOffloadFreight: null,
-        preOffloadFreightCurrencyCode: null,
-        preOffloadFreightAccountId: null,
-        preOffloadFreightSupplierId: null,
-        preOffloadOtherCharges: null,
-        preOffloadOtherChargesAccountId: null,
-        preOffloadOtherChargesSupplierId: null,
-        preOffloadStatus: null,
-        preOffloadCommissionAmount: null,
-        preOffloadCommissionCurrencyCode: null,
-        preOffloadCommissionAccountId: null,
-        preOffloadCommissionSupplierId: null,
-        preOffloadCommissionNotes: null,
-        updatedAt: new Date(),
-      })
-      .where(eq(factoryContainers.id, containerId));
-    // Wave 8.4 continuation: the commission journal follows the commission just written.
-    await syncContainerCommissionJournalTx(tx, companyId, containerId);
+      await tx
+        .update(factoryContainers)
+        .set({
+          status: restoredStatus,
+          actualReceivedKg: null,
+          differenceKg: null,
+          declaredKg: null,
+          // Restore pre-offload freight (or zero if no snapshot)
+          freight: restoredFreight,
+          freightCurrencyCode: restoredFreightCurrencyCode,
+          freightAccountId: restoredFreightAccountId,
+          freightSupplierId: restoredFreightSupplierId,
+          // Restore pre-offload other charges (or zero if no snapshot)
+          otherCharges: restoredOtherCharges,
+          otherChargesAccountId: restoredOtherChargesAccountId,
+          otherChargesSupplierId: restoredOtherChargesSupplierId,
+          // Restore pre-offload commission
+          commissionAmount: restoredCommissionAmount,
+          commissionCurrencyCode: restoredCommissionCurrencyCode,
+          commissionAccountId: restoredCommissionAccountId,
+          commissionSupplierId: restoredCommissionSupplierId,
+          commissionNotes: restoredCommissionNotes,
+          // Clear duty (always offload-specific)
+          dutyAmount: null,
+          dutyAccountId: null,
+          dutyStatus: "NONE",
+          dutyNotes: null,
+          // Clear computed financials
+          finalPayableAmount: null,
+          finalPayableAmountUsd: null,
+          ratePerKgUsd: null,
+          fxRateToUsdOffload: null,
+          fxRateDateOffload: null,
+          // Clear the pre-offload snapshot columns
+          preOffloadFreight: null,
+          preOffloadFreightCurrencyCode: null,
+          preOffloadFreightAccountId: null,
+          preOffloadFreightSupplierId: null,
+          preOffloadOtherCharges: null,
+          preOffloadOtherChargesAccountId: null,
+          preOffloadOtherChargesSupplierId: null,
+          preOffloadStatus: null,
+          preOffloadCommissionAmount: null,
+          preOffloadCommissionCurrencyCode: null,
+          preOffloadCommissionAccountId: null,
+          preOffloadCommissionSupplierId: null,
+          preOffloadCommissionNotes: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(factoryContainers.id, containerId));
+      // Wave 8.4 continuation: the commission journal follows the commission just written.
+      await syncContainerCommissionJournalTx(tx, companyId, containerId);
 
-    await logAudit(
-      {
-        userId: getSessionUserId(req),
-        username: req.session.username || getSessionUserId(req),
-        companyId,
-        action: "reverse",
-        tableName: "production_raw_stock",
-        recordId: containerId,
-        recordIdentifier: `Container #${containerId} offload reversed`,
-        changes: null,
-      },
-      tx
-    );
-    return { message: REVERSAL_SUCCESS_MESSAGE, containerStatus: container.status };
+      await logAudit(
+        {
+          userId: getSessionUserId(req),
+          username: req.session.username || getSessionUserId(req),
+          companyId,
+          action: "reverse",
+          tableName: "production_raw_stock",
+          recordId: containerId,
+          recordIdentifier: `Container #${containerId} offload reversed`,
+          changes: null,
+        },
+        tx
+      );
+      return { message: REVERSAL_SUCCESS_MESSAGE, containerStatus: container.status };
+    };
+    return await restoreCommission();
   };
   return { reverseOffload };
 }

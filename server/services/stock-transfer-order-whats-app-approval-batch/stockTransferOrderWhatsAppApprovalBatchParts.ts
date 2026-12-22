@@ -117,11 +117,11 @@ export async function assertStockTransferOrderApprovalBatchCurrent(
   const currentDestination = destination.rows[0] as {
     chat_id: string; enabled: boolean; unchanged: boolean
   } | undefined;
-  if (!frozenChatId || !currentDestination?.enabled || !currentDestination.unchanged ||
-      currentDestination.chat_id !== frozenChatId) {
+  const matchesFrozenChatIdDestination = () => !frozenChatId || !currentDestination?.enabled || !currentDestination.unchanged ||
+    currentDestination.chat_id !== frozenChatId;
+  if (matchesFrozenChatIdDestination()) {
     fail("STO_WA_DESTINATION_CHANGED", "Destination WhatsApp recipient changed. Send a new approval request.");
   }
-
   return {
     batchId: Number(header.id),
     batchKey: String(header.batch_key),

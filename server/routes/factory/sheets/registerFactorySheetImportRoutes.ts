@@ -1,3 +1,4 @@
+import { parseFactorySheetRows } from "./parseFactorySheetRows";
 // Extracted from ./registerFactorySheetsRoutes.ts
 import { parseId } from "../../../lib/parseId";
 import { errorStatus, getErrorMessage } from "../../../lib/httpHandlers";
@@ -7,14 +8,7 @@ import { requireAuth } from "../../../auth";
 import { factorySheets } from "@shared/schema";
 import { and, asc, eq } from "drizzle-orm";
 import { readUploadedWorkbook, sheetRowsAsArrays } from "../../../lib/uploadedWorkbook";
-import {
-  upload,
-  upsertStatusSheet,
-  writeExcel,
-  xlsxUtils,
-  type RawCell,
-  type SRow,
-} from "./factorySheetsRoutesBuildStatusSheet";
+import { upload, upsertStatusSheet, writeExcel, xlsxUtils, type SRow } from "./factorySheetsRoutesBuildStatusSheet";
 import {
   emptyBody,
   emptyQuery,
@@ -69,7 +63,7 @@ export function registerFactorySheetImportRoutes(app: Express) {
         const created = [];
         for (let sheetIdx = 0; sheetIdx < wb.SheetNames.length; sheetIdx++) {
           const sheetName = wb.SheetNames[sheetIdx];
-          const rawData = sheetRowsAsArrays(wb.sheets.get(sheetName), { defval: null }) as RawCell[][];
+          const rawData = sheetRowsAsArrays(wb.sheets.get(sheetName), { defval: null });
 
           if (!rawData || rawData.length === 0) {
             // Empty sheet — just create blank
@@ -87,48 +81,7 @@ export function registerFactorySheetImportRoutes(app: Express) {
             continue;
           }
 
-          // First row = column headers (skip empty leading cells in first col)
-          const headerRow = rawData[0] ?? [];
-          // Col 0 is the row-label column; cols 1..N are data columns
-          const columns: string[] = headerRow.slice(1).map((h) => (h == null ? "" : String(h)));
-
-          const rows: { label: string; cells: (number | string | null)[] }[] = [];
-          for (let r = 1; r < rawData.length; r++) {
-            const rawRow = rawData[r] ?? [];
-            // Skip entirely empty rows
-            const hasData = rawRow.some((v) => v !== null && v !== undefined && v !== "");
-            if (!hasData) continue;
-
-            const rawLabel = rawRow[0];
-            let label: string;
-            if (rawLabel == null) {
-              label = "";
-            } else if (rawLabel instanceof Date) {
-              const y = rawLabel.getFullYear();
-              const m = String(rawLabel.getMonth() + 1).padStart(2, "0");
-              const d = String(rawLabel.getDate()).padStart(2, "0");
-              label = `${y}-${m}-${d}`;
-            } else {
-              label = String(rawLabel).trim();
-            }
-
-            const cells: (number | string | null)[] = rawRow.slice(1).map((v) => {
-              if (v === null || v === undefined || v === "") return null;
-              if (v instanceof Date) {
-                // Date in a data cell — format as ISO
-                const y = v.getFullYear();
-                const m = String(v.getMonth() + 1).padStart(2, "0");
-                const d = String(v.getDate()).padStart(2, "0");
-                return `${y}-${m}-${d}`;
-              }
-              const n = Number(v);
-              // If it parses as a clean number, store as number; otherwise keep as string
-              return isNaN(n) ? String(v).trim() : n;
-            });
-            // Pad or trim cells to match column count
-            while (cells.length < columns.length) cells.push(null);
-            rows.push({ label, cells: cells.slice(0, columns.length) });
-          }
+          const { columns, rows } = parseFactorySheetRows(rawData);
 
           const [s] = await db
             .insert(factorySheets)

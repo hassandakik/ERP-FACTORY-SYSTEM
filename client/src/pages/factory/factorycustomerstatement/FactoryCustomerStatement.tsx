@@ -29,7 +29,7 @@ export default function FactoryCustomerStatement() {
   );
 
   if (!model.statement) {
-    return (
+    const buildStatementResult = () => (
       <div className="space-y-4 sm:p-6">
         <PageHeader
           title="Customer Statement"
@@ -54,6 +54,7 @@ export default function FactoryCustomerStatement() {
         )}
       </div>
     );
+    return buildStatementResult();
   }
 
   const { customer, currentBalance, currentBalanceSide, openingBalance, openingBalanceSide } = model.statement;
@@ -67,6 +68,26 @@ export default function FactoryCustomerStatement() {
     setFilterDateFrom: model.setFilterDateFrom,
     setFilterDateTo: model.setFilterDateTo,
   };
+  const renderTabsTrigger = () => <TabsList className="mb-4" aria-label="Customer statement sections">
+    {model.showStatementTab && (
+      <TabsTrigger value="statement" data-testid="tab-statement">
+        Statement
+      </TabsTrigger>
+    )}
+    {model.showPriceListTab && (
+      <TabsTrigger value="pricelist" data-testid="tab-pricelist">
+        Price List
+        {(model.priceListQuery.data?.length ?? 0) > 0 && (
+          <Badge
+            variant="secondary"
+            className="ms-2 text-[11px] no-default-hover-elevate no-default-active-elevate"
+          >
+            {model.priceListQuery.data?.length}
+          </Badge>
+        )}
+      </TabsTrigger>
+    )}
+  </TabsList>;
   return (
     <div className="flex h-full flex-col overflow-y-auto sm:p-6">
       {/* Header */}
@@ -111,17 +132,7 @@ export default function FactoryCustomerStatement() {
               {currentBalanceSide}
             </Badge>
           </div>
-          {hasOpeningBalance && (
-            <div className="rounded-xl border p-4">
-              <p className="text-xs text-muted-foreground mb-1">Opening Balance</p>
-              <p className="text-xl font-semibold font-mono" data-testid="text-opening-balance">
-                {fmtMoney(Number(openingBalance || 0))}
-              </p>
-              <Badge variant="outline" className="mt-1 text-xs">
-                {openingBalanceSide}
-              </Badge>
-            </div>
-          )}
+          {renderOpeningBalance(hasOpeningBalance, openingBalance, openingBalanceSide)}
           <div className="rounded-xl border p-4">
             <p className="text-xs text-muted-foreground mb-1">Total Invoices</p>
             <p className="text-2xl font-bold" data-testid="text-total-invoices">
@@ -130,7 +141,6 @@ export default function FactoryCustomerStatement() {
           </div>
         </div>
       )}
-
       {/* Tabs */}
       {!model.accessReady ? (
         <FactoryHubAccessState query={model.accessQuery} companyId={model.companyId} className="m-0" />
@@ -140,26 +150,7 @@ export default function FactoryCustomerStatement() {
           onValueChange={(value) => model.setRequestedCustomerTab(value as "statement" | "pricelist")}
           className="flex-1"
         >
-          <TabsList className="mb-4" aria-label="Customer statement sections">
-            {model.showStatementTab && (
-              <TabsTrigger value="statement" data-testid="tab-statement">
-                Statement
-              </TabsTrigger>
-            )}
-            {model.showPriceListTab && (
-              <TabsTrigger value="pricelist" data-testid="tab-pricelist">
-                Price List
-                {(model.priceListQuery.data?.length ?? 0) > 0 && (
-                  <Badge
-                    variant="secondary"
-                    className="ms-2 text-[11px] no-default-hover-elevate no-default-active-elevate"
-                  >
-                    {model.priceListQuery.data?.length}
-                  </Badge>
-                )}
-              </TabsTrigger>
-            )}
-          </TabsList>
+          {renderTabsTrigger()}
 
           {/* ─── Statement Tab ─── */}
           {model.showStatementTab && (
@@ -232,5 +223,21 @@ export default function FactoryCustomerStatement() {
         <RestrictedTabsState />
       )}
     </div>
+  );
+}
+
+function renderOpeningBalance(hasOpeningBalance: boolean, openingBalance: number, openingBalanceSide: string) {
+  return (
+    hasOpeningBalance && (
+      <div className="rounded-xl border p-4">
+        <p className="text-xs text-muted-foreground mb-1">Opening Balance</p>
+        <p className="text-xl font-semibold font-mono" data-testid="text-opening-balance">
+          {fmtMoney(Number(openingBalance || 0))}
+        </p>
+        <Badge variant="outline" className="mt-1 text-xs">
+          {openingBalanceSide}
+        </Badge>
+      </div>
+    )
   );
 }

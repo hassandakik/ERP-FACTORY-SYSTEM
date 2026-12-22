@@ -76,22 +76,9 @@ async function verifyUserMappings(
         mismatches.push(`User ${role.user_id}: cash account ${role.cash_account_id} is unmapped.`);
       }
     }
-    for (const row of assignments.locationsOf(role.user_id)) {
-      locationsChecked++;
-      if (!(await resolveTargetLocation(sourceId, targetId, pn(row.location_id)))) {
-        mismatches.push(`User ${role.user_id}: location ${row.location_id} is unmapped.`);
-      }
-    }
-    for (const row of assignments.cashMappingsOf(role.user_id)) {
-      cashMappingsChecked++;
-      const location = await resolveTargetLocation(sourceId, targetId, pn(row.location_id));
-      const account = await resolveTargetLedgerAccount(pn(row.cash_account_id), targetId);
-      if (!location || !account) {
-        mismatches.push(
-          `User ${role.user_id}: location/cash mapping ${row.location_id}/${row.cash_account_id} is unmapped.`
-        );
-      }
-    }
+    const checks = await checkAdditionalAssignments(role.user_id, assignments, sourceId, targetId, mismatches);
+    locationsChecked += checks.locationsChecked;
+    cashMappingsChecked += checks.cashMappingsChecked;
   }
 
   if (mismatches.length) {
@@ -195,4 +182,34 @@ export async function buildFinalMigrationVerification(sourceId: number, targetId
       users: users.counts,
     },
   };
+}
+
+type Assignments = Awaited<ReturnType<typeof loadUserAssignments>>;
+
+async function checkAdditionalAssignments(
+  userId: Parameters<Assignments["locationsOf"]>[0],
+  assignments: Assignments,
+  sourceId: number,
+  targetId: number,
+  mismatches: string[]
+) {
+  let locationsChecked = 0;
+  let cashMappingsChecked = 0;
+  for (const row of assignments.locationsOf(userId)) {
+    locationsChecked++;
+    if (!(await resolveTargetLocation(sourceId, targetId, pn(row.location_id)))) {
+      mismatches.push(`User ${userId}: location ${row.location_id} is unmapped.`);
+    }
+  }
+  for (const row of assignments.cashMappingsOf(userId)) {
+    cashMappingsChecked++;
+    const location = await resolveTargetLocation(sourceId, targetId, pn(row.location_id));
+    const account = await resolveTargetLedgerAccount(pn(row.cash_account_id), targetId);
+    if (!location || !account) {
+      mismatches.push(
+        `User ${userId}: location/cash mapping ${row.location_id}/${row.cash_account_id} is unmapped.`
+      );
+    }
+  }
+  return { locationsChecked, cashMappingsChecked };
 }

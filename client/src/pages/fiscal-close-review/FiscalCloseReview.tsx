@@ -51,43 +51,7 @@ export default function FiscalCloseReview() {
   } = useFiscalCloseReviewState();
   return (
     <div className="space-y-5 p-3 sm:p-5" data-testid="fiscal-close-review">
-      <PageHeader
-        title="Fiscal Period Closing & Audit Review"
-        meta={selectedCompany?.name ?? "Current company"}
-        subtitle="Readiness, dual approval, financial audit controls and reviewed close. This screen does not edit old vouchers."
-      >
-        {tab === "history" && history.data && (
-          <RowsExportMenu
-            title="Reviewed Fiscal Closes"
-            rows={history.data.reviewedClosures}
-            columns={[
-              { header: "Recorded", value: (item) => item.certified_at },
-              { header: "Closure", value: (item) => `Closure #${item.fiscal_closure_id ?? "reopened"}` },
-              { header: "Voucher", value: (item) => `Voucher #${item.closing_voucher_id}` },
-              { header: "Accounting reviewer", value: (item) => item.accounting_reviewer },
-              { header: "Owner reviewer", value: (item) => item.owner_reviewer },
-              { header: "Status", value: (item) => (item.currently_closed ? "Closed" : "Reopened / no longer active") },
-            ]}
-            resource="erp.accounts"
-            data-testid="button-export-fiscal-review"
-          />
-        )}
-        {tab === "audit" && audit.data && (
-          <RowsExportMenu
-            title="Fiscal Close Audit Trail"
-            rows={audit.data.events}
-            columns={[
-              { header: "Timestamp", value: (e) => e.recorded_at },
-              { header: "Action", value: (e) => e.action },
-              { header: "Source", value: (e) => e.table_name },
-              { header: "Actor", value: (e) => e.username },
-              { header: "Reference", value: (e) => e.record_identifier },
-            ]}
-            resource="erp.accounts"
-            data-testid="button-export-fiscal-review"
-          />
-        )}
-      </PageHeader>
+      {renderFiscalCloseHeading({ selectedCompany, tab, history, audit })}
       <FiscalCloseReviewEnforcementCard
         changePolicy={changePolicy}
         policy={policy}
@@ -256,5 +220,52 @@ export default function FiscalCloseReview() {
         </Card>
       )}
     </div>
+  );
+}
+
+function renderFiscalCloseHeading({
+  selectedCompany,
+  tab,
+  history,
+  audit,
+}: Pick<ReturnType<typeof useFiscalCloseReviewState>, "selectedCompany" | "tab" | "history" | "audit">) {
+  return (
+    <PageHeader
+      title="Fiscal Period Closing & Audit Review"
+      meta={selectedCompany?.name ?? "Current company"}
+      subtitle="Readiness, dual approval, financial audit controls and reviewed close. This screen does not edit old vouchers."
+    >
+      {tab === "history" && history.data && (
+        <RowsExportMenu
+          title="Reviewed Fiscal Closes"
+          rows={history.data.reviewedClosures}
+          columns={[
+            { header: "Recorded", value: (item) => item.certified_at },
+            { header: "Closure", value: (item) => `Closure #${item.fiscal_closure_id ?? "reopened"}` },
+            { header: "Voucher", value: (item) => `Voucher #${item.closing_voucher_id}` },
+            { header: "Accounting reviewer", value: (item) => item.accounting_reviewer },
+            { header: "Owner reviewer", value: (item) => item.owner_reviewer },
+            { header: "Status", value: (item) => (item.currently_closed ? "Closed" : "Reopened / no longer active") },
+          ]}
+          resource="erp.accounts"
+          data-testid="button-export-fiscal-review"
+        />
+      )}
+      {tab === "audit" && audit.data && (
+        <RowsExportMenu
+          title="Fiscal Close Audit Trail"
+          rows={audit.data.events}
+          columns={[
+            { header: "Timestamp", value: (e) => e.recorded_at },
+            { header: "Action", value: (e) => e.action },
+            { header: "Source", value: (e) => e.table_name },
+            { header: "Actor", value: (e) => e.username },
+            { header: "Reference", value: (e) => e.record_identifier },
+          ]}
+          resource="erp.accounts"
+          data-testid="button-export-fiscal-review"
+        />
+      )}
+    </PageHeader>
   );
 }

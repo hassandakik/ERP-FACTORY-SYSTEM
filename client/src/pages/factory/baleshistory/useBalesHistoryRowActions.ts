@@ -1,5 +1,5 @@
 import { useOptionalCompany } from "@/contexts/CompanyContext";
-import { allHaveGermanGoodsBaleBanners, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
+import { needsFactoryBaleBannerPicker, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./useBalesHistoryModel.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
@@ -167,16 +167,16 @@ export function useBalesHistoryRowActions({
       setSelectedIds(new Set(filteredIds));
     }
   };
-
   const handleReprint = async (baleRow: BaleRow) => {
     if (!recordChanges.allowed) return;
-    const label: LabelData = {
+    const resolveLabel = () => ({
       referenceNumber: baleRow.bale.referenceNumber || baleRow.bale.baleCode,
       articleCode: baleRow.product?.articleCode || baleRow.bale.articleCode || baleRow.bale.category || "",
       pieces: baleRow.bale.quantity || 1,
       approxWeightKg: baleRow.bale.weightKg || "0",
       productName: baleRow.bale.productName || baleRow.product?.name || baleRow.bale.category || "",
-    };
+    });
+    const label: LabelData = resolveLabel();
 
     try {
       const response = await modeApiRequest("POST", "/api/bale-label-prints/reprint", { baleId: baleRow.bale.id });
@@ -222,7 +222,7 @@ export function useBalesHistoryRowActions({
     const labels = withGermanGoodsBaleBrand(entries, companyName);
     prefetchBannersForPrint();
     const fmt = getPaperFormat();
-    if (fmt === "A4" && !designColor && !allHaveGermanGoodsBaleBanners(labels)) {
+    if (needsFactoryBaleBannerPicker(fmt, designColor, labels)) {
       setPendingReprintLabels(labels);
       setDesignPickerOpen(true);
       return;

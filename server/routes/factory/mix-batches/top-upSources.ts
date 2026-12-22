@@ -88,50 +88,54 @@ export async function topUpSupplierSourcesTx(
       // containers. Unallocated weight must fail the whole transaction:
       // never push excess onto the last container.
       let toDeduct = weight;
-      const taken: Array<{
-        containerId: number;
-        kg: Decimal;
-        adjustmentBacked?: boolean;
-        supplierAdvance?: boolean;
-      }> = [];
-      for (const rs of supplierRawStocks) {
-        if (toDeduct.lessThanOrEqualTo(0.001)) break;
-        const avail = MoneyDecimal.max(0, toMoney(rs.receivedKg).minus(toMoney(rs.usedKg)));
-        if (avail.lessThanOrEqualTo(0)) continue;
-        const take = MoneyDecimal.min(toDeduct, avail);
-        await tx
-          .update(factoryRawStock)
-          .set({ usedKg: sql`${factoryRawStock.usedKg} + ${take.toFixed()}` })
-          .where(eq(factoryRawStock.id, rs.id));
-        taken.push({ containerId: rs.containerId, kg: take });
-        toDeduct = toDeduct.minus(take);
-      }
-      if (toDeduct.gt(0)) {
-        const addAllowance = await availableSupplierAddAllowance(
-          tx,
-          companyId,
-          supplierId,
-          supplierRawStocks,
-          txDate || getClientDate(req)
-        );
-        const { adjustmentKg, advanceKg } = splitSupplierShortfall(toDeduct.toFixed(3), addAllowance.toFixed(3));
-        if (advanceKg.gt(0) && (lockedRate === null || lockedRate.lte(0))) {
-          throw new MixRawStockShortageError(
-            `Supplier #${supplierId} needs a known positive locked USD rate before using stock from a future offload.`
+      const allocateSources = async () => {
+        const taken: Array<{
+          containerId: number;
+          kg: Decimal;
+          adjustmentBacked?: boolean;
+          supplierAdvance?: boolean;
+        }> = [];
+        for (const rs of supplierRawStocks) {
+          if (toDeduct.lessThanOrEqualTo(0.001)) break;
+          const avail = MoneyDecimal.max(0, toMoney(rs.receivedKg).minus(toMoney(rs.usedKg)));
+          if (avail.lessThanOrEqualTo(0)) continue;
+          const take = MoneyDecimal.min(toDeduct, avail);
+          await tx
+            .update(factoryRawStock)
+            .set({ usedKg: sql`${factoryRawStock.usedKg} + ${take.toFixed()}` })
+            .where(eq(factoryRawStock.id, rs.id));
+          taken.push({ containerId: rs.containerId, kg: take });
+          toDeduct = toDeduct.minus(take);
+        }
+        if (toDeduct.gt(0)) {
+          const addAllowance = await availableSupplierAddAllowance(
+            tx,
+            companyId,
+            supplierId,
+            supplierRawStocks,
+            txDate || getClientDate(req)
           );
+          const { adjustmentKg, advanceKg } = splitSupplierShortfall(toDeduct.toFixed(3), addAllowance.toFixed(3));
+          if (advanceKg.gt(0) && (lockedRate === null || lockedRate.lte(0))) {
+            throw new MixRawStockShortageError(
+              `Supplier #${supplierId} needs a known positive locked USD rate before using stock from a future offload.`
+            );
+          }
+          const last = supplierRawStocks[supplierRawStocks.length - 1];
+          await tx
+            .update(factoryRawStock)
+            .set({ usedKg: sql`${factoryRawStock.usedKg} + ${toDeduct.toFixed(3)}` })
+            .where(and(eq(factoryRawStock.id, last.id), eq(factoryRawStock.companyId, companyId)));
+          if (adjustmentKg.gt(0)) {
+            taken.push({ containerId: last.containerId, kg: adjustmentKg, adjustmentBacked: true });
+          }
+          if (advanceKg.gt(0)) {
+            taken.push({ containerId: last.containerId, kg: advanceKg, supplierAdvance: true });
+          }
         }
-        const last = supplierRawStocks[supplierRawStocks.length - 1];
-        await tx
-          .update(factoryRawStock)
-          .set({ usedKg: sql`${factoryRawStock.usedKg} + ${toDeduct.toFixed(3)}` })
-          .where(and(eq(factoryRawStock.id, last.id), eq(factoryRawStock.companyId, companyId)));
-        if (adjustmentKg.gt(0)) {
-          taken.push({ containerId: last.containerId, kg: adjustmentKg, adjustmentBacked: true });
-        }
-        if (advanceKg.gt(0)) {
-          taken.push({ containerId: last.containerId, kg: advanceKg, supplierAdvance: true });
-        }
-      }
+        return taken;
+      };
+      const taken = await allocateSources();
 
       // One persisted source row PER exact FIFO container, matching
       // mix creation. This preserves historical allocation provenance and

@@ -80,7 +80,39 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
     validMoveRow,
     visibleProducts,
   } = useFactoryMonthlyProductionMatrixState(props);
-
+  const renderFactoryMonthlyProductionMatrixSection = () => error ? (
+      <div className="rounded-lg border p-8 text-center text-destructive">
+        {t("monthlyProduction.loadError")}{" "}
+        <Button variant="outline" size="sm" onClick={() => void refetch()}>
+          {t("monthlyProduction.retry")}
+        </Button>
+      </div>
+    ) : isLoading || !data ? (
+      <div className="rounded-lg border p-10 text-center text-muted-foreground">{t("monthlyProduction.loading")}</div>
+    ) : !showMobileCards ? (
+      <FactoryMonthlyProductionMatrixSection
+        byId={byId}
+        canReorder={canReorder}
+        draggingId={draggingId}
+        mhd={mhd}
+        monthLabel={monthLabel}
+        months={months}
+        moveOne={moveOne}
+        openMoveDialog={openMoveDialog}
+        openWorkerBreakdown={openWorkerBreakdown}
+        overallTotal={overallTotal}
+        recordChanges={recordChanges}
+        columnRulesActive={columnRules.active}
+        reorder={reorder}
+        rowPositionById={rowPositionById}
+        rowTotal={rowTotal}
+        saving={saving}
+        setDraggingId={setDraggingId}
+        t={t}
+        totals={totals}
+        visibleProducts={visibleProducts}
+      />
+    ) : null;
   return (
     <main className="p-3 sm:p-5 space-y-4" data-testid="factory-monthly-production-matrix">
       {embedded ? (
@@ -217,39 +249,7 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
           visibleProducts={visibleProducts}
         />
       )}
-      {error ? (
-        <div className="rounded-lg border p-8 text-center text-destructive">
-          {t("monthlyProduction.loadError")}{" "}
-          <Button variant="outline" size="sm" onClick={() => void refetch()}>
-            {t("monthlyProduction.retry")}
-          </Button>
-        </div>
-      ) : isLoading || !data ? (
-        <div className="rounded-lg border p-10 text-center text-muted-foreground">{t("monthlyProduction.loading")}</div>
-      ) : !showMobileCards ? (
-        <FactoryMonthlyProductionMatrixSection
-          byId={byId}
-          canReorder={canReorder}
-          draggingId={draggingId}
-          mhd={mhd}
-          monthLabel={monthLabel}
-          months={months}
-          moveOne={moveOne}
-          openMoveDialog={openMoveDialog}
-          openWorkerBreakdown={openWorkerBreakdown}
-          overallTotal={overallTotal}
-          recordChanges={recordChanges}
-          columnRulesActive={columnRules.active}
-          reorder={reorder}
-          rowPositionById={rowPositionById}
-          rowTotal={rowTotal}
-          saving={saving}
-          setDraggingId={setDraggingId}
-          t={t}
-          totals={totals}
-          visibleProducts={visibleProducts}
-        />
-      ) : null}
+      {renderFactoryMonthlyProductionMatrixSection()}
       <FactoryMonthlyProductionMatrixDialogSection
         currentPosition={currentPosition}
         destinationId={destinationId}

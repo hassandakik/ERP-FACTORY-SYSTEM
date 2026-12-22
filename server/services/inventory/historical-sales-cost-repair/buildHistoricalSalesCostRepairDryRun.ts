@@ -99,7 +99,6 @@ export async function buildHistoricalSalesCostRepairDryRun(input: {
     const proposedTotalProfit = repairMoney(
       sumMoney(applicableProposals, "proposedProfit").plus(sumMoney(blockedProposals, "originalProfit"))
     );
-
     const hash = createHash("sha256");
     hash.update(HISTORICAL_SALES_COST_REPAIR_ALGORITHM_VERSION);
     hash.update("|");
@@ -107,8 +106,9 @@ export async function buildHistoricalSalesCostRepairDryRun(input: {
     for (const proposal of [...allProposals].sort((a, b) => a.salesItemId - b.salesItemId)) {
       const blocked = blockerForProposal(blockers, proposal);
       hash.update("\n");
+      const resolveProposalHashSourceBlocked = () => proposalHashSource(proposal, blocked ? "blocked" : proposal.changed ? "ready" : "unchanged", blocked?.code);
       hash.update(
-        proposalHashSource(proposal, blocked ? "blocked" : proposal.changed ? "ready" : "unchanged", blocked?.code)
+        resolveProposalHashSourceBlocked()
       );
     }
     for (const check of [...allChecks].sort((a, b) =>

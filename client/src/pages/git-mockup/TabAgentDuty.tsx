@@ -111,9 +111,7 @@ export function TabAgentDuty() {
   }, [companyMode, sections]);
 
   const totalAgents = displaySections.reduce((s, c) => s + c.agents.length, 0);
-
-  const modeSelector = (
-    <div
+  const resolveModeSelector = () => <div
       className="flex flex-wrap items-center gap-2 rounded-xl py-1 max-sm:grid max-sm:grid-cols-2 max-sm:[&>button]:h-auto max-sm:[&>button]:min-w-0 max-sm:[&>button]:whitespace-normal"
       data-testid="agent-duty-mode-selector"
     >
@@ -139,7 +137,9 @@ export function TabAgentDuty() {
           All Accessible Companies
         </Button>
       )}
-    </div>
+    </div>;
+  const modeSelector = (
+    resolveModeSelector()
   );
 
   if (isLoading)

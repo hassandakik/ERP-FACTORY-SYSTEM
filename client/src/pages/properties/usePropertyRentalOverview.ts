@@ -86,7 +86,6 @@ export function usePropertyRentalOverview(
     Number.isFinite(rentExpenseSummary.grandTotal.closingBalance)
       ? -rentExpenseSummary.grandTotal.closingBalance
       : null;
-
   // Contracts carry their own recorded currency. Never label an unconverted
   // mixture as USD merely because the historical summary defaulted to dollars.
   const contractTotalsAreUsd = hasSingleUsdBasis(
@@ -107,20 +106,20 @@ export function usePropertyRentalOverview(
   });
   // The live warehouse KPI is separate from the fixed historical reconciliation.
   // The live card uses the all-time Rental Income ledger balance.
-  const summaryPaid = showHistoricalPaid
-    ? currentRentAndCashBalance !== null
-      ? currentRentAndCashBalance / 100
-      : 0
-    : usesRentExpensePaidBasis
-      ? (postedRentExpensePaid ?? 0)
-      : totals.totalPaid;
+  const summaryPaid = getSummaryPaid(
+    showHistoricalPaid,
+    currentRentAndCashBalance,
+    usesRentExpensePaidBasis,
+    postedRentExpensePaid,
+    totals
+  );
   const summaryGuarantee = showHistoricalPaid
     ? guaranteeBalance !== null
       ? guaranteeBalance / 100
       : 0
     : totals.totalGuarantee;
   const paidLabel = showHistoricalPaid ? "RENT + CASH BALANCES" : "TOTAL PAID";
-  const paidFigure = rentalReportingFigure(
+  const resolvePaidFigure = () => rentalReportingFigure(
     showHistoricalPaid
       ? rentAndCashReady
         ? summaryPaid
@@ -137,6 +136,7 @@ export function usePropertyRentalOverview(
         : "contract-paid",
     usesRentExpensePaidBasis ? rentalBusinessDay : null
   );
+  const paidFigure = resolvePaidFigure();
   return {
     grouped,
     totals,
@@ -151,3 +151,25 @@ export function usePropertyRentalOverview(
   };
 }
 
+
+function getSummaryPaid(
+  showHistoricalPaid: boolean,
+  currentRentAndCashBalance: number | null,
+  usesRentExpensePaidBasis: boolean,
+  postedRentExpensePaid: number | null,
+  totals: {
+    totalGuarantee: number;
+    totalOwed: number;
+    totalCredit: number;
+    totalPaid: number;
+    totalMonthlyRent: number;
+  }
+) {
+  return showHistoricalPaid
+    ? currentRentAndCashBalance !== null
+      ? currentRentAndCashBalance / 100
+      : 0
+    : usesRentExpensePaidBasis
+      ? (postedRentExpensePaid ?? 0)
+      : totals.totalPaid;
+}

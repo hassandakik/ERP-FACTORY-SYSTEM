@@ -159,7 +159,42 @@ export function MhdViewManager() {
       setBusy(false);
     }
   };
-
+  const renderMobileCardsTable = (activePreview: NonNullable<typeof preview>) => <div className="space-y-3">
+    <p className="font-semibold">
+      {t("mhd.uploadPreview")} · {activePreview.length} {t("mhd.rows")} · {issues.length} {t("mhd.errors")}
+    </p>
+    <div className="max-h-72 overflow-auto rounded-lg border">
+      <MobileCardsTable className="w-full text-start text-sm">
+        <thead>
+          <tr className="bg-muted">
+            <th className="p-2">{t("mhd.order")}</th>
+            <th className="p-2">{t("mhd.articleCode")}</th>
+            <th className="p-2">{t("mhd.nameOptional")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {activePreview.slice(0, 250).map((row, index) => (
+            <tr key={index} className="border-t">
+              <td className="p-2">{index + 1}</td>
+              <td className="p-2 font-mono">{row.articleCode}</td>
+              <td className="p-2">
+                {row.itemName ||
+                  data?.products.find(
+                    (product) => normalize(product.articleCode) === normalize(row.articleCode)
+                  )?.name ||
+                  t("mhd.originalName")}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </MobileCardsTable>
+    </div>
+    {activePreview.length > 250 && <p className="text-xs text-muted-foreground">{t("mhd.previewLimit")}</p>}
+    <Button type="button" onClick={() => void publish()} disabled={busy || issues.length > 0 || !data?.canEdit}>
+      {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}
+      {t("mhd.publish")}
+    </Button>
+  </div>;
   return (
     <Card data-testid="factory-mhd-manager">
       <CardHeader>
@@ -229,42 +264,7 @@ export function MhdViewManager() {
           </Button>
         )}
         {preview && (
-          <div className="space-y-3">
-            <p className="font-semibold">
-              {t("mhd.uploadPreview")} · {preview.length} {t("mhd.rows")} · {issues.length} {t("mhd.errors")}
-            </p>
-            <div className="max-h-72 overflow-auto rounded-lg border">
-              <MobileCardsTable className="w-full text-start text-sm">
-                <thead>
-                  <tr className="bg-muted">
-                    <th className="p-2">{t("mhd.order")}</th>
-                    <th className="p-2">{t("mhd.articleCode")}</th>
-                    <th className="p-2">{t("mhd.nameOptional")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {preview.slice(0, 250).map((row, index) => (
-                    <tr key={index} className="border-t">
-                      <td className="p-2">{index + 1}</td>
-                      <td className="p-2 font-mono">{row.articleCode}</td>
-                      <td className="p-2">
-                        {row.itemName ||
-                          data?.products.find(
-                            (product) => normalize(product.articleCode) === normalize(row.articleCode)
-                          )?.name ||
-                          t("mhd.originalName")}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </MobileCardsTable>
-            </div>
-            {preview.length > 250 && <p className="text-xs text-muted-foreground">{t("mhd.previewLimit")}</p>}
-            <Button type="button" onClick={() => void publish()} disabled={busy || issues.length > 0 || !data?.canEdit}>
-              {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}
-              {t("mhd.publish")}
-            </Button>
-          </div>
+          renderMobileCardsTable(preview)
         )}
       </CardContent>
     </Card>

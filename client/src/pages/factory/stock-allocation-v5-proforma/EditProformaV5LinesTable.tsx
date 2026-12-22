@@ -51,6 +51,20 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
             const totalKgRow = qty > 0 && w > 0 ? qty * w : null;
             const hasExistingLine = !!m.proformaQuery.data?.lines.find((l) => l.articleCode === row.articleCode);
 
+            const renderAlertTriangle = () => <td
+              className={cn(
+                "border-e px-2 py-2.5 text-center font-mono tabular-nums text-xs font-semibold",
+                row.freeToPromise < 0
+                  ? "text-destructive"
+                  : row.freeToPromise === 0
+                    ? "text-muted-foreground"
+                    : "text-success-soft-foreground"
+              )}
+            >
+              {row.freeToPromise < 0 && <AlertTriangle className="inline h-3 w-3 me-0.5 mb-0.5" />}
+              {row.freeToPromise > 0 ? "+" : ""}
+              {row.freeToPromise.toLocaleString()}
+            </td>;
             return (
               <tr
                 key={row.articleCode}
@@ -74,21 +88,7 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
                 <td className="border-e px-3 py-2.5 font-mono text-xs text-muted-foreground" title={row.articleCode}>
                   {row.articleCode}
                 </td>
-
-                <td
-                  className={cn(
-                    "border-e px-2 py-2.5 text-center font-mono tabular-nums text-xs font-semibold",
-                    row.freeToPromise < 0
-                      ? "text-destructive"
-                      : row.freeToPromise === 0
-                        ? "text-muted-foreground"
-                        : "text-success-soft-foreground"
-                  )}
-                >
-                  {row.freeToPromise < 0 && <AlertTriangle className="inline h-3 w-3 me-0.5 mb-0.5" />}
-                  {row.freeToPromise > 0 ? "+" : ""}
-                  {row.freeToPromise.toLocaleString()}
-                </td>
+                {renderAlertTriangle()}
 
                 <td className="border-e px-2 py-2.5">
                   <div className="flex flex-col gap-0.5 items-center">
