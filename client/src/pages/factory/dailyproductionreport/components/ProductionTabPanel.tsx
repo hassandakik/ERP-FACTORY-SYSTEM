@@ -1,3 +1,5 @@
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ChevronDown } from "lucide-react";
 import "./production-overview-premium-skin.css";
 import "./production-overview-premium-kpis.css";
 import { EditMixBatchDialog } from "@/components/EditMixBatchDialog";
@@ -113,13 +115,20 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
         <SalaryOverviewSection report={report} />
 
         {/* Four matching KPI cards. The fourth contains both table balances. */}
-        <ProductionTabPanelSection
-          costsHidden={costsHidden}
-          data={data}
-          isLoading={isLoading}
-          isOwner={isOwner}
-          valuationMode={valuationMode}
-        />
+        <Collapsible defaultOpen className="space-y-2">
+          <CollapsibleTrigger className="flex w-full items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground [&[data-state=closed]>svg]:-rotate-90">
+            <ChevronDown size={16} /> Production KPIs
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <ProductionTabPanelSection
+              costsHidden={costsHidden}
+              data={data}
+              isLoading={isLoading}
+              isOwner={isOwner}
+              valuationMode={valuationMode}
+            />
+          </CollapsibleContent>
+        </Collapsible>
 
         {/* ── Expandable detail rows ── */}
 
