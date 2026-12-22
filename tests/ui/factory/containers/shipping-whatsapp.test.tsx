@@ -63,6 +63,9 @@ describe("WhatsApp package", () => {
     expect(within(dialog).getByText("(not uploaded)")).toBeInTheDocument();
     const message = within(dialog).getByRole("textbox", { name: "WhatsApp Message" });
     expect(message).toHaveValue(PREVIEW.defaultMessage);
+    await page.user.clear(message);
+    await page.user.type(message, "Please review");
+    expect(message).toHaveValue("Please review");
 
     await page.user.click(within(dialog).getByRole("checkbox", { name: "Packing list.pdf" }));
     expect(within(dialog).getByText("Files to Include (1 selected)")).toBeInTheDocument();

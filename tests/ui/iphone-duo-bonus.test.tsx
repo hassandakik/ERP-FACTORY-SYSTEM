@@ -292,3 +292,22 @@ describe("same-category linked daily target", () => {
     expect(within(shared).getByRole("button", { name: "Edit 19", hidden: true })).toBeInTheDocument();
   });
 });
+
+it("edits only the selected mobile worker's manual bonus", () => {
+  const onAmountChange = vi.fn();
+  render(
+    <ProductionBonusWeeklySheet
+      from="2026-11-05"
+      to="2026-11-05"
+      workers={[worker]}
+      selected={[18]}
+      onToggle={vi.fn()}
+      loading={false}
+      manualMode
+      manualAmounts={{}}
+      onAmountChange={onAmountChange}
+    />
+  );
+  fireEvent.change(screen.getByTestId("bonus-mobile-amount-18"), { target: { value: "15" } });
+  expect(onAmountChange).toHaveBeenCalledWith(18, "15");
+});
