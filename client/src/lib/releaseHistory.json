@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.30.0",
+    "date": "2026-12-22",
+    "changes": [
+      "Add notes beside each person in Daily Production Targets. Each date keeps its own notes, including after production ends."
+    ]
+  },
+  {
     "version": "3.29.1",
     "date": "2026-12-22",
     "changes": [
