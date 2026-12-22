@@ -39,13 +39,14 @@ describe("Production Targets — the day", () => {
     await ready();
     expect(tableRows()).toEqual([
       ["Blouse1"],
-      ["Eve", "Blouse", "—", "3", "—", "Present"],
+      // The second cell is the worker's daily note, empty here.
+      ["Eve", "", "Blouse", "—", "3", "—", "Present"],
       ["Jeans1"],
       // The team's target is both members'; their shared production counts once.
-      ["CidDan", "Jeans", "10", "9", "-1", "PresentPresent"],
+      ["CidDan", "", "Jeans", "10", "9", "-1", "PresentPresent"],
       ["Pressing2"],
-      ["Ali", "Pressing", "10", "12", "+2", "Present"],
-      ["Bea", "Pressing", "6", "0", "-6", "Absent"],
+      ["Ali", "", "Pressing", "10", "12", "+2", "Present"],
+      ["Bea", "", "Pressing", "6", "0", "-6", "Absent"],
     ]);
   });
 
@@ -62,7 +63,7 @@ describe("Production Targets — the day", () => {
     const page = mountTargets();
     await ready();
     await page.user.type(screen.getByRole("searchbox", { name: "Search name, code or category..." }), "e5");
-    expect(tableRows()).toEqual([["Blouse1"], ["Eve", "Blouse", "—", "3", "—", "Present"]]);
+    expect(tableRows()).toEqual([["Blouse1"], ["Eve", "", "Blouse", "—", "3", "—", "Present"]]);
     await page.user.clear(screen.getByRole("searchbox", { name: "Search name, code or category..." }));
     await page.user.type(screen.getByRole("searchbox", { name: "Search name, code or category..." }), "dan");
     expect(tableRows()[1][0]).toBe("CidDan");

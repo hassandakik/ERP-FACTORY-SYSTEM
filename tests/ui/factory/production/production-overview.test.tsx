@@ -4,11 +4,11 @@
  * valuation, the summary, payroll and KPI figures as rendered, and
  * what a role without cost access sees.
  */
-import { fireEvent,screen,waitFor,within } from "@testing-library/react";
-import { addDays,format } from "date-fns";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { addDays, format } from "date-fns";
 import { respond } from "../../pageHarness";
 import { choose } from "../invoices/factoryTestKit";
-import { REPORT,lastReportQuery,openOverview } from "./productionOverviewFixtures";
+import { REPORT, lastReportQuery, openOverview } from "./productionOverviewFixtures";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const shift = (iso: string, days: number) => format(addDays(new Date(iso + "T00:00:00"), days), "yyyy-MM-dd");
@@ -42,7 +42,7 @@ describe("Production overview period", () => {
     await waitFor(() => expect(lastReportQuery(page)).toMatchObject({ from: "2026-10-31", to: "2026-11-29" }));
   });
 
-  it("steps the day with the - and = keys, but not while typing", async () => {
+  it("steps the day with the - and = keys and from its date fields, but not while typing", async () => {
     const page = openOverview();
     await screen.findByTestId("text-production-value");
     fireEvent.keyDown(window, { key: "-" });
@@ -52,9 +52,19 @@ describe("Production overview period", () => {
     fireEvent.keyDown(window, { key: "=" });
     fireEvent.keyDown(window, { key: "+", shiftKey: true });
     await waitFor(() => expect(lastReportQuery(page)).toMatchObject({ from: shift(today(), 1) }));
-    const calls = page.api.callsTo("GET", "/api/factory/production-value-report").length;
+    // The period's own date fields hand the keys to the stepper ...
     fireEvent.keyDown(screen.getByLabelText("From"), { key: "-" });
-    expect(page.api.callsTo("GET", "/api/factory/production-value-report")).toHaveLength(calls);
+    await waitFor(() => expect(lastReportQuery(page)).toMatchObject({ from: today(), to: today() }));
+    // ... while a "-" typed anywhere else is only text.
+    const typing = document.body.appendChild(document.createElement("input"));
+    try {
+      const calls = page.api.callsTo("GET", "/api/factory/production-value-report").length;
+      fireEvent.keyDown(typing, { key: "-" });
+      expect(screen.getByLabelText("From")).toHaveValue(today());
+      expect(page.api.callsTo("GET", "/api/factory/production-value-report")).toHaveLength(calls);
+    } finally {
+      typing.remove();
+    }
   });
 
   it("asks for every period without dates for All Time", async () => {

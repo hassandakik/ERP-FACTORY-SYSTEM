@@ -38,17 +38,17 @@ export function useStockTransferImportMutation({
 >) {
   return useMutation({
     mutationFn: async (data: unknown) => {
-      const res = await modeApiRequest("POST", "/api/stock-transfer-import/import-multi-source", data);
+      const res = await modeApiRequest("POST", API.stockTransfers.importMultiSource.path, data);
       return res.json();
     },
     onSuccess: (data) => {
       toast({ title: "Import successful", description: `${data.itemsCount} items transferred successfully.` });
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
+      void queryClient.invalidateQueries({ queryKey: [API.inventory.byLocation.path] });
       void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
+      void queryClient.invalidateQueries({ queryKey: [API.locations.summary.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockTransfers.list.path] });
       setImportDialogOpen(false);
       setImportFile(null);
       setImportPreview(null);

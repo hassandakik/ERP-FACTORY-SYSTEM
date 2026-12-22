@@ -3,8 +3,9 @@
  * the factory rental prefix through the real app, one rolled-back transaction
  * per test: validation, units and contracts of another company or another
  * rental module, a second active contract on one unit (and a new one after the
- * first ended), create-only refusals, rent changes from this or next month and
- * the monthly-ledger clean-up when the start date moves.
+ * first ended), create-only refusals, rent changes from this or next month, the
+ * refused start-date move once rent is paid or accrued, and the monthly-ledger
+ * clean-up when it is allowed.
  */
 import { describe, expect, it } from "vitest";
 
@@ -251,13 +252,42 @@ describe("edit contract info", () => {
       expect(row.tenant_name).toBe("Tenant");
     }));
 
-  it("moves the start date, cleans earlier months and restores zeroed paid months", () =>
+  it("refuses to move the start date of a lease with paid, accrued or received rent, and changes nothing", () =>
+    withFactoryWorld(async (w) => {
+      const unitId = await unit(w);
+      const paid = await contract(w, unitId);
+      await ledgerRow(w, paid, unitId, 2026, 1, "100", "0");
+      await ledgerRow(w, paid, unitId, 2026, 2, "100", "60");
+      const received = await contract(w, await unit(w));
+      await w.q(
+        `INSERT INTO property_payments (company_id, module, contract_id, unit_id, amount, payment_date, for_year, for_month, posting_status)
+         SELECT company_id, module, id, unit_id, 100, '2026-01-10', 2026, 1, 'SCHEDULED' FROM property_contracts WHERE id = $1`,
+        [received]
+      );
+      for (const id of [paid, received]) {
+        const res = await w.agent
+          .patch(`${BASE}/contracts/${id}/info`)
+          .send({ tenantName: "Renamed", startDate: "2026-03-01" });
+        expect(res.status).toBe(409);
+        expect(res.body.message).toContain("requires a rental allocation reconciliation");
+        const [c] = await w.q(`SELECT tenant_name, start_date::text AS s FROM property_contracts WHERE id = $1`, [id]);
+        expect(c).toEqual({ tenant_name: "Tenant", s: "2026-01-01" });
+      }
+      expect(await w.q(`SELECT id FROM property_monthly_ledger WHERE contract_id = $1`, [paid])).toHaveLength(2);
+      // The other fields stay editable while the date is unchanged.
+      const rename = await w.agent
+        .patch(`${BASE}/contracts/${paid}/info`)
+        .send({ tenantName: "Renamed", startDate: "2026-01-01" });
+      expect(rename.body).toEqual({ ok: true });
+    }));
+
+  it("moves the start date of an unused lease and removes only its earlier months", () =>
     withFactoryWorld(async (w) => {
       const unitId = await unit(w);
       const id = await contract(w, unitId);
       const unpaidEarly = await ledgerRow(w, id, unitId, 2026, 1, "100", "0");
-      const paidEarly = await ledgerRow(w, id, unitId, 2026, 2, "100", "60");
-      const zeroedLater = await ledgerRow(w, id, unitId, 2026, 4, "0", "100");
+      const startMonth = await ledgerRow(w, id, unitId, 2026, 3, "100", "0");
+      const later = await ledgerRow(w, id, unitId, 2026, 4, "100", "0");
       const res = await w.agent.patch(`${BASE}/contracts/${id}/info`).send({
         tenantName: "Renamed",
         startDate: "2026-03-01",
@@ -271,9 +301,11 @@ describe("edit contract info", () => {
         `SELECT id, expected_amount::text AS e FROM property_monthly_ledger WHERE contract_id = $1 ORDER BY id`,
         [id]
       );
-      expect(rows.find((r) => r.id === unpaidEarly)).toBeUndefined();
-      expect(rows.find((r) => r.id === paidEarly)?.e).toBe("0.00");
-      expect(rows.find((r) => r.id === zeroedLater)?.e).toBe("100.00");
+      expect(rows.map((r) => r.id)).not.toContain(unpaidEarly);
+      expect(rows).toEqual([
+        { id: startMonth, e: "100.00" },
+        { id: later, e: "100.00" },
+      ]);
       const [c] = await w.q(
         `SELECT tenant_name, start_date::text AS s, guarantee_amount::text AS g, guarantee_period, is_internal
            FROM property_contracts WHERE id = $1`,

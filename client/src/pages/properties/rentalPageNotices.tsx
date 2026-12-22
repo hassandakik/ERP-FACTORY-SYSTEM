@@ -1,3 +1,4 @@
+import { API } from "@/lib/api/endpoints";
 import type { ReconciliationSnapshot } from "../../hooks/rental/useRentalReconciliation";
 import type { ClientErrorLike } from "../../lib/clientError";
 import type { Dispatch, SetStateAction } from "react";
@@ -100,7 +101,7 @@ export function renderErpNotice(
   units: Unit[]
 ) {
   return (
-    apiBase === "/api/erp/rental" &&
+    apiBase === API.erpRental.root.path &&
     selectedCompany?.id === 1 &&
     unitType === "SHOP" &&
     hasRolePermission(currentRole, "system.admin") &&

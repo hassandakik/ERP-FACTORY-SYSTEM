@@ -113,9 +113,10 @@ describe("rental units read", () => {
       const byId = new Map(res.body.map((u: { id: number }) => [u.id, u]));
       expect(byId.get(vacant)).toMatchObject({ contract: null, outstanding: null, guaranteeRemaining: null });
       expect(byId.get(unitId)).toMatchObject({
-        expectedAsOf: 200,
+        // January, February and March are due; March has no ledger row yet and still counts.
+        expectedAsOf: 300,
         paidAsOf: 170,
-        outstanding: 30,
+        outstanding: 130,
         prepaidCredit: null,
         scheduledAmount: 100,
         guaranteeRemaining: 250,
@@ -123,7 +124,7 @@ describe("rental units read", () => {
         isShared: false,
       });
 
-      await payment(w, c, "100", { ledgerRowId: jan });
+      await payment(w, c, "200", { ledgerRowId: jan });
       const credit = await units(w, "/api/factory/rental", "WAREHOUSE");
       const row = credit.body.find((u: { id: number }) => u.id === unitId);
       expect(row).toMatchObject({ outstanding: 0, prepaidCredit: 70 });
@@ -160,10 +161,11 @@ describe("rental units read", () => {
         isInternalLeaseProjection: false,
         sourceModule: null,
         ownerCompanyName: `${w.tag}OWN`,
-        expectedAsOf: 100,
+        // Three months are due although the owner has only January's ledger row.
+        expectedAsOf: 300,
         paidAsOf: 180,
-        outstanding: 0,
-        prepaidCredit: 80,
+        outstanding: 120,
+        prepaidCredit: null,
         scheduledAmount: 40,
         guaranteeRemaining: 50,
       });
@@ -193,7 +195,8 @@ describe("rental units read", () => {
         isInternalLeaseProjection: true,
         sourceModule: "FACTORY",
         sourceCompanyId: source,
-        expectedAsOf: 0,
+        // No ledger rows at all: the contract rent for the three due months is still expected.
+        expectedAsOf: 300,
         prepaidCredit: null,
       });
       expect(warehouses.body[0].contract.id).toBe(factoryLease);

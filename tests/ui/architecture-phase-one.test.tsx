@@ -2,6 +2,13 @@ import React from "react";
 import { render } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { FactorySupplierStatementBranch } from "@/pages/factory/factory-suppliers/FactorySupplierStatementBranch";
+import type {
+  FxTransfer,
+  ObCommission,
+  StatementEntry,
+  StatementResponse,
+} from "@/pages/factory/factory-suppliers/factorySupplierTypes";
+import type { Contract, Unit } from "@/pages/properties/property-rental/types";
 import { RentalUnitCards } from "@/pages/properties/property-rental/components/RentalUnitCards";
 
 vi.mock("@/contexts/ApplicationLanguageContext", () => ({
@@ -28,19 +35,19 @@ it("uses posted USD values for running balances and keeps optional payments out 
     statementSupplierId: 1,
     today: "2026-12-05",
     statDateFilter: "all",
-    formatNum: String,
+    formatNum: (value: string) => value,
     canChangeExistingRecords: false,
     statementData: {
-      supplier: { companyId: 1 },
-      statement: [{ id: 1, date: "2026-12-01", value: "100" }],
-      obCommissions: [{ rawStockId: 2, date: "2026-12-02", amount: "8", amountUsd: "10" }],
+      supplier: { companyId: 1 } as StatementResponse["supplier"],
+      statement: [{ id: 1, date: "2026-12-01", value: "100" } as StatementEntry],
+      obCommissions: [{ rawStockId: 2, date: "2026-12-02", amount: "8", amountUsd: "10" } as ObCommission],
       voucherPayments: [
         { id: 3, voucherDate: "2026-12-03", voucherNumber: "A", currency: "EUR", debitAmount: 20, exchangeRate: 1.1 },
         { id: 4, voucherDate: "2026-12-04", voucherNumber: "B", optional: true, debitAmount: 60 },
       ],
-      fxTransfers: [{ id: 5, date: "2026-12-05", toAmountUsd: "5" }],
-    },
-  } as unknown as React.ComponentProps<typeof FactorySupplierStatementBranch>["model"];
+      fxTransfers: [{ id: 5, date: "2026-12-05", toAmountUsd: "5" } as FxTransfer],
+    } as StatementResponse,
+  } as React.ComponentProps<typeof FactorySupplierStatementBranch>["model"];
   render(<FactorySupplierStatementBranch model={model} />);
   expect(statement.mock.calls[0]).toEqual(
     expect.arrayContaining([
@@ -79,15 +86,15 @@ it("distinguishes tenant payments from landlord credit and held guarantees", () 
       guaranteePostedToStatement: true,
       guaranteePostedAmount: "50",
       guaranteeAmount: "50",
-    },
-  };
-  const props = {
+    } as Contract,
+  } as Unit;
+  const props: React.ComponentProps<typeof RentalUnitCards> = {
     grouped: [["North", [unit]]],
     selectedContractIds: new Set<number>(),
     onToggleSelect: vi.fn(),
     onOpenUnit: vi.fn(),
     onDeleteUnit: vi.fn(),
-  } as unknown as React.ComponentProps<typeof RentalUnitCards>;
+  };
   const view = render(<RentalUnitCards {...props} />);
   expect(view.getByText("Paid")).toBeTruthy();
   expect(view.getByText("Paid · USD 50")).toBeTruthy();

@@ -223,10 +223,12 @@ describe("Rental payment accounting and reconciliation", () => {
       incomeAccountName: "Rental Income - ERP",
       scheduleFuturePayment: false,
     };
-    // Current month $500 due; another $200 goes to next month's prepaid asset.
+    // The lease started three months ago with no ledger rows yet, so four months
+    // ($2,000) are due and are settled oldest first; the remaining $200 goes to
+    // next month's prepaid asset.
     const first = await createRentalPaymentGroup({
       ...base,
-      amount: "700",
+      amount: "2200",
       paymentDate: todayStr(),
       clientDate: todayStr(),
     });
@@ -318,17 +320,23 @@ describe("Rental payment accounting and reconciliation", () => {
          EXTRACT(YEAR FROM $4::date)::int,EXTRACT(MONTH FROM $4::date)::int,'POSTED')`,
       [ctx.companyId, testContractId, testUnitId, todayStr()]
     );
-    const res = await createPayment({ amount: "500" });
+    // Four months are due. If the $500 guarantee counted as this month's rent,
+    // the last $500 of this payment would spill into next month instead.
+    const res = await createPayment({ amount: "2000" });
     expect(res.status).toBe(200);
-    const period = await q(
-      `SELECT expected_amount,paid_amount FROM property_monthly_ledger
-       WHERE company_id=$1 AND contract_id=$2
-         AND year=EXTRACT(YEAR FROM $3::date)
-         AND month=EXTRACT(MONTH FROM $3::date)`,
+    const periods = await q(
+      `SELECT expected_amount,paid_amount,
+              (year=EXTRACT(YEAR FROM $3::date) AND month=EXTRACT(MONTH FROM $3::date)) AS current
+       FROM property_monthly_ledger
+       WHERE company_id=$1 AND contract_id=$2 ORDER BY year,month`,
       [ctx.companyId, testContractId, todayStr()]
     );
-    expect(period).toHaveLength(1);
-    expect(Number(period[0].paid_amount)).toBe(500);
+    expect(periods.map((row) => [Number(row.expected_amount), Number(row.paid_amount), row.current])).toEqual([
+      [500, 500, false],
+      [500, 500, false],
+      [500, 500, false],
+      [500, 500, true],
+    ]);
   });
 
   it("refuses a rental payment with no cash/bank ledger instead of marking it POSTED", async () => {

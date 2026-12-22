@@ -7,6 +7,7 @@ import {
   productionTargetKinds,
   productionTargetValues,
   regroupProductionTargetRows,
+  type ProductionTargetField,
 } from "./productionTargetTableFilters";
 
 vi.mock("@/lib/factoryApi", () => ({ factoryApiRequest: vi.fn() }));
@@ -64,7 +65,7 @@ describe("production target column filters", () => {
   });
   it("uses numeric sorting and conditions without splitting category groups", () => {
     const rows = buildProductionTargetFilterRows(groups, notes, "daily", tr);
-    const filtered = applyLoadedColumnHeaders(
+    const filtered = applyLoadedColumnHeaders<(typeof rows)[number], ProductionTargetField>(
       rows,
       {
         filters: {},

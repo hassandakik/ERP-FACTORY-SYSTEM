@@ -25,7 +25,7 @@ function PeriodRangeInputs(props: {
 }) {
   const { title, range, onChange } = props;
   return (
-    <div className="space-y-2" role="group" aria-label={title}>
+    <div className="space-y-2">
       <p className="text-sm font-semibold">{title}</p>
       <div className="flex flex-wrap items-center gap-2">
         <BrowseRangeNavigation
@@ -114,7 +114,9 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
           ? "text-destructive-soft-foreground"
           : ""
       : "";
-  const renderTrendingUp = () => !m.costsHidden && (m.profitA != null || m.profitB != null) && (
+  const renderTrendingUp = () =>
+    !m.costsHidden &&
+    (m.profitA != null || m.profitB != null) && (
       <>
         <StatCard
           title={m.labelA + " — Production Profit"}
