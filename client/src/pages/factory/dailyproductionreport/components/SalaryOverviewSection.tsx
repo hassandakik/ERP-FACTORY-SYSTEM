@@ -106,11 +106,13 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
             <p className="text-xs text-muted-foreground">No monthly workers found.</p>
           );
         return (
-          <div className="production-premium-payroll space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground px-0.5">
+          <Collapsible defaultOpen className="production-premium-payroll space-y-2">
+            <CollapsibleTrigger className="flex w-full items-center gap-2 [&[data-state=closed]>svg]:-rotate-90 text-xs font-semibold uppercase tracking-widest text-muted-foreground px-0.5">
+              <ChevronDown size={16} />
               Payroll Overview — {presetLabel}
               {dayRange ? ` (${dayRange})` : ""}
-            </p>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
 
             {/* One responsive KPI row with four payroll cards. Calculations are unchanged. */}
             <div className="payroll-cards-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
@@ -195,7 +197,8 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                 setEmpPayrollOpen={setEmpPayrollOpen}
               />
             </div>
-          </div>
+          </CollapsibleContent>
+          </Collapsible>
         );
       })()}
     </>
