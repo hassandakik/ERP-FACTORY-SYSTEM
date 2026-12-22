@@ -184,8 +184,8 @@ function buildIncomeKey(indirect: boolean) {
 }
 
 function buildIsPayrollPayableAccount() {
-  return (acc: { name?: string | null; code?: string | null }) => {
-    const name = (acc.name || "").trim().toLowerCase().replace(/\s+/g, " ");
+  return (acc: { name?: string | null; classificationName?: string | null; code?: string | null }) => {
+    const name = (acc.classificationName ?? acc.name ?? "").trim().toLowerCase().replace(/\s+/g, " ");
     const code = (acc.code || "").trim().toUpperCase();
     return name === "payroll payable" || code === "PAYROLL_PAYABLE" || code === "PAY_PAYABLE";
   };
@@ -204,7 +204,7 @@ function stripFactoryLedgers(snp1: {
     while (i >= 0) {
       const acc: NetPositionAccount = snp1.forUsAccounts[i];
       const code = (acc.code || "").toUpperCase();
-      const nameLower = (acc.name || "").toLowerCase();
+      const nameLower = (acc.classificationName ?? acc.name ?? "").toLowerCase();
       if (factoryLedgerCodesToStrip.has(code) || factoryLedgerNamesToStrip.some((p) => nameLower.includes(p))) {
         snp1.forUsTotal = minusMoney(snp1.forUsTotal, acc.value);
         const catKey = `asset_${acc.category || acc.name}`;

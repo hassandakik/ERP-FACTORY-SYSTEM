@@ -107,6 +107,8 @@ describe("Pending loadings", () => {
       "aria-expanded",
       "false",
     );
+    await page.user.click(screen.getByRole("button", { name: "Expand Lusaka Traders loadings" }));
+    expect(await screen.findByTestId("card-load-42")).toBeInTheDocument();
   });
 
   it("enables column filters only for a complete response and keeps unfiltered totals", async () => {
@@ -184,6 +186,17 @@ describe("Pending loadings", () => {
       ]),
     );
     expect(await screen.findByText("Note saved")).toBeInTheDocument();
+  });
+
+  it("keeps the note editor open when the note is refused", async () => {
+    const page = openPending({
+      api: (api) => api.patch(`${ORDERS}/:id/loading-note`, respond(409, { message: "Loading is closed" })),
+    });
+    await page.user.click(await screen.findByRole("button", { name: "Edit note for loading 42" }));
+    await page.user.type(screen.getByTestId("input-note-42"), "!");
+    await page.user.click(screen.getByTestId("button-save-note-42"));
+    expect(await screen.findByText("Failed to save note")).toBeInTheDocument();
+    expect(screen.getByTestId("input-note-42")).toHaveValue("Gate 2!");
   });
 
   it("links a different proforma to a loading", async () => {

@@ -16,7 +16,7 @@ import {
   isStockTransferVoucherType,
   posTransferVisibleItems,
 } from "../../services/pos/posDaybookTransferAccess";
-import { withPropertiesRentalTenantNames } from "../../services/rental/rentalVoucherTenantRead";
+import { withPropertiesRentalTenantNames, withPropertiesRentalEntryNames } from "../../services/rental/rentalVoucherTenantRead";
 import { registerVoucherListRoutes } from "./registerVoucherListRoutes";
 import { readClosedPosPriceEditor } from "../../services/pos/edit/closedPosPriceCorrectionState";
 import { readVoucherEditVersionForClient } from "../../services/accounting/voucher/voucherEditVersion";
@@ -164,7 +164,7 @@ export function registerVoucherQueryRoutes(app: Express) {
 
       res.json({
         ...displayVoucher,
-        entries,
+        entries: await withPropertiesRentalEntryNames(access.activeCompanyId, voucher, entries),
         purchaseOrder,
         salesItems: salesItemsList,
         adjustmentData,

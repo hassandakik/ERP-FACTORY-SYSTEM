@@ -24,17 +24,29 @@ import type { parseMixBatchCreateRequest } from "./parseMixBatchCreateRequest";
 /** A source's rate as stored on its row (0 when it has no USD rate: the mix is then unvalued). */
 export const storedRate = (rate: Decimal | null) => (rate ?? new MoneyDecimal(0)).toFixed();
 
+export interface MixSourceRecord {
+  supplierId?: number;
+  containerId?: number;
+  sourceBatchId?: number;
+  adjustmentBacked?: boolean;
+  supplierAdvance?: boolean;
+  weightKg: string;
+  costPerKg: string;
+  totalCost: string;
+}
+
 export async function insertMixBatchTx(
   {
     companyId,
     hasOpeningBatch,
     openingBatchId,
     supplierSources,
+    onHandOnly,
     weightOf,
     batchDate,
   }: Pick<
     Extract<ReturnType<typeof parseMixBatchCreateRequest>, { done: false }>,
-    "companyId" | "hasOpeningBatch" | "openingBatchId" | "supplierSources" | "weightOf" | "batchDate"
+    "companyId" | "hasOpeningBatch" | "openingBatchId" | "supplierSources" | "onHandOnly" | "weightOf" | "batchDate"
   >,
   tx: DbTransaction,
   req: Request
@@ -50,7 +62,7 @@ export async function insertMixBatchTx(
     );
 
   const { mixCost, batchCode } = getMixTerms(existingBatches, year);
-  const sourceRecords = [];
+  const sourceRecords: MixSourceRecord[] = [];
 
   if (hasOpeningBatch) {
     const [srcBatch] = await tx
@@ -122,7 +134,7 @@ export async function insertMixBatchTx(
     const allocateWeight = async () => {
       let remaining = weight;
       for (const rs of supplierRawStocks) {
-        if (remaining.lessThanOrEqualTo(0.001)) break;
+        if (remaining.lessThanOrEqualTo(onHandOnly ? 0 : 0.001)) break;
         const avail = toMoney(rs.receivedKg).minus(toMoney(rs.usedKg));
         if (avail.lessThanOrEqualTo(0)) continue;
 
@@ -151,6 +163,7 @@ export async function insertMixBatchTx(
       batchDate || getClientDate(req)
     );
     const verifyStock = async () => {
+      if (onHandOnly) requireMixFifoFullyAllocated(remaining.toFixed(3), supplierId, addAllowance.toFixed(3));
       if (supplierRawStocks.length > 0 && remaining.gt(0)) {
         const { adjustmentKg, advanceKg } = splitSupplierShortfall(remaining.toFixed(3), addAllowance.toFixed(3));
         const getLastBatch = () => {

@@ -26,6 +26,7 @@ import {
   Zap,
 } from "lucide-react";
 
+import { PropertiesRentalCashReconciliation } from "./components/PropertiesRentalCashReconciliation";
 import { DashboardFinancePanel } from "./components/DashboardFinancePanel";
 import { DashboardKPICard } from "./components/DashboardKPICard";
 import { FactoryProductionPanel } from "./components/FactoryProductionPanel";
@@ -213,6 +214,11 @@ export default function Dashboard() {
         />
         {renderImportCycleBalance(importCycleIsError, importCycleIsLoading, formatAmount, setImportCycleExpanded)}
       </div>
+
+      {isProperties && selectedCompany?.id === 13 && selectedCompany.companyType === "properties" && (
+        <PropertiesRentalCashReconciliation companyId={selectedCompany.id} go={go} />
+      )}
+
       {/* ── Import Cycle Breakdown (expandable, only when imbalanced) ── */}
       {importCycleData && importCycleExpanded && (
         <DashboardCycleBreakdownPanel

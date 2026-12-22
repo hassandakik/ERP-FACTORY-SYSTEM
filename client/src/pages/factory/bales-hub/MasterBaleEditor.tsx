@@ -1,5 +1,6 @@
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState, type FormEvent } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -32,7 +33,7 @@ export function useMasterBaleEditor(
   const [editing, setEditing] = useState<MasterBaleRow | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [message, setMessage] = useState("");
-  const mutation = useMutation({
+  const mutation = useRecordChangeMutation({
     mutationFn: async () => {
       const metadata = { expectedCompanyId: companyId, businessDate: form.businessDate, notes: form.notes };
       if (editing) {

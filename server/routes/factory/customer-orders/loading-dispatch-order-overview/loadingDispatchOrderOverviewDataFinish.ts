@@ -77,7 +77,8 @@ export async function finishFactoryDispatchOrderOverviewTx(
   );
 
   appendOriginalCharges();
-  summary.originalOrderCharges = moneySum(original.map((r) => r.amount));
+  const originalOrderCharges = moneySum(original.map((r) => r.amount));
+  summary.originalOrderCharges = originalOrderCharges;
   summary.internalExpenses = moneySum(
     charges.filter((c) => c.kind === "INTERNAL" && c.status === "POSTED").map((c) => c.amount)
   );
@@ -127,7 +128,7 @@ export async function finishFactoryDispatchOrderOverviewTx(
 
   function checkInvoiceTotal() {
     if (summary.finalized && summary.invoiceTotal !== null) {
-      const calculated = amt(summary.tripCustomerTotal).plus(summary.originalOrderCharges);
+      const calculated = amt(summary.tripCustomerTotal).plus(originalOrderCharges);
       if (!calculated.eq(amt(summary.invoiceTotal))) {
         notices.push(
           "Stored final invoice total does not match currently reported posted trip totals and original charges."

@@ -1,5 +1,5 @@
 import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
-import { parseVerifiedIdentityResponses } from "./saveVerifiedOfflineReadBatchHelpers";
+import { identityPermitsOfflineRead, parseVerifiedIdentityResponses } from "./saveVerifiedOfflineReadBatchHelpers";
 // Extracted from ./offlineReadCache.ts to keep that module under the source-size cap.
 import { type ColdStartIdentity, type OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 import { API } from "@/lib/api/endpoints";
@@ -111,7 +111,7 @@ export async function fetchRefreshIdentity(
   const [user, selected, assignments]: unknown[] = await Promise.all(responses.map((response) => response.json()));
   if (!same()) return null;
   const facts = parseVerifiedIdentityResponses(user, selected, assignments, actor.companyId);
-  if (!facts.userActive || !facts.assigned || facts.userId !== actor.userId || facts.selectedId !== actor.companyId) {
+  if (!identityPermitsOfflineRead(facts, actor)) {
     await invalidate();
     return null;
   }

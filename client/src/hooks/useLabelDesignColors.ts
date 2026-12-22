@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { A4_DESIGN_OPTIONS, setBannerTimestamps } from "@/lib/labelHtml";
+import { labelBannerCompanyScope } from "@/lib/labelBannerCompanyState";
 import { getLabelBannerImageUrl } from "@/lib/labelHtmlHelpers";
 
 export interface DesignColorOption {
@@ -29,16 +30,16 @@ interface LabelDesignColorRow {
 
 const STATIC_FALLBACK: DesignColorOption[] = A4_DESIGN_OPTIONS.map((o) => ({
   ...o,
-  previewUrl: getLabelBannerImageUrl(o.value),
+  previewUrl: "",
   isDefault: true,
   hasCustom: false,
   lastModified: null,
 }));
 
-function rowToOption(r: LabelDesignColorRow): DesignColorOption {
+function rowToOption(r: LabelDesignColorRow, companyId?: number): DesignColorOption {
   const ts: number | null = r.hasCustom && r.lastModified ? r.lastModified : null;
   // Only uploaded images have a preview. Empty slots have no artwork.
-  const previewUrl = r.hasCustom ? getLabelBannerImageUrl(r.slug, ts) : "";
+  const previewUrl = r.hasCustom ? getLabelBannerImageUrl(r.slug, ts, companyId) : "";
   return {
     id: r.id,
     slug: r.slug,
@@ -58,18 +59,28 @@ export function useLabelDesignColors() {
   const query = useQuery<DesignColorOption[]>({
     queryKey: companyQueryKey("/api/factory/label-design-colors", selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
-    queryFn: () =>
-      fetch("/api/factory/label-design-colors", { credentials: "include" })
+    queryFn: () => {
+      const scope = labelBannerCompanyScope();
+      return fetch("/api/factory/label-design-colors", { credentials: "include" })
         .then((r) => r.json() as Promise<unknown>)
         .then((rows) => {
-          const colors = Array.isArray(rows) ? (rows as LabelDesignColorRow[]).map(rowToOption) : STATIC_FALLBACK;
+          if (scope !== labelBannerCompanyScope() || scope.transitioning)
+            throw new Error("Company changed while loading label banners");
+          const colors = Array.isArray(rows)
+            ? (rows as LabelDesignColorRow[]).map((row) => rowToOption(row, selectedCompany?.id))
+            : STATIC_FALLBACK;
           const timestamps: Record<string, number | null> = {};
           for (const c of colors) {
             timestamps[c.value] = c.hasCustom && c.lastModified ? c.lastModified : null;
           }
-          if (Array.isArray(rows)) setBannerTimestamps(timestamps, colors.filter((c) => !c.hasCustom).map((c) => c.value));
+          if (Array.isArray(rows))
+            setBannerTimestamps(
+              timestamps,
+              colors.filter((c) => !c.hasCustom).map((c) => c.value)
+            );
           return colors;
-        }),
+        });
+    },
     staleTime: 30_000,
     refetchOnMount: true,
   });

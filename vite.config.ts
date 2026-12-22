@@ -8,6 +8,7 @@ import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 import { offlineWorkspacePlugin } from "./build/viteOfflineWorkspacePlugin.ts";
 import { cssColorMixPlugin } from "./build/viteCssColorMixPlugin.ts";
 import { initialChunkAuditPlugin } from "./build/viteInitialChunkAuditPlugin.ts";
+import { releaseBuildInfoPlugin } from "./build/viteReleaseBuildInfoPlugin.ts";
 import { fortuneSheetNoEvalPlugin } from "./build/viteFortuneSheetNoEvalPlugin.ts";
 import {
   bundleBudgetPlugin,
@@ -45,15 +46,16 @@ function releaseCommit(): string {
 }
 
 export default defineConfig({
-  define: {
-    __DAKZO_RELEASE_VERSION__: JSON.stringify(releaseHistory[0].version),
-    __DAKZO_RELEASE_BUILD__: JSON.stringify({
-      commit: releaseCommit(),
-      builtAt: new Date().toISOString(),
-    }),
-  },
   plugins: [
     productionNodeEnvPlugin,
+    releaseBuildInfoPlugin({
+      historyPath: path.resolve(import.meta.dirname, "client/src/lib/releaseHistory.json"),
+      resolveInfo: () => ({
+        version: releaseHistory[0].version,
+        commit: releaseCommit(),
+        builtAt: new Date().toISOString(),
+      }),
+    }),
     cssColorMixPlugin(),
     offlineWorkspacePlugin(),
     fortuneSheetNoEvalPlugin(),
@@ -149,6 +151,8 @@ export default defineConfig({
               test: /[\\/]client[\\/]src[\\/]i18n[\\/]data[\\/](backendMessagesPhase7Translations|wave8ReleaseTranslations)\.json$/,
               includeDependenciesRecursively: false,
             },
+            // Company switching uses this small state module without loading label printing.
+            { name: "label-banner-company-scope", test: /[\\/]client[\\/]src[\\/]lib[\\/]labelBannerCompanyState\.ts$/, priority: 21, includeDependenciesRecursively: false },
             { name: "label-printing", test: /[\\/]client[\\/]src[\\/]lib[\\/]labelHtml\.ts$/, priority: 20 },
             { name: "fortune-sheet-vendor", test: /node_modules[\\/]@fortune-sheet[\\/]/, priority: 10 },
             { name: "xlsx-vendor", test: /node_modules[\\/](xlsx|xlsx-js-style)[\\/]/, priority: 10 },

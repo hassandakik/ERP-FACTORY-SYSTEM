@@ -33,7 +33,6 @@ export default function FactoryLoadingDispatchDetail({ state }: { state: State }
     selectedTrip,
     selectedUrl,
     setDeleteOpen,
-    setDeleteReason,
     setEditOpen,
     setEditTrip,
     trips,
@@ -90,7 +89,6 @@ export default function FactoryLoadingDispatchDetail({ state }: { state: State }
             size="sm"
             variant="destructive"
             onClick={() => {
-              setDeleteReason("");
               setDeleteOpen(true);
             }}
             data-testid="button-delete-dispatch"

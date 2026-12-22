@@ -6,7 +6,7 @@ export function OffloadCalculationSummary({
   m,
   totalBales,
 }: {
-  m: ReturnType<typeof useOffloadDialogModel>;
+  m: Pick<ReturnType<typeof useOffloadDialogModel>, "manualCharges" | "poChargesTotal" | "totalCharges" | "additionalCostPerBale">;
   totalBales: number;
 }) {
   const formatDisplayUsd = useDisplayUsdFormatter();

@@ -1,4 +1,5 @@
 // Extracted from ./advanceAdminRoutes.ts
+import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
@@ -72,10 +73,7 @@ export function registerWorkerAdvanceBulkRoutes(app: Express) {
           // Resolve or create the "Factory Worker Advances" ledger account once
           let advancesAccountId: number | null = null;
           if (cashAccountId) {
-            let [advancesAccount] = await tx
-              .select({ id: ledgerAccounts.id })
-              .from(ledgerAccounts)
-              .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.name, "Factory Worker Advances")));
+            let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(tx, companyId, "Factory Worker Advances");
             if (!advancesAccount) {
               const maxCodeResult = await tx
                 .select({ maxCode: sql<number | null>`MAX(CAST(code AS INTEGER))` })

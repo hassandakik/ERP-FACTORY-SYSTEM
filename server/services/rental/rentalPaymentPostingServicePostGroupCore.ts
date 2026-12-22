@@ -120,6 +120,8 @@ export async function postGroupCore(
                 AND la.account_type='Liability'
                 AND (
                   la.name='Accrued Rent Payable'
+                  OR EXISTS (SELECT 1 FROM audit_log a WHERE a.company_id=la.company_id AND a.record_id=la.id
+                    AND a.table_name='ledger_accounts' AND a.action='update' AND a.changes->'name'->>'old'='Accrued Rent Payable')
                   OR la.code='ACC-RENT-PAY' OR la.code LIKE 'ACC-RENT-PAY-%'
                   OR la.code='ACCR-RENT-PAY' OR la.code LIKE 'ACCR-RENT-PAY-%'
                 )

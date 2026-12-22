@@ -137,9 +137,9 @@ export function consolidateContainerCharges(
     const bucket = periodBucket(row.transactionDate, window);
     const key = `${orderId}|${row.transactionDate.slice(0, 10)}|${row.currency.toUpperCase()}|${bucket}`;
     const existingIndex = standaloneByKey.get(key);
-    mergeContainerCharge(order.containerNumber);
+    mergeContainerCharge(order.containerNumber, orderId);
 
-    function mergeContainerCharge(containerNumber: string) {
+    function mergeContainerCharge(containerNumber: string, chargeOrderId: number) {
       if (existingIndex !== undefined) {
         const previous = result[existingIndex];
         previous.combinedEffect = previous.combinedEffect.plus(row.combinedEffect);
@@ -151,7 +151,7 @@ export function consolidateContainerCharges(
           ...result[index],
           transactionType: "CONTAINER_COST",
           referenceType: "INVOICE",
-          referenceId: orderId,
+          referenceId: chargeOrderId,
           description: `Container costs — ${containerNumber}`,
         };
         standaloneByKey.set(key, index);

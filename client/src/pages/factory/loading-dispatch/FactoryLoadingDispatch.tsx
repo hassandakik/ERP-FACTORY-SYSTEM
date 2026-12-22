@@ -19,7 +19,6 @@ export default function FactoryLoadingDispatch() {
     createOpen,
     deleteMutation,
     deleteOpen,
-    deleteReason,
     dispatchId,
     editMutation,
     editOpen,
@@ -31,7 +30,6 @@ export default function FactoryLoadingDispatch() {
     selectedTrip,
     setCreateOpen,
     setDeleteOpen,
-    setDeleteReason,
     setEditOpen,
     setEditTrip,
     setNewTrip,
@@ -99,10 +97,8 @@ export default function FactoryLoadingDispatch() {
       <FactoryLoadingDispatchDialogSection
         deleteMutation={deleteMutation}
         deleteOpen={deleteOpen}
-        deleteReason={deleteReason}
         selectedTrip={selectedTrip}
         setDeleteOpen={setDeleteOpen}
-        setDeleteReason={setDeleteReason}
       />
       <TripEditor
         open={createOpen}

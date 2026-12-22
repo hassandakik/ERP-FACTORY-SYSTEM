@@ -77,6 +77,7 @@ interface ExistingRow {
   name: string;
   account_type: string;
   deleted: boolean;
+  role_names?: string[];
 }
 
 export type SystemAccountStatus =
@@ -88,17 +89,23 @@ export type SystemAccountStatus =
   | { code: string; state: "missing" };
 
 async function existingAccounts(executor: Executor, companyId: number): Promise<ExistingRow[]> {
+  const names = sql.join(SYSTEM_ACCOUNTS.map((definition) => sql`${definition.name}`), sql`, `);
   const result = await executor.execute<ExistingRow & Record<string, unknown>>(sql`
-    SELECT id, code, name, account_type, (deleted_at IS NOT NULL) AS deleted
-      FROM ledger_accounts
-     WHERE company_id = ${companyId}
-       AND (code IN (${sql.join(
+    WITH rename_roles AS (
+      SELECT record_id, array_agg(DISTINCT changes->'name'->>'old') AS role_names
+      FROM audit_log
+      WHERE company_id = ${companyId} AND table_name = 'ledger_accounts' AND action = 'update'
+        AND changes->'name'->>'old' IN (${names})
+      GROUP BY record_id
+    )
+    SELECT l.id, l.code, l.name, l.account_type, (l.deleted_at IS NOT NULL) AS deleted, r.role_names
+      FROM ledger_accounts l
+      LEFT JOIN rename_roles r ON r.record_id = l.id
+     WHERE l.company_id = ${companyId}
+       AND (l.code IN (${sql.join(
          SYSTEM_ACCOUNTS.map((definition) => sql`${definition.code}`),
          sql`, `
-       )}) OR (deleted_at IS NULL AND name IN (${sql.join(
-         SYSTEM_ACCOUNTS.map((definition) => sql`${definition.name}`),
-         sql`, `
-       )})))
+       )}) OR (l.deleted_at IS NULL AND (l.name IN (${names}) OR r.record_id IS NOT NULL)))
   `);
   return result.rows;
 }
@@ -118,8 +125,12 @@ function statusFor(definition: SystemAccountDefinition, rows: ExistingRow[]): Sy
     }
     return { code: definition.code, state: "ok", accountId: byCode.id };
   }
-  const byName = rows.find((row) => !row.deleted && row.name === definition.name);
-  if (byName) return statusForSameNamedSystemAccount(definition, byName);
+  const byName = rows.filter((row) => !row.deleted &&
+    (row.name === definition.name || row.role_names?.includes(definition.name)));
+  if (byName.length > 1) {
+    throw new Error(`Multiple ledgers match system account role ${definition.code}; refusing to create another account.`);
+  }
+  if (byName[0]) return statusForSameNamedSystemAccount(definition, byName[0]);
   return { code: definition.code, state: "missing" };
 }
 

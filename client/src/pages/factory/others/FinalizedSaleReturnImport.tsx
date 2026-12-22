@@ -1,8 +1,9 @@
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { confirmAction } from "@/components/ConfirmHost";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFinalizedSaleReturnImportState } from "./useFinalizedSaleReturnImportState";
@@ -13,6 +14,7 @@ type ImportState = ReturnType<typeof useFinalizedSaleReturnImportState>;
 type ImportPreviewTableProps = Pick<ImportState, "copy"> & { preview: NonNullable<ImportState["preview"]> };
 
 export default function FinalizedSaleReturnImport() {
+  const confirmingImport = useRef(false);
   const {
     copy,
     setFileName,
@@ -27,10 +29,6 @@ export default function FinalizedSaleReturnImport() {
     preview,
     setSelectedOrders,
     selectedOrders,
-    reason,
-    setReason,
-    setConfirmed,
-    confirmed,
     reading,
     posting,
     setOutcomes,
@@ -53,7 +51,6 @@ export default function FinalizedSaleReturnImport() {
         setCustomerId(next);
         setPreview(null);
         setSelectedOrders([]);
-        setConfirmed(false);
         setOutcomes({});
         setFileName("");
       }}
@@ -166,26 +163,27 @@ export default function FinalizedSaleReturnImport() {
             </div>
           )}
           <p className="text-sm text-muted-foreground">{copy.importCaution}</p>
-          <div className="space-y-2">
-            <Label htmlFor="finalized-return-import-reason">{copy.reason}</Label>
-            <Textarea
-              id="finalized-return-import-reason"
-              rows={2}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              disabled={posting || Object.keys(outcomes).length > 0}
-              placeholder={copy.reasonPlaceholder}
-            />
-          </div>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox
-              checked={confirmed}
-              disabled={posting || Object.keys(outcomes).length > 0 || preview.issues > 0}
-              onCheckedChange={(checked) => setConfirmed(checked === true)}
-            />
-            {copy.importConfirm}
-          </label>
-          <Button type="button" onClick={voidAsync(applyAll)} disabled={!canPost}>
+          <Button
+            type="button"
+            onClick={voidAsync(async () => {
+              if (confirmingImport.current || !canPost) return;
+              confirmingImport.current = true;
+              try {
+                if (
+                  await confirmAction({
+                    title: copy.importApply,
+                    description: copy.importConfirm,
+                    details: [{ label: copy.bales, value: totalSelected }],
+                    tone: "warning",
+                  })
+                )
+                  await applyAll();
+              } finally {
+                confirmingImport.current = false;
+              }
+            })}
+            disabled={!canPost}
+          >
             {posting ? copy.importPosting : copy.importApply + " (" + totalSelected + " " + copy.bales + ")"}
           </Button>
         </div>

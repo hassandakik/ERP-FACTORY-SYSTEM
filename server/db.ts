@@ -6,7 +6,12 @@ import { buildPoolConnectionOptions, readDatabaseRuntimeConfig } from "./lib/dat
 import { resolveDatabaseSsl } from "./lib/databaseSsl.mjs";
 import { logDatabasePoolSnapshot } from "./lib/databaseTelemetry";
 import { timeClientQueries } from "./lib/slowQueryLog";
-import { isRequestPerformanceContextActive, recordDatabaseQuery } from "./lib/requestPerformanceContext";
+import {
+  isRequestPerformanceContextActive,
+  recordDatabasePoolWait,
+  recordDatabaseQuery,
+  recordDatabaseScopeQuery,
+} from "./lib/requestPerformanceContext";
 import { auditActorSettingValues } from "./services/audit/auditActorContext";
 import { desiredDatabaseScope, POOL_PRESSURE_GRACE_MS } from "./dbDesiredDatabaseScope";
 import { pinnedDbClient, pinnedDbLease } from "./lib/pinnedDbClient";
@@ -111,6 +116,7 @@ async function ensureDatabaseClientScope(client: PoolClient): Promise<void> {
   const signature = `${desired.signature}|${actor.signature}|${writerMode}|${writerSite}|${writerEpoch}`;
   if (clientScopeSignatures.get(client) === signature) return;
 
+  recordDatabaseScopeQuery();
   await client.query(
     `SELECT
        set_config('app.company_scope_maintenance', $1, false),
@@ -147,10 +153,15 @@ const scopedPoolConnect = (async () => {
   // is the caller's own held transaction.
   const pinned = await pinnedDbLease();
   if (pinned) return pinned;
+  const waitStartedAt = performance.now();
   const client = await basePool.connect();
+  recordDatabasePoolWait(performance.now() - waitStartedAt);
   try {
-    await ensureDatabaseClientScope(client);
-    return timeClientQueries(client, slowQueryThreshold);
+    // Instrument before scoping so the scope round-trip is timed like any
+    // other statement on this lease (transactions included).
+    const timed = timeClientQueries(client, slowQueryThreshold);
+    await ensureDatabaseClientScope(timed);
+    return timed;
   } catch (error) {
     client.release();
     throw error;
@@ -167,10 +178,11 @@ const scopedPoolQuery = (async (...args: PoolQueryArgs) => {
   const shouldRecordRequestQuery = isRequestPerformanceContextActive();
   const startedAt = performance.now();
   const client = await basePool.connect();
+  recordDatabasePoolWait(performance.now() - startedAt);
 
   try {
-    await ensureDatabaseClientScope(client);
     const timed = timeClientQueries(client, slowQueryThreshold);
+    await ensureDatabaseClientScope(timed);
     return await Reflect.apply<typeof timed, PoolQueryArgs, unknown>(timed.query, timed, args);
   } finally {
     client.release();

@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import * as gcLshiMovement from "../server/services/stats/gcLshiMovement";
+import { beforeEach, describe, expect, it, vi, onTestFinished } from "vitest";
 import { classifyEquityAccounts, classifyNetPositionAccounts, type AccountLike } from "../server/netPositionHelper";
 import { isExcludedFromCompany12ManagementReports } from "../server/lib/payrollOverpaymentReporting";
 import { readRetailNetPositionStock } from "../server/services/retail/retailNetPositionStock";
 import { ledgerCarriesStock } from "../server/services/accounting/perpetualInventory/reportBasis";
-import { classifyErpNetPosition } from "../server/services/accounting/erpNetPositionClassifier";
+import { classifyErpNetPosition, erpNetPositionReads } from "../server/services/accounting/erpNetPositionClassifier";
 import {
   erpNetPositionPartyOptions,
   type NetPositionProfile as StandardNetPositionReport,
@@ -12,9 +13,9 @@ import {
 vi.mock("../server/services/retail/retailNetPositionStock", () => ({ readRetailNetPositionStock: vi.fn() }));
 vi.mock("../server/services/accounting/perpetualInventory/reportBasis", () => ({ ledgerCarriesStock: vi.fn() }));
 
-vi.mock("../server/services/stats/gcLshiMovement", () => ({
-  readGcLshiLedgerAccounts: async () => [{ id: 42 }],
-}));
+beforeEach(() => {
+  vi.spyOn(erpNetPositionReads, "readRoleNames").mockResolvedValue(new Map());
+});
 
 const reports = ["live", "historical", "excel"] as const;
 const types = ["erp", "properties", "retail"] as const;
@@ -44,7 +45,7 @@ const companyAccounts = [
   account(7, { subType: "sp_stock", openingBalance: "34" }),
   account(8, { subType: "sp_cost_clearing", openingBalance: "35" }),
   account(9, { accountType: "Customer", openingBalance: "100" }),
-  account(10, { name: "Payroll Overpayments Receivable - October 2026", openingBalance: "435.81" }),
+  account(4175, { name: "Payroll Overpayments Receivable - October 2026", openingBalance: "435.81" }),
   account(11, { code: "RETAIL-INVENTORY", name: "Retail inventory", openingBalance: "12.34" }),
   account(12, { accountType: "Bank", openingBalance: "1.04", openingBalanceSide: "Cr" }),
   account(13, { accountType: "Income", openingBalance: "22", openingBalanceSide: "Cr" }),
@@ -177,8 +178,13 @@ describe("one ERP net-position classifier: standard-company parity", () => {
 });
 
 it.each(reports)("uses the full GC account balance once in %s snapshots", async (report) => {
+  vi.spyOn(erpNetPositionReads, "readGcLshiLedgerAccounts").mockResolvedValue([{ id: 42 }]);
   vi.mocked(ledgerCarriesStock).mockResolvedValue(false);
   vi.mocked(readRetailNetPositionStock).mockResolvedValue(null);
+  const ledgerAccounts = vi.spyOn(gcLshiMovement, "readGcLshiLedgerAccounts").mockResolvedValue([{ id: 42 }]);
+  onTestFinished(() => {
+    ledgerAccounts.mockRestore();
+  });
   const gc = account(42, {
     companyId: 1,
     accountType: "Intercompany",
@@ -186,16 +192,56 @@ it.each(reports)("uses the full GC account balance once in %s snapshots", async 
     openingBalance: "100",
     openingBalanceSide: "Cr",
   });
-  const snapshot = async (debit: number) => (await classifyErpNetPosition({
-    companyId: 1,
-    companyType: "erp",
-    toDate: "2026-12-08",
-    companyAccounts: [gc],
-    accountBalances: new Map([[42, { debit, credit: 0 }]]),
-    customerLedgerIds: new Set<number>(),
-    report,
-  })).classified;
+  const snapshot = async (debit: number) =>
+    (
+      await classifyErpNetPosition({
+        companyId: 1,
+        companyType: "erp",
+        toDate: "2026-12-08",
+        companyAccounts: [gc],
+        accountBalances: new Map([[42, { debit, credit: 0 }]]),
+        customerLedgerIds: new Set<number>(),
+        report,
+      })
+    ).classified;
   expect(await snapshot(30)).toMatchObject({ onUsTotal: 70, onUsAccounts: [{ id: 42, value: 70 }], forUsTotal: 0 });
   expect(await snapshot(100)).toMatchObject({ onUsAccounts: [], forUsAccounts: [] });
   expect(await snapshot(120)).toMatchObject({ forUsTotal: 20, forUsAccounts: [{ id: 42, value: 20 }], onUsTotal: 0 });
+});
+
+it("keeps legacy classification after audited display renames", async () => {
+  vi.spyOn(erpNetPositionReads, "readRoleNames").mockResolvedValue(
+    new Map([
+      [3, "Prepaid Rent"],
+      [4, "Insurance Liability"],
+    ])
+  );
+  vi.mocked(ledgerCarriesStock).mockResolvedValue(false);
+  vi.mocked(readRetailNetPositionStock).mockResolvedValue(null);
+  const renamed = companyAccounts.map((a) => (a.id === 3 || a.id === 4 ? { ...a, name: "Renamed " + a.id } : a));
+  const input = {
+    companyId: 12,
+    companyType: "erp",
+    toDate: null,
+    companyAccounts: renamed,
+    accountBalances,
+    customerLedgerIds,
+    report: "excel" as const,
+  };
+  const result = await classifyErpNetPosition(input);
+  const expected = classifyNetPositionAccounts(originalAccountSelection("excel", 12), accountBalances, {
+    includeSupplierTypeAccounts: true,
+    ledgerStockAccounts: false,
+  });
+  expect(result.classified.forUsTotal).toBe(expected.forUsTotal);
+  expect(result.classified.onUsTotal).toBe(expected.onUsTotal);
+  // Preserve the prepaid asset's original classification and amount while displaying its current name.
+  const original = expected.forUsAccounts.find((a) => a.id === 3);
+  expect(original).toBeDefined();
+  expect(result.classified.forUsAccounts.find((a) => a.id === 3)).toMatchObject({
+    ...original,
+    name: "Renamed 3",
+    classificationName: "Prepaid Rent",
+  });
+  expect(result.classified.onUsAccounts.some((a) => a.id === 4)).toBe(false);
 });

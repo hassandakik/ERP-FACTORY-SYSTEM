@@ -420,9 +420,52 @@ describe("Sack accounting operator reviews", () => {
       )
     );
   });
+  it("asks only for the date before confirming both payment reversals", async () => {
+    const payment = {
+      paymentId: 21,
+      amount: "4.34",
+      paymentDate: "2026-10-20",
+      transferReference: "BANK-21",
+      reversed: false,
+      factoryVoucherId: 22,
+      retailVoucherId: 23,
+      factoryReversalVoucherId: null,
+      retailReversalVoucherId: null,
+    };
+    const data = { ...reconciliation, settlement: { ...reconciliation.settlement, payments: [payment] } };
+    harness(
+      <RetailSackPayments
+        canApproveInFactory
+        data={data}
+        companyId={7}
+        sackId={8}
+        disabled={false}
+        onChanged={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+    mocks.prompt.mockResolvedValue("2026-10-21");
+    mocks.confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    const button = screen.getByRole("button", { name: /reverse payment/i });
+    fireEvent.click(button);
+    await waitFor(() => expect(mocks.confirm).toHaveBeenCalledTimes(1));
+    expect(mocks.api).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(mocks.api).toHaveBeenCalledWith(
+        "POST",
+        "/api/retail/sack-intake/8/factory-payment/21/reverse",
+        expect.objectContaining({
+          reversalDate: "2026-10-21",
+          reason: "Reverse paired sack payment #21",
+          confirmRetailReversal: true,
+          confirmFactoryReversal: true,
+        })
+      )
+    );
+    expect(mocks.prompt).toHaveBeenCalledTimes(2);
+  });
   it("requires a fresh whole-dispatch review and hides the action on a role change", async () => {
     mocks.get.mockResolvedValue(review);
-    mocks.prompt.mockResolvedValue("The warehouse returned the entire shipment");
     const component = () => <RetailSackTripCorrection companyId={7} sackId={8} disabled={false} />;
     const ui = harness(component());
     fireEvent.click(screen.getByRole("button", { name: "Review Factory trip reversal" }));
@@ -438,6 +481,8 @@ describe("Sack accounting operator reviews", () => {
       });
     });
     await screen.findByRole("alert");
+    expect(mocks.prompt).not.toHaveBeenCalled();
+    expect(mocks.confirm.mock.calls[0][0].requirePhrase).toBeUndefined();
     await finish();
     expect(mocks.api).not.toHaveBeenCalled();
     expect((screen.getByRole("button", { name: "Reverse whole dispatch" }) as HTMLButtonElement).disabled).toBe(true);
@@ -455,6 +500,7 @@ describe("Sack accounting operator reviews", () => {
         "/api/retail/sack-intake/8/factory-correction",
         expect.objectContaining({
           reviewFingerprint: "review-3",
+          reason: "Reverse Factory dispatch #44 and linked Retail receipts",
           confirmAllReceipts: true,
           confirmFactoryReversal: true,
         })

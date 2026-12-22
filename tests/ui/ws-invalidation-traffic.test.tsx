@@ -106,6 +106,25 @@ describe("WebSocket invalidation traffic", () => {
     expect(invalidate).toHaveBeenCalledTimes(1);
   });
 
+  it("does not let a continuous stream of writes postpone the refresh past the max wait", () => {
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries").mockResolvedValue();
+    renderHook(() => useWsInvalidation(), { wrapper: wrapper(client) });
+
+    // One write every 300ms never leaves the 400ms trailing debounce quiet.
+    for (let elapsed = 0; elapsed < 1_500; elapsed += 300) {
+      sockets[0].receiveInvalidate({ type: "invalidate", topics: ["inventory"] });
+      vi.advanceTimersByTime(300);
+    }
+    expect(invalidate).toHaveBeenCalledTimes(1);
+
+    for (let elapsed = 0; elapsed < 1_500; elapsed += 300) {
+      sockets[0].receiveInvalidate({ type: "invalidate", topics: ["inventory"] });
+      vi.advanceTimersByTime(300);
+    }
+    expect(invalidate).toHaveBeenCalledTimes(2);
+  });
+
   it("refreshes only queries that depend on the targeted topic", () => {
     const client = new QueryClient();
     const invalidate = vi.spyOn(client, "invalidateQueries").mockResolvedValue();

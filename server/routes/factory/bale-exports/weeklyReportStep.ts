@@ -54,17 +54,14 @@ export async function weeklyReportStep({ req, res }: { req: Request; res: Respon
   // Compute period filter boundary (inclusive start date, or null = no filter)
   const today = new Date();
   const todayStr = today.toISOString().slice(0, 10);
-  let periodStart: string | null = null;
-  const applyPeriodWeek = () => {
-    if (period === "week") {
-    periodStart = mondayOfWeek(todayStr);
-  } else if (period === "month") {
-    periodStart = `${today.getUTCFullYear()}-${String(today.getUTCMonth() + 1).padStart(2, "0")}-01`;
-  } else if (period === "year") {
-    periodStart = `${today.getUTCFullYear()}-01-01`;
-  }
+  const resolvePeriodStart = (): string | null => {
+    if (period === "week") return mondayOfWeek(todayStr);
+    if (period === "month") {
+      return `${today.getUTCFullYear()}-${String(today.getUTCMonth() + 1).padStart(2, "0")}-01`;
+    }
+    return period === "year" ? `${today.getUTCFullYear()}-01-01` : null;
   };
-  applyPeriodWeek();
+  const periodStart = resolvePeriodStart();
 
   // 1. Fetch raw stock with supplier → category join (include containerId for scaling later)
   const rawStockRows = await db

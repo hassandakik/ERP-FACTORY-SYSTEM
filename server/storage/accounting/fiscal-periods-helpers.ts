@@ -167,31 +167,7 @@ export async function reopenFiscalPeriod(
         .where(eq(schema.voucherEntries.voucherId, closure.closingVoucherId));
       const closedBalances = new Map<number, Decimal>();
 
-      aggregateClosingEntries();
-      await softDeleteVoucherTx(tx, closure.closingVoucherId);
-      const activity = await incomeExpenseActivityTx(
-        tx,
-        companyId,
-        String(closure.periodStartDate),
-        String(closure.periodEndDate)
-      );
-      restore = [];
-
-      computeClosedBalances();
-
-      function computeClosedBalances() {
-        for (const account of activity) {
-          const opening = (closedBalances.get(account.id) ?? new Decimal(0)).minus(account.activity);
-          if (opening.isZero()) continue;
-          restore.push({
-            accountId: account.id,
-            openingBalance: opening.abs().toFixed(2),
-            openingBalanceSide: opening.isNegative() ? "Cr" : "Dr",
-          });
-        }
-      }
-
-      function aggregateClosingEntries() {
+      const aggregateClosingEntries = () => {
         for (const line of closingLines) {
           if (!line.ledgerAccountId || line.ledgerAccountId === closure.retainedEarningsAccountId) continue;
           const balance = new Decimal(line.creditAmount || "0").minus(line.debitAmount || "0");
@@ -200,6 +176,29 @@ export async function reopenFiscalPeriod(
             (closedBalances.get(line.ledgerAccountId) ?? new Decimal(0)).plus(balance)
           );
         }
+      };
+      aggregateClosingEntries();
+      await softDeleteVoucherTx(tx, closure.closingVoucherId);
+      const activity = await incomeExpenseActivityTx(
+        tx,
+        companyId,
+        String(closure.periodStartDate),
+        String(closure.periodEndDate)
+      );
+      restore = computeClosedBalances();
+
+      function computeClosedBalances() {
+        const balances: NonNullable<schema.FiscalPeriodClosure["openingBalanceSnapshot"]> = [];
+        for (const account of activity) {
+          const opening = (closedBalances.get(account.id) ?? new Decimal(0)).minus(account.activity);
+          if (opening.isZero()) continue;
+          balances.push({
+            accountId: account.id,
+            openingBalance: opening.abs().toFixed(2),
+            openingBalanceSide: opening.isNegative() ? "Cr" : "Dr",
+          });
+        }
+        return balances;
       }
     } else {
       await softDeleteVoucherTx(tx, closure.closingVoucherId);

@@ -181,7 +181,7 @@ export async function stockInLinesTx(
   for (const po of pos) {
     if (!po.voucherDate) continue;
 
-    const carriedByOpening = determineCutoverTreatment();
+    const carriedByOpening = determineCutoverTreatment(po.voucherDate);
     const [git] = await rows<{ id: number }>(
       tx,
       sql`SELECT id FROM vouchers WHERE company_id = ${companyId}
@@ -189,10 +189,10 @@ export async function stockInLinesTx(
     );
     if (git || carriedByOpening) inTransit = inTransit.plus(po.purchases);
 
-    function determineCutoverTreatment() {
+    function determineCutoverTreatment(voucherDate: string) {
       return (
         cutover !== null &&
-        po.voucherDate < cutover.effectiveFrom &&
+        voucherDate < cutover.effectiveFrom &&
         (openingTransit !== null
           ? openingTransit.has(po.purchaseOrderId)
           : containerOffloadDate !== null && containerOffloadDate >= cutover.effectiveFrom && !movedToTransit.exists)

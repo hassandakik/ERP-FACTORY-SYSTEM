@@ -1,6 +1,7 @@
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useFactoryOperationalLocations } from "@/hooks/useFactoryOperationalLocations";
 // Extracted from ./useFactoryProformasModel.ts to keep that module under the source-size cap.
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useFactoryProformasUiState } from "./useFactoryProformasUiState";
@@ -129,7 +130,7 @@ export function useFactoryProformasDataModel() {
     !!createLoadingProforma
   );
 
-  const createLoadingMutation = useMutation({
+  const createLoadingMutation = useRecordChangeMutation({
     mutationFn: async ({ proformaId, locationId }: { proformaId: number; locationId: string }) => {
       const res = await modeApiRequest("POST", `/api/factory/customer-proformas/${proformaId}/create-loading`, {
         locationId: parseInt(locationId),
@@ -153,7 +154,7 @@ export function useFactoryProformasDataModel() {
     },
   });
 
-  const createProformaMutation = useMutation({
+  const createProformaMutation = useRecordChangeMutation({
     mutationFn: async (data: NewProforma) => await modeApiRequest("POST", "/api/factory/customer-proformas", data),
     onSuccess: () => {
       toast({ title: "Created", description: "Proforma created successfully" });

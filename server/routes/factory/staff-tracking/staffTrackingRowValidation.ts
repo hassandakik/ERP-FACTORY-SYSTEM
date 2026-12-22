@@ -84,15 +84,16 @@ function productionWorkerError(personType: PersonType, personId: number, staff: 
   if (!staff.workerGroupNames.has(personId)) return "Worker is not assigned to a saved Production Planner group";
   return null;
 }
-export function readTrackingText(raw: RawTrackingRow) {
+export function readTrackingText(raw: RawTrackingRow, notesOnly: boolean) {
   const category =
     String(raw?.category || "")
       .trim()
       .slice(0, 150) || null;
-  const notes =
-    String(raw?.notes || "")
-      .trim()
-      .slice(0, 4000) || null;
+  const notes = notesOnly
+    ? String(raw?.notes)
+    : String(raw?.notes || "")
+        .trim()
+        .slice(0, 4000) || null;
 
   return { category, notes };
 }

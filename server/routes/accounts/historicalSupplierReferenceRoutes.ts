@@ -115,9 +115,7 @@ export const readAgentSupplierTransactions = async (req: Request, res: Response)
           const entriesByVoucher = groupSupplierEntries(childSupplierEntries);
           const containerById = await loadContainers(purchaseOrders);
 
-          collectVoucherReferences();
-
-          function collectVoucherReferences() {
+          const collectVoucherReferences = () => {
             for (const po of purchaseOrders) {
               if (!po.voucherId) continue;
 
@@ -175,7 +173,8 @@ export const readAgentSupplierTransactions = async (req: Request, res: Response)
               };
               appendReferenceTransaction();
             }
-          }
+          };
+          collectVoucherReferences();
         }
       }
 

@@ -30,7 +30,6 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
     open,
     rebaselineReason,
     reversalHistory,
-    reversalReason,
     scopeAccountId,
     setAccountId,
     setAccountSearch,
@@ -39,7 +38,6 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
     setNotes,
     setOpen,
     setRebaselineReason,
-    setReversalReason,
     setSettleRate,
     setTargetId,
     setTargetKind,
@@ -197,8 +195,6 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
                 reversalHistory={reversalHistory}
                 canEdit={canEdit}
                 active={active}
-                reversalReason={reversalReason}
-                setReversalReason={setReversalReason}
                 write={write}
               />
             )}

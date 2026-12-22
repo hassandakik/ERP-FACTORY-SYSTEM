@@ -29,7 +29,6 @@ export function useMonetaryFxAccountingState() {
   const [asOfDate, setAsOfDate] = useState("");
   const [domain, setDomain] = useState<Domain | "">("");
   const [partyId, setPartyId] = useState("");
-  const [reason, setReason] = useState("");
   const target = useMemo(
     () => accounts.data?.find((a) => account === `${a.accountKind}:${a.accountId}`),
     [account, accounts.data]
@@ -61,7 +60,7 @@ export function useMonetaryFxAccountingState() {
   const recognize = useMutation({
     mutationFn: async (matchId: number) => {
       const response = await apiRequest("POST", `/api/accounting/monetary-fx/realized/${matchId}/recognize`, {
-        reason,
+        reason: `Recognize realized FX for match #${matchId}`,
       });
       return response.json();
     },
@@ -70,7 +69,6 @@ export function useMonetaryFxAccountingState() {
         title: "Realized FX journal posted",
         description: "Matched invoice and settlement originals remain unchanged.",
       });
-      setReason("");
       await qc.invalidateQueries({ queryKey: ["/api/accounting/monetary-fx/realized"] });
       await qc.invalidateQueries({ queryKey: ["/api/accounting/monetary-fx/cash-bank"] });
     },
@@ -88,8 +86,6 @@ export function useMonetaryFxAccountingState() {
     setDomain,
     partyId,
     setPartyId,
-    reason,
-    setReason,
     rates,
     valuation,
     realized,

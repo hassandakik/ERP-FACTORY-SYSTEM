@@ -93,6 +93,8 @@ export async function runRentalReconciliation(
             AND ae.credit_amount::numeric > 0
             AND la.account_type='Liability'
             AND (la.name='Accrued Rent Payable'
+              OR EXISTS (SELECT 1 FROM audit_log a WHERE a.company_id=la.company_id AND a.record_id=la.id
+                AND a.table_name='ledger_accounts' AND a.action='update' AND a.changes->'name'->>'old'='Accrued Rent Payable')
               OR la.code IN ('ACCR-RENT-PAY','ACC-RENT-PAY')
               OR la.code LIKE 'ACCR-RENT-PAY-%'
               OR la.code LIKE 'ACC-RENT-PAY-%')
@@ -105,6 +107,8 @@ export async function runRentalReconciliation(
             AND settled.voucher_id=payment.id AND settled.debit_amount::numeric > 0
             AND la.account_type='Liability'
             AND (la.name='Accrued Rent Payable'
+              OR EXISTS (SELECT 1 FROM audit_log a WHERE a.company_id=la.company_id AND a.record_id=la.id
+                AND a.table_name='ledger_accounts' AND a.action='update' AND a.changes->'name'->>'old'='Accrued Rent Payable')
               OR la.code IN ('ACCR-RENT-PAY','ACC-RENT-PAY')
               OR la.code LIKE 'ACCR-RENT-PAY-%'
               OR la.code LIKE 'ACC-RENT-PAY-%')
@@ -121,6 +125,8 @@ export async function runRentalReconciliation(
             AND settled.debit_amount::numeric > 0
             AND la.account_type='Liability'
             AND (la.name='Accrued Rent Payable'
+              OR EXISTS (SELECT 1 FROM audit_log a WHERE a.company_id=la.company_id AND a.record_id=la.id
+                AND a.table_name='ledger_accounts' AND a.action='update' AND a.changes->'name'->>'old'='Accrued Rent Payable')
               OR la.code IN ('ACCR-RENT-PAY','ACC-RENT-PAY')
               OR la.code LIKE 'ACCR-RENT-PAY-%'
               OR la.code LIKE 'ACC-RENT-PAY-%')
@@ -236,6 +242,8 @@ export async function runRentalReconciliation(
      WHERE ve.company_id=$1
        AND la.account_type='Liability'
        AND (la.name='Accrued Rent Payable'
+              OR EXISTS (SELECT 1 FROM audit_log a WHERE a.company_id=la.company_id AND a.record_id=la.id
+                AND a.table_name='ledger_accounts' AND a.action='update' AND a.changes->'name'->>'old'='Accrued Rent Payable')
          OR la.code IN ('ACCR-RENT-PAY','ACC-RENT-PAY')
          OR la.code LIKE 'ACCR-RENT-PAY-%'
          OR la.code LIKE 'ACC-RENT-PAY-%')`,

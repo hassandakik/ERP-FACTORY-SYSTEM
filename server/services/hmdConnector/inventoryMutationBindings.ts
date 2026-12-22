@@ -1,0 +1,14 @@
+import { createHmdContainerOffloadBindings } from "./containerOffloadBindings";
+import { createHmdContainerTrackingBindings } from "./containerTrackingBindings";
+import { createHmdInventoryCoreBindings } from "./inventoryCoreBindings";
+import { createHmdInventoryReadBindings } from "./inventoryReadBindings";
+import type { InventoryBinding } from "hmd-system-connector/inventory";
+
+export function createHmdInventoryMutationBindings(input: { erpCommit: string }): readonly InventoryBinding<unknown>[] {
+  return [
+    ...createHmdContainerTrackingBindings(input),
+    ...createHmdInventoryReadBindings(input),
+    ...createHmdContainerOffloadBindings(input),
+    ...createHmdInventoryCoreBindings(input),
+  ] as readonly InventoryBinding<unknown>[];
+}

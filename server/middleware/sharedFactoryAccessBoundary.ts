@@ -14,6 +14,7 @@ import {
   voucherRequirementsForType,
   existingVoucherRequirements,
   ownerMismatch,
+  rawMaterialAccountPickerRequirements,
   evaluateRequirement,
   type SharedFactoryRequirement,
 } from "./sharedFactoryAccessBoundaryHelpers";
@@ -36,7 +37,7 @@ function matchesResource(path: string, resource: string) {
   return path === resource || path.startsWith(resource + "/");
 }
 
-function accountRequirementsForRequest(path: string, method: string): SharedFactoryRequirement[] {
+function accountRequirementsForRequest(req: Request, path: string, method: string): SharedFactoryRequirement[] {
   if (path.startsWith("/api/accounts/voucher-sidebar")) {
     return [page(ACCOUNTS_PAGE, "hide_tab_accounts_view"), page(VOUCHERS_PAGE)];
   }
@@ -46,6 +47,7 @@ function accountRequirementsForRequest(path: string, method: string): SharedFact
     page("factory/payroll-hub"),
     page("factory/import"),
     page("factory/settings"),
+    ...rawMaterialAccountPickerRequirements(req, path, method),
   ];
 
   // Factory Daybook's voucher details show current account balances. Allow
@@ -141,7 +143,7 @@ export async function resolveSharedFactoryRequirements(req: Request): Promise<Sh
   if (
     ["/api/accounts", "/api/ledger-accounts", "/api/bank-accounts"].some((resource) => matchesResource(path, resource))
   )
-    return accountRequirementsForRequest(path, method);
+    return accountRequirementsForRequest(req, path, method);
   if (matchesResource(path, "/api/daybook")) return [page(DAYBOOK_PAGE, "hide_tab_daybook_transactions")];
   if (path.startsWith("/api/credit-notes")) {
     return [page(VOUCHERS_PAGE, VOUCHER_TABS.creditNote)];

@@ -24,6 +24,7 @@ export type IntercompanyImportTxContext = {
   destinations: number[];
   plans: ReturnType<typeof validateWorkbookSelections>;
   policies: (typeof intercompanyRelationshipPolicies.$inferSelect)[];
+  requireExistingStockMappings?: boolean;
 };
 
 /** The coordinated Properties cutover registers the exact resale creditor and

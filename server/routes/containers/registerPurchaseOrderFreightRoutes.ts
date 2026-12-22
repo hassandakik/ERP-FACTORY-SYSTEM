@@ -138,6 +138,9 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
         await assertLegacyPurchasingRepairAllowed([companyId]);
         const parentCompanyId = await storage.getParentCompanyId();
         if (parentCompanyId) await assertLegacyPurchasingRepairAllowed([parentCompanyId]);
+        const isLocalSync = () => {
+          return !parentCompanyId || po.companyId === parentCompanyId;
+        };
         const isSameCompanySync = isLocalSync();
 
         const { grossTotal: poGrossTotal, intercoTotal: poSupplierTotal } = calcPoAmountsExact({
@@ -264,9 +267,7 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
         });
 
         if (result.found) {
-          return sendParentSyncResult();
-
-          function sendParentSyncResult() {
+          const sendParentSyncResult = () => {
             return res.json({
               message: `Parent JV synced — voucher #${result.voucherId} updated to ${result.amount}`,
               ...result,
@@ -274,23 +275,19 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
               intercoTotal: result.amount,
               updatedVouchers: result.updated ? 1 : 0,
             });
-          }
+          };
+          return sendParentSyncResult();
         }
 
-        return reportMissingParent();
-
-        function isLocalSync() {
-          return !parentCompanyId || po.companyId === parentCompanyId;
-        }
-
-        function reportMissingParent() {
+        const reportMissingParent = () => {
           return res.status(409).json({
             message: `No matching parent intercompany journal for container ${poContainerRow?.containerNumber ?? "unknown"}; nothing was changed.`,
             found: false,
             updated: false,
             poNumber: po.poNumber,
           });
-        }
+        };
+        return reportMissingParent();
       } catch (error: unknown) {
         if (sendVoucherCorrectionRefusal(res, error)) return;
         sendHttpError(res, error);

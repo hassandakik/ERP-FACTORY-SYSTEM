@@ -43,6 +43,9 @@ export function daybookVoucherConditions(req: Request, companyId: number): strin
     // This is an operational daybook projection, not the official GL.
     // Exclude only the known Oct-14 catchup batch before counting/paging.
     operationalHistoricalSupplierExclusionSql(companyId, "v"),
+    "sourceModule",
+    "gcOffloadViewId",
+    "gcSourceVoucherNumber",
   ];
 }
 
@@ -92,7 +95,7 @@ export function applyDaybookRequestFilters(
   values: unknown[]
 ): DaybookRequestFilters {
   const voucherType = queryText(req.query.voucherType);
-  if (voucherType === "Offload") voucherConditions.push("FALSE");
+  if (voucherType === "Offload") voucherConditions.push("v.voucher_type = 'Offload'");
   else pushVoucherTypeCondition(voucherConditions, voucherType, values);
   if (voucherType && voucherType !== "all" && voucherType !== "Offload") offloadConditions.push("FALSE");
   const statusFilter = typeof req.query.statusFilter === "string" ? req.query.statusFilter : "all";

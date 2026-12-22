@@ -1,9 +1,7 @@
 // Extracted from ./invoicing.ts
-import type { Request } from "express";
 import { sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import type { DbTransaction } from "../../../db";
-import { getClientDate } from "../../../lib/dateUtils";
 import { sumMoney, toMoney } from "../../../lib/money";
 import { firstRow, resultRows } from "../../../lib/queryResult";
 import type { DispatchInvoiceBatch } from "./loadDispatchInvoiceBatchTx";
@@ -15,15 +13,14 @@ import type { DispatchInvoiceBatch } from "./loadDispatchInvoiceBatchTx";
 export async function insertDispatchInvoiceOrderTx(
   tx: DbTransaction,
   args: {
-    req: Request;
     companyId: number;
     batchId: number;
-    invoiceDate: string | null | undefined;
+    invoiceDate: string;
     batch: DispatchInvoiceBatch["batch"];
     scans: DispatchInvoiceBatch["scans"];
   }
 ) {
-  const { req, companyId, batchId, invoiceDate, batch, scans } = args;
+  const { companyId, batchId, invoiceDate, batch, scans } = args;
   // 5. Assign invoice number
   let seqRows = await tx.execute(sql`
           SELECT * FROM customer_invoice_sequences WHERE company_id = ${companyId} FOR UPDATE
@@ -83,7 +80,7 @@ export async function insertDispatchInvoiceOrderTx(
 
   const grandTotal = sumMoney(lines.map((l) => l.totalPrice));
   const totalQtyBales = scans.length;
-  const orderDate = invoiceDate || batch.batch_date || getClientDate(req as Request);
+  const orderDate = invoiceDate;
 
   // 7. Create customerOrders row (FINALIZED immediately)
   const orderRows = await tx.execute(sql`

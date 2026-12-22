@@ -1,4 +1,5 @@
 // Extracted from ./legacyPrepaidRecognitionRepair.ts
+import { findLedgerAccountByRoleName } from "../accounting/ledgerRoleIdentity";
 import { sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { type DatabaseOrTransaction } from "../../db";
@@ -73,7 +74,10 @@ type PaymentRow = {
   voucher_accounting_date: string | null;
 } & Record<string, unknown>;
 
-type DebitSummary = { voucher_id: number; name: string; account_type: string; debit: string } & Record<string, unknown>;
+type DebitSummary = { voucher_id: number; account_id: number; account_type: string; debit: string } & Record<
+  string,
+  unknown
+>;
 
 const reclassNumber = (companyId: number, rowId: number, paymentId: number) =>
   `LEGACY-PREPAID-RECLASS-${companyId}-${rowId}-${paymentId}`;
@@ -81,10 +85,7 @@ const reclassNumber = (companyId: number, rowId: number, paymentId: number) =>
 const recognitionNumber = (companyId: number, rowId: number) => `LEGACY-PREPAID-REC-${companyId}-${rowId}`;
 
 async function accountIdByName(executor: DatabaseOrTransaction, companyId: number, name: string) {
-  const result = await executor.execute<{ id: number } & Record<string, unknown>>(sql`
-    SELECT id FROM ledger_accounts WHERE company_id = ${companyId} AND name = ${name} AND deleted_at IS NULL
-     ORDER BY id LIMIT 1`);
-  return result.rows[0]?.id ?? null;
+  return (await findLedgerAccountByRoleName(executor, companyId, name))?.id ?? null;
 }
 
 export async function deriveLegacyPrepaidPlanBody(
@@ -165,7 +166,7 @@ export async function deriveLegacyPrepaidPlanBody(
           sql`, `
         );
         const debits = await executor.execute<DebitSummary>(sql`
-        SELECT ve.voucher_id, la.name, la.account_type,
+        SELECT ve.voucher_id, la.id AS account_id, la.account_type,
                COALESCE(SUM(ve.debit_amount::numeric), 0)::text AS debit
           FROM voucher_entries ve
           JOIN ledger_accounts la ON la.id = ve.ledger_account_id
@@ -173,7 +174,7 @@ export async function deriveLegacyPrepaidPlanBody(
            AND la.company_id = ${companyId}
            AND ve.debit_amount::numeric > 0
            AND la.deleted_at IS NULL
-         GROUP BY ve.voucher_id, la.name, la.account_type`);
+         GROUP BY ve.voucher_id, la.id, la.account_type`);
         const indexVouchers = () => {
           const byVoucher = new Map<number, DebitSummary[]>();
           for (const entry of debits.rows) {
@@ -183,7 +184,10 @@ export async function deriveLegacyPrepaidPlanBody(
         };
         const byVoucher = indexVouchers();
 
-        const { remaining, ambiguous, chunks } = allocateEarlyPayments(expected, earlyPayments, byVoucher);
+        const { remaining, ambiguous, chunks } = allocateEarlyPayments(expected, earlyPayments, byVoucher, {
+          prepaid: accounts.prepaid.id,
+          expense: accounts.expense.id,
+        });
         if (ambiguous || remaining.gt(TOLERANCE)) {
           skipped.push({ ledgerRowId: row.id, reason: "AMBIGUOUS" });
           continue;
@@ -241,7 +245,18 @@ export async function deriveLegacyPrepaidPlanBody(
   return { body };
 }
 
-function allocateEarlyPayments(expected: Decimal, earlyPayments: PaymentRow[], byVoucher: Map<number, DebitSummary[]>) {
+/** The resolved account ids; null when the company has no such account. */
+interface RentAccountIds {
+  prepaid: number | null;
+  expense: number | null;
+}
+
+function allocateEarlyPayments(
+  expected: Decimal,
+  earlyPayments: PaymentRow[],
+  byVoucher: Map<number, DebitSummary[]>,
+  accountIds: RentAccountIds
+) {
   let remaining: Decimal = expected;
   let ambiguous = false;
   const chunks: Array<{ payment: PaymentRow; amount: Decimal }> = [];
@@ -253,7 +268,11 @@ function allocateEarlyPayments(expected: Decimal, earlyPayments: PaymentRow[], b
       break;
     }
     const allocated = MoneyDecimal.min(paymentAmount, remaining);
-    const { alreadyPrepaid, directExpense } = classifyDebits(byVoucher.get(payment.voucher_id) ?? [], allocated);
+    const { alreadyPrepaid, directExpense } = classifyDebits(
+      byVoucher.get(payment.voucher_id) ?? [],
+      allocated,
+      accountIds
+    );
     if (!alreadyPrepaid && !directExpense) {
       ambiguous = true;
       break;
@@ -265,14 +284,13 @@ function allocateEarlyPayments(expected: Decimal, earlyPayments: PaymentRow[], b
   return { remaining, ambiguous, chunks };
 }
 
-function classifyDebits(summaries: DebitSummary[], allocated: Decimal) {
-  const prepaidDebit = sumMoney(summaries.filter((e) => e.name.toLowerCase() === "prepaid rent").map((e) => e.debit));
+function classifyDebits(summaries: DebitSummary[], allocated: Decimal, accountIds: RentAccountIds) {
+  const prepaidDebit = sumMoney(summaries.filter((e) => e.account_id === accountIds.prepaid).map((e) => e.debit));
   const rentExpenseDebit = sumMoney(
     summaries
       .filter(
         (e) =>
-          (e.account_type === "Indirect Expense" || e.account_type === "Expense") &&
-          e.name.toLowerCase().includes("rent")
+          (e.account_type === "Indirect Expense" || e.account_type === "Expense") && e.account_id === accountIds.expense
       )
       .map((e) => e.debit)
   );

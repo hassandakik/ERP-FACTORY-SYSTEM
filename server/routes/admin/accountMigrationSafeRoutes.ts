@@ -116,6 +116,16 @@ function registerAccountMigrationUndoRoutes(app: Express) {
             .from(ledgerAccounts)
             .where(eq(ledgerAccounts.companyId, srcCompanyId));
           const sourceCodeOwners = new Map(sourceCodes.map((account) => [account.code, account.id]));
+          const validateSavedAccounts = () => {
+            for (const account of saved.accounts) {
+              const owner = sourceCodeOwners.get(account.originalCode);
+              if (owner !== undefined && owner !== account.accountId) {
+                throw new AccountMigrationConflict(
+                  `Another source-company account now uses code ${account.originalCode}.`
+                );
+              }
+            }
+          };
           validateSavedAccounts();
 
           // The accounts return to the source company before their source lines
@@ -191,17 +201,6 @@ function registerAccountMigrationUndoRoutes(app: Express) {
               },
             });
           await recordMigrationUndo();
-
-          function validateSavedAccounts() {
-            for (const account of saved.accounts) {
-              const owner = sourceCodeOwners.get(account.originalCode);
-              if (owner !== undefined && owner !== account.accountId) {
-                throw new AccountMigrationConflict(
-                  `Another source-company account now uses code ${account.originalCode}.`
-                );
-              }
-            }
-          }
         });
 
         return res.json({ success: true, restoredAccountCount: accountIds.length });

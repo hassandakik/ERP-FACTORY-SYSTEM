@@ -174,10 +174,7 @@ async function finishedStockAt(companyId: number, scope: FactoryNetPositionAsOf,
   if (productHistory?.ready) {
     let historicalTotal: Decimal = ZERO;
 
-    aggregateProductCounts();
-    stockValue = cents(historicalTotal);
-
-    function aggregateProductCounts() {
+    const aggregateProductCounts = () => {
       for (const group of productCounts) {
         if (group.id == null) continue; // As in today's LEFT JOIN, an unassigned product is zero-valued.
         const amount = Number(group.qty);
@@ -187,7 +184,9 @@ async function finishedStockAt(companyId: number, scope: FactoryNetPositionAsOf,
         const rawPrice = valuationMode === "selling" ? product.selling_price : product.production_price;
         historicalTotal = historicalTotal.plus(money(rawPrice as string | number | null | undefined).times(amount));
       }
-    }
+    };
+    aggregateProductCounts();
+    stockValue = cents(historicalTotal);
   } else if (Number(row.priced || 0) > 0) {
     // A row's price was never recorded before the atomic history baseline.
     warnings.push(

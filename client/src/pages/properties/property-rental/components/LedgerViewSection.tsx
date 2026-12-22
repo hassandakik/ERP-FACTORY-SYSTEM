@@ -18,6 +18,7 @@ export function LedgerViewSection({
   reverseAccrual,
   totalExpected,
   totalPaid,
+  historical,
 }: Pick<
   ReturnType<typeof useLedgerViewState>,
   | "apiBase"
@@ -30,7 +31,7 @@ export function LedgerViewSection({
   | "reverseAccrual"
   | "totalExpected"
   | "totalPaid"
->) {
+> & { historical?: boolean }) {
   const fmtMoneyCurrency = useRentalDisplayMoney();
   return (
     <div className="border rounded-md overflow-hidden">
@@ -122,7 +123,7 @@ export function LedgerViewSection({
               </tr>
             );
           })}
-          <RentalLedgerTotals {...{ totalExpected, totalPaid, balance, contract }} />
+          <RentalLedgerTotals {...{ totalExpected, totalPaid, balance, contract, historical }} />
         </tbody>
       </MobileCardsTable>
     </div>
@@ -134,12 +135,13 @@ function RentalLedgerTotals({
   totalPaid,
   balance,
   contract,
-}: Pick<ReturnType<typeof useLedgerViewState>, "totalExpected" | "totalPaid" | "balance" | "contract">) {
+  historical,
+}: Pick<ReturnType<typeof useLedgerViewState>, "totalExpected" | "totalPaid" | "balance" | "contract"> & { historical?: boolean }) {
   const fmtMoneyCurrency = useRentalDisplayMoney();
   return (
     <tr className="border-t-2 bg-muted/30 font-semibold">
       <td className="px-3 py-2">
-        TOTALS <span className="font-normal text-[11px] text-muted-foreground">(as of today)</span>
+        TOTALS <span className="font-normal text-[11px] text-muted-foreground">{historical ? "(contract ended)" : "(as of today)"}</span>
       </td>
       <td className="px-3 py-2 text-end tabular-nums">{fmtMoneyCurrency(totalExpected, contract.currency)}</td>
       <td className="px-3 py-2 text-end tabular-nums">{fmtMoneyCurrency(totalPaid, contract.currency)}</td>

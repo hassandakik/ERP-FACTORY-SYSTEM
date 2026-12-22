@@ -33,6 +33,7 @@ export interface CreateStockTransferInput {
   allowNegativeInventory: unknown;
   actorUserId: string | undefined;
   workflowOrigin?: "stock_transfer_order";
+  requireNonnegativeDestination?: boolean;
 }
 
 /** Each line's movement source (line or header), sorted so locks are taken in a stable order. */
@@ -45,6 +46,47 @@ function normalizedTransferItems(items: CreateStockTransferInput["items"], sourc
       rate: item.rate == null ? "0" : String(item.rate),
     }))
     .sort((a, b) => a.sourceLocationId - b.sourceLocationId || a.stockItemId - b.stockItemId);
+}
+
+/**
+ * Insert the transfer lines. Line totals are taken at cents and the voucher
+ * total is their sum, so the header always equals the lines it carries.
+ */
+async function insertTransferItemsTx(
+  tx: DbTransaction,
+  transferId: number,
+  movementItems: ReturnType<typeof normalizedTransferItems>
+) {
+  let totalAmount = new MoneyDecimal(0);
+  const transferItems = [];
+  const inventoryItems: { sourceLocationId: number; stockItemId: number; quantity: string; rate: string }[] = [];
+  for (const item of movementItems) {
+    const quantity = toMoney(item.quantity);
+    const sourceInv = await lockInventoryRow(tx, item.sourceLocationId, item.stockItemId);
+    const rateText = sourceInv?.average_rate ?? item.rate ?? "0";
+    const rate = toMoney(String(rateText || "0"));
+    const totalItemAmount = quantity.times(rate).toDecimalPlaces(2);
+    totalAmount = totalAmount.plus(totalItemAmount);
+    const [insertedItem] = await tx
+      .insert(stockTransferItems)
+      .values({
+        transferId,
+        stockItemId: item.stockItemId,
+        sourceLocationId: item.sourceLocationId,
+        quantity: quantity.toString(),
+        rate: rate.toFixed(2),
+        totalAmount: totalItemAmount.toFixed(2),
+      })
+      .returning();
+    transferItems.push(insertedItem);
+    inventoryItems.push({
+      sourceLocationId: item.sourceLocationId,
+      stockItemId: insertedItem.stockItemId,
+      quantity: insertedItem.quantity,
+      rate: insertedItem.rate,
+    });
+  }
+  return { totalAmount, transferItems, inventoryItems };
 }
 
 export async function createStockTransferTx(tx: DbTransaction, input: CreateStockTransferInput) {
@@ -79,8 +121,7 @@ export async function createStockTransferTx(tx: DbTransaction, input: CreateStoc
             .where(and(eq(vouchers.id, existingTransfer.voucherId), eq(vouchers.companyId, companyId)))
             .limit(1)
         : [];
-      const matchesExistingTransferVoucher = () => existingTransfer && existingVoucher;
-      if (matchesExistingTransferVoucher()) {
+      if (existingTransfer && existingVoucher) {
         const existingItems = await tx
           .select()
           .from(stockTransferItems)
@@ -98,10 +139,11 @@ export async function createStockTransferTx(tx: DbTransaction, input: CreateStoc
       );
     }
   }
+
   const normalizedMovementItems = normalizedTransferItems(items, sourceLocationId);
 
   await assertTransferCompanyScopeTx(tx, companyId, Number(destinationLocationId), normalizedMovementItems);
-  const resolveNotes = () => typeof notes === "string" ? notes.trim() : "";
+
   const [newVoucher] = await tx
     .insert(vouchers)
     .values({
@@ -116,7 +158,7 @@ export async function createStockTransferTx(tx: DbTransaction, input: CreateStoc
       }),
       voucherDate: effectiveDate,
       description:
-        (resolveNotes()) ||
+        (typeof notes === "string" ? notes.trim() : "") ||
         (await stockTransferNarrationTx(
           tx,
           companyId,
@@ -127,53 +169,24 @@ export async function createStockTransferTx(tx: DbTransaction, input: CreateStoc
       optional: optional === true,
     })
     .returning();
-  const buildValuesInput = () => ({
-    voucherId: newVoucher.id,
-    sourceLocationId: resolvedHeaderSourceId == null ? null : Number(resolvedHeaderSourceId),
-    destinationLocationId: Number(destinationLocationId),
-    notes: typeof notes === "string" && notes ? notes : null,
-    inventoryApplied: optional !== true,
-    workflowOrigin: workflowOrigin === "stock_transfer_order" ? "stock_transfer_order" : "stock_transfer",
-  });
+
   const [transfer] = await tx
     .insert(stockTransferVouchers)
-    .values(buildValuesInput())
+    .values({
+      voucherId: newVoucher.id,
+      sourceLocationId: resolvedHeaderSourceId == null ? null : Number(resolvedHeaderSourceId),
+      destinationLocationId: Number(destinationLocationId),
+      notes: typeof notes === "string" && notes ? notes : null,
+      inventoryApplied: optional !== true,
+      workflowOrigin: workflowOrigin === "stock_transfer_order" ? "stock_transfer_order" : "stock_transfer",
+    })
     .returning();
 
-  // Line totals are taken at cents and the voucher total is their sum,
-  // so the header always equals the lines it carries.
-  let totalAmount = new MoneyDecimal(0);
-  const transferItems = [];
-  const inventoryItems: { sourceLocationId: number; stockItemId: number; quantity: string; rate: string }[] = [];
-  for (const item of normalizedMovementItems) {
-    const quantity = toMoney(item.quantity);
-    const sourceInv = await lockInventoryRow(tx, item.sourceLocationId, item.stockItemId);
-    const resolveRateText = () => sourceInv?.average_rate ?? item.rate ?? "0";
-    const rateText = resolveRateText();
-    const rate = toMoney(String(rateText || "0"));
-    const totalItemAmount = quantity.times(rate).toDecimalPlaces(2);
-    totalAmount = totalAmount.plus(totalItemAmount);
-
-    const [insertedItem] = await tx
-      .insert(stockTransferItems)
-      .values({
-        transferId: transfer.id,
-        stockItemId: item.stockItemId,
-        sourceLocationId: item.sourceLocationId,
-        quantity: quantity.toString(),
-        rate: rate.toFixed(2),
-        totalAmount: totalItemAmount.toFixed(2),
-      })
-      .returning();
-
-    transferItems.push(insertedItem);
-    inventoryItems.push({
-      sourceLocationId: item.sourceLocationId,
-      stockItemId: insertedItem.stockItemId,
-      quantity: insertedItem.quantity,
-      rate: insertedItem.rate,
-    });
-  }
+  const { totalAmount, transferItems, inventoryItems } = await insertTransferItemsTx(
+    tx,
+    transfer.id,
+    normalizedMovementItems
+  );
 
   if (!optional) {
     await applyStockTransferInventoryTx(tx, {
@@ -183,6 +196,7 @@ export async function createStockTransferTx(tx: DbTransaction, input: CreateStoc
       destinationLocationId: Number(destinationLocationId),
       items: inventoryItems,
       allowNegativeInventory: allowNegativeInventory !== false,
+      requireNonnegativeDestination: input.requireNonnegativeDestination,
     });
   }
 

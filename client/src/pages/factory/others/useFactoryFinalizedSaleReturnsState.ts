@@ -116,16 +116,12 @@ export function useFactoryFinalizedSaleReturnsState() {
   const [search, setSearch] = useState("");
   const [orderId, setOrderId] = useState<number | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
-  const [reason, setReason] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
   const [result, setResult] = useState<ApplyResult | null>(null);
 
   useEffect(() => {
     setOrderId(null);
     setSelected([]);
     setSearch("");
-    setReason("");
-    setConfirmed(false);
     setResult(null);
   }, [selectedCompany?.id]);
 
@@ -150,22 +146,20 @@ export function useFactoryFinalizedSaleReturnsState() {
   const priced = chosen.reduce((value, bale) => value + Number(bale.priceUsed || 0), 0);
 
   const mutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (selection: { orderId: number | null; baleIds: number[]; expectedTotal: string }) =>
       fetchJson<ApplyResult>(api + "/apply", {
         method: "POST",
         body: JSON.stringify({
-          orderId,
-          baleIds: selected,
-          reason,
-          confirmReturn: confirmed,
-          expectedTotal: detail?.order.grandTotal,
+          orderId: selection.orderId,
+          baleIds: selection.baleIds,
+          reason: "Selected finalized sale return confirmed by the operator",
+          confirmReturn: true,
+          expectedTotal: selection.expectedTotal,
         }),
       }),
     onSuccess: (response) => {
       setResult(response);
       setSelected([]);
-      setReason("");
-      setConfirmed(false);
       void queryClient.invalidateQueries({ queryKey: [api + "/orders"] });
       void queryClient.invalidateQueries({ queryKey: [api + "/history"] });
       void queryClient.invalidateQueries({ queryKey: [api + "/orders/" + orderId] });
@@ -185,10 +179,6 @@ export function useFactoryFinalizedSaleReturnsState() {
     orderId,
     setSelected,
     selected,
-    reason,
-    setReason,
-    setConfirmed,
-    confirmed,
     setResult,
     result,
     invoices,

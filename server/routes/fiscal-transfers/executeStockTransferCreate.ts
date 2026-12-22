@@ -28,6 +28,13 @@ import { resolveStockDocumentRequestId } from "../../services/inventory/stockDoc
 import type { Response } from "express";
 import type { readStockTransferCreateBody } from "./readStockTransferCreateBody";
 import { voidAsync } from "@shared/voidAsync";
+import { HttpError } from "../../lib/httpError";
+import {
+  applyChargedTransferPostingTx,
+  assertChargedTransferBalesTx,
+  publicStockTransferCreateHeader,
+} from "../../services/inventory/stock-transfer-charges/chargedTransferCreation";
+import { readAuthorizedStockTransferCharges } from "./stockTransferChargeRequest";
 
 export async function resolvePosTransferRecipientLocationId(req: Request): Promise<number | null> {
   const context = await getActiveCompanyPermissionContext(req);
@@ -37,7 +44,13 @@ export async function resolvePosTransferRecipientLocationId(req: Request): Promi
   return context.assignedLocationId;
 }
 
-/** The 400 message for the first invalid new-transfer line, or null when every line is valid. */
+/** The request's authorized charges, or null for an uncharged transfer. */
+async function readRequestCharges(req: Request, companyId: number | undefined) {
+  if (companyId) return readAuthorizedStockTransferCharges(req, companyId);
+  if (req.body?.charges) throw new HttpError(400, "No company selected");
+  return null;
+}
+
 export async function executeStockTransferCreate(
   {
     clientRequestId,
@@ -75,8 +88,9 @@ export async function executeStockTransferCreate(
     );
   }
   const companyId = req.session.currentCompanyId;
+  const authorizedCharges = await readRequestCharges(req, companyId);
   if (workflowOrigin === "stock_transfer_order") {
-    const rejection = await checkOrderCompany(companyId, res);
+    const rejection = await checkOrderCompany(companyId, res, authorizedCharges !== null);
     if (rejection) return rejection;
   }
 
@@ -136,6 +150,8 @@ export async function executeStockTransferCreate(
       // that sends none is served exactly as before.
       const lanCapture = isPhase9LanPrimary();
       const txResult = await db.transaction(async (tx) => {
+        if (authorizedCharges) await assertChargedTransferBalesTx(tx, companyId, authorizedCharges);
+
         const created = await createStockTransferTx(tx, {
           companyId,
           requestId,
@@ -146,7 +162,8 @@ export async function executeStockTransferCreate(
           effectiveDate,
           notes,
           optional,
-          allowNegativeInventory,
+          allowNegativeInventory: authorizedCharges ? false : allowNegativeInventory,
+          requireNonnegativeDestination: !!authorizedCharges,
           actorUserId: _uid,
           workflowOrigin,
         });
@@ -168,11 +185,11 @@ export async function executeStockTransferCreate(
             })
           );
         }
-        return created;
+        return applyChargedTransferPostingTx(tx, created, authorizedCharges, effectiveDate, destinationLocationId);
       });
 
       res.status(201).json({
-        transfer: txResult.transfer,
+        transfer: publicStockTransferCreateHeader(txResult.transfer),
         items: txResult.transferItems,
         voucher: txResult.newVoucher,
         replayed: txResult.replayed,

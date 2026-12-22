@@ -11,12 +11,15 @@
  * balance and statutory/general-ledger reports; no financial statement is
  * adjusted or any cash/worker balance changed by this predicate.
  */
+/** Verified against live vouchers #17120/#17121 in company 12. */
+export const OCTOBER_2026_PAYROLL_OVERPAYMENT_ACCOUNT_ID = 4175;
+
 export const OCTOBER_2026_PAYROLL_OVERPAYMENT_ACCOUNT =
   "Payroll Overpayments Receivable - October 2026";
 
 export function isExcludedFromCompany12ManagementReports(
   companyId: number,
-  account: { name: string | null | undefined },
+  account: { id: number },
 ): boolean {
-  return companyId === 12 && (account.name ?? "").trim() === OCTOBER_2026_PAYROLL_OVERPAYMENT_ACCOUNT;
+  return companyId === 12 && account.id === OCTOBER_2026_PAYROLL_OVERPAYMENT_ACCOUNT_ID;
 }

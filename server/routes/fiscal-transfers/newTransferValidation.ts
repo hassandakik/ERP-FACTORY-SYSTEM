@@ -1,6 +1,7 @@
 import { db } from "../../db";
 import { companies } from "@shared/schema";
 import { eq } from "drizzle-orm";
+import { HttpError } from "../../lib/httpError";
 import { parseMoneyInput } from "../../lib/money";
 import type { Response } from "express";
 import type { readStockTransferCreateBody } from "./readStockTransferCreateBody";
@@ -61,13 +62,17 @@ export function checkTransferSources(
     }
   }
 }
-export async function checkOrderCompany(companyId: number | undefined, res: Response) {
+/** Stock Transfer Orders need a company that allows manual orders and, when charged, the charge ledger. */
+export async function checkOrderCompany(companyId: number | undefined, res: Response, charged: boolean) {
   if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
   const [company] = await db
     .select({ companyType: companies.companyType })
     .from(companies)
     .where(eq(companies.id, companyId))
     .limit(1);
+  if (charged && (!company || company.companyType === "supplier_partner")) {
+    throw new HttpError(400, "This company does not use the supported stock transfer charge ledger.");
+  }
   if (company?.companyType === "retail") {
     return {
       done: true as const,

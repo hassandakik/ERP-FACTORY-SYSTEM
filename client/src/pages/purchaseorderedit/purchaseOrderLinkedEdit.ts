@@ -182,7 +182,7 @@ export function buildLinkedEditPayload(
   const freightPayerChange = freightPayerChangeFor(linked, historical, form);
   return {
     expectedVersion: linked.version,
-    reason: adjustmentReason.trim(),
+    reason: historical ? adjustmentReason.trim() : "Save open linked purchase order changes",
     lines,
     ...(historical
       ? {

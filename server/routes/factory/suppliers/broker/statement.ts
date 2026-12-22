@@ -104,7 +104,7 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
       wb.creator = "ERP System";
       wb.created = new Date();
 
-      drawCurrencyLedgers();
+      drawCurrencyLedgers(data);
 
       // Summary sheet
       const sumWs = wb.addWorksheet("Summary");
@@ -182,14 +182,14 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
       res.setHeader("Content-Length", xlsBuffer.byteLength);
       res.end(xlsBuffer);
 
-      function drawCurrencyLedgers() {
-        for (const section of data.currencyLedgers) {
+      function drawCurrencyLedgers(statement: NonNullable<Awaited<ReturnType<typeof buildBrokerStatement>>>) {
+        for (const section of statement.currencyLedgers) {
           const sectionFmt = excelNumberFormat("money", { currencyCode: section.currencyCode });
           const ws = wb.addWorksheet(section.currencyCode);
           ws.properties.defaultRowHeight = 15;
 
           // Title row
-          const titleRow = ws.addRow([`Broker Statement — ${data.supplier.name} — ${section.currencyCode}`]);
+          const titleRow = ws.addRow([`Broker Statement — ${statement.supplier.name} — ${section.currencyCode}`]);
           titleRow.font = { bold: true, size: 13 };
           ws.mergeCells(`A${titleRow.number}:G${titleRow.number}`);
           ws.addRow([]);

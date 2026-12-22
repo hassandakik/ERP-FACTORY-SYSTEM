@@ -165,16 +165,15 @@ export async function scrapeMaerskDirect(containerNumber: string): Promise<Carri
     const best = selectTrackingPayload(capturedPayloads, containerNumber);
     if (best) {
       const { latest, latestActual, status } = summarizeLatestEvents(best);
-      logCapturedShipment();
-      return buildApiResult(containerNumber, best, status, latestActual, latest);
-
-      function logCapturedShipment() {
+      const logCapturedShipment = () => {
         logger.info(
           `[MaerskDirect] ${containerNumber}: success from ${best.url.slice(0, 80)} — ` +
             `status=${status ?? "?"} events=${best.events.length} eta=${best.eta ?? "none"} score=${best.score}` +
             (best.deepPath ? ` (deep-scan path=${best.deepPath})` : "")
         );
-      }
+      };
+      logCapturedShipment();
+      return buildApiResult(containerNumber, best, status, latestActual, latest);
     }
 
     // ── Fallback A: __NEXT_DATA__ embedded in page ────────────────────────────

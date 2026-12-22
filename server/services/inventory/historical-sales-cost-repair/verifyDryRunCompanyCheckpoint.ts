@@ -129,9 +129,9 @@ export function verifyDryRunCompanyCheckpoint(
           });
         }
       }
-      return { mergedSourceIds, unavailableKeys };
+      return unavailableKeys;
     };
-    const { mergedSourceIds, unavailableKeys } = identifyUnavailableTargets();
+    const unavailableKeys = identifyUnavailableTargets();
     const checkpointTargetKeys = new Set(
       [...targetKeys].filter((key) => checkpointStates.has(key) && !unavailableKeys.has(key))
     );

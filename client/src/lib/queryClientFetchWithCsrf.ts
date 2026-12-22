@@ -2,7 +2,11 @@
 import { assertCompanyReadSnapshot, type CompanyReadSnapshot } from "./companyCacheScope";
 import { SHOW_ENCRYPTED_OFFLINE_READS } from "@/lib/offlineReadFeature";
 import { getRealtimeClientId } from "./realtimeClientIdentity";
-import { factoryPageOwnsAccountsAllRead, factoryPageOwnsSharedAccountingRead } from "./factoryClientAccess";
+import {
+  factoryPageOwnsAccountsAllRead,
+  factoryPageOwnsRawMaterialsPicker,
+  factoryPageOwnsSharedAccountingRead,
+} from "./factoryClientAccess";
 import { offlineBusinessWritesBlocked, coldStartReadOnlyResponse } from "./offline/coldStartState";
 import {
   emptyAccountsEnvelopeResponse,
@@ -52,7 +56,12 @@ export function fetchWithCsrfFactoryStep(
     pathname.startsWith("/api/") &&
     pathname !== "/api/csrf-token" &&
     window.location.pathname.startsWith("/factory/");
-  const checkFactoryAccountingRequestResult = checkFactoryAccountingRequest(isFactoryUiRequest, pathname, method);
+  const checkFactoryAccountingRequestResult = checkFactoryAccountingRequest(
+    isFactoryUiRequest,
+    pathname,
+    method,
+    input
+  );
   if (checkFactoryAccountingRequestResult !== undefined) return checkFactoryAccountingRequestResult;
 
   if (isFactoryUiRequest) {
@@ -134,11 +143,18 @@ export async function fetchWithCsrfFallback({
   return fallbackRes;
 }
 
-function checkFactoryAccountingRequest(isFactoryUiRequest: boolean, pathname: string | null, method: string) {
+function checkFactoryAccountingRequest(
+  isFactoryUiRequest: boolean,
+  pathname: string | null,
+  method: string,
+  input: RequestInfo | URL
+) {
   if (
     isFactoryUiRequest &&
     isFactoryAccountingRead(pathname, method) &&
-    (factoryAccountingModuleAccess === false || !factoryPageOwnsSharedAccountingRead(window.location.pathname))
+    (factoryAccountingModuleAccess === false ||
+      (!factoryPageOwnsSharedAccountingRead(window.location.pathname) &&
+        !factoryPageOwnsRawMaterialsPicker(window.location.pathname, input)))
   ) {
     return { done: true as const, value: emptyJsonArrayResponse() };
   }

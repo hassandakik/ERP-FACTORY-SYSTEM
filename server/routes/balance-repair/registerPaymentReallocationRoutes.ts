@@ -95,7 +95,7 @@ export function registerPaymentReallocationRoutes(app: Express) {
         // ── Phase B: JS re-allocation ────────────────────────────────────────
         // Load all payments that are NOT guarantee-to-cash releases.
         // Guarantee-to-cash payments are identified by notes containing
-        // "[Guarantee release]" or "[Guarantee applied]" — those must never
+        // "[Guarantee release]", "[Guarantee Received]" or "[Guarantee applied]" — those must never
         // be treated as rent payments.  Regular rent payments that have
         // ledgerRowId = null (orphaned) are included so they get properly linked.
         const payments = await db
@@ -105,7 +105,7 @@ export function registerPaymentReallocationRoutes(app: Express) {
             and(
               eq(propertyPayments.contractId, contractId),
               eq(propertyPayments.companyId, companyId),
-              sql`(${propertyPayments.notes} IS NULL OR (${propertyPayments.notes} NOT LIKE '%[Guarantee release]%' AND ${propertyPayments.notes} NOT LIKE '%[Guarantee applied]%'))`
+              sql`(${propertyPayments.notes} IS NULL OR (${propertyPayments.notes} NOT LIKE '%[Guarantee release]%' AND ${propertyPayments.notes} NOT LIKE '%[Guarantee Received]%' AND ${propertyPayments.notes} NOT LIKE '%[Guarantee applied]%'))`
             )
           )
           .orderBy(propertyPayments.paymentDate, propertyPayments.id);

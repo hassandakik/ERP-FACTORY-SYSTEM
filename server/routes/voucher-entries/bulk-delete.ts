@@ -203,14 +203,13 @@ export function registerVoucherBulkDeleteRoutes(app: Express) {
               });
             });
 
-            validateSalesVoucher();
-            deletedCount++;
-
-            function validateSalesVoucher() {
+            const validateSalesVoucher = () => {
               if (voucher.voucherType === "Sales" && !voucher.optional) {
                 intercompanyDatesToRecalc.add(voucher.voucherDate);
               }
-            }
+            };
+            validateSalesVoucher();
+            deletedCount++;
           } catch (err: unknown) {
             errors.push(`Failed to delete voucher ${id}: ${getErrorMessage(err)}`);
           }

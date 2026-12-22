@@ -1,9 +1,10 @@
 import { findLegacyVoucher, findParentVoucher } from "./parentVoucherLookup";
 // Extracted from ./containerHelpers.ts: a stage of containerHelpers.
+import { findLegacyPoAccount } from "../../services/intercompany/legacyPoAccountIdentity";
 import { storage } from "../../storage";
 import { assertLegacyPurchasingRepairAllowed } from "../../services/intercompany/propertiesPurchasingPolicy";
 import { vouchers, voucherEntries, ledgerAccounts, companies, purchaseOrders } from "@shared/schema";
-import { eq, and, or, like, ilike, isNull, ne } from "drizzle-orm";
+import { eq, and, or, like, isNull, ne } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
 import type { DatabaseOrTransaction } from "../../db";
 import type { LegacyPoJournalMatch } from "./containerHelpers";
@@ -87,7 +88,8 @@ export async function containerHelpersStep({
         };
         validateSameSiblings();
 
-        const candidates = await tx
+        const account = await findLegacyPoAccount(tx, verifiedParentCompanyId, verifiedSubsidiaryCompanyId, "receivable");
+        const candidates = account ? await tx
           .select({
             id: vouchers.id,
             totalAmount: vouchers.totalAmount,
@@ -105,12 +107,12 @@ export async function containerHelpersStep({
               eq(vouchers.voucherDate, legacyPoMatch.originalVoucherDate),
               eq(vouchers.totalAmount, originalAmount),
               eq(ledgerAccounts.companyId, verifiedParentCompanyId),
-              ilike(ledgerAccounts.name, `${subsidiary.name} Credit`),
+              eq(ledgerAccounts.id, account.id),
               eq(voucherEntries.debitAmount, originalAmount),
               eq(voucherEntries.creditAmount, "0")
             )
           )
-          .limit(20);
+          .limit(20) : [];
         const verified = [] as typeof candidates;
         const verifyJournalCandidates = async () => {
           for (const candidate of candidates) {

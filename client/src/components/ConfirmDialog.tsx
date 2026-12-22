@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useId, useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,8 +10,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { ConfirmationPhraseField } from "@/components/ConfirmationPhraseField";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Loader2, type LucideIcon } from "lucide-react";
 import { voidAsync } from "@/lib/voidAsync";
@@ -80,127 +79,78 @@ export function ConfirmDialog({
     onOpenChange?.(value);
   };
 
-  const [stage, setStage] = useState<1 | 2>(1);
-  const [phrase, setPhrase] = useState("");
-  const phraseInputId = `confirm-phrase-${useId()}`;
-  const [busy, setBusy] = useState(false);
-  const pendingRef = useRef(false);
-  const [confirmError, setConfirmError] = useState<string | null>(null);
-  const titleRef = useRef<HTMLHeadingElement | null>(null);
-  const errorRef = useRef<HTMLParagraphElement | null>(null);
-
-  useEffect(() => {
-    if (!open) {
-      setStage(1);
-      setPhrase("");
-      setBusy(false);
-      setConfirmError(null);
-      pendingRef.current = false;
-    }
-  }, [open]);
-
-  // Announce the second confirmation stage and refocus after an async failure.
-  // Neither transition closes the Radix focus trap.
-  useEffect(() => {
-    if (open && stage === 2) titleRef.current?.focus({ preventScroll: true });
-  }, [open, stage]);
-  useEffect(() => {
-    if (open && confirmError) errorRef.current?.focus({ preventScroll: true });
-  }, [open, confirmError]);
+  const {
+    stage,
+    setStage,
+    phrase,
+    setPhrase,
+    phraseInputId,
+    busy,
+    setBusy,
+    pendingRef,
+    confirmError,
+    setConfirmError,
+    titleRef,
+    errorRef,
+    session,
+  } = useConfirmationSession(open);
 
   const isLoading = busy || !!externalLoading;
   const phraseMatches = !requirePhrase || phrase.trim() === requirePhrase.trim();
 
+  const primaryBlocked = () => !phraseMatches || isLoading || confirmDisabled || pendingRef.current;
   const handlePrimary = async (event: React.MouseEvent | React.SyntheticEvent) => {
     event.preventDefault();
-    if (!phraseMatches || isLoading || confirmDisabled || pendingRef.current) return;
+    if (primaryBlocked()) return;
     if (doubleConfirm && stage === 1) {
       setConfirmError(null);
       setStage(2);
       return;
     }
     // A ref locks immediately: state alone cannot stop two clicks before React rerenders.
+    const started = session.current;
     pendingRef.current = true;
     setConfirmError(null);
     setBusy(true);
     try {
       await onConfirm();
-      setOpen(false, "confirm");
+      if (started === session.current) setOpen(false, "confirm");
     } catch (error) {
       // Keep the confirmation open on failure. Callers may also surface a toast.
-      setConfirmError(error instanceof Error ? error.message : "Action failed. Please try again.");
+      if (started !== session.current) return;
+      setConfirmError(confirmationErrorMessage(error));
     } finally {
-      pendingRef.current = false;
-      setBusy(false);
+      if (started === session.current) {
+        pendingRef.current = false;
+        setBusy(false);
+      }
     }
   };
 
   const handleCancel = () => {
-    if (isLoading) return;
+    if (isLoading || pendingRef.current) return;
     onCancel?.();
     setOpen(false);
   };
 
-  const ResolvedIcon = renderResolvedIcon(Icon, tone);
+  const ResolvedIcon = Icon ?? (tone === "destructive" || tone === "warning" ? AlertTriangle : null);
   const second = stage === 2 ? doubleConfirm : undefined;
   const showSecond = !!second;
   const headerTitle = second ? second.title : title;
   const headerDescription = second ? second.description : description;
-  const primaryLabel = getPrimaryLabel(second, confirmText);
+  const primaryLabel = second ? (second.confirmText ?? confirmText) : confirmText;
 
   const primaryClassName = primaryButtonClassName(tone, showSecond);
-  const renderAlertDialogDescription = () => <div className="overflow-y-auto p-5 sm:p-6">
-    <AlertDialogHeader>
-      <div className="flex min-w-0 items-start gap-3">
-        {renderIconContainer(ResolvedIcon, tone)}
-        <div className="min-w-0 flex-1 text-start">
-          <AlertDialogTitle ref={titleRef} tabIndex={-1} className="wrap-break-word focus-visible:outline-hidden">
-            {headerTitle}
-          </AlertDialogTitle>
-          {headerDescription ? (
-            <AlertDialogDescription className="mt-1 whitespace-pre-line wrap-break-word leading-5">
-              {headerDescription}
-            </AlertDialogDescription>
-          ) : (
-            <AlertDialogDescription className="sr-only">
-              Review the details and confirm or cancel this action.
-            </AlertDialogDescription>
-          )}
-        </div>
-      </div>
-    </AlertDialogHeader>
 
-    {!showSecond && children && <div className="mt-4 min-w-0 space-y-3">{children}</div>}
-    {confirmError && (
-      <p
-        ref={errorRef}
-        tabIndex={-1}
-        role="alert"
-        className="mt-4 text-sm text-destructive focus-visible:outline-hidden"
-        data-testid="text-confirm-error"
-      >
-        {confirmError}
-      </p>
-    )}
-
-    {!showSecond && requirePhrase && (
-      <div className="mt-4 space-y-2">
-        <Label htmlFor={phraseInputId} className="text-xs">
-          Type <span className="font-mono font-semibold">{requirePhrase}</span> to confirm
-        </Label>
-        <Input
-          id={phraseInputId}
-          value={phrase}
-          onChange={(event) => setPhrase(event.target.value)}
-          autoComplete="off"
-          disabled={isLoading}
-          data-testid="input-confirm-phrase"
-        />
-      </div>
-    )}
-  </div>;
   return (
-    <AlertDialog open={open} onOpenChange={(nextOpen) => !isLoading && setOpen(nextOpen)}>
+    <AlertDialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (isLoading || pendingRef.current) return;
+        if (nextOpen) setOpen(true);
+        else handleCancel();
+      }}
+    >
       {trigger && <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>}
       <AlertDialogContent
         onOpenAutoFocus={() => {
@@ -217,11 +167,69 @@ export function ConfirmDialog({
         aria-busy={isLoading ? "true" : undefined}
         className="max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-lg overflow-hidden p-0"
       >
-        {renderAlertDialogDescription()}
+        <div className="overflow-y-auto p-5 sm:p-6">
+          <AlertDialogHeader>
+            <div className="flex min-w-0 items-start gap-3">
+              {ResolvedIcon && (
+                <div
+                  className={cn(
+                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-md",
+                    tone === "destructive" && "bg-destructive-soft text-destructive-soft-foreground",
+                    tone === "warning" && "bg-warning-soft text-warning-soft-foreground",
+                    tone === "default" && "bg-primary/10 text-primary"
+                  )}
+                >
+                  <ResolvedIcon className="h-5 w-5" aria-hidden="true" />
+                </div>
+              )}
+              <div className="min-w-0 flex-1 text-start">
+                <AlertDialogTitle ref={titleRef} tabIndex={-1} className="wrap-break-word focus-visible:outline-hidden">
+                  {headerTitle}
+                </AlertDialogTitle>
+                {headerDescription ? (
+                  <AlertDialogDescription className="mt-1 whitespace-pre-line wrap-break-word leading-5">
+                    {headerDescription}
+                  </AlertDialogDescription>
+                ) : (
+                  <AlertDialogDescription className="sr-only">
+                    Review the details and confirm or cancel this action.
+                  </AlertDialogDescription>
+                )}
+              </div>
+            </div>
+          </AlertDialogHeader>
+
+          {!showSecond && children && <div className="mt-4 min-w-0 space-y-3">{children}</div>}
+          {confirmError && (
+            <p
+              ref={errorRef}
+              tabIndex={-1}
+              role="alert"
+              className="mt-4 text-sm text-destructive focus-visible:outline-hidden"
+              data-testid="text-confirm-error"
+            >
+              {confirmError}
+            </p>
+          )}
+
+          {!showSecond && requirePhrase && (
+            <ConfirmationPhraseField
+              id={phraseInputId}
+              phrase={requirePhrase}
+              value={phrase}
+              onChange={setPhrase}
+              disabled={isLoading}
+              testId="input-confirm-phrase"
+            />
+          )}
+        </div>
 
         <AlertDialogFooter className="border-t bg-muted/20 p-4 sm:flex-row sm:justify-end sm:px-6">
           <AlertDialogCancel
-            onClick={handleCancel}
+            onClick={(event) => {
+              event.preventDefault();
+              handleCancel();
+            }}
             disabled={isLoading}
             className="w-full sm:w-auto"
             data-testid={cancelButtonTestId}
@@ -249,30 +257,59 @@ export function ConfirmDialog({
   );
 }
 
-function renderResolvedIcon(Icon: LucideIcon | undefined, tone: ConfirmDialogTone) {
-  return Icon ?? (tone === "destructive" || tone === "warning" ? AlertTriangle : null);
+function useConfirmationSession(open: boolean) {
+  const [stage, setStage] = useState<1 | 2>(1);
+  const [phrase, setPhrase] = useState("");
+  const phraseInputId = `confirm-phrase-${useId()}`;
+  const [busy, setBusy] = useState(false);
+  const pendingRef = useRef(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
+  const errorRef = useRef<HTMLParagraphElement | null>(null);
+
+  const session = useRef(0);
+  useLayoutEffect(() => {
+    // Ignore completions from an earlier opening of this controlled dialog.
+    return () => {
+      session.current += 1;
+    };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setStage(1);
+      setPhrase("");
+      setBusy(false);
+      setConfirmError(null);
+      pendingRef.current = false;
+    }
+  }, [open]);
+
+  // Announce the second confirmation stage and refocus after an async failure.
+  // Neither transition closes the Radix focus trap.
+  useEffect(() => {
+    if (open && stage === 2) titleRef.current?.focus({ preventScroll: true });
+  }, [open, stage]);
+  useEffect(() => {
+    if (open && confirmError) errorRef.current?.focus({ preventScroll: true });
+  }, [open, confirmError]);
+  return {
+    stage,
+    setStage,
+    phrase,
+    setPhrase,
+    phraseInputId,
+    busy,
+    setBusy,
+    pendingRef,
+    confirmError,
+    setConfirmError,
+    titleRef,
+    errorRef,
+    session,
+  };
 }
 
-function renderIconContainer(ResolvedIcon: LucideIcon | null, tone: ConfirmDialogTone) {
-  return (
-    ResolvedIcon && (
-      <div
-        className={cn(
-          "flex h-9 w-9 shrink-0 items-center justify-center rounded-md",
-          tone === "destructive" && "bg-destructive-soft text-destructive-soft-foreground",
-          tone === "warning" && "bg-warning-soft text-warning-soft-foreground",
-          tone === "default" && "bg-primary/10 text-primary"
-        )}
-      >
-        <ResolvedIcon className="h-5 w-5" aria-hidden="true" />
-      </div>
-    )
-  );
-}
-
-function getPrimaryLabel(
-  second: { title: string; description?: React.ReactNode; confirmText?: string } | undefined,
-  confirmText: string
-) {
-  return second ? (second.confirmText ?? confirmText) : confirmText;
+function confirmationErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message : "Action failed. Please try again.";
 }

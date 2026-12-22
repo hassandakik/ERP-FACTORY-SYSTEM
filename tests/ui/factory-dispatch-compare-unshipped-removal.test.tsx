@@ -1,8 +1,7 @@
 /**
  * Dispatch Comparison removes unshipped bales through the one atomic,
  * fingerprint-checked reconciliation endpoint (never per-bale deletes), and
- * only once a supervisor has selected bales, confirmed and given a reason of
- * at least ten characters.
+ * only once a supervisor has selected bales and confirmed removal.
  */
 import React from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
@@ -52,25 +51,17 @@ function mount() {
 afterEach(() => vi.clearAllMocks());
 
 describe("Dispatch Comparison unshipped removal", () => {
-  it("removes the selected bales in one fingerprinted request only after confirmation and a reason", async () => {
+  it("removes the selected bales in one fingerprinted request only after confirmation", async () => {
     const { result } = mount();
     await waitFor(() => expect(result.current.canReconcile).toBe(true));
     act(() => result.current.selectAllMissing());
-    act(() => result.current.setRemovalReason("Left on the yard"));
-    await act(async () => {
-      await result.current.removeSelected();
-    });
-    // Not confirmed yet.
-    expect(mocks.apiRequest).not.toHaveBeenCalled();
-
-    act(() => result.current.setRemoveConfirmed(true));
-    act(() => result.current.setRemovalReason("short"));
     await act(async () => {
       await result.current.removeSelected();
     });
     expect(mocks.apiRequest).not.toHaveBeenCalled();
 
-    act(() => result.current.setRemovalReason("  Left on the yard after loading  "));
+    act(() => result.current.setRemoveOpen(true));
+    expect(mocks.apiRequest).not.toHaveBeenCalled();
     await act(async () => {
       await result.current.removeSelected();
     });
@@ -82,7 +73,7 @@ describe("Dispatch Comparison unshipped removal", () => {
           confirm: true,
           orderBaleIds: [31],
           expectedFingerprint: "f".repeat(64),
-          reason: "Left on the yard after loading",
+          reason: "Unscanned bales returned to stock via dispatch reconciliation.",
         },
       ],
     ]);

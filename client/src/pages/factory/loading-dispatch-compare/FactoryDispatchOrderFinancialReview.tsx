@@ -8,9 +8,6 @@ import { AlertTriangle, CheckCircle2, ClipboardCheck, FileCheck2, Loader2, Shiel
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
@@ -88,21 +85,19 @@ export default function FactoryDispatchOrderFinancialReview({
 }:Props){
   const {toast}=useToast();
   const [open,setOpen]=useState(false);
-  const [reason,setReason]=useState("");
-  const [checked,setChecked]=useState(false);
   const mutation=useMutation({
     mutationFn:async()=>{
-      if(!value || !value.ready || !value.canApprove || !checked || reason.trim().length<10){
+      if(!value || !value.ready || !value.canApprove || !isSupervisor || !open){
         throw new Error("Refresh and review all trip postings before signing.");
       }
       const res=await apiRequest("POST",
         "/api/factory/customer-orders/"+orderId+"/loading-dispatches/order-reconciliation/approve",{
-          expectedFingerprint:value.fingerprint,reason:reason.trim(),confirm:true,
+          expectedFingerprint:value.fingerprint,reason:"Order-wide reconciliation confirmed by supervisor.",confirm:true,
         });
       return res.json() as Promise<{approved:boolean;replayed:boolean}>;
     },
     onSuccess:()=>{
-      setOpen(false);setReason("");setChecked(false);
+      setOpen(false);
       onRefresh();
       toast({title:"All-truck reconciliation approved",
         description:"A signed order-wide snapshot is now ready for the Phase 8 combined invoice."});
@@ -117,25 +112,13 @@ export default function FactoryDispatchOrderFinancialReview({
         After signing, ordinary trip edits and bale removals will be locked.
       </DialogDescription>
     </DialogHeader>
-    <div className="space-y-2">
-      <Label htmlFor="reconciliation-signoff-reason">Approval notes (required)</Label>
-      <Textarea id="reconciliation-signoff-reason" rows={3} maxLength={1000}
-        value={reason} onChange={e=>setReason(e.target.value)}
-        placeholder="All trucks checked against original loading and approved for one invoice…" />
-    </div>
-    <label className="flex items-start gap-2 rounded-lg border p-3 text-xs">
-      <Checkbox checked={checked} onCheckedChange={v=>setChecked(v===true)} />
-      <span>I checked the matched bales, each posted trip, customer charges and all differences,
-        and approve this exact order-wide financial snapshot.</span>
-    </label>
     <DialogFooter>
       <Button type="button" variant="outline" disabled={mutation.isPending}
         onClick={()=>setOpen(false)}>Cancel</Button>
-      <Button type="button" disabled={mutation.isPending || !checked ||
-        reason.trim().length<10 || reason.trim().length>1000 || !value?.canApprove}
+      <Button type="button" disabled={mutation.isPending || !isSupervisor || !value?.ready || !value?.canApprove}
         onClick={()=>mutation.mutate()}>
         {mutation.isPending&&<Loader2 className="me-2 h-4 w-4 animate-spin" />}
-        Sign reconciliation
+        Confirm
       </Button>
     </DialogFooter>
     {mutation.isError&&<p className="text-xs text-destructive">{errText(mutation.error)}</p>}
@@ -238,7 +221,7 @@ export default function FactoryDispatchOrderFinancialReview({
               {isSupervisor && !value.approval && (
                 <Button type="button" className="w-full"
                   disabled={!value.canApprove || mutation.isPending}
-                  onClick={()=>{setOpen(true);setChecked(false);}}
+                  onClick={()=>{setOpen(true);}}
                   data-testid="button-sign-dispatch-order-reconciliation">
                   <FileCheck2 className="me-2 h-4 w-4" />
                   Approve all-truck reconciliation

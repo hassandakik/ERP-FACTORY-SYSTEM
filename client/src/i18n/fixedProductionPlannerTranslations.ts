@@ -1,6 +1,38 @@
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 
 const messages = {
+  previewMixCost: { en: "Preview Mix Cost", ar: "معاينة تكلفة الخلط", fr: "Aperçu du coût du mélange" },
+  plannerBatchReview: { en: "Mix Cost Preview", ar: "معاينة تكلفة الخلط", fr: "Aperçu du coût du mélange" },
+  plannerBatchReadOnly: {
+    en: "Read-only estimate from current stock and supplier rates. Change the tonnage above to recalculate.",
+    ar: "تقدير للقراءة فقط من المخزون الحالي وأسعار الموردين. غيّر الحمولة أعلاه لإعادة الحساب.",
+    fr: "Estimation en lecture seule selon le stock actuel et les tarifs fournisseurs. Changez le tonnage ci-dessus pour recalculer.",
+  },
+  plannerBatchBlended: {
+    en: "Blended cost: USD {rate}/kg",
+    ar: "التكلفة الموزونة: {rate} دولار/كغ",
+    fr: "Coût moyen pondéré : {rate} USD/kg",
+  },
+  plannerBatchEstimated: {
+    en: "Estimated material cost: USD {cost}",
+    ar: "تكلفة المواد المقدّرة: {cost} دولار",
+    fr: "Coût estimé des matières : {cost} USD",
+  },
+  plannerBatchTotal: {
+    en: "{tons} tons · {kg} kg from stock in hand",
+    ar: "{tons} طن · {kg} كغ من المخزون المتاح",
+    fr: "{tons} tonnes · {kg} kg du stock disponible",
+  },
+  plannerBatchAllocation: {
+    en: "The category allocations must add up to the selected tonnage to preview the cost.",
+    ar: "يجب أن يساوي مجموع الحصص الحمولة المحددة لمعاينة التكلفة.",
+    fr: "Le total des catégories doit correspondre au tonnage sélectionné pour afficher le coût.",
+  },
+  plannerBatchShortage: {
+    en: "{category} is short by {kg} kg in stock. Incoming stock is not used.",
+    ar: "ينقص {category} مقدار {kg} كغ من المخزون المتاح. لا يُستخدم المخزون بالطريق.",
+    fr: "Il manque {kg} kg en stock pour {category}. Le stock en transit n’est pas utilisé.",
+  },
   columns: { en: "Columns", ar: "الأعمدة", fr: "Colonnes" },
   showAllColumns: { en: "Show all columns", ar: "إظهار جميع الأعمدة", fr: "Afficher toutes les colonnes" },
   title: { en: "Fixed Production Planner", ar: "مخطط الإنتاج الثابت", fr: "Planificateur de production fixe" },
@@ -9,7 +41,7 @@ const messages = {
     ar: "عدّل أي حصة بالكيلوغرام لتحديث الصف بالكامل. اختر الحمولة لحساب التغطية وطلبات الحاويات. تُحفظ الحمولات المخصصة في هذا المتصفح.",
     fr: "Modifiez une quantité en kg pour actualiser toute la ligne. Le tonnage choisi détermine la couverture et les commandes de conteneurs. Les tonnages personnalisés sont enregistrés dans ce navigateur.",
   },
-  coverageFor: { en: "Coverage calculated for:", ar: "حساب التغطية على أساس", fr: "Couverture calculée pour" },
+  coverageFor: { en: "Coverage calculated for:", ar: "التغطية محسوبة لـ:", fr: "Couverture calculée pour :" },
   tonColumn: { en: "{tons} Tons (kg)", ar: "{tons} طن (كغ)", fr: "{tons} tonnes (kg)" },
   customTons: { en: "Custom tons", ar: "حمولة مخصصة", fr: "Tonnes au choix" },
   addCustom: { en: "Add tonnage", ar: "إضافة حمولة", fr: "Ajouter" },
@@ -30,7 +62,11 @@ const messages = {
     ar: "تعذر تحميل الخطة أو المواد الخام أو الحاويات القادمة. حاول التحديث.",
     fr: "Impossible de charger le plan, le stock de matières premières ou les conteneurs entrants. Réessayez avec Actualiser.",
   },
-  loading: { en: "Loading live supplier stock and plan...", ar: "جارٍ تحميل المخزون والخطة...", fr: "Chargement du stock et du plan..." },
+  loading: {
+    en: "Loading live supplier stock and plan...",
+    ar: "جارٍ تحميل المخزون والخطة...",
+    fr: "Chargement du stock et du plan...",
+  },
   origin: { en: "Origin / Category", ar: "المصدر / الفئة", fr: "Origine / Catégorie" },
   inHand: { en: "In Hand (kg)", ar: "المتوفر (كغ)", fr: "En stock (kg)" },
   otw: { en: "OTW (kg)", ar: "في الطريق (كغ)", fr: "En route (kg)" },
@@ -40,24 +76,48 @@ const messages = {
   twentyTons: { en: "20 Tons (kg)", ar: "20 طن (كغ)", fr: "20 tonnes (kg)" },
   withOtw: { en: "With OTW Stock (17.5 Ton)", ar: "مع المخزون القادم (17.5 طن)", fr: "Avec stock en route (17,5 t)" },
   withoutOtw: { en: "Without OTW (17.5 Ton)", ar: "دون المخزون القادم (17.5 طن)", fr: "Sans stock en route (17,5 t)" },
-  containersToOrder: { en: "# of Container to Order", ar: "عدد الحاويات المطلوب طلبها", fr: "Nombre de conteneurs à commander" },
+  containersToOrder: {
+    en: "# of Container to Order",
+    ar: "عدد الحاويات المطلوب طلبها",
+    fr: "Nombre de conteneurs à commander",
+  },
   planFor: { en: "PLAN FOR", ar: "إجمالي الخطة", fr: "TOTAL DU PLAN" },
-  noSuppliers: { en: "No categories with stock in hand or on the way.", ar: "لا يوجد موردون لديهم مخزون متاح أو قادم.", fr: "Aucun fournisseur avec stock disponible ou en route." },
-  allocationLabel: { en: "{tons}-ton allocation for {name}", ar: "حصة {tons} طن للفئة {name}", fr: "Répartition {tons} tonnes pour {name}" },
+  noSuppliers: {
+    en: "No categories with stock in hand or on the way.",
+    ar: "لا يوجد موردون لديهم مخزون متاح أو قادم.",
+    fr: "Aucun fournisseur avec stock disponible ou en route.",
+  },
+  allocationLabel: {
+    en: "{tons}-ton allocation for {name}",
+    ar: "حصة {tons} طن للفئة {name}",
+    fr: "Répartition {tons} tonnes pour {name}",
+  },
   footerFormula: {
     en: "Coverage = stock ÷ daily 17.5t allocation; containers = daily 17.5t × 26 ÷ 20,000. Any 20t total may be saved.",
     ar: "التغطية = المخزون ÷ حصة 17.5 طن اليومية؛ الحاويات = الحصة اليومية × 26 ÷ 20,000. يمكن حفظ أي إجمالي.",
     fr: "Couverture = stock ÷ répartition quotidienne à 17,5 t ; conteneurs = répartition × 26 ÷ 20 000. Tout total peut être enregistré.",
   },
-  allocationTotal: { en: "20t allocation total: {kg} kg", ar: "إجمالي توزيع 20 طن: {kg} كغ", fr: "Total de répartition 20 t : {kg} kg" },
-  savedTitle: { en: "Production plan saved and locked", ar: "تم حفظ خطة الإنتاج وقفلها", fr: "Plan de production enregistré et verrouillé" },
+  allocationTotal: {
+    en: "20t allocation total: {kg} kg",
+    ar: "إجمالي توزيع 20 طن: {kg} كغ",
+    fr: "Total de répartition 20 t : {kg} kg",
+  },
+  savedTitle: {
+    en: "Production plan saved and locked",
+    ar: "تم حفظ خطة الإنتاج وقفلها",
+    fr: "Plan de production enregistré et verrouillé",
+  },
   savedInfo: {
     en: "Unlock the plan before editing allocations again.",
     ar: "افتح قفل الخطة قبل تعديل التوزيع مجددًا.",
     fr: "Déverrouillez le plan avant de modifier la répartition.",
   },
   saveError: { en: "Could not save plan", ar: "تعذر حفظ الخطة", fr: "Impossible d’enregistrer le plan" },
-  unlockedTitle: { en: "Production plan unlocked", ar: "تم فتح قفل خطة الإنتاج", fr: "Plan de production déverrouillé" },
+  unlockedTitle: {
+    en: "Production plan unlocked",
+    ar: "تم فتح قفل خطة الإنتاج",
+    fr: "Plan de production déverrouillé",
+  },
   unlockedInfo: {
     en: "You may now edit allocations. Save to lock the plan again.",
     ar: "يمكنك الآن تعديل عمود التوزيع المحدد. احفظ الخطة لقفلها مجددًا.",
@@ -70,10 +130,22 @@ const messages = {
     ar: "أدخل كمية غير سالبة بالكيلوغرام (حتى 3 منازل عشرية) للمورد {name}.",
     fr: "Saisissez une quantité non négative (3 décimales maximum) pour {name}.",
   },
-  imageNotReady: { en: "Production planner image is not ready", ar: "صورة خطة الإنتاج غير جاهزة", fr: "L'image du plan n'est pas prête" },
+  imageNotReady: {
+    en: "Production planner image is not ready",
+    ar: "صورة خطة الإنتاج غير جاهزة",
+    fr: "L'image du plan n'est pas prête",
+  },
   sendError: { en: "WhatsApp send failed", ar: "فشل الإرسال عبر واتساب", fr: "Échec de l’envoi WhatsApp" },
-  sendErrorInfo: { en: "Could not send Fixed Production Planner image", ar: "تعذر إرسال صورة خطة الإنتاج", fr: "Impossible d'envoyer l'image du plan" },
-  sendSuccess: { en: "Fixed Production Plan sent to WhatsApp group", ar: "تم إرسال خطة الإنتاج إلى مجموعة واتساب", fr: "Plan de production envoyé au groupe WhatsApp" },
+  sendErrorInfo: {
+    en: "Could not send Fixed Production Planner image",
+    ar: "تعذر إرسال صورة خطة الإنتاج",
+    fr: "Impossible d'envoyer l'image du plan",
+  },
+  sendSuccess: {
+    en: "Fixed Production Plan sent to WhatsApp group",
+    ar: "تم إرسال خطة الإنتاج إلى مجموعة واتساب",
+    fr: "Plan de production envoyé au groupe WhatsApp",
+  },
   downloadError: { en: "Could not generate image", ar: "تعذر إنشاء الصورة", fr: "Impossible de générer l'image" },
   unknownError: { en: "Unknown error", ar: "خطأ غير معروف", fr: "Erreur inconnue" },
   reportTitle: { en: "FIXED PRODUCTION PLAN", ar: "خطة الإنتاج الثابتة", fr: "PLAN DE PRODUCTION FIXE" },
@@ -81,19 +153,43 @@ const messages = {
   reportFifteenTons: { en: "15 TONS", ar: "15 طن", fr: "15 TONNES" },
   reportSeventeenTons: { en: "17.5 TONS", ar: "17.5 طن", fr: "17,5 TONNES" },
   reportTwentyTons: { en: "20 TONS", ar: "20 طن", fr: "20 TONNES" },
-  reportWithOtw: { en: "WITH OTW STOCK (17.5 Ton)", ar: "مع المخزون القادم (17.5 طن)", fr: "AVEC STOCK EN ROUTE (17,5 t)" },
-  reportWithoutOtw: { en: "WITHOUT OTW (17.5 Ton)", ar: "دون المخزون القادم (17.5 طن)", fr: "SANS STOCK EN ROUTE (17,5 t)" },
+  reportWithOtw: {
+    en: "WITH OTW STOCK (17.5 Ton)",
+    ar: "مع المخزون القادم (17.5 طن)",
+    fr: "AVEC STOCK EN ROUTE (17,5 t)",
+  },
+  reportWithoutOtw: {
+    en: "WITHOUT OTW (17.5 Ton)",
+    ar: "دون المخزون القادم (17.5 طن)",
+    fr: "SANS STOCK EN ROUTE (17,5 t)",
+  },
   reportContainers: { en: "# OF CONTAINER TO ORDER", ar: "عدد الحاويات للطلب", fr: "CONTENEURS À COMMANDER" },
   reportFoot: {
     en: "In Hand and OTW reflect live inventory at the time the report was generated. Working days: 26. Container size: 20,000 kg.",
     ar: "المخزون والشحنات القادمة حسب البيانات المباشرة وقت إنشاء التقرير. أيام العمل: 26. سعة الحاوية: 20,000 كغ.",
     fr: "Stock et arrivages selon l'inventaire au moment du rapport. Jours ouvrés : 26. Conteneur : 20 000 kg.",
   },
-  reportCaption: { en: "Fixed Production Plan — {date}", ar: "خطة الإنتاج الثابتة — {date}", fr: "Plan de production fixe — {date}" },
+  reportCaption: {
+    en: "Fixed Production Plan — {date}",
+    ar: "خطة الإنتاج الثابتة — {date}",
+    fr: "Plan de production fixe — {date}",
+  },
   noCompany: { en: "No company selected", ar: "لم يتم اختيار شركة", fr: "Aucune société sélectionnée" },
-  invalidAllocations: { en: "Invalid allocations or plan revision", ar: "توزيعات أو إصدار خطة غير صالح", fr: "Répartition ou version du plan invalide" },
-  tooManySuppliers: { en: "Too many supplier allocations", ar: "عدد توزيعات الموردين كبير جدًا", fr: "Trop de répartitions de fournisseurs" },
-  invalidSupplierAllocation: { en: "Invalid 20-ton quantity for supplier ${supplierId}", ar: "كمية 20 طن غير صالحة للمورد ${supplierId}", fr: "Quantité de 20 tonnes invalide pour le fournisseur ${supplierId}" },
+  invalidAllocations: {
+    en: "Invalid allocations or plan revision",
+    ar: "توزيعات أو إصدار خطة غير صالح",
+    fr: "Répartition ou version du plan invalide",
+  },
+  tooManySuppliers: {
+    en: "Too many supplier allocations",
+    ar: "عدد توزيعات الموردين كبير جدًا",
+    fr: "Trop de répartitions de fournisseurs",
+  },
+  invalidSupplierAllocation: {
+    en: "Invalid 20-ton quantity for supplier ${supplierId}",
+    ar: "كمية 20 طن غير صالحة للمورد ${supplierId}",
+    fr: "Quantité de 20 tonnes invalide pour le fournisseur ${supplierId}",
+  },
   wrongCompanySupplier: {
     en: "One or more suppliers do not belong to this company",
     ar: "مورد واحد أو أكثر لا ينتمي إلى هذه الشركة",
@@ -110,7 +206,6 @@ const messages = {
     ar: "تم تعديل الخطة مسبقًا. حدّث الصفحة قبل فتح القفل.",
     fr: "Le plan a déjà changé. Actualisez avant de le déverrouiller.",
   },
-
 } as const;
 
 export type FixedProductionPlannerTranslationKey = keyof typeof messages;
@@ -118,13 +213,14 @@ export type FixedProductionPlannerTranslationKey = keyof typeof messages;
 export function translateFixedProductionPlanner(
   key: FixedProductionPlannerTranslationKey,
   language: ApplicationLanguage,
-  params?: Record<string, string | number>,
+  params?: Record<string, string | number>
 ): string {
   const entry = messages[key];
   const template: string = entry[language] || entry.en;
   if (!params) return template;
   return template.replace(/\{(\w+)\}/g, (token, name: string) =>
-    Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : token);
+    Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : token
+  );
 }
 
 /** Translate the exact planner API validation/conflict messages without changing the API contract. */
@@ -132,8 +228,13 @@ export function translateFixedPlannerApiMessage(raw: string, language: Applicati
   const match = /^Invalid 20-ton quantity for supplier (\d+)$/.exec(raw);
   if (match) return messages.invalidSupplierAllocation[language].replace("${supplierId}", match[1]);
   const keys = [
-    "noCompany", "invalidAllocations", "tooManySuppliers", "wrongCompanySupplier",
-    "lockedConflict", "invalidRevision", "changedConflict",
+    "noCompany",
+    "invalidAllocations",
+    "tooManySuppliers",
+    "wrongCompanySupplier",
+    "lockedConflict",
+    "invalidRevision",
+    "changedConflict",
   ] as const;
   for (const key of keys) {
     if (messages[key].en === raw) return messages[key][language];

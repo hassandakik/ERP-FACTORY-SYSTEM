@@ -137,7 +137,15 @@ export async function applyFinalizedReferenceCorrection(req: Request) {
     await syncLoadingStartedDaybookTotal(tx, oid);
     await syncOrderTotalsTx(tx, cid, oid);
     const document = await freezeCanonicalInvoiceDocument(oid, cid, true, tx);
-    validateDispatchDocument();
+    if (
+      !document ||
+      document.dispatchTrips ||
+      document.totalQtyBales !== newQty ||
+      !toMoney(document.subtotalBales).eq(subtotal) ||
+      !toMoney(document.grandTotal).eq(original.minus(toMoney(line?.totalPrice)).plus(value))
+    ) {
+      refuse("Invoice export could not be reconciled; no changes were saved.");
+    }
     const auditReferenceCorrection = () =>
       writeAuditEvent(
         {
@@ -168,17 +176,5 @@ export async function applyFinalizedReferenceCorrection(req: Request) {
       revisedTotal: toMoney(document.grandTotal).toFixed(2),
       snapshotUpdated: true,
     };
-
-    function validateDispatchDocument() {
-      if (
-        !document ||
-        document.dispatchTrips ||
-        document.totalQtyBales !== newQty ||
-        !toMoney(document.subtotalBales).eq(subtotal) ||
-        !toMoney(document.grandTotal).eq(original.minus(toMoney(line?.totalPrice)).plus(value))
-      ) {
-        refuse("Invoice export could not be reconciled; no changes were saved.");
-      }
-    }
   });
 }

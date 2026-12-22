@@ -34,8 +34,10 @@ export function registerSpOffloadRoutes(app: Express) {
         SELECT aa.id, aa.account_name, aa.account_id,
                la.id AS ledger_account_id, la.name AS ledger_name, la.account_type
         FROM agent_accounts aa
-        JOIN ledger_accounts la ON la.id = CAST(REPLACE(aa.account_id, 'ledger-', '') AS integer)
+        JOIN ledger_accounts la ON aa.account_id = ('ledger-' || la.id::text)
+          AND la.company_id = aa.company_id
         WHERE aa.company_id = ${parentId}
+          AND aa.account_type = 'ledger'
           AND la.deleted_at IS NULL
         ORDER BY aa.account_name
       `);

@@ -1,5 +1,6 @@
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -54,7 +55,7 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
     setMessageIsError(false);
     setMessage(value);
   };
-  const generate = useMutation({
+  const generate = useRecordChangeMutation({
     mutationFn: async (body: RefSacGenerate) => (await apiRequest("POST", url, body)).json() as Promise<RefSacReceipt>,
     onSuccess: async (receipt) => {
       printing.clear();
@@ -68,7 +69,7 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
       await refresh();
     },
   });
-  const price = useMutation({
+  const price = useRecordChangeMutation({
     mutationFn: async ({ id, body }: { id: number; body: RefSacPrice }) => apiRequest("PATCH", url + "/" + id, body),
     onSuccess: async () => {
       printing.clear();
@@ -80,7 +81,7 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
       await refresh();
     },
   });
-  const voidSack = useMutation({
+  const voidSack = useRecordChangeMutation({
     mutationFn: async ({ id, body }: { id: number; body: RefSacVoid }) =>
       apiRequest("POST", url + "/" + id + "/void", body),
     onSuccess: async (_result, variables) => {

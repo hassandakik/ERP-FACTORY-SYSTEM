@@ -31,7 +31,7 @@ export function describeUnlinkPayments(rows: PaymentEvidence[], asOf: string) {
     missingVoucherPaymentIds: rows.filter((p) => p.postingStatus === "POSTED" && p.validVoucher === null).map((p) => p.id),
     scheduledPaymentIds: rows.filter((p) => p.postingStatus === "SCHEDULED").map((p) => p.id),
     otherCompanyPaymentIds: rows.filter((p) => ![HADI_LINKED_RENT.payerCompanyId, HADI_LINKED_RENT.propertiesCompanyId].some((id) => id === p.companyId)).map((p) => p.id),
-    guaranteePaymentIds: rows.filter((p) => p.ledgerRowId === null || (p.notes ?? "").includes("[Guarantee release]") || (p.notes ?? "").includes("[Guarantee applied]")).map((p) => p.id),
+    guaranteePaymentIds: rows.filter((p) => p.ledgerRowId === null || ((p.notes ?? "").includes("[Guarantee release]") || (p.notes ?? "").includes("[Guarantee Received]")) || (p.notes ?? "").includes("[Guarantee applied]")).map((p) => p.id),
   };
 }
 

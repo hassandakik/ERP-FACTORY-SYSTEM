@@ -1,3 +1,4 @@
+import { findLedgerAccountByRoleName } from "../../services/accounting/ledgerRoleIdentity";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -90,10 +91,7 @@ function registerAdvanceCashAccountRoutes(app: Express) {
               : [];
           const workerMap = new Map<number, string>(workerRows.map((w) => [w.id, w.fullName]));
           // Find or create the "Factory Worker Advances" asset ledger account
-          let [advancesAccount] = await tx
-            .select({ id: ledgerAccounts.id })
-            .from(ledgerAccounts)
-            .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.name, "Factory Worker Advances")));
+          let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(tx, companyId, "Factory Worker Advances");
           if (!advancesAccount) {
             const maxCodeResult = await tx
               .select({ maxCode: sql<number | null>`MAX(CAST(code AS INTEGER))` })

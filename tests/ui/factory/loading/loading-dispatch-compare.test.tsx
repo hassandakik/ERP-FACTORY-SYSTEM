@@ -220,7 +220,7 @@ describe("Dispatch comparison", () => {
     expect(page.path()).toMatch(/^\/factory\/sales\/loading\/dispatch\/42\/8/);
   });
 
-  it("returns unshipped bales to stock in one signed request with a reason", async () => {
+  it("returns unshipped bales to stock only on Confirm without typing or checking a box", async () => {
     const page = openCompare({
       role: "Admin",
       api: (api) => api.post(`${RECONCILIATION}/remove-unshipped`, { removed: 1, remainingUnshipped: 0 }),
@@ -231,18 +231,20 @@ describe("Dispatch comparison", () => {
     await page.user.click(within(section).getByTestId("button-remove-selected-missing-bales"));
     const dialog = await screen.findByRole("dialog", { name: "Confirm missing-bale removal" });
     expect(dialog).toHaveTextContent("Remove 1 unscanned bale(s), totalling 60.25 kg");
-    const confirm = within(dialog).getByTestId("button-confirm-remove-missing-bales");
-    await page.user.type(within(dialog).getByLabelText("Reason for removing the unshipped bales"), "Unloaded");
-    await page.user.click(within(dialog).getByRole("checkbox"));
-    expect(confirm).toBeDisabled();
-    await page.user.type(within(dialog).getByLabelText("Reason for removing the unshipped bales"), " - left at yard");
-    await page.user.click(confirm);
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    expect(within(dialog).queryByRole("checkbox")).toBeNull();
+    await page.user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(page.sent("POST", `${RECONCILIATION}/remove-unshipped`)).toHaveLength(0);
+
+    await page.user.click(within(section).getByTestId("button-remove-selected-missing-bales"));
+    const reopened = await screen.findByRole("dialog", { name: "Confirm missing-bale removal" });
+    await page.user.click(within(reopened).getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(page.sent("POST", `${RECONCILIATION}/remove-unshipped`)).toHaveLength(1));
     expect(page.sent("POST", `${RECONCILIATION}/remove-unshipped`)[0]).toEqual({
       confirm: true,
       orderBaleIds: [31],
       expectedFingerprint: "order-fp",
-      reason: "Unloaded - left at yard",
+      reason: "Unscanned bales returned to stock via dispatch reconciliation.",
     });
     expect(
       await screen.findByText(/1 bale\(s\) returned to stock in one transaction\. 0 still unshipped\./)
@@ -259,13 +261,17 @@ describe("Dispatch comparison", () => {
     expect(within(card).getByText("Combined posted customer receivable").nextSibling).toHaveTextContent("$ 2,700.00");
     await page.user.click(within(card).getByTestId("button-sign-dispatch-order-reconciliation"));
     const dialog = await screen.findByRole("dialog", { name: "Approve all truck trips as one order?" });
-    await page.user.type(within(dialog).getByLabelText("Approval notes (required)"), "All trucks reconciled");
-    await page.user.click(within(dialog).getByRole("checkbox"));
-    await page.user.click(within(dialog).getByRole("button", { name: "Sign reconciliation" }));
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    expect(within(dialog).queryByRole("checkbox")).toBeNull();
+    await page.user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(page.sent("POST", `${RECONCILIATION}/approve`)).toHaveLength(0);
+    await page.user.click(within(card).getByTestId("button-sign-dispatch-order-reconciliation"));
+    const reopened = await screen.findByRole("dialog", { name: "Approve all truck trips as one order?" });
+    await page.user.click(within(reopened).getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(page.sent("POST", `${RECONCILIATION}/approve`)).toHaveLength(1));
     expect(page.sent("POST", `${RECONCILIATION}/approve`)[0]).toEqual({
       expectedFingerprint: "order-fp",
-      reason: "All trucks reconciled",
+      reason: "Order-wide reconciliation confirmed by supervisor.",
       confirm: true,
     });
   });

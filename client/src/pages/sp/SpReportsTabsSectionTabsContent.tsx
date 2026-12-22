@@ -18,7 +18,6 @@ export function SpReportsTabsSectionTabsContent({
   recordChanges,
   selectedCompany,
   setCorrectedProfit,
-  setCorrectionConfirmation,
   setCorrectionReason,
   setEditProfitOpen,
   setEndDate,
@@ -48,7 +47,6 @@ export function SpReportsTabsSectionTabsContent({
     | "recordChanges"
     | "selectedCompany"
     | "setCorrectedProfit"
-    | "setCorrectionConfirmation"
     | "setCorrectionReason"
     | "setEditProfitOpen"
     | "setEndDate"
@@ -72,7 +70,6 @@ export function SpReportsTabsSectionTabsContent({
   | "recordChanges"
   | "selectedCompany"
   | "setCorrectedProfit"
-  | "setCorrectionConfirmation"
   | "setCorrectionReason"
   | "setEditProfitOpen"
   | "setEndDate"
@@ -98,7 +95,6 @@ export function SpReportsTabsSectionTabsContent({
                     onClick={() => {
                       setCorrectedProfit(String(developerCorrection?.effectiveNetProfit ?? activeProfit.netProfit ?? "0"));
                       setCorrectionReason("");
-                      setCorrectionConfirmation("");
                       setEditProfitOpen(true);
                     }}
                   >

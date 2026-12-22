@@ -22,6 +22,7 @@ import {
 } from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import type { DbTransaction } from "../../../db";
 import type { parseStockEntryRequest } from "./parseStockEntryRequest";
+import { factoryBaleReferenceMaxSql } from "../../../lib/factoryBaleReferenceMax";
 
 export async function insertStockEntryBalesTx(
   {
@@ -205,9 +206,6 @@ export async function insertStockEntryBalesTx(
 
 function countExistingBales(tx: DbTransaction, companyId: number) {
   return tx
-    .select({
-      m: sql<number>`COALESCE(MAX(CAST(REGEXP_REPLACE(reference_number, '[^0-9]', '', 'g') AS BIGINT)), 100875)`,
-    })
-    .from(factoryBales)
-    .where(and(eq(factoryBales.companyId, companyId), sql`reference_number ~ '^REF[0-9]+'`));
+    .execute<{ m: number | string }>(sql`SELECT ${factoryBaleReferenceMaxSql(companyId, 100875)} AS m`)
+    .then((r) => r.rows);
 }

@@ -33,6 +33,13 @@ import { toMoney } from "../../lib/money";
 import { loadHeldChargeSnapshot } from "../factory/customers-core/heldUnfinalizedCustomerCharges";
 import { enrichCustomerLedgerDestinations } from "../../services/accounting/balances/customerStatementDestination";
 
+function readContinuationCursor(scope: string, token: string | null | undefined): CustomerCursor | null {
+  if (!token) return null;
+  const decoded = decodeContinuousCursor<unknown>(scope, token);
+  if (!isCustomerCursor(decoded)) throw new ContinuousCursorError();
+  return decoded;
+}
+
 export async function runCustomerBalanceStatement(options: {
   customerId: number;
   companyId: number;
@@ -128,9 +135,7 @@ export async function runCustomerBalanceStatement(options: {
       startDate: dates.rawStart ?? null,
       endDate: dates.effectiveEndDate,
     });
-    let cursor: CustomerCursor | null = null;
-
-    applyContinuationToken();
+    const cursor = readContinuationCursor(scope, continuous.token);
     const chunkValues = [...values];
     const bind = (value: unknown): string => {
       chunkValues.push(value);
@@ -210,14 +215,6 @@ export async function runCustomerBalanceStatement(options: {
           net: previousChunkNet + chunkNet,
           meta,
         } satisfies CustomerCursor);
-      }
-    }
-
-    function applyContinuationToken() {
-      if (continuous.token) {
-        const decoded = decodeContinuousCursor<unknown>(scope, continuous.token);
-        if (!isCustomerCursor(decoded)) throw new ContinuousCursorError();
-        cursor = decoded;
       }
     }
   }

@@ -9,8 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { ConfirmationPhraseField } from "@/components/ConfirmationPhraseField";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 import { HISTORICAL_REPLAY_CONFIRM_PHRASE, isHistoricalReplayConfirmed } from "./replayConfirmation";
@@ -69,39 +68,29 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
                   )}
                   .
                   <br />
-                  This operation <strong>corrects historical cost data</strong> and cannot be trivially reversed — an
-                  undo snapshot will be saved.
+                  This changes historical costs. The system saves an undo snapshot. Restoring it requires a separate
+                  operation.
                 </span>
               ) : m.replayPreview ? (
                 <span className="block">
                   This will apply the historical cost replay for{" "}
                   <strong>{m.preparedReplayToken?.safeSupplierIds?.length ?? 0}</strong> supplier(s).
                   <br />
-                  This operation <strong>corrects historical cost data</strong> and cannot be trivially reversed — an
-                  undo snapshot will be saved.
+                  This changes historical costs. The system saves an undo snapshot. Restoring it requires a separate
+                  operation.
                 </span>
               ) : null}
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3 pt-1">
-            <div className="space-y-1.5">
-              <Label htmlFor="replay-confirm-input" className="text-xs font-medium">
-                Type <span className="font-mono font-bold text-destructive">{HISTORICAL_REPLAY_CONFIRM_PHRASE}</span> to
-                confirm:
-              </Label>
-              <Input
-                id="replay-confirm-input"
-                value={m.replayConfirmText}
-                onChange={(e) => m.setReplayConfirmText(e.target.value)}
-                placeholder={HISTORICAL_REPLAY_CONFIRM_PHRASE}
-                className="font-mono text-sm"
-                autoComplete="off"
-                autoFocus
-              />
-            </div>
-          </div>
-
+          <ConfirmationPhraseField
+            id="replay-confirm-input"
+            phrase={HISTORICAL_REPLAY_CONFIRM_PHRASE}
+            value={m.replayConfirmText}
+            onChange={m.setReplayConfirmText}
+            disabled={m.replayApplyMutation.isPending}
+            autoFocus
+          />
           <DialogFooter className="gap-2 pt-2">
             <Button
               variant="outline"
@@ -122,7 +111,12 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
                 !m.preparedReplayToken?.confirmationToken
               }
               onClick={() => {
-                if (!m.preparedReplayToken?.confirmationToken) return;
+                if (
+                  !isHistoricalReplayConfirmed(m.replayConfirmText) ||
+                  m.replayApplyMutation.isPending ||
+                  !m.preparedReplayToken?.confirmationToken
+                )
+                  return;
                 m.replayApplyMutation.mutate(
                   {
                     // DEFECT 3 FIX: Use the supplier IDs stored in the prepared token,

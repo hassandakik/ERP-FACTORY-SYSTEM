@@ -1,0 +1,285 @@
+import { verifyLinkedReceipt } from "./linkedReceiptReadback";
+
+import { receiptRoles } from "./linkedReceiptAccess";
+import { requirePresent } from "../../lib/requirePresent";
+import { linkedRevision } from "./effectRevision";
+import Decimal from "decimal.js";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { connectorTransaction } from "./connectorTransaction";
+import type { PoolClient } from "pg";
+
+import { intercompanyTrades, ledgerAccounts } from "@shared/schema";
+import { LINKED_LOCAL_CHARGE_CREDIT_TYPES } from "@shared/linkedLocalChargeAccounts";
+import type { DbTransaction } from "../../db";
+import {
+  applyLinkedTradeReceiptTx,
+  exactDestinationReceiptPlan,
+  receiptFingerprint,
+  type ReceiveIntercompanyTradeInput,
+} from "../intercompany/receipt";
+import { planLinkedTradeReceipt } from "../intercompany/planLinkedTradeReceipt";
+import { normalizeLinkedLocalCharges } from "../intercompany/receipt/linkedReceiptLocalCharges";
+import { loadTradeTx, type EditIdentity } from "../intercompany/tradeSync";
+import type {
+  BlockedLinkedReceiptPlan,
+  LinkedReceiptApprovalPlan,
+  LinkedReceiptRequest,
+  LinkedReceiptServices,
+  ReadyLinkedReceiptPlan,
+} from "hmd-system-connector/inventory";
+
+type ConnectorActor = { employeeId: string };
+
+function tx(context: unknown): DbTransaction {
+  if (!context || typeof (context as PoolClient).query !== "function") throw new Error("HMD transaction required");
+  return connectorTransaction(context as PoolClient);
+}
+
+async function identityTx(
+  database: DbTransaction,
+  actor: ConnectorActor,
+  companyId: number,
+  tradeId: number
+): Promise<EditIdentity | null> {
+  if (!actor?.employeeId || invalidReceiptIds(companyId, tradeId)) return null;
+  const [trade] = await database
+    .select()
+    .from(intercompanyTrades)
+    .where(eq(intercompanyTrades.id, tradeId))
+    .for("share");
+  if (
+    !trade ||
+    trade.state !== "active" ||
+    trade.sourceCompanyId !== companyId ||
+    trade.sourceCompanyId === trade.destinationCompanyId
+  )
+    return null;
+  const roles = await receiptRoles(database, actor, trade);
+  if (!roles) return null;
+  const { sourceMembership } = roles;
+  return {
+    initiatingCompanyId: trade.sourceCompanyId,
+    actorUserId: actor.employeeId,
+    actorRole: sourceMembership.role,
+  };
+}
+
+function input(request: LinkedReceiptRequest): ReceiveIntercompanyTradeInput {
+  return {
+    tradeId: request.tradeId,
+    expectedVersion: request.expectedVersion,
+    requestKey: request.requestKey,
+    postingDate: request.postingDate,
+    locationId: request.locationId,
+    inventoryAccountId: request.inventoryAccountId,
+    arrivalEvidence: request.arrivalEvidence,
+    reason: request.reason,
+    confirmPhysicalArrival: request.confirmPhysicalArrival,
+    confirmNoAdditionalUnpostedCharges: request.confirmNoAdditionalUnpostedCharges,
+    ...(request.localCharges?.length ? { localCharges: normalizeLinkedLocalCharges(request.localCharges) } : {}),
+  };
+}
+
+async function approvedLocalChargesTx(
+  database: DbTransaction,
+  request: LinkedReceiptRequest,
+  data: Awaited<ReturnType<typeof loadTradeTx>>,
+  inventoryAccountId: number
+) {
+  const charges = normalizeLinkedLocalCharges(request.localCharges);
+  if (!charges.length) return [];
+  if (data.originKind !== "excel") throw new Error("HMD linked local charges require a first Excel-linked receipt");
+  const ids = [...new Set(charges.map((charge) => charge.creditAccountId))];
+  const selected = await database
+    .select()
+    .from(ledgerAccounts)
+    .where(
+      and(
+        eq(ledgerAccounts.companyId, data.trade.destinationCompanyId),
+        inArray(ledgerAccounts.id, ids),
+        isNull(ledgerAccounts.deletedAt),
+        eq(ledgerAccounts.active, true)
+      )
+    )
+    .for("share");
+  const reserved = new Set([
+    inventoryAccountId,
+    data.policy.destinationGitAccountId,
+    data.policy.destinationPayableAccountId,
+  ]);
+  if (
+    selected.length !== ids.length ||
+    selected.some((account) => !LINKED_LOCAL_CHARGE_CREDIT_TYPES.has(account.accountType) || reserved.has(account.id))
+  ) {
+    throw new Error("HMD linked local charge account is unavailable, out of scope or reserved");
+  }
+  const forbidden = await database.execute<{
+    id: number;
+  }>(sql`SELECT a.id FROM public.ledger_accounts a WHERE a.company_id=${data.trade.destinationCompanyId} AND a.id IN (${sql.join(
+    ids.map((id) => sql`${id}`),
+    sql`,`
+  )})
+    AND (EXISTS(SELECT 1 FROM public.intercompany_account_links l WHERE l.active AND a.id IN(l.source_ledger_account_id,l.dest_ledger_account_id))
+    OR EXISTS(SELECT 1 FROM public.company_settings s WHERE s.company_id=${data.trade.destinationCompanyId} AND s.parent_credit_account_id=a.id)
+    OR EXISTS(SELECT 1 FROM public.properties_cutover_reporting_pairs p WHERE a.id IN(p.left_ledger_account_id,p.right_ledger_account_id)))`);
+  if (forbidden.rows.length) throw new Error("HMD linked local charges cannot credit an enrolled intercompany account");
+  return charges;
+}
+
+async function authorizeLinkedReceipt(
+  context: unknown,
+  actor: ConnectorActor,
+  companyId: number,
+  request: LinkedReceiptRequest
+): Promise<boolean> {
+  return Boolean(await identityTx(tx(context), actor, companyId, request.tradeId));
+}
+
+async function planLinkedReceiptTx(
+  database: DbTransaction,
+  actor: ConnectorActor,
+  companyId: number,
+  request: LinkedReceiptRequest
+): Promise<ReadyLinkedReceiptPlan | BlockedLinkedReceiptPlan> {
+  const identity = await identityTx(database, actor, companyId, request.tradeId);
+  if (!identity) throw new Error("HMD linked receipt access denied");
+  const receiptInput = input(request);
+  const data = await loadTradeTx(database, request.tradeId, true);
+  const planned = await planLinkedTradeReceipt(
+    { trade: data.trade, fingerprint: receiptFingerprint(receiptInput) },
+    database,
+    receiptInput
+  );
+  if (planned.done) return { status: "blocked", code: "already_received" };
+  if (unsupportedReceipt(planned, receiptInput)) return { status: "blocked", code: "unsupported_workflow" };
+  const landedCost = new Decimal(data.imported.confirmedLandedCost ?? "0").toFixed(2);
+  const localCharges = await approvedLocalChargesTx(database, request, data, planned.account.id);
+  const localChargeTotal = localCharges.reduce((sum, charge) => sum.plus(charge.amount), new Decimal(0)).toFixed(2);
+  const inventoryValue = new Decimal(landedCost).plus(localChargeTotal).toFixed(2);
+  const sourceOrderIds = data.source.map((group) => group.po.id);
+  const sourceOrderNumbers = data.source.map((group) => group.po.poNumber);
+  const journal = receiptJournal(data, planned.account.id, landedCost);
+  const receiptRows = localCharges.length
+    ? exactDestinationReceiptPlan(
+        data.destination.lines,
+        data.destination.po.itemsTotal ?? "0",
+        inventoryValue,
+        data.destination.po.discount ?? "0"
+      )
+    : planned.rows;
+  const rows = receiptRows.map((row) => ({
+    stockItemId: row.stockItemId,
+    quantity: row.quantity,
+    landedValue: row.value,
+  }));
+  const chargeJournals = localCharges.map((charge, position) => ({
+    position,
+    kind: charge.kind,
+    description: charge.description,
+    voucherKey: `linked-local-charge-${data.trade.id}-${position}`,
+    debitAccountId: planned.account.id,
+    creditAccountId: charge.creditAccountId,
+    amount: charge.amount,
+  }));
+  const basis = {
+    tradeId: data.trade.id,
+    tradeVersion: data.trade.version,
+    sourceCompanyId: data.trade.sourceCompanyId,
+    destinationCompanyId: data.trade.destinationCompanyId,
+    relationshipId: data.trade.relationshipId,
+    relationshipVersion: data.policy.version,
+    containerId: data.physical.id,
+    containerNumber: data.physical.containerNumber,
+    sourceOrderIds,
+    sourceOrderNumbers,
+    destinationOrderId: data.destination.po.id,
+    destinationOrderNumber: data.destination.po.poNumber,
+    locationId: request.locationId,
+    inventoryAccountId: planned.account.id,
+    landedCost,
+    localCharges,
+    localChargeTotal,
+    inventoryValue,
+    rows,
+    journal,
+    chargeJournals,
+  };
+  return { status: "ready", ...basis, effectRevision: linkedRevision("receipt", { request, ...basis }) };
+}
+
+async function planLinkedReceipt(
+  context: unknown,
+  actor: ConnectorActor,
+  companyId: number,
+  request: LinkedReceiptRequest
+) {
+  return planLinkedReceiptTx(tx(context), actor, companyId, request);
+}
+
+async function receiveLinkedAtomically(
+  context: unknown,
+  actor: ConnectorActor,
+  companyId: number,
+  plan: LinkedReceiptApprovalPlan,
+  idempotencyKey: string
+): Promise<{ receiptId: string }> {
+  const database = tx(context);
+  if (idempotencyKey !== plan.request.requestKey) throw new Error("HMD linked receipt idempotency mismatch");
+  const identity = await identityTx(database, actor, companyId, plan.request.tradeId);
+  if (!identity) throw new Error("HMD linked receipt access denied");
+  const fresh = await planLinkedReceiptTx(database, actor, companyId, plan.request);
+  if (fresh.status !== "ready" || fresh.effectRevision !== plan.canonicalPlan.effectRevision)
+    throw new Error("HMD linked receipt plan changed");
+  const receiptInput = input(plan.request);
+  const data = await loadTradeTx(database, plan.request.tradeId, true);
+  const receivingIdentity = { ...identity, initiatingCompanyId: fresh.destinationCompanyId };
+  const result = await applyLinkedTradeReceiptTx(
+    database,
+    receiptInput,
+    receivingIdentity,
+    { trade: data.trade, fingerprint: receiptFingerprint(receiptInput) },
+    false
+  );
+  if (
+    result.replayed ||
+    result.landedCost !== fresh.landedCost ||
+    result.inventoryValue !== fresh.inventoryValue ||
+    result.localChargeTotal !== fresh.localChargeTotal
+  )
+    throw new Error("HMD linked receipt canonical result mismatch");
+  const receipt = await verifyLinkedReceipt(database, fresh, plan, result);
+  return { receiptId: `linked-receipt-${receipt.id}` };
+}
+
+export function createHmdLinkedReceiptServices(input: { erpCommit: string }): LinkedReceiptServices<unknown> {
+  if (!/^[a-f0-9]{40}$/.test(input.erpCommit)) throw new Error("Invalid HMD ERP revision");
+  return Object.freeze({ authorizeLinkedReceipt, planLinkedReceipt, receiveLinkedAtomically });
+}
+
+function receiptJournal(data: Awaited<ReturnType<typeof loadTradeTx>>, inventoryId: number, landedCost: string) {
+  const journal: ReadyLinkedReceiptPlan["journal"] = [
+    { voucherKey: `linked-receipt-${data.trade.id}`, accountId: inventoryId, side: "debit", amount: landedCost },
+    {
+      voucherKey: `linked-receipt-${data.trade.id}`,
+      accountId: requirePresent(data.policy.destinationGitAccountId),
+      side: "credit",
+      amount: landedCost,
+    },
+  ];
+  return journal;
+}
+
+function invalidReceiptIds(companyId: number, tradeId: number) {
+  return !Number.isSafeInteger(companyId) || companyId < 1 || !Number.isSafeInteger(tradeId) || tradeId < 1;
+}
+
+function unsupportedReceipt(
+  planned: { accountingBasis: unknown; sourceRevision: unknown },
+  receiptInput: ReturnType<typeof input>
+) {
+  return (
+    planned.accountingBasis !== "git" ||
+    planned.sourceRevision ||
+    new Decimal(receiptInput.allowStockVariance ? 1 : 0).gt(0)
+  );
+}

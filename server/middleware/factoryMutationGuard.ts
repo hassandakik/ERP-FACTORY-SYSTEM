@@ -7,6 +7,7 @@ import {
   getActiveCompanyPermissionContext,
 } from "../services/security/activeCompanyPermissionContext";
 import { isPrivilegedRole } from "../lib/privilegedRoles";
+import { isFactoryMutationExempt } from "../routes/factory/factoryMutationExceptions";
 
 export function factoryMutationGuard(db: Database): RequestHandler {
   return async (req, res, next) => {
@@ -136,26 +137,10 @@ function guardedOrder(req: import("express").Request) {
     return { companyId, orderId };
   return null;
 }
-function isScopedFactoryChange(req: import("express").Request) {
-  if (req.method === "DELETE")
-    return (
-      /^\/bales\/\d+$/.test(req.path) ||
-      /^\/invoice-loading-sessions\/\d+\/bales\/\d+$/.test(req.path) ||
-      /^\/customer-orders\/\d+\/bales\/\d+$/.test(req.path) ||
-      /^\/daily-bale-scans\/\d+$/.test(req.path) ||
-      /^\/ground-scan-items(\/\d+)?$/.test(req.path)
-    );
-  return (
-    req.method === "PATCH" &&
-    (/^\/bales\/\d+\/assign-worker$/.test(req.path) ||
-      req.path === "/bales/bulk-assign-worker" ||
-      /^\/customer-orders\/\d+\/loading-note$/.test(req.path))
-  );
-}
 function hasActiveOverride(req: import("express").Request) {
   const until = req.session?.factoryAdminOverrideUntil;
   return until && Date.now() < until;
 }
 function requiresFactoryAdmin(req: import("express").Request) {
-  return ["PUT", "PATCH", "DELETE"].includes(req.method) && !!req.session?.userId && !isScopedFactoryChange(req);
+  return ["PUT", "PATCH", "DELETE"].includes(req.method) && !!req.session?.userId && !isFactoryMutationExempt(req);
 }

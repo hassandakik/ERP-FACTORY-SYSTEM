@@ -1,5 +1,5 @@
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -46,7 +46,7 @@ export function useClosedOffloadCostCorrection(offload: OffloadDetailData) {
   const form = useFormDialogForm(schema, empty);
   const { toast } = useToast();
   const stock = data?.stock.filter((r) => r.locationId != null) ?? [];
-  const m = useMutation({
+  const m = useRecordChangeMutation({
     mutationFn: async (values: Values) => {
       const body = buildCorrectionBody(data, stock, values);
       const r = await apiRequest("POST", API.offloads.root.path + "/" + offload.id + "/toggle-optional", body);

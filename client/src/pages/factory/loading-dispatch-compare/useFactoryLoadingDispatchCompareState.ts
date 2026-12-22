@@ -42,8 +42,6 @@ export function useFactoryLoadingDispatchCompareState() {
   const [selectedMissing, setSelectedMissing] = useState<number[]>([]);
   const [removeOpen, setRemoveOpen] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const [removalReason, setRemovalReason] = useState("");
-  const [removeConfirmed, setRemoveConfirmed] = useState(false);
   const { toast } = useToast();
   const { data: auth } = useQuery<{
     currentCompanyId?: number | null;
@@ -104,15 +102,7 @@ export function useFactoryLoadingDispatchCompareState() {
   };
   const removeSelected = async () => {
     const fin = financialReconciliation.data;
-    if (
-      !canReconcile ||
-      removing ||
-      !fin ||
-      selectedCurrent.length === 0 ||
-      !removeConfirmed ||
-      removalReason.trim().length < 10
-    )
-      return;
+    if (!removeOpen || !canReconcile || removing || !fin || selectedCurrent.length === 0) return;
     setRemoving(true);
     try {
       // One signed, all-or-nothing database transaction. Never issue a
@@ -121,7 +111,7 @@ export function useFactoryLoadingDispatchCompareState() {
         confirm: true,
         orderBaleIds: selectedCurrent,
         expectedFingerprint: fin.fingerprint,
-        reason: removalReason.trim(),
+        reason: "Unscanned bales returned to stock via dispatch reconciliation.",
       });
       const result = (await response.json()) as { removed: number; remainingUnshipped: number };
       toast({
@@ -133,8 +123,6 @@ export function useFactoryLoadingDispatchCompareState() {
           " still unshipped.",
       });
       setSelectedMissing([]);
-      setRemovalReason("");
-      setRemoveConfirmed(false);
       setRemoveOpen(false);
       void queryClient.invalidateQueries({
         queryKey: companyQueryKey("/api/factory/customer-orders/" + orderId, companyId),
@@ -167,8 +155,6 @@ export function useFactoryLoadingDispatchCompareState() {
     navigate,
     orderId,
     refreshAllReconciliation,
-    removalReason,
-    removeConfirmed,
     removeOpen,
     removeSelected,
     removing,
@@ -181,8 +167,6 @@ export function useFactoryLoadingDispatchCompareState() {
     selectedId,
     selectedKg,
     setFilter,
-    setRemovalReason,
-    setRemoveConfirmed,
     setRemoveOpen,
     setSearch,
     setSelectedMissing,

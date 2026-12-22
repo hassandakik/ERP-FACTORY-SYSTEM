@@ -1,4 +1,5 @@
 // Extracted from ./applyMixBatchUpdateTx.ts
+import type { MixSourceRecord } from "./insertMixBatchTx";
 import { factoryMixBatches } from "@shared/schema";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { getStableSupplierCost } from "../../../services/factory/rawStockStableCost";
@@ -37,7 +38,7 @@ export async function applyMixBatchSourcesTx(
   // ── 3. Apply new sources ──
   // Wave 11: every source at its USD rate (services/factory/baleCostBasis.ts).
   const mixCost = new MixCostAccumulator();
-  const sourceRecords = [];
+  const sourceRecords: MixSourceRecord[] = [];
 
   for (const source of sourceInputs.supplierSources) {
     // costPerKg from the client is NEVER trusted for a real supplier.

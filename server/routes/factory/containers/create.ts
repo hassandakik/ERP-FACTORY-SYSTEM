@@ -141,9 +141,7 @@ export function registerFactoryContainerCreateRoutes(app: Express) {
           const freightPaidBy = container.freightPaidBy || "supplier";
           const freightOwnAcctId = container.freightOwnAccountId ?? null;
           if (freightAmt.greaterThan(0) && container.freightAccountId) {
-            let creditLine: FactoryVoucherLine;
-
-            postOwnFreight();
+            const creditLine = freightCreditLine();
             await postFactoryVoucherTx(tx, {
               companyId,
               voucherType: getVoucherType(freightPaidBy),
@@ -164,17 +162,17 @@ export function registerFactoryContainerCreateRoutes(app: Express) {
               ],
             });
 
-            function postOwnFreight() {
+            function freightCreditLine(): FactoryVoucherLine {
               if (freightPaidBy === "own" && freightOwnAcctId) {
                 // Cr Own account (paid by company itself)
-                creditLine = {
+                return {
                   ledgerAccountId: freightOwnAcctId,
                   credit: freightAmt,
                   narration: `Freight paid via own account - container ${container.containerNumber}`,
                 };
               } else if (freightPaidBy === "supplier" && container.freightSupplierId) {
                 // Cr Supplier Payable
-                creditLine = {
+                return {
                   factorySupplierId: container.freightSupplierId,
                   credit: freightAmt,
                   narration: `Freight payable to supplier - container ${container.containerNumber}`,

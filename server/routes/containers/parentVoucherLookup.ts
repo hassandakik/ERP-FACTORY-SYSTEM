@@ -1,6 +1,7 @@
 import { vouchers, voucherEntries, ledgerAccounts, companies } from "@shared/schema";
-import { eq, and, or, sql, like, ilike, isNull } from "drizzle-orm";
+import { eq, and, or, sql, like, isNull } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "../../db";
+import { findLegacyPoAccount } from "../../services/intercompany/legacyPoAccountIdentity";
 
 export async function findParentVoucher(
   dbOrTx: DatabaseOrTransaction,
@@ -74,8 +75,10 @@ export async function findLegacyVoucher(
     .where(eq(companies.id, verifiedSubsidiaryCompanyId))
     .limit(1);
   if (subsidiary) {
-    const parentCreditName = `${subsidiary.name} Credit`;
-    const matchingLegacy = await loadMatchingLegacy(dbOrTx, parentCompanyId, containerNumber, parentCreditName);
+    const account = await findLegacyPoAccount(dbOrTx, parentCompanyId, verifiedSubsidiaryCompanyId, "receivable");
+    const matchingLegacy = account
+      ? await loadMatchingLegacy(dbOrTx, parentCompanyId, containerNumber, account.id)
+      : [];
     if (matchingLegacy.length > 1) {
       throw new Error(
         `Multiple legacy parent journals match container ${containerNumber}; reconcile them before editing.`
@@ -88,7 +91,7 @@ async function loadMatchingLegacy(
   dbOrTx: DatabaseOrTransaction,
   parentCompanyId: number,
   containerNumber: string,
-  parentCreditName: string
+  parentCreditAccountId: number
 ) {
   return await dbOrTx
     .select({ id: vouchers.id, totalAmount: vouchers.totalAmount })
@@ -102,7 +105,7 @@ async function loadMatchingLegacy(
         like(vouchers.voucherNumber, "JOURNAL-%"),
         like(vouchers.description, `%${containerNumber}%`),
         eq(ledgerAccounts.companyId, parentCompanyId),
-        ilike(ledgerAccounts.name, parentCreditName),
+        eq(ledgerAccounts.id, parentCreditAccountId),
         sql`${voucherEntries.debitAmount} > 0`
       )
     )

@@ -1,4 +1,5 @@
 // Extracted from ./DaybookFiltersModel.ts
+import { daybookEntriesUrl } from "@shared/goldenCoastDaybookIds";
 import { defined } from "@shared/defined";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -19,6 +20,10 @@ async function fetchEntryBalances(
   const results: Record<number, string> = {};
   await Promise.all(
     displayEntries.map(async (entry) => {
+      if (entry.bookBalance != null) {
+        results[entry.id] = entry.bookBalance;
+        return;
+      }
       const url = entryBalanceUrl(entry);
       if (!url) return;
       try {
@@ -72,7 +77,7 @@ export function useDaybookVoucherDetails({
       .catch(() => setPoSupplierBalance(null));
   }, [purchaseOrderData?.supplierId, balanceRefreshKey, setPoSupplierBalance]);
 
-  const viewEntriesUrl = selectedVoucher ? `/api/vouchers/${selectedVoucher.id}/view-entries` : "";
+  const viewEntriesUrl = selectedVoucher ? daybookEntriesUrl(selectedVoucher.id) : "";
   const { data: viewVoucherEntriesRaw, isLoading: viewEntriesLoading } = useQuery<DaybookViewEntriesResponse>({
     queryKey: selectedVoucher ? companyDataKey(viewEntriesUrl, selectedCompany?.id, "daybook-view-entries") : [],
     enabled: !!selectedVoucher && viewDialogOpen,
@@ -84,7 +89,7 @@ export function useDaybookVoucherDetails({
     [viewVoucherEntriesRaw]
   );
 
-  const expandedEntriesUrl = expandedVoucherId ? `/api/vouchers/${expandedVoucherId}/view-entries` : "";
+  const expandedEntriesUrl = expandedVoucherId ? daybookEntriesUrl(expandedVoucherId) : "";
   const { data: expandedEntriesRaw, isLoading: expandedLoading } = useQuery<DaybookViewEntriesResponse>({
     queryKey: expandedVoucherId
       ? companyDataKey(expandedEntriesUrl, selectedCompany?.id, "daybook-expanded-entries")
@@ -151,6 +156,13 @@ export function useDaybookVoucherDetails({
 
   useEffect(() => {
     if (!cashAccountId || !viewDialogOpen) return;
+    const sourceBalance = selectedVoucher?.sourceModule === "GC_OFFLOAD_CHARGE_VIEW"
+      ? viewVoucherEntries.find((entry) => Number(entry.creditAmount) > 0)?.bookBalance
+      : undefined;
+    if (sourceBalance != null) {
+      setCashAccountBalance(sourceBalance);
+      return;
+    }
     fetch(`/api/accounts/ledger/${cashAccountId}/balance?balanceBasis=book`, {
       credentials: "include",
       cache: "no-store",
@@ -160,7 +172,7 @@ export function useDaybookVoucherDetails({
       .catch(() => {
         // The cash balance is informational; the dialog keeps its previous value on failure.
       });
-  }, [cashAccountId, viewDialogOpen, balanceRefreshKey]);
+  }, [cashAccountId, viewDialogOpen, balanceRefreshKey, selectedVoucher?.sourceModule, viewVoucherEntries]);
 
   useEffect(() => {
     if (!viewDialogOpen || !selectedVoucher) {

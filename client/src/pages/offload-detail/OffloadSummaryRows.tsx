@@ -17,7 +17,9 @@ export function OffloadGrandSummary({
     <div className="border rounded-md p-4 flex items-center justify-between bg-muted/20">
       <div>
         <p className="text-sm text-muted-foreground">{copy.originalGrand}</p>
-        <p className="text-2xl font-semibold font-mono mt-0.5">{formatAmount(itemsTotal)}</p>
+        <p className="text-2xl font-semibold font-mono mt-0.5">
+          {formatAmount(Number(offload.postedLandedValue ?? itemsTotal))}
+        </p>
         {offload.linkedReceipt &&
           offload.liveLandedValue != null &&
           Math.abs(Number(offload.liveLandedValue) - itemsTotal) >= 0.005 && (

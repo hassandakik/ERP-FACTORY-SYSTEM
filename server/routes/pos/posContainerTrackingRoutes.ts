@@ -1,14 +1,14 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
-import { and, eq, inArray, isNull } from "drizzle-orm";
-import { containers, locations, poLineItems, stockItems, userCompanyRoles } from "@shared/schema";
+import { and, eq, isNull } from "drizzle-orm";
+import { containers, locations, userCompanyRoles } from "@shared/schema";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
 import { activeContainerScope, fetchActiveContainers, type RawContainerRow } from "../../lib/gitHelpers";
 import { parseMoneyInput } from "../../lib/money";
 import { z } from "zod";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
-import { resolvePosContainerPoIds } from "../../services/pos/resolvePosContainerPoIds";
+import { readPosContainerItems } from "../../services/pos/readPosContainerItems";
 
 // The departure-date editor sends exactly { portDepartureDate } (a YYYY-MM-DD string or null).
 const departureDateInput = {
@@ -213,8 +213,10 @@ export function registerPosContainerTrackingRoutes(app: Express): void {
       const context = await resolvePosTrackingContext(req, res);
       if (!context) return;
 
-      const containerId = Number.parseInt(req.params.id, 10);
-      if (!Number.isInteger(containerId) || containerId <= 0) {
+      // Negative IDs identify Supplier Partner containers in the existing GIT list.
+      const key = req.params.id;
+      const containerId = Number(key);
+      if (!/^-?[1-9]\d*$/.test(key) || !Number.isSafeInteger(containerId) || Math.abs(containerId) > 2_147_483_647) {
         return res.status(400).json({ message: "Invalid container ID" });
       }
 
@@ -226,32 +228,8 @@ export function registerPosContainerTrackingRoutes(app: Express): void {
         return res.status(404).json({ message: "Container not found" });
       }
 
-      const poIds = await resolvePosContainerPoIds(container, context.companyId, res);
-      if (!poIds) return;
-      const lineItems =
-        poIds.length === 0
-          ? []
-          : await db
-              .select({
-                id: poLineItems.id,
-                itemName: poLineItems.itemName,
-                quantity: poLineItems.quantity,
-                stockItemName: stockItems.name,
-                stockItemCode: stockItems.code,
-              })
-              .from(poLineItems)
-              .leftJoin(
-                stockItems,
-                and(eq(stockItems.id, poLineItems.stockItemId), eq(stockItems.companyId, context.companyId))
-              )
-              .where(inArray(poLineItems.poId, poIds))
-              .orderBy(poLineItems.id);
-
-      const items = lineItems.map((item) => ({
-        itemName: item.stockItemName || item.itemName || "Item",
-        itemCode: item.stockItemCode || "",
-        quantity: String(item.quantity ?? "0"),
-      }));
+      const items = await readPosContainerItems(container, context.companyId, res);
+      if (!items) return;
       const totalQty = items.reduce((sum, item) => {
         const quantity = parseMoneyInput(item.quantity)?.toNumber() ?? NaN;
         return sum + (Number.isFinite(quantity) ? quantity : 0);

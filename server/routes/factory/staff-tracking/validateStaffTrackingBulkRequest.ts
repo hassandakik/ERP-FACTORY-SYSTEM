@@ -46,6 +46,13 @@ export async function validateStaffTrackingBulkRequest(req: Request, res: Respon
     };
   }
 
+  const notesOnly = req.body?.notesOnly === true;
+  if (
+    notesOnly &&
+    (finalize || !isSingleProductionDay(page, periodType, periodStart, periodEnd) || !sharesOneNote(records))
+  ) {
+    return { done: true as const, value: res.status(400).json({ message: "Invalid daily production note" }) };
+  }
   if (finalize && !isSingleProductionDay(page, periodType, periodStart, periodEnd)) {
     return {
       done: true as const,
@@ -102,7 +109,7 @@ export async function validateStaffTrackingBulkRequest(req: Request, res: Respon
       }
       recordKeys.add(recordKey);
 
-      const { category, notes } = readTrackingText(raw);
+      const { category, notes } = readTrackingText(raw, notesOnly);
       const dailyProduction = page === "production" && periodType === "daily";
       const categoryOverridden = dailyProduction && raw?.categoryOverridden === true;
       const targetBalesOverridden = dailyProduction && raw?.targetBalesOverridden === true;
@@ -120,11 +127,11 @@ export async function validateStaffTrackingBulkRequest(req: Request, res: Respon
         personType,
         personId,
         groupName,
-        category,
-        categoryOverridden,
+        category: notesOnly ? null : category,
+        categoryOverridden: !notesOnly && categoryOverridden,
         notes,
-        targetBales,
-        targetBalesOverridden,
+        targetBales: notesOnly ? null : targetBales,
+        targetBalesOverridden: !notesOnly && targetBalesOverridden,
         producedBales,
         status,
       });
@@ -137,6 +144,7 @@ export async function validateStaffTrackingBulkRequest(req: Request, res: Respon
       periodStart,
       periodEnd,
       finalize,
+      notesOnly,
       records,
       attendanceApprover,
       activeProductionLinks,
@@ -159,6 +167,16 @@ function readPeriod(req: Request) {
 function validPeriod(page: TrackingPage, periodType: PeriodType, start: string, end: string) {
   return (
     PAGE_TYPES.has(page) && PERIOD_TYPES.has(periodType) && ISO_DATE.test(start) && ISO_DATE.test(end) && end >= start
+  );
+}
+/** A notes-only save carries one identical, bounded note on every record. */
+function sharesOneNote(records: Array<{ notes?: unknown }>) {
+  return (
+    records.length > 0 &&
+    records.length <= 500 &&
+    records.every(
+      (record) => typeof record.notes === "string" && record.notes.length <= 4000 && record.notes === records[0].notes
+    )
   );
 }
 function isSingleProductionDay(page: TrackingPage, periodType: PeriodType, start: string, end: string) {

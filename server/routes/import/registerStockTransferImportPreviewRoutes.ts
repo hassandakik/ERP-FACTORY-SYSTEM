@@ -195,9 +195,7 @@ export function registerStockTransferImportPreviewRoutes(app: Express) {
             )
             .limit(1);
 
-          checkTransferAvailability();
-
-          function checkTransferAvailability() {
+          const checkTransferAvailability = () => {
             if (inventoryItem) {
               const currentQty = toMoney(inventoryItem.quantity).toNumber();
               const transferQty = requestQuantity(item.quantity).toNumber();
@@ -220,7 +218,8 @@ export function registerStockTransferImportPreviewRoutes(app: Express) {
               validatedItem.warning = `No stock at source location, will go negative`;
               warnings.push(`${stockItem.name}: No stock at source location`);
             }
-          }
+          };
+          checkTransferAvailability();
         }
 
         validatedItems.push(validatedItem);

@@ -1,5 +1,5 @@
 import { baleGrades } from "@shared/baleArticleCodes";
-import { companyBalePrefix } from "./companyBalePrefix";
+import { companyBalePrefix } from "../../../services/factory/companyBalePrefix";
 
 export async function resolveGradePrefix(companyId: number, grade: unknown) {
   const prefix = await companyBalePrefix(companyId);

@@ -34,8 +34,6 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
     confirmOpen,
     setReverseRow,
     reverseRow,
-    setReverseReason,
-    reverseReason,
     weekStart,
     accountError,
     historyError,
@@ -144,7 +142,6 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
                     variant="outline"
                     onClick={() => {
                       setReverseRow(item);
-                      setReverseReason("");
                     }}
                   >
                     <RotateCcw className="me-1.5 h-3.5 w-3.5" /> Reverse
@@ -186,7 +183,7 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {renderReversalDialog({ reverseRow, setReverseRow, reverseReason, setReverseReason, reverse, paymentDate })}
+      {renderReversalDialog({ reverseRow, setReverseRow, reverse, paymentDate })}
     </Card>
   );
 }
@@ -194,13 +191,11 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
 function renderReversalDialog({
   reverseRow,
   setReverseRow,
-  reverseReason,
-  setReverseReason,
   reverse,
   paymentDate,
 }: Pick<
   ReturnType<typeof useProductionBonusManualPaymentPanelState>,
-  "reverseRow" | "setReverseRow" | "reverseReason" | "setReverseReason" | "reverse" | "paymentDate"
+  "reverseRow" | "setReverseRow" | "reverse" | "paymentDate"
 >) {
   return (
     <Dialog
@@ -216,23 +211,13 @@ function renderReversalDialog({
             Post a reversing Receipt voucher for {reverseRow?.workerName} ({money(reverseRow?.amount ?? 0)}).
           </DialogDescription>
         </DialogHeader>
-        <label className="space-y-1 text-sm">
-          Reason
-          <Input
-            value={reverseReason}
-            onChange={(event) => setReverseReason(event.target.value)}
-            placeholder="Reason for reversing this payment"
-          />
-        </label>
         <DialogFooter>
           <Button variant="outline" onClick={() => setReverseRow(null)}>
             Cancel
           </Button>
           <Button
             variant="destructive"
-            disabled={
-              !reverseReason.trim() || reverse.isPending || Boolean(reverseRow && paymentDate < reverseRow.paymentDate)
-            }
+            disabled={!reverseRow || reverse.isPending || Boolean(reverseRow && paymentDate < reverseRow.paymentDate)}
             onClick={() => reverse.mutate()}
           >
             Confirm reversal

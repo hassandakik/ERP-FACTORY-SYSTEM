@@ -3,13 +3,17 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Button } from "@/components/ui/button";
 import type { useFixedProductionPlannerDialogState } from "./useFixedProductionPlannerDialogState";
 
-const presets = [5, 7, 7.5, 10, 15, 17.5, 20];
+const presets = [5, 7.5, 10, 15, 17.5, 20];
 const storageKey = "factory.fixedPlanner.customTons.v1";
 type Translate = ReturnType<typeof useFixedProductionPlannerDialogState>["tr"];
 
 function validTons(value: number) {
-  return Number.isFinite(value) && value > 0 && Number.isSafeInteger(Math.round(value * 1000))
-    && Math.round(value * 1000) / 1000 === value;
+  return (
+    Number.isFinite(value) &&
+    value > 0 &&
+    Number.isSafeInteger(Math.round(value * 1000)) &&
+    Math.round(value * 1000) / 1000 === value
+  );
 }
 
 function loadCustom(): number[] {
@@ -52,7 +56,9 @@ export function PlannerTonnages({ tr, state }: { tr: Translate; state: ReturnTyp
   const { tons, selected, select, draft, setDraft, add, remove, isCustom } = state;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      <label htmlFor="fixed-production-coverage-column" className="font-medium">{tr("coverageFor")}</label>
+      <label htmlFor="fixed-production-coverage-column" className="font-medium">
+        {tr("coverageFor")}
+      </label>
       <select
         id="fixed-production-coverage-column"
         data-testid="fixed-production-coverage-column"
@@ -60,9 +66,17 @@ export function PlannerTonnages({ tr, state }: { tr: Translate; state: ReturnTyp
         value={selected}
         onChange={(event) => select(Number(event.target.value))}
       >
-        {tons.map((value) => <option key={value} value={value}>{tr("tonColumn", { tons: value })}</option>)}
+        {tons.map((value) => (
+          <option key={value} value={value}>
+            {tr("tonColumn", { tons: value })}
+          </option>
+        ))}
       </select>
-      {isCustom && <Button type="button" variant="outline" size="sm" onClick={remove}>{tr("removeCustom")}</Button>}
+      {isCustom && (
+        <Button type="button" variant="outline" size="sm" onClick={remove}>
+          {tr("removeCustom")}
+        </Button>
+      )}
       <NumericInput
         className="h-9 w-36"
         min="0.001"
@@ -78,7 +92,9 @@ export function PlannerTonnages({ tr, state }: { tr: Translate; state: ReturnTyp
           }
         }}
       />
-      <Button type="button" size="sm" disabled={!validTons(Number(draft))} onClick={add}>{tr("addCustom")}</Button>
+      <Button type="button" size="sm" disabled={!validTons(Number(draft))} onClick={add}>
+        {tr("addCustom")}
+      </Button>
     </div>
   );
 }

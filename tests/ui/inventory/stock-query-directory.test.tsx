@@ -9,8 +9,8 @@ const rows = [
   { id: 2, code: "BALE-Z", name: "Zulu Bale", active: false },
 ];
 
-function open(companyType: "erp" | "properties" = "erp") {
-  return renderPage(<StockQuery />, {
+function open(companyType: "erp" | "properties" = "erp", directoryOnly = false) {
+  return renderPage(<StockQuery directoryOnly={directoryOnly} />, {
     route: companyType === "properties" ? "/properties/stock?tab=query" : "/stock?tab=query",
     company: { id: 9, companyType },
     api: (api) =>
@@ -44,6 +44,13 @@ describe("Stock Query redacted directory", () => {
       });
       expect(call.query.get("page")).toBe("1");
     });
+  });
+
+  it("keeps the reviewed directory usable without linking to restricted financial details", async () => {
+    const page = open("erp", true);
+    await page.user.click((await screen.findAllByText("Alpha Bale"))[0]);
+    expect(page.path()).toBe("/stock?tab=query");
+    expect(screen.getByText("Stock item directory")).toBeInTheDocument();
   });
 
   it("opens the company-scoped ERP and Properties drilldown routes", async () => {

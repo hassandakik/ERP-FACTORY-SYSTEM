@@ -28,13 +28,14 @@ type RentalsHubProps = {
 export function RentalsHub({
   module,
   value,
-  sections = RENTAL_SECTIONS,
+  sections,
   onValueChange,
   tools,
   children,
 }: RentalsHubProps) {
   const prefix = module.toLowerCase();
-  const visible = RENTAL_SECTIONS.filter((section) => section === value || sections.includes(section));
+  const available: readonly RentalSection[] = RENTAL_SECTIONS;
+  const visible = available.filter((section) => section === value || (sections ?? available).includes(section));
   const showTabs = visible.length > 1;
   return (
     <Tabs

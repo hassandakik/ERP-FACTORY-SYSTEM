@@ -1,12 +1,12 @@
+import { voidAsync } from "@shared/voidAsync";
 import { renderInvoiceSearch } from "./renderInvoiceSearch";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import FinalizedSaleReturnImport from "./FinalizedSaleReturnImport";
 import { Button } from "@/components/ui/button";
+import { confirmAction } from "@/components/ConfirmHost";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { useFactoryFinalizedSaleReturnsState } from "./useFactoryFinalizedSaleReturnsState";
 import { formatNumber } from "@/lib/format/numbers";
@@ -16,45 +16,11 @@ const fmt = (value: string | number) =>
 
 export default function FactoryFinalizedSaleReturns() {
   const model = useFactoryFinalizedSaleReturnsState();
+  const confirmingReturn = useRef(false);
   const { detail } = model;
 
-  const [historySearch, setHistorySearch] = useState("");
-  const [historyPage, setHistoryPage] = useState(1);
-  const filteredHistory = useMemo(
-    () =>
-      model.history.filter((row) =>
-        [
-          row.invoiceNumber,
-          row.containerNumber,
-          row.articleCode,
-          row.productName,
-          row.baleReferences,
-          row.returnedBy,
-          row.reason,
-          row.returnedAt,
-          row.quantity,
-        ].some((value) =>
-          String(value ?? "")
-            .toLowerCase()
-            .includes(historySearch.trim().toLowerCase())
-        )
-      ),
-    [model.history, historySearch]
-  );
-  const historyPages = Math.max(1, Math.ceil(filteredHistory.length / 100));
-  const currentHistoryPage = Math.min(historyPage, historyPages);
-  const renderButton = (activeDetail: NonNullable<typeof detail>) => <Button
-    onClick={() => model.mutation.mutate()}
-    disabled={
-      !!activeDetail.blockedReason ||
-      model.chosen.length === 0 ||
-      model.reason.trim().length < 5 ||
-      !model.confirmed ||
-      model.mutation.isPending
-    }
-  >
-    {model.mutation.isPending ? model.copy.posting : model.copy.apply}
-  </Button>;
+  const { historySearch, setHistorySearch, setHistoryPage, filteredHistory, historyPages, currentHistoryPage } =
+    useReturnHistory(model);
   return (
     <div className="space-y-5" data-testid="finalized-sale-returns">
       <div>
@@ -121,19 +87,37 @@ export default function FactoryFinalizedSaleReturns() {
             <strong>{model.chosen.length}</strong> {model.copy.selectedBales} · {model.copy.historicalPrice}{" "}
             {fmt(model.priced)}. {model.copy.priceNote}
           </p>
-          <Label htmlFor="return-sale-reason">{model.copy.reason}</Label>
-          <Textarea
-            id="return-sale-reason"
-            rows={2}
-            value={model.reason}
-            onChange={(e) => model.setReason(e.target.value)}
-            placeholder={model.copy.reasonPlaceholder}
-          />
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={model.confirmed} onCheckedChange={(v) => model.setConfirmed(v === true)} />
-            {model.copy.physicalConfirm}
-          </label>
-          {renderButton(detail)}
+          <Button
+            onClick={voidAsync(async () => {
+              if (confirmingReturn.current || model.mutation.isPending) return;
+              confirmingReturn.current = true;
+              try {
+                if (
+                  await confirmAction({
+                    title: model.copy.apply,
+                    description: model.copy.physicalConfirm,
+                    details: [
+                      { label: model.copy.selectedBales, value: model.chosen.length },
+                      { label: model.copy.historicalPrice, value: fmt(model.priced) },
+                    ],
+                    tone: "warning",
+                  })
+                )
+                  await model.mutation.mutateAsync({
+                    orderId: model.orderId,
+                    baleIds: model.chosen.map((bale) => bale.baleId),
+                    expectedTotal: detail.order.grandTotal,
+                  });
+              } catch {
+                /* The mutation reports errors through its existing toast. */
+              } finally {
+                confirmingReturn.current = false;
+              }
+            })}
+            disabled={!!detail.blockedReason || model.chosen.length === 0 || model.mutation.isPending}
+          >
+            {model.mutation.isPending ? model.copy.posting : model.copy.apply}
+          </Button>
           {model.result && (
             <p className="text-sm" role="status">
               {model.copy.posted} {model.result.quantity} {model.copy.returnedBales} · {model.copy.reducedBy}{" "}
@@ -143,6 +127,7 @@ export default function FactoryFinalizedSaleReturns() {
           )}
         </div>
       )}
+
       <div className="space-y-2 border-t pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">{model.copy.history}</h3>
@@ -260,4 +245,33 @@ function renderSaleReturnsHistory(
       data-testid="button-export-sale-returns-history"
     />
   );
+}
+
+function useReturnHistory(model: ReturnType<typeof useFactoryFinalizedSaleReturnsState>) {
+  const [historySearch, setHistorySearch] = useState("");
+  const [historyPage, setHistoryPage] = useState(1);
+  const filteredHistory = useMemo(
+    () =>
+      model.history.filter((row) =>
+        [
+          row.invoiceNumber,
+          row.containerNumber,
+          row.articleCode,
+          row.productName,
+          row.baleReferences,
+          row.returnedBy,
+          row.reason,
+          row.returnedAt,
+          row.quantity,
+        ].some((value) =>
+          String(value ?? "")
+            .toLowerCase()
+            .includes(historySearch.trim().toLowerCase())
+        )
+      ),
+    [model.history, historySearch]
+  );
+  const historyPages = Math.max(1, Math.ceil(filteredHistory.length / 100));
+  const currentHistoryPage = Math.min(historyPage, historyPages);
+  return { historySearch, setHistorySearch, setHistoryPage, filteredHistory, historyPages, currentHistoryPage };
 }

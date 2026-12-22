@@ -1,0 +1,319 @@
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { isTransferBaleUnit } from "@shared/stockTransferBaleUnit";
+import { companies, stockItems, stockTransferItems, stockTransferVouchers, vouchers } from "@shared/schema";
+import type { DbTransaction } from "../../../db";
+import { HttpError } from "../../../lib/httpError";
+import { applyStockTransferInventoryTx } from "../../../storage/stock-ops/applyStockTransferInventoryTx";
+import {
+  normalizeStockTransferCharges,
+  chargeJournalLines,
+  postStockTransferChargesTx,
+  type StockTransferChargeInput,
+  type NormalizedStockTransferCharges,
+} from "../stockTransferChargePosting";
+import {
+  assertUnchangedChargeSnapshot,
+  stockChargeConflict,
+  readChargeSnapshot,
+  stockChargeState,
+  writeChargeLifecycleState,
+  type StockChargeLifecycleState,
+} from "../stockTransferChargeLifecycleState";
+import {
+  allocationByItem,
+  lockReversalLocations,
+  postChargeCorrectionJournal,
+  reverseChargedTransferInventoryTx,
+  reviseChargeInventoryTx,
+  type ChargeCorrectionContext,
+} from "./chargeCorrectionEffects";
+
+import { assertFirstChargeOrder, assertFirstChargeStock, type ExpectedOrder } from "./firstChargeEligibility";
+
+export interface LifecycleInput {
+  expectedOrder?: ExpectedOrder;
+  keepDraft?: boolean;
+  companyId: number;
+  transferId: number;
+  userId: string;
+  date: string;
+  action: "attach" | "save-draft" | "finalize" | "revise" | "reverse";
+  expectedRevision: number;
+  requestId: string;
+  digest: string;
+  charges?: StockTransferChargeInput[];
+}
+
+async function lockOrder(tx: DbTransaction, input: LifecycleInput) {
+  const [order] = await tx
+    .select({ transfer: stockTransferVouchers, voucher: vouchers })
+    .from(stockTransferVouchers)
+    .innerJoin(vouchers, eq(vouchers.id, stockTransferVouchers.voucherId))
+    .where(
+      and(
+        eq(stockTransferVouchers.id, input.transferId),
+        eq(vouchers.companyId, input.companyId),
+        isNull(vouchers.deletedAt)
+      )
+    )
+    .for("update");
+  if (!order) throw new HttpError(404, "Stock Transfer Order not found.");
+  if (order.transfer.workflowOrigin !== "stock_transfer_order")
+    throw stockChargeConflict("This is not a charged Stock Transfer Order.");
+  return order;
+}
+
+async function getOrderItems(tx: DbTransaction, transferId: number) {
+  const rows = await tx
+    .select()
+    .from(stockTransferItems)
+    .where(eq(stockTransferItems.transferId, transferId))
+    .orderBy(stockTransferItems.sourceLocationId, stockTransferItems.stockItemId);
+  if (!rows.length) throw stockChargeConflict("This order has no stock lines.");
+  return rows.map((row) => {
+    if (!row.sourceLocationId) throw stockChargeConflict("An original source location is missing.");
+    return { ...row, sourceLocationId: row.sourceLocationId };
+  });
+}
+
+type LockedOrder = Awaited<ReturnType<typeof lockOrder>>;
+type ChargeTransition = {
+  input: LifecycleInput;
+  order: LockedOrder;
+  previous: StockChargeLifecycleState;
+  charges: NormalizedStockTransferCharges;
+  revision: number;
+  lastRequest: { id: string; digest: string };
+};
+
+async function readCostedOrderItems(tx: DbTransaction, transferId: number) {
+  return (await getOrderItems(tx, transferId)).map((row) => {
+    if (row.valueMoved == null) throw stockChargeConflict("Exact source costs were not recorded.");
+    return { ...row, valueMoved: row.valueMoved };
+  });
+}
+
+async function verifyOrderBales(
+  tx: DbTransaction,
+  input: LifecycleInput,
+  rows: Awaited<ReturnType<typeof getOrderItems>>
+) {
+  const itemIds = [...new Set(rows.map((row) => row.stockItemId))];
+  const eligibleItems = await tx
+    .select({ uom: stockItems.uom })
+    .from(stockItems)
+    .where(
+      and(eq(stockItems.companyId, input.companyId), inArray(stockItems.id, itemIds), isNull(stockItems.deletedAt))
+    )
+    .for("share");
+  if (
+    eligibleItems.length !== itemIds.length ||
+    eligibleItems.some((item) => !item.uom || !isTransferBaleUnit(item.uom))
+  ) {
+    throw stockChargeConflict("Every order item must still be a bale item in the active company.");
+  }
+}
+
+async function finalizeChargedDraft(tx: DbTransaction, change: ChargeTransition) {
+  const {
+    input,
+    order: { transfer, voucher },
+    previous,
+  } = change;
+  const rows = await getOrderItems(tx, transfer.id);
+  await verifyOrderBales(tx, input, rows);
+  await tx.execute(
+    sql`SELECT public.erp_assert_accounting_date_open(${input.companyId}, ${voucher.voucherDate}::date)`
+  );
+  // Transient under the order lock. Other writers never see this state; on
+  // failure the draft marker, stock, voucher and any journal all roll back.
+  await tx
+    .update(stockTransferVouchers)
+    .set({ chargeLifecycle: { ...previous, status: "finalizing" } })
+    .where(eq(stockTransferVouchers.id, transfer.id));
+  await applyStockTransferInventoryTx(tx, {
+    companyId: input.companyId,
+    transferId: transfer.id,
+    sourceVoucherId: voucher.id,
+    destinationLocationId: transfer.destinationLocationId,
+    items: rows,
+    allowNegativeInventory: false,
+    requireNonnegativeDestination: true,
+  });
+  await tx.update(vouchers).set({ optional: false }).where(eq(vouchers.id, voucher.id));
+  await tx
+    .update(stockTransferVouchers)
+    .set({ inventoryApplied: true })
+    .where(eq(stockTransferVouchers.id, transfer.id));
+  return postFirstCharges(tx, change);
+}
+
+async function postFirstCharges(tx: DbTransaction, change: ChargeTransition) {
+  const { input, order, previous, revision, lastRequest, charges } = change;
+  const { transfer, voucher } = order;
+  const posted = await postStockTransferChargesTx(tx, {
+    companyId: input.companyId,
+    transferId: transfer.id,
+    transferVoucherNumber: voucher.voucherNumber,
+    date: voucher.voucherDate,
+    locationId: transfer.destinationLocationId,
+    actorUserId: input.userId,
+    charges,
+    fingerprint: previous.createFingerprint ?? input.digest,
+    items: await readCostedOrderItems(tx, transfer.id),
+  });
+  const next = stockChargeState(posted.chargeLifecycle);
+  if (!next) throw stockChargeConflict("The charge posting lacks its stock snapshot.");
+  await writeChargeLifecycleState(tx, input, {
+    ...next,
+    revision,
+    lastRequest,
+  });
+  return { status: next.status, revision, journalId: posted.chargeVoucherId };
+}
+
+async function applyDraftTransition(tx: DbTransaction, change: ChargeTransition) {
+  const {
+    input,
+    order: { transfer, voucher },
+    previous,
+    revision,
+    charges,
+    lastRequest,
+  } = change;
+  if (previous.status !== "draft" || voucher.optional !== true || transfer.inventoryApplied)
+    throw stockChargeConflict("This order is not a charged draft.");
+  if (!charges.length) throw new HttpError(400, "A charged draft needs at least one valid charge.");
+  await chargeJournalLines(tx, input.companyId, charges);
+  if (input.action === "finalize") return finalizeChargedDraft(tx, change);
+  const next: StockChargeLifecycleState = { ...previous, status: "draft", revision, charges, lastRequest };
+  await writeChargeLifecycleState(tx, input, next);
+  return { status: next.status, revision };
+}
+
+async function applyPostedTransition(
+  tx: DbTransaction,
+  change: ChargeTransition,
+  action: ChargeCorrectionContext["action"]
+) {
+  const {
+    input,
+    order: { transfer, voucher },
+    previous,
+    revision,
+    lastRequest,
+    charges,
+  } = change;
+  if (previous.status !== "posted" || voucher.optional !== false || transfer.inventoryApplied !== true)
+    throw stockChargeConflict("Only a posted charged order can be revised or reversed.");
+  if (input.date < voucher.voucherDate) throw stockChargeConflict("The correction cannot predate the original order.");
+  await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${input.companyId}, ${input.date}::date)`);
+  const items = await readCostedOrderItems(tx, transfer.id);
+  if (action === "reverse") await lockReversalLocations(tx, transfer.destinationLocationId, items);
+  const snapshot = await readChargeSnapshot(
+    tx,
+    input.companyId,
+    transfer.destinationLocationId,
+    items.map((line) => line.stockItemId)
+  );
+  assertUnchangedChargeSnapshot(previous.snapshot, snapshot);
+  if (charges.length) await chargeJournalLines(tx, input.companyId, charges);
+  const context: ChargeCorrectionContext = {
+    companyId: input.companyId,
+    transferId: transfer.id,
+    userId: input.userId,
+    date: input.date,
+    action,
+    revision,
+    locationId: transfer.destinationLocationId,
+    reference: voucher.voucherNumber,
+  };
+  const older = allocationByItem(items, previous.charges);
+  const journal = await postChargeCorrectionJournal(tx, context, previous.charges, charges);
+  if (action === "reverse") {
+    await reverseChargedTransferInventoryTx(tx, context, { number: journal.number, snapshot, items, charges: older });
+  } else {
+    await reviseChargeInventoryTx(tx, context, journal.number, snapshot, {
+      previous: older,
+      next: allocationByItem(items, charges),
+    });
+  }
+  const next: StockChargeLifecycleState = {
+    status: action === "reverse" ? "reversed" : "posted",
+    revision,
+    charges,
+    lastRequest,
+    lastJournalId: journal.id,
+    snapshot: await readChargeSnapshot(
+      tx,
+      input.companyId,
+      transfer.destinationLocationId,
+      items.map((line) => line.stockItemId)
+    ),
+  };
+  await writeChargeLifecycleState(tx, input, next);
+  return { status: next.status, revision, journalId: journal.id };
+}
+
+async function attachCharges(tx: DbTransaction, input: LifecycleInput, order: LockedOrder) {
+  if (input.expectedRevision !== 0 || !input.charges?.length || typeof input.keepDraft !== "boolean") {
+    throw new HttpError(400, "Provide the first charges and the original order details.");
+  }
+  const [company] = await tx
+    .select({ type: companies.companyType })
+    .from(companies)
+    .where(eq(companies.id, input.companyId))
+    .for("share");
+  if (!company || company.type === "supplier_partner" || company.type === "retail") {
+    throw new HttpError(403, "This company does not support manual Stock Transfer Order charges.");
+  }
+  const rows = await getOrderItems(tx, input.transferId);
+  assertFirstChargeOrder(order, rows, input.expectedOrder);
+  await verifyOrderBales(tx, input, rows);
+  const change: ChargeTransition = {
+    input,
+    order,
+    previous: { status: "draft", revision: 0, charges: [] },
+    charges: normalizeStockTransferCharges(input.charges),
+    revision: 1,
+    lastRequest: { id: input.requestId, digest: input.digest },
+  };
+  if (order.voucher.optional) {
+    return input.keepDraft ? applyDraftTransition(tx, change) : finalizeChargedDraft(tx, change);
+  }
+  if (input.keepDraft) throw stockChargeConflict("A posted transfer cannot become a draft.");
+  await tx.execute(
+    sql`SELECT public.erp_assert_accounting_date_open(${input.companyId}, ${order.voucher.voucherDate}::date)`
+  );
+  await assertFirstChargeStock(tx, input.companyId, order, rows);
+  return postFirstCharges(tx, change);
+}
+
+function nextCharges(input: LifecycleInput, previous: StockChargeLifecycleState) {
+  if (input.action === "reverse") return [];
+  return input.charges ? normalizeStockTransferCharges(input.charges) : previous.charges;
+}
+
+export async function changeStockTransferChargeLifecycleTx(tx: DbTransaction, input: LifecycleInput) {
+  const order = await lockOrder(tx, input);
+  const previous = stockChargeState(order.transfer.chargeLifecycle);
+  if (!previous && input.action === "attach") return attachCharges(tx, input, order);
+  if (!previous) throw stockChargeConflict("Verified charge history is not available for this order.");
+  if (previous.lastRequest?.id === input.requestId) {
+    if (previous.lastRequest.digest !== input.digest)
+      throw stockChargeConflict("This request ID already has different details.");
+    return { status: previous.status, revision: previous.revision, journalId: previous.lastJournalId, replayed: true };
+  }
+  if (input.action === "attach" || previous.revision !== input.expectedRevision)
+    throw stockChargeConflict("The order changed. Refresh it before continuing.");
+  const change: ChargeTransition = {
+    input,
+    order,
+    previous,
+    charges: nextCharges(input, previous),
+    revision: previous.revision + 1,
+    lastRequest: { id: input.requestId, digest: input.digest },
+  };
+  if (input.action === "save-draft" || input.action === "finalize") return applyDraftTransition(tx, change);
+  return applyPostedTransition(tx, change, input.action);
+}

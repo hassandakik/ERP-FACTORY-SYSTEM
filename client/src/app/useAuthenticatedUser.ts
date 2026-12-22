@@ -11,7 +11,7 @@ import {
   clearBrowserPushBinding,
   fetchBrowserPush,
   getBrowserPushAccount,
-  reconcileBrowserPushAccount,
+  reconcileBrowserPushSubscriptionOnSignIn,
   setAuthenticatedBrowserPushAccount,
 } from "@/lib/browserPushAccount";
 import { clientLog } from "@/lib/clientLog";
@@ -37,7 +37,7 @@ export function useAuthenticatedUser({ managePushAccount = false }: { managePush
     // Check account ownership on sign-in even if the notification bell stays closed.
     // A failed check must not prevent access to the app; unknown endpoints are revoked by the helper.
     if (account && "serviceWorker" in navigator) {
-      void reconcileBrowserPushAccount(account).catch(() => undefined);
+      void reconcileBrowserPushSubscriptionOnSignIn(account).catch(() => undefined);
     }
     return () => {
       if (getBrowserPushAccount() === account) setAuthenticatedBrowserPushAccount(null);

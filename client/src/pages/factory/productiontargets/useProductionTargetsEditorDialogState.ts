@@ -144,7 +144,6 @@ export function useProductionTargetsEditorDialogState({
           targetBalesOverridden: targetOverrideState(row),
           producedBales: null,
           status: row.status,
-          notes: "",
         })),
       });
       if (!response.ok) {

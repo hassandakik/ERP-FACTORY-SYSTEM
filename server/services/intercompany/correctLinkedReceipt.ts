@@ -1,3 +1,4 @@
+import { requirePresent } from "../../lib/requirePresent";
 import { and, eq, sql } from "drizzle-orm";
 import { containerSales, intercompanyAuditEvents, intercompanyDestinationReceipts } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
@@ -127,50 +128,7 @@ async function correctTx(
   const fingerprint = buildFingerprint(input, replacement);
   const prior = await replayTx(tx, trade, input, fingerprint, replacement);
   if (prior) return prior;
-  const data = await loadCorrectableTradeTx(tx, trade, input);
-  const basis = await assertHistoricalReceiptAccountingTx(tx, data, input.postingDate);
-  const proof = await verifyPristineLinkedReceiptStockTx(tx, data);
-  if (basis !== proof.receipt.accountingBasis) rejectEdit("Receipt accounting basis changed");
-  if (
-    (money(proof.receipt.localChargeTotal).gt(0) || (replacement?.localCharges?.length ?? 0) > 0) &&
-    (!input.confirmedLocalChargeCorrection || (input.localChargeEvidence?.trim().length ?? 0) < 8)
-  )
-    rejectEdit("Confirm the actual local charge correction and provide its accounting evidence");
-  const journals = await verifyLinkedReceiptJournalsTx(tx, proof.receipt, proof.localCharges);
-  const plan = planLinkedReceiptInverse({
-    companyId: actor.initiatingCompanyId,
-    destinationCompanyId: trade.destinationCompanyId,
-    locationId: proof.receipt.locationId,
-    activeReceiptId: proof.receipt.id,
-    expectedReceiptId: input.receiptId,
-    alreadyReversed: false,
-    periodOpen: true,
-    actualPaymentNotReversed: true,
-    basis,
-    landedCost: proof.receipt.landedCost,
-    localCharges: proof.receipt.localChargeTotal,
-    ...journals,
-    items: proof.items.map((row) => {
-      const image = defined(proof.images.get(row.stockItemId), `receipt stock image ${row.stockItemId}`);
-      return {
-        receiptId: proof.receipt.id,
-        stockItemId: row.stockItemId,
-        companyId: trade.destinationCompanyId,
-        locationId: proof.receipt.locationId,
-        latestMovementId: row.canonicalMovementId,
-        originalMovementId: row.canonicalMovementId,
-        hasDownstreamReference: false,
-        hasUnresolvedLegacyMovement: false,
-        beforeImageVerified: true,
-        quantity: row.quantity,
-        value: row.valueMoved,
-        beforeQuantity: image.before.quantity,
-        beforeValue: image.before.totalValue,
-        currentQuantity: image.after.quantity,
-        currentValue: image.after.totalValue,
-      };
-    }),
-  });
+  const { data, proof, plan } = await prepareCorrectionTx(tx, trade, input, actor, replacement);
   const post = async (journal: typeof plan.receipt, type: string) => {
     if (!journal) return null;
     const result = await postErpVoucherTx(tx, {
@@ -240,21 +198,156 @@ function buildFingerprint(input: CorrectLinkedReceiptInput, replacement: Receive
   });
 }
 
+async function prepareCorrectionTx(
+  tx: DbTransaction,
+  trade: Trade,
+  input: CorrectLinkedReceiptInput,
+  actor: EditIdentity,
+  replacement: ReceiveIntercompanyTradeInput | null
+) {
+  const data = await loadCorrectableTradeTx(tx, trade, input);
+  const basis = await assertHistoricalReceiptAccountingTx(tx, data, input.postingDate);
+  const proof = await verifyPristineLinkedReceiptStockTx(tx, data);
+  if (basis !== proof.receipt.accountingBasis) rejectEdit("Receipt accounting basis changed");
+  if (
+    (money(proof.receipt.localChargeTotal).gt(0) || (replacement?.localCharges?.length ?? 0) > 0) &&
+    (!input.confirmedLocalChargeCorrection || (input.localChargeEvidence?.trim().length ?? 0) < 8)
+  )
+    rejectEdit("Confirm the actual local charge correction and provide its accounting evidence");
+  const journals = await verifyLinkedReceiptJournalsTx(tx, proof.receipt, proof.localCharges);
+  const plan = planLinkedReceiptInverse({
+    companyId: actor.initiatingCompanyId,
+    destinationCompanyId: trade.destinationCompanyId,
+    locationId: proof.receipt.locationId,
+    activeReceiptId: proof.receipt.id,
+    expectedReceiptId: input.receiptId,
+    alreadyReversed: false,
+    periodOpen: true,
+    actualPaymentNotReversed: true,
+    basis,
+    landedCost: proof.receipt.landedCost,
+    localCharges: proof.receipt.localChargeTotal,
+    ...journals,
+    items: proof.items.map((row) => {
+      const image = defined(proof.images.get(row.stockItemId), `receipt stock image ${row.stockItemId}`);
+      return {
+        receiptId: proof.receipt.id,
+        stockItemId: row.stockItemId,
+        companyId: trade.destinationCompanyId,
+        locationId: proof.receipt.locationId,
+        latestMovementId: row.canonicalMovementId,
+        originalMovementId: row.canonicalMovementId,
+        hasDownstreamReference: false,
+        hasUnresolvedLegacyMovement: false,
+        beforeImageVerified: true,
+        quantity: row.quantity,
+        value: row.valueMoved,
+        beforeQuantity: image.before.quantity,
+        beforeValue: image.before.totalValue,
+        currentQuantity: image.after.quantity,
+        currentValue: image.after.totalValue,
+      };
+    }),
+  });
+  return { data, proof, journals, plan };
+}
+
+/** Read-only exact effect for the dedicated uncharged permanent-reversal
+ * contract. Caller owns the transaction, verified company-pair scope and
+ * committed historical lifecycle capability. */
+export async function planLinkedReceiptReversalTx(
+  tx: DbTransaction,
+  trade: Trade,
+  input: CorrectLinkedReceiptInput,
+  actor: EditIdentity
+) {
+  const replacement = validate(input);
+  if (trade.id !== input.tradeId || replacement || input.action !== "reverse")
+    rejectEdit("Only the selected trade's permanent receipt reversal is supported");
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK},${trade.sourceCompanyId})`);
+  const { data, proof, journals, plan } = await prepareCorrectionTx(tx, trade, input, actor, null);
+  if (money(proof.receipt.localChargeTotal).gt(0) || journals.localJournal || plan.charges)
+    rejectEdit(
+      "The dedicated connector reversal supports pristine receipts without local charges",
+      "IC_RECEIPT_CORRECTION_PAYMENTS"
+    );
+  if (proof.receipt.accountingBasis !== "git" || !journals.receiptJournal || !plan.receipt)
+    rejectEdit("The dedicated connector reversal requires verified Inventory/GIT accounting");
+  const originalLines = journals.receiptJournal.lines.map((line) => ({
+    accountId: line.ledgerAccountId,
+    side: money(line.debit).gt(0) ? ("debit" as const) : ("credit" as const),
+    amount: money(line.debit).gt(0) ? line.debit : line.credit,
+  }));
+  const reversalLines = plan.receipt.lines.map((line) => ({
+    accountId: line.ledgerAccountId,
+    side: money(line.debit).gt(0) ? ("debit" as const) : ("credit" as const),
+    amount: money(line.debit).gt(0) ? line.debit : line.credit,
+  }));
+  return {
+    tradeId: trade.id,
+    tradeVersion: data.trade.version,
+    sourceCompanyId: trade.sourceCompanyId,
+    destinationCompanyId: trade.destinationCompanyId,
+    relationshipId: trade.relationshipId,
+    relationshipVersion: data.policy.version,
+    containerId: data.physical.id,
+    containerNumber: data.physical.containerNumber,
+    receiptId: proof.receipt.id,
+    locationId: proof.receipt.locationId,
+    accountingBasis: "git" as const,
+    landedCost: money(proof.receipt.landedCost).toFixed(2),
+    localChargeTotal: "0.00" as const,
+    inventoryValue: money(proof.receipt.landedCost).toFixed(2),
+    rows: proof.items.map((row) => {
+      const image = requirePresent(proof.images.get(row.stockItemId));
+      return {
+        stockItemId: row.stockItemId,
+        quantity: money(row.quantity).toFixed(3),
+        value: money(row.valueMoved).toFixed(2),
+        originalMovementId: row.canonicalMovementId,
+        currentQuantity: image.after.quantity,
+        currentValue: image.after.totalValue,
+        afterQuantity: image.before.quantity,
+        afterValue: image.before.totalValue,
+      };
+    }),
+    originalVouchers: [{ kind: "receipt" as const, voucherId: journals.receiptJournal.id, lines: originalLines }],
+    reversalVouchers: [
+      {
+        kind: "receipt" as const,
+        voucherKey: `linked-receipt-reversal-base-${proof.receipt.id}`,
+        lines: reversalLines,
+      },
+    ],
+  };
+}
+
+/** Caller-owned canonical correction. The caller must establish the exact
+ * authorized pair scope and current dual-company identity before invoking. */
+export async function correctLinkedReceiptTx(
+  tx: DbTransaction,
+  trade: Trade,
+  input: CorrectLinkedReceiptInput,
+  actor: EditIdentity
+) {
+  const replacement = validate(input);
+  if (trade.id !== input.tradeId) rejectEdit("Receipt correction trade changed", "IC_RECEIPT_CORRECTION_STALE");
+  if (actor.initiatingCompanyId !== trade.destinationCompanyId)
+    rejectEdit("Correct linked offloads from the receiving ERP company", "IC_RECEIPT_CORRECTION_SCOPE", 403);
+  return withCommittedHistoricalLifecycleTx(tx, trade, actor, "receipt", () =>
+    correctTx(tx, trade, input, actor, replacement)
+  );
+}
+
 /** All stock, journal and receipt-version changes commit together. Only the
  * receiving company of a committed isolated historical conversion may write. */
 export async function correctLinkedReceipt(input: CorrectLinkedReceiptInput, actor: EditIdentity) {
-  const replacement = validate(input);
+  validate(input);
   const trade = await assertTradeAccess(input.tradeId, actor);
   if (actor.initiatingCompanyId !== trade.destinationCompanyId)
     rejectEdit("Correct linked offloads from the receiving ERP company", "IC_RECEIPT_CORRECTION_SCOPE", 403);
   await requireReceivingPairPermission(trade, actor);
   return withTradeScope(actor, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
-    db.transaction(
-      (tx) =>
-        withCommittedHistoricalLifecycleTx(tx, trade, actor, "receipt", () =>
-          correctTx(tx, trade, input, actor, replacement)
-        ),
-      { isolationLevel: "serializable" }
-    )
+    db.transaction((tx) => correctLinkedReceiptTx(tx, trade, input, actor), { isolationLevel: "serializable" })
   );
 }

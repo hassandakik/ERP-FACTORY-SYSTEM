@@ -34,6 +34,7 @@ describe("GET /api/bootstrap", () => {
         "companies",
         "company",
         "companyId",
+        "companyRevision",
         "companySettings",
         "erpPages",
         "languagePreference",
@@ -41,6 +42,10 @@ describe("GET /api/bootstrap", () => {
         "userPreferences",
       ]);
       expect(res.body.companyId).toBe(w.companyId);
+      // The session company the start-up synchronisation would otherwise read separately.
+      expect({ companyId: res.body.companyId, companyRevision: res.body.companyRevision }).toEqual(
+        await body(w, "/api/auth/session-company")
+      );
       expect(res.body.user).toEqual(await body(w, "/api/auth/me"));
       expect(res.body.companies).toEqual(await body(w, "/api/user/companies"));
       expect(res.body.languagePreference).toEqual(await body(w, "/api/language-preference"));

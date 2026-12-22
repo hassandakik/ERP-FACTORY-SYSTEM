@@ -131,6 +131,21 @@ describe("Sales Report detail by sale", () => {
     expect(screen.queryByTestId(/^row-vitem-/)).toBeNull();
   });
 
+  it("opens and closes a sale's lines from its card on a phone", async () => {
+    const page = open();
+    await page.user.click(await screen.findByTestId("button-view-by-sale"));
+    const card = screen.getByTestId("card-voucher-41");
+    expect(card).toHaveTextContent("Downtown Store");
+    expect(screen.queryAllByRole("link", { name: "Slim Jeans", hidden: true })).toHaveLength(0);
+    await page.user.click(card);
+    // The desktop row and the card share one expanded state.
+    expect(screen.getByTestId("row-vitem-2")).toHaveTextContent("Slim Jeans");
+    expect(screen.getAllByRole("link", { name: "Slim Jeans", hidden: true })).toHaveLength(2);
+    await page.user.click(card);
+    expect(screen.queryByTestId("row-vitem-2")).toBeNull();
+    expect(screen.queryAllByRole("link", { name: "Slim Jeans", hidden: true })).toHaveLength(0);
+  });
+
   it("expands and collapses every item at once", async () => {
     const page = open();
     await screen.findByTestId("row-item-101");

@@ -33,6 +33,7 @@ export function registerFactoryMixBatchCreateRoutes(app: Express) {
         const {
           companyId,
           supplierSources,
+          onHandOnly,
           openingBatchId,
           name,
           notes,
@@ -46,7 +47,7 @@ export function registerFactoryMixBatchCreateRoutes(app: Express) {
 
         const result = await db.transaction(async (tx) => {
           const mixBatch = await insertMixBatchTx(
-            { companyId, hasOpeningBatch, openingBatchId, supplierSources, weightOf, batchDate },
+            { companyId, hasOpeningBatch, openingBatchId, supplierSources, onHandOnly, weightOf, batchDate },
             tx,
             req
           );
@@ -55,6 +56,7 @@ export function registerFactoryMixBatchCreateRoutes(app: Express) {
           return await consumeMixBatchSourcesTx(
             {
               sources,
+              onHandOnly,
               companyId,
               weightOf,
               batchSources,

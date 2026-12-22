@@ -3,6 +3,7 @@
  * which side of a payment/receipt is listed, the account balances beside it,
  * the debit/credit totals of a journal, and the multi-currency sub-amounts.
  */
+import { GC_CHARGE_VIEW_BASE, GC_OFFLOAD_VIEW_BASE } from "@shared/goldenCoastDaybookIds";
 import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
@@ -36,6 +37,36 @@ describe("Daybook voucher details", () => {
   beforeEach(() => {
     sessionStorage.clear();
     window.history.replaceState(null, "");
+  });
+
+  it("uses the source book balances for a read-only Golden Coast payment and opens its offload", async () => {
+    const id = GC_CHARGE_VIEW_BASE + 7;
+    const offload = -(GC_OFFLOAD_VIEW_BASE + 4);
+    const charge = voucher(id, "Payment", "120.50", {
+      sourceModule: "GC_OFFLOAD_CHARGE_VIEW",
+      gcOffloadViewId: offload,
+      gcSourceVoucherNumber: "GC-004",
+    });
+    const view = renderPage(<Daybook user={ADMIN} />, {
+      route: "/daybook",
+      api: daybookApi(page([charge]), (api) => {
+        api.get(`/api/offloads/${-id}`, {
+          entries: [
+            entry(11, "Duties", "120.50", "0", { ledgerAccountId: 4, bookBalance: "240.50" }),
+            entry(12, "Cash Till", "0", "120.50", { ledgerAccountId: 2, bookBalance: "1879.50" }),
+          ],
+        });
+      }),
+    });
+    await view.user.click(await screen.findByTitle("View detail"));
+    const dialog = within(await screen.findByRole("dialog", { name: "Voucher Details" }));
+    expect(await dialog.findByText("$ 1,879.50")).toBeInTheDocument();
+    expect(await dialog.findByText("Balance: $ 240.50")).toBeInTheDocument();
+    expect(dialog.getByText(/GC-004.*read-only/)).toBeInTheDocument();
+    expect(view.api.callsTo("GET", "/api/accounts/ledger/:id/balance")).toEqual([]);
+    await view.user.click(dialog.getByRole("button", { name: "Open Offload" }));
+    expect(view.path()).toBe(`/offloads/${offload}`);
+    expect(view.writes()).toEqual([]);
   });
 
   it("shows a payment's paying account and balance, and lists only what was paid for", async () => {

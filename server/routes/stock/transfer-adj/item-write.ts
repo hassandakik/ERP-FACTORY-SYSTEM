@@ -5,11 +5,10 @@ import type { Request as HttpRequest, Response as HttpResponse } from "express";
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { projectStockItem } from "../../../services/security/customFinancialProjection";
 import { offlineEdgeText } from "../../../i18n/offlineEdgeMessages";
 import { isPhase9LanPrimary } from "../../../edge/posOutbox";
 import { pcLocalEntryMode } from "../../../offline/pcLocal/pcCapture";
-import { capturePhase9StockItemDeleteTx } from "../../../edge/stockOutbox";
-import { stockItemDeleteEvidence } from "../../../services/inventory/stockItemLifecycleCapture";
 import type { Express, Request } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
@@ -29,6 +28,7 @@ import {
 } from "../../../services/inventory/stockItemEditCapture";
 import { validateRequest } from "../../../lib/validateRequest";
 import { deleteByIdInput, updateStockItemInput } from "./transferAdjRouteSchemas";
+import { deleteStockItemWithEvidence, sendStockItemDeleteError } from "./stockItemDeletion";
 import { getSessionUserId } from "../../../lib/requestContext";
 
 export function registerStockItemWriteRoutes(app: Express) {
@@ -112,7 +112,7 @@ export function registerStockItemWriteRoutes(app: Express) {
           );
           return written;
         });
-        res.json(updated);
+        res.json(projectStockItem(req, updated));
       } catch (error: unknown) {
         if (sendStockItemEditRefusal(res, error)) return;
         res.status(500).json({ message: getErrorMessage(error) });
@@ -166,32 +166,10 @@ export function registerStockItemWriteRoutes(app: Express) {
         }
       }
 
-      // Phase 21 (B): the write and its audit commit together.
-      await db.transaction(async (tx) => {
-        await storage.deleteStockItem(stockItemId, tx);
-        if (lanCapture) await capturePhase9StockItemDeleteTx(tx, stockItemDeleteEvidence(req, existingItem));
-        await logAudit(
-          {
-            userId: getSessionUserId(req),
-            username: req.session.username || "unknown",
-            companyId,
-            action: "delete",
-            tableName: "stock_items",
-            recordId: existingItem.id,
-            recordIdentifier: existingItem.name,
-            changes: {
-              name: { old: existingItem.name },
-              code: { old: existingItem.code },
-              uom: { old: existingItem.uom },
-              sellingPrice: { old: existingItem.sellingPrice || "0" },
-            },
-          },
-          tx
-        );
-      });
+      await deleteStockItemWithEvidence(req, companyId, existingItem, lanCapture);
       res.json({ message: "Stock item deleted successfully" });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendStockItemDeleteError(res, error);
     }
   });
 }

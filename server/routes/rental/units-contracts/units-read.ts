@@ -10,6 +10,8 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
+import { getCompanyId } from "../shared";
+import { listFormerTenants } from "../../../services/rental/formerTenantReads";
 import { eq, and, inArray, isNull, or } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyMonthlyLedger, companies } from "@shared/schema";
 import { contractBillingSchedule, expectedDueAsOf } from "./contractBillingSchedule";
@@ -23,6 +25,12 @@ export function registerRentalUnitsReadRoutes(app: Express, ctx: RentalRoutesCon
 
   app.get(`${urlPrefix}/units`, requireAuth, async (req: Request, res: Response) => {
     try {
+      if (module === "PROPERTIES" && req.query.history === "ended") {
+        const companyId = getCompanyId(req);
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json(await listFormerTenants(companyId));
+      }
       const rentalUnitsResult = await listRentalUnits(req, res, module);
       if (rentalUnitsResult.done) return rentalUnitsResult.value;
       const { companyId, unitType, asOf, ownedResults } = rentalUnitsResult;

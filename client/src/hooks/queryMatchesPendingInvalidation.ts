@@ -21,6 +21,11 @@ const STABLE_QUERY_PREFIXES = [
 // POS rush, or bulk edit into one refresh round instead of one round per write.
 export const INVALIDATE_DEBOUNCE_MS = 400;
 
+// A steady stream of writes (a POS rush, an import) must not postpone the
+// refresh forever: the folded round runs at most this long after the first
+// pending write.
+export const INVALIDATE_MAX_WAIT_MS = 1_500;
+
 export const RECONNECT_BASE_DELAY_MS = 1_500;
 
 export const RECONNECT_MAX_DELAY_MS = 30_000;

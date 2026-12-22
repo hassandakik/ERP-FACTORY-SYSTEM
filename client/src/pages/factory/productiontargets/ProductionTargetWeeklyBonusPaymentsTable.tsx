@@ -27,7 +27,6 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
   setConfirmOpen,
   setReverseRow,
   setReversalDate,
-  setReason,
 }: {
   isLoading: boolean;
   rows: WeeklyRow[];
@@ -37,7 +36,6 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
   setConfirmOpen: Dispatch<SetStateAction<boolean>>;
   setReverseRow: Dispatch<SetStateAction<WeeklyRow | null>>;
   setReversalDate: Dispatch<SetStateAction<string>>;
-  setReason: Dispatch<SetStateAction<string>>;
 }) {
   return (
     <div className="overflow-x-auto rounded-md border">
@@ -126,7 +124,6 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
                       onClick={() => {
                         setReverseRow(r);
                         setReversalDate(localDateStr(new Date()));
-                        setReason("");
                       }}
                     >
                       <RotateCcw className="me-1 h-3.5 w-3.5" /> Reverse

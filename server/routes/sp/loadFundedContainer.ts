@@ -17,6 +17,8 @@ import {
   type GoldenCoastPhase8RoleAccounts,
 } from "../../services/accounting/golden-coast-container-offload/goldenCoastContainerOffload";
 import { requireSpCompany } from "./spHelpers";
+import { poTotals } from "@shared/freshStartPo";
+import { recognizeFreshStartFundingJournal } from "./recognizeFreshStartFundingJournal";
 import { FRESH_START_OTW_SOURCE_NAME } from "@shared/goldenCoastOtwSource";
 import { GoldenCoastPhase8RouteError } from "./spGoldenCoastRouteSupport";
 import {
@@ -80,6 +82,7 @@ export async function loadFundedContainer(
   `);
   const markers = resultRows(markerResult);
   let origin: GoldenCoastPhase8ContainerOrigin;
+  let recoveredFreshStart = false;
   if (matchesFundingMarker(markers)) {
     origin = "fresh_start_excel";
   } else if (markers.length === 1 && String(markers[0].source_id ?? "").endsWith(":fund")) {
@@ -90,6 +93,9 @@ export async function loadFundedContainer(
       "GC_PHASE8_CONTAINER_NOT_FUNDED",
       409
     );
+  } else if (await recognizeFreshStartFundingJournal(tx, container)) {
+    origin = "fresh_start_excel";
+    recoveredFreshStart = true;
   } else {
     const cutoverVoucher = await tx.execute(sql`
       SELECT id
@@ -112,6 +118,7 @@ export async function loadFundedContainer(
   }
 
   const entries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, fundingVoucherId));
+  if (recoveredFreshStart) assertRecoveredFundingEntries(entries, companyId);
   const stockEntry = entries.filter(
     (entry) => Number(entry.ledgerAccountId) === accounts.stockOtwAccountId && toMoney(entry.debitAmount).greaterThan(0)
   );
@@ -225,6 +232,7 @@ export async function loadFundedContainer(
     lines.map((line) => line.stockItemId)
   );
   const lineValue = sumMoney(lines.map((line) => toMoney(line.qty).times(toMoney(line.unitRateUsd))));
+  if (recoveredFreshStart) assertRecoveredInvoiceTotal(container, lines, goodsCostUsd);
   verifyFundingBalance(origin, lineValue, goodsCostUsd);
 
   return {
@@ -263,6 +271,43 @@ export async function handleReadiness(req: Request, res: Response): Promise<void
   } catch (error) {
     logger.error("Golden Coast Phase 8 readiness failed", { error });
     res.status(500).json({ message: getErrorMessage(error) });
+  }
+}
+
+function assertRecoveredFundingEntries(entries: (typeof voucherEntries.$inferSelect)[], companyId: number) {
+  const isLocalLedgerLine = (entry: (typeof entries)[number]) =>
+    entry.companyId === companyId &&
+    entry.ledgerAccountId != null &&
+    entry.bankAccountId == null &&
+    entry.fixedAssetId == null &&
+    entry.supplierId == null &&
+    entry.employeeId == null &&
+    entry.customerId == null &&
+    entry.factorySupplierId == null;
+  if (entries.length !== 2 || !entries.every(isLocalLedgerLine)) {
+    throw new GoldenCoastPhase8RouteError(
+      "Recovered Fresh Start funding must contain exactly two local ledger-only lines",
+      "GC_PHASE8_FUNDING_CORRUPT",
+      409
+    );
+  }
+}
+
+function assertRecoveredInvoiceTotal(
+  container: typeof spContainers.$inferSelect,
+  lines: (GoldenCoastPhase8FundedContainerState["lines"][number] & { containerLineId: number })[],
+  goodsCostUsd: string
+) {
+  const totals = poTotals(
+    container,
+    lines.map((line) => ({ ...line, id: line.containerLineId }))
+  );
+  if (!totals || toMoney(totals.total).minus(goodsCostUsd).abs().greaterThan("0.01")) {
+    throw new GoldenCoastPhase8RouteError(
+      "Recovered Fresh Start invoice lines, discount and freight do not reconcile to Goods OTW",
+      "GC_PHASE8_FUNDING_CORRUPT",
+      409
+    );
   }
 }
 

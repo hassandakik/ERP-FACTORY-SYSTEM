@@ -33,8 +33,10 @@ describe("Phase 7 backend-message translations", () => {
     // 2.20) reworded the Excel-only message and added the .xls refusal: 862.
     // Refusing active-content uploads (HTML, SVG, XML, scripts) adds 1: 863.
     // The 12 automatic monthly payroll guards, account refusals and narration: 875.
-    expect(backendMessagesPhase7Translations).toHaveLength(875);
-    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(875);
+    // The connector adds 247 backend messages covering validation, permissions and posting.
+    expect(backendMessagesPhase7Translations).toHaveLength(1122);
+    expect(isPhase7BackendMessageText("HMD access revoked")).toBe(true);
+    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(1122);
 
     for (const entry of backendMessagesPhase7Translations) {
       expect(entry.en.trim()).not.toBe("");

@@ -7,6 +7,9 @@
  * Phase 8 readiness, role-account and stock-item guards stay in that module and
  * are passed in, so the import runs exactly the same checks as before.
  */
+import { freshStartRevision } from "./golden-coast-container-offload/spGoldenCoastContainerOffloadRequestSchemas";
+import { reviseFreshStartPo } from "./reviseFreshStartPo";
+import { sendVoucherCorrectionRefusal } from "../../services/factory/factoryVoucherCorrection";
 import type { Request, Response } from "express";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { ledgerAccounts, spContainerLines, spContainers } from "@shared/schema";
@@ -56,6 +59,10 @@ export async function handleFreshStartExcelImport(
     if (!companyId) return;
     const selectedCompany = companyId;
     const raw = (req.body ?? {}) as Record<string, unknown>;
+    if (raw.action === "revise-po") {
+      res.json(await reviseFreshStartPo(req, selectedCompany, freshStartRevision.parse(raw)));
+      return;
+    }
     if (raw.importSource !== "excel") {
       throw new GoldenCoastPhase8RouteError("This endpoint only accepts a parsed Excel container");
     }
@@ -227,6 +234,7 @@ export async function handleFreshStartExcelImport(
     });
     res.json(result);
   } catch (error) {
+    if (sendVoucherCorrectionRefusal(res, error)) return;
     if (respondKnownError(res, error)) return;
     logger.error("Golden Coast Fresh Start Excel import failed", { companyId, error });
     res.status(500).json({ message: getErrorMessage(error) });

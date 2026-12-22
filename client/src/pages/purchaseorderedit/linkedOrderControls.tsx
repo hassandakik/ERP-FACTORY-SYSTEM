@@ -60,11 +60,12 @@ function cannotSave(model: Model) {
     model.updateMutation.isPending ||
     (!!linked &&
       (!linked.editable ||
-        model.adjustmentReason.trim().length < (historical ? 8 : 3) ||
+        (historical && model.adjustmentReason.trim().length < 8) ||
         (historical && (!model.adjustmentConfirmed || model.adjustmentReference.trim().length < 5))))
   );
 }
 export function OrderActions({ model }: { model: Model }) {
+  const linked = model.po?.linkedEdit;
   return (
     <div className="flex gap-2">
       <Button variant="outline" onClick={() => model.navigate("/daybook")} data-testid="button-cancel">
@@ -76,7 +77,7 @@ export function OrderActions({ model }: { model: Model }) {
         ) : (
           <Save className="h-4 w-4 me-2" />
         )}
-        Save
+        {linked && linked.originKind !== "historical-po" ? "Confirm linked PO changes" : "Save"}
       </Button>
     </div>
   );

@@ -56,8 +56,11 @@ const readTopics = new Map<string, readonly RealtimeInvalidationTopic[]>([
   ["/api/factory/my-access", ["reference"]],
   ["/api/factory/suppliers", ["reference"]],
   ["/api/factory/worker-categories", ["reference"]],
-  // Customers include live ledger balances and must refresh after proforma, order or voucher changes.
+  // Factory lists that carry live ledger balances (the customer list, and the account lists served
+  // for the Factory-pinned company) must refresh after proforma, order or voucher changes.
   ["/api/factory/customers", ["factory", "accounting", "reference"]],
+  ["/api/factory/accounts/list", ["factory", "accounting", "reference"]],
+  ["/api/factory/agents/accounts", ["factory", "accounting", "reference"]],
   ["/api/factory/cash-accounts", ["reference", "accounting"]],
   ["/api/factory/workers", ["reference", "payroll", "accounting"]],
   ["/api/factory/employees", ["reference", "payroll", "accounting"]],

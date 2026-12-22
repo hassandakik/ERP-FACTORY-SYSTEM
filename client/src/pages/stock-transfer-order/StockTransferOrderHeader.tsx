@@ -59,10 +59,107 @@ function SourceLocationOption({
   );
 }
 
+/** A posted or reversed charged order can no longer be switched back to a draft. */
+function chargeLifecycleLocksOptional(status: string | null | undefined) {
+  return status === "posted" || status === "reversed";
+}
+
+function StockTransferExportMenu({ model, onSendWhatsApp }: { model: Model; onSendWhatsApp: () => void }) {
+  const { orderItems, handleExportOrder } = model;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm" data-testid="button-export-order">
+          <FileDown className="h-4 w-4 me-1" />
+          Export
+          <ChevronDown className="h-4 w-4 ms-1" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem
+          disabled={orderItems.length === 0}
+          onClick={voidAsync(() => handleExportOrder(false))}
+          data-testid="export-order-no-cost"
+        >
+          Export without Cost
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={model.pendingCharges}
+          onClick={onSendWhatsApp}
+          data-testid="send-export-no-cost-whatsapp"
+        >
+          <MessageCircle className="me-2 h-4 w-4" /> Send to WhatsApp (without Cost)
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={model.pendingCharges || orderItems.length === 0}
+          onClick={voidAsync(() => handleExportOrder(true))}
+          data-testid="export-order-with-cost"
+        >
+          Export with Cost
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function StockTransferOrderTitle({
+  model,
+  onSwitchToNormalView,
+  onSendWhatsApp,
+}: StockTransferOrderHeaderProps & { onSendWhatsApp: () => void }) {
+  const { editVoucherId, navigate } = model;
+  const title = editVoucherId ? "Edit Stock Transfer Order" : "Stock Transfer Order";
+  const actions = (
+    <>
+      {editVoucherId && (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={model.pendingCharges}
+          onClick={() => {
+            if (onSwitchToNormalView) {
+              onSwitchToNormalView();
+              return;
+            }
+            navigate(`/vouchers?edit=${editVoucherId}&tab=transfer`);
+          }}
+          data-testid="button-switch-to-normal-view"
+        >
+          <List className="h-4 w-4 me-2" />
+          Normal View
+        </Button>
+      )}
+
+      <StockTransferExportMenu model={model} onSendWhatsApp={onSendWhatsApp} />
+    </>
+  );
+  // Inside the Vouchers page (onSwitchToNormalView) the page already has its header; the
+  // order view gets a section heading instead of a second page header.
+  return onSwitchToNormalView ? (
+    <div
+      className="flex flex-wrap items-center justify-between gap-2"
+      data-testid="stock-transfer-order-section-header"
+    >
+      <h2 className="text-base font-semibold">{title}</h2>
+      <div className="flex flex-wrap items-center gap-2">{actions}</div>
+    </div>
+  ) : (
+    <PageHeader
+      title={title}
+      subtitle={
+        editVoucherId
+          ? "Edit and update this stock transfer using the order view"
+          : "Build orders by selecting items from multiple source locations"
+      }
+    >
+      {actions}
+    </PageHeader>
+  );
+}
+
 export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockTransferOrderHeaderProps) {
   const [sendWhatsAppOpen, setSendWhatsAppOpen] = useState(false);
   const {
-    editVoucherId,
     destinationLocationId,
     setDestinationLocationId,
     availableDestinations,
@@ -76,88 +173,15 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
     setTransferDate,
     isOptional,
     setIsOptional,
-    navigate,
-    orderItems,
-    handleExportOrder,
   } = model;
 
   return (
     <div className="space-y-3">
-      {(() => {
-        const title = editVoucherId ? "Edit Stock Transfer Order" : "Stock Transfer Order";
-        const actions = (
-          <>
-            {editVoucherId && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  if (onSwitchToNormalView) {
-                    onSwitchToNormalView();
-                    return;
-                  }
-                  navigate(`/vouchers?edit=${editVoucherId}&tab=transfer`);
-                }}
-                data-testid="button-switch-to-normal-view"
-              >
-                <List className="h-4 w-4 me-2" />
-                Normal View
-              </Button>
-            )}
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" data-testid="button-export-order">
-                  <FileDown className="h-4 w-4 me-1" />
-                  Export
-                  <ChevronDown className="h-4 w-4 ms-1" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  disabled={orderItems.length === 0}
-                  onClick={voidAsync(() => handleExportOrder(false))}
-                  data-testid="export-order-no-cost"
-                >
-                  Export without Cost
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setSendWhatsAppOpen(true)} data-testid="send-export-no-cost-whatsapp">
-                  <MessageCircle className="me-2 h-4 w-4" /> Send to WhatsApp (without Cost)
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  disabled={orderItems.length === 0}
-                  onClick={voidAsync(() => handleExportOrder(true))}
-                  data-testid="export-order-with-cost"
-                >
-                  Export with Cost
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </>
-        );
-        // Inside the Vouchers page (onSwitchToNormalView) the page already has its header; the
-        // order view gets a section heading instead of a second page header.
-        return onSwitchToNormalView ? (
-          <div
-            className="flex flex-wrap items-center justify-between gap-2"
-            data-testid="stock-transfer-order-section-header"
-          >
-            <h2 className="text-base font-semibold">{title}</h2>
-            <div className="flex flex-wrap items-center gap-2">{actions}</div>
-          </div>
-        ) : (
-          <PageHeader
-            title={title}
-            subtitle={
-              editVoucherId
-                ? "Edit and update this stock transfer using the order view"
-                : "Build orders by selecting items from multiple source locations"
-            }
-          >
-            {actions}
-          </PageHeader>
-        );
-      })()}
+      <StockTransferOrderTitle
+        model={model}
+        onSwitchToNormalView={onSwitchToNormalView}
+        onSendWhatsApp={() => setSendWhatsAppOpen(true)}
+      />
 
       <SendStockTransferWhatsAppDialog model={model} open={sendWhatsAppOpen} onOpenChange={setSendWhatsAppOpen} />
 
@@ -244,6 +268,7 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
             id="optional-mode"
             checked={isOptional}
             onCheckedChange={setIsOptional}
+            disabled={chargeLifecycleLocksOptional(model.existingTransfer?.chargeLifecycleStatus)}
             data-testid="switch-optional"
           />
           <Label htmlFor="optional-mode" className="text-sm cursor-pointer">

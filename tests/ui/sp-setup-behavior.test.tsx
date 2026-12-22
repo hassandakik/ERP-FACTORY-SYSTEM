@@ -14,15 +14,14 @@ import { describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
   apiRequest: vi.fn(async () => ({ json: async () => ({ created: [], repairedSupplierVoucherLinks: 2 }) })),
-  confirmAction: vi.fn(async () => true),
-  promptText: vi.fn(async () => "Monthly SP repair"),
+  promptText: vi.fn(async (): Promise<string | null> => "Monthly SP repair"),
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: mocks.toast }) }));
 vi.mock("@/lib/queryClient", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/queryClient")>()),
   apiRequest: mocks.apiRequest,
 }));
-vi.mock("@/components/ConfirmHost", () => ({ confirmAction: mocks.confirmAction, promptText: mocks.promptText }));
+vi.mock("@/components/ConfirmHost", () => ({ promptText: mocks.promptText }));
 vi.mock("@/pages/sp/SpSetupPanel", () => ({ default: () => <div data-testid="sp-setup-panel" /> }));
 
 import SpSetup from "@/pages/sp/SpSetup";
@@ -68,7 +67,10 @@ describe("Supplier Partner Setup", () => {
     expect(payload?.idempotencyKey).toBeTruthy();
     expect(payload?.clientRequestId).toBe(payload?.idempotencyKey);
 
-    mocks.confirmAction.mockResolvedValueOnce(false);
+    expect(mocks.promptText).toHaveBeenCalledTimes(1);
+    mocks.promptText.mockResolvedValueOnce("    ");
+    expect(await requestSetupConfirmation("Run Supplier Partner setup")).toBeNull();
+    mocks.promptText.mockResolvedValueOnce(null);
     expect(await requestSetupConfirmation("Run Supplier Partner setup")).toBeNull();
   });
 

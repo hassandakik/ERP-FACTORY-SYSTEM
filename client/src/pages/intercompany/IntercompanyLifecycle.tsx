@@ -22,7 +22,6 @@ export function IntercompanyLifecycleContent(props: { physicalContainerId?: numb
     evidence,
     goodsNotReceived,
     query,
-    reason,
     redistributed,
     setArrivalVerified,
     setCancelKey,
@@ -33,7 +32,6 @@ export function IntercompanyLifecycleContent(props: { physicalContainerId?: numb
     setEvidence,
     setGoodsNotReceived,
     setLocationId,
-    setReason,
     setReceiptKey,
     setRedistributed,
     setSelectedTradeId,
@@ -56,10 +54,6 @@ export function IntercompanyLifecycleContent(props: { physicalContainerId?: numb
           <div>
             <Label htmlFor="ic-phase5-date">Actual posting date</Label>
             <Input id="ic-phase5-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </div>
-          <div>
-            <Label htmlFor="ic-phase5-reason">Documented accounting reason</Label>
-            <Input id="ic-phase5-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
           <div className="sm:col-span-2">
             <Label htmlFor="ic-phase5-evidence">Arrival or cancellation supporting evidence</Label>
@@ -125,7 +119,6 @@ export function IntercompanyLifecycleContent(props: { physicalContainerId?: numb
           setEvidence={setEvidence}
           setGoodsNotReceived={setGoodsNotReceived}
           setLocationId={setLocationId}
-          setReason={setReason}
           setReceiptKey={setReceiptKey}
           setRedistributed={setRedistributed}
           setSelectedTradeId={setSelectedTradeId}

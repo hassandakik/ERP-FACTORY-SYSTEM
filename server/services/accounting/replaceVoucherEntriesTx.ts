@@ -113,3 +113,19 @@ export async function reclassifyVoucherCreditLedgerAccountTx(
     .returning({ id: voucherEntries.id });
   return changed.length === 1;
 }
+
+/** Restates the amounts of one existing line, keeping its identity, account and party.
+ * The caller locks the voucher, checks it is editable and keeps it balanced in the
+ * same transaction. Returns whether exactly that line of that voucher changed.
+ */
+export async function restateVoucherEntryAmountsTx(
+  tx: DbTransaction,
+  input: { voucherId: number; entryId: number; amounts: Partial<Omit<NewEntry, "ledgerAccountId" | "bankAccountId">> }
+): Promise<boolean> {
+  const changed = await tx
+    .update(voucherEntries)
+    .set(input.amounts)
+    .where(and(eq(voucherEntries.voucherId, input.voucherId), eq(voucherEntries.id, input.entryId)))
+    .returning({ id: voucherEntries.id });
+  return changed.length === 1;
+}

@@ -163,8 +163,17 @@ export function registerProductionBonusCategoryReviewRoutes(app: Express): void 
             fail(409, "Weekly flat bonus is selected for this week; daily category reviews are disabled");
           const proposal = await previewProductionBonusCategories(companyId, command.date, tx);
           const worker = proposal.workers.find((item) => item.workerId === command.workerId);
-
-          validateWorkerEligibility();
+          if (
+            !worker ||
+            worker.blocked ||
+            !proposal.finalized ||
+            !proposal.evidenceVerified ||
+            worker.lines.length === 0 ||
+            worker.proposedBonusUsd === "0.00" ||
+            worker.extraBales === "0.00"
+          ) {
+            fail(409, "Bonus evidence, category rate or target allocation is not eligible for review");
+          }
           const payload = categoryReviewSnapshotPayload(proposal.calculationVersion, worker);
           const token = categoryReviewSnapshotToken(payload);
           if (worker.proposedBonusUsd !== command.expectedAmount || token !== command.reviewToken) {
@@ -225,20 +234,6 @@ export function registerProductionBonusCategoryReviewRoutes(app: Express): void 
           `)
           ) as Array<{ id: string | number }>;
           return confirmCategoryReview(inserted, command, worker);
-
-          function validateWorkerEligibility() {
-            if (
-              !worker ||
-              worker.blocked ||
-              !proposal.finalized ||
-              !proposal.evidenceVerified ||
-              worker.lines.length === 0 ||
-              worker.proposedBonusUsd === "0.00" ||
-              worker.extraBales === "0.00"
-            ) {
-              fail(409, "Bonus evidence, category rate or target allocation is not eligible for review");
-            }
-          }
         });
         if (outcome.replayed) res.setHeader("X-Idempotent-Replay", "true");
         return res.status(outcome.replayed ? 200 : 201).json({

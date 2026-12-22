@@ -87,7 +87,7 @@ export function classifyEquityAccounts(accounts: AccountLike[], balanceMap: Map<
   const equityAccounts: EquityAccount[] = [];
 
   for (const acc of accounts) {
-    if (isAccountMigrationClearingAccount(acc)) continue;
+    if (isAccountMigrationClearingAccount({ ...acc, name: acc.classificationName ?? acc.name })) continue;
     if (canonicalAccountType(acc.accountType) !== "Equity") continue;
 
     const netBalance = getAccountNetBalance(acc, balanceMap);
@@ -97,6 +97,7 @@ export function classifyEquityAccounts(accounts: AccountLike[], balanceMap: Map<
     equityAccounts.push({
       id: acc.id,
       name: acc.name,
+      ...(acc.classificationName ? { classificationName: acc.classificationName } : {}),
       code: acc.code || "",
       value: round2(Math.abs(netBalance)),
       category: "Partner Capital / Equity",
@@ -186,7 +187,7 @@ export function classifyNetPositionAccounts(
       // When they carry a credit balance they REDUCE the asset total rather than creating
       // a separate liability entry (which is confusing and typically indicates a timing
       // difference rather than a true liability).
-      const isPrepaid = (acc.name || "").toLowerCase().includes("prepaid");
+      const isPrepaid = (acc.classificationName ?? acc.name ?? "").toLowerCase().includes("prepaid");
       // An inventory credit balance is a contra-asset, not money owed.
       const isInventoryContraAsset = category.trim().toLowerCase() === "inventory";
 
@@ -194,13 +195,21 @@ export function classifyNetPositionAccounts(
       if (netBalance > 0 || isPrepaid || isInventoryContraAsset) {
         forUsTotal += netBalance;
         categoryTotals[`asset_${category}`] = (categoryTotals[`asset_${category}`] || 0) + netBalance;
-        forUsAccounts.push({ id: acc.id, name: acc.name, code: acc.code || "", value: round2(netBalance), category });
+        forUsAccounts.push({
+          id: acc.id,
+          name: acc.name,
+          ...(acc.classificationName ? { classificationName: acc.classificationName } : {}),
+          code: acc.code || "",
+          value: round2(netBalance),
+          category,
+        });
       } else {
         onUsTotal += Math.abs(netBalance);
         categoryTotals[`liability_${category}`] = (categoryTotals[`liability_${category}`] || 0) + Math.abs(netBalance);
         onUsAccounts.push({
           id: acc.id,
           name: acc.name,
+          ...(acc.classificationName ? { classificationName: acc.classificationName } : {}),
           code: acc.code || "",
           value: round2(Math.abs(netBalance)),
           category,
@@ -251,6 +260,7 @@ function addAssetDeposits(
   forUsAccounts.push({
     id: acc.id,
     name: acc.name,
+    ...(acc.classificationName ? { classificationName: acc.classificationName } : {}),
     code: acc.code || "",
     value: round2(netBalance),
     category: `${category} Deposits`,
@@ -268,6 +278,7 @@ function addLiabilityBalance(
   onUsAccounts.push({
     id: acc.id,
     name: acc.name,
+    ...(acc.classificationName ? { classificationName: acc.classificationName } : {}),
     code: acc.code || "",
     value: round2(Math.abs(netBalance)),
     category,

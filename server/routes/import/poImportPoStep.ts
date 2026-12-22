@@ -5,6 +5,7 @@ import {
 } from "../../services/accounting/infrastructureVoucherIdentity";
 import { db } from "../../db";
 import { storage } from "../../storage";
+import { getOrCreateLegacyPoAccount } from "../../services/intercompany/legacyPoAccountIdentity";
 import { voucherEntries, type InsertVoucherEntry } from "@shared/schema";
 import type { poImportStep, poImportChargePlan } from "./poImportStep";
 import { defined } from "@shared/defined";
@@ -66,27 +67,9 @@ export function poImportPoStep({
     // Find or create "[Subsidiary Name] Credit" account in parent
     // (Asset - receivable). The companyId argument is mandatory on every
     // lookup so a same-named account in another tenant cannot be used.
-    const subsidiaryAccountName = `${subsidiaryName} Credit`;
-    let subsidiaryReceivableAccount = await storage.getLedgerAccountByName(
-      subsidiaryAccountName,
-      linkedParentCompanyId
+    const subsidiaryReceivableAccount = await db.transaction((tx) =>
+      getOrCreateLegacyPoAccount(tx, linkedParentCompanyId, currentCompanyId, "receivable")
     );
-    if (!subsidiaryReceivableAccount) {
-      const parentAccountPrefix = subsidiaryName.substring(0, 3).toUpperCase() + "CRD";
-      let code = parentAccountPrefix;
-      let suffix = 1;
-      while (await storage.getLedgerAccountByCode(code, linkedParentCompanyId)) {
-        code = parentAccountPrefix + suffix;
-        suffix++;
-      }
-      subsidiaryReceivableAccount = await storage.createLedgerAccount({
-        companyId: linkedParentCompanyId,
-        name: subsidiaryAccountName,
-        code,
-        accountType: "Asset",
-        subType: "Current Asset",
-      });
-    }
 
     const hasParentFreight = resolvedFreightPaidBy === "parent" && resolvedFreightParentAccountId && poFreight.gt(0);
     if (hasParentFreight) {

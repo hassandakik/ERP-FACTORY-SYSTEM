@@ -47,6 +47,7 @@ export function parseGoldenCoastPhase8OffloadInput(input: {
       chargeType: charge.chargeType,
       description: optionalText(charge.description, `charges[${index}].description`, 500),
       amountUsd: money(amount),
+      ...(charge.fundingAccount == null ? {} : { fundingAccount: postingAccount(charge.fundingAccount, `charges[${index}].fundingAccount`) }),
     };
   });
   return {
@@ -59,6 +60,32 @@ export function parseGoldenCoastPhase8OffloadInput(input: {
     chargeFundingAccount:
       raw.chargeFundingAccount == null ? null : postingAccount(raw.chargeFundingAccount, "chargeFundingAccount"),
   };
+}
+
+/** Group exact charge credits by the selected account. Old single-account requests retain their original digest/posting. */
+export function resolveGoldenCoastChargeFunding(offload: GoldenCoastPhase8OffloadInput, funded: GoldenCoastPhase8FundedContainerState) {
+  const direct = funded.origin === "cutover" || funded.origin === "fresh_start_excel";
+  const hasIndividual = offload.charges.some((charge) => charge.fundingAccount != null);
+  if (!direct) {
+    if (hasIndividual || offload.chargeFundingAccount) {
+      throw new GoldenCoastPhase8Error("A funded container settles its charges from reserve");
+    }
+    return [];
+  }
+  if (hasIndividual && (offload.chargeFundingAccount || offload.charges.some((charge) => !charge.fundingAccount))) {
+    throw new GoldenCoastPhase8Error("Select a funding account for every charge, without a shared funding account");
+  }
+  const grouped = new Map<string, { account: NonNullable<GoldenCoastPhase8ChargeInput["fundingAccount"]>; amount: Decimal }>();
+  for (const charge of offload.charges) {
+    const account = charge.fundingAccount ?? offload.chargeFundingAccount;
+    if (!account) throw new GoldenCoastPhase8Error(
+      "chargeFundingAccount is required for every cutover charge", "GC_PHASE8_CHARGE_FUNDING_REQUIRED"
+    );
+    const key = `${account.kind}:${account.id}`;
+    const previous = grouped.get(key);
+    grouped.set(key, { account, amount: (previous?.amount ?? new Decimal(0)).plus(charge.amountUsd) });
+  }
+  return [...grouped.values()].map(({ account, amount }) => ({ account, amountUsd: money(amount) }));
 }
 
 export function planGoldenCoastPhase8Offload(input: {
@@ -85,18 +112,14 @@ export function planGoldenCoastPhase8Offload(input: {
         "GC_PHASE8_SCOPE_MISMATCH"
       );
     }
-    if (actual.gt(0) && !offload.chargeFundingAccount) {
-      throw new GoldenCoastPhase8Error(
-        "chargeFundingAccount is required to offload a cutover container with charges",
-        "GC_PHASE8_CHARGE_FUNDING_REQUIRED"
-      );
-    }
+    resolveGoldenCoastChargeFunding(offload, funded);
   } else if (actual.gt(reserve)) {
     throw new GoldenCoastPhase8Error(
       `Actual container charges ${money(actual)} exceed the funded reserve ${money(reserve)}`,
       "GC_PHASE8_RESERVE_EXCEEDED"
     );
   }
+  if (funded.origin === "phase8") resolveGoldenCoastChargeFunding(offload, funded);
   const unused =
     funded.origin === "cutover" || funded.origin === "fresh_start_excel" ? new Decimal(0) : reserve.minus(actual);
   const totalQty = funded.lines.reduce((sum, line) => sum.plus(line.qty), new Decimal(0));

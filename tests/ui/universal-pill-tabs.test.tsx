@@ -53,6 +53,27 @@ function ControlledTabs({ initial = "one", hideTwo = false }: { initial?: string
 }
 
 describe("shared pill tabs", () => {
+  it("marks a strip with a single tab so phones can hide it, and unmarks it when a tab is added", () => {
+    const view = render(
+      <Tabs value="a">
+        <TabsList aria-label="One">
+          <TabsTrigger value="a">Only</TabsTrigger>
+        </TabsList>
+      </Tabs>
+    );
+    expect(screen.getByRole("tablist").closest(".ui-tabs")?.hasAttribute("data-single-tab")).toBe(true);
+
+    view.rerender(
+      <Tabs value="a">
+        <TabsList aria-label="One">
+          <TabsTrigger value="a">Only</TabsTrigger>
+          <TabsTrigger value="b">Second</TabsTrigger>
+        </TabsList>
+      </Tabs>
+    );
+    expect(screen.getByRole("tablist").closest(".ui-tabs")?.hasAttribute("data-single-tab")).toBe(false);
+  });
+
   it("links the selected tab and its panel and renders only the selected panel", () => {
     render(<ControlledTabs />);
     const list = screen.getByRole("tablist", { name: "Sections" });

@@ -92,8 +92,8 @@ export function FactoryLoadingDispatchComparePendingLoadingFinalReconciliation({
           </>
         )}
         <p className="text-[11px] text-muted-foreground">
-          Removal is restricted to Admin, Owner and Developer, requires an approval reason, and returns only unshipped
-          bales to stock in one atomic transaction. No scanned/posted bale can be removed. After signing the final order
+          Only an Admin, Owner or Developer can return unshipped bales to stock. The selected bales are returned
+          together in one transaction. No scanned/posted bale can be removed. After signing the final order
           reconciliation, all further removals are locked.
         </p>
       </CardContent>

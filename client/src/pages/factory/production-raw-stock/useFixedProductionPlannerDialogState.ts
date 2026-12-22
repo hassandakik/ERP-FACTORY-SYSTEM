@@ -83,7 +83,6 @@ export function useFixedProductionPlannerDialogState({
       ),
     [planCategories, currentSuppliers, currentStock, otwQuery.data, planQuery.data?.allocations20t]
   );
-  const reportTotals = useMemo(() => sumFixedProductionRows(reportRows), [reportRows]);
 
   const reportDate = (() => {
     const now = new Date();
@@ -203,7 +202,6 @@ export function useFixedProductionPlannerDialogState({
     reportDateLabel,
     reportRef,
     reportRows,
-    reportTotals,
     rows,
     saveAndLock,
     saveMutation,

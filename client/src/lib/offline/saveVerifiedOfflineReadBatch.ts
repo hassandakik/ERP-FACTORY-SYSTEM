@@ -117,10 +117,10 @@ export function getVerifiedOfflineReadScope(): OfflineReadActor | null {
  * longer belongs to the company, so its cold-start key on this laptop goes.
  */
 async function wipeRevokedColdStartAccess(
-  { userId, userActive, assigned }: VerifiedIdentityFacts,
+  { userId, userActive, assigned, offlineReadRestricted }: VerifiedIdentityFacts,
   companyId: number
 ): Promise<boolean> {
-  if (userId && (!userActive || !assigned)) {
+  if (userId && (!userActive || !assigned || offlineReadRestricted)) {
     await wipeColdStartAccess(userId, !userActive ? undefined : companyId);
     return true;
   }
