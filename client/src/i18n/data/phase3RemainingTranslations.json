@@ -4337,7 +4337,7 @@
     },
     {
       "en": "Auto-calculated",
-      "ar": "حاسب آلي",
+      "ar": "يُحسب تلقائيًا",
       "fr": "Calcul automatique"
     },
     {
@@ -5882,8 +5882,8 @@
     },
     {
       "en": "Bonus Per Worker",
-      "ar": "العلاوات لكل عامل",
-      "fr": "Bonus par travailleur"
+      "ar": "المكافأة لكل عامل",
+      "fr": "Prime par ouvrier"
     },
     {
       "en": "Bonus Rate (%)",
@@ -6702,8 +6702,8 @@
     },
     {
       "en": "Cash Account (optional, used at payment)",
-      "ar": "حساب النقدية (اختياري، مستعمل في الدفع)",
-      "fr": "Compte en espèces (facultatif, utilisé au paiement)"
+      "ar": "حساب النقدية (اختياري، يُستخدم عند الدفع)",
+      "fr": "Compte de caisse (facultatif, utilisé au paiement)"
     },
     {
       "en": "Cash Account (optional)",
@@ -8092,8 +8092,8 @@
     },
     {
       "en": "Configure the payroll period and settings, then preview before generating.",
-      "ar": "نؤمن بفترة كشوف المرتبات والإطارات، ثم استعراض مسبق قبل التوليد.",
-      "fr": "Configurer la période de paie et les paramètres, puis prévisualiser avant de générer."
+      "ar": "حدّد فترة الرواتب وإعداداتها، ثم عاينها قبل الإنشاء.",
+      "fr": "Configurez la période de paie et les paramètres, puis vérifiez l’aperçu avant de générer."
     },
     {
       "en": "Configure WhatsApp rule",
@@ -10237,7 +10237,7 @@
     },
     {
       "en": "Days Count (auto)",
-      "ar": "أيام الكونت (موتو)",
+      "ar": "عدد الأيام (تلقائي)",
       "fr": "Nombre de jours (auto)"
     },
     {
@@ -10897,8 +10897,8 @@
     },
     {
       "en": "Disabled",
-      "ar": "المعوقين",
-      "fr": "Handicapés"
+      "ar": "معطّل",
+      "fr": "Désactivé"
     },
     {
       "en": "Disc. Rate",
@@ -11857,8 +11857,8 @@
     },
     {
       "en": "e.g. March 2026 payroll",
-      "ar": "e.g. March 2026 salaries",
-      "fr": "Par exemple, mars 2026"
+      "ar": "مثال: رواتب مارس 2026",
+      "fr": "p. ex. paie de mars 2026"
     },
     {
       "en": "e.g. March 2026...",
@@ -15497,7 +15497,7 @@
     },
     {
       "en": "Failed to remove deduction",
-      "ar": "الفشل في إزالة الخصم",
+      "ar": "تعذّر حذف الخصم",
       "fr": "Échec de la suppression de la déduction"
     },
     {
@@ -19957,7 +19957,7 @@
     },
     {
       "en": "Leave",
-      "ar": "ارحل",
+      "ar": "إجازة",
       "fr": "Congé"
     },
     {
@@ -23017,8 +23017,8 @@
     },
     {
       "en": "No attendance",
-      "ar": "No attendance",
-      "fr": "Pas de participation"
+      "ar": "لا يوجد حضور",
+      "fr": "Aucune présence"
     },
     {
       "en": "No attendance records for this period.",
@@ -25857,7 +25857,7 @@
     },
     {
       "en": "Not saved",
-      "ar": "لم ينقذ",
+      "ar": "غير محفوظ",
       "fr": "Non enregistré"
     },
     {
@@ -28122,7 +28122,7 @@
     },
     {
       "en": "Payroll Preview",
-      "ar": "كشوف المرتبات",
+      "ar": "معاينة الرواتب",
       "fr": "Aperçu de la paie"
     },
     {
@@ -28312,13 +28312,13 @@
     },
     {
       "en": "Period End",
-      "ar": "الفترة المنتهية",
-      "fr": "Période terminée"
+      "ar": "نهاية الفترة",
+      "fr": "Fin de période"
     },
     {
       "en": "Period Start",
-      "ar": "بدء الفترة",
-      "fr": "Période de début"
+      "ar": "بداية الفترة",
+      "fr": "Début de période"
     },
     {
       "en": "Period start date must be before or equal to end date",
@@ -32752,8 +32752,8 @@
     },
     {
       "en": "Run Payroll",
-      "ar": "اركضوا",
-      "fr": "Exécuter la paie"
+      "ar": "إعداد الرواتب",
+      "fr": "Lancer la paie"
     },
     {
       "en": "Run Repair Audit",

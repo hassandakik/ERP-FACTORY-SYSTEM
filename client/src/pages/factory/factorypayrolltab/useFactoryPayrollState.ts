@@ -15,6 +15,17 @@ import type { AttendanceEntry, CashAccount, PayrollGroup, PayrollRecord, Preview
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+const RUN_FORM_DEFAULTS = {
+  frequency: "Monthly",
+  useApprovedMachineHours: false,
+  daysCount: "",
+  bonusPerWorker: "",
+  cashAccountId: "",
+  targetAll: true,
+  pickedWorkerIds: [] as number[],
+  notes: "",
+};
+
 export function useFactoryPayrollState() {
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
@@ -61,13 +72,7 @@ export function useFactoryPayrollState() {
   const [runForm, setRunForm] = useState({
     periodStart: _periodStartLocal,
     periodEnd: _lastDayOfMonth,
-    frequency: "Monthly",
-    daysCount: "",
-    bonusPerWorker: "",
-    cashAccountId: "",
-    targetAll: true,
-    pickedWorkerIds: [] as number[],
-    notes: "",
+    ...RUN_FORM_DEFAULTS,
   });
 
   const [previewOpen, setPreviewOpen] = useState(false);

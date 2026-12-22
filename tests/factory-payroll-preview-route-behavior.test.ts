@@ -53,7 +53,8 @@ vi.mock("drizzle-orm", () => ({
   desc: (column: unknown) => ({ type: "desc", column }),
   inArray: (column: unknown, values: unknown[]) => ({ type: "inArray", column, values }),
 }));
-vi.mock("@shared/schema", () => ({
+vi.mock("@shared/schema", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@shared/schema")>()),
   companies: { id: "companies.id" },
   factoryWorkers: {
     id: "factoryWorkers.id",

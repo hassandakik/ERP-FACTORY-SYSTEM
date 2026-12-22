@@ -396,6 +396,14 @@
     {
       "id": "0099_employee_advance_vouchers",
       "checksum": "ebb02622bb4d8b669dab005a566cba4f762686b30703f44ba696c12fe15b7b51"
+    },
+    {
+      "id": "0100_factory_attendance_devices",
+      "checksum": "d7cca2c96a15ecb1c445fbaf886d82d225783ec28e35f99a2a445130a3ee05d7"
+    },
+    {
+      "id": "0101_factory_attendance_shift_days",
+      "checksum": "9187940ee9989cb4804aedb246de9f9c6e009747adf7cdf4a1e87663787fb086"
     }
   ]
 }
