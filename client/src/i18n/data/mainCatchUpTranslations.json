@@ -11298,5 +11298,30 @@
     "en": "Company, employee or request changed.",
     "ar": "تغيرت الشركة أو الموظف أو الطلب.",
     "fr": "L’entreprise, l’employé ou la demande a changé."
+  },
+  {
+    "en": "Unable to load tenant history. Close and reopen the unit to retry.",
+    "ar": "تعذّر تحميل سجل المستأجرين. أغلق الوحدة وأعد فتحها لإعادة المحاولة.",
+    "fr": "Impossible de charger l’historique des locataires. Fermez puis rouvrez le lot pour réessayer."
+  },
+  {
+    "en": "No ended contracts for this unit.",
+    "ar": "لا توجد عقود منتهية لهذه الوحدة.",
+    "fr": "Aucun contrat terminé pour ce lot."
+  },
+  {
+    "en": "Back to Former Tenants",
+    "ar": "العودة إلى المستأجرين السابقين",
+    "fr": "Retour aux anciens locataires"
+  },
+  {
+    "en": "Stored paid amounts differ from payment evidence. Review the historical ledger and payment activity separately.",
+    "ar": "المبالغ المدفوعة المسجلة تختلف عن أدلة الدفع. راجع الدفتر التاريخي ونشاط الدفعات بشكل منفصل.",
+    "fr": "Les montants payés enregistrés diffèrent des justificatifs de paiement. Vérifiez séparément le grand livre historique et les paiements."
+  },
+  {
+    "en": "Historical accounting evidence and guarantee vouchers",
+    "ar": "الأدلة المحاسبية التاريخية وقسائم الضمان",
+    "fr": "Justificatifs comptables historiques et pièces de garantie"
   }
 ]
