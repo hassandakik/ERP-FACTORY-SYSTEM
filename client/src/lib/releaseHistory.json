@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.33.6",
+    "date": "2026-12-22",
+    "changes": [
+      "Prevent All Companies agent duty totals from requesting notes, adjustments and prepaid records for company 0."
+    ]
+  },
+  {
     "version": "3.33.5",
     "date": "2026-12-22",
     "changes": [
