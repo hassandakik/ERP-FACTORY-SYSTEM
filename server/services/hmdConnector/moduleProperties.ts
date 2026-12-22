@@ -1,3 +1,4 @@
+import { HttpError } from "../../lib/httpError";
 import { rentalExpectedDue } from "../rental/rentalExpectedDue";
 import type { PoolClient } from "pg";
 import Decimal from "decimal.js";
@@ -57,7 +58,7 @@ async function unit(db: PoolClient, c: number, r: { unitId: number; asOf: string
     (Number(asOf.slice(0, 4)) - Number(t.startDate.slice(0, 4))) * 12 +
     Number(asOf.slice(5, 7)) -
     Number(t.startDate.slice(5, 7));
-  if (months >= 600) throw Error("Unsupported rental period range");
+  if (months >= 600) throw HttpError.coded(400, "RENTAL_PERIOD_RANGE_UNSUPPORTED");
   const { rows } = await db.query<{ year: number; month: number; expectedAmount: string }>(
     `select year,month,expected_amount "expectedAmount" from property_monthly_ledger
     where company_id=$1 and contract_id=$2 and unit_id=$3 and module='PROPERTIES'
@@ -65,7 +66,7 @@ async function unit(db: PoolClient, c: number, r: { unitId: number; asOf: string
     [c, t.id, unitId, t.startDate, asOf]
   );
   if (rows.length > 600 || new Set(rows.map((row) => row.year * 100 + row.month)).size !== rows.length)
-    throw Error("Ambiguous rental ledger");
+    throw HttpError.coded(409, "RENTAL_LEDGER_AMBIGUOUS");
   const expected = rentalExpectedDue(t, rows, asOf).toString();
   const totals = await one<{ posted: string; scheduled: string; valid: boolean }>(
     db,

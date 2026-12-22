@@ -2120,7 +2120,7 @@
     },
     {
       "path": "server/services/hmdConnector/moduleProperties.ts",
-      "blobSha": "97812b9a458b9e66c1a060c6dcac3b869af27fe6"
+      "blobSha": "9d6624f8f788631bafef7be6d5534c8560a4fd88"
     },
     {
       "path": "server/services/hmdConnector/moduleRent.ts",

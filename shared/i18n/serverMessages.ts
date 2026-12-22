@@ -28,6 +28,16 @@ function ticketNotice(en: string, ar: string, fr: string): ServerMessage {
 }
 
 export const SERVER_MESSAGES = {
+  RENTAL_PERIOD_RANGE_UNSUPPORTED: {
+    en: "Unsupported rental period range",
+    ar: "نطاق فترة الإيجار غير مدعوم.",
+    fr: "La période de location demandée n’est pas prise en charge.",
+  },
+  RENTAL_LEDGER_AMBIGUOUS: {
+    en: "Ambiguous rental ledger",
+    ar: "لا يمكن تحديد سجل الإيجار بشكل فريد.",
+    fr: "Impossible d’identifier un relevé de loyer unique.",
+  },
   AUTH_REQUIRED: {
     en: "Unauthorized",
     ar: "يجب تسجيل الدخول للمتابعة.",
