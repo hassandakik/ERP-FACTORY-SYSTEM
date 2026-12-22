@@ -201,6 +201,7 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [audit-framework.md](engineering/audit-framework.md) | Server-side audit foundation |
 | [backend-verification.md](engineering/backend-verification.md) | CI-sized backend shards, timing, and merged coverage |
 | [bandwidth-cache-hardening.md](engineering/bandwidth-cache-hardening.md) | Why the caching work exists |
+| [Phase 5 architecture review](engineering/phase-five/README.md) | Phase 5 no-growth comparison with main, evidence and remaining worklist |
 | [Architecture hotspots](engineering/architecture-hotspots.md) | PR #4021 audit, file scores and five cleanup phases |
 | [architecture-optimization-program.md](engineering/architecture-optimization-program.md) | 12-phase architecture program: measured before/after, verification evidence, exceptions and backlog |
 | [code-file-line-policy-phase1.md](engineering/code-file-line-policy-phase1.md) | ERP + Factory 300-line warning and 500-line source-code cap |

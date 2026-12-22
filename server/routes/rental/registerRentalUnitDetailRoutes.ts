@@ -16,7 +16,7 @@ import { registerRentalPaymentRoutes } from "./registerRentalPaymentRoutes";
 import { contractBillingSchedule } from "./units-contracts/contractBillingSchedule";
 import { loadBrowserRentalReceiptFingerprint } from "../../offline/browserSync/browserRentalReceiptSnapshot";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { loadRentalDetailUnit } from "./loadRentalDetailUnit";
+import { loadRentalDetailUnit } from "../../services/rental/loadRentalDetailUnit";
 
 export function registerRentalUnitDetailRoutes(
   { tag }: Pick<Awaited<ReturnType<typeof registerRentalPaymentRoutes>>, "tag">,

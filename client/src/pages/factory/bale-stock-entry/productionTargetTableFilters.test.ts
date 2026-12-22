@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import type { ColumnHeaderFilters } from "@shared/columnHeaderFilters";
 import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
 import type { ProductionRow } from "../factoryProductionTargetsModel";
 import {
@@ -8,8 +9,6 @@ import {
   productionTargetValues,
   regroupProductionTargetRows,
 } from "./productionTargetTableFilters";
-
-vi.mock("@/lib/factoryApi", () => ({ factoryApiRequest: vi.fn() }));
 
 const tr = (key: string) => key;
 const worker = (id: number, overrides: Partial<ProductionRow> = {}): ProductionRow => ({
@@ -64,16 +63,12 @@ describe("production target column filters", () => {
   });
   it("uses numeric sorting and conditions without splitting category groups", () => {
     const rows = buildProductionTargetFilterRows(groups, notes, "daily", tr);
-    const filtered = applyLoadedColumnHeaders(
-      rows,
-      {
-        filters: {},
-        conditions: { difference: { operator: "gt", value: "0" } },
-        sort: { field: "produced", direction: "desc" },
-      },
-      productionTargetValues,
-      productionTargetKinds
-    );
+    const positiveDifference: ColumnHeaderFilters<ReturnType<typeof productionTargetFields>[number]> = {
+      filters: {},
+      conditions: { difference: { operator: "gt", value: "0" } },
+      sort: { field: "produced", direction: "desc" },
+    };
+    const filtered = applyLoadedColumnHeaders(rows, positiveDifference, productionTargetValues, productionTargetKinds);
     expect(filtered.map((r) => r.row.personId)).toEqual([3]);
     const sorted = applyLoadedColumnHeaders(
       rows,

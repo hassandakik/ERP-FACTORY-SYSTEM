@@ -1,4 +1,4 @@
-import { planVoucherFreight } from "./syncVoucherPlan";
+import { planVoucherFreight } from "../../../routes/containers/accounting/syncVoucherPlan";
 /**
  * containerAccountingRoutes: ContainerSyncVoucher endpoints.
  *
@@ -9,7 +9,7 @@ import { db } from "../../../db";
 import { voucherEntries } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
-import { usdLineAmounts } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import { usdLineAmounts } from "../../factory/factory-voucher-posting/factoryVoucherPosting";
 
 type Entry = typeof voucherEntries.$inferSelect;
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];

@@ -1,4 +1,4 @@
-import { lookupBaleLocation, lookupBaleWorker } from "./baleLookupDetails";
+import { lookupBaleLocation, lookupBaleWorker } from "../../services/factory/bales/baleLookupDetails";
 // Extracted from ./baleLookupRoutes.ts: a stage of baleLookupRoutes.
 import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { db } from "../../db";

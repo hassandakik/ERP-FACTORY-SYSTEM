@@ -1,8 +1,13 @@
-import { chargeAccounting, loadChargeContainer } from "./postOffloadChargeChecks";
+import {
+  chargeAccounting,
+  loadChargeContainer,
+} from "../../../services/factory/post-offload-charge/postOffloadChargeChecks";
 // Extracted from ./rawStockContainerRoutes.ts to keep that module under the source-size cap.
 import { parseId } from "../../../lib/parseId";
 import { toMoney } from "../../../lib/money";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { errorStatus, getErrorMessage } from "../../../lib/httpHandlers";
+import { HttpError } from "../../../lib/httpError";
+import { getClientDate } from "../../../lib/dateUtils";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
@@ -51,9 +56,9 @@ export function registerPostOffloadChargeRoutes(app: Express) {
           return res.status(400).json({ message: "All charge amounts are zero" });
         }
 
-        const loaded = await loadChargeContainer(companyId, containerId, req, reqTxDate, res);
-        if (!loaded) return;
-        const { container, txDate, containerCcy, containerFxRate } = loaded;
+        const loaded = await loadChargeContainer(companyId, containerId);
+        const { container, containerCcy, containerFxRate } = loaded;
+        const txDate = reqTxDate || getClientDate(req);
 
         const userId = chargeAuthor(req);
 
@@ -84,8 +89,7 @@ export function registerPostOffloadChargeRoutes(app: Express) {
               return { value: res.status(400).json({ message: getErrorMessage(e) }) };
             }
 
-            const acctCtx = await chargeAccounting(charge, companyId, res);
-            if (!acctCtx) return { value: undefined };
+            const acctCtx = await chargeAccounting(charge, companyId);
 
             resolvedChargeInputs.push({ ...fxResolved, accountingCtx: acctCtx });
           }
@@ -174,8 +178,7 @@ export function registerPostOffloadChargeRoutes(app: Express) {
           rawStock: newRawStock,
         });
       } catch (error: unknown) {
-        logger.error("Error adding post-offload charges:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendChargeError(res, error);
       }
     }
   );
@@ -206,6 +209,11 @@ export function registerPostOffloadChargeRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function sendChargeError(res: Response, error: unknown) {
+  if (!(error instanceof HttpError)) logger.error("Error adding post-offload charges:", { error: error });
+  res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
 }
 
 function chargeAuthor(req: Request) {

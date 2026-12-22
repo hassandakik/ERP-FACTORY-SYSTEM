@@ -31,6 +31,7 @@ const GROUPS = {
     "intercompany",
     "engineering",
     "posting_postgres",
+    "factory_attendance",
     "browser"
   ],
   "browser": [

@@ -1,4 +1,4 @@
-import { standardDebit, updateOwnFreightEntries } from "./syncVoucherEntries";
+import { standardDebit, updateOwnFreightEntries } from "../../../services/containers/accounting/syncVoucherEntries";
 import { planVoucherFreight, planParentEntries } from "./syncVoucherPlan";
 /**
  * containerAccountingRoutes: ContainerSyncVoucher endpoints.

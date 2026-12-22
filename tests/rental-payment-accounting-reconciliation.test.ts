@@ -21,6 +21,7 @@ let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
 let testUnitId: number;
 let testContractId: number;
+let leaseStart: string;
 
 async function q(text: string, params: unknown[] = []) {
   return (await pool.query(text, params)).rows;
@@ -49,6 +50,14 @@ async function resetRentalActivity(): Promise<void> {
     ctx.companyId,
   ]);
   await q("DELETE FROM vouchers WHERE company_id = $1", [ctx.companyId]);
+}
+
+/** Rent is owed from this month only, so a payment today is not taken by older unpaid months. */
+async function startLeaseThisMonth(): Promise<void> {
+  await q("UPDATE property_contracts SET start_date = date_trunc('month', $2::date)::date WHERE id = $1", [
+    testContractId,
+    todayStr(),
+  ]);
 }
 
 async function createPayment(input: { amount?: string; paymentDate?: string; scheduleFuturePayment?: boolean }) {
@@ -97,10 +106,12 @@ beforeAll(async () => {
     [ctx.companyId, testUnitId, startDate.toISOString().slice(0, 10)]
   );
   testContractId = contract.id;
+  leaseStart = startDate.toISOString().slice(0, 10);
 }, 60000);
 
 beforeEach(async () => {
   await resetRentalActivity();
+  await q("UPDATE property_contracts SET start_date = $2 WHERE id = $1", [testContractId, leaseStart]);
 });
 
 afterAll(async () => {
@@ -200,6 +211,7 @@ describe("Rental payment accounting and reconciliation", () => {
 
   it("recognizes a partially prepaid month atomically when an additional due payment arrives", async () => {
     const { createRentalPaymentGroup } = await import("../server/services/rental/rentalPaymentPostingService");
+    await startLeaseThisMonth();
     const [contract] = await q("SELECT start_date::text,rental_amount FROM property_contracts WHERE id=$1", [
       testContractId,
     ]);
@@ -310,6 +322,7 @@ describe("Rental payment accounting and reconciliation", () => {
   });
 
   it("does not count guarantee-only payments toward a rental month allocation", async () => {
+    await startLeaseThisMonth();
     await q(
       `INSERT INTO property_payments
          (company_id,module,contract_id,unit_id,ledger_row_id,amount,

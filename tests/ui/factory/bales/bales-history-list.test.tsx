@@ -76,9 +76,11 @@ describe("Bales history list", () => {
     expect(screen.getByTestId("input-date-filter")).toHaveValue(today());
     await page.user.click(screen.getByTestId("button-clear-date"));
     await waitFor(() => expect(lastQuery(page)).toEqual({ lite: "1", page: "1", limit: "100" }));
-    expect(screen.getByTestId("button-prev-date")).toBeDisabled();
     // With no date every listed bale counts, including older ones.
     expect(await screen.findByTestId("badge-total-bales")).toHaveTextContent("6 bales");
+    // From the undated list, stepping starts at today.
+    await page.user.click(screen.getByTestId("button-prev-date"));
+    expect(screen.getByTestId("input-date-filter")).toHaveValue(yesterday);
   });
 
   it("pages through the server's results", async () => {

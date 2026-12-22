@@ -5,7 +5,7 @@ import { db } from "../../../db";
 import { factoryStaffTrackingMessages } from "../../../i18n/factoryStaffTrackingMessages";
 
 import { employees, factoryAttendance, factoryWorkers } from "@shared/schema";
-import { loadActiveProductionWorkerLinks } from "../../../services/factory/production-worker-links/productionWorkerLinks";
+import { loadActiveProductionWorkerLinks } from "../production-worker-links/productionWorkerLinks";
 import {
   isNew,
   numberOrNull,
@@ -13,8 +13,8 @@ import {
   type PersonType,
   type TrackingPage,
   type TrackingStatus,
-} from "./factoryStaffTrackingValueHelpers";
-import { loadWorkerGroupNames, STATUSES } from "./factoryStaffTrackingQueries";
+} from "../../../routes/factory/staff-tracking/factoryStaffTrackingValueHelpers";
+import { loadWorkerGroupNames, STATUSES } from "../../../routes/factory/staff-tracking/factoryStaffTrackingQueries";
 export async function loadStaff(companyId: number, page: TrackingPage, periodType: PeriodType, periodStart: string) {
   const allWorkers = await db
     .select({ id: factoryWorkers.id, dateJoined: factoryWorkers.dateJoined })

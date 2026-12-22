@@ -1,15 +1,14 @@
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { stockItems } from "@shared/schema";
-import { and, eq, isNull, or, sql, type SQL } from "drizzle-orm";
+import { eq, isNull, or, type SQL } from "drizzle-orm";
 import { stockQueryDirectoryContract } from "@shared/stockQueryDirectoryHeaders";
 import {
-  stockQueryDirectoryConditions,
+  loadStockQueryDirectoryPage,
+  stockQueryBaseConditions,
   stockQueryDirectoryFacet,
-  stockQueryDirectoryOrder,
 } from "../../services/inventory/stockQueryDirectoryQuery";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
 
@@ -37,37 +36,14 @@ export function registerStockQueryDirectoryRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const page = parsePage(req.query.page);
       const pageSize = Math.min(100, parsePageSize(req.query.pageSize));
-      const offset = (page - 1) * pageSize;
-      const baseConditions: (SQL | undefined)[] = [eq(stockItems.companyId, companyId), isNull(stockItems.deletedAt)];
       const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
-      if (search) {
-        baseConditions.push(
-          or(
-            punctuationInsensitiveSearch(stockItems.name, search),
-            punctuationInsensitiveSearch(stockItems.code, search)
-          )
-        );
-      }
+      const baseConditions = stockQueryBaseConditions(companyId, search);
       const headers = stockQueryDirectoryContract.parse(req.query.headerFilters);
       if (!headers) return res.status(400).json({ message: "Invalid Stock Query column filters" });
       if (req.query.headerField !== undefined) {
         return sendStockQueryFacet(req, res, baseConditions, headers);
       }
-      const where = and(...baseConditions, ...stockQueryDirectoryConditions(headers));
-      const [countRows, data] = await Promise.all([
-        db
-          .select({ total: sql<number>`count(*)::int` })
-          .from(stockItems)
-          .where(where),
-        db
-          .select({ id: stockItems.id, code: stockItems.code, name: stockItems.name, active: stockItems.active })
-          .from(stockItems)
-          .where(where)
-          .orderBy(...stockQueryDirectoryOrder(headers))
-          .limit(pageSize)
-          .offset(offset),
-      ]);
-      const total = countRows[0]?.total ?? 0;
+      const { data, total } = await loadStockQueryDirectoryPage(baseConditions, headers, page, pageSize);
       return res.json({ data, page, pageSize, total, totalPages: Math.ceil(total / pageSize) });
     } catch (error: unknown) {
       return res.status(500).json({ message: getErrorMessage(error) });
@@ -114,29 +90,8 @@ function registerOfflineStockQueryPageRoute(app: Express) {
         const { page, pageSize, search } = parsed;
         const headers = stockQueryDirectoryContract.parse(req.query.headerFilters);
         if (!headers) return res.status(400).json({ message: "Invalid Stock Query column filters" });
-        const baseConditions: (SQL | undefined)[] = [eq(stockItems.companyId, companyId), isNull(stockItems.deletedAt)];
-        if (search)
-          baseConditions.push(
-            or(
-              punctuationInsensitiveSearch(stockItems.name, search),
-              punctuationInsensitiveSearch(stockItems.code, search)
-            )
-          );
-        const where = and(...baseConditions, ...stockQueryDirectoryConditions(headers));
-        const [countRows, data] = await Promise.all([
-          db
-            .select({ total: sql<number>`count(*)::int` })
-            .from(stockItems)
-            .where(where),
-          db
-            .select({ id: stockItems.id, code: stockItems.code, name: stockItems.name, active: stockItems.active })
-            .from(stockItems)
-            .where(where)
-            .orderBy(...stockQueryDirectoryOrder(headers))
-            .limit(pageSize)
-            .offset((page - 1) * pageSize),
-        ]);
-        const total = countRows[0]?.total ?? 0;
+        const baseConditions = stockQueryBaseConditions(companyId, search);
+        const { data, total } = await loadStockQueryDirectoryPage(baseConditions, headers, page, pageSize);
         res.setHeader("Cache-Control", "private, no-store");
         return res.json({
           basisVersion: "offline-stock-query-page-v1",

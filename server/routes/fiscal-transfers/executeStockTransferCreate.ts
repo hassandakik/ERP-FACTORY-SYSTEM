@@ -5,7 +5,7 @@ import {
   validateTransferItems,
   checkTransferSources,
   checkOrderCompany,
-} from "./newTransferValidation";
+} from "../../services/inventory/newTransferValidation";
 // Extracted from ./create.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request } from "express";
@@ -90,8 +90,7 @@ export async function executeStockTransferCreate(
   const companyId = req.session.currentCompanyId;
   const authorizedCharges = await readRequestCharges(req, companyId);
   if (workflowOrigin === "stock_transfer_order") {
-    const rejection = await checkOrderCompany(companyId, res, authorizedCharges !== null);
-    if (rejection) return rejection;
+    await checkOrderCompany(companyId, authorizedCharges !== null);
   }
 
   // Branch: Create new transfer from scratch (sourceLocationId provided, no voucherId)
@@ -107,12 +106,8 @@ export async function executeStockTransferCreate(
       if (!Array.isArray(items) || items.length === 0) {
         return { done: true as const, value: res.status(400).json({ message: "Items are required" }) };
       }
-      const invalid = validateTransferItems(items, sourceLocationId, destinationLocationId, res);
-      if (invalid) return invalid;
-
-      const header = transferHeaderSource(items, sourceLocationId, destinationLocationId, res);
-      if (header.done) return header;
-      const { resolvedHeaderSourceId } = header;
+      validateTransferItems(items, sourceLocationId, destinationLocationId);
+      const resolvedHeaderSourceId = transferHeaderSource(items, sourceLocationId, destinationLocationId);
 
       // Every location is a body id, outside the path-based company scope:
       // the destination and every source must be locations of this company.
@@ -139,8 +134,7 @@ export async function executeStockTransferCreate(
         return { done: true as const, value: res.status(400).json({ message: "Stock item not found" }) };
       }
 
-      const sourceError = checkTransferSources(items, sourceLocationId, destinationLocationId, res);
-      if (sourceError) return sourceError;
+      checkTransferSources(items, sourceLocationId, destinationLocationId);
       // Voucher, items and the journalled inventory movement are created atomically by createStockTransferTx.
       const effectiveDate = voucherDate || getClientDate(req);
 

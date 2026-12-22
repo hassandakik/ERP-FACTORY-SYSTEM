@@ -1,4 +1,10 @@
-import { groupMaterials, receivedStock, consumedStock, producedBales, baleDate } from "./supplierUsagePeriod";
+import {
+  groupMaterials,
+  receivedStock,
+  consumedStock,
+  producedBales,
+  baleDate,
+} from "../../services/factory/reports/supplierUsagePeriod";
 /**
  * factoryReportRoutes: FactorySupplierUsageReport endpoints.
  *
@@ -85,7 +91,7 @@ export function registerFactorySupplierUsageReportRoutes(app: Express, requireAu
 
         for (const [sid, sContainers] of Array.from(supplierGroups.entries())) {
           const supplier = supplierMap.get(sid);
-          const resolveSupplierName = () => supplier ? supplier.name : `Unknown (ID: ${sid})`;
+          const resolveSupplierName = () => (supplier ? supplier.name : `Unknown (ID: ${sid})`);
           const supplierName = resolveSupplierName();
           const sContainerIds = sContainers.map((c) => c.id);
           const sRawStock = relevantRawStock.filter((rs) => sContainerIds.includes(rs.containerId));

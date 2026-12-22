@@ -3,8 +3,14 @@ import { storage } from "../../storage";
 import { FactoryTripPoReceiptError } from "./factoryDispatchPoImportReceipt";
 import { getSessionCompanyId } from "../../lib/requestContext";
 import type { poImportPoStep } from "./poImportPoStep";
-import type { poImportStep } from "./poImportStep";
-type PoImportContext = Extract<Awaited<ReturnType<typeof poImportStep>>, { done: false }>;
+import type { StockItem } from "@shared/schema";
+
+/** The parts of a prepared import that an item lookup needs. */
+type PoImportContext = {
+  freshStockItems: StockItem[];
+  factoryTripCheck: { identity: unknown; resolvedItems: Array<{ index: number; stockItemId: number }> };
+  containerPreview: { items: Array<{ barcode?: string | null }> };
+};
 export async function resolveImportStockItem(
   req: Request,
   { freshStockItems, factoryTripCheck, containerPreview }: PoImportContext,

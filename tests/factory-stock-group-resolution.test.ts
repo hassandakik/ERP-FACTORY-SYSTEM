@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { db } from "../server/db";
-import { resolveFactoryStockGroup } from "../server/routes/factory/bales/resolveFactoryStockGroup";
+import { resolveFactoryStockGroup } from "../server/services/factory/bales/resolveFactoryStockGroup";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 it("reuses a category by name without generating a second code", async () => {

@@ -7,7 +7,7 @@ import {
   retailPosSales,
 } from "@shared/schema";
 import { db } from "../../db";
-import { retailItemSearchCondition } from "./retailItemSearchCondition";
+import { retailItemSearchCondition } from "../../routes/pos/retailItemSearchCondition";
 export function applySearchFilters(conditions: SQL[], companyId: number, query: { barcode?: string; search?: string }) {
   if (query.barcode || query.search) {
     const itemConditions = [

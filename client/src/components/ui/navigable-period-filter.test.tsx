@@ -1,18 +1,14 @@
 import { format, subDays } from "date-fns";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { useState } from "react";
+import { cleanup, fireEvent, render as renderBare, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { useState, type ReactElement } from "react";
+import { TestDateFormatProvider } from "../../../../tests/ui/testDateFormatProvider";
 import { NavigablePeriodFilter } from "./navigable-period-filter";
 import { SingleDateNavigation } from "./single-date-navigation";
 import type { PeriodFilterValue } from "@/lib/period-filter-types";
 
-vi.mock("@/contexts/DateFormatContext", () => ({
-  useDateFormat: () => ({ formatDisplayDate: (date: Date) => date.toLocaleDateString("en-GB") }),
-}));
-
-vi.mock("@/i18n/catalog/erp-interface-labels", () => ({ uiLabel: (key: string) => key }));
-
 afterEach(cleanup);
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: TestDateFormatProvider });
 const range: PeriodFilterValue = { fromDate: "2026-12-20", toDate: "2026-12-22", preset: "custom" };
 function ReportFilter({
   initial = range,

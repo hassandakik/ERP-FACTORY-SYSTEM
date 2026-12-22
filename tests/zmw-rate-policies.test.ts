@@ -1,25 +1,10 @@
 /**
  * Zambia Kwacha rate protection for POS sales and ERP vouchers: the dated
  * rate lock, future-date and configuration refusals, import price checks,
- * locked edits and the native-amount check. Storage and the company business
- * date are stubbed.
+ * locked edits and the native-amount check. The company, its dated rate and its
+ * business date are supplied by spies on the real modules.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const h = vi.hoisted(() => ({
-  company: null as Record<string, unknown> | null,
-  rate: null as { rate: unknown } | null,
-  today: "2026-10-20",
-}));
-vi.mock("../server/storage/auth", () => ({ getCompanyById: async () => h.company }));
-vi.mock("../server/storage/accounting/exchange-rates", () => ({ getExchangeRateForDate: async () => h.rate }));
-vi.mock("../server/storage", () => ({
-  storage: {
-    getCompanyById: async () => h.company,
-    getExchangeRateForDate: async () => h.rate,
-  },
-}));
-vi.mock("../server/services/accounting/companyBusinessDate", () => ({ companyBusinessDate: async () => h.today }));
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   assertZmwImportPrices,
@@ -34,6 +19,18 @@ import {
 } from "../server/services/accounting/zambia/zambiaVoucherRatePolicy";
 import { ENGINE_ROUNDING_NARRATION } from "../server/services/accounting/engineRounding";
 import type { DbTransaction } from "../server/db";
+import { storage } from "../server/storage";
+import * as companyDate from "../server/services/accounting/companyBusinessDate";
+import * as companyStorage from "../server/storage/auth";
+import * as rateStorage from "../server/storage/accounting/exchange-rates";
+
+const h = {
+  company: null as Record<string, unknown> | null,
+  rate: null as { rate: unknown } | null,
+  today: "2026-10-20",
+};
+type CompanyRow = Awaited<ReturnType<typeof companyStorage.getCompanyById>>;
+type RateRow = Awaited<ReturnType<typeof rateStorage.getExchangeRateForDate>>;
 
 const ZAMBIA = { baseCurrency: "USD", displayCurrency: "ZMW" };
 
@@ -41,6 +38,16 @@ beforeEach(() => {
   h.company = { ...ZAMBIA };
   h.rate = { rate: "26.5" };
   h.today = "2026-10-20";
+  const company = async () => (h.company ?? undefined) as CompanyRow;
+  const rate = async () => (h.rate ?? undefined) as RateRow;
+  vi.spyOn(companyStorage, "getCompanyById").mockImplementation(company);
+  vi.spyOn(storage, "getCompanyById").mockImplementation(company);
+  vi.spyOn(rateStorage, "getExchangeRateForDate").mockImplementation(rate);
+  vi.spyOn(storage, "getExchangeRateForDate").mockImplementation(rate);
+  vi.spyOn(companyDate, "companyBusinessDate").mockImplementation(async () => h.today);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 async function posError(...args: Parameters<typeof resolveLockedZmwPosCurrency>) {

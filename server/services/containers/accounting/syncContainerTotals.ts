@@ -2,11 +2,11 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { containers, containerCharges, purchaseOrders } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
-import { differsByMoreThanTolerance as differs } from "../containerHelpers";
+import { differsByMoreThanTolerance as differs } from "../../../routes/containers/containerHelpers";
 import { moneyString, toMoney } from "../../../lib/money";
-import { readContainerTotals } from "../../../services/containers/accounting/readContainerTotals";
+import { readContainerTotals } from "./readContainerTotals";
 
-import { containerTotals, summedContainerCharges } from "./costingHelpers";
+import { containerTotals, summedContainerCharges } from "../../../routes/containers/accounting/costingHelpers";
 export async function syncContainerTotals(
   allPos: (typeof purchaseOrders.$inferSelect)[],
   companyIdsToProcess: number[],

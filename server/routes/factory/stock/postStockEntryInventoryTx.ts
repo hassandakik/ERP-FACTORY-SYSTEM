@@ -1,4 +1,4 @@
-import { resolveFactoryStockGroup } from "../bales/resolveFactoryStockGroup";
+import { resolveFactoryStockGroup } from "../../../services/factory/bales/resolveFactoryStockGroup";
 import {
   currentUser,
   shouldAllocate,

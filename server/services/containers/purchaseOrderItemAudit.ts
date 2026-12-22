@@ -2,8 +2,8 @@ import type { Request } from "express";
 import { eq } from "drizzle-orm";
 
 import { purchaseOrders, poLineItems } from "@shared/schema";
-import { logAudit } from "../helpers/_helpers";
-import { purchaseOrderItemsUpdateStep } from "./purchaseOrderItemsUpdateStep";
+import { logAudit } from "../../routes/helpers/_helpers";
+import { purchaseOrderItemsUpdateStep } from "../../routes/containers/purchaseOrderItemsUpdateStep";
 import { getSessionUserId } from "../../lib/requestContext";
 
 import type { DbTransaction } from "../../db";

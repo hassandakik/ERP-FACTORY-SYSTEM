@@ -21,6 +21,7 @@ on:
           - intercompany
           - engineering
           - posting-postgres
+          - factory-attendance
           - desktop-responsive
 permissions: {}
 concurrency:
@@ -41,6 +42,7 @@ jobs:
       intercompany: ${{ steps.filter.outputs.intercompany }}
       engineering: ${{ steps.filter.outputs.engineering }}
       posting-postgres: ${{ steps.filter.outputs.posting-postgres }}
+      factory-attendance: ${{ steps.filter.outputs.factory-attendance }}
       desktop-responsive: ${{ steps.filter.outputs.desktop-responsive }}
     steps:
       - name: Check out path filter
@@ -248,6 +250,18 @@ jobs:
             tests/accounting-cancel-reverse.test.ts
             tests/canonical-stock-movement-concurrency.test.ts
             tests/factory-dispatch-trip-posting-db.test.ts
+            [factory-attendance]
+            server/services/factory-attendance/**
+            server/routes/factory-attendance/**
+            server/services/payroll/approvedMachinePayroll.ts
+            shared/factoryMachineAttendanceContract.ts
+            shared/factoryAttendanceDeviceContract.ts
+            shared/schema/factory/attendance-*.ts
+            client/src/pages/factory/factoryattendance/machine/**
+            tests/factory-*attendance*.test.ts
+            tests/factory-machine-payroll-calculation.test.ts
+            tests/db/factory-attendance-devices.node.test.mjs
+            .github/workflows/domain-contracts.yml
             [desktop-responsive]
             scripts/lib/desktop-responsive-audit.mjs
             scripts/lib/duo-desktop-fixtures.mjs
@@ -794,6 +808,78 @@ jobs:
       - name: Execute canonical stock concurrency and dispatch posting contracts
         run: npx --no-install vitest run tests/canonical-stock-movement-concurrency.test.ts tests/factory-dispatch-trip-posting-db.test.ts --config vitest.config.ts
 
+  # Formerly its own Factory Attendance Qualification workflow.
+  factory-attendance:
+    name: Factory attendance qualification
+    needs: paths
+    if: |-
+      !cancelled()
+      && ((github.event_name == 'pull_request' && github.base_ref == 'main' && needs.paths.outputs.factory-attendance != 'false')
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'factory-attendance')))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: attendance_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d attendance_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/attendance_ci
+      MIGRATION_TEST_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+      PGSSLMODE: disable
+      NODE_ENV: test
+      SESSION_SECRET: ci-session-secret-for-boot-check-0123456789abcdef
+      ENABLE_SCHEDULERS: "false"
+      CSRF_ENFORCE: "0"
+      SKIP_GIT_HOOKS: "1"
+    steps:
+      - name: Harden Runner (audit mode)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a
+        with:
+          egress-policy: audit
+      - name: Checkout reviewed head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --bin-links=true
+      - name: Migrate disposable database
+        run: |
+          MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS npm run db:migrate
+          npm run db:verify
+      - name: Attendance schema and tenant isolation
+        run: node --test tests/db/factory-attendance-devices.node.test.mjs
+      - name: Protocol, attendance, approval and payroll
+        if: success() || failure()
+        run: >-
+          node node_modules/vitest/vitest.mjs run
+          tests/factory-attendance-ta-push.test.ts
+          tests/factory-machine-attendance-calculation.test.ts
+          tests/factory-machine-payroll-calculation.test.ts
+          tests/factory-attendance-end-to-end.test.ts
+      - name: Check changed-source formatting
+        if: (success() || failure()) && github.event_name == 'pull_request'
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: npm run format:check:changed -- --base "$PR_BASE"
+
   # Formerly its own Desktop Responsive Audit workflow. It reports per-route
   # evidence and is not part of the Business CI aggregate.
   desktop-responsive:
@@ -908,7 +994,7 @@ jobs:
   business-gate:
     name: Business CI
     if: always() && (github.event_name == 'pull_request' && github.base_ref == 'main')
-    needs: [paths, offline, stock-transfer, intercompany, engineering, posting-postgres, browser]
+    needs: [paths, offline, stock-transfer, intercompany, engineering, posting-postgres, factory-attendance, browser]
     permissions:
       contents: read
     runs-on: ubuntu-26.04
@@ -938,6 +1024,8 @@ jobs:
           ENGINEERING_RESULT: ${{ needs.engineering.result }}
           POSTING_POSTGRES_SELECTED: ${{ needs.paths.outputs.posting-postgres }}
           POSTING_POSTGRES_RESULT: ${{ needs.posting-postgres.result }}
+          FACTORY_ATTENDANCE_SELECTED: ${{ needs.paths.outputs.factory-attendance }}
+          FACTORY_ATTENDANCE_RESULT: ${{ needs.factory-attendance.result }}
           BROWSER_SELECTED: "true"
           BROWSER_RESULT: ${{ needs.browser.result }}
         run: node scripts/ci-check-gate.mjs --group=business

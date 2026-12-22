@@ -4,17 +4,11 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { z } from "zod";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormSelectField } from "@/components/form-dialog/FormDialogFields";
+import { requiredChoice } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { useToast } from "@/hooks/use-toast";
 import { STOCK_ITEMS_PATHS } from "@/lib/api/stockItemsReads";
 import { apiRequest } from "@/lib/queryClient";
@@ -65,53 +59,48 @@ export function useAssignCategoryDialog(selection: StockItemSelection, stockCate
   };
 }
 
+const categorySchema = z.object({ categoryId: requiredChoice() });
+
 export function AssignCategoryDialog({
   open,
   onOpenChange,
   count,
   stockCategories,
-  pendingCategoryId,
   setPendingCategoryId,
   saving,
   onAssign,
 }: ReturnType<typeof useAssignCategoryDialog>["dialogProps"]) {
+  const form = useFormDialogForm(categorySchema, { categoryId: "" });
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-testid="dialog-assign-category">
-        <DialogHeader>
-          <DialogTitle>Assign Category</DialogTitle>
-          <DialogDescription>
-            Choose a category to assign to the {count} selected {count === 1 ? "item" : "items"}.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="py-4">
-          <Label className="mb-2 block">Category</Label>
-          <Select value={pendingCategoryId} onValueChange={setPendingCategoryId}>
-            <SelectTrigger aria-label="Category" data-testid="select-assign-category">
-              <SelectValue placeholder="Select a category..." />
-            </SelectTrigger>
-            <SelectContent>
-              {stockCategories.map((category) => (
-                <SelectItem key={category.id} value={category.id.toString()}>
-                  {category.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel-assign-category">
-            Cancel
-          </Button>
-          <Button
-            onClick={onAssign}
-            disabled={pendingCategoryId === "" || saving}
-            data-testid="button-confirm-assign-category"
-          >
-            {saving ? "Saving..." : "Assign"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      form={form}
+      title="Assign Category"
+      description={
+        <>
+          Choose a category to assign to the {count} selected {count === 1 ? "item" : "items"}.
+        </>
+      }
+      resetValues={{ categoryId: "" }}
+      onSubmit={onAssign}
+      pending={saving}
+      submitLabel="Assign"
+      pendingLabel="Saving..."
+      otherErrors="caller"
+      contentTestId="dialog-assign-category"
+      cancelTestId="button-cancel-assign-category"
+      submitTestId="button-confirm-assign-category"
+    >
+      <FormSelectField
+        control={form.control}
+        name="categoryId"
+        label="Category"
+        placeholder="Select a category..."
+        testId="select-assign-category"
+        onValueChange={setPendingCategoryId}
+        options={stockCategories.map((category) => ({ value: category.id.toString(), label: category.name }))}
+      />
+    </FormDialog>
   );
 }

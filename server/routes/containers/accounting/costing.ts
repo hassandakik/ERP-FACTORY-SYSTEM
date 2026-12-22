@@ -1,4 +1,4 @@
-import { syncContainerTotals } from "./syncContainerTotals";
+import { syncContainerTotals } from "../../../services/containers/accounting/syncContainerTotals";
 /**
  * containerAccountingRoutes: ContainerCosting endpoints.
  *

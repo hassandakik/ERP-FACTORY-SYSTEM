@@ -101,6 +101,7 @@ function registerAccountStatementExcelRoutes(app: Express) {
         res
       );
     } catch (err: unknown) {
+      if (err instanceof HttpError) return res.status(err.statusCode).json({ message: err.message });
       logger.error("Account statement Excel error:", { error: err });
       if (!res.headersSent) res.status(500).json({ message: getErrorMessage(err) });
     }

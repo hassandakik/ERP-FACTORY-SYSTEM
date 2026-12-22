@@ -1,4 +1,4 @@
-import { verifyContainerScope } from "./verifyContainerScope";
+import { verifyContainerScope } from "../../services/containers/verifyContainerScope";
 /**
  * Supplier Profit Check analysis endpoint.
  *

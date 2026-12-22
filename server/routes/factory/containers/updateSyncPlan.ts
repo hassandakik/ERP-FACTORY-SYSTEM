@@ -1,4 +1,4 @@
-import { prepareFreightPayer, changesGoods } from "./containerUpdatePostingInputs";
+import { prepareFreightPayer, changesGoods } from "../../../services/factory/containers/containerUpdatePostingInputs";
 // Extracted from ./update.ts: works out which freight, goods and commission vouchers a container update must re-sync.
 import { db } from "../../../db";
 import { getOrCreateLedgerAccount } from "../helpers/_helpers";
@@ -37,8 +37,7 @@ export async function planFactoryContainerUpdateSync({
   // freight posting inputs really change.
 
   if (freightNeedsSync) {
-    const invalid = await prepareFreightPayer(input, res);
-    if (invalid) return invalid;
+    await prepareFreightPayer(input);
   }
   // ── Sync freight voucher ───────────────────────────────────────────────
   // Guard: only re-run FX-dependent freight entry computation when a

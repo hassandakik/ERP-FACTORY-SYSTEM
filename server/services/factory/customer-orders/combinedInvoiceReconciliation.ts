@@ -1,9 +1,8 @@
 import { and, eq } from "drizzle-orm";
-import type { DbTransaction } from "../../../../db";
-import { customerLedgerAccountTx } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
+import type { DbTransaction } from "../../../db";
+import { customerLedgerAccountTx } from "../../accounting/perpetualInventory/factoryInvoice";
 
-
-import { postFactoryVoucherTx } from "../../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../factory-voucher-posting/factoryVoucherPosting";
 import { customerOrderCharges } from "@shared/schema";
 import {
   loadCombinedInvoicePlanTx,
@@ -11,10 +10,8 @@ import {
   numberId,
   raise,
   type CombinedInvoiceScope,
-} from "./loadCombinedInvoicePlanTx";
-import {
-  type CombinedInvoiceFinalResult,
-} from "./loadingDispatchCombinedInvoiceServiceHelpers";
+} from "../../../routes/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTx";
+import { type CombinedInvoiceFinalResult } from "../../../routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceServiceHelpers";
 import { defined } from "@shared/defined";
 
 type Snapshot = Record<string, unknown>;

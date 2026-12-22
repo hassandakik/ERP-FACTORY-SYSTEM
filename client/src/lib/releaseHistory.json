@@ -1,5 +1,14 @@
 [
   {
+    "version": "3.34.2",
+    "date": "2026-12-22",
+    "changes": [
+      "Stock migration reports the real number of stock items created and reused again; it showed zero for both.",
+      "Production comparison periods are announced once by screen readers, and adding a transporter or assigning a category uses the standard form window.",
+      "Refused imports, transfers, voucher changes and exports keep the same messages, and automated checks match the current rental, date and report rules again."
+    ]
+  },
+  {
     "version": "3.34.1",
     "date": "2026-12-22",
     "changes": [

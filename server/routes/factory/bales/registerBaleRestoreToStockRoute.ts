@@ -1,4 +1,8 @@
-import { verifyRestoreLocation, originalBaleDebit, currentBaleCode } from "./baleRestorationEvidence";
+import {
+  verifyRestoreLocation,
+  originalBaleDebit,
+  currentBaleCode,
+} from "../../../services/factory/bales/baleRestorationEvidence";
 import { restoreToStockInput } from "./restoreToStockInput";
 import { recoverBaleRecord } from "./recoverBaleRecord";
 // Extracted from ./balesCrudRoutes.ts
@@ -15,10 +19,7 @@ import { BaleStatusChangeRefusal } from "../../../services/factory/baleStatusPol
 import { restoreLegacyDeletedBaleTx } from "./restoreLegacyDeletedBaleTx";
 import { factoryBales, factoryPhysicalBaleDeletions, stockItems } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
-import {
-  baleWriteErrorResponse,
-  lockPriorityScanQueueTx,
-} from "./baleStatusWriteGuards";
+import { baleWriteErrorResponse, lockPriorityScanQueueTx } from "./baleStatusWriteGuards";
 import { recordBaleReentry } from "./recordBaleReentry";
 
 export function registerBaleRestoreToStockRoute(app: Express) {

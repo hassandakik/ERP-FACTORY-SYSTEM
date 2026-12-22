@@ -1,16 +1,14 @@
 import { format, addDays } from "date-fns";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render as renderBare, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
+import { TestDateFormatProvider } from "../../../../tests/ui/testDateFormatProvider";
 import { ReportPeriodFilter } from "./report-period-filter";
 import { announceCompanyWorkspaceTransition } from "@/lib/companyWorkspaceEvents";
 import type { PeriodFilterValue } from "@/lib/period-filter-types";
 
-vi.mock("@/contexts/DateFormatContext", () => ({
-  useDateFormat: () => ({ formatDisplayDate: (date: Date) => date.toLocaleDateString("en-GB") }),
-}));
-vi.mock("@/i18n/catalog/erp-interface-labels", () => ({ uiLabel: (key: string) => key }));
 afterEach(cleanup);
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: TestDateFormatProvider });
 
 const month: PeriodFilterValue = { fromDate: "2024-01-01", toDate: "2024-01-31", preset: "last_1_month" };
 function Filter({

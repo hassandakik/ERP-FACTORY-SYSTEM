@@ -1,14 +1,20 @@
+/** Who pays a factory container's freight, and whether an edit changes its goods value. */
+import { and, eq } from "drizzle-orm";
+import { factoryContainers, factorySuppliers } from "@shared/schema";
 import { db } from "../../../db";
-import { getOrCreateLedgerAccount } from "../helpers/_helpers";
-import { factorySuppliers } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { HttpError } from "../../../lib/httpError";
 import { toMoney } from "../../../lib/money";
-import type { Response } from "express";
-import type { prepareFactoryContainerUpdate } from "./updateInput";
+import { getOrCreateLedgerAccount } from "../../../routes/factory/helpers/_helpers";
 
-type PrepareFactoryContainerUpdateResult = Awaited<ReturnType<typeof prepareFactoryContainerUpdate>>;
+type Update = {
+  companyId: number;
+  existing: typeof factoryContainers.$inferSelect;
+  updateData: Partial<typeof factoryContainers.$inferInsert>;
+  b: Record<string, unknown>;
+  int: (value: unknown) => number | null;
+  dec: (value: unknown) => string | null;
+};
 
-type Update = Extract<PrepareFactoryContainerUpdateResult, { done: false }>;
 function freightInputs({ existing, updateData }: Update) {
   // Resolve freight effective values — a partial PATCH may omit any freight
   // field, so we must fall back to the existing stored value rather than
@@ -30,7 +36,7 @@ function freightInputs({ existing, updateData }: Update) {
     effectiveFreightAccountId,
   };
 }
-export async function prepareFreightPayer(input: Update, res: Response) {
+export async function prepareFreightPayer(input: Update) {
   const { companyId, updateData } = input;
   const {
     effectiveFreight,
@@ -51,23 +57,13 @@ export async function prepareFreightPayer(input: Update, res: Response) {
     // Rule B: own-account freight → require freightOwnAccountId, clear supplier link
     const ownAcctId = effectiveFreightOwnAccountId;
     if (!ownAcctId) {
-      return {
-        done: true as const,
-        value: res.status(400).json({
-          message: "freightOwnAccountId is required when freightPaidBy is 'own'",
-        }),
-      };
+      throw new HttpError(400, "freightOwnAccountId is required when freightPaidBy is 'own'");
     }
     updateData.freightSupplierId = null;
   } else {
     // Freight is owed to its own chosen payee, never to the goods supplier by fallback.
     if (!effectiveFreightSupplierId) {
-      return {
-        done: true as const,
-        value: res.status(400).json({
-          message: "Select the freight supplier before saving supplier-paid freight.",
-        }),
-      };
+      throw new HttpError(400, "Select the freight supplier before saving supplier-paid freight.");
     }
     const [freightPayee] = await db
       .select({ id: factorySuppliers.id })
@@ -75,10 +71,7 @@ export async function prepareFreightPayer(input: Update, res: Response) {
       .where(and(eq(factorySuppliers.id, effectiveFreightSupplierId), eq(factorySuppliers.companyId, companyId)))
       .limit(1);
     if (!freightPayee) {
-      return {
-        done: true as const,
-        value: res.status(400).json({ message: "The selected freight supplier must belong to this company." }),
-      };
+      throw new HttpError(400, "The selected freight supplier must belong to this company.");
     }
     updateData.freightOwnAccountId = null;
     updateData.freightSupplierId = effectiveFreightSupplierId;

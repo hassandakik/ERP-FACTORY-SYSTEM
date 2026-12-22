@@ -1,4 +1,4 @@
-import { resolveFactoryStockGroup } from "./resolveFactoryStockGroup";
+import { resolveFactoryStockGroup } from "../../../services/factory/bales/resolveFactoryStockGroup";
 /**
  * factoryBalesRoutes: BalesFinalize endpoints.
  *

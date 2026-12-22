@@ -1,12 +1,12 @@
-import { hasActiveBaleOrder } from "../../../services/factory/bales/hasActiveBaleOrder";
-import { baleRemovalKey, inspectBaleRemovalCyclesTx } from "../stock/baleRemovalCycles";
-import { BaleStatusChangeRefusal } from "../../../services/factory/baleStatusPolicy";
+import { hasActiveBaleOrder } from "./hasActiveBaleOrder";
+import { baleRemovalKey, inspectBaleRemovalCyclesTx } from "../../../routes/factory/stock/baleRemovalCycles";
+import { BaleStatusChangeRefusal } from "../baleStatusPolicy";
 import { factoryBaleProducts, factoryBales, factoryPhysicalBaleDeletions } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import {
   assertNoLiveLoadingLinkOutsideLoadingStatusTx,
   assertNotOnFinalizedOrderTx,
-} from "./baleStatusWriteGuards";
+} from "../../../routes/factory/bales/baleStatusWriteGuards";
 
 import type { DbTransaction } from "../../../db";
 type Bale = typeof factoryBales.$inferSelect;

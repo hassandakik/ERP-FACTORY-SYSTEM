@@ -7,7 +7,7 @@ export async function resolveFactoryStockGroup(
   tx: DbTransaction,
   companyId: number,
   name: string,
-  makeCode: () => string,
+  makeCode: () => string
 ) {
   const [existing] = await tx
     .select({ id: stockGroups.id })

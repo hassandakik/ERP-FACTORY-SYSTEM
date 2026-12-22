@@ -17,6 +17,7 @@ import {
 } from "./poImportShared";
 
 import { API } from "@/lib/api/endpoints";
+import { parsePurchaseOrderFile } from "@/lib/api/parsePurchaseOrderFile";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useOfflineReviewDraft } from "@/components/useOfflineReviewDraft";
@@ -130,12 +131,7 @@ export function usePOParseValidation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (formData: FormData) => {
       requireLive();
-      const res = await fetch(API.poImport.parse.path, { method: "POST", body: formData });
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Failed to parse file");
-      }
-      return await res.json();
+      return await parsePurchaseOrderFile(formData);
     },
     onSuccess: (data) => {
       reviewDraft.forgetCurrentDraft();

@@ -109,3 +109,23 @@ export function formatZonedClock(value: DateInput, timeZone: string, placeholder
     hourCycle: "h23",
   }).format(date);
 }
+
+const ZONED_TIME: Intl.DateTimeFormatOptions = {
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+};
+const ZONED_DAY: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit", year: "numeric" };
+
+/** 24-hour time with seconds as read on a clock in `timeZone`: "14:05:09". Same rule as formatZonedClock. */
+export function formatZonedTime(value: DateInput, timeZone: string, placeholder = "—"): string {
+  const date = parseDateValue(value);
+  return date ? new Intl.DateTimeFormat("en-GB", { ...ZONED_TIME, timeZone }).format(date) : placeholder;
+}
+
+/** Day, month, year and 24-hour time with seconds in `timeZone`: "09/12/2026, 14:05:09". */
+export function formatZonedDateTime(value: DateInput, timeZone: string, placeholder = "—"): string {
+  const date = parseDateValue(value);
+  return date ? new Intl.DateTimeFormat("en-GB", { ...ZONED_DAY, ...ZONED_TIME, timeZone }).format(date) : placeholder;
+}

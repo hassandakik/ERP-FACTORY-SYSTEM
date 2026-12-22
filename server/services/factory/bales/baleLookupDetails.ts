@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { db } from "../../db";
+import { db } from "../../../db";
 import { type factoryBales, factoryWorkers, locations } from "@shared/schema";
 
 export async function lookupBaleLocation(locationId: number | null) {

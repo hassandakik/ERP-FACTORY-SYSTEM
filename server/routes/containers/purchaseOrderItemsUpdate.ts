@@ -1,4 +1,4 @@
-import { auditItemUpdate } from "./purchaseOrderItemAudit";
+import { auditItemUpdate } from "../../services/containers/purchaseOrderItemAudit";
 import type { Request } from "express";
 import { eq, and } from "drizzle-orm";
 
@@ -133,29 +133,30 @@ export async function applyPurchaseOrderItemsUpdate(
                   .limit(1)
               )[0]
             : undefined;
-          const resolveSyncIntercoParentVoucher = () => syncIntercoParentVoucher(
-            tx,
-            _b1PoNums,
-            poGrandTotalExact,
-            _b1ContainerRow?.containerNumber,
-            _b1HasParentFreight
-              ? {
-                  freightAmount: freight,
-                  freightParentAccountId: defined(_b1FreightParentAccountId, "parent freight account"),
-                  subsidiaryCompanyId: existingPO.companyId,
-                }
-              : undefined,
-            _b1ParentId,
-            existingPO.companyId,
-            existingPO.supplierId && linkedVoucher?.voucherDate && linkedVoucher?.totalAmount
-              ? {
-                  purchaseOrderId: id,
-                  supplierId: existingPO.supplierId,
-                  originalVoucherDate: linkedVoucher.voucherDate,
-                  originalVoucherTotal: linkedVoucher.totalAmount,
-                }
-              : undefined
-          );
+          const resolveSyncIntercoParentVoucher = () =>
+            syncIntercoParentVoucher(
+              tx,
+              _b1PoNums,
+              poGrandTotalExact,
+              _b1ContainerRow?.containerNumber,
+              _b1HasParentFreight
+                ? {
+                    freightAmount: freight,
+                    freightParentAccountId: defined(_b1FreightParentAccountId, "parent freight account"),
+                    subsidiaryCompanyId: existingPO.companyId,
+                  }
+                : undefined,
+              _b1ParentId,
+              existingPO.companyId,
+              existingPO.supplierId && linkedVoucher?.voucherDate && linkedVoucher?.totalAmount
+                ? {
+                    purchaseOrderId: id,
+                    supplierId: existingPO.supplierId,
+                    originalVoucherDate: linkedVoucher.voucherDate,
+                    originalVoucherTotal: linkedVoucher.totalAmount,
+                  }
+                : undefined
+            );
           const _b1Sync = await resolveSyncIntercoParentVoucher();
           if (!_b1Sync.found) {
             throw new HttpError(

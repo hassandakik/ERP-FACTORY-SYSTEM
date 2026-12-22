@@ -1,4 +1,4 @@
-import { applySearchFilters } from "./retailSaleItemFilters";
+import { applySearchFilters } from "../../services/retail/retailSaleItemFilters";
 // Extracted from ./retailCustomerRoutes.ts
 import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";

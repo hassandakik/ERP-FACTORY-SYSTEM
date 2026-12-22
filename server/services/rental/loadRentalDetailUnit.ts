@@ -1,7 +1,7 @@
 // Extracted from ./rentalPaymentsAccrualRoutes.ts to keep that module under the source-size cap.
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { type RentalModule } from "./shared";
+import { type RentalModule } from "../../routes/rental/shared";
 import { db } from "../../db";
 import { and, eq } from "drizzle-orm";
 import { propertyContracts, propertyUnits } from "@shared/schema";

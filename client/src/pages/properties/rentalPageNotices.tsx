@@ -7,6 +7,7 @@ import type { Company } from "../../contexts/useCompanySelectionState";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ErrorState } from "@/components/ui/page-state";
+import { getRentalModulePolicy } from "./config/rentalModulePolicy";
 
 export function renderDeleteDialog(
   confirmDeleteUnit: Unit | null,
@@ -100,7 +101,7 @@ export function renderErpNotice(
   units: Unit[]
 ) {
   return (
-    apiBase === "/api/erp/rental" &&
+    apiBase === getRentalModulePolicy("ERP").apiBase &&
     selectedCompany?.id === 1 &&
     unitType === "SHOP" &&
     hasRolePermission(currentRole, "system.admin") &&

@@ -1,4 +1,4 @@
-import { resolveFactoryStockGroup } from "./resolveFactoryStockGroup";
+import { resolveFactoryStockGroup } from "../../../services/factory/bales/resolveFactoryStockGroup";
 // Extracted from ./balesReimportRoutes.ts to keep that module under the source-size cap.
 import { lineAmount, MoneyDecimal } from "../../../lib/money";
 import type { Express, Request, Response } from "express";

@@ -242,6 +242,7 @@ export const API = {
   stockTransfers: {
     root: resource("/api/stock-transfers"),
     list: resource("/api/stock-transfers/list"),
+    importMultiSource: resource("/api/stock-transfer-import/import-multi-source"),
   },
   supplierProfitReconciliation: {
     report: resource("/api/supplier-profit-reconciliation/report"),
@@ -306,6 +307,8 @@ export const API = {
     pressingReport: resource("/api/factory/pressing-machines/report"),
     rawStock: resource("/api/factory/raw-stock"),
     settings: resource("/api/factory/settings"),
+    staffTracking: resource("/api/factory/staff-tracking"),
+    staffTrackingBulk: resource("/api/factory/staff-tracking/bulk"),
     sheetsSacksLog: resource("/api/factory/sheets-sacks/log"),
     suppliers: list("/api/factory/suppliers"),
     workerDeductions: resource("/api/factory/worker-deductions"),

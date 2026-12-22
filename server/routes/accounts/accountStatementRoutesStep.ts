@@ -1,4 +1,5 @@
-import { exportRequest, exportAccount } from "./statementExportRequest";
+import { exportRequest } from "./statementExportRequest";
+import { exportAccount } from "../../services/accounting/statementExportAccount";
 // Extracted from ./accountStatementRoutes.ts: a stage of accountStatementRoutes.
 import { statementDateKey } from "../../lib/accountStatementExportSafety";
 import { db } from "../../db";
@@ -15,11 +16,9 @@ export async function accountStatementRoutesStep({ req, res }: { req: Request; r
   const companyId = req.session.currentCompanyId as number;
   if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
 
-  const request = exportRequest(req, res);
-  if (request.done) return request;
+  const request = exportRequest(req);
   const { accountId, accountType, startDate, endDate } = request;
-  const account = await exportAccount(companyId, accountType, accountId, res);
-  if (account.done) return account;
+  const account = await exportAccount(companyId, accountType, accountId);
   const { company, accountName, ownedCustomerId } = account;
 
   const party = await exportBalance(request, companyId, ownedCustomerId);
@@ -169,7 +168,7 @@ export async function accountStatementRoutesStep({ req, res }: { req: Request; r
 }
 
 async function exportBalance(
-  { accountId, accountType, startDate, endDate }: Extract<ReturnType<typeof exportRequest>, { done: false }>,
+  { accountId, accountType, startDate, endDate }: ReturnType<typeof exportRequest>,
   companyId: number,
   ownedCustomerId: number | null
 ) {

@@ -7,7 +7,7 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { offlineEdgeText } from "../../i18n/offlineEdgeMessages";
 import type { Express, Response } from "express";
-import { getErrorMessage, getErrorStack } from "../../lib/httpHandlers";
+import { errorBody, getErrorMessage, getErrorStack } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
@@ -75,6 +75,7 @@ function sendStockTransferCreateError(
   error: unknown,
   { userId, companyId, startedAt }: { userId: string | undefined; companyId: number | undefined; startedAt: number }
 ) {
+  if (error instanceof HttpError) return res.status(error.statusCode).json(errorBody(error));
   if (sendStockTransferChargeError(res, error) || sendBaleMirrorMovementRefusal(res, error)) return;
   if (error instanceof StockTransferPolicyError) {
     logger.warn("stock transfer create rejected by inventory policy", {

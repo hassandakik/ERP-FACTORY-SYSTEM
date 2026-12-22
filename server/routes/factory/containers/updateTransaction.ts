@@ -1,4 +1,4 @@
-import { syncGoods } from "./containerGoodsJournal";
+import { syncGoods } from "../../../services/factory/containers/containerGoodsJournal";
 // Extracted from ./update.ts: the container update and its voucher re-sync inside one transaction.
 import { getClientDate } from "../../../lib/dateUtils";
 import { factoryContainers, voucherEntries, vouchers } from "@shared/schema";

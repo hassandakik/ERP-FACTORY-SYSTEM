@@ -22,6 +22,8 @@ const [
   orphanedRecords,
   queryClient,
   reportAccess,
+  comparisonRoute,
+  comparisonService,
 ] = await Promise.all([
   read("server/routes/stats/salesReportBandwidthRoutes.ts"),
   read("server/routes/stats/statsRoutes.ts"),
@@ -33,6 +35,8 @@ const [
   read("client/src/pages/orphaned-records/OrphanedRecords.tsx"),
   read("client/src/lib/queryClientGetQueryFn.ts"),
   read("server/services/security/filterReportReadAccess.ts"),
+  read("server/routes/stats/salesComparisonRows.ts"),
+  read("server/services/analytics/salesComparison.ts"),
 ]);
 
 assert.match(routes, /\/api\/sales-report\/summary/, "current-company compact summary route is required");
@@ -42,13 +46,13 @@ assert.match(
   "all-company compact summary route is required"
 );
 assert.match(
-  routes,
+  comparisonRoute,
   /\/api\/dashboard\/sales-report-comparison/,
   "compact company-comparison route is required"
 );
 assert.match(routes, /GROUP BY \$\{dateKey\}/, "main report aggregation must happen in SQL");
 assert.match(
-  routes,
+  comparisonService,
   /COALESCE\(SUM\(COALESCE\(sales\.total_sales/,
   "summary totals must be calculated server-side with null-safe aggregation"
 );
@@ -57,20 +61,36 @@ assert.match(
 assert.match(reportAccess, /getAccessibleCompanyIds\(context\.userId\)/, "analytics authorization must resolve company memberships");
 assert.match(reportAccess, /canAccess\(target\.role, "mod_analytics", map\)/, "each company must authorize analytics");
 assert.match(reportAccess, /financial && !reportFinancialFieldsAllowed/, "each company must authorize financial fields");
-assert.match(routes, /authorizedWholeCompanyAnalyticsIds\(req, true\)/, "company selection must require financial analytics access");
-assert.match(routes, /\.filter\(\(company\) => accessibleSet\.has\(company\.id\)\)/, "company options must be limited to authorized IDs");
-for (const endpoint of ["/api/dashboard/sales-report-all/summary", "/api/dashboard/sales-report-comparison"]) {
+assert.match(comparisonRoute, /authorizedWholeCompanyAnalyticsIds\(req, true\)/, "company selection must require financial analytics access");
+assert.match(comparisonRoute, /\.filter\(\(company\) => accessibleSet\.has\(company\.id\)\)/, "company options must be limited to authorized IDs");
+for (const [endpoint, source, scope] of [
+  [
+    "/api/dashboard/sales-report-all/summary",
+    routes,
+    /createTenantDatabaseScope\(primaryCompanyId, authorizedIds, "authorized-companies"\)/,
+  ],
+  [
+    "/api/dashboard/sales-report-comparison",
+    comparisonRoute,
+    /loadComparisonRows\(selectedCompanies, period, primaryCompanyId, authorizedIds\)/,
+  ],
+]) {
   // Formatting may wrap the path onto the line after `app.get(`.
-  const start = routes.search(new RegExp("app\\.get\\(\\s*\"" + endpoint.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&") + "\""));
+  const start = source.search(new RegExp("app\\.get\\(\\s*\"" + endpoint.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&") + "\""));
   assert.ok(start >= 0, "missing " + endpoint);
-  const next = routes.indexOf("\n  app.get(", start + 1);
-  const handler = routes.slice(start, next < 0 ? routes.length : next);
+  const next = source.indexOf("\n  app.get(", start + 1);
+  const handler = source.slice(start, next < 0 ? source.length : next);
   assert.match(handler, /requireErpFinancialReportAccess\(req, res, "sales", true\)/, endpoint + " must authorize company-wide sales access");
   assert.match(handler, /const accessibleCompanies = await getAccessibleCompanies\(req\)/, endpoint + " must resolve accessible companies");
   assert.match(handler, /filterCompaniesByCodes\(accessibleCompanies, req\.query\.companyFilter\)/, endpoint + " must restrict requested companies");
   assert.match(handler, /const authorizedIds = accessibleCompanies\.map\(\(company\) => company\.id\)/, endpoint + " must derive scope from authorized companies");
-  assert.match(handler, /createTenantDatabaseScope\(primaryCompanyId, authorizedIds, "authorized-companies"\)/, endpoint + " must retain tenant database scope");
+  assert.match(handler, scope, endpoint + " must retain tenant database scope");
 }
+assert.match(
+  comparisonService,
+  /createTenantDatabaseScope\(primaryCompanyId, authorizedIds, "authorized-companies"\),\s*\(\) => buildComparisonRows\(/,
+  "company comparison rows must be read inside the tenant database scope"
+);
 
 assert.match(routes, /stockGroupNames/, "all-company stock groups must filter by cross-company names");
 

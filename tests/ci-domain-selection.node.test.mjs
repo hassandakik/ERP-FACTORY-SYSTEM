@@ -43,6 +43,13 @@ const dependencies = {
     "shared/schema/accounting.ts",
     "migrations/0069_runtime_app_role.sql",
   ],
+  "factory-attendance": [
+    "server/services/factory-attendance/attendanceBatches.ts",
+    "server/services/payroll/approvedMachinePayroll.ts",
+    "shared/factoryMachineAttendanceContract.ts",
+    "tests/factory-machine-attendance-calculation.test.ts",
+    "tests/db/factory-attendance-devices.node.test.mjs",
+  ],
   "desktop-responsive": [
     "scripts/lib/desktop-responsive-audit.mjs",
     "scripts/lib/duo-desktop-fixtures.mjs",
@@ -70,6 +77,7 @@ test("ordinary documentation selects no domain; unknown changes select all", () 
     intercompany: false,
     engineering: false,
     "posting-postgres": false,
+    "factory-attendance": false,
     "desktop-responsive": false,
   });
   assert.deepEqual(evaluate(filters, null), {
@@ -78,6 +86,7 @@ test("ordinary documentation selects no domain; unknown changes select all", () 
     intercompany: true,
     engineering: true,
     "posting-postgres": true,
+    "factory-attendance": true,
     "desktop-responsive": true,
   });
 });

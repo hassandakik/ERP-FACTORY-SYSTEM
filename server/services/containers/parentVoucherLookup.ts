@@ -1,7 +1,7 @@
 import { vouchers, voucherEntries, ledgerAccounts, companies } from "@shared/schema";
 import { eq, and, or, sql, like, isNull } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "../../db";
-import { findLegacyPoAccount } from "../../services/intercompany/legacyPoAccountIdentity";
+import { findLegacyPoAccount } from "../intercompany/legacyPoAccountIdentity";
 
 export async function findParentVoucher(
   dbOrTx: DatabaseOrTransaction,

@@ -1,9 +1,10 @@
-import { and, asc, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
 import { stockItems } from "@shared/schema";
 import type { HeaderSelection, HeaderValue } from "@shared/columnHeaderFilters";
 import type { StockQueryDirectoryField } from "@shared/stockQueryDirectoryHeaders";
 import type { ColumnHeaderFilters } from "@shared/columnHeaderFilters";
 import { db } from "../../db";
+import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 
 export type StockQueryDirectoryHeaders = ColumnHeaderFilters<StockQueryDirectoryField>;
 
@@ -81,4 +82,39 @@ export async function stockQueryDirectoryFacet(input: {
     values: rows.slice(0, FACET_SIZE).map((row) => row.value),
     nextOffset: rows.length > FACET_SIZE ? input.offset + FACET_SIZE : null,
   };
+}
+
+/** The company's live stock items, narrowed by a name or code search. */
+export function stockQueryBaseConditions(companyId: number, search: string): (SQL | undefined)[] {
+  const conditions: (SQL | undefined)[] = [eq(stockItems.companyId, companyId), isNull(stockItems.deletedAt)];
+  if (search) {
+    conditions.push(
+      or(punctuationInsensitiveSearch(stockItems.name, search), punctuationInsensitiveSearch(stockItems.code, search))
+    );
+  }
+  return conditions;
+}
+
+/** One page of the Stock Query item list and the number of matching items. */
+export async function loadStockQueryDirectoryPage(
+  baseConditions: (SQL | undefined)[],
+  headers: StockQueryDirectoryHeaders,
+  page: number,
+  pageSize: number
+) {
+  const where = and(...baseConditions, ...stockQueryDirectoryConditions(headers));
+  const [countRows, data] = await Promise.all([
+    db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(stockItems)
+      .where(where),
+    db
+      .select({ id: stockItems.id, code: stockItems.code, name: stockItems.name, active: stockItems.active })
+      .from(stockItems)
+      .where(where)
+      .orderBy(...stockQueryDirectoryOrder(headers))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize),
+  ]);
+  return { data, total: countRows[0]?.total ?? 0 };
 }

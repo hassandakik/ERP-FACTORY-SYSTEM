@@ -53,17 +53,20 @@ export default function PropertiesIntercompanyContainerWorkflow({ containerId }:
   }, [closed]);
   if (!isProperties) return null;
   const status = trade?.received ? copy.received : trade?.canceled ? copy.canceled : copy.active;
-  const resolveCanReadQueryLoading = () => canRead && !query.isLoading && !query.isError && !trade && (
+  const resolveCanReadQueryLoading = () =>
+    canRead &&
+    !query.isLoading &&
+    !query.isError &&
+    !trade && (
       <div className="flex flex-wrap items-center justify-between gap-3" data-testid="properties-no-linked-trade">
         <p className="text-sm text-muted-foreground">{copy.unlinked}</p>
       </div>
     );
-  const renderIntercompanyLifecycle = () => canRead && trade && (
+  const renderIntercompanyLifecycle = () =>
+    canRead &&
+    trade && (
       <>
-        <div
-          className="grid gap-2 rounded-md border p-3 text-sm sm:grid-cols-3"
-          data-testid="properties-trade-summary"
-        >
+        <div className="grid gap-2 rounded-md border p-3 text-sm sm:grid-cols-3" data-testid="properties-trade-summary">
           <div>
             <span className="text-muted-foreground">{copy.destination}</span>
             <p className="font-semibold">#{trade.destinationCompanyId}</p>

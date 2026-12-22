@@ -1,23 +1,13 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { useState } from "react";
+import { cleanup, fireEvent, render as renderBare, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { useState, type ReactElement } from "react";
+import { TestDateFormatProvider } from "../../../../tests/ui/testDateFormatProvider";
+import { emulateViewport } from "../../../../tests/ui/viewport";
 import { DaybookFilterBar } from "./DaybookFilterBar";
 import type { PeriodFilterValue } from "@/lib/period-filter-types";
 
-vi.mock("@/contexts/DateFormatContext", () => ({
-  useDateFormat: () => ({ formatDisplayDate: (date: Date) => date.toLocaleDateString("en-GB") }),
-}));
-vi.mock("@/i18n/catalog/erp-interface-labels", () => ({ uiLabel: (key: string) => key }));
-vi.mock("@/contexts/ApplicationLanguageContext", () => ({
-  useApplicationLanguage: () => ({ language: "en", t: (key: string) => key }),
-}));
-
-const phone = vi.hoisted(() => ({ value: false }));
-vi.mock("@/hooks/use-erp-phone-layout", () => ({ useErpPhoneLayout: () => phone.value }));
-afterEach(() => {
-  cleanup();
-  phone.value = false;
-});
+afterEach(cleanup);
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: TestDateFormatProvider });
 
 function Harness({ scopeKey }: { scopeKey: string }) {
   const [period, setPeriod] = useState<PeriodFilterValue>({
@@ -56,7 +46,7 @@ describe("shared Daybook navigation across modes", () => {
   });
 
   it("shows one pair of buttons in phone mode and cancels F2 on company switch", () => {
-    phone.value = true;
+    emulateViewport(390);
     const { rerender } = render(<Harness scopeKey="erp:1" />);
     expect(screen.getAllByRole("button", { name: "Previous day" })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Next day" }));

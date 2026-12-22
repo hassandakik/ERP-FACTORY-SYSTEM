@@ -38,65 +38,66 @@ export function IntercompanyLifecycleContent(props: { physicalContainerId?: numb
     trade,
     visibleTrades,
   } = state;
-  const renderDeleteLinkedOrders = (activeTrade: NonNullable<typeof trade>) => <CardContent className="space-y-4">
-    {activeTrade.canceled && (
-      <p>Trade canceled. Original supplier invoices and real cash transactions remain auditable.</p>
-    )}
-    {activeTrade.received && (
-      <p>
-        Stock received in ERP location #{activeTrade.received.locationId}, voucher #{activeTrade.received.voucherId}.
-        Further receipt and cancellation are disabled.
-      </p>
-    )}
-    {activeTrade.state === "active" && !activeTrade.received && (
-      <>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <Label htmlFor="ic-phase5-date">Actual posting date</Label>
-            <Input id="ic-phase5-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+  const renderDeleteLinkedOrders = (activeTrade: NonNullable<typeof trade>) => (
+    <CardContent className="space-y-4">
+      {activeTrade.canceled && (
+        <p>Trade canceled. Original supplier invoices and real cash transactions remain auditable.</p>
+      )}
+      {activeTrade.received && (
+        <p>
+          Stock received in ERP location #{activeTrade.received.locationId}, voucher #{activeTrade.received.voucherId}.
+          Further receipt and cancellation are disabled.
+        </p>
+      )}
+      {activeTrade.state === "active" && !activeTrade.received && (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="ic-phase5-date">Actual posting date</Label>
+              <Input id="ic-phase5-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="ic-phase5-evidence">Arrival or cancellation supporting evidence</Label>
+              <Input id="ic-phase5-evidence" value={evidence} onChange={(e) => setEvidence(e.target.value)} />
+            </div>
           </div>
-          <div className="sm:col-span-2">
-            <Label htmlFor="ic-phase5-evidence">Arrival or cancellation supporting evidence</Label>
-            <Input id="ic-phase5-evidence" value={evidence} onChange={(e) => setEvidence(e.target.value)} />
-          </div>
-        </div>
-        <LifecycleReceipt state={state} trade={activeTrade} />
-        <NormalizeAccounts state={state} trade={activeTrade} />
-        <DeleteLinkedOrders state={state} trade={activeTrade} />
-        <div className="space-y-3 rounded-lg border p-4">
-          <h3 className="font-semibold">Cancel before goods are received</h3>
-          <p className="text-sm text-muted-foreground">
-            Requires Owner/Developer permission. Cancels the internal sale and GIT/payable with balancing
-            vouchers; keeps the external supplier purchase, bank movements and original-pair credit history.
-          </p>
-          {activeTrade.pendingSharedAllocation && (
-            <p role="alert" className="text-destructive">
-              A confirmed shared invoice still allocates cost to this container. A dedicated Shared Charge
-              Editor must first redistribute that amount to other active linked containers while preserving the
-              invoice total.
+          <LifecycleReceipt state={state} trade={activeTrade} />
+          <NormalizeAccounts state={state} trade={activeTrade} />
+          <DeleteLinkedOrders state={state} trade={activeTrade} />
+          <div className="space-y-3 rounded-lg border p-4">
+            <h3 className="font-semibold">Cancel before goods are received</h3>
+            <p className="text-sm text-muted-foreground">
+              Requires Owner/Developer permission. Cancels the internal sale and GIT/payable with balancing vouchers;
+              keeps the external supplier purchase, bank movements and original-pair credit history.
             </p>
-          )}
-          {activeTrade.hasSharedInvoices && !activeTrade.pendingSharedAllocation && (
+            {activeTrade.pendingSharedAllocation && (
+              <p role="alert" className="text-destructive">
+                A confirmed shared invoice still allocates cost to this container. A dedicated Shared Charge Editor must
+                first redistribute that amount to other active linked containers while preserving the invoice total.
+              </p>
+            )}
+            {activeTrade.hasSharedInvoices && !activeTrade.pendingSharedAllocation && (
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox checked={redistributed} onCheckedChange={(v) => setRedistributed(v === true)} />I reviewed the
+                authorized shared-invoice redistribution and unchanged external face total
+              </label>
+            )}
             <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={redistributed} onCheckedChange={(v) => setRedistributed(v === true)} />I
-              reviewed the authorized shared-invoice redistribution and unchanged external face total
+              <Checkbox checked={goodsNotReceived} onCheckedChange={(v) => setGoodsNotReceived(v === true)} />I confirm
+              neither destination inventory nor downstream sales/transfers have received these goods
             </label>
-          )}
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={goodsNotReceived} onCheckedChange={(v) => setGoodsNotReceived(v === true)} />I
-            confirm neither destination inventory nor downstream sales/transfers have received these goods
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={cashUnchanged} onCheckedChange={(v) => setCashUnchanged(v === true)} />I
-            understand this does not refund or reverse any real cash or bank payment
-          </label>
-          <Button variant="destructive" disabled={!canCancel} onClick={() => cancel.mutate()}>
-            {cancel.isPending ? "Checking both ledgers…" : "Cancel internal trade with paired accounting"}
-          </Button>
-        </div>
-      </>
-    )}
-  </CardContent>;
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox checked={cashUnchanged} onCheckedChange={(v) => setCashUnchanged(v === true)} />I understand
+              this does not refund or reverse any real cash or bank payment
+            </label>
+            <Button variant="destructive" disabled={!canCancel} onClick={() => cancel.mutate()}>
+              {cancel.isPending ? "Checking both ledgers…" : "Cancel internal trade with paired accounting"}
+            </Button>
+          </div>
+        </>
+      )}
+    </CardContent>
+  );
   return (
     <div
       className={embedded ? "space-y-4" : "w-full min-w-0 max-w-full space-y-6 pb-10"}

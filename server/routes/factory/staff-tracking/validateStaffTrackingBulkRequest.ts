@@ -5,7 +5,7 @@ import {
   readTrackingText,
   validatePerson,
   readQuantities,
-} from "./staffTrackingRowValidation";
+} from "../../../services/factory/staff-tracking/staffTrackingRowValidation";
 // Extracted from ./registerStaffTrackingBulkRoute.ts
 import type { Request, Response } from "express";
 

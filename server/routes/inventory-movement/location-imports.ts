@@ -10,7 +10,7 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireRole, checkPOSLocation } from "../../auth";
 import { privilegedMutationRateLimit } from "../../middleware/privilegedEndpointSecurity";
-import { findImportedStock, matchStockGroup } from "./locationImportStock";
+import { findImportedStock, matchStockGroup } from "../../services/inventory/locationImportStock";
 import { validateRequest } from "../../lib/validateRequest";
 import { sendInventoryCutoverRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { applyPostedLocationImport, planLocationImport, type PostedImportRow } from "./locationImportJournal";

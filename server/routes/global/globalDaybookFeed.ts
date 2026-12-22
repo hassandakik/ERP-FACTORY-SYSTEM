@@ -1,4 +1,9 @@
-import { type JournalInput, runJournalQueries, type JournalFeedResult, type JournalPage } from "./journalFeedQuery";
+import {
+  type JournalInput,
+  runJournalQueries,
+  type JournalFeedResult,
+  type JournalPage,
+} from "../../services/accounting/journalFeedQuery";
 /**
  * Cross-company All Daybook feed. Like the company Daybook, this is a display
  * union of posted vouchers and container offload events. An offload is NOT a

@@ -1,7 +1,7 @@
-import { toMoney } from "../../lib/money";
+import { toMoney } from "../../../lib/money";
 import type Decimal from "decimal.js";
 import { factoryMixBatches, factoryBales } from "@shared/schema";
-import { validateSupplierUsageReportRequest } from "./validateSupplierUsageReportRequest";
+import { validateSupplierUsageReportRequest } from "../../../routes/factory-reports/validateSupplierUsageReportRequest";
 
 type Usage = Extract<Awaited<ReturnType<typeof validateSupplierUsageReportRequest>>, { done: false }>;
 type Bale = typeof factoryBales.$inferSelect;

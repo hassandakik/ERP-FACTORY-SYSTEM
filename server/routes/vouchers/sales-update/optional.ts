@@ -1,4 +1,4 @@
-import type { Request as HttpRequest, Response as HttpResponse } from "express";
+import type { Request as HttpRequest } from "express";
 import { assertOptionalVoucherActivationTx } from "../../../services/vouchers/sales-update/assertOptionalVoucherActivationTx";
 import { syncOptionalVoucherTx } from "../../../services/vouchers/sales-update/syncOptionalVoucherTx";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -9,7 +9,8 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage, errorStatus } from "../../../lib/httpHandlers";
+import { errorStatus, getErrorMessage } from "../../../lib/httpHandlers";
+import { HttpError } from "../../../lib/httpError";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
@@ -47,9 +48,7 @@ export function registerVoucherOptionalUpdateRoutes(app: Express) {
     validateRequest(toggleOptionalInput),
     async (req, res) => {
       try {
-        const inputCheck = await validateOptionalVoucherChange(req, res);
-        if (inputCheck.done) return inputCheck.value;
-        const { id, optional, existingVoucher } = inputCheck;
+        const { id, optional, existingVoucher } = await validateOptionalVoucherChange(req);
 
         const willBeOptional = optional;
 
@@ -152,6 +151,7 @@ export function registerVoucherOptionalUpdateRoutes(app: Express) {
         const updated = await storage.getVoucherById(id);
         res.json(updated);
       } catch (error: unknown) {
+        if (sendIntercompanyTransferLegRefusal(res, error)) return;
         if (sendBaleMirrorMovementRefusal(res, error)) return;
         if (sendVoucherCorrectionRefusal(res, error)) return;
         // The in-transaction line check (assertStoredVoucherLinesValidTx) throws a
@@ -170,58 +170,43 @@ export function registerVoucherOptionalUpdateRoutes(app: Express) {
   );
 }
 
-async function validateOptionalVoucherChange(req: HttpRequest, res: HttpResponse) {
+async function validateOptionalVoucherChange(req: HttpRequest) {
   const id = parseInt(req.params.id);
   if (isNaN(id)) {
-    return { done: true as const, value: res.status(400).json({ message: "Invalid voucher ID" }) };
+    throw new HttpError(400, "Invalid voucher ID");
   }
 
   const { optional } = req.body;
   if (typeof optional !== "boolean") {
-    return { done: true as const, value: res.status(400).json({ message: "Optional must be a boolean value" }) };
+    throw new HttpError(400, "Optional must be a boolean value");
   }
 
   // Get the existing voucher to check company and permissions
   const existingVoucher = await storage.getVoucherById(id);
   if (!existingVoucher) {
-    return { done: true as const, value: res.status(404).json({ message: "Voucher not found" }) };
+    throw new HttpError(404, "Voucher not found");
   }
 
   // Verify voucher belongs to current company
   if (existingVoucher.companyId !== req.session.currentCompanyId) {
-    return {
-      done: true as const,
-      value: res.status(403).json({
-        message: "Access denied: Voucher belongs to a different company",
-      }),
-    };
+    throw new HttpError(403, "Access denied: Voucher belongs to a different company");
   }
 
   const blockedVoucherReason = voucherMutationBlockReason(existingVoucher);
   if (blockedVoucherReason) {
-    return { done: true as const, value: res.status(403).json({ message: blockedVoucherReason }) };
+    throw new HttpError(403, blockedVoucherReason);
   }
 
   // Only Admin and Owner can toggle optional status
   const userRole = req.session.currentRole;
   if (!hasRolePermission(userRole, "company.privileged")) {
-    return {
-      done: true as const,
-      value: res.status(403).json({
-        message: "Only Admin and Owner can toggle optional status",
-      }),
-    };
+    throw new HttpError(403, "Only Admin and Owner can toggle optional status");
   }
 
   // Phase 19 C (MC-2): suspending or activating one leg of an intercompany
   // transfer would post or unpost one company's side only (409).
   if (existingVoucher.optional !== optional) {
-    try {
-      await assertNotIntercompanyTransferLeg(id);
-    } catch (legError: unknown) {
-      if (sendIntercompanyTransferLegRefusal(res, legError)) return { done: true as const, value: undefined };
-      throw legError;
-    }
+    await assertNotIntercompanyTransferLeg(id);
   }
-  return { done: false as const, id, optional, existingVoucher };
+  return { id, optional, existingVoucher };
 }
