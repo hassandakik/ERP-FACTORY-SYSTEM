@@ -71,7 +71,18 @@ export function labelBannerEtag(companyId: number, slug: string, imageUpdatedAt:
 }
 
 /** Split a stored "data:<mime>;base64,<data>" banner into its type and bytes. */
+const SERVED_BANNER_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+/**
+ * Stored banners are data URLs. Only the image types an upload accepts are
+ * served under their own type; anything else is sent as opaque bytes so a
+ * stored value can never be rendered as a document.
+ */
 export function decodeBannerDataUrl(imageData: string | null | undefined) {
   const match = imageData?.match(/^data:([^;]+);base64,(.+)$/s);
-  return match ? { mimeType: match[1], buffer: Buffer.from(match[2], "base64") } : null;
+  if (!match) return null;
+  return {
+    mimeType: SERVED_BANNER_TYPES.has(match[1]) ? match[1] : "application/octet-stream",
+    buffer: Buffer.from(match[2], "base64"),
+  };
 }

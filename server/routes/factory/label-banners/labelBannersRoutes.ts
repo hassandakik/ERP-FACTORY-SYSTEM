@@ -86,7 +86,9 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
         res.setHeader("Cache-Control", etag ? BANNER_REVALIDATE : "no-store");
         if (etag) res.setHeader("ETag", etag);
         res.setHeader("Content-Type", image.mimeType);
-        return res.send(image.buffer);
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Content-Length", image.buffer.length);
+        return res.end(image.buffer);
       }
     } catch (error) {
       logger.warn("[LabelBanners] Unable to read banner image", { error });
