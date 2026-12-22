@@ -60,15 +60,7 @@ export default function PurchaseOrderEdit() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {model.po.currency === "ZMW" && (
-              <p className="text-sm text-muted-foreground rounded-md border p-3">
-                Original purchase prices and charges are in Kwacha (K). Historical USD inventory and parent-company
-                costs are fixed using{" "}
-                {model.po.historicalExchangeRate ? `K${model.po.historicalExchangeRate} per USD` : "an unresolved rate"}
-                {model.po.historicalRateDate ? ` as of ${model.po.historicalRateDate}` : ""}. To change currency or the
-                rate, reverse and rebook.
-              </p>
-            )}
+            <CurrencyNote po={model.po} />
             {linked && (
               <p className="text-sm text-muted-foreground">
                 Saving quantities, rates and supported charges updates both companies together. Replacing a product
@@ -193,18 +185,16 @@ export default function PurchaseOrderEdit() {
                 )}
               </div>
             )}
-            {linked && (
+            {linked && historical && (
               <div className="grid gap-2 rounded border p-3 text-sm sm:grid-cols-2">
-                {historical && (
-                  <label>
-                    Adjustment document reference
-                    <Input
-                      value={model.adjustmentReference}
-                      onChange={(e) => model.setAdjustmentReference(e.target.value)}
-                      maxLength={180}
-                    />
-                  </label>
-                )}
+                <label>
+                  Adjustment document reference
+                  <Input
+                    value={model.adjustmentReference}
+                    onChange={(e) => model.setAdjustmentReference(e.target.value)}
+                    maxLength={180}
+                  />
+                </label>
                 <label className="sm:col-span-2">
                   Reason / reviewed document evidence
                   <Input
@@ -213,16 +203,14 @@ export default function PurchaseOrderEdit() {
                     maxLength={1000}
                   />
                 </label>
-                {historical && (
-                  <label className="flex items-start gap-2 sm:col-span-2">
-                    <input
-                      type="checkbox"
-                      checked={model.adjustmentConfirmed}
-                      onChange={(e) => model.setAdjustmentConfirmed(e.target.checked)}
-                    />
-                    I reviewed the actual adjustment document and approve the mirrored accounting correction.
-                  </label>
-                )}
+                <label className="flex items-start gap-2 sm:col-span-2">
+                  <input
+                    type="checkbox"
+                    checked={model.adjustmentConfirmed}
+                    onChange={(e) => model.setAdjustmentConfirmed(e.target.checked)}
+                  />
+                  I reviewed the actual adjustment document and approve the mirrored accounting correction.
+                </label>
               </div>
             )}
           </CardContent>
@@ -252,7 +240,7 @@ export default function PurchaseOrderEdit() {
                   model.updateMutation.isPending ||
                   (!!linked &&
                     (!linked.editable ||
-                      model.adjustmentReason.trim().length < (historical ? 8 : 3) ||
+                      (historical && model.adjustmentReason.trim().length < 8) ||
                       (historical && (!model.adjustmentConfirmed || model.adjustmentReference.trim().length < 5))))
                 }
                 data-testid="button-save"
@@ -262,7 +250,7 @@ export default function PurchaseOrderEdit() {
                 ) : (
                   <Save className="h-4 w-4 me-2" />
                 )}
-                Save
+                {linked && !historical ? "Confirm linked PO changes" : "Save"}
               </Button>
             </div>
           </CardFooter>
@@ -291,5 +279,17 @@ export default function PurchaseOrderEdit() {
         )}
       </div>
     </div>
+  );
+}
+
+function CurrencyNote({ po }: { po: NonNullable<ReturnType<typeof usePurchaseOrderEditState>["po"]> }) {
+  if (po.currency !== "ZMW") return null;
+  return (
+    <p className="text-sm text-muted-foreground rounded-md border p-3">
+      Original purchase prices and charges are in Kwacha (K). Historical USD inventory and parent-company costs are
+      fixed using {po.historicalExchangeRate ? `K${po.historicalExchangeRate} per USD` : "an unresolved rate"}
+      {po.historicalRateDate ? ` as of ${po.historicalRateDate}` : ""}. To change currency or the rate, reverse and
+      rebook.
+    </p>
   );
 }

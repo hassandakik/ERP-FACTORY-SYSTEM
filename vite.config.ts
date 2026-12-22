@@ -8,6 +8,7 @@ import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 import { offlineWorkspacePlugin } from "./build/viteOfflineWorkspacePlugin.ts";
 import { cssColorMixPlugin } from "./build/viteCssColorMixPlugin.ts";
 import { initialChunkAuditPlugin } from "./build/viteInitialChunkAuditPlugin.ts";
+import { releaseBuildInfoPlugin } from "./build/viteReleaseBuildInfoPlugin.ts";
 import { fortuneSheetNoEvalPlugin } from "./build/viteFortuneSheetNoEvalPlugin.ts";
 import {
   bundleBudgetPlugin,
@@ -45,15 +46,16 @@ function releaseCommit(): string {
 }
 
 export default defineConfig({
-  define: {
-    __DAKZO_RELEASE_VERSION__: JSON.stringify(releaseHistory[0].version),
-    __DAKZO_RELEASE_BUILD__: JSON.stringify({
-      commit: releaseCommit(),
-      builtAt: new Date().toISOString(),
-    }),
-  },
   plugins: [
     productionNodeEnvPlugin,
+    releaseBuildInfoPlugin({
+      historyPath: path.resolve(import.meta.dirname, "client/src/lib/releaseHistory.json"),
+      resolveInfo: () => ({
+        version: releaseHistory[0].version,
+        commit: releaseCommit(),
+        builtAt: new Date().toISOString(),
+      }),
+    }),
     cssColorMixPlugin(),
     offlineWorkspacePlugin(),
     fortuneSheetNoEvalPlugin(),

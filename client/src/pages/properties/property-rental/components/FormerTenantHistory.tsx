@@ -1,9 +1,10 @@
+import { API } from "@/lib/api/endpoints";
+import { formatNumber } from "@/lib/format/numbers";
+import { DataTable } from "@/components/ui/data-table";
+import { readApiJson } from "@/lib/queryClientGetQueryFn";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { DataTable } from "@/components/ui/data-table";
-import { API } from "@/lib/api/endpoints";
-import { apiGet } from "@/lib/api/request";
 import { LoadingState } from "@/components/ui/page-state";
 import { formerStatementTables, type FormerRentalStatement, type StatementTable } from "@shared/formerRentalStatement";
 import type { Contract } from "../types";
@@ -11,27 +12,27 @@ import { formerLedgerView } from "../formerLedgerView";
 import { LedgerView } from "./LedgerView";
 
 const display = (value: string | number) =>
-  typeof value === "number"
-    ? value.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })
-    : value;
-
-type StatementRow = StatementTable["rows"][number];
+  typeof value === "number" ? formatNumber(value, { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : value;
 
 function StatementSection({ table }: { table: StatementTable }) {
-  const columns = table.headers.map((header, n) => ({
-    id: `${n}:${header}`,
-    header,
-    value: (row: StatementRow) => row[n],
-    format: (value: unknown) => display(typeof value === "number" ? value : String(value ?? "")),
-  }));
   return (
     <section className="space-y-2">
       <h3 className="font-semibold">{table.title}</h3>
-      <DataTable columns={columns} rows={table.rows} rowKey={(_row, i) => i} emptyMessage="No recorded activity." />
+      <DataTable
+        rows={table.rows}
+        rowKey={(_, i) => i}
+        emptyMessage="No recorded activity."
+        columns={table.headers.map((header, index) => ({
+          id: String(index),
+          header,
+          cell: (row: StatementTable["rows"][number]) => (
+            <span className="whitespace-pre-wrap">{display(row[index])}</span>
+          ),
+        }))}
+      />
     </section>
   );
 }
-
 export function FormerTenantHistory({
   unitId,
   companyId,
@@ -100,10 +101,10 @@ function FormerStatement({
   const { data, isLoading, isError, refetch } = useQuery<FormerRentalStatement>({
     queryKey: ["former-rental-statement", companyId, unitId, contract.id],
     queryFn: async ({ signal }) => {
-      const statement = await apiGet<FormerRentalStatement>(`${API.properties.rental.path}/units/${unitId}/detail`, {
-        query: { formerContractId: contract.id },
-        signal,
-      });
+      const statement = (await readApiJson(
+        `${API.properties.rental.path}/units/${unitId}/detail?formerContractId=${contract.id}`,
+        { signal, on401: "throw" }
+      )) as FormerRentalStatement;
       if (
         statement.tenant.companyId !== companyId ||
         statement.tenant.unitId !== unitId ||
@@ -134,7 +135,7 @@ function FormerStatement({
             Read-only
           </p>
           {data.allocationMismatch && (
-            <p role="alert" className="text-sm text-amber-600">
+            <p role="alert" className="text-sm text-warning-soft-foreground">
               Stored paid amounts differ from payment evidence. Review the historical ledger and payment activity
               separately.
             </p>

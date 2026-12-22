@@ -1,9 +1,32 @@
 [
   {
+    "version": "3.28.3",
+    "date": "2026-12-22",
+    "changes": [
+      "Restore main's quality checks after recent merges: Fresh Start PO editing uses the shared form dialog and a service; Golden Coast Daybook and offload queries are security-reviewed; Properties, Payroll and Golden Coast offload text is translated into Arabic and French; and new guides are indexed."
+    ]
+  },
+  {
+    "version": "3.28.2",
+    "date": "2026-12-21",
+    "changes": [
+      "Financial reports, account lists and balances load faster: the database now checks company access once per request instead of once per row, with identical results and the same company isolation.",
+      "New bale reference numbers are calculated much faster.",
+      "Switching company no longer reloads the whole application, and signing in needs one request fewer.",
+      "Switching company no longer makes every colleague in that company reload all of their open screens.",
+      "Deploys no longer change unrelated application files, so browsers keep their cached files and open tabs stop failing to load pages after an update.",
+      "Fewer background requests: permission, build and active-user checks now rely on realtime updates, and slow polling is only a fallback.",
+      "Company selection loads only the reference lists that the company type uses, after the current page has finished loading.",
+      "Factory Accounts and Agent Ledger account lists reuse recent results until a change is saved.",
+      "Release information is read from the loaded version, and API responses can report server timing for performance measurement."
+    ]
+  },
+  {
     "version": "3.28.1",
     "date": "2026-12-21",
     "changes": [
-      "Restore main's quality checks after recent merges: Fresh Start PO editing uses the shared form dialog and a service; Golden Coast Daybook and offload queries are security-reviewed and served from services; Former Tenants statements use the shared table and API request helper; Properties, Payroll and Golden Coast offload text is translated into Arabic and French; and new guides are indexed."
+      "Confirm or cancel routine actions across ERP, Factory, Retail and Properties without retyping phrases or adding unnecessary notes.",
+      "Review the rental unit, end date and any guarantee refund before ending a contract."
     ]
   },
   {

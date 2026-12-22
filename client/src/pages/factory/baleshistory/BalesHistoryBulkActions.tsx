@@ -19,7 +19,6 @@ export function BalesHistoryBulkActions({
   setRemoveDialogOpen,
   setSupervisorUsername,
   setSupervisorPassword,
-  setRemovalReason,
   setAuthError,
   setSelectedIds,
 }: {
@@ -33,7 +32,6 @@ export function BalesHistoryBulkActions({
   setRemoveDialogOpen: Dispatch<SetStateAction<boolean>>;
   setSupervisorUsername: Dispatch<SetStateAction<string>>;
   setSupervisorPassword: Dispatch<SetStateAction<string>>;
-  setRemovalReason: Dispatch<SetStateAction<string>>;
   setAuthError: Dispatch<SetStateAction<string>>;
   setSelectedIds: Dispatch<SetStateAction<Set<number>>>;
 }) {
@@ -79,7 +77,6 @@ export function BalesHistoryBulkActions({
                 setRemoveDialogOpen(true);
                 setSupervisorUsername("");
                 setSupervisorPassword("");
-                setRemovalReason("");
                 setAuthError("");
               }}
               data-testid="button-remove-bales"

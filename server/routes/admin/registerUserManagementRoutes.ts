@@ -30,7 +30,7 @@ export async function loadMyErpPages(companyId: number, role: string, userId: st
     return { pageKeys: [...FEATURE_KEYS], fullAccess: true, hiddenErpCostFields: [] };
   }
   const visiblePageKeys = await loadVisibleErpPageKeys(companyId, role, userId);
-  const assignment = role === "Normal User" ? await assignedType(db, companyId, userId) : null;
+  const assignment = hasRolePermission(role, "company.normal_user") ? await assignedType(db, companyId, userId) : null;
   const customRoutePaths = assignment?.entry.customRoutePaths;
   const pageActionSignatures = assignment?.entry.pageActionSignatures;
   const financialFields = assignment && customFinancialFields(assignment.entry);

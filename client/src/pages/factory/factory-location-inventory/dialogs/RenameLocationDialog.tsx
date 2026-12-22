@@ -42,7 +42,6 @@ export function RenameLocationDialog({
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const [deleteMode, setDeleteMode] = useState(false);
-  const [deleteConfirm, setDeleteConfirm] = useState("");
 
   const deleteLocationMutation = useMutation({
     mutationFn: async (id: number) => {
@@ -55,7 +54,6 @@ export function RenameLocationDialog({
       void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/locations"] });
       setDeleteMode(false);
-      setDeleteConfirm("");
       setRenameDialogOpen(false);
     },
     onError: (error: Error) => {
@@ -65,7 +63,6 @@ export function RenameLocationDialog({
 
   const closeDialog = () => {
     setDeleteMode(false);
-    setDeleteConfirm("");
     setRenameDialogOpen(false);
   };
 
@@ -73,7 +70,7 @@ export function RenameLocationDialog({
     <Dialog
       open={renameDialogOpen}
       onOpenChange={(open) => {
-        if (!open) closeDialog();
+        if (!open && !deleteLocationMutation.isPending) closeDialog();
       }}
     >
       <DialogContent>
@@ -98,18 +95,6 @@ export function RenameLocationDialog({
             <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
               A location with stock cannot be deleted. Move or remove all stock first.
             </div>
-            <div className="space-y-1.5">
-              <div className="text-sm text-muted-foreground">
-                Type <strong>DELETE</strong> to confirm.
-              </div>
-              <Input
-                value={deleteConfirm}
-                onChange={(e) => setDeleteConfirm(e.target.value)}
-                placeholder="DELETE"
-                data-testid="input-delete-location-confirm"
-                autoFocus
-              />
-            </div>
           </div>
         ) : (
           <div className="py-2">
@@ -133,18 +118,18 @@ export function RenameLocationDialog({
             <>
               <Button
                 variant="outline"
+                disabled={deleteLocationMutation.isPending}
                 onClick={() => {
                   setDeleteMode(false);
-                  setDeleteConfirm("");
                 }}
               >
-                Back
+                Cancel
               </Button>
               {recordChanges.allowed && (
                 <Button
                   variant="destructive"
                   onClick={() => renamingLocation && deleteLocationMutation.mutate(renamingLocation.id)}
-                  disabled={deleteConfirm !== "DELETE" || deleteLocationMutation.isPending}
+                  disabled={!renamingLocation || deleteLocationMutation.isPending}
                   data-testid="button-delete-location-confirm"
                 >
                   {deleteLocationMutation.isPending ? "Deleting..." : "Delete Location"}

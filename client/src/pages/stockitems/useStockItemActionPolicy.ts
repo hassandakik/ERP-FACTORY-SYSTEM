@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useQuery } from "@tanstack/react-query";
 import { erpPageAccessQueryOptions } from "@/app/erpAccessQuery";
 import type { ErpFeatureAccess } from "@/app/erpAccess";
@@ -6,8 +7,9 @@ import { STOCK_TEMPLATE_EXPORT } from "@shared/customPageActions";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 
 export function useStockItemActionPolicy(companyId: number | undefined, role: string | null | undefined) {
-  const { data } = useQuery<ErpFeatureAccess>(erpPageAccessQueryOptions(companyId, role === "Normal User"));
-  return role === "Normal User" ? stockItemActionPolicy(data?.pageActionSignatures, data?.financialFields) : undefined;
+  const normalUser = hasRolePermission(role, "company.normal_user");
+  const { data } = useQuery<ErpFeatureAccess>(erpPageAccessQueryOptions(companyId, normalUser));
+  return normalUser ? stockItemActionPolicy(data?.pageActionSignatures, data?.financialFields) : undefined;
 }
 
 export function stockItemActionPolicy(keys: readonly string[] | undefined, fields?: readonly string[]) {

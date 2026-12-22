@@ -88,5 +88,5 @@ export function DeleteStockItemsDialog({
 function deleteStockItemsRequest(ids: number[], singleOnly: boolean) {
   if (!singleOnly) return apiRequest("POST", STOCK_ITEMS_PATHS.bulkDelete, { ids });
   if (ids.length !== 1) throw new Error("Select one stock item for verified deletion.");
-  return apiRequest("DELETE", "/api/stock-items/" + ids[0]);
+  return apiRequest("DELETE", API.stockItems.list.path + "/" + ids[0]);
 }

@@ -144,7 +144,6 @@ it.each(["replace", "reverse"] as const)("requires correction evidence before %s
   expect(model.current.canSubmitLinkedReceipt).toBe(false);
   act(() => {
     model.current.setCorrectionAction(action);
-    model.current.setCorrectionReason("Incorrect amount");
     model.current.setLocalChargeEvidence("Reviewed receipt");
   });
   expect(model.current.canSubmitLinkedReceipt).toBe(false);

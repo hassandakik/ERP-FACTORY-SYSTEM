@@ -34,9 +34,7 @@ export function FactoryLoadingDispatchScannerCardSection({
   selectAllFiltered,
   selectedIds,
   setBulkMode,
-  setBulkReason,
   setCorrection,
-  setCorrectionReason,
   setFilterText,
   setRemovedVisible,
   setSelectedIds,
@@ -66,9 +64,7 @@ export function FactoryLoadingDispatchScannerCardSection({
   | "selectAllFiltered"
   | "selectedIds"
   | "setBulkMode"
-  | "setBulkReason"
   | "setCorrection"
-  | "setCorrectionReason"
   | "setFilterText"
   | "setRemovedVisible"
   | "setSelectedIds"
@@ -138,7 +134,6 @@ export function FactoryLoadingDispatchScannerCardSection({
               variant="destructive"
               disabled={activeSelection.length === 0 || correcting || bulkBusy || pendingCount > 0}
               onClick={() => {
-                setBulkReason("");
                 setBulkMode("selected");
               }}
               data-testid="button-delete-selected-dispatch-scans"
@@ -151,7 +146,6 @@ export function FactoryLoadingDispatchScannerCardSection({
               className="border-destructive-soft-border text-destructive-soft-foreground hover:bg-destructive-soft"
               disabled={active.length === 0 || correcting || bulkBusy || pendingCount > 0}
               onClick={() => {
-                setBulkReason("");
                 setBulkMode("all");
               }}
               data-testid="button-delete-all-dispatch-scans"
@@ -190,7 +184,6 @@ export function FactoryLoadingDispatchScannerCardSection({
             selectAllFiltered={selectAllFiltered}
             selectedIds={selectedIds}
             setCorrection={setCorrection}
-            setCorrectionReason={setCorrectionReason}
             toggleSelection={toggleSelection}
             visibleScans={visibleScans}
           />

@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { ReadOnlyRoleRouteGate } from "./ReadOnlyRoleRouteGate";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -11,7 +12,7 @@ import { Button } from "@/components/ui/button";
 export function CustomRouteGate({ role, children }: { role?: string | null; children: ReactNode }) {
   // Custom types can only be assigned to Normal Users. Other roles retain
   // their existing route behavior, including on a company switch.
-  if (role !== "Normal User") return <>{children}</>;
+  if (!hasRolePermission(role, "company.normal_user")) return <>{children}</>;
   return <NormalUserRouteGate>{children}</NormalUserRouteGate>;
 }
 

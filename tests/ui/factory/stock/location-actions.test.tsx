@@ -53,7 +53,7 @@ describe("Rename and delete a location", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  it("deletes a location only after DELETE is typed", async () => {
+  it("deletes a location only after confirmation", async () => {
     const page = openLocations({ api: (api) => api.delete("/api/locations/:id", { id: 12, name: "Yard" }) });
     await page.user.click(await screen.findByTestId("button-rename-location-12"));
     await page.user.click(await screen.findByTestId("button-delete-location"));
@@ -62,12 +62,12 @@ describe("Rename and delete a location", () => {
       "This safely archives Yard. Historical vouchers and transfers stay intact."
     );
     const confirm = box.getByTestId("button-delete-location-confirm");
-    await page.user.type(box.getByTestId("input-delete-location-confirm"), "delete");
-    expect(confirm).toBeDisabled();
+    expect(confirm).toBeEnabled();
+    expect(box.queryByTestId("input-delete-location-confirm")).toBeNull();
     expect(page.writes()).toEqual([]);
-    await page.user.click(box.getByRole("button", { name: "Back" }));
+    await page.user.click(box.getByRole("button", { name: "Cancel" }));
+    expect(page.writes()).toEqual([]);
     await page.user.click(screen.getByTestId("button-delete-location"));
-    await page.user.type(screen.getByTestId("input-delete-location-confirm"), "DELETE");
     await page.user.click(screen.getByTestId("button-delete-location-confirm"));
     await waitFor(() =>
       expect(page.writes()).toEqual([{ method: "DELETE", path: "/api/locations/12", body: undefined }])
@@ -81,7 +81,6 @@ describe("Rename and delete a location", () => {
     });
     await page.user.click(await screen.findByTestId("button-rename-location-11"));
     await page.user.click(await screen.findByTestId("button-delete-location"));
-    await page.user.type(screen.getByTestId("input-delete-location-confirm"), "DELETE");
     await page.user.click(screen.getByTestId("button-delete-location-confirm"));
     expect(await screen.findByText("Location still holds 14 bales")).toBeInTheDocument();
     expect(screen.getByText("Cannot delete location")).toBeInTheDocument();

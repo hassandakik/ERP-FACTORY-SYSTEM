@@ -101,8 +101,6 @@ export default function AccountingOpenItems() {
     setAmount,
     reason,
     setReason,
-    voidReason,
-    setVoidReason,
     rentalModule,
     ready,
     query,
@@ -213,7 +211,6 @@ export default function AccountingOpenItems() {
           voucherHref={voucherHref}
           setChargeId={setChargeId}
           setSettlementId={setSettlementId}
-          voidReason={voidReason}
           unmatch={unmatch}
           chargeId={chargeId}
           settlementId={settlementId}
@@ -223,7 +220,6 @@ export default function AccountingOpenItems() {
           setReason={setReason}
           apply={apply}
           asOfDate={asOfDate}
-          setVoidReason={setVoidReason}
         />
       )}
     </div>

@@ -1,10 +1,10 @@
 import { and, eq, desc, asc, isNull, like } from "drizzle-orm";
-import { db } from "../../../db";
+import { db } from "../../db";
 import { propertyContracts, propertyUnits, propertyMonthlyLedger, propertyPayments, vouchers } from "@shared/schema";
 import { formerRentLedger, type FormerTenant, type FormerRentalStatement } from "@shared/formerRentalStatement";
-import { contractBillingSchedule } from "../../../routes/rental/units-contracts/contractBillingSchedule";
-import { sumMoney } from "../../../lib/money";
-import { rentalGuaranteeContractId } from "../rentalVoucherTenantDescription";
+import { contractBillingSchedule } from "../../routes/rental/units-contracts/contractBillingSchedule";
+import { sumMoney } from "../../lib/money";
+import { rentalGuaranteeContractId } from "./rentalVoucherTenantDescription";
 
 const formerScope = (companyId: number) =>
   and(

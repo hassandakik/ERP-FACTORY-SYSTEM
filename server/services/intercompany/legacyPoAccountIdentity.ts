@@ -182,7 +182,6 @@ export async function getOrCreateLegacyPoAccount(
   return created;
 }
 
-/** Finds or creates the legacy PO account in its own transaction (under the same advisory lock). */
-export function ensureLegacyPoAccount(companyId: number, counterpartyId: number, role: Role): Promise<Ledger> {
-  return db.transaction((tx) => getOrCreateLegacyPoAccount(tx, companyId, counterpartyId, role));
+export function getOrCreatePoPayable(companyId: number, counterpartyId: number) {
+  return db.transaction((tx) => getOrCreateLegacyPoAccount(tx, companyId, counterpartyId, "payable"));
 }

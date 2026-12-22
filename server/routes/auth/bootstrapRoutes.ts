@@ -11,6 +11,8 @@
  *   company           = GET /api/companies/:companyId
  *   companySettings   = GET /api/company-settings
  *   erpPages          = GET /api/my-erp-pages
+ *   companyRevision   = the revision GET /api/auth/session-company reports, so
+ *                       start-up needs no separate session-company request
  *
  * Each part is built by the same function its own endpoint uses, so the
  * shapes cannot drift; every individual endpoint keeps working. The route
@@ -22,6 +24,7 @@ import type { Express } from "express";
 
 import { requireAuth } from "../../auth";
 import { getErrorMessage } from "../../lib/httpHandlers";
+import { LEGACY_COMPANY_REVISION } from "../../security/companyMutationScope";
 import { storage } from "../../storage";
 import { loadMyErpPages } from "../admin/registerUserManagementRoutes";
 import { authenticatedUserPayload } from "./coreAuthSessionRoutes";
@@ -60,6 +63,7 @@ export function registerBootstrapRoutes(app: Express): void {
         userPreferences,
         christmasMode,
         companyId,
+        companyRevision: req.session.companyRevision ?? LEGACY_COMPANY_REVISION,
         company,
         companySettings,
         erpPages,

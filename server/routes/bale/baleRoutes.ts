@@ -10,6 +10,7 @@ import { registerBaleReprintAndSettingsRoutes } from "./registerBaleReprintAndSe
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { defined } from "@shared/defined";
+import { factoryBaleReferenceMaxSql } from "../../lib/factoryBaleReferenceMax";
 
 const numberOrString = z.union([z.number(), z.string()]);
 
@@ -70,11 +71,8 @@ export function registerBaleRoutes(app: Express) {
   ): Promise<string> {
     // Find the true max numeric ref already in use for this company
     const [maxRow] = await tx
-      .select({
-        m: sql<number>`COALESCE(MAX(CAST(REGEXP_REPLACE(reference_number, '[^0-9]', '', 'g') AS BIGINT)), 0)`,
-      })
-      .from(factoryBales)
-      .where(and(eq(factoryBales.companyId, companyId), sql`reference_number ~ '^REF[0-9]+'`));
+      .execute<{ m: number | string }>(sql`SELECT ${factoryBaleReferenceMaxSql(companyId, 0)} AS m`)
+      .then((r) => r.rows);
     const dbMax = Number(maxRow?.m) || 0;
 
     // Also check both sequence tables

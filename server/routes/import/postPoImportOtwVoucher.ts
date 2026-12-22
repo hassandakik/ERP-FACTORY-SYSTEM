@@ -1,5 +1,5 @@
 // Extracted from ./po-import.ts: a stage of importing one purchase order.
-import { ensureLegacyPoAccount } from "../../services/intercompany/legacyPoAccountIdentity";
+import { getOrCreatePoPayable } from "../../services/intercompany/legacyPoAccountIdentity";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { ledgerAccounts } from "@shared/schema";
@@ -93,7 +93,7 @@ export async function postPoImportOtwVoucher({
 
     // Auto-create Parent Credit Account if it doesn't exist
     if (!parentCreditAccountId) {
-      const account = await ensureLegacyPoAccount(currentCompanyId, parentCompanyId, "payable");
+      const account = await getOrCreatePoPayable(currentCompanyId, parentCompanyId);
       parentCreditAccountId = account.id;
       await storage.upsertCompanySettings({ companyId: currentCompanyId, parentCreditAccountId });
     }

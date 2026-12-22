@@ -1,4 +1,4 @@
-import { releaseDeletedOrderBales } from "../../../../services/factory/releaseDeletedOrderBales";
+import { releaseDeletedOrderBales } from "../../../../services/factory/factoryStockState";
 // Extracted from ./registerOrderAgentDateAndContainerRoutes.ts
 import { logAudit } from "../../../helpers/auditHelpers";
 import { orderAuditIdentifier } from "./orderAuditIdentifier";

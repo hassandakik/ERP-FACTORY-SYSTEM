@@ -116,7 +116,6 @@ export function useFactoryDaybookActions(transactionsActive: boolean) {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/vouchers"] });
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       fd.setEditEntry(null);
-      fd.setEditReason("");
       fd.toast({ title: "Entry updated", description: "Description synced to source record." });
     },
     onError: (e: ClientErrorLike) => {

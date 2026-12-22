@@ -15,7 +15,7 @@ import { companies } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { computeNetPositionSupplierBalances } from "./netPositionSupplierBalances";
 import { loadNetPositionConfigFx, loadNetPositionLedgerBalances } from "./netPositionLedgerBalances";
-import { classifyFactoryNetPositionLedger } from "../../../services/factory/employee-pos/netPositionLedgerClassification";
+import { classifyFactoryNetPositionLedger } from "./netPositionLedgerClassification";
 import { loadFactoryNetPositionPipeline } from "./netPositionPipeline";
 import { computeFactoryNetPositionTotals } from "./netPositionTotals";
 import { buildFactoryNetPositionBody } from "./netPositionResponseBody";

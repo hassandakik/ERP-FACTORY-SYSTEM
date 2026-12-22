@@ -105,7 +105,9 @@ export async function getFactoryAccessState(req: Request): Promise<FactoryAccess
     // rows stay present so stale data cannot accidentally widen access.
     const pageKeys = normalizePersistedFactoryPageKeysFailClosed(pageRows.map((row) => row.pageKey));
 
-    const assignment = role === "Normal User" ? await assignedType(db, companyId, userId) : null;
+    const assignment = hasRolePermission(role, "company.normal_user")
+      ? await assignedType(db, companyId, userId)
+      : null;
     return {
       userId,
       companyId,

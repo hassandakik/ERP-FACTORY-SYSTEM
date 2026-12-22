@@ -173,6 +173,23 @@ describe("useRemoteControlSession", () => {
     expect(FakeEventSource.instances[0].closed).toBe(true);
   });
 
+  it("announces a navigation with one heartbeat without reopening the event stream", async () => {
+    harness.apiRequest.mockResolvedValue(answer({}, 204));
+    const { rerender } = renderHook(() => useRemoteControlSession());
+    await waitFor(() => expect(heartbeats()).toHaveLength(1));
+
+    harness.location = "/inventory";
+    rerender();
+    await waitFor(() => expect(heartbeats()).toHaveLength(2));
+    expect(heartbeats()[1][2]).toEqual(expect.objectContaining({ route: "/inventory" }));
+    rerender();
+    await act(async () => undefined);
+    expect(heartbeats()).toHaveLength(2);
+    expect(FakeEventSource.instances).toHaveLength(1);
+    expect(FakeEventSource.instances[0].closed).toBe(false);
+    harness.location = "/sales";
+  });
+
   it("stays quiet while hidden with no session, but keeps a live session's tab beating", async () => {
     vi.useFakeTimers();
     const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");

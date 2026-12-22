@@ -1,3 +1,4 @@
+import { API } from "@/lib/api/endpoints";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -22,13 +23,13 @@ const reasons: Record<string, string> = {
 
 export function CustomEmployeeAccessSimulation({ companyId, userId }: { companyId: number; userId: string }) {
   const [method, setMethod] = useState<SimulationMethod>("GET");
-  const [path, setPath] = useState("/api/stock-items");
+  const [path, setPath] = useState<string>(API.stockItems.list.path);
   const simulation = useMutation({
     mutationFn: async (input: { method: SimulationMethod; path: string }) => {
       const params = new URLSearchParams({ view: "customSimulation", companyId: String(companyId), ...input });
       const response = await apiRequest(
         "GET",
-        "/api/user-feature-overrides/" + encodeURIComponent(userId) + "?" + params
+        API.user.featureOverrides.path + "/" + encodeURIComponent(userId) + "?" + params
       );
       const result: CustomAccessSimulation = await response.json();
       if (

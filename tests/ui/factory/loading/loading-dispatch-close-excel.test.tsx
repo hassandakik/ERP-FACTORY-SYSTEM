@@ -49,7 +49,6 @@ function frozenManifest(revision = 2) {
 async function confirmEnd(page: ReturnType<typeof openTrip7>) {
   await page.user.click(await screen.findByTestId("button-end-dispatch"));
   const dialog = within(await screen.findByRole("dialog", { name: "End Dispatch" }));
-  await page.user.click(await dialog.findByTestId("checkbox-confirm-end-dispatch"));
   await page.user.click(dialog.getByTestId("button-confirm-end-dispatch"));
 }
 

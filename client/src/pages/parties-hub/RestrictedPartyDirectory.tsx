@@ -1,3 +1,4 @@
+import { API } from "@/lib/api/endpoints";
 import { apiRequest } from "@/lib/queryClient";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -9,9 +10,9 @@ type Party = { id: number; code: string; legalName: string; phone?: string | nul
 export function RestrictedPartyDirectory({ kind, companyId }: { kind: "suppliers" | "customers"; companyId?: number }) {
   const [search, setSearch] = useState("");
   const { data, isError, isLoading } = useQuery<Party[]>({
-    queryKey: ["/api/" + kind, companyId, "restricted-directory"],
+    queryKey: [API[kind].list.path, companyId, "restricted-directory"],
     queryFn: async () => {
-      const response = await apiRequest("GET", "/api/" + kind);
+      const response = await apiRequest("GET", API[kind].list.path);
       return response.json();
     },
     enabled: companyId !== undefined,

@@ -14005,6 +14005,38 @@
         }
       ],
       "reason": "The receipt predicate uses numeric positions produced by detailParams.push. Only the fixed match_variant alias changes to v. Allowed locations use an array parameter and product IDs are bound at $2."
+    },
+    {
+      "id": "8acb280016b96bc6c6da",
+      "path": "migrations/0097_company_scope_policies_evaluate_once.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "format('ALTER POLICY %I ON %I.%I USING (%s)', policy.policyname, policy.schemaname, policy.tablename, rewritten_using)",
+          "source": "policy rows come from pg_catalog.pg_policies (schemaname = 'public') in the same block (:41-47); the expression is the policy's own deparsed text from the catalog with each erp_company_scope_matches(<column>) call replaced by the constant replacement text (:35-37).",
+          "validation": "Policy, schema and table names are quoted with %I. The %s expression is PostgreSQL's own deparse of the existing policy, rewritten only by a regexp_replace whose pattern accepts a bare lowercase column name or (column)::integer and whose replacement is a literal in the migration; the block fails (and the migration rolls back) if any erp_company_scope_matches call remains."
+        }
+      ],
+      "reason": "Rewrites each existing company-scope policy so the session scope is evaluated once per query (performance programme Phase 3). Nothing comes from request data: the input is the database's own policy catalog, rewritten by a literal pattern and replacement; no policy is added, removed or widened."
+    },
+    {
+      "id": "9c33008e3e85dc66879a",
+      "path": "migrations/0097_company_scope_policies_evaluate_once.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "format('ALTER POLICY %I ON %I.%I WITH CHECK (%s)', policy.policyname, policy.schemaname, policy.tablename, rewritten_check)",
+          "source": "policy rows come from pg_catalog.pg_policies (schemaname = 'public') in the same block (:41-47); the expression is the policy's own deparsed text from the catalog with each erp_company_scope_matches(<column>) call replaced by the constant replacement text (:35-37).",
+          "validation": "Policy, schema and table names are quoted with %I. The %s expression is PostgreSQL's own deparse of the existing policy, rewritten only by a regexp_replace whose pattern accepts a bare lowercase column name or (column)::integer and whose replacement is a literal in the migration; the block fails (and the migration rolls back) if any erp_company_scope_matches call remains."
+        }
+      ],
+      "reason": "Rewrites each existing company-scope policy so the session scope is evaluated once per query (performance programme Phase 3). Nothing comes from request data: the input is the database's own policy catalog, rewritten by a literal pattern and replacement; no policy is added, removed or widened."
     }
   ]
 }

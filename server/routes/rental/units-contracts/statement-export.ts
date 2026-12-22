@@ -18,7 +18,7 @@ import { requireAuth } from "../../../auth";
 import { eq, and, desc } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyPayments } from "@shared/schema";
 import { parseId } from "../../../lib/parseId";
-import { loadFormerRentalStatement } from "../../../services/rental/units-contracts/formerTenantReads";
+import { loadFormerRentalStatement } from "../../../services/rental/formerTenantReads";
 import { sendFormerRentalWorkbook } from "./formerTenantExport";
 
 // This statement's existing monetary columns report USD.

@@ -16,7 +16,6 @@ vi.mock("@/pages/properties/PropertiesRentalWarehouses", () => ({ default: () =>
 vi.mock("@/pages/properties/PropertiesRentalShops", () => ({ default: () => <div>Shops panel</div> }));
 vi.mock("@/pages/properties/PropertiesRentalPayments", () => ({ default: () => <div>Payments panel</div> }));
 
-
 import PropertiesRentalsHub from "@/pages/properties/PropertiesRentalsHub";
 import { RentalsHub, RoutedRentalsHub } from "@/pages/properties/RentalsHub";
 import { rentalSectionHref } from "@/pages/properties/config/rentalSections";
