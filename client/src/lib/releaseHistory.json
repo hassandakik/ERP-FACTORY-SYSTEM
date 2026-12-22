@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.34.2",
+    "date": "2026-12-22",
+    "changes": [
+      "Update a chart library dependency to close a high-severity security advisory.",
+      "Security scorecard now verifies session timeouts are enforced and blocks the unsafe spreadsheet library from returning; security documentation corrected."
+    ]
+  },
+  {
     "version": "3.34.1",
     "date": "2026-12-22",
     "changes": [

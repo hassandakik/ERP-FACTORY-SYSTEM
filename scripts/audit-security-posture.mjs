@@ -269,17 +269,44 @@ function evaluate() {
     )
   );
 
-  // --- Accepted risk documentation ---
-  const privacyDoc = readText("docs/security/security-privacy.md") ?? "";
-  const xlsxDocumented = /xlsx/i.test(privacyDoc) || (postureDoc ? /xlsx/i.test(postureDoc) : false);
+  // --- Session lifetime enforcement (source) ---
+  const sessionPolicySource = readText("server/services/security/sessionSecurityPolicy.ts") ?? "";
+  const authSource = readText("server/auth.ts") ?? "";
+  const hasLifetimePolicy =
+    /SESSION_IDLE_EXPIRED/.test(sessionPolicySource) &&
+    /SESSION_ABSOLUTE_EXPIRED/.test(sessionPolicySource) &&
+    /enforceRuntimeSession/.test(authSource);
   checks.push(
     check(
-      "risks.xlsxDocumented",
-      xlsxDocumented ? "PASS" : "WARN",
-      xlsxDocumented
-        ? "xlsx accepted risk is documented."
-        : "xlsx accepted risk not found in security-privacy.md or security-posture.md.",
-      ["docs/security/security-privacy.md", "docs/security/security-posture.md"]
+      "session.lifetimeEnforced",
+      hasLifetimePolicy ? "PASS" : "FAIL",
+      hasLifetimePolicy
+        ? "Authenticated requests enforce server-side idle and absolute session expiry."
+        : "Could not confirm idle/absolute session expiry is enforced by requireAuth.",
+      ["server/services/security/sessionSecurityPolicy.ts", "server/auth.ts"]
+    )
+  );
+
+  // --- Spreadsheet parser dependency ---
+  // SheetJS (xlsx) carries unfixed prototype-pollution / ReDoS advisories. The
+  // app uses exceljs; the old package must not come back as a dependency.
+  let packageJson = {};
+  try {
+    packageJson = JSON.parse(readText("package.json") ?? "{}");
+  } catch {
+    packageJson = {};
+  }
+  const declaresXlsx = ["dependencies", "devDependencies", "optionalDependencies"].some((field) =>
+    Object.prototype.hasOwnProperty.call(packageJson[field] ?? {}, "xlsx")
+  );
+  checks.push(
+    check(
+      "deps.noXlsx",
+      declaresXlsx ? "FAIL" : "PASS",
+      declaresXlsx
+        ? "package.json declares xlsx (SheetJS); use exceljs instead."
+        : "xlsx (SheetJS) is not a dependency; spreadsheets use exceljs.",
+      ["package.json"]
     )
   );
 

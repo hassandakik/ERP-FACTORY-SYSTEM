@@ -28,6 +28,7 @@ Related reference docs:
 |---|---|---|
 | Authentication | **Enforced** | Session + bcrypt + WebAuthn; `SESSION_SECRET` required in production |
 | Session cookies | **Enforced** | `httpOnly: true`; `secure` in production / Replit / Capacitor; `sameSite: lax` (or `none` when `CAPACITOR_ENABLED=true`) |
+| Session lifetime | **Enforced** | Server-side 12h idle and 12h absolute expiry on every authenticated request; password change revokes other sessions |
 | CSRF (Origin/Referer) | **Enforced** | Layer 1 in `server/security/originGuard.ts` |
 | CSRF (synchronizer token) | **Enforced by default** | Layer 2; `CSRF_ENFORCE=0` is warn-only and **blocked in production** unless an explicit escape hatch is set |
 | Security headers / CSP | **Enforced** | Helmet + production CSP (no `unsafe-inline`/`unsafe-eval` for scripts); violations → `/api/csp-report` |
@@ -37,7 +38,7 @@ Related reference docs:
 | Privileged maintenance | **Enforced** | Admin + `administration.repair` or Developer break-glass; rate/concurrency/body budgets |
 | Permissions V2 | **Shadow / not activated** | Create Only code path exists; assignment and company activation switches remain off |
 | Dependency / secret gates | **Enforced** | High/critical production advisories and verified secrets block CI |
-| Accepted risks | **Documented** | `xlsx` prototype pollution / ReDoS (auth-gated upload surface) |
+| Accepted risks | **None open** | Former `xlsx` risk closed: spreadsheets use `exceljs`, guarded by the `deps.noXlsx` check |
 
 ---
 
@@ -50,7 +51,10 @@ Related reference docs:
 | `httpOnly` | `true` | session middleware |
 | `secure` | `true` when `NODE_ENV=production` **or** `REPL_ID` set **or** `CAPACITOR_ENABLED=true` | session middleware |
 | `sameSite` | `"lax"` normally; `"none"` when `CAPACITOR_ENABLED=true` (required for Capacitor WebView) | session middleware |
-| `maxAge` | 24 hours, rolling | session middleware |
+| `maxAge` | 24 hours, rolling (cookie only) | session middleware |
+| Idle expiry | 12 hours without an authenticated request | `server/services/security/sessionSecurityPolicy.ts` |
+| Absolute expiry | 12 hours after sign-in | same |
+| Credential revocation | Password change bumps the credential version and ends other sessions | `replacePasswordAndRevokeSessions` |
 | `SESSION_SECRET` | Required; process exits in production if missing | session middleware |
 
 Logout and cookie clearing must use `SESSION_COOKIE_NAME` so the same name is always cleared.
@@ -130,11 +134,9 @@ Activation requires the gates in `server/services/security/permissions-v2-releas
 
 ## Accepted risks (explicit)
 
-| Risk | Advisory / topic | Why accepted | Exit path |
-|---|---|---|---|
-| `xlsx` (SheetJS) | Prototype pollution / ReDoS | Only reachable by authenticated users uploading crafted spreadsheets; no unauthenticated vector | Migrate parse/export paths to `exceljs` (Phase 3 of the security roadmap) |
+No accepted production dependency risks are open. The former `xlsx` (SheetJS) prototype-pollution / ReDoS risk is closed: Excel parsing and export use `exceljs`, and the `deps.noXlsx` scorecard check fails if `xlsx` returns.
 
-All other production high/critical npm advisories are either fixed or require a written, dated exception in the dependency-audit verifier.
+Any new production high/critical npm advisory requires either a fix or a written, dated exception in the dependency-audit verifier.
 
 ---
 
@@ -143,8 +145,8 @@ All other production high/critical npm advisories are either fixed or require a 
 These are the intentional Phase 0 residual items (not bugs — open work):
 
 1. **Permissions V2 not activated** — largest remaining access-control gap (Phase 1).
-2. **Session absolute lifetime / idle timeout** — rolling 24h only; consider shorter idle timeout (Phase 2).
-3. **`xlsx` accepted risk** still present (Phase 3).
+2. **No required second factor** — passkeys are available but optional; privileged accounts should require one (Phase 2).
+3. **Login lockout is per process** — failure counts reset on restart or across instances (Phase 2).
 4. **Soft-delete coverage inventory** not fully formalized as a continuous gate (Phase 4).
 5. **Master-password / Developer break-glass** monitoring and dual-control still light (Phase 4).
 6. **Authz regression matrix / continuous fuzz** can be expanded (Phase 5).
