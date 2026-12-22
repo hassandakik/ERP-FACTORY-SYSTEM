@@ -1,8 +1,8 @@
+import { shouldIgnoreTableShortcut } from "@/lib/keyboardActivation";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./LocationVouchers.tsx to keep that module under the source-size cap.
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
-import { hasAnyOpenDialog } from "@/hooks/use-escape-back";
 import { getDefaultPeriodValue, PeriodFilterValue } from "@/components/ui/period-filter";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCursorNav } from "@/contexts/CursorNavContext";
@@ -179,7 +179,7 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
 
   const handleTableKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      if (hasAnyOpenDialog()) return;
+      if (shouldIgnoreTableShortcut(e)) return;
       if (navigableRows.length === 0) return;
       if (e.key === "ArrowUp") {
         e.preventDefault();
