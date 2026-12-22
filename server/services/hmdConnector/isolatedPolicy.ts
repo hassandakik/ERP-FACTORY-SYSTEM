@@ -1,3 +1,4 @@
+import { customOperationAllowed } from "./customOperationAccess";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { withCurrentGrant } from "./accountPeriodReportBinding";
 import { allowErpFeatures, allowErpPage } from "./isolatedErpReads";
@@ -80,6 +81,7 @@ function permitsAction(access: Access, rule: Rule) {
 export function permits(access: Access, rule: Rule, approval: boolean) {
   return (
     permitsAction(access, rule) &&
+    customOperationAllowed(access.customType, rule) &&
     permitsApproval(access, rule, approval) &&
     permitsModule(access, rule) &&
     permitsRemaining(access, rule) &&

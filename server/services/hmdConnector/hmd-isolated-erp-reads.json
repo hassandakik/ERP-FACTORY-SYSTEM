@@ -2056,7 +2056,7 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedPolicy.ts",
-      "blobSha": "7b78006a6d059cf33756a5d88c7b7d95fa7a7a84"
+      "blobSha": "e7b0f2942d64ffb20ff9ccf3d2377a515a0c2cd7"
     },
     {
       "path": "server/services/hmdConnector/purchaseImportBindings.ts",
@@ -2120,7 +2120,7 @@
     },
     {
       "path": "server/services/hmdConnector/moduleProperties.ts",
-      "blobSha": "9d6624f8f788631bafef7be6d5534c8560a4fd88"
+      "blobSha": "1341a1ba1e287cae457664a12c21c17f3586a385"
     },
     {
       "path": "server/services/hmdConnector/moduleRent.ts",
@@ -2212,7 +2212,7 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedIdentity.ts",
-      "blobSha": "eecf542dedbc3d4094d2b644e3b7a9f118419bdb"
+      "blobSha": "61d10409d0fc424e9a7866984dc133a054272258"
     },
     {
       "path": "server/services/hmdConnector/linkedPurchaseBindings.ts",
@@ -2412,7 +2412,7 @@
     },
     {
       "path": "tests/hmdRentalScenarios.ts",
-      "blobSha": "fb7ba3727f8165b9314edcaa0d7d562e2b8db496"
+      "blobSha": "9df1f658b38339049897bfa9b514cb92b1e0edd1"
     },
     {
       "path": "server/services/rental/rentalExpectedDue.ts",
@@ -2425,6 +2425,14 @@
     {
       "path": "tests/rental-units-read-coverage.test.ts",
       "blobSha": "609d4d432da8bf8e0c727c2f9d499d257261f5e8"
+    },
+    {
+      "path": "server/services/hmdConnector/customOperationAccess.ts",
+      "blobSha": "e007ee02930905ca32a6913965c327fa63d28340"
+    },
+    {
+      "path": "tests/hmd-isolated-policy-boundaries.test.ts",
+      "blobSha": "05267c9e154a0fb5a206f791f25079191b983996"
     }
   ]
 }

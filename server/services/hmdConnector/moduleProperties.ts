@@ -22,9 +22,11 @@ type Contract = {
   openingAmount: string | null;
   openingProration: string;
 };
-// Write callers must resolve a local contract by ID, never by the read-only unit selector.
+// Financial writes never cross the linked or internal contract boundary.
 export async function localContract(db: PoolClient, c: number, id: number) {
-  return contract(db, c, id, false);
+  const row = await contract(db, c, id, false);
+  if (row && (row.is_internal || row.linked_company_id != null)) throw Error("Unsupported rental contract");
+  return row;
 }
 async function contract(db: PoolClient, c: number, id: number, byUnit: boolean) {
   const { rows } = await db.query<Contract>(
@@ -36,11 +38,7 @@ async function contract(db: PoolClient, c: number, id: number, byUnit: boolean) 
     [c, id]
   );
   const row = rows[0];
-  if (
-    rows.length > 1 ||
-    (row && (row.currency !== "USD" || (!byUnit && (row.is_internal || row.linked_company_id != null))))
-  )
-    throw Error("Unsupported rental contract");
+  if (rows.length > 1 || (row && row.currency !== "USD")) throw Error("Unsupported rental contract");
   return row;
 }
 async function unit(db: PoolClient, c: number, r: { unitId: number; asOf: string }) {
@@ -135,7 +133,8 @@ async function paymentDetails(
   });
 }
 const note = mutation("rental_note", propertiesAdmin, async (db, c, r: { contractId: number; notes: string }) => {
-  const t = await localContract(db, c, r.contractId);
+  // As in the ERP contract-note handler, only the selected company's notes column changes.
+  const t = await contract(db, c, r.contractId, false);
   if (!t || (t.notes ?? "") === r.notes) return null;
   const revision = digest([c, t]);
   const ledger = async () =>
@@ -164,7 +163,7 @@ const note = mutation("rental_note", propertiesAdmin, async (db, c, r: { contrac
         "update property_contracts set notes=$3 where company_id=$1 and id=$2 and module='PROPERTIES' returning id",
         [c, t.id, r.notes]
       );
-      if ((await localContract(db, c, t.id))?.notes !== r.notes || (await ledger()) !== ledgerDigest)
+      if ((await contract(db, c, t.id, false))?.notes !== r.notes || (await ledger()) !== ledgerDigest)
         throw Error("Rental state changed");
       return t.id;
     },

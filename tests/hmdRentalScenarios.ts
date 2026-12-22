@@ -184,9 +184,6 @@ export function rentalScenarios() {
         call("rental_reverse.preview", { paymentId: transferred.id, expectedRevision: receipt.revision, reason })
       ).rejects.toThrow();
       await expect(
-        call("rental_note", { contractId, expectedRevision: local.revision, notes: "Blocked" })
-      ).rejects.toThrow();
-      await expect(
         call("rental_receive.preview", {
           contractId,
           unitId,
@@ -199,6 +196,17 @@ export function rentalScenarios() {
           amount: "1.00",
           reason,
         })
+      ).rejects.toThrow();
+      await call("rental_note", { contractId, expectedRevision: local.revision, notes: "Local reminder" });
+      expect(await unit()).toMatchObject({
+        companyId: c,
+        notes: "Local reminder",
+        postedPaid: "450.00",
+        outstanding: "-250.00",
+      });
+      expect(await call("rental_payment", { paymentId: transferred.id })).toEqual(receipt);
+      await expect(
+        call("rental_note", { contractId, expectedRevision: local.revision, notes: "Stale" })
       ).rejects.toThrow();
       await db.query("update property_contracts set currency='EUR' where company_id=$1 and id=$2", [c, contractId]);
       await expect(unit()).rejects.toThrow();
