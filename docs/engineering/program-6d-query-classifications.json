@@ -7689,6 +7689,91 @@
       "status": "transaction-order-dependency",
       "rationale": "The approved rental contract IDs come from HADI_UNLINK_CONTRACT_IDS. Each contract acquires the advisory lock shared with payment allocation before reading its evidence.",
       "orderingDependency": "Take each contract advisory lock in list order before locking contracts, ledger rows and payments for the unlink transaction."
+    },
+    {
+      "id": "P6D-e5bb8454666a",
+      "reviewedAt": "2026-12-22",
+      "status": "transaction-order-dependency",
+      "rationale": "Reads the stored digest of the row an earlier replay wrote, right after locking that row, to decide whether the cloud row changed since. (Carried forward from P6D-1cf5df810376 after this code was split up on main; re-checked against the current code.)",
+      "orderingDependency": "The digest must be read after factory_edge_lock_row_json has locked the row: a concurrent replay for the same site commits its new digest while holding that lock, and only a read issued after acquiring the lock sees it under READ COMMITTED. Preloading digests before the loop would compare against a stale digest."
+    },
+    {
+      "id": "P6D-084498113e50",
+      "reviewedAt": "2026-12-22",
+      "status": "transaction-order-dependency",
+      "rationale": "Notification delivery opens one short transaction per authorized active recipient to insert a deduplicated notification. (Carried forward from P6D-03f81373add5 after this code was split up on main; re-checked against the current code.)",
+      "orderingDependency": "Each recipient's insert takes a recipient+event+entity advisory xact lock and checks the stable key under it; the lock must be per recipient so concurrent deliveries to different users do not serialize. Recipients are the distinct rule recipients already filtered by one inArray user/role query."
+    },
+    {
+      "id": "P6D-ac02e6b46ef2",
+      "reviewedAt": "2026-12-22",
+      "status": "transaction-order-dependency",
+      "rationale": "Historical repair verifies the current voucher entry state after an optional undelete before conditionally rebuilding missing legs. (Carried forward from P6D-e2c2ec09a46e after this code was split up on main; re-checked against the current code.)",
+      "orderingDependency": "The entry COUNT query is deliberately placed after optional same-voucher undelete and before the following add-entries operations in one transaction. The result controls a per-voucher repair rather than a read-only list projection."
+    },
+    {
+      "id": "P6D-e80c20c61b91",
+      "reviewedAt": "2026-12-22",
+      "status": "intentional-full-read",
+      "rationale": "Container helper verifies at most 20 candidate vouchers by reading their entries to find an exact two-line match. (Carried forward from P6D-c8efef8699c8 after this code was split up on main; re-checked against the current code.)",
+      "maximumRows": 20,
+      "boundingEvidence": "The candidate query applies .limit(20) immediately before verifyJournalCandidates loops over it (containerHelpersStep.ts)."
+    },
+    {
+      "id": "P6D-1b9ebeff078c",
+      "reviewedAt": "2026-12-22",
+      "status": "transaction-order-dependency",
+      "rationale": "Rental bulk payment posts each submitted contract payment independently and reports per-item success or error. (Carried forward from P6D-835e9eff3030 after this code was split up on main; re-checked against the current code.)",
+      "orderingDependency": "Each item creates its own payment group through createRentalPaymentGroup with its own posting transaction; the unit lookup belongs to that item's posting and a failure is isolated to that item's result entry."
+    },
+    {
+      "id": "P6D-5a068195947f",
+      "reviewedAt": "2026-12-22",
+      "status": "transaction-order-dependency",
+      "rationale": "SP offload reversal locks the company-owned prepaid charge, checks the recorded used amount, and subtracts each reversed charge. (Carried forward from P6D-e08bdf5b31b8 after this code was split up on main; re-checked against the current code.)",
+      "orderingDependency": "Each check must observe the current locked amount_used_usd after earlier reversals in the same transaction, especially when multiple charges reference the same prepaid record."
+    },
+    {
+      "id": "P6D-023bb51d634e",
+      "reviewedAt": "2026-12-22",
+      "status": "false-positive",
+      "rationale": "Legacy payment/receipt edit revalidates at most the two changed ledger accounts (cash side and contra). (Carried forward from P6D-76f816c12a18 after this code was split up on main; re-checked against the current code.)",
+      "falsePositiveReason": "changes is built from a two-element literal array (cash side, contra side) filtered to changed lines (buildLegacyPaymentReceiptEditTarget.ts), so the loop runs at most twice."
+    },
+    {
+      "id": "P6D-d223655ddadc",
+      "reviewedAt": "2026-12-22",
+      "status": "transaction-order-dependency",
+      "rationale": "Changing an optional sale back to posted status requires ordered stock row locks to prevent overselling. (Carried forward from P6D-e36cd780a120 after this code was split up on main; re-checked against the current code.)",
+      "orderingDependency": "The code groups quantities by item, sorts item IDs globally and SELECTs each inventory row FOR UPDATE before checking the combined required quantity; lock order avoids deadlocks."
+    },
+    {
+      "id": "P6D-f80ef7ad3d61",
+      "reviewedAt": "2026-12-22",
+      "status": "transaction-order-dependency",
+      "rationale": "Stock transfer revision approval locks the destination inventory row (FOR UPDATE) for each negative change and refuses the reduction when the locked destination quantity is too low. (Carried forward from P6D-beb0ce03c752 after this code was split up on main; re-checked against the current code.)",
+      "orderingDependency": "Same lock-check-apply sequence as the source side: the destination row stays locked from the check until applyTransferRevisionDeltaTx reduces it in this transaction, in the same change order. Batching or prefetching the read would break that guarantee."
+    },
+    {
+      "id": "P6D-fc723cf0429e",
+      "reviewedAt": "2026-12-22",
+      "status": "transaction-order-dependency",
+      "rationale": "Scheduled rental payment posting loads each due group's contract unit before posting that group. (Carried forward from P6D-937c13ec7021 after this code was split up on main; re-checked against the current code.)",
+      "orderingDependency": "Each payment group is posted in its own try/catch and transaction so one failure does not block other groups; the unit read belongs to that group's posting. Rows are distinct due SCHEDULED groups for one company/module up to the as-of date."
+    },
+    {
+      "id": "P6D-66995b9e60d8",
+      "reviewedAt": "2026-12-22",
+      "status": "false-positive",
+      "rationale": "Company deletion checks one table per FK metadata edge for blockers outside the company's deletion scope. (Carried forward from P6D-f6027b563329 after this code was split up on main; re-checked against the current code.)",
+      "falsePositiveReason": "The loop walks schema foreign-key definitions and tests existence of any cross-company dependent row with LIMIT 1; its iteration count is governed by schema, not company row count."
+    },
+    {
+      "id": "P6D-73103ce804ad",
+      "reviewedAt": "2026-12-22",
+      "status": "false-positive",
+      "rationale": "Periodic linked receipt redating asserts that both the receipt's current posting date and its new one are in an open accounting period.",
+      "falsePositiveReason": "The loop iterates a two-element literal array (expectedPostingDate, postingDate), sorted so the guard runs in date order; it always runs exactly twice whatever the receipt holds."
     }
   ]
 }
