@@ -1,6 +1,11 @@
+import * as edge from "../server/edge/edgeRuntimePolicy.mjs";
+import { createHmdFactoryMutationBindings } from "../server/services/hmdConnector/factoryMutationBindings";
+import { factoryAttendanceToday } from "../server/routes/factory/attendanceEditPolicy";
+import { readFileSync } from "node:fs";
+import { deviceEvidence } from "../server/services/hmdConnector/deviceEvidence";
 import { pressingModules } from "../server/services/hmdConnector/modulePressing";
 import { rentModules } from "../server/services/hmdConnector/moduleRent";
-import { physicalModules, type PhysicalEvidence } from "../server/services/hmdConnector/modulePhysical";
+import { physicalModules } from "../server/services/hmdConnector/modulePhysical";
 import { createHmdRetailStockCountBindings } from "../server/services/hmdConnector/retailStockCountBindings";
 import { posModules } from "../server/services/hmdConnector/modulePos";
 import { ensureRetailAccountingSettingsTx } from "../server/services/retail/retail-accounting-settings/retailAccountingSettingsService";
@@ -8,7 +13,7 @@ import { connectorTransaction } from "../server/services/hmdConnector/connectorT
 import { createHmdRetailSaleBindings } from "../server/services/hmdConnector/retailSaleBindings";
 import { randomUUID } from "node:crypto";
 import { Pool, type PoolClient } from "pg";
-import { it, expect } from "vitest";
+import { vi, it, expect } from "vitest";
 import { createPhase9Factory, ERP_COMMIT } from "hmd-system-connector/factory";
 import { createPhase10Remaining } from "hmd-system-connector/remaining";
 import type { Json } from "hmd-system-connector/security";
@@ -38,53 +43,7 @@ async function fixture(
   const db = await pool.connect();
   try {
     await db.query("begin");
-    const base = {
-      erpCommit: ERP_COMMIT,
-      productionEnabled: false as const,
-      environment: "isolated" as const,
-      clock: { now: Date.now },
-      crypto: createNodeSecurityCrypto(),
-    };
-    await db.query("create temporary table synthetic_evidence(id text primary key,data jsonb) on commit drop");
-    const physical = physicalModules({
-      async lock(client, id) {
-        const result = await client.query<{ data: Awaited<ReturnType<PhysicalEvidence["lock"]>> }>(
-          "select data from synthetic_evidence where id=$1 for update",
-          [id]
-        );
-        return result.rows[0]?.data ?? null;
-      },
-      async consume(client, id) {
-        return (await client.query("delete from synthetic_evidence where id=$1", [id])).rowCount === 1;
-      },
-    });
-    const tools = [
-      ...createPhase9Factory({
-        ...base,
-        bindings: [physical.scan, ...pressingModules, ...factoryModules, ...dispatchModules],
-      }).tools,
-      ...createPhase10Remaining({
-        ...base,
-        bindings: [
-          physical.count,
-          ...createHmdRetailStockCountBindings(base),
-          ...rentModules,
-          ...posModules,
-          ...masterModules,
-          ...propertyModules,
-          ...retailModules,
-          ...createHmdRetailSaleBindings(base),
-        ],
-      }).tools,
-    ];
-    const actor = {
-      employeeId: randomUUID(),
-      authEpoch: "test",
-      enrollmentEpoch: "test",
-      clientId: "test",
-      familyId: "test",
-      resource: "test",
-    };
+    const actor = { employeeId: randomUUID() };
     const c = await insert(
       db,
       "insert into companies(name,code,company_type,base_currency) values('Synthetic',$1,$2,'USD')",
@@ -96,25 +55,7 @@ async function fixture(
       c,
       actor.employeeId,
     ]);
-    const call = async (name: string, input: Json) => {
-      const op = tools.find((t) => t.operation.id.endsWith("." + name))?.operation;
-      if (!op) throw Error("Missing module operation " + name);
-      return (await op.execute(db, actor, {
-        companyId: c,
-        operationId: op.id,
-        action: op.action,
-        version: op.version,
-        resource: op.resource,
-        risk: op.risk,
-        input: op.parseInput(input),
-        idempotencyKey: op.risk === "read" ? null : randomUUID(),
-      })) as Record<string, Json>;
-    };
-    async function post(name: string, input: Json) {
-      const preview = await call(name + ".preview", input);
-      expect(preview.status).toBe("ready");
-      expect((await call(name + ".post", { previewId: preview.previewId, plan: preview.plan })).receiptId).toBeTruthy();
-    }
+    const { call, post } = await moduleCalls(db, c, actor.employeeId);
     await runWithPinnedDbClient(db, () => test(db, c, actor.employeeId, call, post));
   } finally {
     await db.query("rollback");
@@ -200,6 +141,20 @@ it("narrows employee output, rejects wrong modules and retires only empty partie
       "employeeType",
       "revision",
     ]);
+    const runDate = (await one<{ date: string }>(db, "select current_date::text date", [])).date;
+    await post("payroll_draft", { employeeIds: [employeeId], date: runDate, clientReference: "pay1", reason });
+    const { id: runId } = await one<{ id: number }>(db, "select id from erp_payroll_runs where company_id=$1", [c]);
+    expect(await call("payroll_run", { runId })).toMatchObject({ status: "DRAFT", total: "324.00" });
+    expect(
+      (
+        await call("payroll_draft.preview", {
+          employeeIds: [employeeId],
+          date: runDate,
+          clientReference: "duplicate",
+          reason,
+        })
+      ).status
+    ).toBe("blocked");
     await call("employee_department", { employeeId, expectedRevision: e.revision, department: "Packing" });
     expect((await call("employee", { employeeId })).department).toBe("Packing");
     await expect(call("production_read", { date })).rejects.toThrow();
@@ -301,6 +256,10 @@ it("invalidates membership credentials and sessions on a narrow permission revoc
       userId,
       JSON.stringify({ userId, currentCompanyId: c }),
     ]);
+    const page = await call("page_permissions", { userId, pageId: "erp.payroll" });
+    expect(page.resource).toBe("erp.payroll");
+    expect(page.actions).toContainEqual({ action: "create", allowed: false });
+    await expect(call("page_permissions", { userId, pageId: "unknown-page" })).rejects.toThrow();
     const before = await call("user_permissions", { userId });
     await post("permission_revoke", { userId, expectedRevision: before.revision, remove: ["files.download"], reason });
     expect((await call("user_permissions", { userId })).permissions).toEqual(["inventory.cost.view"]);
@@ -364,6 +323,70 @@ it(
       });
       expect((await item()).availableQuantity).toBe("10.000");
       expect((await call("retail_sale", { locationId, saleId })).refunded).toBe("10.00");
+      await db.query("insert into retail_pos_settings(company_id,tax_enabled,tax_rate) values($1,true,0.10)", [c]);
+      await db.query(
+        "insert into retail_promotions(company_id,name,discount_type,value) values($1,'Sale','percent',20)",
+        [c]
+      );
+      const bank = await insert(
+        db,
+        "insert into bank_accounts(company_id,code,name,bank_name,account_number) values($1,$2,'Test','Test','0')",
+        [c, randomUUID()]
+      );
+      const basket = {
+        ...common,
+        paymentAccountId,
+        paymentAccountKind: "ledger",
+        items: [{ variantId, quantity: "2.000" }],
+      };
+      await post("retail_sale_post", {
+        ...basket,
+        clientReference: "promo",
+        payments: [
+          { accountKind: "ledger", accountId: paymentAccountId, paymentKind: "cash", amount: "3.00" },
+          { accountKind: "bank", accountId: bank, paymentKind: "bank", amount: "5.80" },
+        ],
+      });
+      const sold = await one<{ id: number; sale_id: number }>(
+        db,
+        "select id,sale_id from retail_pos_sale_items where company_id=$1 and sale_id<>$2",
+        [c, saleId]
+      );
+      const history = () => call("retail_sale", { locationId, saleId: sold.sale_id });
+      expect((await history()).total).toBe("8.80");
+      for (const n of [1, 2])
+        await post("retail_return", {
+          ...common,
+          saleId: sold.sale_id,
+          clientReference: "partial" + n,
+          expectedRevision: (await history()).revision,
+          items: [{ saleItemId: sold.id, quantity: "1.000" }],
+        });
+      expect((await history()).refunded).toBe("8.80");
+      expect((await item()).availableQuantity).toBe("10.000");
+      await post("retail_sale_post", {
+        ...basket,
+        clientReference: "manager",
+        overrides: [{ variantId, unitPrice: "3.00" }],
+      });
+      expect(
+        (
+          await db.query(
+            "select total_amount::numeric(16,2) total from retail_pos_sales where company_id=$1 order by id desc limit 1",
+            [c]
+          )
+        ).rows[0].total
+      ).toBe("6.60");
+      await db.query("update retail_pos_settings set tax_inclusive=true where company_id=$1", [c]);
+      await post("retail_sale_post", { ...basket, clientReference: "inclusive" });
+      expect(
+        (
+          await db.query(
+            "select total_amount::numeric(16,2) total from retail_pos_sales where company_id=$1 order by id desc limit 1",
+            [c]
+          )
+        ).rows[0].total
+      ).toBe("8.00");
     }),
   30000
 );
@@ -414,7 +437,7 @@ it(
         "insert into inventory(company_id,stock_item_id,location_id,quantity,average_rate,total_value) values($1,$2,$3,10,2,20)",
         [c, stockItemId, locationId]
       );
-      await post("erp_pos_post", {
+      const request = {
         locationId,
         shiftId,
         currency: "USD",
@@ -423,10 +446,65 @@ it(
         paymentAccountId: cash,
         paymentAccountKind: "ledger",
         items: [{ stockItemId, quantity: "2.000" }],
-      });
+      };
+      await post("erp_pos_post", request);
       expect(
         (await db.query("select id from inventory where company_id=$1 and quantity=8 and total_value=16", [c])).rowCount
       ).toBe(1);
+      const offlineSaleId = randomUUID(),
+        siteId = randomUUID();
+      expect((await _call("erp_pos_post.preview", { ...request, offlineSaleId })).status).toBe("blocked");
+      const config = vi.spyOn(edge, "readFactoryEdgeConfiguration").mockReturnValue({
+        mode: "lan",
+        siteId,
+        primary: true,
+        hostname: "erp.factory.internal",
+        writeMode: "lan-primary",
+        writerEpoch: "3",
+        baselineSha256: "a".repeat(64),
+      });
+      try {
+        await post("erp_pos_post", { ...request, offlineSaleId, clientReference: "posOffline" });
+        expect(
+          (
+            await db.query(
+              "select local_voucher_id from factory_edge_pos_outbox where site_id=$1 and operation_id=$2 and company_id=$3",
+              [siteId, offlineSaleId, c]
+            )
+          ).rowCount
+        ).toBe(1);
+      } finally {
+        config.mockRestore();
+      }
+      const d = await insert(
+        db,
+        "insert into companies(name,code,company_type,base_currency) values('Mirror',$1,'erp','USD')",
+        [randomUUID()]
+      );
+      await db.query("insert into user_company_roles(company_id,user_id,role) values($1,$2,'Admin')", [d, user]);
+      const dest = {
+        cash: await insert(
+          db,
+          "insert into ledger_accounts(company_id,code,name,account_type) values($1,'CASH','Cash','Cash')",
+          [d]
+        ),
+      };
+      const interco = (id: number) =>
+        insert(
+          db,
+          "insert into ledger_accounts(company_id,code,name,account_type) values($1,'INTERCO','Interco','Asset')",
+          [id]
+        );
+      await db.query(
+        "insert into intercompany_pos_configs(source_company_id,dest_company_id,source_interco_account_id,dest_interco_account_id) values($1,$2,$3,$4)",
+        [c, d, await interco(c), await interco(d)]
+      );
+      await db.query(
+        "insert into intercompany_account_links(source_company_id,dest_company_id,source_ledger_account_id,dest_ledger_account_id) values($1,$2,$3,$4)",
+        [c, d, cash, dest.cash]
+      );
+      await post("erp_pos_post", { ...request, destinationCompanyId: d, clientReference: "posMirror" });
+      expect((await db.query("select id from vouchers where company_id=$1", [d])).rowCount).toBe(1);
     }),
   30000
 );
@@ -539,7 +617,7 @@ it("separates a one-use scan from approved stock, daybook and WIP posting", () =
     const { revision } = await call("bale_read", { reference });
     const request = { machineId, assignmentId, reference, expectedRevision: revision, scanEvidenceId };
     await expect(call("pressing_confirm", request)).rejects.toThrow();
-    await db.query("insert into synthetic_evidence values($1,$2)", [
+    await db.query("insert into hmd_physical_evidence(id,data,device_id,event_id) values($1,$2,'fixture',$1)", [
       scanEvidenceId,
       JSON.stringify({
         kind: "scan",
@@ -631,7 +709,7 @@ it("finalizes only the independently counted retail revision", () =>
     const countEvidenceId = "B".repeat(43),
       request = { sessionId, locationId, expectedRevision: revision, countEvidenceId, reason };
     await expect(call("count_finalize.preview", request)).rejects.toThrow();
-    await db.query("insert into synthetic_evidence values($1,$2)", [
+    await db.query("insert into hmd_physical_evidence(id,data,device_id,event_id) values($1,$2,'fixture',$1)", [
       countEvidenceId,
       JSON.stringify({
         kind: "count",
@@ -690,4 +768,258 @@ it("receives and retires one local landlord receipt through the group services",
       reason,
     });
     expect((await unit()).outstanding).toBe("200.00");
+    await post("rental_receive", {
+      contractId,
+      unitId,
+      ledgerRowId,
+      accountId: cash,
+      paymentDate: today,
+      expectedRevision: (await unit()).revision,
+      clientReference: "rentAdvance",
+      currency: "USD",
+      amount: "450.00",
+      allocateMonths: true,
+      reason,
+    });
+    expect(
+      (
+        await db.query(
+          "select amount::numeric(14,2)::text as value from property_payments where company_id=$1 and contract_id=$2 order by for_year,for_month",
+          [c, contractId]
+        )
+      ).rows.map((x) => x.value)
+    ).toEqual(["200.00", "200.00", "50.00"]);
+    const linked = await insert(
+      db,
+      "insert into companies(name,code,company_type,base_currency) values('Linked',$1,'erp','USD')",
+      [randomUUID()]
+    );
+    await db.query("update property_contracts set linked_company_id=$1 where company_id=$2 and id=$3", [
+      linked,
+      c,
+      contractId,
+    ]);
+    await db.query(
+      "insert into inter_company_transfers(transfer_type,from_company_id,to_company_id,transfer_date,amount,from_ledger_account_id,to_ledger_account_id,source_payment_id) select 'Cash',$1,$2,current_date,amount,$3,$4,id from property_payments where company_id=$1 and contract_id=$5 order by id limit 1",
+      [
+        c,
+        linked,
+        cash,
+        await insert(
+          db,
+          "insert into ledger_accounts(company_id,code,name,account_type) values($1,'CASH','Cash','Cash')",
+          [linked]
+        ),
+        contractId,
+      ]
+    );
+    expect(await call("rental_position", { contractId })).toMatchObject({
+      linked: true,
+      allocations: expect.arrayContaining([expect.objectContaining({ transferred: true })]),
+    });
+    await expect(unit()).rejects.toThrow();
   }));
+
+it("creates and reads an inactive normalized proforma without reserving new stock", () =>
+  fixture("factory", async (db, c, _u, call, post) => {
+    const customerId = await insert(db, "insert into customers(company_id,code,legal_name) values($1,'C','Sample')", [
+      c,
+    ]);
+    await db.query(
+      "insert into factory_bale_products(company_id,name,code,article_code) values($1,'Product','B','B')",
+      [c]
+    );
+    const input = {
+      customerId,
+      name: "Reviewed",
+      destination: "MALI",
+      lines: [{ articleCode: "B", quantity: 3, pricePerBale: "50.00" }],
+      clientReference: "pro1",
+      reason,
+    };
+    await post("proforma_create", input);
+    const { id: proformaId } = await one<{ id: number }>(db, "select id from customer_proformas where company_id=$1", [
+      c,
+    ]);
+    expect(await call("proforma_read", { proformaId })).toMatchObject({
+      customerId,
+      active: false,
+      lines: input.lines,
+    });
+    expect((await call("proforma_create.preview", { ...input, clientReference: "pro2" })).status).toBe("blocked");
+    await expect(call("trip_invoice.preview", { orderId: 999999, date, reason })).rejects.toThrow();
+  }));
+it("keeps a guarantee out of monthly rent and prevents duplicate receipt", () =>
+  fixture("properties", async (db, c, _user, call, post) => {
+    const unitId = await insert(
+      db,
+      "insert into property_units(company_id,unit_type,location_group,unit_number) values($1,'Shop','A','43')",
+      [c]
+    );
+    const contractId = await insert(
+      db,
+      "insert into property_contracts(company_id,unit_id,tenant_name,start_date,rental_amount,guarantee_amount) values($1,$2,'Sample','2025-01-01',200,900)",
+      [c, unitId]
+    );
+    const accountId = await insert(
+      db,
+      "insert into ledger_accounts(company_id,code,name,account_type) values($1,'C','Cash','Cash')",
+      [c]
+    );
+    await db.query(
+      "insert into ledger_accounts(company_id,code,name,account_type) values($1,'TENANT-DEP','Tenant Deposits','Liability')",
+      [c]
+    );
+    const read = () => call("rental_position", { contractId });
+    const before = await read();
+    const input = {
+      unitId,
+      contractId,
+      accountId,
+      paymentDate: "2025-01-01",
+      expectedRevision: before.revision,
+      clientReference: "deposit1",
+      currency: "USD",
+      amount: "900.00",
+      reason,
+    };
+    await post("guarantee_receive", input);
+    const after = await read();
+    expect(after).toMatchObject({ postedGuarantee: "900.00", allocations: [{ amount: "900.00", guarantee: true }] });
+    expect((await call("rental_unit", { unitId, asOf: date })).postedPaid).toBe("0.00");
+    expect(
+      (
+        await call("guarantee_receive.preview", {
+          ...input,
+          clientReference: "deposit2",
+          expectedRevision: after.revision,
+        })
+      ).status
+    ).toBe("blocked");
+  }));
+
+it("binds the attendance reader event to the current worker, date, actor and revision", () =>
+  fixture("factory", async (db, c, user, call) => {
+    const workerId = await insert(db, "insert into factory_workers(company_id,full_name) values($1,'Device worker')", [
+      c,
+    ]);
+    const date = factoryAttendanceToday(),
+      deviceEvidenceId = "C".repeat(43);
+    const { revision } = await call("attendance_read", { workerId, date });
+    const request = { workerId, date, deviceEvidenceId, expectedRevision: revision, status: "Present", notes: "" };
+    await expect(call("attendance_set", request)).rejects.toThrow();
+    await db.query("insert into hmd_physical_evidence(id,data,device_id,event_id) values($1,$2,'reader',$1)", [
+      deviceEvidenceId,
+      JSON.stringify({
+        kind: "attendance",
+        workerId,
+        date,
+        employeeId: user,
+        companyId: c,
+        revision,
+        expiresAt: Date.now() + 60000,
+      }),
+    ]);
+    await call("attendance_set", request);
+    expect((await call("attendance_read", { workerId, date })).status).toBe("Present");
+    expect(await deviceEvidence.lock(db, deviceEvidenceId)).toBeNull();
+  }));
+
+async function moduleCalls(db: PoolClient, c: number, employeeId: string) {
+  const base = {
+    erpCommit: ERP_COMMIT,
+    productionEnabled: false as const,
+    environment: "isolated" as const,
+    clock: { now: Date.now },
+    crypto: createNodeSecurityCrypto(),
+  };
+  await db.query(
+    readFileSync("node_modules/hmd-system-connector/schema/physical-evidence.sql", "utf8").replace(
+      "CREATE TABLE",
+      "CREATE TEMP TABLE"
+    )
+  );
+  const physical = physicalModules(deviceEvidence);
+  const tools = [
+    ...createPhase9Factory({
+      ...base,
+      bindings: [
+        ...createHmdFactoryMutationBindings({ erpCommit: ERP_COMMIT, physicalEvidence: deviceEvidence }),
+        physical.scan,
+        ...pressingModules,
+        ...factoryModules,
+        ...dispatchModules,
+      ],
+    }).tools,
+    ...createPhase10Remaining({
+      ...base,
+      bindings: [
+        physical.count,
+        ...createHmdRetailStockCountBindings(base),
+        ...rentModules,
+        ...posModules,
+        ...masterModules,
+        ...propertyModules,
+        ...retailModules,
+        ...createHmdRetailSaleBindings(base),
+      ],
+    }).tools,
+  ];
+  const actor = {
+    employeeId,
+    authEpoch: "test",
+    enrollmentEpoch: "test",
+    clientId: "test",
+    familyId: "test",
+    resource: "test",
+  };
+  const call = async (name: string, input: Json) => {
+    const op = tools.find((t) => t.operation.id.endsWith("." + name))?.operation;
+    if (!op) throw Error("Missing module operation " + name);
+    return (await op.execute(db, actor, {
+      companyId: c,
+      operationId: op.id,
+      action: op.action,
+      version: op.version,
+      resource: op.resource,
+      risk: op.risk,
+      input: op.parseInput(input),
+      idempotencyKey: op.risk === "read" ? null : randomUUID(),
+    })) as Record<string, Json>;
+  };
+  async function post(name: string, input: Json) {
+    const preview = await call(name + ".preview", input);
+    expect(preview.status).toBe("ready");
+    expect((await call(name + ".post", { previewId: preview.previewId, plan: preview.plan })).receiptId).toBeTruthy();
+  }
+
+  return { call, post };
+}
+it("consolidates both signed trips through the connector after ERP reconciliation", async () => {
+  isolatedDatabase();
+  const { withFactoryWorld } = await import("./helpers/rolledBackFactoryApp");
+  const { loadingWithBales, postedTrip, dispatchBase } = await import("./helpers/dispatchFlowFixture");
+  await withFactoryWorld(async (w) => {
+    const { orderId, bales } = await loadingWithBales(w, ["100.00", "200.00", "50.00"]);
+    await postedTrip(
+      w,
+      orderId,
+      bales.slice(0, 2).map((b) => b.reference)
+    );
+    await postedTrip(w, orderId, [bales[2].reference]);
+    const url = dispatchBase(orderId) + "/order-reconciliation";
+    const review = await w.agent.get(url);
+    expect(review.body.ready).toBe(true);
+    const approval = await w.agent.post(url + "/approve").send({
+      confirm: true,
+      reason: "Review both dispatches before billing",
+      expectedFingerprint: review.body.fingerprint,
+    });
+    expect(approval.status).toBe(200);
+    await w.client.query("select set_config('app.current_company_id',$1,true)", [String(w.companyId)]);
+    const { post } = await moduleCalls(w.client, w.companyId, w.userId);
+    await runWithPinnedDbClient(w.client, () =>
+      post("trip_invoice", { orderId, date: "2026-06-01", reason: "Reviewed both signed trucks" })
+    );
+  });
+}, 60000);

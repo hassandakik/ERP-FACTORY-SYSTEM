@@ -1894,15 +1894,15 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedHost.ts",
-      "blobSha": "9bec609f396ddc3627a544aab29f35a6c1664ebb"
+      "blobSha": "863946e9dc0914f45ae216569f5f71e02969805d"
     },
     {
       "path": "server/services/hmdConnector/isolatedRegistry.ts",
-      "blobSha": "838abae41fdf49288cd149cde0fed8997d88eff5"
+      "blobSha": "57cf4d514258df1ee3022c78624ed5d2555d0fe8"
     },
     {
       "path": "server/services/hmdConnector/isolatedPolicy.ts",
-      "blobSha": "122902027ddccf0106fcc9dd2a27c08ef05737c1"
+      "blobSha": "3ed4faf0dbb71863316ea8a9fff9abb95821ad6c"
     },
     {
       "path": "server/services/hmdConnector/purchaseImportBindings.ts",
@@ -1938,7 +1938,7 @@
     },
     {
       "path": "server/services/hmdConnector/moduleDispatch.ts",
-      "blobSha": "6b95733098487f18cedbb3cf54e451aadbcd271d"
+      "blobSha": "ee0c896836e71bf41b03120fc2c93f8688f0cb0b"
     },
     {
       "path": "server/services/hmdConnector/moduleFactory.ts",
@@ -1946,15 +1946,15 @@
     },
     {
       "path": "server/services/hmdConnector/moduleMasters.ts",
-      "blobSha": "754e577b8e768716fa9e8047c96b70657c3ef311"
+      "blobSha": "69bfe8c1963c30a0362f96ac8fe7673a8f7da2a2"
     },
     {
       "path": "server/services/hmdConnector/modulePhysical.ts",
-      "blobSha": "1a4ce2afb0b9d7697ef53bf3f0ec6c6856ceafb3"
+      "blobSha": "713c4379826c5d1f34d867a51364f944034e687b"
     },
     {
       "path": "server/services/hmdConnector/modulePos.ts",
-      "blobSha": "9dd214990e58711bb040ecda5182906e9f048fc8"
+      "blobSha": "c7b1eb03fe228ce9b8196688461dc806a3ee9d8b"
     },
     {
       "path": "server/services/hmdConnector/modulePosting.ts",
@@ -1970,19 +1970,19 @@
     },
     {
       "path": "server/services/hmdConnector/moduleRent.ts",
-      "blobSha": "e502da53a146f07cd40d144b1605020f932fb3e9"
+      "blobSha": "718ad6e42fc088f8fe5628bac2a5d50a9ac36857"
     },
     {
       "path": "server/services/hmdConnector/moduleRetail.ts",
-      "blobSha": "cee549db75d654dc8ed0f82be1ef3b69299e0218"
+      "blobSha": "f01999404d0d6a9f3747635adce58ca5ea66059c"
     },
     {
       "path": "server/services/hmdConnector/moduleSupport.ts",
-      "blobSha": "cc31cf336458578a31495efafefd89a643a89628"
+      "blobSha": "9a541791ac3a0e50d08e64f585c9159321e489b3"
     },
     {
       "path": "tests/hmd-connector-modules.database.test.ts",
-      "blobSha": "f04e7cc0ac50d1c04baf2e3059966dc5c95b0263"
+      "blobSha": "83357ee76cb66b6ed64edace77ad947770997535"
     },
     {
       "path": "server/routes/factory/bales/finalizePressingBalesTx.ts",
@@ -2046,7 +2046,7 @@
     },
     {
       "path": "server/services/hmdConnector/factoryMutationBindings.ts",
-      "blobSha": "632c6bf6073dfc75e5f1751b0b7d9a01eee31557"
+      "blobSha": "36f047a75edf102058706a315dbfb5865167abe3"
     },
     {
       "path": "server/services/hmdConnector/inventoryMutationSupport.ts",
@@ -2187,6 +2187,38 @@
     {
       "path": "tests/hmd-connector-linked-receipt-reversal.database.test.ts",
       "blobSha": "a4aaea4ee038232a4107a3f190d6322e30862453"
+    },
+    {
+      "path": "server/services/hmdConnector/moduleCommercial.ts",
+      "blobSha": "c4580898fd4c79d74b11e02aa1c6da3356adf3b6"
+    },
+    {
+      "path": "server/services/hmdConnector/moduleGuarantee.ts",
+      "blobSha": "9cd8705356ded19bf9690508eb0d9d42e8864379"
+    },
+    {
+      "path": "server/services/hmdConnector/modulePayroll.ts",
+      "blobSha": "79e23d8d419d5091e39bed0df3d0847c4d8f8450"
+    },
+    {
+      "path": "server/services/hmdConnector/retailTenders.ts",
+      "blobSha": "4665d9b11b7a37026f70c5bc6d0582144b8e4726"
+    },
+    {
+      "path": "server/services/retail/retail-promotions/retailPromotions.ts",
+      "blobSha": "947e8a1edd5fc784fe45fa050d99b89dbf77598b"
+    },
+    {
+      "path": "server/services/hmdConnector/deviceEvidence.ts",
+      "blobSha": "90e5a692f12f5697dc6ac00bbb9f5a2750b1a704"
+    },
+    {
+      "path": "server/services/hmdConnector/moduleMirror.ts",
+      "blobSha": "e999af170b33b23288562d4ce2cdf39142250d7f"
+    },
+    {
+      "path": "server/routes/helpers/intercompanyHelpersHelpers.ts",
+      "blobSha": "c29235ebbaebc6d88dfadae98d641c7179600a6f"
     }
   ]
 }

@@ -95,7 +95,11 @@ async function privilegedPermissions({ client, id, intent, rule }: Scope) {
     );
     if (cost.rowCount !== 1) return false;
   }
-  if (rule.id.includes("permission_revoke") || rule.id.endsWith(".user_permissions")) {
+  if (
+    rule.id.includes("permission_revoke") ||
+    rule.id.endsWith(".user_permissions") ||
+    rule.id.endsWith(".page_permissions")
+  ) {
     const right = await client.query(
       "select 1 from user_security_permissions where company_id=$1 and user_id=$2 and permission='security.permissions.manage' for share",
       [intent.companyId, id]
@@ -197,6 +201,24 @@ async function permitsPurchaseExtensions(scope: Scope, request: Json) {
 async function permitsDestination(identity: ReturnType<typeof isolatedIdentity>, scope: Scope) {
   const { client, intent, access, rule } = scope;
   const request = rule.risk === "sensitive" ? field(field(intent.input, "plan"), "request") : intent.input;
+  if (rule.id.startsWith("phase10.remaining.erp_pos_post.")) {
+    const d = field(request, "destinationCompanyId");
+    if (d != null) {
+      if (typeof d !== "number" || d === intent.companyId || !(await destinationAllowed(identity, scope, d)))
+        return false;
+      const other = await identity.resolve(client, scope.id, d);
+      if (
+        !other ||
+        ![access, other].every(
+          (x) =>
+            x.can("erp.vouchers", "view") &&
+            x.can("erp.vouchers", "create") &&
+            (!scope.approval || x.can("erp.vouchers", "approve"))
+        )
+      )
+        return false;
+    }
+  }
   if (!(await permitsPurchaseExtensions(scope, request))) return false;
   if (access.locationId !== null && field(request, "locationId") !== access.locationId) return false;
   if (rule.resource === "erp.linked_receipts" || rule.resource === "erp.linked_purchase_orders") {

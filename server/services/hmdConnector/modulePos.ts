@@ -1,3 +1,8 @@
+import type { Actor } from "hmd-system-connector/security";
+import { prepareMirror } from "./moduleMirror";
+import { capturePhase9PosSaleTx, isPhase9LanPrimary } from "../../edge/posOutbox";
+import { readFactoryEdgeConfiguration } from "../../edge/edgeRuntimePolicy.mjs";
+import { inventoryMoney, inventoryQuantity } from "../../lib/inventoryMath";
 import type { PoolClient } from "pg";
 
 import Decimal from "decimal.js";
@@ -12,6 +17,8 @@ import { postSaleCogsTx } from "../accounting/perpetualInventory/saleCogs";
 import { isGoldenCoastPosCompany } from "../pos/goldenCoastPosAccounting";
 
 type Sale = {
+  destinationCompanyId?: number;
+  offlineSaleId?: string;
   locationId: number;
   shiftId: number;
   paymentAccountId: number;
@@ -30,7 +37,8 @@ const sale = mutation("erp_pos_post", erpAdmin, async (db, c, r: Sale, actor) =>
     async save() {
       const context = await verifiedSaleContext(c, actor.employeeId, prepared);
       const posted = await createPosSaleVoucher(context, tx);
-      if (posted.done || posted.lanInvoice) throw Error("Existing or offline sale");
+      if (posted.done || !!posted.lanInvoice !== !!r.offlineSaleId)
+        throw Error("Existing sale or changed capture mode");
       const { txVoucher } = posted;
       const { relievedTotal } = await createPosSaleItemsAndRelieveStock({ ...context, txVoucher }, tx);
       if (!relievedTotal.eq(totalCost)) throw Error("Stock value changed");
@@ -51,6 +59,31 @@ const sale = mutation("erp_pos_post", erpAdmin, async (db, c, r: Sale, actor) =>
           `select i.id from inventory i join sales_items s on s.stock_item_id=i.stock_item_id where i.company_id=$1 and i.location_id=$2 and i.stock_item_id=$3 and i.quantity=$4 and s.voucher_id=$5 and s.quantity=$6 and s.total_sales=$7 and s.total_cost=$8`,
           [c, locationId, l.stockItemId, l.afterQuantity, txVoucher.id, l.quantity, l.net, l.cost]
         );
+      await prepared.mirror?.save(txVoucher.id);
+      if (posted.lanInvoice) {
+        if (posted.lanInvoice.siteId !== effect.siteId) throw Error("LAN site changed");
+        await capturePhase9PosSaleTx(tx, posted.lanInvoice, {
+          companyId: c,
+          localVoucherId: txVoucher.id,
+          lanInvoiceNumber: posted.lanInvoice.number,
+          locationId,
+          paymentAccountType: "cash",
+          paymentAccountId: r.paymentAccountId,
+          actorUserId: actor.employeeId,
+          actorUsername: prepared.user.username,
+          requestId: prepared.clientSaleId,
+          currency: "USD",
+          exchangeRate: null,
+          voucherDate: day,
+          notes: null,
+          items: effect.lines.map((l) => ({
+            stockItemId: l.stockItemId,
+            quantity: inventoryQuantity(l.quantity),
+            rate: inventoryMoney(l.unitPrice),
+            originalCurrencyRate: null,
+          })),
+        });
+      }
       return txVoucher.id;
     },
   };
@@ -128,7 +161,7 @@ async function verifiedSaleContext(
   );
   if (
     context.done ||
-    context.lanCapture ||
+    !!context.lanCapture !== !!effect.offlineSaleId ||
     context.accountId !== accountId ||
     context.effectiveShiftId !== shiftId ||
     context.isCreditSale ||
@@ -140,7 +173,7 @@ async function verifiedSaleContext(
   return context;
 }
 
-async function prepareSale(db: PoolClient, c: number, r: Sale, actor: { employeeId: string }) {
+async function prepareSale(db: PoolClient, c: number, r: Sale, actor: Actor) {
   const tx = connectorTransaction(db);
   const { locationId, shiftId, paymentAccountId: accountId } = r;
   if (r.paymentAccountKind !== "ledger" || (await isGoldenCoastPosCompany(tx, c))) return null;
@@ -152,14 +185,17 @@ async function prepareSale(db: PoolClient, c: number, r: Sale, actor: { employee
  join locations l on l.company_id=m.company_id and l.id=$3 and l.active and l.deleted_at is null
  join pos_shifts s on s.company_id=m.company_id and s.location_id=l.id and s.id=$4 and s.user_id=u.id and s.status='open' and s.cash_account_id=$5
  join ledger_accounts a on a.id=s.cash_account_id and a.company_id=m.company_id and a.active and a.deleted_at is null and a.account_type='Cash' and coalesce(a.opening_balance_currency,'USD')='USD'
- where m.company_id=$1 and u.id=$2 and not exists(select from intercompany_pos_configs where source_company_id=$1 and enabled) for update of s`,
+ where m.company_id=$1 and u.id=$2 for update of s`,
     [c, actor.employeeId, locationId, shiftId, accountId]
   );
   const revenueAccountId = await ledger(db, c, "SALES"),
     cogsAccountId = await ledger(db, c, "COGS"),
     inventoryAccountId = await ledger(db, c, "INVENTORY");
   const sourceKey = "erp_pos_post:" + c + ":" + r.clientReference;
-  const clientSaleId = digest(sourceKey).slice(0, 36);
+  if (isPhase9LanPrimary() !== !!r.offlineSaleId) return null;
+  const siteId = r.offlineSaleId ? readFactoryEdgeConfiguration().siteId : null;
+  if (r.offlineSaleId && (!siteId || r.destinationCompanyId)) return null;
+  const clientSaleId = r.offlineSaleId ?? digest(sourceKey).slice(0, 36);
   const lines = await saleLines(db, c, r);
   if (!lines) return null;
   const total = Decimal.sum(...lines.map((l) => l.net)).toFixed(2),
@@ -167,9 +203,12 @@ async function prepareSale(db: PoolClient, c: number, r: Sale, actor: { employee
   const tender = { accountKind: "ledger", accountId, paymentKind: "cash", amount: total };
   const revenue = pair(sourceKey, accountId, revenueAccountId, total),
     cost = pair(sourceKey + ":cost", cogsAccountId, inventoryAccountId, totalCost);
+  const mirror = await prepareMirror(db, actor, c, r.destinationCompanyId, accountId, total, day, sourceKey);
   const effect = {
+    ...(mirror ? { mirror: mirror.effect } : {}),
+    ...(siteId ? { siteId, offlineSaleId: clientSaleId } : {}),
     companyId: c,
-    revision: digest([c, day, lines, tender]),
+    revision: digest([c, day, lines, tender, mirror?.effect ?? null, siteId, clientSaleId]),
     sourceKey,
     locationId,
     shiftId,
@@ -192,5 +231,5 @@ async function prepareSale(db: PoolClient, c: number, r: Sale, actor: { employee
     periodRevision: digest([c, day]),
     lines,
   };
-  return { tx, effect, day, user, clientSaleId, revenue, cost };
+  return { tx, mirror, effect, day, user, clientSaleId, revenue, cost };
 }

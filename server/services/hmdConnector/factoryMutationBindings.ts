@@ -1,3 +1,4 @@
+import type { PhysicalEvidence } from "./modulePhysical";
 import { sameEffect } from "./effectRevision";
 import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
@@ -20,6 +21,7 @@ const SYSTEM_WRITE_ROLES = new Set(["Admin", "Developer"]);
 type ConnectorActor = { employeeId: string };
 type AttendanceRequest = { workerId: number; date: string };
 type AttendanceSetRequest = AttendanceRequest & {
+  deviceEvidenceId?: string;
   status: "Present" | "Absent" | "Late" | "Half Day" | "Leave";
   expectedRevision: string;
   notes: string;
@@ -112,19 +114,43 @@ function attendanceEffect(companyId: number, request: AttendanceSetRequest, befo
 }
 
 /** Canonical Factory bindings reviewed for the pinned HMD connector revision. */
-export function createHmdFactoryMutationBindings(input: { erpCommit: string }): readonly FactoryBinding<unknown>[] {
+export function createHmdFactoryMutationBindings(input: {
+  erpCommit: string;
+  physicalEvidence?: PhysicalEvidence;
+}): readonly FactoryBinding<unknown>[] {
   if (!/^[a-f0-9]{40}$/.test(input.erpCommit)) throw new Error("Invalid HMD ERP revision");
   const review = input.erpCommit.slice(0, 12);
-  return [attendanceReadBinding(review), attendanceSetBinding(review)] as readonly FactoryBinding<unknown>[];
+  return [
+    attendanceReadBinding(review),
+    attendanceSetBinding(review, input.physicalEvidence),
+  ] as readonly FactoryBinding<unknown>[];
 }
 
-function attendanceSetBinding(review: string) {
+function attendanceSetBinding(review: string, source?: PhysicalEvidence) {
+  async function device(context: unknown, actor: ConnectorActor, c: number, r: AttendanceSetRequest, consume: boolean) {
+    if (!r.deviceEvidenceId) return;
+    const db = asClient(context);
+    const e = await source?.lock(db, r.deviceEvidenceId);
+    if (
+      e?.kind !== "attendance" ||
+      e.employeeId !== actor.employeeId ||
+      e.companyId !== c ||
+      e.workerId !== r.workerId ||
+      e.date !== r.date ||
+      r.status !== "Present" ||
+      e.revision !== r.expectedRevision ||
+      !(e.expiresAt > Date.now())
+    )
+      throw Error("Invalid attendance evidence");
+    if (consume && !(await source?.consume(db, r.deviceEvidenceId))) throw Error("Attendance evidence reused");
+  }
   return Object.freeze({
     key: "attendance_set",
     reviewId: `erp-factory-attendance-set-${review}`,
     authorize: (context: unknown, actor: ConnectorActor, companyId: number) =>
       authorizeFactory(context, actor, companyId),
     async plan(context: unknown, _actor: ConnectorActor, companyId: number, request: AttendanceSetRequest) {
+      await device(context, _actor, companyId, request, false);
       return {
         status: "ready",
         effect: attendanceEffect(companyId, request, await attendanceState(context, companyId, request)),
@@ -142,6 +168,7 @@ function attendanceSetBinding(review: string) {
       const before = await attendanceState(context, companyId, plan.request, true);
       const effect = attendanceEffect(companyId, plan.request, before);
       if (!sameEffect(effect, plan.effect)) throw new Error("HMD attendance plan changed");
+      await device(context, actor, companyId, plan.request, true);
       const record = {
         workerId: plan.request.workerId,
         attendanceDate: plan.request.date,
