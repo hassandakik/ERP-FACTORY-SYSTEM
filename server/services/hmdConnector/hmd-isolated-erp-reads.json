@@ -1877,12 +1877,166 @@
           "blobSha": "a4e87b68a25cd9bb2748ce31bdfc80fa42448e24"
         }
       ]
+    },
+    {
+      "key": "stock_groups",
+      "name": "hmd_erp_stock_groups",
+      "pageId": "erp.stock",
+      "action": "view",
+      "features": [
+        "page_stock_items",
+        "mod_inventory"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "code",
+        "name"
+      ],
+      "parent": null,
+      "description": "Active stock group codes and names",
+      "routeId": "GET /api/stock-groups#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/inventory.ts",
+          "blobSha": "a4e87b68a25cd9bb2748ce31bdfc80fa42448e24"
+        }
+      ]
+    },
+    {
+      "key": "stock_groups",
+      "name": "hmd_erp_stock_groups_export",
+      "pageId": "erp.stock",
+      "action": "export",
+      "features": [
+        "page_stock_items",
+        "exp_excel",
+        "exp_stock_report",
+        "mod_inventory"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "code",
+        "name"
+      ],
+      "parent": null,
+      "description": "Active stock group codes and names",
+      "routeId": "GET /api/stock-groups#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/inventory.ts",
+          "blobSha": "a4e87b68a25cd9bb2748ce31bdfc80fa42448e24"
+        }
+      ]
+    },
+    {
+      "key": "group_articles",
+      "name": "hmd_erp_group_articles",
+      "pageId": "erp.stock",
+      "action": "view",
+      "features": [
+        "page_stock_items",
+        "mod_inventory"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "code",
+        "name",
+        "uom"
+      ],
+      "parent": "stockGroupId",
+      "description": "Active articles in one active stock group",
+      "routeId": "GET /api/stock-items#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/inventory.ts",
+          "blobSha": "a4e87b68a25cd9bb2748ce31bdfc80fa42448e24"
+        }
+      ]
+    },
+    {
+      "key": "group_articles",
+      "name": "hmd_erp_group_articles_export",
+      "pageId": "erp.stock",
+      "action": "export",
+      "features": [
+        "page_stock_items",
+        "exp_excel",
+        "exp_stock_report",
+        "mod_inventory"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "code",
+        "name",
+        "uom"
+      ],
+      "parent": "stockGroupId",
+      "description": "Active articles in one active stock group",
+      "routeId": "GET /api/stock-items#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/inventory.ts",
+          "blobSha": "a4e87b68a25cd9bb2748ce31bdfc80fa42448e24"
+        }
+      ]
+    },
+    {
+      "key": "item_aliases",
+      "name": "hmd_erp_item_aliases",
+      "pageId": "erp.stock.detail",
+      "action": "view",
+      "features": [
+        "page_stock_items",
+        "mod_inventory"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "alias",
+        "stockItemId",
+        "code"
+      ],
+      "parent": "stockItemId",
+      "description": "Alias codes for one active stock item",
+      "routeId": "GET /api/stock-items/all-code-aliases#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/inventory.ts",
+          "blobSha": "a4e87b68a25cd9bb2748ce31bdfc80fa42448e24"
+        }
+      ]
+    },
+    {
+      "key": "item_aliases",
+      "name": "hmd_erp_item_aliases_export",
+      "pageId": "erp.stock.detail",
+      "action": "export",
+      "features": [
+        "page_stock_items",
+        "exp_excel",
+        "exp_stock_report",
+        "mod_inventory"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "alias",
+        "stockItemId",
+        "code"
+      ],
+      "parent": "stockItemId",
+      "description": "Alias codes for one active stock item",
+      "routeId": "GET /api/stock-items/all-code-aliases#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/inventory.ts",
+          "blobSha": "a4e87b68a25cd9bb2748ce31bdfc80fa42448e24"
+        }
+      ]
     }
   ],
   "pairedSources": [
     {
       "path": "server/services/hmdConnector/isolatedErpQueries.ts",
-      "blobSha": "a7e8afcb6861c8da30d179b707be3610e0c320f1"
+      "blobSha": "9a01a2c912346a3104784e583cb490282eaf646f"
     },
     {
       "path": "server/services/hmdConnector/isolatedMovementQueries.ts",
@@ -1894,7 +2048,7 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedHost.ts",
-      "blobSha": "d2baf379429131501583cc5428be6bf49a5edbda"
+      "blobSha": "fbefd4a45bd7f67299aa4fa57729197ef6aa5355"
     },
     {
       "path": "server/services/hmdConnector/isolatedRegistry.ts",
@@ -1922,7 +2076,7 @@
     },
     {
       "path": "tests/helpers/hmdErpReadFixture.ts",
-      "blobSha": "9ba7788747bd1ef1334e905a32abad30541a7a6f"
+      "blobSha": "80aa350e201f24aff559328a22b149d415213445"
     },
     {
       "path": "tests/hmd-connector-isolated-host.database.test.ts",
@@ -1982,7 +2136,7 @@
     },
     {
       "path": "tests/hmd-connector-modules.database.test.ts",
-      "blobSha": "83357ee76cb66b6ed64edace77ad947770997535"
+      "blobSha": "48f005f82de2b0273ada309df4e627839c578cb1"
     },
     {
       "path": "server/routes/factory/bales/finalizePressingBalesTx.ts",
@@ -2198,7 +2352,7 @@
     },
     {
       "path": "server/services/hmdConnector/modulePayroll.ts",
-      "blobSha": "79e23d8d419d5091e39bed0df3d0847c4d8f8450"
+      "blobSha": "60106f2bfab8b86ee18f4f36e22196be185e1c58"
     },
     {
       "path": "server/services/hmdConnector/retailTenders.ts",
@@ -2250,7 +2404,7 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedRollout.ts",
-      "blobSha": "3813670dc8390651f11aebfc90a7a6e746cf3fa4"
+      "blobSha": "3b6152bba0a0abd02b0401d628dd9f191a6ab251"
     }
   ]
 }

@@ -142,9 +142,26 @@ it("narrows employee output, rejects wrong modules and retires only empty partie
       "revision",
     ]);
     const runDate = (await one<{ date: string }>(db, "select current_date::text date", [])).date;
-    await post("payroll_draft", { employeeIds: [employeeId], date: runDate, clientReference: "pay1", reason });
+    const salary = { employeeIds: [employeeId], date: runDate, clientReference: "pay1", reason };
+    expect(
+      (
+        await call("payroll_draft.preview", {
+          ...salary,
+          deductions: [{ employeeId, deduction: "324.00", payrollDeduction: "0.00" }],
+        })
+      ).status
+    ).toBe("blocked");
+    expect((await call("payroll_draft.preview", salary)).status).toBe("ready");
+    await post("payroll_draft", {
+      ...salary,
+      deductions: [{ employeeId, deduction: "3.15", payrollDeduction: "10.10" }],
+    });
     const { id: runId } = await one<{ id: number }>(db, "select id from erp_payroll_runs where company_id=$1", [c]);
-    expect(await call("payroll_run", { runId })).toMatchObject({ status: "DRAFT", total: "324.00" });
+    expect(await call("payroll_run", { runId })).toMatchObject({
+      status: "DRAFT",
+      total: "310.75",
+      items: [{ employeeId, salary: "324.00", deduction: "3.15", payrollDeduction: "10.10", net: "310.75" }],
+    });
     expect(
       (
         await call("payroll_draft.preview", {

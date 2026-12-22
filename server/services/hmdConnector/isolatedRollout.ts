@@ -1,11 +1,14 @@
 import type { Request, Response } from "express";
 import { createIsolatedHmdHost, type IsolatedHostConfig } from "./isolatedHost";
-import { selectedRules } from "./isolatedRegistry";
+import { selectedRules, type Rule } from "./isolatedRegistry";
 
 export type PilotStage = "observe" | "reads" | "ordinary" | "sensitive";
 const stopReasons = ["operator", "scope", "audit", "balance", "duplicate", "latency", "errors"] as const;
 type StopReason = (typeof stopReasons)[number];
 
+function viewOnly(rule: Rule) {
+  return rule.risk === "read" && rule.requires === "view" && rule.action === "view" && !rule.id.endsWith(".preview");
+}
 export function reviewPilot(stage: PilotStage, grants: IsolatedHostConfig["grants"]) {
   const companies = new Set(grants.map((g) => g.companyId));
   const rules = selectedRules(grants);
@@ -13,9 +16,8 @@ export function reviewPilot(stage: PilotStage, grants: IsolatedHostConfig["grant
   if (stage === "observe" && companies.size !== 1) throw Error("pilot_scope");
   for (const rule of rules.values()) {
     if (rule.risk === "sensitive" && stage !== "sensitive") throw Error("pilot_approval");
-    if (stage === "observe" || stage === "reads") {
-      if (rule.risk !== "read" || rule.requires !== "view" || rule.action !== "view" || rule.id.endsWith(".preview"))
-        throw Error("pilot_read");
+    if (["observe", "reads"].includes(stage)) {
+      if (!viewOnly(rule)) throw Error("pilot_read");
     }
   }
   return { companies: companies.size, operations: rules.size };

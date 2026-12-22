@@ -32,7 +32,13 @@ async function run(db: PoolClient, c: number, { runId }: { runId: number }) {
     total: Decimal.sum(...items.map((i) => i.net)).toFixed(2),
   });
 }
-type Draft = { date: string; employeeIds: number[]; clientReference: string; reason: string };
+type Draft = {
+  date: string;
+  employeeIds: number[];
+  deductions?: Pick<Pay, "employeeId" | "deduction" | "payrollDeduction">[];
+  clientReference: string;
+  reason: string;
+};
 const draft = mutation("payroll_draft", erpAdmin, async (db, c, r: Draft) => {
   await db.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [
     "salary-draft:" + c + ":" + r.date.slice(0, 7),
@@ -46,10 +52,22 @@ const draft = mutation("payroll_draft", erpAdmin, async (db, c, r: Draft) => {
   ).rows;
   if (!people.length || people.length !== r.employeeIds.length) return null;
   const checked = payrollItemRows(
-    people.map((p) => ({ employeeId: p.id, employeeName: p.name, baseSalary: p.salary, netPay: p.salary })),
+    people.map((p) => {
+      const d = r.deductions?.find((row) => row.employeeId === p.id);
+      const deduction = d?.deduction ?? "0.00",
+        payrollDeduction = d?.payrollDeduction ?? "0.00";
+      return {
+        employeeId: p.id,
+        employeeName: p.name,
+        baseSalary: p.salary,
+        deduction,
+        payrollDeduction,
+        netPay: new Decimal(p.salary).minus(deduction).minus(payrollDeduction).toFixed(2),
+      };
+    }),
     0
   );
-  if ("invalidEmployee" in checked) return null;
+  if ("invalidEmployee" in checked || checked.rows.some((row) => new Decimal(row.netPay).lte(0))) return null;
   const items = checked.rows.map((x) => ({
     employeeId: x.employeeId,
     salary: exact(x.baseSalary),

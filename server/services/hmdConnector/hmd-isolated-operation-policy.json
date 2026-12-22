@@ -2404,6 +2404,60 @@
         "fld_cost_price",
         "exp_excel"
       ]
+    },
+    {
+      "id": "phase5.hmd_erp_stock_groups",
+      "resource": "erp.stock_items",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.stock_items",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_stock_groups_export",
+      "resource": "erp.stock_items",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.stock_items",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_group_articles",
+      "resource": "erp.stock_items",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.stock_items",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_group_articles_export",
+      "resource": "erp.stock_items",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.stock_items",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_item_aliases",
+      "resource": "erp.stock_items",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.stock_items",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_item_aliases_export",
+      "resource": "erp.stock_items",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.stock_items",
+      "requires": "export",
+      "registration": "isolated"
     }
   ]
 }

@@ -17,6 +17,7 @@ import {
   suppliers,
   ledgerAccounts,
   stockItems,
+  stockGroups,
   locations,
   inventory,
   stockItemCodeAliases,
@@ -42,9 +43,13 @@ export async function erpReadFixture(employee: string, admin: string, foreign: n
     .insert(locations)
     .values({ companyId, code: suffix, name: "Local" })
     .returning();
+  const [{ id: stockGroupId }] = await db
+    .insert(stockGroups)
+    .values({ companyId, code: "GR", name: "Group" })
+    .returning();
   const [{ id: stockItemId }] = await db
     .insert(stockItems)
-    .values({ companyId, code: "ABC", name: "Article", uom: "EA" })
+    .values({ companyId, stockGroupId, code: "ABC", name: "Article", uom: "EA" })
     .returning();
   await db.insert(stockItemCodeAliases).values({ companyId, stockItemId, aliasCode: "OLD" });
   await db.insert(inventory).values({ companyId, stockItemId, locationId, quantity: "42.125" });
@@ -192,6 +197,7 @@ export async function erpReadFixture(employee: string, admin: string, foreign: n
         ? {
             [b.parent]: (
               {
+                stockGroupId,
                 transferId,
                 adjustmentId,
                 stockItemId,
@@ -212,8 +218,11 @@ export async function erpReadFixture(employee: string, admin: string, foreign: n
       expect(page.rows.length, b.name).toBeGreaterThan(0);
       for (const row of page.rows) expect(Object.keys(row.data).sort()).toEqual([...b.fields].sort());
     }
+    expect(results.get("group_articles_export")?.rows).toEqual(results.get("group_articles")?.rows);
     // Exercise durable grants across a host restart before the negative cases.
     await restart();
+    expect((await query("group_articles", { stockGroupId: 2147483647 }))?.rows).toEqual([]);
+    expect((await query("item_aliases", { stockItemId: 2147483647 }))?.rows).toEqual([]);
     expect((await query("suppliers", { search: "%" }))?.rows).toEqual([
       { recordId: String(supplierId), data: { name: "Local % Supplier", code: "S1" } },
     ]);
@@ -296,6 +305,7 @@ export async function erpReadFixture(employee: string, admin: string, foreign: n
     await db.delete(stockItemCodeAliases).where(eq(stockItemCodeAliases.companyId, companyId));
     await db.delete(locations).where(eq(locations.companyId, companyId));
     await db.delete(stockItems).where(eq(stockItems.companyId, companyId));
+    await db.delete(stockGroups).where(eq(stockGroups.companyId, companyId));
     await db.delete(roleFeaturePermissions).where(eq(roleFeaturePermissions.companyId, companyId));
     await db.delete(userCompanyRoles).where(eq(userCompanyRoles.companyId, companyId));
     await db.delete(companies).where(eq(companies.id, companyId));
