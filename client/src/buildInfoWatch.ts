@@ -43,10 +43,14 @@ export function isNewBuildVersion(ver: string, initialVersionRef: RefObject<stri
 }
 
 /**
- * Visible desktop/mobile sessions react within 15 seconds. Browsers may
- * suspend background tabs; checking on focus/visibility catches them on return.
- * Returns the unsubscribe.
+ * A deploy restart (WebSocket reconnect) and an administrator's force refresh
+ * (a realtime "build-info:check" nudge) dispatch erp:check-build-info, so
+ * connected tabs react within seconds. The interval is only the fallback for a
+ * tab without realtime. Browsers may suspend background tabs; checking on
+ * focus/visibility catches them on return. Returns the unsubscribe.
  */
+export const BUILD_INFO_FALLBACK_POLL_MS = 60_000;
+
 export function subscribeBuildInfoChecks(checkVersion: () => Promise<void>): () => void {
   const handleServiceWorkerUpdate = () => {
     void checkVersion();
@@ -55,7 +59,7 @@ export function subscribeBuildInfoChecks(checkVersion: () => Promise<void>): () 
   void checkVersion();
   const id = setInterval(() => {
     if (document.visibilityState === "visible") void checkVersion();
-  }, 15_000);
+  }, BUILD_INFO_FALLBACK_POLL_MS);
   const checkOnResume = () => {
     if (document.visibilityState === "visible") void checkVersion();
   };

@@ -1,5 +1,20 @@
 [
   {
+    "version": "3.28.2",
+    "date": "2026-12-21",
+    "changes": [
+      "Financial reports, account lists and balances load faster: the database now checks company access once per request instead of once per row, with identical results and the same company isolation.",
+      "New bale reference numbers are calculated much faster.",
+      "Switching company no longer reloads the whole application, and signing in needs one request fewer.",
+      "Switching company no longer makes every colleague in that company reload all of their open screens.",
+      "Deploys no longer change unrelated application files, so browsers keep their cached files and open tabs stop failing to load pages after an update.",
+      "Fewer background requests: permission, build and active-user checks now rely on realtime updates, and slow polling is only a fallback.",
+      "Company selection loads only the reference lists that the company type uses, after the current page has finished loading.",
+      "Factory Accounts and Agent Ledger account lists reuse recent results until a change is saved.",
+      "Release information is read from the loaded version, and API responses can report server timing for performance measurement."
+    ]
+  },
+  {
     "version": "3.28.1",
     "date": "2026-12-21",
     "changes": [

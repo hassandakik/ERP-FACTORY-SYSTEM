@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import pg from "pg";
 import { takeCatalogSnapshot } from "../../server/schema/schemaCatalog.mjs";
+import { COMPANY_SCOPE_POLICY } from "../../server/schema/companyScopePolicy.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const manifest = readFileSync(new URL("../../migrations/manifest/schema.tsv", import.meta.url), "utf8")
@@ -27,9 +28,7 @@ test("report manifest contains 15 force-RLS tables and scoped primary keys", () 
     assert.equal(definition.rls, true, table);
     assert.equal(definition.forceRls, true, table);
     assert.ok(
-      expected.some(
-        (line) => line.startsWith(`policy\tpublic.${table}.`) && line.includes("erp_company_scope_matches(company_id)")
-      )
+      expected.some((line) => line.startsWith(`policy\tpublic.${table}.`) && line.includes(COMPANY_SCOPE_POLICY))
     );
     assert.ok(
       expected.some(

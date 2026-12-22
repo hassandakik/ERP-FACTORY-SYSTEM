@@ -6,7 +6,12 @@
 import { randomUUID } from "crypto";
 import type { Request, Response, NextFunction } from "express";
 import { handlePerformanceDashboard, recordPerformanceSample } from "../lib/performanceDashboard";
-import { runWithRequestPerformanceContext, setRequestRoute } from "../lib/requestPerformanceContext";
+import {
+  bindRequestDatabaseBreakdown,
+  runWithRequestPerformanceContext,
+  setRequestRoute,
+} from "../lib/requestPerformanceContext";
+import { installServerTimingHeader, serverTimingEnabled } from "./serverTiming";
 import {
   normaliseRouteTemplate,
   runWithTraceContext,
@@ -56,6 +61,7 @@ export function requestLogger(req: Request, res: Response, next: NextFunction): 
       if (req.path.startsWith("/api/")) {
         metrics.total += 1;
         metrics.active += 1;
+        if (serverTimingEnabled()) installServerTimingHeader(res, bindRequestDatabaseBreakdown(), performance.now());
       }
 
       let finalized = false;
