@@ -104,9 +104,9 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
   };
 
   const periodControls = {
+    companyId: fd.companyId,
     periodFilter: fd.periodFilter,
     setPeriodFilter: fd.setPeriodFilter,
-    stepPeriod: fd.stepPeriod,
   };
   return {
     // identity / permissions

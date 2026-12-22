@@ -17,3 +17,12 @@ Co-located Vitest tests cover date arithmetic, invalid/empty ranges, bounds, key
 
 Connector compatibility: UI-only report filter controls are excluded from connector operations. No route, access rule, permission, service contract, or tool activation is changed. The pinned compatibility audit is unchanged.
 
+
+## Phase 2 — existing date shortcuts
+
+Migrated ERP and Properties Daybook (shared page), Factory Daybook, POS Daybook, Sales Report, Transaction Journal, Factory Waste, Bales History and Production Overview. All these views now use the same scoped keyboard registration and previous/next controls. Existing Daybook and Production button IDs and Bales History toolbar IDs remain stable. The Bales History overview date stays linked to the toolbar's single controlled date; the toolbar owns the navigation buttons.
+
+Daily views preserve their prior one-day stepping of both range endpoints. F2 selects one calendar day, which preserves existing Daybook and Sales Report behavior and makes the remaining migrated views consistent. All Time remains unbounded on a step (F2 can select a day). Production Overview only registers its dates while its Production tab is active. The original query parameters, date state setters, search, company filters, exports and mutations are unchanged; all navigation occurs in read filters.
+
+Removed the six previous keyboard implementations and redundant date stepping functions. The global legacy F2 dialog remains available for unmigrated report pages in phases 3 and 4. The feature adds no connector operation, permission or data mutation. Full repository CI and live testing remain for the final rollout.
+

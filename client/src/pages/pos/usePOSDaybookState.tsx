@@ -1,9 +1,6 @@
 // Extracted from ./POSDaybook.tsx to keep that module under the source-size cap.
-import { useCallback } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { addDays, format } from "date-fns";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useDaybookDayKeys } from "@/components/daybook/useDaybookDayKeys";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Voucher } from "./posdaybook/types";
 import { usePOSDaybookViewState } from "./usePOSDaybookViewState";
@@ -62,7 +59,6 @@ export function usePOSDaybookState() {
     optionalMutation,
     salesOnly,
     searchTerm,
-    shiftDay,
     showState,
     subtitle,
     totalSales,
@@ -77,7 +73,6 @@ export function usePOSDaybookState() {
     recordChanges,
     resetFilters,
     searchedVouchers,
-    setFilter,
     setOptionalVoucher,
     setSelectedVoucher,
     setTransactionKind,
@@ -126,7 +121,6 @@ export function usePOSDaybookState() {
     setSelectedVoucher,
     setTransactionKind,
     setTransactionSearch,
-    shiftDay,
     showHidden,
     showState,
     subtitle,
@@ -150,7 +144,6 @@ function usePOSDaybookOptionalSale({
   recordChanges,
   resetFilters,
   searchedVouchers,
-  setFilter,
   setOptionalVoucher,
   setSelectedVoucher,
   setTransactionKind,
@@ -168,7 +161,6 @@ function usePOSDaybookOptionalSale({
   | "recordChanges"
   | "resetFilters"
   | "searchedVouchers"
-  | "setFilter"
   | "setOptionalVoucher"
   | "setSelectedVoucher"
   | "setTransactionKind"
@@ -217,17 +209,6 @@ function usePOSDaybookOptionalSale({
   const transfersOnly = filteredVouchers.filter((voucher) => voucher.voucherType !== "Sales");
   const totalSales = salesOnly.reduce((sum, voucher) => sum + Number(voucher.totalAmount || 0), 0);
 
-  const shiftDay = useCallback(
-    (days: number) =>
-      setFilter("periodFilter", (prev) => ({
-        fromDate: format(addDays(new Date(`${prev.fromDate}T00:00:00`), days), "yyyy-MM-dd"),
-        toDate: format(addDays(new Date(`${prev.toDate}T00:00:00`), days), "yyyy-MM-dd"),
-        preset: "custom",
-      })),
-    [setFilter]
-  );
-  useDaybookDayKeys(shiftDay);
-
   const subtitle =
     periodFilter.fromDate === periodFilter.toDate
       ? `Sales transactions - ${formatDisplayDate(new Date(`${periodFilter.fromDate}T00:00:00`))}`
@@ -249,7 +230,6 @@ function usePOSDaybookOptionalSale({
     optionalMutation,
     salesOnly,
     searchTerm,
-    shiftDay,
     showState,
     subtitle,
     totalSales,

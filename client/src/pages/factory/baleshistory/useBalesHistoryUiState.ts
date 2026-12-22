@@ -14,7 +14,6 @@ import { getApiRequest } from "@/lib/factoryApi";
 import type { LabelData } from "@/lib/labelHtml";
 import { useLabelDesignColors } from "@/hooks/useLabelDesignColors";
 import type { WeightEditBale } from "@/components/BaleWeightEditDialog";
-import { useBalesHistoryDateKeyboard } from "./pagePolicies";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { useBalesHistoryPage } from "./useBalesHistoryPage";
 import type { BaleRow } from "./useBalesHistoryModelTypes";
@@ -61,7 +60,6 @@ export function useBalesHistoryUiState() {
   const modeApiRequest = getApiRequest(appMode);
   const [weightEditBale, setWeightEditBale] = useState<WeightEditBale | null>(null);
 
-  useBalesHistoryDateKeyboard(setDateFilter);
   const pageState = useBalesHistoryPage(selectedCompany?.id, dateFilter, statusFilter, batchFilter, searchTerm);
 
   // Never reuse previous-company (or hidden by a new column rule) selected bale IDs or pending edits.

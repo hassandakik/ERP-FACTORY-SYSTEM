@@ -1,7 +1,7 @@
 // Extracted from ./BalesHistory.tsx to keep that module under the source-size cap.
-import { addDays, format } from "date-fns";
-import { ChevronDown, ChevronLeft, ChevronRight, FileSpreadsheet, Upload, XCircle } from "lucide-react";
+import { ChevronDown, FileSpreadsheet, Upload, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SingleDateNavigation } from "@/components/ui/single-date-navigation";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -30,6 +30,7 @@ export function BalesHistorySection({
   bulkUpdateNamesMutation,
   canChangeExistingRecords,
   dateFilter,
+  scopeKey,
   downloadExport,
   importingNames,
   namesFileRef,
@@ -61,7 +62,7 @@ export function BalesHistorySection({
   | "setSearchTerm"
   | "setStatusFilter"
   | "statusFilter"
->) {
+> & { scopeKey: string }) {
   return (
     <div className="bales-modern-toolbar">
       <SearchField
@@ -73,35 +74,21 @@ export function BalesHistorySection({
         data-testid="input-bales-search"
       />
       <div className="flex items-center gap-1">
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={() =>
-            setDateFilter((prev) => (prev ? format(addDays(new Date(prev + "T00:00:00"), -1), "yyyy-MM-dd") : prev))
-          }
-          disabled={!dateFilter}
-          {...PREV_DATE_BUTTON}
+        <SingleDateNavigation
+          date={dateFilter}
+          onChange={setDateFilter}
+          scopeKey={scopeKey}
+          previousTestId={PREV_DATE_BUTTON["data-testid"]}
+          nextTestId={NEXT_DATE_BUTTON["data-testid"]}
         >
-          <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" />
-        </Button>
-        <Input
-          type="date"
-          value={dateFilter}
-          onChange={(e) => setDateFilter(e.target.value)}
-          className="bales-modern-date-input w-[140px] h-8 text-sm"
-          {...DATE_FILTER_INPUT}
-        />
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={() =>
-            setDateFilter((prev) => (prev ? format(addDays(new Date(prev + "T00:00:00"), 1), "yyyy-MM-dd") : prev))
-          }
-          disabled={!dateFilter}
-          {...NEXT_DATE_BUTTON}
-        >
-          <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
-        </Button>
+          <Input
+            type="date"
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value)}
+            className="bales-modern-date-input w-[140px] h-8 text-sm"
+            {...DATE_FILTER_INPUT}
+          />
+        </SingleDateNavigation>
         {dateFilter && (
           <Button variant="ghost" size="sm" onClick={() => setDateFilter("")} data-testid="button-clear-date">
             Clear

@@ -69,17 +69,15 @@ describe("Daybook tab URL state", () => {
 
 describe("Daybook filter bar", () => {
   it("steps the day, removes a chip and resets every filter", () => {
-    const onPrevDay = vi.fn();
-    const onNextDay = vi.fn();
+    const onPeriodChange = vi.fn();
     const removeType = vi.fn();
     const clear = vi.fn();
     const onSearchChange = vi.fn();
     render(
       <DaybookFilterBar
         period={{ fromDate: "2026-08-11", toDate: "2026-08-11", preset: "custom" }}
-        onPeriodChange={vi.fn()}
-        onPrevDay={onPrevDay}
-        onNextDay={onNextDay}
+        onPeriodChange={onPeriodChange}
+        scopeKey="daybook-test"
         search=""
         onSearchChange={onSearchChange}
         searchPlaceholder="Search..."
@@ -97,8 +95,10 @@ describe("Daybook filter bar", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Previous day" }));
     fireEvent.click(screen.getByRole("button", { name: "Next day" }));
-    expect(onPrevDay).toHaveBeenCalledTimes(1);
-    expect(onNextDay).toHaveBeenCalledTimes(1);
+    expect(onPeriodChange.mock.calls).toEqual([
+      [{ fromDate: "2026-08-10", toDate: "2026-08-10", preset: "custom" }],
+      [{ fromDate: "2026-08-12", toDate: "2026-08-12", preset: "custom" }],
+    ]);
 
     fireEvent.change(screen.getByTestId("input-search"), { target: { value: "rent" } });
     expect(onSearchChange).toHaveBeenCalledWith("rent");
@@ -114,6 +114,7 @@ describe("Daybook filter bar", () => {
       <DaybookFilterBar
         period={{ fromDate: "2026-08-11", toDate: "2026-08-11", preset: "today" }}
         onPeriodChange={vi.fn()}
+        scopeKey="daybook-test"
         search=""
         onSearchChange={vi.fn()}
         searchPlaceholder="Search..."
@@ -123,7 +124,7 @@ describe("Daybook filter bar", () => {
       />
     );
     expect(screen.queryByTestId("button-reset-filters")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Previous day" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Previous day" })).toBeEnabled();
   });
 });
 

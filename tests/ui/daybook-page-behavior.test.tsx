@@ -149,7 +149,7 @@ vi.mock("@/contexts/DateFormatContext", () => ({
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));
 vi.mock("@/hooks/use-escape-back", () => ({ hasAnyOpenDialog: () => false }));
-vi.mock("@/hooks/use-date-jump", () => ({ useDateJump: vi.fn() }));
+vi.mock("@/hooks/use-date-jump", () => ({ useDateJump: vi.fn(), dispatchDateJump: vi.fn() }));
 vi.mock("@/lib/queryClient", () => ({
   apiRequest: harness.apiRequest,
   queryClient: { invalidateQueries: vi.fn() },
@@ -242,25 +242,30 @@ vi.mock("@/components/ui/alert-dialog", () => ({
   AlertDialogTitle: ({ children }: Kids) => <div>{children}</div>,
 }));
 vi.mock("@/pages/settings/AuditLog", () => ({ AuditLog: () => <div>Audit activity</div> }));
-vi.mock("@/pages/daybook/DaybookFilters", () => ({
-  DaybookFilters: ({
-    periodFilter,
-    onPrevDay,
-    onNextDay,
-  }: {
-    periodFilter: { fromDate: string; toDate: string };
-    onPrevDay: () => void;
-    onNextDay: () => void;
-  }) => (
-    <div>
-      <span data-testid="period">
-        {periodFilter.fromDate}:{periodFilter.toDate}
-      </span>
-      <button onClick={onPrevDay}>Previous day</button>
-      <button onClick={onNextDay}>Next day</button>
-    </div>
-  ),
-}));
+vi.mock("@/pages/daybook/DaybookFilters", async () => {
+  const { PeriodDateNavigation } = await import("@/components/ui/date-navigation");
+  return {
+    DaybookFilters: ({
+      periodFilter,
+      setPeriodFilter,
+    }: {
+      periodFilter: import("@/components/ui/period-filter").PeriodFilterValue;
+      setPeriodFilter: (value: import("@/components/ui/period-filter").PeriodFilterValue) => void;
+    }) => (
+      <PeriodDateNavigation
+        scopeKey="daybook-page-test"
+        unit="day"
+        value={periodFilter}
+        onChange={setPeriodFilter}
+        jumpMode="day"
+      >
+        <span data-testid="period">
+          {periodFilter.fromDate}:{periodFilter.toDate}
+        </span>
+      </PeriodDateNavigation>
+    ),
+  };
+});
 vi.mock("@/pages/daybook/DaybookTable", () => ({
   DaybookTable: ({ displayedRows, viewMode, handleView, handleEdit, handleDelete }: DaybookTableStubProps) => (
     <div data-testid="daybook-table">

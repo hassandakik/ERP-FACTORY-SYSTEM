@@ -24,6 +24,8 @@ interface DateNavigationProps {
   primary?: boolean;
   /** Change on company/route/tab changes to invalidate an open jump dialog. */
   scopeKey: string;
+  previousTestId?: string;
+  nextTestId?: string;
   previousLabel?: string;
   nextLabel?: string;
 }
@@ -46,6 +48,8 @@ function ScopedDateNavigation({
   canJump,
   active = true,
   primary = false,
+  previousTestId = "button-prev-day",
+  nextTestId = "button-next-day",
   previousLabel = "Previous " + unit,
   nextLabel = "Next " + unit,
 }: DateNavigationProps) {
@@ -80,7 +84,7 @@ function ScopedDateNavigation({
         onClick={() => step(-1)}
         title={previousLabel + " (−)"}
         aria-label={previousLabel}
-        data-testid="button-prev-day"
+        data-testid={previousTestId}
       >
         <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
       </Button>
@@ -94,7 +98,7 @@ function ScopedDateNavigation({
         onClick={() => step(1)}
         title={nextLabel + " (+)"}
         aria-label={nextLabel}
-        data-testid="button-next-day"
+        data-testid={nextTestId}
       >
         <ChevronRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
       </Button>
@@ -116,12 +120,21 @@ interface PeriodDateNavigationProps extends Omit<DateNavigationProps, "onStep" |
   value: PeriodFilterValue;
   onChange: (value: PeriodFilterValue) => void;
   bounds?: DateNavigationBounds;
+  /** Existing day-based reports jump to a single day, even from a range. */
+  jumpMode?: "range" | "day";
 }
 
 /** Controlled adapter. The parent owns filters, company context and API parameters. */
-export function PeriodDateNavigation({ value, onChange, bounds, ...props }: PeriodDateNavigationProps) {
+export function PeriodDateNavigation({
+  value,
+  onChange,
+  bounds,
+  jumpMode = "range",
+  ...props
+}: PeriodDateNavigationProps) {
   const step = (direction: DateDirection) => stepDateRange(value, direction, props.unit, bounds);
-  const jump = (date: string) => jumpDateRange(value, date, bounds);
+  const jump = (date: string) =>
+    jumpDateRange(jumpMode === "day" ? { fromDate: "", toDate: "", preset: "all_time" } : value, date, bounds);
   return (
     <DateNavigation
       {...props}

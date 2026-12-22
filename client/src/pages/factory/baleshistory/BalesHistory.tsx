@@ -125,6 +125,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
           bulkUpdateNamesMutation={bulkUpdateNamesMutation}
           canChangeExistingRecords={canChangeExistingRecords}
           dateFilter={dateFilter}
+          scopeKey={`bales-history:${model.selectedCompany?.id}`}
           downloadExport={downloadExport}
           importingNames={importingNames}
           namesFileRef={namesFileRef}

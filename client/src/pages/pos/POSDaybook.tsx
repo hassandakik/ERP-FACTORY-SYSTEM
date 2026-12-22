@@ -46,6 +46,7 @@ export default function POSDaybook() {
     salesOnly,
     searchTerm,
     searchedVouchers,
+    selectedCompany,
     selectedVoucher,
     setFilter,
     setHiddenRowIds,
@@ -53,7 +54,6 @@ export default function POSDaybook() {
     setSelectedVoucher,
     setTransactionKind,
     setTransactionSearch,
-    shiftDay,
     showHidden,
     showState,
     subtitle,
@@ -115,8 +115,7 @@ export default function POSDaybook() {
         period={periodFilter}
         onPeriodChange={(next) => setFilter("periodFilter", next)}
         periodTestId="pos-daybook-period-filter"
-        onPrevDay={() => shiftDay(-1)}
-        onNextDay={() => shiftDay(1)}
+        scopeKey={`pos-daybook:${selectedCompany?.id}`}
         search={transactionSearch}
         onSearchChange={setTransactionSearch}
         searchPlaceholder="Search transactions..."
