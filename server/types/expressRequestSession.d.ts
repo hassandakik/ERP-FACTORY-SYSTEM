@@ -48,5 +48,10 @@ declare module "express-session" {
     canDeleteRecords?: boolean;
     /** Unix timestamp (ms) when user last confirmed their password via POST /api/auth/confirm-password */
     passwordConfirmedAt?: number;
+    /**
+     * Unix timestamp (ms) of the sign-in, when it used the account's own
+     * password. Not set for passkey or emergency master-password sign-ins.
+     */
+    passwordAuthenticatedAt?: number;
   }
 }

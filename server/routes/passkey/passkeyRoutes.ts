@@ -1,4 +1,4 @@
-import type { Express, Request, Response } from "express";
+import type { Express, Request, RequestHandler, Response } from "express";
 import { randomBytes, randomUUID } from "crypto";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { resultRows } from "../../lib/queryResult";
@@ -12,9 +12,20 @@ import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSch
 import { users } from "../../../shared/schema";
 import { storage } from "../../storage";
 import { clientAddress } from "../../security/clientAddress";
-import { credentialEnvelope, getRpID, getRpOrigins } from "./passkeyRoutesHelpers";
+import { credentialEnvelope, getRpID, getRpOrigins, requireFreshPasswordProof } from "./passkeyRoutesHelpers";
+import rateLimit from "express-rate-limit";
+import { clientAddressRateLimitKey } from "../../security/clientAddress";
+import { sharedRateLimitStore } from "../../security/postgresRateLimitStore";
 import { registerPasskeyRegistrationRoutes } from "./passkeyRegistrationRoutes";
 import { getSessionUserId } from "../../lib/requestContext";
+import { isTwoFactorRequired } from "../../services/security/twoFactorPolicy";
+import { getTwoFactorEnrollment } from "../../services/security/twoFactorStore";
+import { rolesOfUser } from "../auth/twoFactorChallenge";
+
+async function mustUseSecondFactor(userId: string): Promise<boolean> {
+  const [roles, enrollment] = await Promise.all([rolesOfUser(userId), getTwoFactorEnrollment(userId)]);
+  return isTwoFactorRequired({ roles, enrolled: Boolean(enrollment) });
+}
 
 // Public: the login page asks for options before anyone is signed in.
 const authenticateOptionsInput = {
@@ -36,6 +47,24 @@ const authenticateVerifyInput = {
 } satisfies RequestSchemas;
 
 const deletePasskeyInput = { params: stringIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
+
+/**
+ * Passkey sign-in gets the same per-address budget as the password sign-in
+ * (POST /api/auth/login), shared across instances, so it is not a cheaper
+ * endpoint to hammer.
+ */
+const passkeySignInRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: clientAddressRateLimitKey,
+  store: sharedRateLimitStore("passkey-login"),
+  passOnStoreError: true,
+  handler: (_req, res) => res.status(429).json({ message: "Too many sign-in attempts. Please try again later." }),
+});
+// Named so the route snapshots (config/route-manifest.json) record it by name.
+const limitPasskeySignIn: RequestHandler = (req, res, next) => passkeySignInRateLimiter(req, res, next);
 
 /**
  * user_company_roles rows carry no company name; kept as the defensive read
@@ -70,6 +99,7 @@ export function registerPasskeyRoutes(app: Express) {
   app.delete(
     "/api/auth/passkey/:id",
     requireAuth,
+    requireFreshPasswordProof,
     validateRequest(deletePasskeyInput),
     async (req: Request, res: Response) => {
       try {
@@ -164,11 +194,15 @@ function registerPasskeyAuthentication(app: Express) {
   // ── Authentication verify ────────────────────────────────────────────────
   app.post(
     "/api/auth/passkey/authenticate/verify",
+    limitPasskeySignIn,
     validateRequest(authenticateVerifyInput),
     async (req: Request, res: Response) => {
       try {
         const challenge = req.session.passkeyChallenge;
         if (!challenge) return res.status(400).json({ message: "No challenge in session" });
+        // A challenge answers one sign-in attempt, successful or not, so a
+        // captured assertion cannot be replayed against it.
+        delete req.session.passkeyChallenge;
 
         const credId = req.body.id;
         const credRow = await db.execute(sql`
@@ -214,6 +248,15 @@ function registerPasskeyAuthentication(app: Express) {
         if (!userRecord) return res.status(401).json({ message: "User not found" });
         // Same rule as the password login: an inactive account cannot sign in.
         if (!userRecord.active) return res.status(403).json({ message: "Account is inactive" });
+        // A passkey stands in for the second factor only when the device checked
+        // who is holding it (fingerprint, face or PIN). Without that check, an
+        // account that must use two-factor sign-in signs in with a password and code.
+        if (!verification.authenticationInfo.userVerified && (await mustUseSecondFactor(userId))) {
+          return res.status(403).json({
+            message: "Unlock your passkey with your fingerprint, face or PIN, or sign in with your password and code.",
+            code: "PASSKEY_USER_VERIFICATION_REQUIRED",
+          });
+        }
 
         await db.execute(sql`
         UPDATE passkey_credentials SET counter = ${verification.authenticationInfo.newCounter}

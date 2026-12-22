@@ -404,6 +404,10 @@
     {
       "id": "0101_factory_attendance_shift_days",
       "checksum": "9187940ee9989cb4804aedb246de9f9c6e009747adf7cdf4a1e87663787fb086"
+    },
+    {
+      "id": "0102_user_two_factor",
+      "checksum": "a20abbba9a9f8d3b31167e104623073e19d0fff9d8f3452a4a60c4f21c0755b2"
     }
   ]
 }

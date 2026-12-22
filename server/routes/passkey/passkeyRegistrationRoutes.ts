@@ -8,7 +8,7 @@ import { sql } from "drizzle-orm";
 import { requireAuth } from "../../auth";
 import { z } from "zod";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { credentialEnvelope, getRpID, getRpOrigins } from "./passkeyRoutesHelpers";
+import { credentialEnvelope, getRpID, getRpOrigins, requireFreshPasswordProof } from "./passkeyRoutesHelpers";
 import { getSessionUserId } from "../../lib/requestContext";
 
 const registerOptionsInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -34,6 +34,7 @@ export function registerPasskeyRegistrationRoutes(app: Express) {
   app.post(
     "/api/auth/passkey/register/options",
     requireAuth,
+    requireFreshPasswordProof,
     validateRequest(registerOptionsInput),
     async (req: Request, res: Response) => {
       try {
@@ -74,12 +75,15 @@ export function registerPasskeyRegistrationRoutes(app: Express) {
   app.post(
     "/api/auth/passkey/register/verify",
     requireAuth,
+    requireFreshPasswordProof,
     validateRequest(registerVerifyInput),
     async (req: Request, res: Response) => {
       try {
         const userId = getSessionUserId(req);
         const challenge = req.session.passkeyChallenge;
         if (!challenge) return res.status(400).json({ message: "No challenge in session" });
+        // One attempt per challenge, whatever its outcome.
+        delete req.session.passkeyChallenge;
 
         const verification = await verifyRegistrationResponse({
           response: req.body,
@@ -104,7 +108,6 @@ export function registerPasskeyRegistrationRoutes(app: Express) {
         ON CONFLICT (credential_id) DO NOTHING
       `);
 
-        delete req.session.passkeyChallenge;
         res.json({ verified: true });
       } catch (err: unknown) {
         res.status(500).json({ message: getErrorMessage(err) });

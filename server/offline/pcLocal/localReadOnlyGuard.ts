@@ -34,6 +34,7 @@ const PC_LOCAL_ID_BASE = 1_000_000_000;
 
 export const PC_LOCAL_ALLOWED_WRITES: ReadonlySet<string> = new Set([
   "POST /api/auth/login",
+  "POST /api/auth/2fa/verify",
   "POST /api/auth/logout",
   "POST /api/auth/set-company",
 ]);

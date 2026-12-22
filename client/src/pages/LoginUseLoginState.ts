@@ -48,6 +48,9 @@ export function useLoginState() {
     handleLogin,
     handleEnableBiometrics,
     handleDeclineBiometrics,
+    twoFactorChallenge,
+    handleTwoFactorSignedIn,
+    handleTwoFactorRestart,
   } = loginFormState;
 
   const triggerBiometric = useCallback(
@@ -245,6 +248,9 @@ export function useLoginState() {
     showPassword,
     triggerBiometric,
     username,
+    twoFactorChallenge,
+    handleTwoFactorSignedIn,
+    handleTwoFactorRestart,
   };
 }
 

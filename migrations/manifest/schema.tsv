@@ -6228,6 +6228,15 @@ column	public.user_security_permissions.id	{"type":"integer","notNull":true,"def
 column	public.user_security_permissions.permission	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.user_security_permissions.updated_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.user_security_permissions.user_id	{"type":"character varying","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.user_two_factor.enabled_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.user_two_factor.last_used_step	{"type":"bigint","notNull":true,"default":"0","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.user_two_factor.secret_ciphertext	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.user_two_factor.user_id	{"type":"character varying","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.user_two_factor_recovery_codes.code_hash	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.user_two_factor_recovery_codes.created_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.user_two_factor_recovery_codes.id	{"type":"integer","notNull":true,"default":"nextval('user_two_factor_recovery_codes_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.user_two_factor_recovery_codes.used_at	{"type":"timestamp with time zone","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.user_two_factor_recovery_codes.user_id	{"type":"character varying","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.users.active	{"type":"boolean","notNull":true,"default":"true","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.users.can_access_customers	{"type":"boolean","notNull":false,"default":"false","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.users.chatbot_enabled	{"type":"boolean","notNull":false,"default":"false","identity":null,"generated":null,"collation":null,"comment":null}
@@ -8585,6 +8594,11 @@ constraint	public.user_security_permissions.user_security_permissions_company_id
 constraint	public.user_security_permissions.user_security_permissions_granted_by_fkey	{"type":"f","def":"FOREIGN KEY (granted_by) REFERENCES users(id) ON DELETE SET NULL","validated":true}
 constraint	public.user_security_permissions.user_security_permissions_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.user_security_permissions.user_security_permissions_user_id_fkey	{"type":"f","def":"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE","validated":true}
+constraint	public.user_two_factor.user_two_factor_pkey	{"type":"p","def":"PRIMARY KEY (user_id)","validated":true}
+constraint	public.user_two_factor.user_two_factor_user_id_fkey	{"type":"f","def":"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE","validated":true}
+constraint	public.user_two_factor_recovery_codes.user_two_factor_recovery_codes_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.user_two_factor_recovery_codes.user_two_factor_recovery_codes_user_hash_key	{"type":"u","def":"UNIQUE (user_id, code_hash)","validated":true}
+constraint	public.user_two_factor_recovery_codes.user_two_factor_recovery_codes_user_id_fkey	{"type":"f","def":"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE","validated":true}
 constraint	public.users.users_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.users.users_username_unique	{"type":"u","def":"UNIQUE (username)","validated":true}
 constraint	public.voucher_entries.voucher_entries_amounts_non_negative	{"type":"c","def":"CHECK (COALESCE(debit_amount, 0::numeric) >= 0::numeric AND COALESCE(credit_amount, 0::numeric) >= 0::numeric)","validated":true}
@@ -10522,6 +10536,9 @@ index	public.user_presence_user_last_seen_idx	{"table":"public.user_presence","d
 index	public.user_security_permissions_company_user_idx	{"table":"public.user_security_permissions","def":"CREATE INDEX user_security_permissions_company_user_idx ON public.user_security_permissions USING btree (company_id, user_id)","valid":true,"constraint":false}
 index	public.user_security_permissions_pkey	{"table":"public.user_security_permissions","def":"CREATE UNIQUE INDEX user_security_permissions_pkey ON public.user_security_permissions USING btree (id)","valid":true,"constraint":true}
 index	public.user_security_permissions_unique	{"table":"public.user_security_permissions","def":"CREATE UNIQUE INDEX user_security_permissions_unique ON public.user_security_permissions USING btree (user_id, company_id, permission)","valid":true,"constraint":false}
+index	public.user_two_factor_pkey	{"table":"public.user_two_factor","def":"CREATE UNIQUE INDEX user_two_factor_pkey ON public.user_two_factor USING btree (user_id)","valid":true,"constraint":true}
+index	public.user_two_factor_recovery_codes_pkey	{"table":"public.user_two_factor_recovery_codes","def":"CREATE UNIQUE INDEX user_two_factor_recovery_codes_pkey ON public.user_two_factor_recovery_codes USING btree (id)","valid":true,"constraint":true}
+index	public.user_two_factor_recovery_codes_user_hash_key	{"table":"public.user_two_factor_recovery_codes","def":"CREATE UNIQUE INDEX user_two_factor_recovery_codes_user_hash_key ON public.user_two_factor_recovery_codes USING btree (user_id, code_hash)","valid":true,"constraint":true}
 index	public.users_pkey	{"table":"public.users","def":"CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)","valid":true,"constraint":true}
 index	public.users_username_unique	{"table":"public.users","def":"CREATE UNIQUE INDEX users_username_unique ON public.users USING btree (username)","valid":true,"constraint":true}
 index	public.voucher_entries_bank_account_idx	{"table":"public.voucher_entries","def":"CREATE INDEX voucher_entries_bank_account_idx ON public.voucher_entries USING btree (bank_account_id)","valid":true,"constraint":false}
@@ -11414,6 +11431,7 @@ sequence	public.user_notes_id_seq	{"type":"integer","start":"1","increment":"1",
 sequence	public.user_preferences_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.user_preferences.id"}
 sequence	public.user_presence_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.user_presence.id"}
 sequence	public.user_security_permissions_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.user_security_permissions.id"}
+sequence	public.user_two_factor_recovery_codes_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.user_two_factor_recovery_codes.id"}
 sequence	public.voucher_entries_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.voucher_entries.id"}
 sequence	public.voucher_path_request_guards_id_seq	{"type":"bigint","start":"1","increment":"1","min":"1","max":"9223372036854775807","cache":"1","cycle":false,"ownedBy":"public.voucher_path_request_guards.id"}
 sequence	public.vouchers_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.vouchers.id"}
@@ -11978,6 +11996,8 @@ table	public.user_notes	{"kind":"r","unlogged":false,"rls":false,"forceRls":fals
 table	public.user_preferences	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.user_presence	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.user_security_permissions	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
+table	public.user_two_factor	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
+table	public.user_two_factor_recovery_codes	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.users	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.voucher_entries	{"kind":"r","unlogged":false,"rls":true,"forceRls":true,"partitionKey":null,"comment":null}
 table	public.voucher_number_sequences	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}

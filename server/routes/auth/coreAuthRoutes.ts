@@ -1,4 +1,4 @@
-import type { Express, Request } from "express";
+import type { Express, Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import rateLimit from "express-rate-limit";
 import { randomBytes, randomUUID } from "crypto";
@@ -20,6 +20,7 @@ import { loginFailureLockout } from "../../security/loginFailureLockout";
 import { isMasterPasswordWindowActive } from "../helpers/masterPasswordPolicy";
 import { registerCoreAuthSessionRoutes } from "./coreAuthSessionRoutes";
 import { getSessionUserId } from "../../lib/requestContext";
+import { beginSecondFactorIfRequired } from "./twoFactorChallenge";
 
 const MASTER_PASSWORD = process.env.MASTER_PASSWORD;
 const MASTER_PASSWORD_HASH: Promise<string> | null = MASTER_PASSWORD ? bcrypt.hash(MASTER_PASSWORD, 12) : null;
@@ -78,7 +79,7 @@ export function registerCoreAuthRoutes(app: Express) {
       const { username, password } = req.body;
       if (!username || !password) return res.status(400).json({ message: "Username and password are required" });
 
-      if (loginFailureLockout.remainingLockMs(username) > 0) {
+      if ((await loginFailureLockout.remainingLockMs(username)) > 0) {
         return res.status(429).json({
           message: "Too many failed sign-in attempts for this account. Please try again later.",
           code: "LOGIN_ACCOUNT_LOCKED",
@@ -88,25 +89,21 @@ export function registerCoreAuthRoutes(app: Express) {
       const { user, personal, usedMasterPassword, passwordValid } = await authenticatePassword(username, password);
 
       if (!user || (!passwordValid && !usedMasterPassword)) {
-        loginFailureLockout.recordFailure(username);
+        await loginFailureLockout.recordFailure(username);
         return res.status(401).json({ message: "Invalid credentials" });
       }
-      loginFailureLockout.recordSuccess(username);
+      await loginFailureLockout.recordSuccess(username);
 
       if (usedMasterPassword) {
         auditMasterLogin(req, user);
       }
 
       if (!user.active) return res.status(403).json({ message: "Account is inactive" });
-      const { firstCompanyId, firstCompanyName } = await startUserSession(req, user, personal);
 
-      recordLogin(req, user, firstCompanyId, firstCompanyName);
+      const secondFactor = await beginSecondFactorIfRequired(req, user, personal);
+      if (secondFactor) return res.json(secondFactor);
 
-      const { password: _password, ...userWithoutPassword } = user;
-      await new Promise<void>((resolve, reject) => {
-        req.session.save((error) => (error ? reject(error) : resolve()));
-      });
-      res.json(userWithoutPassword);
+      await completePasswordSignIn(req, res, user, personal);
     } catch (error: unknown) {
       logger.error("[Auth] Login error:", { error });
       res.status(500).json({ message: "Internal server error" });
@@ -173,6 +170,29 @@ function auditMasterLogin(req: Request, user: NonNullable<Awaited<ReturnType<typ
   );
 }
 
+type SignInUser = NonNullable<Awaited<ReturnType<typeof storage.getUserByUsername>>>;
+
+/**
+ * Issues the authenticated session for a user whose password (and second
+ * factor, when one is required) has been accepted, records the sign-in and
+ * answers with the user. Shared by the password login and the two-factor step.
+ */
+export async function completePasswordSignIn(
+  req: Request,
+  res: Response,
+  user: SignInUser,
+  personal: boolean,
+  extra: Record<string, unknown> = {}
+) {
+  const { firstCompanyId, firstCompanyName } = await startUserSession(req, user, personal);
+  recordLogin(req, user, firstCompanyId, firstCompanyName);
+  const { password: _password, ...userWithoutPassword } = user;
+  await new Promise<void>((resolve, reject) => {
+    req.session.save((error) => (error ? reject(error) : resolve()));
+  });
+  res.json({ ...userWithoutPassword, ...extra });
+}
+
 async function startUserSession(
   req: Request,
   user: NonNullable<Awaited<ReturnType<typeof storage.getUserByUsername>>>,
@@ -200,7 +220,12 @@ async function startUserSession(
   });
 
   req.session.userId = user.id;
-  if (personal) req.session.hmdPersonalLogin = user.id;
+  if (personal) {
+    req.session.hmdPersonalLogin = user.id;
+    // Proof of the account's own password, used to let this sign-in add a
+    // passkey. The emergency master password never counts.
+    req.session.passwordAuthenticatedAt = Date.now();
+  }
   req.session.username = user.username;
   const clientIpForSession = clientAddress(req);
   const userAgentForSession = req.headers["user-agent"] || null;

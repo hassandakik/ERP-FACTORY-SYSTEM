@@ -45,6 +45,9 @@ export const API = {
   auth: {
     me: endpoint<AuthMe>()("/api/auth/me"),
     sessionCompany: resource("/api/auth/session-company"),
+    twoFactorEnrollStart: resource("/api/auth/2fa/enroll/start"),
+    twoFactorEnrollConfirm: resource("/api/auth/2fa/enroll/confirm"),
+    twoFactorVerify: resource("/api/auth/2fa/verify"),
   },
   user: {
     featureOverrides: resource("/api/user-feature-overrides"),

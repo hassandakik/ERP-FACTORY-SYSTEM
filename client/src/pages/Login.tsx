@@ -5,6 +5,7 @@ import { useLoginState } from "./LoginUseLoginState";
 import { LoginSection } from "./LoginLoginSection";
 import { LoginContent } from "./LoginContent";
 import { voidAsync } from "@/lib/voidAsync";
+import { LoginTwoFactorDialog } from "./LoginTwoFactorDialog";
 
 export { clearBiometricCredentials, saveBiometricCredentials };
 
@@ -37,6 +38,9 @@ export default function Login() {
     showPassword,
     triggerBiometric,
     username,
+    twoFactorChallenge,
+    handleTwoFactorSignedIn,
+    handleTwoFactorRestart,
   } = useLoginState();
 
   return (
@@ -72,6 +76,13 @@ export default function Login() {
         username={username}
       />
 
+      {twoFactorChallenge && (
+        <LoginTwoFactorDialog
+          enrollmentRequired={twoFactorChallenge.enrollmentRequired}
+          onSignedIn={handleTwoFactorSignedIn}
+          onRestart={handleTwoFactorRestart}
+        />
+      )}
       {/* ══════════════════════════════════════════
           PASSKEY REGISTER PROMPT (web only)
       ══════════════════════════════════════════ */}

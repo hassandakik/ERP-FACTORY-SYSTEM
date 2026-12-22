@@ -1,6 +1,7 @@
 // Extracted from ./queryClient.ts
 import { assertCompanyReadSnapshot, type CompanyReadSnapshot } from "./companyCacheScope";
 import { SHOW_ENCRYPTED_OFFLINE_READS } from "@/lib/offlineReadFeature";
+import { API } from "@/lib/api/endpoints";
 import { getRealtimeClientId } from "./realtimeClientIdentity";
 import {
   factoryPageOwnsAccountsAllRead,
@@ -19,7 +20,12 @@ import { handlePossibleSessionExpiry } from "./queryClientGetQueryFn";
 import { recoverDeploymentRead } from "./deploymentReadRecovery";
 
 /** Session writes a read-only cold-start viewer may still make (sign in / out). */
-const COLD_START_ALLOWED_WRITES = new Set(["/api/auth/login", "/api/auth/logout", "/api/csrf-token"]);
+const COLD_START_ALLOWED_WRITES = new Set([
+  "/api/auth/login",
+  API.auth.twoFactorVerify.path,
+  "/api/auth/logout",
+  "/api/csrf-token",
+]);
 
 export function fetchWithCsrfColdStartStep(
   method: string,
