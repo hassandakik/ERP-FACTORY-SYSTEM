@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.29.1",
+    "date": "2026-12-22",
+    "changes": [
+      "Correct Ali Jawad New House's verified November and December rent allocations and recognition links without changing any original vouchers.",
+      "Rental summaries and payment allocation now include due periods even when a monthly ledger row has not been created. Start-date changes on leases with accounting history require reconciliation."
+    ]
+  },
+  {
     "version": "3.29.0",
     "date": "2026-12-22",
     "changes": [
