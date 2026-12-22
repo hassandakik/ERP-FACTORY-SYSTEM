@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.33.4",
+    "date": "2026-12-22",
+    "changes": [
+      "Fixed an error that prevented Daybook from loading transactions across companies."
+    ]
+  },
+  {
     "version": "3.33.3",
     "date": "2026-12-22",
     "changes": [
