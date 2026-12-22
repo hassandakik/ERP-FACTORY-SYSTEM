@@ -34,7 +34,7 @@ function PeriodRangeInputs(props: {
           onChange={(from, to) => onChange([from, to])}
           scopeKey={`production-comparison:${title}`}
           primary={title === "Period A"}
-          navigationLabel={title}
+          navigationLabel={`${title} navigation`}
           showKeyboardDefault
         >
           <div className="flex min-w-0 flex-wrap items-end gap-2">

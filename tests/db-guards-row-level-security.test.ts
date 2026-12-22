@@ -190,10 +190,13 @@ async function expectClosed(client: PoolClient, table: string, companies: unknow
 
 async function twoCompaniesWithRows(client: PoolClient, table: string) {
   await dropCheckConstraints(client, table);
-  const mine = Number((await seedRow(client, "companies")).id);
-  const theirs = Number((await seedRow(client, "companies")).id);
-  await seedRow(client, table, { company_id: mine });
-  await seedRow(client, table, { company_id: theirs });
+  // Both sides of the attendance foreign key must use the same (id, company_type) pair.
+  const typed = table === "factory_attendance_devices" || table === "factory_attendance_shift_days";
+  const company = typed ? { company_type: "factory" } : {};
+  const mine = Number((await seedRow(client, "companies", company)).id);
+  const theirs = Number((await seedRow(client, "companies", company)).id);
+  await seedRow(client, table, { ...company, company_id: mine });
+  await seedRow(client, table, { ...company, company_id: theirs });
   return { mine, theirs, both: [mine, theirs].sort((a, b) => a - b) };
 }
 

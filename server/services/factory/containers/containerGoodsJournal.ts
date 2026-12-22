@@ -1,3 +1,4 @@
+import { HttpError } from "../../../lib/httpError";
 import { restateImportCreditTx, restateVoucherEntryAmountsTx } from "../../accounting/replaceVoucherEntriesTx";
 import type { FactoryVoucherEditActor } from "../factoryVoucherCorrection";
 import { resolveStoredFxRateOrThrow } from "../../../services/factory/currencyConversion";
@@ -92,7 +93,7 @@ export async function syncGoods(
             entryId: debitLines[0].id,
             amounts: normalizedDr,
           });
-          if (!changed) throw new Error("IMPORT_DEBIT_CHANGED");
+          if (!changed) throw HttpError.coded(409, "VOUCHER_LINE_CHANGED");
           await restateImportCreditTx(tx, creditLines[0], normalizedCr, supplierId);
         }
       );

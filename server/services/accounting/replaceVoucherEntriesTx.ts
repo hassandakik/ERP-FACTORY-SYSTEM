@@ -1,3 +1,4 @@
+import { HttpError } from "../../lib/httpError";
 /**
  * Replaces a voucher's lines with `entries`, touching only what changed.
  *
@@ -148,5 +149,5 @@ export async function restateImportCreditTx(
       )
     )
     .returning({ id: voucherEntries.id });
-  if (changed.length !== 1) throw new Error("IMPORT_CREDIT_CHANGED");
+  if (changed.length !== 1) throw HttpError.coded(409, "VOUCHER_LINE_CHANGED");
 }

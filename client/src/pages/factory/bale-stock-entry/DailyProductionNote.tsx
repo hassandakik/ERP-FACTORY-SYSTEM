@@ -36,8 +36,13 @@ export function DailyProductionNote({ companyId, day, personIds, name, value, lo
     onSuccess: async (_, notes) => {
       const queryKey = companyQueryKey(API.factory.staffTracking.path, companyId, "production", "daily", day, day);
       await client.cancelQueries({ queryKey });
-      client.setQueryData<ProductionResponse>(queryKey, (data) =>
-        data && { ...data, rows: data.rows.map((row) => personIds.includes(row.personId) ? { ...row, notes } : row) }
+      client.setQueryData<ProductionResponse>(
+        queryKey,
+        (data) =>
+          data && {
+            ...data,
+            rows: data.rows.map((row) => (personIds.includes(row.personId) ? { ...row, notes } : row)),
+          }
       );
       setDraft(undefined);
       setEditing(false);
@@ -47,24 +52,44 @@ export function DailyProductionNote({ companyId, day, personIds, name, value, lo
     },
   });
 
-  if (locked) return <div dir="auto" className="whitespace-pre-wrap break-words text-sm">{value || "—"}</div>;
+  if (locked)
+    return (
+      <div dir="auto" className="whitespace-pre-wrap break-words text-sm">
+        {value || "—"}
+      </div>
+    );
 
-  if (!editing) return (
-    <div className="flex items-center gap-2">
-      {value && <div dir="auto" className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm">{value}</div>}
-      <button type="button" disabled={!companyId} aria-label={`Edit notes for ${name}`}
-        title={value ? "Edit note" : "Add note"}
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-        onClick={() => { setDraft(value); setEditing(true); }}>
-        <Pencil className="h-4 w-4" />
-      </button>
-    </div>
-  );
+  if (!editing)
+    return (
+      <div className="flex items-center gap-2">
+        {value && (
+          <div dir="auto" className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm">
+            {value}
+          </div>
+        )}
+        <button
+          type="button"
+          disabled={!companyId}
+          aria-label={`Edit notes for ${name}`}
+          title={value ? "Edit note" : "Add note"}
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={() => {
+            setDraft(value);
+            setEditing(true);
+          }}
+        >
+          <Pencil className="h-4 w-4" />
+        </button>
+      </div>
+    );
 
   const finish = () => {
     if (save.isPending) return;
     if (draft !== undefined && draft !== value) save.mutate(draft);
-    else { setDraft(undefined); setEditing(false); }
+    else {
+      setDraft(undefined);
+      setEditing(false);
+    }
   };
 
   return (
@@ -83,22 +108,50 @@ export function DailyProductionNote({ companyId, day, personIds, name, value, lo
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Escape" && !save.isPending) {
-              event.stopPropagation(); setDraft(undefined); setEditing(false);
+              event.stopPropagation();
+              setDraft(undefined);
+              setEditing(false);
             }
             if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-              event.preventDefault(); finish();
+              event.preventDefault();
+              finish();
             }
           }}
         />
-        <button type="button" aria-label="Save note" title="Save note" disabled={save.isPending || !companyId}
+        <button
+          type="button"
+          aria-label="Save note"
+          title="Save note"
+          disabled={save.isPending || !companyId}
           className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-muted"
-          onClick={finish}><Check className="h-4 w-4" /></button>
-        <button type="button" aria-label="Cancel note edit" title="Cancel" disabled={save.isPending}
+          onClick={finish}
+        >
+          <Check className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          aria-label="Cancel note edit"
+          title="Cancel"
+          disabled={save.isPending}
           className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-muted"
-          onClick={() => { setDraft(undefined); setEditing(false); }}><X className="h-4 w-4" /></button>
+          onClick={() => {
+            setDraft(undefined);
+            setEditing(false);
+          }}
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
-      {save.isPending && <span className="text-xs" role="status">Saving…</span>}
-      {save.isError && <span className="text-xs text-destructive" role="alert">Not saved · try again</span>}
+      {save.isPending && (
+        <span className="text-xs" role="status">
+          Saving…
+        </span>
+      )}
+      {save.isError && (
+        <span className="text-xs text-destructive" role="alert">
+          Not saved · try again
+        </span>
+      )}
     </div>
   );
 }

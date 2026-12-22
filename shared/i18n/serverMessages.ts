@@ -28,6 +28,11 @@ function ticketNotice(en: string, ar: string, fr: string): ServerMessage {
 }
 
 export const SERVER_MESSAGES = {
+  VOUCHER_LINE_CHANGED: {
+    en: "The voucher line changed. Refresh the voucher and try again.",
+    ar: "تغير سطر السند. حدّث السند وحاول مرة أخرى.",
+    fr: "La ligne de la pièce a changé. Actualisez la pièce et réessayez.",
+  },
   RENTAL_PERIOD_RANGE_UNSUPPORTED: {
     en: "Unsupported rental period range",
     ar: "نطاق فترة الإيجار غير مدعوم.",

@@ -256,12 +256,8 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
       if (!batch) return res.status(404).json({ message: "Mix batch not found" });
 
       res.set("Cache-Control", "private, no-store");
-      res.json(
-        maskMixCosts(
-          { ...batch, remainingKg: toMoney(batch.totalWeightKg).minus(toMoney(batch.usedKg)).toFixed(3) },
-          reportAccess.visibility.costs
-        )
-      );
+      const remainingKg = toMoney(batch.totalWeightKg).minus(toMoney(batch.usedKg)).toFixed(3);
+      res.json(maskMixCosts({ ...batch, remainingKg }, reportAccess.visibility.costs));
     } catch (error: unknown) {
       logger.error("Error fetching mix batch:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

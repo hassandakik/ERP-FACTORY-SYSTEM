@@ -6,7 +6,10 @@ import { RefreshCw } from "lucide-react";
 
 const amount = (cents: number) => formatMoney(cents / 100, { currency: "USD" });
 
-export function PropertiesRentalCashReconciliation({ companyId, go }: {
+export function PropertiesRentalCashReconciliation({
+  companyId,
+  go,
+}: {
   companyId: number;
   go: (path: string) => void;
 }) {
@@ -14,7 +17,10 @@ export function PropertiesRentalCashReconciliation({ companyId, go }: {
   const data = summary.cashReconciliation;
   const balanced = data?.differenceCents === 0;
   const row = (label: string, cents: number, total = false, ledgerId?: number) => (
-    <div key={label} className={cn("flex items-baseline justify-between gap-4 py-2", total && "border-t font-semibold")}>
+    <div
+      key={label}
+      className={cn("flex items-baseline justify-between gap-4 py-2", total && "border-t font-semibold")}
+    >
       {ledgerId !== undefined ? (
         <button
           type="button"
@@ -24,12 +30,17 @@ export function PropertiesRentalCashReconciliation({ companyId, go }: {
         >
           {label}
         </button>
-      ) : <span className="text-sm break-words">{label}</span>}
+      ) : (
+        <span className="text-sm break-words">{label}</span>
+      )}
       <span className="shrink-0 text-sm tabular-nums">{amount(cents)}</span>
     </div>
   );
   return (
-    <section className="rounded-lg border bg-card p-4 sm:p-5 space-y-4" data-testid="properties-rental-cash-reconciliation">
+    <section
+      className="rounded-lg border bg-card p-4 sm:p-5 space-y-4"
+      data-testid="properties-rental-cash-reconciliation"
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-semibold text-lg">Rental Cash Reconciliation</h2>
@@ -41,12 +52,26 @@ export function PropertiesRentalCashReconciliation({ companyId, go }: {
       </div>
       {data && summary.rentAndCashBalance !== null && summary.depositBalance !== null ? (
         <>
-          <div className={cn("rounded-md border p-4", balanced
-            ? "border-primary/30 bg-primary/10 text-primary"
-            : "border-destructive/30 bg-destructive/10 text-destructive")} role="status">
+          <div
+            className={cn(
+              "rounded-md border p-4",
+              balanced
+                ? "border-primary/30 bg-primary/10 text-primary"
+                : "border-destructive/30 bg-destructive/10 text-destructive"
+            )}
+            role="status"
+          >
             <p className="text-sm font-medium">{balanced ? "Balanced" : "Difference — investigation required"}</p>
-            <p className="text-3xl font-semibold tabular-nums" data-testid="rental-cash-difference">{amount(data.differenceCents)}</p>
-            {!balanced && <p className="text-xs mt-1">{data.differenceCents > 0 ? "Cash not yet accounted for" : "Accounted cash exceeds rental income and guarantees"}</p>}
+            <p className="text-3xl font-semibold tabular-nums" data-testid="rental-cash-difference">
+              {amount(data.differenceCents)}
+            </p>
+            {!balanced && (
+              <p className="text-xs mt-1">
+                {data.differenceCents > 0
+                  ? "Cash not yet accounted for"
+                  : "Accounted cash exceeds rental income and guarantees"}
+              </p>
+            )}
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <div className="rounded-md border p-3">
@@ -57,7 +82,9 @@ export function PropertiesRentalCashReconciliation({ companyId, go }: {
             </div>
             <div className="rounded-md border p-3">
               <h3 className="text-sm font-semibold mb-1">Cash accounted for</h3>
-              {data.accounts.map(account => <div key={account.id}>{row(account.name, account.balanceCents, false, account.id)}</div>)}
+              {data.accounts.map((account) => (
+                <div key={account.id}>{row(account.name, account.balanceCents, false, account.id)}</div>
+              ))}
               {row("Money used out of rental cash", data.moneyUsedCents)}
               {row("Other recorded rental cash, net of transfers", data.otherCashCents)}
               {data.historicalGuaranteesCents !== undefined &&
@@ -66,20 +93,27 @@ export function PropertiesRentalCashReconciliation({ companyId, go }: {
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            Difference = total to account for − total accounted for. Internal transfers and posted refunds are not counted twice.
-            Historical guarantee transfers are verified from their original posted receipts and outbound vouchers, not treated as cash in hand.
-            Outstanding rent and tenant prepayments are shown separately in Rentals, not added to this posted-ledger reconciliation.
+            Difference = total to account for − total accounted for. Internal transfers and posted refunds are not
+            counted twice. Historical guarantee transfers are verified from their original posted receipts and outbound
+            vouchers, not treated as cash in hand. Outstanding rent and tenant prepayments are shown separately in
+            Rentals, not added to this posted-ledger reconciliation.
           </p>
         </>
       ) : (
         <p className="rounded-md border p-4 text-sm text-muted-foreground" role="status">
-          {summary.isLoading ? "Loading rental cash reconciliation…" : "Reconciliation unavailable — account balances could not be verified. Refresh to retry."}
+          {summary.isLoading
+            ? "Loading rental cash reconciliation…"
+            : "Reconciliation unavailable — account balances could not be verified. Refresh to retry."}
         </p>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" onClick={() => go("/rentals")}>Rentals</Button>
-          <Button size="sm" variant="outline" onClick={() => go("/vouchers")}>Vouchers</Button>
+          <Button size="sm" variant="outline" onClick={() => go("/rentals")}>
+            Rentals
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => go("/vouchers")}>
+            Vouchers
+          </Button>
         </div>
         <p className="text-xs text-muted-foreground">
           {data && summary.dataUpdatedAt > 0 ? "Updated " + formatTime(new Date(summary.dataUpdatedAt)) + " · " : ""}

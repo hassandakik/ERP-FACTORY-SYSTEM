@@ -50,9 +50,7 @@ export function AllocationSplit({
 }) {
   return (
     <div className="rounded-md border border-primary/30 bg-primary/5 p-3 space-y-1.5">
-      <p className="text-xs font-semibold text-primary">
-        Payment will be split across {allocations.length} months
-      </p>
+      <p className="text-xs font-semibold text-primary">Payment will be split across {allocations.length} months</p>
       <div className="space-y-1">
         {allocations.map((a, i) => (
           <div key={i} className="flex items-center justify-between text-xs text-primary">

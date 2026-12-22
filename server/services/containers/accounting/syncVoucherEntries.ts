@@ -1,3 +1,4 @@
+import { HttpError } from "../../../lib/httpError";
 import { planVoucherFreight } from "./syncVoucherPlan";
 /**
  * containerAccountingRoutes: ContainerSyncVoucher endpoints.
@@ -69,5 +70,5 @@ async function updateCredit(
 
 async function restateFreightLine(tx: Tx, entry: Entry, amounts: ReturnType<typeof usdLineAmounts>) {
   const changed = await restateVoucherEntryAmountsTx(tx, { voucherId: entry.voucherId, entryId: entry.id, amounts });
-  if (!changed) throw new Error("FREIGHT_LINE_CHANGED");
+  if (!changed) throw HttpError.coded(409, "VOUCHER_LINE_CHANGED");
 }
