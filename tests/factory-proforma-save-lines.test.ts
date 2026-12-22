@@ -40,11 +40,11 @@ async function seedProforma(w: FactoryWorld) {
   const ids = { keep: await line("KEEP", 4), kilo: await line("KILO", 2, "1.10"), drop: await line("DROP", 3) };
 
   const lines = () =>
-    w.q(
+    w.q<StoredLine>(
       `SELECT id, article_code, quantity::int, price_per_bale::text, pricing_mode, price_per_kg::float8::text AS price_per_kg
            FROM customer_proforma_lines WHERE proforma_id = $1 ORDER BY article_code`,
       [proformaId]
-    ) as Promise<unknown[]> as Promise<StoredLine[]>;
+    );
   const save = (body: Record<string, unknown>) =>
     w.agent.put(`/api/factory/customer-proformas/${proformaId}`).send(body);
   return { customerId, proformaId, ids, lines, save };

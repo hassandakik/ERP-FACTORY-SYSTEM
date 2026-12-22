@@ -1,26 +1,31 @@
 /** The changed lines of one proforma save. The caller's transaction applies all of them, or none. */
 import { eq, inArray } from "drizzle-orm";
-import type { z } from "zod";
 import type { DatabaseOrTransaction } from "../../../db";
 import { HttpError } from "../../../lib/httpHandlers";
-import { logger } from "../../../lib/logger";
 import { MoneyDecimal } from "../../../lib/money";
-import { customerProformaLines, type customerProformas } from "@shared/schema";
+import { customerProformaLines, type InsertCustomerProformaLine, type customerProformas } from "@shared/schema";
 import { defined } from "@shared/defined";
-import { normalizeFactoryPriceCode, resolveFactoryProformaPricing } from "@shared/factoryPriceFallback";
-import type { proformaLineChanges } from "./customerProformaRouteSchemas";
+import {
+  normalizeFactoryPriceCode,
+  resolveFactoryProformaPricing,
+  type FactoryPriceDefaults,
+} from "@shared/factoryPriceFallback";
 import { addLineToOpenLoadingPlans, updateLineInOpenLoadingPlans } from "./openLoadingPlanLines";
-import { loadProformaPriceDefaults } from "./proformaPriceDefaults";
-import { activeOrderRate, repriceActiveOrders } from "./registerProformaLineUpdateRoute";
 
 type Proforma = typeof customerProformas.$inferSelect;
-type ProformaLine = typeof customerProformaLines.$inferSelect;
-type LineChanges = z.infer<typeof proformaLineChanges>;
+export type ProformaLine = typeof customerProformaLines.$inferSelect;
+
+export interface ProformaLineChanges {
+  create: Omit<InsertCustomerProformaLine, "proformaId">[];
+  update: (Pick<ProformaLine, "id" | "quantity" | "pricePerBale" | "pricePerKg"> & { pricingMode: string })[];
+  /** Line ids. */
+  remove: number[];
+}
 
 const articleKey = (code: string) => code.trim().toLowerCase();
 
 /** Refuses the save when a line is not on this proforma or an article would be on it twice. */
-function assertChangesFit(changes: LineChanges, existing: ReadonlyMap<number, ProformaLine>): void {
+function assertChangesFit(changes: ProformaLineChanges, existing: ReadonlyMap<number, ProformaLine>): void {
   const touched = [...changes.update.map((line) => line.id), ...changes.remove];
   if (touched.some((id) => !existing.has(id))) throw new HttpError(404, "Proforma line not found");
   if (new Set(touched).size !== touched.length) throw new HttpError(400, "A proforma line was sent twice");
@@ -46,21 +51,16 @@ function kgPricingChanged(before: ProformaLine, after: ProformaLine): boolean {
 /** Saves the changes and returns the lines whose price per kg changed. The proforma row is already locked by `tx`. */
 export async function saveProformaLineChanges(
   tx: DatabaseOrTransaction,
-  proforma: Proforma,
-  changes: LineChanges
+  { id: proformaId, companyId }: Pick<Proforma, "id" | "companyId">,
+  changes: ProformaLineChanges,
+  priceDefaults: ReadonlyMap<string, FactoryPriceDefaults>
 ): Promise<ProformaLine[]> {
-  const { id: proformaId, companyId } = proforma;
   const lines = await tx.select().from(customerProformaLines).where(eq(customerProformaLines.proformaId, proformaId));
   const existing = new Map(lines.map((line) => [line.id, line]));
   assertChangesFit(changes, existing);
 
-  const defaults = await loadProformaPriceDefaults(tx, {
-    companyId,
-    customerId: proforma.customerId,
-    destination: proforma.destination,
-  });
   const priced = <Line extends Parameters<typeof resolveFactoryProformaPricing>[0]>(articleCode: string, line: Line) =>
-    resolveFactoryProformaPricing(line, defaults.get(normalizeFactoryPriceCode(articleCode)) ?? {});
+    resolveFactoryProformaPricing(line, priceDefaults.get(normalizeFactoryPriceCode(articleCode)) ?? {});
 
   if (changes.remove.length > 0) {
     await tx.delete(customerProformaLines).where(inArray(customerProformaLines.id, changes.remove));
@@ -84,17 +84,4 @@ export async function saveProformaLineChanges(
     await addLineToOpenLoadingPlans(tx, companyId, inserted);
   }
   return repriced;
-}
-
-/** Bales already scanned into open loadings follow a changed price per kg; a failure never undoes the save. */
-export async function repriceOpenLoadings(proformaId: number, lines: readonly ProformaLine[]): Promise<void> {
-  for (const line of lines) {
-    const rate = activeOrderRate({}, line);
-    if (!rate) continue;
-    try {
-      await repriceActiveOrders(proformaId, line.articleCode, rate);
-    } catch (error: unknown) {
-      logger.warn("Could not reprice open loadings after a proforma save", { error, proformaId, lineId: line.id });
-    }
-  }
 }

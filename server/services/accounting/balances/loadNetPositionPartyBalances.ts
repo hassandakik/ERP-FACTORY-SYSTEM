@@ -32,6 +32,31 @@ import {
 import { erpPayrollBalance } from "./netPositionPayrollBalance";
 import { loadWorkers } from "./loadWorkers";
 
+/** The balances this net position lists, from one read; a kind it does not list is null. */
+async function loadPartyResults(companyId: number, options: NetPositionPartyOptions) {
+  const requested = {
+    customer: true,
+    supplier: options.suppliers,
+    factorySupplier: options.factorySuppliers,
+    employee: options.employees,
+    bank: options.banks,
+  };
+  const kinds = (["customer", "supplier", "factorySupplier", "employee", "bank"] as const).filter((k) => requested[k]);
+  const { results, missingAccountRows } = await getPartyBalancesByKind(
+    db,
+    { companyId, asOf: options.asOf },
+    kinds.map((kind) => ({ kind, memo: kind === "factorySupplier" || (kind === "customer" && options.customers) }))
+  );
+  return {
+    customerResult: defined(results.get("customer"), "customer balances"),
+    supplierResult: results.get("supplier") ?? null,
+    factorySupplierResult: results.get("factorySupplier") ?? null,
+    employeeResult: results.get("employee") ?? null,
+    bankResult: results.get("bank") ?? null,
+    missingRows: options.missingAccounts ? missingAccountRows : null,
+  };
+}
+
 export async function loadNetPositionPartyBalances(companyId: number, options: NetPositionPartyOptions) {
   const { asOf, codes } = options;
   const forUs: NetPositionPartyLine[] = [];
@@ -40,19 +65,8 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
   const customerLedgerIds = new Set<number>();
   let payrollSigned = 0;
 
-  const { results, missingAccountRows } = await getPartyBalancesByKind(db, { companyId, asOf }, [
-    { kind: "customer", memo: options.customers },
-    ...(options.suppliers ? [{ kind: "supplier" as const, memo: false }] : []),
-    ...(options.factorySuppliers ? [{ kind: "factorySupplier" as const, memo: true }] : []),
-    ...(options.employees ? [{ kind: "employee" as const, memo: false }] : []),
-    ...(options.banks ? [{ kind: "bank" as const, memo: false }] : []),
-  ]);
-  const customerResult = defined(results.get("customer"), "customer balances");
-  const supplierResult = results.get("supplier") ?? null;
-  const factorySupplierResult = results.get("factorySupplier") ?? null;
-  const employeeResult = results.get("employee") ?? null;
-  const bankResult = results.get("bank") ?? null;
-  const missingRows = options.missingAccounts ? missingAccountRows : null;
+  const { customerResult, supplierResult, factorySupplierResult, employeeResult, bankResult, missingRows } =
+    await loadPartyResults(companyId, options);
 
   addMissingParties(missingRows, forUs, onUs, customerResult, customerLedgerIds);
 

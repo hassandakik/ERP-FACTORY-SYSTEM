@@ -7,7 +7,11 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { syncProformaReservations, isFactoryV2Company, computeFreeToPromise } from "../stock-allocation-v2/_stockReservationHelper";
+import {
+  syncProformaReservations,
+  isFactoryV2Company,
+  computeFreeToPromise,
+} from "../stock-allocation-v2/_stockReservationHelper";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { customerProformas, customerProformaLines, insertCustomerProformaLineSchema } from "@shared/schema";
@@ -16,7 +20,7 @@ import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createProformaLineInput, deleteProformaLineInput } from "./customerProformaRouteSchemas";
 import { registerProformaLineUpdateRoute, proformaInCompany } from "./registerProformaLineUpdateRoute";
 import { loadProformaPriceDefaults } from "./proformaPriceDefaults";
-import { addLineToOpenLoadingPlans } from "./openLoadingPlanLines";
+import { addLineToOpenLoadingPlans } from "../../../services/factory/customer-proformas/openLoadingPlanLines";
 import { normalizeFactoryPriceCode, resolveFactoryProformaPricing } from "@shared/factoryPriceFallback";
 import { apiError } from "@shared/i18n/serverMessages";
 
@@ -30,7 +34,9 @@ export function registerFactoryCustomerProformaLineRoutes(app: Express) {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const parsed = insertCustomerProformaLineSchema.parse(req.body);
-        const [proforma] = await db.select().from(customerProformas)
+        const [proforma] = await db
+          .select()
+          .from(customerProformas)
           .where(and(eq(customerProformas.id, parsed.proformaId), eq(customerProformas.companyId, companyId)));
         if (!proforma) {
           return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
@@ -62,10 +68,18 @@ export function registerFactoryCustomerProformaLineRoutes(app: Express) {
         // Preserve all existing per-loading quantities and finalized history.
         const [line] = await db.transaction(async (tx) => {
           const defaults = await loadProformaPriceDefaults(tx, {
-            companyId, customerId: proforma.customerId, destination: proforma.destination,
+            companyId,
+            customerId: proforma.customerId,
+            destination: proforma.destination,
           });
-          const pricing = resolveFactoryProformaPricing(parsed, defaults.get(normalizeFactoryPriceCode(parsed.articleCode)) ?? {});
-          const [inserted] = await tx.insert(customerProformaLines).values({ ...parsed, ...pricing }).returning();
+          const pricing = resolveFactoryProformaPricing(
+            parsed,
+            defaults.get(normalizeFactoryPriceCode(parsed.articleCode)) ?? {}
+          );
+          const [inserted] = await tx
+            .insert(customerProformaLines)
+            .values({ ...parsed, ...pricing })
+            .returning();
           await addLineToOpenLoadingPlans(tx, companyId, inserted);
           return [inserted];
         });
@@ -117,4 +131,3 @@ export function registerFactoryCustomerProformaLineRoutes(app: Express) {
     }
   );
 }
-

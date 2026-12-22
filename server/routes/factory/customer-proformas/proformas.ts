@@ -25,7 +25,12 @@ import {
 import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { getProformaCapacitySnapshot } from "../customer-orders/proforma-capacity/proformaCapacity";
 import { normalizeProformaDestination } from "./destination";
-import { repriceOpenLoadings, saveProformaLineChanges } from "./saveProformaLineChanges";
+import {
+  saveProformaLineChanges,
+  type ProformaLineChanges,
+} from "../../../services/factory/customer-proformas/saveProformaLineChanges";
+import { loadProformaPriceDefaults } from "./proformaPriceDefaults";
+import { repriceOpenLoadings } from "./registerProformaLineUpdateRoute";
 import { registerProformaListRoute, type ProformaLineRow } from "./registerProformaListRoute";
 import { apiError } from "@shared/i18n/serverMessages";
 import {
@@ -194,17 +199,7 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
           if (!destination) return res.status(400).json({ message: "A valid destination is required" });
           updateFields.destination = destination;
         }
-        // The header and its changed lines are saved together: all of it, or nothing.
-        const { updated, repriced } = await db.transaction(async (tx) => {
-          const [updated] = await tx
-            .update(customerProformas)
-            .set({ ...updateFields, updatedAt: new Date() })
-            .where(and(eq(customerProformas.id, id), eq(customerProformas.companyId, companyId)))
-            .returning();
-          const repriced = body.lines ? await saveProformaLineChanges(tx, updated, body.lines) : [];
-          await syncProformaReservations(tx, companyId, id);
-          return { updated, repriced };
-        });
+        const { updated, repriced } = await saveProforma({ id, companyId }, updateFields, body.lines);
         await repriceOpenLoadings(id, repriced);
         res.json(updated);
       } catch (error: unknown) {
@@ -271,4 +266,24 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
       }
     }
   );
+}
+
+/** The header and its changed lines are saved together: all of it, or nothing. */
+async function saveProforma(
+  scope: { id: number; companyId: number },
+  header: Partial<typeof customerProformas.$inferInsert>,
+  lines: ProformaLineChanges | undefined
+) {
+  return db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(customerProformas)
+      .set({ ...header, updatedAt: new Date() })
+      .where(and(eq(customerProformas.id, scope.id), eq(customerProformas.companyId, scope.companyId)))
+      .returning();
+    const repriced = lines
+      ? await saveProformaLineChanges(tx, scope, lines, await loadProformaPriceDefaults(tx, updated))
+      : [];
+    await syncProformaReservations(tx, scope.companyId, scope.id);
+    return { updated, repriced };
+  });
 }

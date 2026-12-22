@@ -22,7 +22,7 @@ import { toMoney } from "../../../lib/money";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { updateProformaLineInput } from "./customerProformaRouteSchemas";
 import { loadProformaPriceDefaults } from "./proformaPriceDefaults";
-import { updateLineInOpenLoadingPlans } from "./openLoadingPlanLines";
+import { updateLineInOpenLoadingPlans } from "../../../services/factory/customer-proformas/openLoadingPlanLines";
 import { normalizeFactoryPriceCode, resolveFactoryProformaPricing } from "@shared/factoryPriceFallback";
 import { apiError } from "@shared/i18n/serverMessages";
 
@@ -61,7 +61,8 @@ export function registerProformaLineUpdateRoute(app: Express) {
 
         // A blank or decimal-zero price must use this proforma's agreement or
         // selling price before it can become another unpriced loaded article.
-        const hasProformaFound = () => req.body.pricePerBale !== undefined ||
+        const hasProformaFound = () =>
+          req.body.pricePerBale !== undefined ||
           req.body.pricingMode !== undefined ||
           req.body.pricePerKg !== undefined;
         if (hasProformaFound()) {
@@ -197,7 +198,7 @@ async function refreshOrderPricing(
   }
 }
 
-export async function repriceActiveOrders(proformaId: number, articleCode: string, pkgRate: ReturnType<typeof toMoney>) {
+async function repriceActiveOrders(proformaId: number, articleCode: string, pkgRate: ReturnType<typeof toMoney>) {
   // Find active orders that use this proforma
   const activeOrders = await db
     .select({ id: customerOrders.id })
@@ -227,7 +228,7 @@ export async function repriceActiveOrders(proformaId: number, articleCode: strin
   }
 }
 
-export function activeOrderRate(
+function activeOrderRate(
   updateData: Pick<LineChanges, "pricingMode" | "pricePerKg">,
   updated: Pick<ProformaLine, "pricingMode" | "pricePerKg">
 ) {
@@ -238,4 +239,17 @@ export function activeOrderRate(
   const pkgRate = toMoney(String(effectivePricePerKg));
   if (!pkgRate.greaterThan(0)) return null;
   return pkgRate;
+}
+
+/** Bales already scanned into open loadings follow a changed price per kg; a failure never undoes the save. */
+export async function repriceOpenLoadings(proformaId: number, lines: readonly ProformaLine[]): Promise<void> {
+  for (const line of lines) {
+    const rate = activeOrderRate({}, line);
+    if (!rate) continue;
+    try {
+      await repriceActiveOrders(proformaId, line.articleCode, rate);
+    } catch (error: unknown) {
+      logger.warn("Could not reprice open loadings after a proforma save", { error, proformaId, lineId: line.id });
+    }
+  }
 }
