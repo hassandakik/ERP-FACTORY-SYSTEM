@@ -79,13 +79,20 @@
       width: 100%;
     }
 
+    /* Shares follow the labels: with equal shares a long label overflowed its pill while a short
+       one had room to spare (round-3 audit). Overflow already moves tabs that do not fit to "More". */
     .ui-tabs:not([data-overflowing]) .ui-tab {
-      flex: 1 1 0;
+      flex: 1 1 auto;
       padding-inline: 0.5rem;
     }
 
     .ui-tab {
       padding-inline: 0.75rem;
+    }
+
+    /* One tab has nothing to switch to; its panel shows without the strip. */
+    .ui-tabs[data-single-tab] {
+      display: none;
     }
   }
 

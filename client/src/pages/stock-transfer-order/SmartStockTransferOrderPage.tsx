@@ -86,6 +86,11 @@ async function importSmartPreview(payload: SmartPreviewImport, draftKey: string 
  * validation, editing, exporting and optional-voucher creation remain in one
  * place.
  */
+// Phones show it as a plain button after the order: floating, it sat on the order's action bar
+// and partly off-screen (round-3 audit).
+const smartGenerateClasses =
+  "fixed bottom-5 end-5 z-40 h-9 rounded-lg border-border/70 bg-background/90 px-3 text-xs font-medium text-muted-foreground shadow-xs backdrop-blur-sm transition-colors hover:bg-accent hover:text-foreground max-sm:static max-sm:mt-3 max-sm:mb-28 max-sm:w-full";
+
 export default function SmartStockTransferOrderPage() {
   const [generatorOpen, setGeneratorOpen] = useState(false);
   const { selectedCompany } = useCompany();
@@ -123,7 +128,7 @@ export default function SmartStockTransferOrderPage() {
             type="button"
             variant="outline"
             size="sm"
-            className="fixed bottom-5 end-5 z-40 h-9 rounded-lg border-border/70 bg-background/90 px-3 text-xs font-medium text-muted-foreground shadow-xs backdrop-blur-sm transition-colors hover:bg-accent hover:text-foreground"
+            className={smartGenerateClasses}
             onClick={() => setGeneratorOpen(true)}
             disabled={!draftKey}
             data-testid="button-open-smart-transfer-generator"

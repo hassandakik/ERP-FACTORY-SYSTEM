@@ -199,3 +199,36 @@
     mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
   }
 }
+
+/*
+ * KPI rows on phones (round-3 audit X7). A row of stat cards with an odd count left the last card
+ * alone at half width (Payroll "Total Remaining", Properties Tracking and 29 other screens). The
+ * last stat card of a grid, when it is odd and not alone, spans the row instead.
+ */
+@layer utilities {
+  @media (max-width: 639px) {
+    .grid > [data-responsive-stat-card]:last-child:nth-child(odd):not(:first-child) {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+/*
+ * Long button labels on phones (round-3 audit page-sideways findings). Buttons are `whitespace-nowrap`,
+ * so a label such as "Preview Historical Allocation (Dry Run)" or "Provision / Repair Golden Coast & HADI"
+ * pushed the page sideways. On phones a button never grows past its container and its label wraps
+ * instead; in wrapping rows a button still moves to its own line first, so short labels are unchanged.
+ */
+@layer utilities {
+  @media (max-width: 639px) {
+    :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      button:not([role="tab"], [role="checkbox"], [role="radio"], [role="switch"], [role="combobox"], .ui-toggle-item) {
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-wrap: balance;
+      /* Fixed heights (h-9, h-11) would clip a wrapped label; the 44px phone minimum still applies. */
+      height: auto;
+    }
+  }
+}

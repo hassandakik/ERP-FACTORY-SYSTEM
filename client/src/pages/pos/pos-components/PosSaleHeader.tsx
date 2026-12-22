@@ -27,7 +27,10 @@ export function PosSaleHeader({ title, subtitle, decoration, actions }: PosSaleH
         </div>
       </div>
       {decoration}
-      <div data-pos-header-actions="true" className="flex shrink-0 flex-wrap items-center gap-2">
+      <div
+        data-pos-header-actions="true"
+        className="flex shrink-0 flex-wrap items-center gap-2 max-sm:w-full max-sm:shrink max-sm:*:min-w-0 max-sm:*:flex-1"
+      >
         {actions}
       </div>
     </div>
