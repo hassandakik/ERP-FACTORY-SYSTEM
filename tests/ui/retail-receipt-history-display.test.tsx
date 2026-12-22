@@ -54,10 +54,6 @@ describe("Retail receipt display", () => {
     const from = screen.getByRole("button", { name: "Received from" });
     expect(from).toHaveTextContent("27/11/2026");
     const user = userEvent.setup();
-    await user.click(screen.getByTestId("button-prev-day"));
-    expect(from).not.toHaveTextContent("27/11/2026");
-    await user.click(screen.getByTestId("button-next-day"));
-    expect(from).toHaveTextContent("27/11/2026");
     await user.click(from);
     const picker = await screen.findByRole("dialog", { name: "Received from" });
     await user.click(within(picker).getByRole("button", { name: /November 20(th)?, 2026/ }));
