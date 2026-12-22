@@ -81,19 +81,19 @@ function shouldPopulateAfterWrite(req: Request): boolean {
   );
 }
 function scopeFromRequest(req: Request, payload: unknown, requestPath: string): FactoryBilingualSnapshotScope | null {
-  const resolveResponseRecord = () => payload && typeof payload === "object" && !Array.isArray(payload) ? (payload as Record<string, unknown>) : null;
-  const responseRecord =
-    resolveResponseRecord();
+  const resolveResponseRecord = () =>
+    payload && typeof payload === "object" && !Array.isArray(payload) ? (payload as Record<string, unknown>) : null;
+  const responseRecord = resolveResponseRecord();
   const responseId = positiveId(responseRecord?.id);
   // The compact bale-scan response tells us exactly which two snapshot rows
   // changed. Keep this synchronous post-write work row-scoped instead of
   // replaying every order-linked snapshot target before acknowledging a scan.
   if (/^\/customer-orders\/\d+\/bales$/.test(requestPath) && responseRecord?.compactBaleScan === true) {
-    const resolveBaleRecord = () => responseRecord.bale && typeof responseRecord.bale === "object" && !Array.isArray(responseRecord.bale)
-      ? (responseRecord.bale as Record<string, unknown>)
-      : null;
-    const baleRecord =
-      resolveBaleRecord();
+    const resolveBaleRecord = () =>
+      responseRecord.bale && typeof responseRecord.bale === "object" && !Array.isArray(responseRecord.bale)
+        ? (responseRecord.bale as Record<string, unknown>)
+        : null;
+    const baleRecord = resolveBaleRecord();
     const lineRecord =
       responseRecord.line && typeof responseRecord.line === "object" && !Array.isArray(responseRecord.line)
         ? (responseRecord.line as Record<string, unknown>)
