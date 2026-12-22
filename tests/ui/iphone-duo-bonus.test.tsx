@@ -311,3 +311,27 @@ it("edits only the selected mobile worker's manual bonus", () => {
   fireEvent.change(screen.getByTestId("bonus-mobile-amount-18"), { target: { value: "15" } });
   expect(onAmountChange).toHaveBeenCalledWith(18, "15");
 });
+
+it.each([
+  { paidDays: 1 },
+  { weeklyProjected: true },
+  { weeklyApproved: true },
+  { needsSetup: 1 },
+  { extra: 0 },
+])("keeps a worker with no ready days unavailable for selection %#", (status) => {
+  const onToggle = vi.fn();
+  render(
+    <ProductionBonusWeeklySheet
+      from="2026-11-05"
+      to="2026-11-05"
+      workers={[{ ...worker, readyDays: 0, ...status }]}
+      selected={[]}
+      onToggle={onToggle}
+      loading={false}
+    />
+  );
+  const card = within(screen.getByTestId("bonus-mobile-worker-18"));
+  expect(card.getByRole("checkbox")).toBeDisabled();
+  expect(card.getByText("Factory Operator")).toBeDisabled();
+  expect(onToggle).not.toHaveBeenCalled();
+});

@@ -154,3 +154,17 @@ describe("WhatsApp package", () => {
     expect(await within(dialog).findByText("Kasama Traders")).toBeInTheDocument();
   });
 });
+
+it("handles a non-JSON ZIP error and closes the preview with Escape", async () => {
+  const { page, dialog } = await openWhatsApp();
+  const download = await within(dialog).findByRole("button", { name: "Download ZIP Package" });
+  const request = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("Unavailable", { status: 503 }));
+  try {
+    await page.user.click(download);
+    expect(await screen.findByText("Download failed")).toBeInTheDocument();
+  } finally {
+    request.mockRestore();
+  }
+  await page.user.keyboard("{Escape}");
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+});
