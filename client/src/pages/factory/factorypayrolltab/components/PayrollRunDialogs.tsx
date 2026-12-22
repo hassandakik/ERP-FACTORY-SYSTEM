@@ -20,7 +20,6 @@ import { factoryCatalog } from "@/i18n/catalog/factory";
 
 export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState }) {
   const { t, tNode } = useModuleTranslation(factoryCatalog);
-
   return (
     <>
       {/* Run Payroll Dialog */}
@@ -71,20 +70,7 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
                 />
               </label>
             </div>
-            <div className="rounded-md border p-3 space-y-1">
-              <label className="flex items-center gap-2 text-sm font-medium">
-                <Checkbox
-                  checked={payroll.runForm.useApprovedMachineHours}
-                  onCheckedChange={(value) =>
-                    payroll.setRunForm((f) => ({ ...f, useApprovedMachineHours: value === true }))
-                  }
-                />
-                {t("factory.payrollRunDialogs.useApprovedMachineAttendanceHourlyDaily")}
-              </label>
-              <p className="text-xs text-muted-foreground">
-                {t("factory.payrollRunDialogs.requiresEveryDateInThePeriod")}
-              </p>
-            </div>
+            <MachineAttendanceOption payroll={payroll} />
             <div className="space-y-1">
               <Label className="text-xs">{t("factory.payrollRunDialogs.cashAccountOptionalUsedAtPayment")}</Label>
               <UnifiedAccountPicker
@@ -168,5 +154,22 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
       {/* Preview Dialog */}
       <PayrollPreviewDialog payroll={payroll} />
     </>
+  );
+}
+
+/** Pays Hourly and Daily workers from approved terminal hours instead of the manual register. */
+function MachineAttendanceOption({ payroll }: { payroll: FactoryPayrollState }) {
+  const { t } = useModuleTranslation(factoryCatalog);
+  return (
+    <div className="rounded-md border p-3 space-y-1">
+      <label className="flex items-center gap-2 text-sm font-medium">
+        <Checkbox
+          checked={payroll.runForm.useApprovedMachineHours}
+          onCheckedChange={(value) => payroll.setRunForm((f) => ({ ...f, useApprovedMachineHours: value === true }))}
+        />
+        {t("factory.payrollRunDialogs.useApprovedMachineAttendanceHourlyDaily")}
+      </label>
+      <p className="text-xs text-muted-foreground">{t("factory.payrollRunDialogs.requiresEveryDateInThePeriod")}</p>
+    </div>
   );
 }

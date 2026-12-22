@@ -28,6 +28,7 @@ export {
   formatDateTime,
   formatShortDate,
   formatTime,
+  formatZonedClock,
   parseDateValue,
   toIsoLocalDate,
   type DateFormatOptions,

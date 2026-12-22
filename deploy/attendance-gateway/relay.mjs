@@ -8,9 +8,12 @@ import { isIPv4 } from "node:net";
 
 const MAX_BYTES = 128 * 1024;
 const allowedPaths = new Set([
-  "/iclock/cdata", "/iclock/cdata.aspx",
-  "/iclock/getrequest", "/iclock/getrequest.aspx",
-  "/iclock/ping", "/iclock/ping.aspx",
+  "/iclock/cdata",
+  "/iclock/cdata.aspx",
+  "/iclock/getrequest",
+  "/iclock/getrequest.aspx",
+  "/iclock/ping",
+  "/iclock/ping.aspx",
 ]);
 function privateIp(ip) {
   if (typeof ip !== "string" || !isIPv4(ip)) return false;
@@ -20,20 +23,31 @@ function privateIp(ip) {
 const file = process.argv[2];
 if (!file) throw new Error("Provide a path to the private gateway JSON configuration.");
 const permissions = await stat(file);
-if (!permissions.isFile() || (process.platform !== "win32" && (permissions.mode & 0o077))) {
+if (!permissions.isFile() || (process.platform !== "win32" && permissions.mode & 0o077)) {
   throw new Error("Configuration must be a private regular file (chmod 600).");
 }
 const config = JSON.parse(await readFile(file, "utf8"));
 const { listenHost, listenPort, deviceIp, serial, credential, upstreamOrigin } = config;
 const upstream = new URL(upstreamOrigin);
 if (
-  !privateIp(listenHost) || !privateIp(deviceIp) || listenHost === deviceIp ||
-  !Number.isInteger(listenPort) || listenPort < 1024 || listenPort > 65535 ||
-  typeof serial !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(serial) ||
-  typeof credential !== "string" || !/^[a-f0-9]{64}$/.test(credential) ||
-  upstream.protocol !== "https:" || upstream.username || upstream.password ||
-  upstream.pathname !== "/" || upstream.search || upstream.hash
-) throw new Error("Invalid gateway configuration.");
+  !privateIp(listenHost) ||
+  !privateIp(deviceIp) ||
+  listenHost === deviceIp ||
+  !Number.isInteger(listenPort) ||
+  listenPort < 1024 ||
+  listenPort > 65535 ||
+  typeof serial !== "string" ||
+  !/^[A-Za-z0-9_-]{1,80}$/.test(serial) ||
+  typeof credential !== "string" ||
+  !/^[a-f0-9]{64}$/.test(credential) ||
+  upstream.protocol !== "https:" ||
+  upstream.username ||
+  upstream.password ||
+  upstream.pathname !== "/" ||
+  upstream.search ||
+  upstream.hash
+)
+  throw new Error("Invalid gateway configuration.");
 
 function answer(res, status, body) {
   res.writeHead(status, { "content-type": "text/plain", "cache-control": "no-store" });
@@ -44,12 +58,20 @@ const server = http.createServer(async (req, res) => {
     if (req.socket.remoteAddress !== deviceIp) return answer(res, 403, "Forbidden");
     const url = new URL(req.url, "http://localhost");
     const method = req.method;
-    if (!allowedPaths.has(url.pathname) || !["GET", "POST"].includes(method) ||
-        url.searchParams.getAll("SN").length !== 1 || url.searchParams.get("SN") !== serial) {
+    if (
+      !allowedPaths.has(url.pathname) ||
+      !["GET", "POST"].includes(method) ||
+      url.searchParams.getAll("SN").length !== 1 ||
+      url.searchParams.get("SN") !== serial
+    ) {
       return answer(res, 400, "Invalid request");
     }
-    if (method === "POST" && (!/^\/iclock\/cdata(?:\.aspx)?$/.test(url.pathname) ||
-        url.searchParams.getAll("table").length !== 1 || url.searchParams.get("table") !== "ATTLOG")) {
+    if (
+      method === "POST" &&
+      (!/^\/iclock\/cdata(?:\.aspx)?$/.test(url.pathname) ||
+        url.searchParams.getAll("table").length !== 1 ||
+        url.searchParams.get("table") !== "ATTLOG")
+    ) {
       return answer(res, 415, "Only attendance records supported");
     }
     const target = new URL(url.pathname, upstream);
@@ -92,4 +114,6 @@ const server = http.createServer(async (req, res) => {
 server.requestTimeout = 20000;
 server.headersTimeout = 10000;
 server.maxConnections = 16;
-server.listen(listenPort, listenHost, () => console.log("Attendance relay listening on its private interface."));
+server.listen(listenPort, listenHost, () =>
+  process.stdout.write("Attendance relay listening on its private interface.\n")
+);

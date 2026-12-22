@@ -61,16 +61,11 @@ function floorMinutes(ms: number) {
 function overlap(interval: Interval, from: number, to: number) {
   return Math.max(0, Math.min(interval.end, to) - Math.max(interval.start, from));
 }
-export function calculateMachineDay(
-  day: ShiftDay,
-  input: readonly MachinePunch[],
-  now: number,
-  devicesReconciled: boolean,
-  windowConflict = false
-): MachineDayCalculation {
-  const window = shiftWindow(day);
-  const issues: string[] = [];
-  const empty: MachineDayCalculation = {
+
+type ShiftWindow = NonNullable<ReturnType<typeof shiftWindow>>;
+
+function pendingCalculation(window: ShiftWindow | null): MachineDayCalculation {
+  return {
     status: "Pending",
     clockIn: null,
     clockOut: null,
@@ -83,14 +78,14 @@ export function calculateMachineDay(
     shiftStartAt: window ? new Date(window.start).toISOString() : null,
     shiftEndAt: window ? new Date(window.end).toISOString() : null,
     complete: false,
-    issues,
+    issues: [],
     scans: [],
   };
-  if (!window || windowConflict) {
-    issues.push(windowConflict ? "Overlapping shift capture windows" : "Shift time is ambiguous or nonexistent");
-    return { ...empty, status: "Needs review" };
-  }
-  const scans = input
+}
+
+/** Scans of the capture window in time order. */
+function scansInWindow(day: ShiftDay, window: ShiftWindow, input: readonly MachinePunch[]): MachinePunch[] {
+  return input
     .filter((scan) => {
       if (scan.occurredAt) {
         const at = Date.parse(scan.occurredAt);
@@ -103,33 +98,24 @@ export function calculateMachineDay(
       );
     })
     .sort((a, b) => (a.occurredAt ?? a.localAt).localeCompare(b.occurredAt ?? b.localAt) || a.id.localeCompare(b.id));
-  empty.scans = scans;
-  if (day.dayKind !== "work") {
-    const status = day.dayKind === "leave" ? "Leave" : day.dayKind === "holiday" ? "Holiday" : "Rest";
-    if (scans.length)
-      return { ...empty, status: "Needs review", issues: ["Scans exist on an off day; review manually"] };
-    return {
-      ...empty,
-      status,
-      complete: now >= window.end,
-      workedMinutes: 0,
-      regularMinutes: 0,
-      overtimeMinutes: 0,
-      breakMinutes: 0,
-    };
-  }
-  if (!devicesReconciled) issues.push("Device not recently synchronized; absences and payroll require review");
-  const closed = now >= window.captureEnd;
-  if (!scans.length) {
-    return {
-      ...empty,
-      status: closed && devicesReconciled ? "Absent" : "Pending",
-      complete: closed && devicesReconciled,
-      workedMinutes: closed && devicesReconciled ? 0 : null,
-      regularMinutes: closed && devicesReconciled ? 0 : null,
-      overtimeMinutes: closed && devicesReconciled ? 0 : null,
-    };
-  }
+}
+
+function offDayCalculation(empty: MachineDayCalculation, dayKind: string, ended: boolean): MachineDayCalculation {
+  if (empty.scans.length)
+    return { ...empty, status: "Needs review", issues: ["Scans exist on an off day; review manually"] };
+  return {
+    ...empty,
+    status: dayKind === "leave" ? "Leave" : dayKind === "holiday" ? "Holiday" : "Rest",
+    complete: ended,
+    workedMinutes: 0,
+    regularMinutes: 0,
+    overtimeMinutes: 0,
+    breakMinutes: 0,
+  };
+}
+
+/** Pairs IN and OUT scans; `invalid` marks any sequence that cannot be paired with certainty. */
+function pairScans(scans: readonly MachinePunch[], now: number) {
   let open: number | null = null;
   let lastDirection: "in" | "out" | null = null;
   let lastTime = -Infinity;
@@ -160,52 +146,84 @@ export function calculateMachineDay(
     lastDirection = direction;
     lastTime = at;
   }
-  const base = {
-    ...empty,
-    clockIn: firstIn !== null ? new Date(firstIn).toISOString() : null,
-    clockOut: lastOut !== null ? new Date(lastOut).toISOString() : null,
-    lateMinutes: firstIn === null ? null : floorMinutes(firstIn - window.start),
-    earlyMinutes: lastOut === null ? null : floorMinutes(window.end - lastOut),
-  };
-  if (invalid)
-    return { ...base, status: "Needs review", issues: [...issues, "Unpaired, ambiguous or unsupported scan sequence"] };
-  if (open !== null || intervals.length === 0 || firstIn === null || lastOut === null) {
-    return {
-      ...base,
-      status: closed
-        ? "Missing punch"
-        : base.lateMinutes !== null && base.lateMinutes > day.graceMinutes
-          ? "Late"
-          : "Present",
-      issues: [...issues, "Check-out is incomplete"],
-    };
-  }
+  return { stillOpen: open !== null, firstIn, lastOut, intervals, invalid };
+}
+
+/** Payable time of paired scans. Early time is not paid; overtime is only time after the assigned shift. */
+function payableTime(day: ShiftDay, window: ShiftWindow, intervals: readonly Interval[], spanMs: number) {
   const grossMs = intervals.reduce((sum, interval) => sum + (interval.end - interval.start), 0);
-  const recordedBreakMs = Math.max(0, lastOut - firstIn - grossMs);
+  const recordedBreakMs = Math.max(0, spanMs - grossMs);
   const additionalBreakMs = Math.max(0, day.breakMinutes * MINUTE - recordedBreakMs);
-  // Early time is not payable automatically. Overtime is only after the assigned shift.
   const regularMs = intervals.reduce((sum, interval) => sum + overlap(interval, window.start, window.end), 0);
   const overtimeMs = intervals.reduce((sum, interval) => sum + overlap(interval, window.end, window.captureEnd), 0);
   const regularAfterBreak = Math.max(0, regularMs - additionalBreakMs);
   const overtimeAfterBreak = Math.max(0, overtimeMs - Math.max(0, additionalBreakMs - regularMs));
-  const regularMinutes = floorMinutes(regularAfterBreak);
-  const overtimeMinutes = floorMinutes(overtimeAfterBreak);
-  const workedMinutes = floorMinutes(Math.max(0, grossMs - additionalBreakMs));
-  if (regularAfterBreak === 0)
-    return { ...base, status: "Needs review", issues: [...issues, "No work inside the scheduled shift"] };
-  const status =
-    day.halfDayMinutes > 0 && regularMinutes < day.halfDayMinutes
-      ? "Half Day"
-      : base.lateMinutes !== null && base.lateMinutes > day.graceMinutes
-        ? "Late"
-        : "Present";
   return {
-    ...base,
-    status,
-    workedMinutes,
-    regularMinutes,
-    overtimeMinutes,
-    breakMinutes: floorMinutes(recordedBreakMs + additionalBreakMs),
-    complete: closed && devicesReconciled,
+    insideShift: regularAfterBreak > 0,
+    minutes: {
+      workedMinutes: floorMinutes(Math.max(0, grossMs - additionalBreakMs)),
+      regularMinutes: floorMinutes(regularAfterBreak),
+      overtimeMinutes: floorMinutes(overtimeAfterBreak),
+      breakMinutes: floorMinutes(recordedBreakMs + additionalBreakMs),
+    },
   };
+}
+
+/** A work day with at least one scan. */
+function workedDayCalculation(
+  day: ShiftDay,
+  window: ShiftWindow,
+  empty: MachineDayCalculation,
+  now: number,
+  devicesReconciled: boolean
+): MachineDayCalculation {
+  const closed = now >= window.captureEnd;
+  const { stillOpen, firstIn, lastOut, intervals, invalid } = pairScans(empty.scans, now);
+  const lateMinutes = firstIn === null ? null : floorMinutes(firstIn - window.start);
+  const base: MachineDayCalculation = {
+    ...empty,
+    clockIn: firstIn !== null ? new Date(firstIn).toISOString() : null,
+    clockOut: lastOut !== null ? new Date(lastOut).toISOString() : null,
+    lateMinutes,
+    earlyMinutes: lastOut === null ? null : floorMinutes(window.end - lastOut),
+  };
+  const review = (issue: string): MachineDayCalculation => ({
+    ...base,
+    status: "Needs review",
+    issues: [...base.issues, issue],
+  });
+  if (invalid) return review("Unpaired, ambiguous or unsupported scan sequence");
+  const arrival = lateMinutes !== null && lateMinutes > day.graceMinutes ? "Late" : "Present";
+  if (stillOpen || intervals.length === 0 || firstIn === null || lastOut === null) {
+    return {
+      ...base,
+      status: closed ? "Missing punch" : arrival,
+      issues: [...base.issues, "Check-out is incomplete"],
+    };
+  }
+  const { insideShift, minutes } = payableTime(day, window, intervals, lastOut - firstIn);
+  if (!insideShift) return review("No work inside the scheduled shift");
+  const halfDay = day.halfDayMinutes > 0 && minutes.regularMinutes < day.halfDayMinutes;
+  return { ...base, ...minutes, status: halfDay ? "Half Day" : arrival, complete: closed && devicesReconciled };
+}
+
+export function calculateMachineDay(
+  day: ShiftDay,
+  input: readonly MachinePunch[],
+  now: number,
+  devicesReconciled: boolean,
+  windowConflict = false
+): MachineDayCalculation {
+  const window = shiftWindow(day);
+  const pending = pendingCalculation(window);
+  if (!window || windowConflict) {
+    const issue = windowConflict ? "Overlapping shift capture windows" : "Shift time is ambiguous or nonexistent";
+    return { ...pending, status: "Needs review", issues: [issue] };
+  }
+  const empty = { ...pending, scans: scansInWindow(day, window, input) };
+  if (day.dayKind !== "work") return offDayCalculation(empty, day.dayKind, now >= window.end);
+  if (!devicesReconciled) empty.issues = ["Device not recently synchronized; absences and payroll require review"];
+  if (empty.scans.length) return workedDayCalculation(day, window, empty, now, devicesReconciled);
+  if (now < window.captureEnd || !devicesReconciled) return empty;
+  return { ...empty, status: "Absent", complete: true, workedMinutes: 0, regularMinutes: 0, overtimeMinutes: 0 };
 }

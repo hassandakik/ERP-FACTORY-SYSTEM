@@ -1,4 +1,3 @@
-import type { PreviewWorkerRow } from "../types";
 // Extracted from ./PayrollRunDialogs.tsx
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { X } from "lucide-react";
@@ -16,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { queryClient } from "@/lib/queryClient";
 import type { FactoryPayrollState } from "../useFactoryPayroll";
+import { previewExportRows, previewRowTotals } from "./previewRowTotals";
 import { PayrollPreviewAdvancesSection } from "./PayrollPreviewAdvancesSection";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -36,42 +36,18 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
               periodStart: payroll.runForm.periodStart,
               periodEnd: payroll.runForm.periodEnd,
             })}
-            {payroll.previewRows
-              .reduce((s, r) => {
-                const monthlyRate = parseFloat(payroll.transportOverrides[r.id] ?? r.transportMonthly.toFixed(2));
-                const hasAtt =
-                  !!r.machineAttendanceFingerprint ||
-                  r.presentDates.length > 0 ||
-                  r.absentDates.length > 0 ||
-                  r.halfDayDates.length > 0;
-                const prorated =
-                  hasAtt && r.totalWorkingDays > 0 ? (r.presentDays / r.totalWorkingDays) * monthlyRate : monthlyRate;
-                return (
-                  s +
-                  r.base +
-                  r.bonus +
-                  (r.overtimePay ?? 0) +
-                  prorated -
-                  parseFloat(payroll.advanceOverrides[r.id] || "0") -
-                  (r.pendingDeductions || 0)
-                );
-              }, 0)
-              .toFixed(2)}
+            {payroll.previewRows.reduce((sum, row) => sum + previewRowTotals(row, payroll).net, 0).toFixed(2)}
           </DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto space-y-2 min-h-0">
           {payroll.previewRows.map((r) => {
-            const hasAtt =
-              !!r.machineAttendanceFingerprint ||
-              r.presentDates.length > 0 ||
-              r.absentDates.length > 0 ||
-              r.halfDayDates.length > 0;
-            const deductAmt = parseFloat(payroll.advanceOverrides[r.id] || "0");
-            const monthlyRate = parseFloat(payroll.transportOverrides[r.id] ?? r.transportMonthly.toFixed(2));
-            const proratedTransport = calculateProratedTransport(hasAtt, r, monthlyRate);
-            const salaryDeductions = r.pendingDeductions || 0;
-            const computedNet =
-              r.base + r.bonus + (r.overtimePay ?? 0) + proratedTransport - deductAmt - salaryDeductions;
+            const {
+              hasAttendance: hasAtt,
+              transportPaid: proratedTransport,
+              overtimePay,
+              salaryDeduction: salaryDeductions,
+              net: computedNet,
+            } = previewRowTotals(r, payroll);
             const isExpanded = payroll.expandedAdvanceWorkers.has(r.id);
             const renderNumericInput = () => (
               <div className="flex flex-wrap items-center gap-3 text-sm font-mono ms-auto">
@@ -83,7 +59,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                     {tNode("factory.payrollPreviewDialog.approvedHOtH", {
                       value: ((r.machineRegularMinutes ?? 0) / 60).toFixed(2),
                       value2: ((r.machineOvertimeMinutes ?? 0) / 60).toFixed(2),
-                      overtimePay: formatUsd(r.overtimePay ?? 0, 2),
+                      overtimePay: formatUsd(overtimePay, 2),
                     })}
                   </span>
                 )}
@@ -247,42 +223,12 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
             variant="outline"
             onClick={voidAsync(async () => {
               try {
-                const exportRows = payroll.previewRows.map((r) => {
-                  const mRate = parseFloat(payroll.transportOverrides[r.id] ?? r.transportMonthly.toFixed(2));
-                  const rHasAtt =
-                    !!r.machineAttendanceFingerprint ||
-                    r.presentDates.length > 0 ||
-                    r.absentDates.length > 0 ||
-                    r.halfDayDates.length > 0;
-                  const transportPaid =
-                    rHasAtt && r.totalWorkingDays > 0 ? (r.presentDays / r.totalWorkingDays) * mRate : mRate;
-                  const advanceDeduction = parseFloat(payroll.advanceOverrides[r.id] || "0");
-                  const salaryDeduction = r.pendingDeductions || 0;
-                  const net =
-                    r.base + r.bonus + (r.overtimePay ?? 0) + transportPaid - advanceDeduction - salaryDeduction;
-                  return {
-                    employeeCode: r.employeeCode || null,
-                    name: r.name,
-                    position: r.position || null,
-                    presentDays: r.presentDays,
-                    totalWorkingDays: r.totalWorkingDays,
-                    absentDays: r.absentDays,
-                    base: r.base,
-                    bonus: r.bonus,
-                    overtimePay: r.overtimePay ?? 0,
-                    transportMonthly: mRate,
-                    transportPaid,
-                    salaryDeduction,
-                    advanceDeduction,
-                    net,
-                  };
-                });
                 await downloadFromUrl("/api/factory/payrolls/preview-excel", {
                   method: "POST",
                   body: {
                     periodStart: payroll.runForm.periodStart,
                     periodEnd: payroll.runForm.periodEnd,
-                    rows: exportRows,
+                    rows: previewExportRows(payroll.previewRows, payroll),
                   },
                   fileName: exportFileName("payroll", "xlsx", {
                     from: payroll.runForm.periodStart,
@@ -344,10 +290,4 @@ function PayrollPreviewLoans({ r }: { r: FactoryPayrollState["previewRows"][numb
       </div>
     </div>
   );
-}
-
-function calculateProratedTransport(hasAtt: boolean, r: PreviewWorkerRow, monthlyRate: number) {
-  const proratedTransport =
-    hasAtt && r.totalWorkingDays > 0 ? (r.presentDays / r.totalWorkingDays) * monthlyRate : monthlyRate;
-  return proratedTransport;
 }

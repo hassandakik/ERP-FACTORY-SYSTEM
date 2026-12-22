@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
 import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { factoryAttendance, factoryWorkers } from "@shared/schema";
-import { machineDate, type MachineAttendanceRow } from "@shared/factoryMachineAttendanceContract";
+import {
+  machineDate,
+  type MachineAttendanceRow,
+  type MachineDayCalculation,
+} from "@shared/factoryMachineAttendanceContract";
 import type { DatabaseOrTransaction, DbTransaction } from "../../db";
 import { toMoney } from "../../lib/money";
 import { loadMachineAttendanceReport } from "../factory-attendance/machineAttendanceReport";
@@ -22,11 +26,8 @@ function refuse(worker: Worker, reason: string): never {
   throw new PayrollServiceError(409, worker.fullName + ": " + reason);
 }
 
-export function approvedMachineWorker(
-  worker: Worker,
-  rows: MachineAttendanceRow[],
-  dates: readonly string[]
-): ApprovedMachinePayroll {
+/** Only Hourly and Daily workers with a positive rate can be paid from machine hours. */
+function machinePayBasis(worker: Worker): { frequency: string; hourly: boolean } {
   const frequency = worker.payFrequency || worker.salaryType || "Monthly";
   const hourly = frequency === "Hourly" || worker.salaryType === "Hourly";
   const daily =
@@ -42,6 +43,41 @@ export function approvedMachineWorker(
     );
   if (hourly && toMoney(worker.hourlyRate).lte(0)) refuse(worker, "set a positive hourly rate");
   if (daily && toMoney(worker.baseSalary).lte(0)) refuse(worker, "set a positive daily rate");
+  return { frequency, hourly };
+}
+
+/** The day's approval, refused unless its evidence and the official register still agree with it. */
+function currentApproval(worker: Worker, row: MachineAttendanceRow | undefined, date: string) {
+  if (!row?.approval || row.changedAfterApproval || row.fingerprint !== row.approval.fingerprint) {
+    refuse(worker, "approve or reconcile machine attendance for " + date + " before payroll");
+  }
+  const { approval } = row;
+  if (approval.status === "Rest" || approval.status === "Holiday") {
+    if (row.officialStatus !== null) refuse(worker, "manual attendance conflicts with off day on " + date);
+  } else if (row.officialStatus !== approval.status || approval.officialAttendanceId === null) {
+    refuse(worker, "official attendance changed on " + date);
+  }
+  return approval;
+}
+
+const isMinutes = (value: number | null): value is number =>
+  value !== null && Number.isSafeInteger(value) && value >= 0;
+
+function approvedMinutes(worker: Worker, calculation: MachineDayCalculation, date: string) {
+  const { regularMinutes: regular, overtimeMinutes: overtime, complete } = calculation;
+  if (!isMinutes(regular) || !isMinutes(overtime) || !complete) refuse(worker, "invalid approved hours on " + date);
+  return { regular, overtime };
+}
+
+const paidUnits = (status: string) =>
+  status === "Half Day" ? 0.5 : ["Present", "Late", "Leave"].includes(status) ? 1 : 0;
+
+export function approvedMachineWorker(
+  worker: Worker,
+  rows: MachineAttendanceRow[],
+  dates: readonly string[]
+): ApprovedMachinePayroll {
+  const { frequency, hourly } = machinePayBasis(worker);
   const eligibleRows = rows.filter((row) => row.kind === "worker" && row.personId === worker.id);
   const byDate = new Map(eligibleRows.map((row) => [row.date, row]));
   if (byDate.size !== eligibleRows.length) refuse(worker, "duplicate schedule dates");
@@ -51,33 +87,13 @@ export function approvedMachineWorker(
   const attendance: ApprovedMachinePayroll["attendance"] = [];
   const evidence: unknown[] = [];
   for (const date of dates) {
-    const row = byDate.get(date);
-    if (!row?.approval || row.changedAfterApproval || row.fingerprint !== row.approval.fingerprint) {
-      refuse(worker, "approve or reconcile machine attendance for " + date + " before payroll");
-    }
-    const approval = row.approval;
-    const status = approval.status;
-    if (status === "Rest" || status === "Holiday") {
-      if (row.officialStatus !== null) refuse(worker, "manual attendance conflicts with off day on " + date);
-    } else if (row.officialStatus !== status || approval.officialAttendanceId === null) {
-      refuse(worker, "official attendance changed on " + date);
-    }
+    const approval = currentApproval(worker, byDate.get(date), date);
+    const { status } = approval;
     if (hourly && status === "Leave") refuse(worker, "hourly paid leave requires a separately agreed pay calculation");
-    const regular = approval.calculation.regularMinutes;
-    const overtime = approval.calculation.overtimeMinutes;
-    if (
-      regular === null ||
-      overtime === null ||
-      !Number.isSafeInteger(regular) ||
-      !Number.isSafeInteger(overtime) ||
-      regular < 0 ||
-      overtime < 0 ||
-      !approval.calculation.complete
-    )
-      refuse(worker, "invalid approved hours on " + date);
+    const { regular, overtime } = approvedMinutes(worker, approval.calculation, date);
     regularMinutes += regular;
     overtimeMinutes += overtime;
-    dailyUnits += status === "Half Day" ? 0.5 : ["Present", "Late", "Leave"].includes(status) ? 1 : 0;
+    dailyUnits += paidUnits(status);
     attendance.push({ attendanceDate: date, status });
     evidence.push([date, approval.fingerprint, approval.approvedAt, status, regular, overtime]);
   }
@@ -98,6 +114,34 @@ export function approvedMachineWorker(
     )
     .digest("hex");
   return { hours: { regularMinutes, overtimeMinutes, dailyUnits, hourly }, attendance, fingerprint };
+}
+
+/** Before any lock is taken: the evidence the user previewed must still be current. */
+export async function assertPreviewedMachineEvidence(
+  db: DatabaseOrTransaction,
+  companyId: number,
+  workers: Worker[],
+  period: { from: string; to: string },
+  request: { useApprovedMachineHours?: boolean; machineEvidence?: Record<string, string> }
+) {
+  const previewed = request.machineEvidence;
+  if (!request.useApprovedMachineHours) {
+    if (previewed) throw new PayrollServiceError(400, "Machine payroll selection mismatch");
+    return;
+  }
+  const current = await loadApprovedMachinePayroll(db, companyId, workers, period.from, period.to);
+  if (
+    !previewed ||
+    Object.keys(previewed).length !== current.size ||
+    [...current].some(([id, value]) => previewed[String(id)] !== value.fingerprint)
+  ) {
+    throw new PayrollServiceError(409, "Attendance or pay rates changed; preview again");
+  }
+}
+
+/** Payroll notes keep the fingerprint of the evidence the pay was calculated from. */
+export function machinePayrollNotes(notes: string | null | undefined, fingerprint: string | undefined): string {
+  return [notes, "Approved machine attendance: " + fingerprint].filter(Boolean).join("\n");
 }
 
 export async function loadApprovedMachinePayroll(

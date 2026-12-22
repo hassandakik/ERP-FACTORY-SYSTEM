@@ -13,6 +13,11 @@ import { SummaryCard, useFactoryEmployeeAttendanceTabState } from "./useFactoryE
 import { PerEmployeeView } from "./PerEmployeeView";
 import { FactoryEmployeeAttendanceTabCard } from "./FactoryEmployeeAttendanceTabCard";
 
+const modeButtonClass = (active: boolean) =>
+  active
+    ? "rounded-lg border-blue-500 bg-blue-500 text-white shadow-md shadow-blue-500/20 hover:bg-blue-600 "
+    : "rounded-lg border-transparent text-muted-foreground hover:bg-muted";
+
 export default function FactoryEmployeeAttendanceTab() {
   const {
     data,
@@ -50,11 +55,7 @@ export default function FactoryEmployeeAttendanceTab() {
       <div className="inline-flex flex-wrap gap-2 rounded-xl border border-border bg-white/80 p-1.5 shadow-sm dark:border-blue-400/20 dark:bg-slate-900/70">
         <Button
           variant={mode === "daily" ? "default" : "outline"}
-          className={
-            mode === "daily"
-              ? "rounded-lg border-blue-500 bg-blue-500 text-white shadow-md shadow-blue-500/20 hover:bg-blue-600 "
-              : "rounded-lg border-transparent text-muted-foreground hover:bg-muted"
-          }
+          className={modeButtonClass(mode === "daily")}
           onClick={() => setMode("daily")}
           data-testid="button-mode-daily"
         >
@@ -63,11 +64,7 @@ export default function FactoryEmployeeAttendanceTab() {
         </Button>
         <Button
           variant={mode === "perEmployee" ? "default" : "outline"}
-          className={
-            mode === "perEmployee"
-              ? "rounded-lg border-blue-500 bg-blue-500 text-white shadow-md shadow-blue-500/20 hover:bg-blue-600 "
-              : "rounded-lg border-transparent text-muted-foreground hover:bg-muted"
-          }
+          className={modeButtonClass(mode === "perEmployee")}
           onClick={() => setMode("perEmployee")}
           data-testid="button-mode-per-employee"
         >

@@ -15,6 +15,24 @@ import ExcelJS from "exceljs";
 import { companies } from "@shared/schema";
 import { getFactoryCompanyId } from "./_helpers";
 
+const SHEET_COLUMNS = [
+  { key: "code", width: 14 },
+  { key: "name", width: 28 },
+  { key: "position", width: 20 },
+  { key: "present", width: 14 },
+  { key: "total", width: 13 },
+  { key: "absent", width: 13 },
+  { key: "base", width: 13 },
+  { key: "bonus", width: 12 },
+  { key: "overtime", width: 14 },
+  { key: "transMo", width: 16 },
+  { key: "transPaid", width: 16 },
+  { key: "salDed", width: 18 },
+  { key: "advDed", width: 18 },
+  { key: "net", width: 14 },
+] as const;
+const MONEY_KEYS = ["base", "bonus", "overtime", "transMo", "transPaid", "salDed", "advDed", "net"] as const;
+
 export function registerPayrollPreviewExcelRoutes(app: Express) {
   // POST /api/factory/payrolls/preview-excel — styled ExcelJS export of the payroll preview
   app.post(
@@ -94,22 +112,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
         ws.addRow([]); // spacer
 
         // ── Column definitions ────────────────────────────────────────────────
-        ws.columns = [
-          { key: "code", width: 14 },
-          { key: "name", width: 28 },
-          { key: "position", width: 20 },
-          { key: "present", width: 14 },
-          { key: "total", width: 13 },
-          { key: "absent", width: 13 },
-          { key: "base", width: 13 },
-          { key: "bonus", width: 12 },
-          { key: "overtime", width: 14 },
-          { key: "transMo", width: 16 },
-          { key: "transPaid", width: 16 },
-          { key: "salDed", width: 18 },
-          { key: "advDed", width: 18 },
-          { key: "net", width: 14 },
-        ];
+        ws.columns = [...SHEET_COLUMNS];
 
         // ── Header row ────────────────────────────────────────────────────────
         const HDR_BG = "FF1F3864";
@@ -198,7 +201,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
             dataRow.getCell(k).numFmt = DAYS_FMT;
             dataRow.getCell(k).alignment = { horizontal: "center", vertical: "middle" };
           });
-          (["base", "bonus", "overtime", "transMo", "transPaid", "salDed", "advDed", "net"] as const).forEach((k) => {
+          MONEY_KEYS.forEach((k) => {
             dataRow.getCell(k).numFmt = MONEY_FMT;
             dataRow.getCell(k).alignment = { horizontal: "right", vertical: "middle" };
           });
@@ -245,7 +248,7 @@ export function registerPayrollPreviewExcelRoutes(app: Express) {
           };
         });
         totRow.getCell("name").alignment = { horizontal: "left", vertical: "middle" };
-        (["base", "bonus", "overtime", "transMo", "transPaid", "salDed", "advDed", "net"] as const).forEach((k) => {
+        MONEY_KEYS.forEach((k) => {
           totRow.getCell(k).numFmt = MONEY_FMT;
         });
 

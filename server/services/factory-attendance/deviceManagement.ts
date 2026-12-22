@@ -28,6 +28,100 @@ export class AttendanceDeviceError extends Error {
   }
 }
 
+/** Active workers and office employees matching the search, at most 100 of each kind. */
+async function searchPersonnel(db: Database, companyId: number, q: string) {
+  const pattern = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+  const [workerRows, employeeRows] = await Promise.all([
+    db
+      .select({ id: factoryWorkers.id, name: factoryWorkers.fullName, code: factoryWorkers.employeeCode })
+      .from(factoryWorkers)
+      .where(
+        and(
+          eq(factoryWorkers.companyId, companyId),
+          eq(factoryWorkers.active, true),
+          q ? or(ilike(factoryWorkers.fullName, pattern), ilike(factoryWorkers.employeeCode, pattern)) : undefined
+        )
+      )
+      .orderBy(asc(factoryWorkers.fullName))
+      .limit(101),
+    db
+      .select({ id: employees.id, firstName: employees.firstName, lastName: employees.lastName, code: employees.code })
+      .from(employees)
+      .where(
+        and(
+          eq(employees.companyId, companyId),
+          eq(employees.active, true),
+          eq(employees.employeeType, "Employee"),
+          isNull(employees.deletedAt),
+          q
+            ? or(
+                ilike(employees.firstName, pattern),
+                ilike(employees.lastName, pattern),
+                ilike(employees.code, pattern)
+              )
+            : undefined
+        )
+      )
+      .orderBy(asc(employees.firstName))
+      .limit(101),
+  ]);
+  return {
+    people: [
+      ...workerRows.slice(0, 100).map((row) => ({ ...row, kind: "worker" as const })),
+      ...employeeRows.slice(0, 100).map((row) => ({
+        id: row.id,
+        name: `${row.firstName} ${row.lastName}`,
+        code: row.code,
+        kind: "employee" as const,
+      })),
+    ],
+    peopleTruncated: workerRows.length > 100 || employeeRows.length > 100,
+  };
+}
+
+/** One page of the device's PIN mappings, and the PINs it has reported that nobody is linked to. */
+async function loadDeviceMappings(db: Database, companyId: number, deviceId: number, offset: number) {
+  const [mappingRows, unknownPins] = await Promise.all([
+    db
+      .select({
+        id: people.id,
+        deviceUserId: people.deviceUserId,
+        workerId: people.workerId,
+        employeeId: people.employeeId,
+        active: people.active,
+        workerName: factoryWorkers.fullName,
+        employeeFirstName: employees.firstName,
+        employeeLastName: employees.lastName,
+      })
+      .from(people)
+      .leftJoin(
+        factoryWorkers,
+        and(eq(people.workerId, factoryWorkers.id), eq(people.companyId, factoryWorkers.companyId))
+      )
+      .leftJoin(employees, and(eq(people.employeeId, employees.id), eq(people.companyId, employees.companyId)))
+      .where(and(eq(people.companyId, companyId), eq(people.deviceId, deviceId)))
+      .orderBy(asc(people.id))
+      .limit(501)
+      .offset(offset),
+    db
+      .select({ deviceUserId: scans.deviceUserId, count: sql<number>`count(*)::int` })
+      .from(scans)
+      .leftJoin(
+        people,
+        and(
+          eq(people.companyId, scans.companyId),
+          eq(people.deviceId, scans.deviceId),
+          eq(people.deviceUserId, scans.deviceUserId)
+        )
+      )
+      .where(and(eq(scans.companyId, companyId), eq(scans.deviceId, deviceId), isNull(people.id)))
+      .groupBy(scans.deviceUserId)
+      .orderBy(asc(scans.deviceUserId))
+      .limit(100),
+  ]);
+  return { mappings: mappingRows.slice(0, 500), mappingsMore: mappingRows.length > 500, unknownPins };
+}
+
 export async function loadAttendanceDevices(
   db: Database,
   companyId: number,
@@ -72,93 +166,11 @@ export async function loadAttendanceDevices(
   if (!deviceId)
     return { ...base, people: [], peopleTruncated: false, mappings: [], mappingsMore: false, unknownPins: [] };
   if (!deviceRows.some((device) => device.id === deviceId)) throw new AttendanceDeviceError("Device not found", 404);
-  const pattern = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
-  const [workerRows, employeeRows, mappingRows, unknownPins] = await Promise.all([
-    db
-      .select({ id: factoryWorkers.id, name: factoryWorkers.fullName, code: factoryWorkers.employeeCode })
-      .from(factoryWorkers)
-      .where(
-        and(
-          eq(factoryWorkers.companyId, companyId),
-          eq(factoryWorkers.active, true),
-          q ? or(ilike(factoryWorkers.fullName, pattern), ilike(factoryWorkers.employeeCode, pattern)) : undefined
-        )
-      )
-      .orderBy(asc(factoryWorkers.fullName))
-      .limit(101),
-    db
-      .select({ id: employees.id, firstName: employees.firstName, lastName: employees.lastName, code: employees.code })
-      .from(employees)
-      .where(
-        and(
-          eq(employees.companyId, companyId),
-          eq(employees.active, true),
-          eq(employees.employeeType, "Employee"),
-          isNull(employees.deletedAt),
-          q
-            ? or(
-                ilike(employees.firstName, pattern),
-                ilike(employees.lastName, pattern),
-                ilike(employees.code, pattern)
-              )
-            : undefined
-        )
-      )
-      .orderBy(asc(employees.firstName))
-      .limit(101),
-    db
-      .select({
-        id: people.id,
-        deviceUserId: people.deviceUserId,
-        workerId: people.workerId,
-        employeeId: people.employeeId,
-        active: people.active,
-        workerName: factoryWorkers.fullName,
-        employeeFirstName: employees.firstName,
-        employeeLastName: employees.lastName,
-      })
-      .from(people)
-      .leftJoin(
-        factoryWorkers,
-        and(eq(people.workerId, factoryWorkers.id), eq(people.companyId, factoryWorkers.companyId))
-      )
-      .leftJoin(employees, and(eq(people.employeeId, employees.id), eq(people.companyId, employees.companyId)))
-      .where(and(eq(people.companyId, companyId), eq(people.deviceId, deviceId)))
-      .orderBy(asc(people.id))
-      .limit(501)
-      .offset(offset),
-    db
-      .select({ deviceUserId: scans.deviceUserId, count: sql<number>`count(*)::int` })
-      .from(scans)
-      .leftJoin(
-        people,
-        and(
-          eq(people.companyId, scans.companyId),
-          eq(people.deviceId, scans.deviceId),
-          eq(people.deviceUserId, scans.deviceUserId)
-        )
-      )
-      .where(and(eq(scans.companyId, companyId), eq(scans.deviceId, deviceId), isNull(people.id)))
-      .groupBy(scans.deviceUserId)
-      .orderBy(asc(scans.deviceUserId))
-      .limit(100),
+  const [personnel, mappings] = await Promise.all([
+    searchPersonnel(db, companyId, q),
+    loadDeviceMappings(db, companyId, deviceId, offset),
   ]);
-  return {
-    ...base,
-    people: [
-      ...workerRows.slice(0, 100).map((row) => ({ ...row, kind: "worker" as const })),
-      ...employeeRows.slice(0, 100).map((row) => ({
-        id: row.id,
-        name: `${row.firstName} ${row.lastName}`,
-        code: row.code,
-        kind: "employee" as const,
-      })),
-    ],
-    peopleTruncated: workerRows.length > 100 || employeeRows.length > 100,
-    mappings: mappingRows.slice(0, 500),
-    mappingsMore: mappingRows.length > 500,
-    unknownPins,
-  };
+  return { ...base, ...personnel, ...mappings };
 }
 
 type AuditActor = { userId: string; username: string };

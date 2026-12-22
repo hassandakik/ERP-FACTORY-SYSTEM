@@ -18,7 +18,11 @@ import {
 import { assertNoOverlappingPayroll } from "./payrollPeriodOverlapPolicy";
 import { PayrollServiceError } from "./payrollServiceError";
 import { loadWorkerInputs } from "./loadWorkerInputs";
-import { loadApprovedMachinePayroll, lockAndVerifyMachinePayroll } from "./approvedMachinePayroll";
+import {
+  assertPreviewedMachineEvidence,
+  lockAndVerifyMachinePayroll,
+  machinePayrollNotes,
+} from "./approvedMachinePayroll";
 import { resolveFactoryWorkerExpenseLedger } from "./resolveFactoryWorkerExpenseLedger";
 
 /** A factory worker row, as the bulk generation selects it. */
@@ -167,6 +171,14 @@ async function lockPayrollPeriodTx(
   }
 }
 
+async function markDeductionsApplied(tx: DbTransaction, deductionIds: number[] | undefined, payrollId: number) {
+  if (!deductionIds?.length) return;
+  await tx
+    .update(factoryWorkerDeductions)
+    .set({ applied: true, payrollId })
+    .where(inArray(factoryWorkerDeductions.id, deductionIds));
+}
+
 export interface GenerateBulkFactoryPayrollsInput {
   companyId: number;
   request: BulkPayrollRequest;
@@ -179,18 +191,7 @@ export async function generateBulkFactoryPayrolls(input: GenerateBulkFactoryPayr
   const { companyId, request } = input;
   const { periodStart, periodEnd, days, bonus } = parsePeriod(request);
   const { targetWorkers, workerIdList } = await loadTargetWorkers(companyId, request.workerIds, periodStart, periodEnd);
-  if (request.useApprovedMachineHours) {
-    const initial = await loadApprovedMachinePayroll(db, companyId, targetWorkers, periodStart, periodEnd);
-    if (
-      !request.machineEvidence ||
-      Object.keys(request.machineEvidence).length !== initial.size ||
-      [...initial].some(([id, value]) => request.machineEvidence?.[String(id)] !== value.fingerprint)
-    ) {
-      throw new PayrollServiceError(409, "Attendance or pay rates changed; preview again");
-    }
-  } else if (request.machineEvidence) {
-    throw new PayrollServiceError(400, "Machine payroll selection mismatch");
-  }
+  await assertPreviewedMachineEvidence(db, companyId, targetWorkers, { from: periodStart, to: periodEnd }, request);
   const { attendanceByWorker, deductionByWorker, deductionAmtByWorker } = await loadWorkerInputs(
     companyId,
     periodStart,
@@ -266,20 +267,12 @@ export async function generateBulkFactoryPayrolls(input: GenerateBulkFactoryPayr
           overtimeHours: overtimeHours?.toFixed(2) ?? "0",
           status: "DRAFT",
           notes: machine
-            ? [request.notes, "Approved machine attendance: " + machine.reviewed.get(worker.id)?.fingerprint]
-                .filter(Boolean)
-                .join("\n")
+            ? machinePayrollNotes(request.notes, machine.reviewed.get(worker.id)?.fingerprint)
             : request.notes || null,
           cashAccountId: request.cashAccountId ? parseInt(String(request.cashAccountId)) : null,
         })
         .returning({ id: factoryPayrolls.id });
-      // Mark pending deductions as applied
-      if (deductionByWorker[worker.id]?.length) {
-        await tx
-          .update(factoryWorkerDeductions)
-          .set({ applied: true, payrollId: newPayroll.id })
-          .where(inArray(factoryWorkerDeductions.id, deductionByWorker[worker.id]));
-      }
+      await markDeductionsApplied(tx, deductionByWorker[worker.id], newPayroll.id);
       // Settle the same cent-exact advance amount persisted on the payroll.
       await settleAdvancesForPayroll(tx, advances, accounting.advances);
       totalNetCents += accounting.netCents;

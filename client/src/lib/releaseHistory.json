@@ -3,7 +3,8 @@
     "version": "3.34.0",
     "date": "2026-12-22",
     "changes": [
-      "Add Factory attendance device setup and reviewed machine punches for SpeedFace terminals."
+      "Add Factory attendance device setup and reviewed machine punches for SpeedFace terminals.",
+      "Show the attendance terminal, machine attendance and payroll run screens in Arabic and French, and correct wrong wording such as \"Disabled\", \"Leave\" and \"Run Payroll\"."
     ]
   },
   {

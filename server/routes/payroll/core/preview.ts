@@ -61,6 +61,32 @@ function loadPendingAdjustments(companyId: number, workerIds?: number[]) {
   ]);
 }
 
+type AttendanceDay = { date: string; status: string };
+
+/** Present, absent and half days of the period, each in date order. */
+function attendanceBreakdown(records: readonly { attendanceDate: string; status: string }[]) {
+  let presentDays = 0;
+  let absentDays = 0;
+  const presentDates: AttendanceDay[] = [];
+  const absentDates: AttendanceDay[] = [];
+  const halfDayDates: AttendanceDay[] = [];
+  for (const { attendanceDate: date, status } of records) {
+    if (status === "Present" || status === "Late" || status === "Leave") {
+      presentDays += 1;
+      presentDates.push({ date, status });
+    } else if (status === "Half Day") {
+      presentDays += 0.5;
+      absentDays += 0.5;
+      halfDayDates.push({ date, status });
+    } else if (status === "Absent") {
+      absentDays += 1;
+      absentDates.push({ date, status });
+    }
+  }
+  for (const dates of [presentDates, absentDates, halfDayDates]) dates.sort((a, b) => a.date.localeCompare(b.date));
+  return { presentDays, absentDays, presentDates, absentDates, halfDayDates };
+}
+
 export function registerPayrollPreviewRoutes(app: Express) {
   // POST /api/factory/payrolls/preview - Preview payroll calculation with attendance breakdown (no DB writes)
   app.post(
@@ -183,33 +209,8 @@ export function registerPayrollPreviewRoutes(app: Express) {
           // Attendance breakdown shown next to the amounts
           const machine = approvedMachine?.get(worker.id);
           const workerAttRecs = machine?.attendance ?? (attendanceByWorker.get(worker.id) || []);
-          let presentDays = 0;
-          let absentDays = 0;
-          const presentDates: { date: string; status: string }[] = [];
-          const absentDates: { date: string; status: string }[] = [];
-          const halfDayDates: { date: string; status: string }[] = [];
-          const updatePresentDates = () => {
-            for (const att of workerAttRecs) {
-              const entry = { date: att.attendanceDate, status: att.status };
-              if (att.status === "Present" || att.status === "Late" || att.status === "Leave") {
-                presentDays += 1;
-                presentDates.push(entry);
-              } else if (att.status === "Half Day") {
-                presentDays += 0.5;
-                absentDays += 0.5;
-                halfDayDates.push(entry);
-              } else if (att.status === "Absent") {
-                absentDays += 1;
-                absentDates.push(entry);
-              }
-            }
-          };
-          updatePresentDates();
-
-          presentDates.sort((a, b) => a.date.localeCompare(b.date));
-          absentDates.sort((a, b) => a.date.localeCompare(b.date));
-          halfDayDates.sort((a, b) => a.date.localeCompare(b.date));
-
+          const { presentDays, absentDays, presentDates, absentDates, halfDayDates } =
+            attendanceBreakdown(workerAttRecs);
           const totalAdvanceBalance = advanceByWorker[worker.id] ?? new MoneyDecimal(0);
           const pendingDeductionRecords = pendingDeductionRecordsByWorker[worker.id] || [];
           const pay = computeWorkerPayAmounts({

@@ -8,7 +8,9 @@ import {
 } from "@shared/schema";
 import type { Database, DbTransaction } from "../../db";
 import type {
+  MachineAttendanceRow,
   MachineDayApproval,
+  MachineDayStatus,
   MachineReviewInput,
   OfficialMachineStatus,
 } from "@shared/factoryMachineAttendanceContract";
@@ -18,7 +20,10 @@ import { loadMachineAttendanceReport } from "./machineAttendanceReport";
 import { lockMachineAttendanceCompany, type ReviewActor } from "./machineScheduleService";
 
 const days = factoryAttendanceShiftDays;
-const officialStatuses = new Set<string>(["Present", "Late", "Half Day", "Absent", "Leave"]);
+const approvableStatuses = new Set<string>(["Present", "Late", "Half Day", "Absent", "Leave", "Rest", "Holiday"]);
+const isApprovable = (status: MachineDayStatus): status is MachineDayApproval["status"] =>
+  approvableStatuses.has(status);
+
 export async function lockAttendanceDevicesForReview(tx: DbTransaction, companyId: number) {
   await tx
     .select({ id: factoryAttendanceDevices.id })
@@ -95,6 +100,101 @@ async function attachOfficialAttendance(
   return prior.id;
 }
 
+type ApprovalStatus = MachineDayApproval["status"];
+type SelectedDay = typeof days.$inferSelect;
+type CoveringPayroll = { workerId: number; start: string; end: string };
+
+/** Payrolls of the selected workers that touch the period, locked while the days are approved. */
+async function lockCoveringPayrolls(
+  tx: DbTransaction,
+  companyId: number,
+  selected: readonly SelectedDay[],
+  from: string,
+  to: string
+): Promise<CoveringPayroll[]> {
+  const workerIds = [...new Set(selected.flatMap((day) => (day.workerId === null ? [] : [day.workerId])))];
+  return workerIds.length
+    ? await tx
+        .select({
+          workerId: factoryPayrolls.workerId,
+          start: factoryPayrolls.periodStart,
+          end: factoryPayrolls.periodEnd,
+        })
+        .from(factoryPayrolls)
+        .where(
+          and(
+            eq(factoryPayrolls.companyId, companyId),
+            inArray(factoryPayrolls.workerId, workerIds),
+            lte(factoryPayrolls.periodStart, to),
+            gte(factoryPayrolls.periodEnd, from)
+          )
+        )
+        .for("update")
+    : [];
+}
+
+/** Refuses anything that is not exactly the evidence the reviewer saw; returns the status to record. */
+function approvableStatus(
+  day: SelectedDay,
+  row: MachineAttendanceRow,
+  fingerprint: string | undefined,
+  approveAbsences: boolean,
+  payrolls: readonly CoveringPayroll[]
+): ApprovalStatus {
+  if (!row.canApprove || row.fingerprint !== fingerprint) {
+    throw new AttendanceDeviceError("Attendance changed or is not ready: " + row.name + " / " + row.date, 409);
+  }
+  const status = row.calculation.status;
+  if (!isApprovable(status)) throw new AttendanceDeviceError("Unresolved attendance cannot be approved", 409);
+  if (status === "Absent" && !approveAbsences) {
+    throw new AttendanceDeviceError("Absences require explicit confirmation after reconciling all device records", 409);
+  }
+  const covered = payrolls.some(
+    (payroll) => payroll.workerId === day.workerId && payroll.start <= day.workDate && payroll.end >= day.workDate
+  );
+  if (covered) {
+    throw new AttendanceDeviceError(
+      "Existing payroll covers " + row.name + " / " + row.date + "; no changes made",
+      409
+    );
+  }
+  return status;
+}
+
+async function recordApproval(
+  tx: DbTransaction,
+  companyId: number,
+  actor: ReviewActor,
+  day: SelectedDay,
+  evidence: MachineDayApproval,
+  approvedAt: Date
+) {
+  const { approvedBy } = evidence;
+  await tx
+    .update(days)
+    .set({ approvedBy, approvedAt, approval: evidence, updatedAt: approvedAt })
+    .where(and(eq(days.companyId, companyId), eq(days.id, day.id)));
+  await writeAuditEvent(
+    {
+      ...actor,
+      companyId,
+      action: "update",
+      tableName: "factory_attendance_shift_days",
+      recordId: day.id,
+      changes: {
+        approvedBy: { new: approvedBy },
+        status: { new: evidence.status },
+        officialAttendanceId: { new: evidence.officialAttendanceId },
+        regularMinutes: { new: evidence.calculation.regularMinutes },
+        overtimeMinutes: { new: evidence.calculation.overtimeMinutes },
+        evidence: { new: evidence.fingerprint },
+        workDate: { new: day.workDate },
+      },
+    },
+    tx
+  );
+}
+
 export async function approveMachineAttendance(
   db: Database,
   companyId: number,
@@ -126,25 +226,7 @@ export async function approveMachineAttendance(
     });
     const byId = new Map(report.rows.map((row) => [row.id, row]));
     const expected = new Map(input.reviews.map((row) => [row.scheduleId, row.fingerprint]));
-    const workerIds = [...new Set(selected.flatMap((day) => (day.workerId === null ? [] : [day.workerId])))];
-    const payrolls = workerIds.length
-      ? await tx
-          .select({
-            workerId: factoryPayrolls.workerId,
-            start: factoryPayrolls.periodStart,
-            end: factoryPayrolls.periodEnd,
-          })
-          .from(factoryPayrolls)
-          .where(
-            and(
-              eq(factoryPayrolls.companyId, companyId),
-              inArray(factoryPayrolls.workerId, workerIds),
-              lte(factoryPayrolls.periodStart, dates[dates.length - 1]),
-              gte(factoryPayrolls.periodEnd, dates[0])
-            )
-          )
-          .for("update")
-      : [];
+    const payrolls = await lockCoveringPayrolls(tx, companyId, selected, dates[0], dates[dates.length - 1]);
     const now = new Date();
     let approved = 0;
     let alreadyApproved = 0;
@@ -158,72 +240,22 @@ export async function approveMachineAttendance(
         alreadyApproved++;
         continue;
       }
-      if (!row.canApprove || row.fingerprint !== expected.get(day.id)) {
-        throw new AttendanceDeviceError("Attendance changed or is not ready: " + row.name + " / " + row.date, 409);
-      }
-      const status = row.calculation.status;
-      if (!officialStatuses.has(status) && status !== "Rest" && status !== "Holiday") {
-        throw new AttendanceDeviceError("Unresolved attendance cannot be approved", 409);
-      }
-      if (status === "Absent" && !input.approveAbsences) {
-        throw new AttendanceDeviceError(
-          "Absences require explicit confirmation after reconciling all device records",
-          409
-        );
-      }
-      if (
-        day.workerId !== null &&
-        payrolls.some(
-          (payroll) => payroll.workerId === day.workerId && payroll.start <= day.workDate && payroll.end >= day.workDate
-        )
-      ) {
-        throw new AttendanceDeviceError(
-          "Existing payroll covers " + row.name + " / " + row.date + "; no changes made",
-          409
-        );
-      }
-      const officialId =
+      const status = approvableStatus(day, row, expected.get(day.id), input.approveAbsences, payrolls);
+      const note = "Machine attendance approved; review #" + day.id;
+      const officialAttendanceId =
         status === "Rest" || status === "Holiday"
           ? null
-          : await attachOfficialAttendance(
-              tx,
-              companyId,
-              day,
-              status as OfficialMachineStatus,
-              "Machine attendance approved; review #" + day.id
-            );
+          : await attachOfficialAttendance(tx, companyId, day, status, note);
       const evidence: MachineDayApproval = {
         fingerprint: row.fingerprint,
-        status: status as MachineDayApproval["status"],
+        status,
         calculation: row.calculation,
-        officialAttendanceId: officialId,
+        officialAttendanceId,
         approvedBy,
         approvedAt: now.toISOString(),
         verifiedNoMissingUploads: true,
       };
-      await tx
-        .update(days)
-        .set({ approvedBy, approvedAt: now, approval: evidence, updatedAt: now })
-        .where(and(eq(days.companyId, companyId), eq(days.id, day.id)));
-      await writeAuditEvent(
-        {
-          ...actor,
-          companyId,
-          action: "update",
-          tableName: "factory_attendance_shift_days",
-          recordId: day.id,
-          changes: {
-            approvedBy: { new: approvedBy },
-            status: { new: status },
-            officialAttendanceId: { new: officialId },
-            regularMinutes: { new: row.calculation.regularMinutes },
-            overtimeMinutes: { new: row.calculation.overtimeMinutes },
-            evidence: { new: row.fingerprint },
-            workDate: { new: day.workDate },
-          },
-        },
-        tx
-      );
+      await recordApproval(tx, companyId, actor, day, evidence, now);
       approved++;
     }
     return { approved, alreadyApproved };

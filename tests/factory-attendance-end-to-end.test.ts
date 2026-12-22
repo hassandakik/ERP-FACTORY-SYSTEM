@@ -27,6 +27,7 @@ import {
   loadApprovedMachinePayroll,
   lockAndVerifyMachinePayroll,
 } from "../server/services/payroll/approvedMachinePayroll";
+import { defined } from "@shared/defined";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const prefix = "zktphase8";
@@ -82,7 +83,7 @@ describeDatabase("Factory machine attendance end-to-end on disposable PostgreSQL
       model: "SpeedFace-V5L",
       timezone: "Asia/Beirut",
     });
-    if (!registration.credential || !registration.deviceId) throw new Error("Registration failed");
+    if (!("credential" in registration)) throw new Error("Registration failed");
     credential = registration.credential;
     deviceId = registration.deviceId;
     await action({
@@ -213,11 +214,13 @@ describeDatabase("Factory machine attendance end-to-end on disposable PostgreSQL
         })
       );
     expect(evidence).toBeDefined();
-    await expect(verify(evidence!.fingerprint)).resolves.toBeDefined();
+    await expect(verify(defined(evidence, "approved evidence").fingerprint)).resolves.toBeDefined();
     // Delayed upload after approval invalidates the evidence, never edits payroll.
     expect((await push("0007\t2025-12-01 17:30:00\t1\t15\t0")).status).toBe(200);
     expect((await report()).rows[0].changedAfterApproval).toBe(true);
-    await expect(verify(evidence!.fingerprint)).rejects.toThrow(/approve|reconcile|changed/);
+    await expect(verify(defined(evidence, "approved evidence").fingerprint)).rejects.toThrow(
+      /approve|reconcile|changed/
+    );
     expect(
       await scoped(
         async () => await db.select().from(factoryPayrolls).where(eq(factoryPayrolls.companyId, ctx.companyId))
@@ -228,8 +231,8 @@ describeDatabase("Factory machine attendance end-to-end on disposable PostgreSQL
   it("revokes old credentials immediately when rotated", async () => {
     const old = credential;
     const rotated = await action({ action: "rotate", companyId: ctx.companyId, deviceId });
-    expect(rotated.credential).toBeDefined();
-    credential = rotated.credential!;
+    if (!("credential" in rotated)) throw new Error("Rotation failed");
+    credential = rotated.credential;
     expect((await push(sample, old)).status).toBe(401);
     expect((await push(sample)).status).toBe(401);
     await action({ action: "enable", companyId: ctx.companyId, deviceId, enabled: true });
