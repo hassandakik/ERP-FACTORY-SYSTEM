@@ -1,8 +1,9 @@
+import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 // Extracted from ./FactoryNetPositionDetails.tsx
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { ChevronRight,ChevronLeft,RefreshCw,CalendarDays } from "lucide-react";
-import { shiftDate,formatDateLabel } from "./utils";
+import { RefreshCw, CalendarDays } from "lucide-react";
+import { formatDateLabel } from "./utils";
 import { useFactoryNetPositionDetailsState } from "./useFactoryNetPositionDetailsState";
 import { labelled } from "../shared/factoryA11yProps";
 
@@ -31,17 +32,15 @@ export function FactoryNetPositionDetailsContent({
         />
       </div>
       <div className="flex items-center gap-2 flex-wrap">
-        {/* Date navigation */}
-        <div className="flex items-center gap-1 border rounded-md px-1 py-0.5">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setAsOf(shiftDate(displayAsOf, -1))}
-            data-testid="button-date-prev"
-            title="Previous day"
-          >
-            <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" />
-          </Button>
+        <BrowseDateNavigation
+          value={displayAsOf}
+          max={companyToday}
+          scopeKey="factory-net-position"
+          previousTestId="button-date-prev"
+          nextTestId="button-date-next"
+          onChange={(date) => setAsOf(date >= companyToday ? "" : date)}
+          className="border px-1 py-0.5"
+        >
           <div className="flex items-center gap-1.5 px-1">
             <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
             <input
@@ -53,20 +52,7 @@ export function FactoryNetPositionDetailsContent({
               {...labelled("As of date", "input-as-of-date")}
             />
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => {
-              const next = shiftDate(displayAsOf, 1);
-              setAsOf(next >= companyToday ? "" : next);
-            }}
-            disabled={isToday}
-            data-testid="button-date-next"
-            title="Next day"
-          >
-            <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
-          </Button>
-        </div>
+        </BrowseDateNavigation>
         {!isToday && (
           <Button variant="outline" size="sm" onClick={() => setAsOf("")} data-testid="button-date-today">
             Today

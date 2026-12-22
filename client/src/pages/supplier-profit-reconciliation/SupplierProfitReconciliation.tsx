@@ -1,3 +1,4 @@
+import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -112,27 +113,50 @@ export default function SupplierProfitReconciliation() {
               {period === "day" && (
                 <ErpField id="profit-day" label="Day">
                   {(control) => (
-                    <Input {...control} type="date" value={day} onChange={(event) => setDay(event.target.value)} />
+                    <BrowseDateNavigation value={day} onChange={setDay} scopeKey="supplier-profit-day">
+                      <Input {...control} type="date" value={day} onChange={(event) => setDay(event.target.value)} />
+                    </BrowseDateNavigation>
                   )}
                 </ErpField>
               )}
               {period === "month" && (
                 <ErpField id="profit-month" label="Month">
                   {(control) => (
-                    <Input {...control} type="month" value={month} onChange={(event) => setMonth(event.target.value)} />
+                    <BrowseDateNavigation
+                      value={month}
+                      onChange={setMonth}
+                      scopeKey="supplier-profit-month"
+                      unit="month"
+                    >
+                      <Input
+                        {...control}
+                        type="month"
+                        value={month}
+                        onChange={(event) => setMonth(event.target.value)}
+                      />
+                    </BrowseDateNavigation>
                   )}
                 </ErpField>
               )}
               {period === "year" && (
                 <ErpField id="profit-year" label="Year">
                   {(control) => (
-                    <NumericInput
-                      {...control}
+                    <BrowseDateNavigation
+                      value={year}
+                      onChange={setYear}
+                      scopeKey="supplier-profit-year"
+                      unit="year"
                       min="2000"
                       max="2100"
-                      value={year}
-                      onChange={(event) => setYear(event.target.value)}
-                    />
+                    >
+                      <NumericInput
+                        {...control}
+                        min="2000"
+                        max="2100"
+                        value={year}
+                        onChange={(event) => setYear(event.target.value)}
+                      />
+                    </BrowseDateNavigation>
                   )}
                 </ErpField>
               )}

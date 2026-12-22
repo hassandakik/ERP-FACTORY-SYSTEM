@@ -1,3 +1,4 @@
+import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -49,9 +50,7 @@ const WASTE_TYPE_LABEL: Record<string, string> = {
 
 function fmt(n: number | string, decimals = 0) {
   const v = typeof n === "string" ? parseFloat(n) : n;
-  return isNaN(v)
-    ? "0"
-    : formatNumber(v, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return isNaN(v) ? "0" : formatNumber(v, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
 function CollapsiblePane({ open, children }: { open: boolean; children: React.ReactNode }) {
@@ -101,13 +100,15 @@ export default function FactoryDashboard() {
       <PageHeader title="Factory Dashboard" subtitle="Production overview and operations">
         <div className="space-y-1">
           <Label className="text-xs text-muted-foreground">Date</Label>
-          <Input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="w-44"
-            data-testid="input-date"
-          />
+          <BrowseDateNavigation value={date} onChange={setDate} scopeKey="factory-dashboard">
+            <Input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="w-44"
+              data-testid="input-date"
+            />
+          </BrowseDateNavigation>
         </div>
       </PageHeader>
 

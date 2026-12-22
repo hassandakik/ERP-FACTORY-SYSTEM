@@ -1,3 +1,4 @@
+import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 // Extracted from ./PressingHourlyTargets.tsx
 import { CalendarClock, CalendarDays, RefreshCw, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { usePressingHourlyTargetsState } from "./usePressingHourlyTargetsState";
 
 export function PressingHourlyTargetsHeader({
+  navigationActive = true,
   data,
   openDailySchedule,
   maxDay,
@@ -20,6 +22,7 @@ export function PressingHourlyTargetsHeader({
   now,
   t,
 }: {
+  navigationActive?: boolean;
   data: PressingHourlySnapshot | undefined;
   openDailySchedule: () => void;
   maxDay: string | undefined;
@@ -64,14 +67,22 @@ export function PressingHourlyTargetsHeader({
       </div>
       <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
         <CalendarDays className="hidden h-4 w-4 text-muted-foreground sm:block" />
-        <Input
-          aria-label="Hourly target date"
-          type="date"
-          max={maxDay}
-          className="h-11 min-w-0 flex-1 rounded-lg border-border/70 bg-background text-base sm:w-[160px] sm:flex-none sm:text-sm"
+        <BrowseDateNavigation
           value={day || data?.day || ""}
-          onChange={(event) => setDay(event.target.value)}
-        />
+          onChange={setDay}
+          scopeKey="pressing-hourly"
+          active={navigationActive}
+          max={maxDay}
+        >
+          <Input
+            aria-label="Hourly target date"
+            type="date"
+            max={maxDay}
+            className="h-11 min-w-0 flex-1 rounded-lg border-border/70 bg-background text-base sm:w-[160px] sm:flex-none sm:text-sm"
+            value={day || data?.day || ""}
+            onChange={(event) => setDay(event.target.value)}
+          />
+        </BrowseDateNavigation>
         <Button
           size="sm"
           variant="outline"

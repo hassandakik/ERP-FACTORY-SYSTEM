@@ -1,3 +1,4 @@
+import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 /**
  * Phase 6 ERP inventory and COGS ledger bridge.
  * Read-only: a discrepancy is not a mandate to generate correction vouchers.
@@ -112,12 +113,14 @@ export default function ErpInventoryAccounting() {
           <div className="flex flex-wrap items-end gap-3">
             <div>
               <Label htmlFor="inventory-accounting-date">As-of date</Label>
-              <Input
-                id="inventory-accounting-date"
-                type="date"
-                value={asOf}
-                onChange={(e) => setAsOf(e.target.value)}
-              />
+              <BrowseDateNavigation value={asOf} onChange={setAsOf} scopeKey="inventory-as-of">
+                <Input
+                  id="inventory-accounting-date"
+                  type="date"
+                  value={asOf}
+                  onChange={(e) => setAsOf(e.target.value)}
+                />
+              </BrowseDateNavigation>
             </div>
             <Button
               variant="outline"

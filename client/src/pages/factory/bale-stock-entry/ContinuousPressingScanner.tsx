@@ -77,7 +77,7 @@ export function ContinuousPressingScanner(props: {
   } = useContinuousPressingScannerState(props);
 
   return (
-    <Card className="overflow-hidden" data-testid="continuous-pressing-scanner">
+    <Card className="overflow-hidden" data-testid="continuous-pressing-scanner" data-date-navigation-ignore="">
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-base">

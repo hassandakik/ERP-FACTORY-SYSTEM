@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./CostCenterReports.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
@@ -183,14 +184,32 @@ export function CostCenterReportsFilters({
       data-testid="cost-center-report-filters"
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-        <div className="space-y-1">
-          <Label htmlFor="cc-report-from">From</Label>
-          <Input id="cc-report-from" type="date" value={from} onChange={(e) => changeFilter(setFrom, e.target.value)} />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="cc-report-to">To</Label>
-          <Input id="cc-report-to" type="date" value={to} onChange={(e) => changeFilter(setTo, e.target.value)} />
-        </div>
+        <BrowseRangeNavigation
+          from={from}
+          to={to}
+          onChange={(from, to) => {
+            changeFilter(setFrom, from);
+            changeFilter(setTo, to);
+          }}
+          scopeKey="cost-center-report"
+          className="sm:col-span-2"
+        >
+          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label htmlFor="cc-report-from">From</Label>
+              <Input
+                id="cc-report-from"
+                type="date"
+                value={from}
+                onChange={(e) => changeFilter(setFrom, e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="cc-report-to">To</Label>
+              <Input id="cc-report-to" type="date" value={to} onChange={(e) => changeFilter(setTo, e.target.value)} />
+            </div>
+          </div>
+        </BrowseRangeNavigation>
         <div className="space-y-1">
           <Label>Cost Center</Label>
           <Select value={centerFilter} onValueChange={(v) => changeFilter(setCenterFilter, v)} disabled={consolidated}>

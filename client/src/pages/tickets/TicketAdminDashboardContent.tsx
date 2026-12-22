@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 // Extracted from ./TicketAdminDashboard.tsx
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -71,14 +72,24 @@ export function TicketAdminDashboardContent({
         data-testid="ticket-admin-filters"
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <label className="space-y-1 text-sm">
-            {t("tickets.ticketAdminDashboardContent.createdFromUtc")}
-            <Input type="date" value={filters.from} onChange={(e) => set("from", e.target.value)} />
-          </label>
-          <label className="space-y-1 text-sm">
-            {t("tickets.ticketAdminDashboardContent.createdThroughUtc")}
-            <Input type="date" value={filters.to} onChange={(e) => set("to", e.target.value)} />
-          </label>
+          <BrowseRangeNavigation
+            from={filters.from}
+            to={filters.to}
+            onChange={(from, to) => setFilters((prev) => ({ ...prev, from, to }))}
+            scopeKey="ticket-admin"
+            className="sm:col-span-2"
+          >
+            <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+              <label className="space-y-1 text-sm">
+                {t("tickets.ticketAdminDashboardContent.createdFromUtc")}
+                <Input type="date" value={filters.from} onChange={(e) => set("from", e.target.value)} />
+              </label>
+              <label className="space-y-1 text-sm">
+                {t("tickets.ticketAdminDashboardContent.createdThroughUtc")}
+                <Input type="date" value={filters.to} onChange={(e) => set("to", e.target.value)} />
+              </label>
+            </div>
+          </BrowseRangeNavigation>
           <label className="space-y-1 text-sm">
             {t("tickets.ticketAdminDashboardContent.status")}
             <Select value={filters.status || "__all__"} onValueChange={(v) => set("status", v === "__all__" ? "" : v)}>

@@ -29,6 +29,9 @@ interface DateNavigationProps {
   nextTestId?: string;
   previousLabel?: string;
   nextLabel?: string;
+  navigationLabel?: string;
+  className?: string;
+  showKeyboardDefault?: boolean;
 }
 
 export function DateNavigation(props: DateNavigationProps) {
@@ -53,6 +56,9 @@ function ScopedDateNavigation({
   nextTestId = "button-next-day",
   previousLabel = "Previous " + unit,
   nextLabel = "Next " + unit,
+  navigationLabel = "Date navigation",
+  className = "",
+  showKeyboardDefault = false,
 }: DateNavigationProps) {
   const root = useRef<HTMLDivElement>(null);
   const [jumpOpen, setJumpOpen] = useState(false);
@@ -80,7 +86,13 @@ function ScopedDateNavigation({
   const allowedJump = (date: string) => active && Boolean(onJump) && !hasUnsavedEdits() && (canJump?.(date) ?? true);
 
   return (
-    <div ref={root} className="flex min-w-0 items-center gap-1" role="group" aria-label="Date navigation">
+    <div
+      ref={root}
+      className={`flex min-w-0 items-center gap-1 rounded-lg focus-within:ring-2 focus-within:ring-ring/60 ${className}`}
+      role="group"
+      aria-label={navigationLabel}
+      data-date-navigation-primary={primary && active ? "true" : undefined}
+    >
       <Button
         type="button"
         variant="ghost"
@@ -94,7 +106,12 @@ function ScopedDateNavigation({
       >
         <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
       </Button>
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="min-w-0 flex-1">
+        {children}
+        {showKeyboardDefault && primary && active && (
+          <span className="block text-xs text-muted-foreground">Keyboard default</span>
+        )}
+      </div>
       <Button
         type="button"
         variant="ghost"

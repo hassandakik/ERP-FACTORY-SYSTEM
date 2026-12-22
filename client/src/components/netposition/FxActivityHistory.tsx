@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,14 +33,34 @@ export function FxActivityHistory({ view }: { view: FxHistoryView }) {
             </select>
           </label>
         )}
-        <label className="text-xs text-muted-foreground">
-          From
-          <Input type="date" value={from} max={to || asOf} onChange={(e) => setFrom(e.target.value)} />
-        </label>
-        <label className="text-xs text-muted-foreground">
-          To
-          <Input type="date" value={to} min={from || undefined} max={asOf} onChange={(e) => setTo(e.target.value)} />
-        </label>
+        <BrowseRangeNavigation
+          from={from}
+          to={to}
+          onChange={(from, to) => {
+            setFrom(from);
+            setTo(to);
+          }}
+          scopeKey="fx-history"
+          bounds={{ maxDate: asOf || undefined }}
+          primary={false}
+        >
+          <div className="flex min-w-0 flex-wrap items-end gap-2">
+            <label className="text-xs text-muted-foreground">
+              From
+              <Input type="date" value={from} max={to || asOf} onChange={(e) => setFrom(e.target.value)} />
+            </label>
+            <label className="text-xs text-muted-foreground">
+              To
+              <Input
+                type="date"
+                value={to}
+                min={from || undefined}
+                max={asOf}
+                onChange={(e) => setTo(e.target.value)}
+              />
+            </label>
+          </div>
+        </BrowseRangeNavigation>
         <Button
           size="sm"
           variant="ghost"

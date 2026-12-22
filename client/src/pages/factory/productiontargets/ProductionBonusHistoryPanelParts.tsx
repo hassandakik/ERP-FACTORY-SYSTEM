@@ -1,3 +1,4 @@
+import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -9,9 +10,7 @@ import { formatNumber } from "@/lib/format/numbers";
 type Report = ProductionTargetBonusReport;
 const statuses: ProductionTargetBonusStatus[] = ["DRAFT", "PENDING", "APPROVED", "POSTED", "REJECTED", "VOIDED"];
 const money = (value: string, currency: string) =>
-  formatNumber(Number(value), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
-  " " +
-  currency;
+  formatNumber(Number(value), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + currency;
 
 const filterLabel = "space-y-1 text-xs text-muted-foreground";
 
@@ -73,18 +72,31 @@ type FiltersProps = {
 export function ProductionBonusHistoryFilters(props: FiltersProps) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <HistoryDateFilter
-        label="Production from"
-        value={props.start}
-        onChange={props.setStart}
-        testId="bonus-report-from"
-      />
-      <HistoryDateFilter
-        label="Production through"
-        value={props.end}
-        onChange={props.setEnd}
-        testId="bonus-report-to"
-      />
+      <BrowseRangeNavigation
+        from={props.start}
+        to={props.end}
+        onChange={(from, to) => {
+          props.setStart(from);
+          props.setEnd(to);
+        }}
+        scopeKey="production-bonus-history"
+        className="sm:col-span-2"
+      >
+        <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+          <HistoryDateFilter
+            label="Production from"
+            value={props.start}
+            onChange={props.setStart}
+            testId="bonus-report-from"
+          />
+          <HistoryDateFilter
+            label="Production through"
+            value={props.end}
+            onChange={props.setEnd}
+            testId="bonus-report-to"
+          />
+        </div>
+      </BrowseRangeNavigation>
       <HistorySelectFilter
         label="Worker statement"
         testId="bonus-report-worker"

@@ -93,3 +93,10 @@ Existing bound restrictions, custom calendar, date state, export parameters, API
 ### Verification
 
 Focused local Vitest: 47 tests passed across six suites (including report-specific cadence, repeated steps, open ranges, bounds, legacy F2, company/account transitions, secondary controls and edit blocking). Syntax and unresolved-local-name checks passed on all changed TS/TSX files; the existing focused core TypeScript configuration passed. A repository-wide typecheck could not be performed in the partial working copy (unavailable unrelated source dependencies); no remote CI was requested or invoked. No merge or deployment.
+
+
+## Phase 4 — standalone controls and exceptions
+
+Implemented native day/month/year and range adapters, collective month selection, F2 format conversion, focus identification and primary-comparison hints. Integrated independent browsing filters across factory, inventory, accounting, retail, reporting, audit and export screens. Protected the active pressing/attendance editors and the open-items matching draft; excluded scanner and zoom shortcuts. Preserved explicit operational dates and all posting/permission safeguards. See [the full native candidate inventory](unified-date-navigation-phase4-inventory.md) for individual decisions and intentional exclusions.
+
+Verification: 58 focused local tests passed in eight suites, scoped TypeScript check passed, and all modified TS/TSX files passed syntax/unresolved-local-name checks. Full repository typecheck, live route acceptance and remote CI are deferred to Phase 5. No merge or deployment.
