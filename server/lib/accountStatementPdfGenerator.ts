@@ -10,7 +10,7 @@ import { sumMoney } from "./money";
 import { buildAccountStatementRows, type StatementPdfOptions } from "./buildAccountStatementRows";
 export type { StatementPdfOptions } from "./buildAccountStatementRows";
 import { loadAccountStatementCompanyInfo } from "./loadAccountStatementCompanyInfo";
-import { renderAccountStatementPdf } from "./renderAccountStatementPdf";
+import { renderAccountStatementPdf, statementPdfParticulars } from "./renderAccountStatementPdf";
 export { StatementAccountNotFoundError } from "./accountStatementPdfGeneratorHelpers";
 
 /**
@@ -131,7 +131,7 @@ export async function generateAccountStatementPdf(opts: StatementPdfOptions): Pr
 
   // ── Transaction rows ──
   rowsWithBalance.forEach((row, idx) => {
-    const particulars = row.narration || row.description || row.voucherType || "";
+    const particulars = statementPdfParticulars(row.narration || row.description || row.voucherType || "");
     const debitStr = row.totalDebit > 0 ? fmtAmt(row.totalDebit) : "-";
     const creditStr = row.totalCredit > 0 ? fmtAmt(row.totalCredit) : "-";
     const bal = row.runningBalance;
