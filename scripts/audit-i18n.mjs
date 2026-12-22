@@ -57,6 +57,11 @@ const compatibilityTranslationFiles = [
 ];
 
 const reviewedTechnicalValues = new Set([
+  // Two-step sign-in (3.35.0): internal faults in decoding or decrypting a stored
+  // authenticator secret. They surface only as a logged 500, never as interface text.
+  "Invalid base32 character",
+  "TWO_FACTOR_ENCRYPTION_KEY or SESSION_SECRET is required for two-factor sign-in",
+  "Unrecognised two-factor secret format",
   // Linked receipt correction and restore (main #3790-#3812): voucher descriptions
   // stored with the posted journal, i.e. ledger data, not interface text.
   '${reverse ? "Compensate" : "Repost"} linked receipt ${input.receiptId}, voucher ${doc.id}',

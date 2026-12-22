@@ -5609,5 +5609,55 @@
     "en": "Module plan changed",
     "ar": "تغيّرت خطة الوحدة",
     "fr": "Plan du module modifié"
+  },
+  {
+    "en": "Too many attempts. Please try again later.",
+    "ar": "محاولات كثيرة جدًا. يرجى المحاولة لاحقًا.",
+    "fr": "Trop de tentatives. Veuillez réessayer plus tard."
+  },
+  {
+    "en": "Your sign-in has expired. Please enter your username and password again.",
+    "ar": "انتهت صلاحية تسجيل الدخول. يرجى إدخال اسم المستخدم وكلمة المرور مرة أخرى.",
+    "fr": "Votre connexion a expiré. Veuillez saisir à nouveau votre nom d'utilisateur et votre mot de passe."
+  },
+  {
+    "en": "That code is not correct.",
+    "ar": "هذا الرمز غير صحيح.",
+    "fr": "Ce code n'est pas correct."
+  },
+  {
+    "en": "Too many wrong codes for this account. Please try again later.",
+    "ar": "رموز خاطئة كثيرة جدًا لهذا الحساب. يرجى المحاولة لاحقًا.",
+    "fr": "Trop de codes erronés pour ce compte. Veuillez réessayer plus tard."
+  },
+  {
+    "en": "An authenticator app is already set up.",
+    "ar": "تم إعداد تطبيق المصادقة بالفعل.",
+    "fr": "Une application d'authentification est déjà configurée."
+  },
+  {
+    "en": "Start setting up the authenticator app first.",
+    "ar": "ابدأ إعداد تطبيق المصادقة أولًا.",
+    "fr": "Commencez d'abord à configurer l'application d'authentification."
+  },
+  {
+    "en": "Set up an authenticator app first.",
+    "ar": "قم بإعداد تطبيق المصادقة أولًا.",
+    "fr": "Configurez d'abord une application d'authentification."
+  },
+  {
+    "en": "Too many sign-in attempts. Please try again later.",
+    "ar": "محاولات تسجيل دخول كثيرة جدًا. يرجى المحاولة لاحقًا.",
+    "fr": "Trop de tentatives de connexion. Veuillez réessayer plus tard."
+  },
+  {
+    "en": "Unlock your passkey with your fingerprint, face or PIN, or sign in with your password and code.",
+    "ar": "افتح مفتاح المرور باستخدام بصمة الإصبع أو الوجه أو رمز PIN، أو سجّل الدخول بكلمة المرور والرمز.",
+    "fr": "Déverrouillez votre clé d'accès avec votre empreinte, votre visage ou votre code PIN, ou connectez-vous avec votre mot de passe et votre code."
+  },
+  {
+    "en": "Password confirmation required",
+    "ar": "يلزم تأكيد كلمة المرور",
+    "fr": "Confirmation du mot de passe requise"
   }
 ]
