@@ -194,6 +194,8 @@ export async function authorizePathCompanyId(
 ): Promise<boolean> {
   const companyId = positiveId(raw);
   if (!companyId) {
+    // Record only manifest templates, never raw path values such as agent names.
+    logger.warn(JSON.stringify({ event: "invalid_company_path", rules: access.ruleIds }));
     res.status(400).json({ code: "COMPANY_ID_INVALID", message: "Invalid companyId in request path." });
     return false;
   }
