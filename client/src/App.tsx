@@ -20,7 +20,6 @@ import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { ColdStartReadOnlyBanner, useColdStartTicketAvailable } from "@/components/OfflineColdStartGate";
 import { resetGlobalForceRefreshBaseline } from "@/lib/globalForceRefresh";
 import { applyRequestedForceRefresh, isLoginPath, isNewBuildVersion, subscribeBuildInfoChecks } from "./buildInfoWatch";
-import { CompanyWorkspaceBoundary } from "./AppHelpers";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { loadAppToaster, loadOfflineSavedWorkspace } from "@/lib/offline/loadOfflineSavedWorkspace";
 
@@ -29,6 +28,10 @@ import { canTrySavedWorkspace } from "@/app/offlineWorkspaceAvailability";
 const OfflineSavedWorkspace = lazy(loadOfflineSavedWorkspace);
 const Toaster = lazy(loadAppToaster);
 const Login = lazy(() => import("@/pages/Login"));
+// The authenticated workspace is never needed by the login or session-check screen.
+const CompanyWorkspaceBoundary = lazy(() =>
+  import("./AppHelpers").then((module) => ({ default: module.CompanyWorkspaceBoundary }))
+);
 
 function clearRecoveryMarkersAndReload() {
   try {
@@ -139,7 +142,9 @@ function AuthenticatedRoot() {
       <CompanyProvider>
         <ServerRestartWatcher />
         {OFFLINE_MODE_ENABLED && <ColdStartReadOnlyBanner />}
-        <CompanyWorkspaceBoundary user={user} handleLogout={handleLogout} />
+        <Suspense fallback={<AppLoadingState />}>
+          <CompanyWorkspaceBoundary user={user} handleLogout={handleLogout} />
+        </Suspense>
         <UpdateBanner key={`${user.id}:${user.role}`} />
       </CompanyProvider>
     </ApplicationLanguageProvider>

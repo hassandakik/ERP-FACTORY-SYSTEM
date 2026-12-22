@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.33.1",
+    "date": "2026-12-22",
+    "changes": [
+      "Load the authenticated company workspace only after sign-in to keep the startup bundle within its existing size limit."
+    ]
+  },
+  {
     "version": "3.33.0",
     "date": "2026-12-22",
     "changes": [
