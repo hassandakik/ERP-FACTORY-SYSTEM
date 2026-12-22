@@ -298,7 +298,7 @@ test("all three PR gates await every named component and the browser workflow ha
       "domain-contracts",
       "business-gate",
       "business",
-      ["offline", "stock-transfer", "intercompany", "engineering", "posting-postgres", "browser"],
+      ["offline", "stock-transfer", "intercompany", "engineering", "posting-postgres", "attendance", "browser"],
     ],
     [
       "e2e",
