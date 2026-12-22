@@ -75,6 +75,11 @@ describe("iPhone Duo Phase 2 worker bonus cards", () => {
     );
     fireEvent.click(within(screen.getByTestId("bonus-mobile-worker-18")).getByRole("checkbox"));
     expect(onToggle).toHaveBeenCalledWith(18, true);
+    fireEvent.click(
+      within(screen.getByTestId("bonus-mobile-worker-18")).getByRole("button", { name: "Select Factory Operator" })
+    );
+    expect(onToggle).toHaveBeenCalledTimes(2);
+    expect(onToggle).toHaveBeenLastCalledWith(18, true);
   });
 
   it("keeps manual payment inputs controlled by the existing parent handler", () => {

@@ -6,6 +6,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond, type RenderedPage } from "../../pageHarness";
+import { serveFile } from "../invoices/factoryTestKit";
 import { LIST, openShipping, type ShippingOptions } from "./shippingFixtures";
 
 const mocks = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
@@ -99,6 +100,21 @@ describe("WhatsApp package", () => {
     });
     await page.user.click(await within(dialog).findByRole("button", { name: "Download ZIP Package" }));
     expect(await screen.findByText("Package too large")).toBeInTheDocument();
+  });
+
+  it("refuses an empty ZIP, and closes without marking anything done", async () => {
+    mocks.downloadBlob.mockClear();
+    const { page, dialog } = await openWhatsApp({
+      api: (api) => serveFile(api, `${LIST}/1/zip-package?fileIds=inv%2Cpl`, "", "application/zip"),
+    });
+    await page.user.click(await within(dialog).findByRole("button", { name: "Download ZIP Package" }));
+    expect(
+      await screen.findByText("The ZIP package was empty. Refresh the file list and try again.")
+    ).toBeInTheDocument();
+    expect(mocks.downloadBlob).not.toHaveBeenCalled();
+    await page.user.click(within(dialog).getByRole("button", { name: "Close dialog" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(page.sent("POST", `${LIST}/1/done`)).toEqual([]);
   });
 
   it("copies the message, opens WhatsApp to the contact and marks the row done", async () => {
