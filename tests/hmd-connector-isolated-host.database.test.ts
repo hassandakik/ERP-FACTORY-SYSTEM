@@ -1,3 +1,4 @@
+import { createPilot, reviewPilot } from "../server/services/hmdConnector/isolatedRollout";
 import { erpReadFixture } from "./helpers/hmdErpReadFixture";
 import { createHash, randomUUID, randomBytes } from "node:crypto";
 import express from "express";
@@ -129,6 +130,7 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
       ],
     });
   let host = start();
+  let pilot: ReturnType<typeof createPilot> | undefined;
   const app = express();
   app.use(
     session({
@@ -168,7 +170,7 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
       res.sendStatus(403);
     }
   });
-  app.use((req, res, next) => host.handler(req, res, next));
+  app.use((req, res, next) => (pilot ?? host).handler(req, res, next));
   const staff = request.agent(app),
     owner = request.agent(app),
     master = request.agent(app);
@@ -194,27 +196,31 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
     };
     const bad = await master.get("/oauth/authorize").set(headers).query(query);
     expect(bad.status).toBeGreaterThanOrEqual(400);
-    const page = await staff.get("/oauth/authorize").set(headers).query(query).expect(200);
-    const field = (name: string) => page.text.match(new RegExp('name="' + name + '" value="([^"]+)"'))?.[1];
-    const form = { consent_id: field("consent_id"), csrf: field("csrf"), decision: "approve" };
-    const confirmed = await staff.post("/oauth/authorize").set(headers).type("form").send(form).expect(303);
-    expect((await staff.post("/oauth/authorize").set(headers).type("form").send(form)).status).toBeGreaterThanOrEqual(
-      400
-    );
-    const code = new URL(confirmed.headers.location).searchParams.get("code");
-    const exchange = await staff
-      .post("/oauth/token")
-      .set(headers)
-      .type("form")
-      .send({
-        grant_type: "authorization_code",
-        client_id: client.clientId,
-        redirect_uri: redirect,
-        code,
-        code_verifier: verifier,
-        resource,
-      })
-      .expect(200);
+    async function consent() {
+      const page = await staff.get("/oauth/authorize").set(headers).query(query).expect(200);
+      const field = (name: string) => page.text.match(new RegExp('name="' + name + '" value="([^"]+)"'))?.[1];
+      const form = { consent_id: field("consent_id"), csrf: field("csrf"), decision: "approve" };
+      const confirmed = await staff.post("/oauth/authorize").set(headers).type("form").send(form).expect(303);
+      expect((await staff.post("/oauth/authorize").set(headers).type("form").send(form)).status).toBeGreaterThanOrEqual(
+        400
+      );
+      const code = new URL(confirmed.headers.location).searchParams.get("code");
+      const exchange = await staff
+        .post("/oauth/token")
+        .set(headers)
+        .type("form")
+        .send({
+          grant_type: "authorization_code",
+          client_id: client.clientId,
+          redirect_uri: redirect,
+          code,
+          code_verifier: verifier,
+          resource,
+        })
+        .expect(200);
+      return exchange.body.access_token as string;
+    }
+    let token = await consent();
     const version = "2026-07-28",
       name = "hmd_factory_attendance_read";
     const call = (name: string, args: object) =>
@@ -222,7 +228,7 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
         .post("/mcp")
         .set({
           ...headers,
-          Authorization: "Bearer " + exchange.body.access_token,
+          Authorization: "Bearer " + token,
           "mcp-method": "tools/call",
           "mcp-name": name,
           "mcp-protocol-version": version,
@@ -462,8 +468,41 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
     const committed = await pos("draft_delete_execute", input, { idempotencyKey, approvalId });
     expect(committed).toMatchObject({ status: "committed", replayed: false });
     expect(await db.select().from(draftPosSales).where(eq(draftPosSales.id, draftId))).toHaveLength(0);
-    await db.delete(userCompanyRoles).where(eq(userCompanyRoles.userId, employee));
-    expect((await invoke(companyId)).body.result?.structuredContent?.data).toBeUndefined();
+    const grant = { companyId, employeeId: employee, operations: ["phase10.remaining.company"] };
+    expect(() => reviewPilot("observe", [grant, { ...grant, companyId: shop.id }])).toThrow("pilot_scope");
+    expect(() => reviewPilot("reads", [{ ...grant, operations: ["phase10.remaining.draft_create"] }])).toThrow(
+      "pilot_read"
+    );
+    expect(() => reviewPilot("ordinary", [{ ...grant, operations: deletion }])).toThrow("pilot_approval");
+    pilot = createPilot({ ...options, grants: [grant], enabled: () => enabled }, "observe");
+    expect(pilot.toolCount).toBe(1);
+    try {
+      const read = () => call("hmd_remaining_company", { companyId, input: {} });
+      await read().expect(401);
+      token = await consent();
+      expect((await read()).body.result.structuredContent.data.companyId).toBe(companyId);
+      expect(
+        (await call("hmd_remaining_draft_create", { companyId, input: {} })).body.result?.structuredContent?.receiptId
+      ).toBeUndefined();
+      await db.delete(userCompanyRoles).where(eq(userCompanyRoles.userId, employee));
+      expect((await read()).body.result?.structuredContent?.data).toBeUndefined();
+      pilot.stop("audit");
+      enabled = false;
+      enabled = true;
+      await read().expect(503);
+      pilot.stop("operator");
+      expect(pilot.snapshot()).toMatchObject({
+        stage: "observe",
+        companies: 1,
+        operations: 1,
+        completed: 9,
+        serverErrors: 1,
+        stopped: "audit",
+      });
+    } finally {
+      await pilot.close();
+      pilot = undefined;
+    }
   } finally {
     await host.close();
     await db.delete(draftPosSales).where(eq(draftPosSales.userId, employee));

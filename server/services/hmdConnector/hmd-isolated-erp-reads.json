@@ -1926,7 +1926,7 @@
     },
     {
       "path": "tests/hmd-connector-isolated-host.database.test.ts",
-      "blobSha": "82d1676df55545d92ce74e41d738b803a1144778"
+      "blobSha": "8adf4d8e440cc6e9b75128a6501fe90e3a78bae6"
     },
     {
       "path": "tests/hmd-connector-purchase-import.database.test.ts",
@@ -2247,6 +2247,10 @@
     {
       "path": "tests/hmd-connector-stock-adjust.database.test.ts",
       "blobSha": "079767b2f6375d71adc722bc80eefcb1781fab24"
+    },
+    {
+      "path": "server/services/hmdConnector/isolatedRollout.ts",
+      "blobSha": "3813670dc8390651f11aebfc90a7a6e746cf3fa4"
     }
   ]
 }
