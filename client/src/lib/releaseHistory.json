@@ -3,7 +3,7 @@
     "version": "3.28.3",
     "date": "2026-12-22",
     "changes": [
-      "Restore main's quality checks after recent merges: Fresh Start PO editing uses the shared form dialog and a service; Golden Coast Daybook and offload queries are security-reviewed; Properties, Payroll and Golden Coast offload text is translated into Arabic and French; and new guides are indexed."
+      "Former Tenants history messages in Properties (loading errors, empty history, payment-evidence warnings and the back link) are now translated into Arabic and French."
     ]
   },
   {
