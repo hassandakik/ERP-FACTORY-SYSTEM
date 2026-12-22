@@ -8,6 +8,7 @@
       "Label banners are downloaded once and reused until replaced, so printing labels is faster on slow connections.",
       "Large account statement PDFs download again instead of failing.",
       "Saving stock documents, vouchers and Factory transfers no longer searches the whole audit history, so these saves are quicker.",
+      "Previewing and saving a post-offload container charge is much faster.",
       "A Factory change that was saved is no longer reported as failed when only its Arabic names could not be refreshed.",
       "A factory payroll that is already paid cannot be paid a second time. Undo the payment first to pay it again.",
       "Deployments no longer give the build's automated checks access to the live database, and readiness checks reuse one database connection."
