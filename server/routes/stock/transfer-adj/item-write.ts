@@ -41,9 +41,7 @@ export function registerStockItemWriteRoutes(app: Express) {
     validateRequest(updateStockItemInput),
     async (req, res) => {
       try {
-        const inputCheck = await prepareStockItemUpdate(req);
-
-        const { stockItemId, companyId, existingItem, updates } = inputCheck;
+        const { stockItemId, companyId, existingItem, updates } = await prepareStockItemUpdate(req);
 
         if (req.body.uom !== undefined) {
           const trimmedUom = String(req.body.uom).trim();
@@ -115,9 +113,7 @@ export function registerStockItemWriteRoutes(app: Express) {
         });
         res.json(projectStockItem(req, updated));
       } catch (error: unknown) {
-        if (error instanceof RequestRefusal) return res.status(error.status).json(error.body);
-        if (sendStockItemEditRefusal(res, error)) return;
-        res.status(500).json({ message: getErrorMessage(error) });
+        return sendItemUpdateError(res, error);
       }
     }
   );
@@ -125,9 +121,7 @@ export function registerStockItemWriteRoutes(app: Express) {
   // Delete stock item
   app.delete("/api/stock-items/:id", requireAuth, requireNonPOS, validateRequest(deleteByIdInput), async (req, res) => {
     try {
-      const inputCheck = readStockItemScope(req);
-
-      const { stockItemId, companyId } = inputCheck;
+      const { stockItemId, companyId } = readStockItemScope(req);
 
       // Verify stock item exists and belongs to current company
       const existingItem = await storage.getStockItemById(stockItemId);
@@ -243,4 +237,10 @@ function readStockItemScope(req: HttpRequest) {
   const companyId = req.session.currentCompanyId;
   if (!companyId) throw new RequestRefusal(400, { message: "No company selected" });
   return { stockItemId, companyId };
+}
+
+function sendItemUpdateError(res: import("express").Response, error: unknown) {
+  if (error instanceof RequestRefusal) return res.status(error.status).json(error.body);
+  if (sendStockItemEditRefusal(res, error)) return;
+  res.status(500).json({ message: getErrorMessage(error) });
 }

@@ -108,9 +108,7 @@ export function registerBankAssetRoutes(app: Express) {
     validateRequest(poImportParseInput),
     async (req, res) => {
       try {
-        const inputCheck = await preparePurchaseOrderImport(req);
-
-        const { companyId, file, rawData, fileHash, parsed } = inputCheck;
+        const { companyId, file, rawData, fileHash, parsed } = await preparePurchaseOrderImport(req);
         const preview = parsed.preview;
 
         // Exact Factory dispatch PO identities are checked at the very first
@@ -151,12 +149,7 @@ export function registerBankAssetRoutes(app: Express) {
           preview,
         });
       } catch (error: unknown) {
-        if (error instanceof RequestRefusal) return res.status(error.status).json(error.body);
-        if (error instanceof FactoryTripPoReceiptError) {
-          return res.status(error.status).json({ code: error.code, message: error.message });
-        }
-        logger.error("PO Import parse error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        return sendImportError(res, error);
       }
     }
   );
@@ -212,4 +205,13 @@ async function preparePurchaseOrderImport(req: HttpRequest) {
     throw new RequestRefusal(400, { message: "No valid item rows found" });
   }
   return { companyId, file: req.file, rawData, fileHash, parsed };
+}
+
+function sendImportError(res: import("express").Response, error: unknown) {
+  if (error instanceof RequestRefusal) return res.status(error.status).json(error.body);
+  if (error instanceof FactoryTripPoReceiptError) {
+    return res.status(error.status).json({ code: error.code, message: error.message });
+  }
+  logger.error("PO Import parse error:", { error: error });
+  res.status(500).json({ message: getErrorMessage(error) });
 }

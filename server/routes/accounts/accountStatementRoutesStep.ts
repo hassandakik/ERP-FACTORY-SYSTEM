@@ -17,16 +17,9 @@ export async function accountStatementRoutesStep({ req, res }: { req: Request; r
   const companyId = req.session.currentCompanyId as number;
   if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
 
-  let request: ReturnType<typeof exportRequest>;
-  let account: Awaited<ReturnType<typeof exportAccount>>;
-  try {
-    request = exportRequest(req);
-    account = await exportAccount(companyId, request.accountType, request.accountId);
-  } catch (error) {
-    if (error instanceof RequestRefusal)
-      return { done: true as const, value: res.status(error.status).json(error.body) };
-    throw error;
-  }
+  const resolved = await resolveStatementExport(req, res, companyId);
+  if ("done" in resolved) return resolved;
+  const { request, account } = resolved;
   const { accountId, accountType, startDate, endDate } = request;
   const { company, accountName, ownedCustomerId } = account;
   const party = await exportBalance(request, companyId, ownedCustomerId);
@@ -201,4 +194,16 @@ async function exportBalance(
         asOf: endDate ?? null,
       })
     : null;
+}
+
+async function resolveStatementExport(req: Request, res: Response, companyId: number) {
+  try {
+    const request = exportRequest(req);
+    const account = await exportAccount(companyId, request.accountType, request.accountId);
+    return { request, account } as const;
+  } catch (error) {
+    if (error instanceof RequestRefusal)
+      return { done: true as const, value: res.status(error.status).json(error.body) };
+    throw error;
+  }
 }

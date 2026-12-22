@@ -48,9 +48,7 @@ export function registerVoucherOptionalUpdateRoutes(app: Express) {
     validateRequest(toggleOptionalInput),
     async (req, res) => {
       try {
-        const inputCheck = await validateOptionalVoucherChange(req);
-
-        const { id, optional, existingVoucher } = inputCheck;
+        const { id, optional, existingVoucher } = await validateOptionalVoucherChange(req);
 
         const willBeOptional = optional;
 
@@ -153,21 +151,7 @@ export function registerVoucherOptionalUpdateRoutes(app: Express) {
         const updated = await storage.getVoucherById(id);
         res.json(updated);
       } catch (error: unknown) {
-        if (error instanceof RequestRefusal) return res.status(error.status).json(error.body);
-        if (sendIntercompanyTransferLegRefusal(res, error)) return;
-        if (sendBaleMirrorMovementRefusal(res, error)) return;
-        if (sendVoucherCorrectionRefusal(res, error)) return;
-        // The in-transaction line check (assertStoredVoucherLinesValidTx) throws a
-        // PostingValidationError; the rolled-back transaction changed nothing, so
-        // it is the caller's 400, not a 500.
-        const replacementStatus = replacementErrorStatus(error);
-        if (replacementStatus) {
-          return res.status(replacementStatus).json({ message: getErrorMessage(error) });
-        }
-        if ((error as { name?: string }).name === "ValidationError") {
-          return res.status(400).json({ message: getErrorMessage(error) });
-        }
-        res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
+        return sendOptionalChangeError(res, error);
       }
     }
   );
@@ -216,4 +200,22 @@ async function validateOptionalVoucherChange(req: HttpRequest) {
     await assertNotIntercompanyTransferLeg(id);
   }
   return { id, optional, existingVoucher };
+}
+
+function sendOptionalChangeError(res: import("express").Response, error: unknown) {
+  if (error instanceof RequestRefusal) return res.status(error.status).json(error.body);
+  if (sendIntercompanyTransferLegRefusal(res, error)) return;
+  if (sendBaleMirrorMovementRefusal(res, error)) return;
+  if (sendVoucherCorrectionRefusal(res, error)) return;
+  // The in-transaction line check (assertStoredVoucherLinesValidTx) throws a
+  // PostingValidationError; the rolled-back transaction changed nothing, so
+  // it is the caller's 400, not a 500.
+  const replacementStatus = replacementErrorStatus(error);
+  if (replacementStatus) {
+    return res.status(replacementStatus).json({ message: getErrorMessage(error) });
+  }
+  if ((error as { name?: string }).name === "ValidationError") {
+    return res.status(400).json({ message: getErrorMessage(error) });
+  }
+  res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
 }

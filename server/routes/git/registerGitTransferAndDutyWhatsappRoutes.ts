@@ -127,9 +127,8 @@ export function registerGitTransferAndDutyWhatsappRoutes(app: Express) {
     validateRequest(sendAgentDutyWhatsappInput),
     async (req: Request, res: Response) => {
       try {
-        const inputCheck = await prepareDutyImageDelivery(req);
-
-        const { imageBase64, agentName, fileName, sendWhatsAppFileToChatId, groupChatId } = inputCheck;
+        const { imageBase64, agentName, fileName, sendWhatsAppFileToChatId, groupChatId } =
+          await prepareDutyImageDelivery(req);
 
         let buffer: Buffer;
         let mimeType: "image/jpeg" | "image/png" = "image/png";
@@ -161,9 +160,7 @@ export function registerGitTransferAndDutyWhatsappRoutes(app: Express) {
         if (!result.success) return res.status(500).json({ message: result.error || "Failed to send" });
         res.json({ ok: true, message: `Sent to WhatsApp group for ${agentName}.` });
       } catch (err: unknown) {
-        if (err instanceof RequestRefusal) return res.status(err.status).json(err.body);
-        logger.error("[AgentDutyWA] send error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        return sendDutyImageError(res, err);
       }
     }
   );
@@ -205,4 +202,10 @@ async function prepareDutyImageDelivery(req: Request) {
     throw new RequestRefusal(400, { message: "WhatsApp sending is disabled." });
   }
   return { imageBase64, agentName, fileName, sendWhatsAppFileToChatId, groupChatId };
+}
+
+function sendDutyImageError(res: import("express").Response, err: unknown) {
+  if (err instanceof RequestRefusal) return res.status(err.status).json(err.body);
+  logger.error("[AgentDutyWA] send error:", { error: err });
+  res.status(500).json({ message: getErrorMessage(err) });
 }
