@@ -269,6 +269,24 @@ it("keeps local contract notes independent of due balances and scheduled payment
       outstanding: "200.00",
       scheduled: "50.00",
     });
+    const historical = await insert(
+      db,
+      "insert into property_payments(company_id,contract_id,unit_id,ledger_row_id,amount,payment_date,for_year,for_month,posting_status) values($1,$2,$3,$4,35,$5,2026,12,'HISTORICAL')",
+      [c, contractId, unitId, ledger, date]
+    );
+    // Accountless history informs outstanding rent but cannot authorize a cash operation.
+    const carried = await call("rental_payment", { paymentId: historical });
+    expect(carried).toMatchObject({ status: "HISTORICAL", amount: "35.00" });
+    expect(carried).not.toHaveProperty("accountId");
+    expect(carried).not.toHaveProperty("voucherId");
+    await expect(call("rental_reverse.preview", { paymentId: historical, reason })).rejects.toThrow();
+    await db.query("update property_payments set posting_status='VOID' where id=$1 and company_id=$2", [paymentId, c]);
+    expect(await call("rental_unit", { unitId, asOf: date })).toMatchObject({
+      scheduled: "0.00",
+      postedPaid: "35.00",
+      outstanding: "165.00",
+    });
+    await expect(call("rental_payment", { paymentId })).rejects.toThrow();
   }));
 it("invalidates membership credentials and sessions on a narrow permission revocation", () =>
   fixture("erp", async (db, c, user, call, post) => {

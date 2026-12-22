@@ -6,6 +6,9 @@ import {
   vouchers,
   accountingPostingRequests,
   voucherEntries,
+  salesItems,
+  stockAdjustmentItems,
+  stockTransferItems,
   stockTransferVouchers,
   stockAdjustmentVouchers,
   companies,
@@ -132,15 +135,32 @@ export async function erpReadFixture(employee: string, admin: string, foreign: n
       transactionDebitAmount: "0.000000",
     },
   ]);
-  await db.insert(stockTransferVouchers).values({
-    voucherId: transfer.id,
-    sourceLocationId: locationId,
-    destinationLocationId: other.id,
-    inventoryApplied: true,
-  });
-  await db
+  const [{ id: transferId }] = await db
+    .insert(stockTransferVouchers)
+    .values({
+      voucherId: transfer.id,
+      sourceLocationId: locationId,
+      destinationLocationId: other.id,
+      inventoryApplied: true,
+    })
+    .returning();
+  const [{ id: adjustmentId }] = await db
     .insert(stockAdjustmentVouchers)
-    .values({ voucherId: adjustment.id, locationId, adjustmentType: "Production" });
+    .values({ voucherId: adjustment.id, locationId, adjustmentType: "Production" })
+    .returning();
+  const line = { stockItemId, quantity: "1.250", rate: "2.00", totalAmount: "2.50" };
+  await db.insert(stockTransferItems).values({ ...line, transferId });
+  await db.insert(stockAdjustmentItems).values({ ...line, adjustmentId });
+  await db.insert(salesItems).values({
+    voucherId,
+    stockItemId,
+    quantity: "1.000",
+    sellingPrice: "15.25",
+    costPrice: "2.00",
+    totalSales: "15.25",
+    totalCost: "2.00",
+    profit: "13.25",
+  });
   const roleScope = and(eq(userCompanyRoles.companyId, companyId), eq(userCompanyRoles.userId, employee));
   const journal = ["phase8.accounting.journal_post.preview", "phase8.accounting.journal_post.post"];
   const grants = [
@@ -159,7 +179,8 @@ export async function erpReadFixture(employee: string, admin: string, foreign: n
           structuredContent: { data?: { rows: { recordId: string; data: object }[]; hasMore: boolean } };
         };
       };
-    }>
+    }>,
+    restart: () => Promise<void>
   ) {
     const query = async (key: string, filters: object = {}, offset = 0, limit = 5, status = 200) => {
       const r = await call("hmd_erp_" + key, { companyId, input: { limit, offset, filters } }, status);
@@ -170,10 +191,18 @@ export async function erpReadFixture(employee: string, admin: string, foreign: n
       const filters = b.parent
         ? {
             [b.parent]: (
-              { locationId, poId, supplierId, containerId, ledgerAccountId, voucherId, date: "2026-10-01" } as Record<
-                string,
-                number | string
-              >
+              {
+                transferId,
+                adjustmentId,
+                stockItemId,
+                locationId,
+                poId,
+                supplierId,
+                containerId,
+                ledgerAccountId,
+                voucherId,
+                date: "2026-10-01",
+              } as Record<string, number | string>
             )[b.parent],
           }
         : {};
@@ -183,6 +212,8 @@ export async function erpReadFixture(employee: string, admin: string, foreign: n
       expect(page.rows.length, b.name).toBeGreaterThan(0);
       for (const row of page.rows) expect(Object.keys(row.data).sort()).toEqual([...b.fields].sort());
     }
+    // Exercise durable grants across a host restart before the negative cases.
+    await restart();
     expect((await query("suppliers", { search: "%" }))?.rows).toEqual([
       { recordId: String(supplierId), data: { name: "Local % Supplier", code: "S1" } },
     ]);
@@ -191,6 +222,27 @@ export async function erpReadFixture(employee: string, admin: string, foreign: n
     expect((await query("suppliers", {}, 1, 1))?.rows[0].data).toMatchObject({ code: "S3" });
     expect(await query("accounts", {}, 0, 1)).toMatchObject({ hasMore: false, rows: [{ data: { code: "OK" } }] });
     expect(results.get("inventory")?.rows[0].data).toMatchObject({ quantity: "42.125" });
+    expect((await query("supplier_orders", { supplierId: otherId }))?.rows).toEqual([]);
+    expect((await query("container_lines", { containerId: 2147483647 }))?.rows).toEqual([]);
+    for (const key of ["item_purchases", "item_sales", "item_transfers", "item_adjustments"]) {
+      expect((await query(key, { stockItemId: 2147483647 }))?.rows).toEqual([]);
+      expect(results.get(key)?.rows[0].data).toMatchObject({ stockItemId });
+    }
+    expect(results.get("item_inventory_export")?.rows).toEqual(results.get("inventory")?.rows);
+    expect(results.get("sale_lines")?.rows[0].data).toMatchObject({ voucherId, stockItemId, quantity: "1.000" });
+    expect(results.get("transfer_lines")?.rows[0].data).toMatchObject({
+      transferId,
+      sourceLocationId: locationId,
+      destinationLocationId: other.id,
+      quantity: "1.250",
+    });
+    expect(results.get("adjustment_lines_export")?.rows[0].data).toMatchObject({
+      adjustmentId,
+      locationId,
+      quantity: "1.250",
+    });
+    expect((await query("sale_lines", { voucherId: transfer.id }))?.rows).toEqual([]);
+    expect(await query("transfer_lines", {}, 0, 5, 400)).toBeUndefined();
     expect(results.get("rates")?.rows[0].data).toMatchObject({ rate: "2200.123456" });
     expect(results.get("vouchers")?.rows).toHaveLength(3);
     expect(results.get("optional")?.rows).toMatchObject([{ data: { type: "Journal" } }]);
@@ -211,11 +263,13 @@ export async function erpReadFixture(employee: string, admin: string, foreign: n
       .insert(roleFeaturePermissions)
       .values({ companyId, role: "Manager", featureKey: "exp_excel", enabled: false });
     expect(await query("stock_export")).toBeUndefined();
+    expect(await query("item_inventory_export", { stockItemId })).toBeUndefined();
     expect(await query("stock")).toBeDefined();
     await db
       .insert(roleFeaturePermissions)
       .values({ companyId, role: "Manager", featureKey: "page_stock_items", enabled: false });
     expect(await query("stock")).toBeUndefined();
+    expect(await query("sale_lines", { voucherId })).toBeUndefined();
     await db.insert(userLocations).values({ companyId, userId: employee, locationId });
     expect(await query("suppliers")).toBeUndefined();
     await db.delete(userLocations).where(eq(userLocations.companyId, companyId));
@@ -224,6 +278,7 @@ export async function erpReadFixture(employee: string, admin: string, foreign: n
   async function dispose() {
     await db.delete(poLineItems).where(eq(poLineItems.poId, poId));
     await db.delete(suppliers).where(eq(suppliers.id, otherId));
+    await db.delete(stockTransferItems).where(eq(stockTransferItems.transferId, transferId));
     await db.delete(stockTransferVouchers).where(eq(stockTransferVouchers.voucherId, transfer.id));
     await db.delete(stockAdjustmentVouchers).where(eq(stockAdjustmentVouchers.voucherId, adjustment.id));
     await db.delete(accountingPostingRequests).where(eq(accountingPostingRequests.companyId, companyId));

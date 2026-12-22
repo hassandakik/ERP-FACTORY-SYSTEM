@@ -17,6 +17,9 @@ import {
   supplierProformas as forms,
   purchaseOrders as orders,
   poLineItems as lines,
+  stockTransferItems,
+  stockAdjustmentItems,
+  salesItems,
   stockTransferVouchers as transfers,
   stockAdjustmentVouchers as adjustments,
 } from "@shared/schema";
@@ -30,6 +33,9 @@ export type QueryInput = {
     id?: number;
     search?: string;
     locationId?: number;
+    transferId?: number;
+    adjustmentId?: number;
+    stockItemId?: number;
     poId?: number;
     supplierId?: number;
     ledgerAccountId?: number;
@@ -241,7 +247,7 @@ async function loadLocationsPage({ tx, limit, offset, active, filter }: PageScop
     .limit(limit + 1)
     .offset(offset);
 }
-async function loadInventoryPage({ tx, c, limit, offset, f, active, filter }: PageScope): PageRows {
+async function loadInventoryPage({ tx, key, c, limit, offset, f, active, filter }: PageScope): PageRows {
   return tx
     .select({
       id: inventory.id,
@@ -258,7 +264,9 @@ async function loadInventoryPage({ tx, c, limit, offset, f, active, filter }: Pa
         eq(inventory.companyId, c),
         active(items),
         active(locations),
-        eq(locations.id, requirePresent(f.locationId)),
+        key === "item_inventory"
+          ? eq(items.id, requirePresent(f.stockItemId))
+          : eq(locations.id, requirePresent(f.locationId)),
         filter(inventory.id, items.code)
       )
     )
@@ -296,6 +304,7 @@ async function loadPurchasesPage({ tx, key, limit, offset, f, filter, orderScope
     .where(
       and(
         orderScope,
+        key === "supplier_orders" ? eq(suppliers.id, requirePresent(f.supplierId)) : undefined,
         key === "container_orders" ? eq(orders.containerId, requirePresent(f.containerId)) : undefined,
         filter(orders.id, orders.poNumber, orders.status)
       )
@@ -304,7 +313,7 @@ async function loadPurchasesPage({ tx, key, limit, offset, f, filter, orderScope
     .limit(limit + 1)
     .offset(offset);
 }
-async function loadPurchaseLinesPage({ tx, limit, offset, f, active, filter, orderScope }: PageScope): PageRows {
+async function loadPurchaseLinesPage({ tx, key, limit, offset, f, active, filter, orderScope }: PageScope): PageRows {
   return tx
     .select({ id: lines.id, poId: orders.id, stockItemId: items.id, quantity: lines.quantity, code: items.code })
     .from(lines)
@@ -312,7 +321,18 @@ async function loadPurchaseLinesPage({ tx, limit, offset, f, active, filter, ord
     .innerJoin(containers, eq(containers.id, orders.containerId))
     .innerJoin(suppliers, eq(suppliers.id, orders.supplierId))
     .innerJoin(items, eq(items.id, lines.stockItemId))
-    .where(and(orderScope, active(items), eq(orders.id, requirePresent(f.poId)), filter(lines.id, items.code)))
+    .where(
+      and(
+        orderScope,
+        active(items),
+        key === "container_lines"
+          ? eq(containers.id, requirePresent(f.containerId))
+          : key === "item_purchases"
+            ? eq(items.id, requirePresent(f.stockItemId))
+            : eq(orders.id, requirePresent(f.poId)),
+        filter(lines.id, items.code)
+      )
+    )
     .orderBy(lines.id)
     .limit(limit + 1)
     .offset(offset);
@@ -353,7 +373,111 @@ async function loadAdjustmentsPage({ tx, limit, offset, active, filter, posted }
     .limit(limit + 1)
     .offset(offset);
 }
+async function loadSaleLinesPage({ tx, key, limit, offset, f, active, filter, posted }: PageScope): PageRows {
+  return tx
+    .select({
+      id: salesItems.id,
+      voucherId: salesItems.voucherId,
+      stockItemId: salesItems.stockItemId,
+      code: items.code,
+      quantity: salesItems.quantity,
+    })
+    .from(salesItems)
+    .innerJoin(vouchers, eq(vouchers.id, salesItems.voucherId))
+    .innerJoin(items, eq(items.id, salesItems.stockItemId))
+    .where(
+      and(
+        posted,
+        eq(vouchers.voucherType, "Sales"),
+        active(items),
+        key === "item_sales"
+          ? eq(items.id, requirePresent(f.stockItemId))
+          : eq(salesItems.voucherId, requirePresent(f.voucherId)),
+        filter(salesItems.id, items.code, items.name)
+      )
+    )
+    .orderBy(salesItems.id)
+    .limit(limit + 1)
+    .offset(offset);
+}
+async function loadTransferLinesPage({ tx, key, limit, offset, f, active, filter, posted }: PageScope): PageRows {
+  return tx
+    .select({
+      id: stockTransferItems.id,
+      transferId: stockTransferItems.transferId,
+      stockItemId: stockTransferItems.stockItemId,
+      code: items.code,
+      quantity: stockTransferItems.quantity,
+      sourceLocationId: source.id,
+      destinationLocationId: dest.id,
+    })
+    .from(stockTransferItems)
+    .innerJoin(transfers, eq(transfers.id, stockTransferItems.transferId))
+    .innerJoin(vouchers, eq(vouchers.id, transfers.voucherId))
+    .innerJoin(
+      source,
+      eq(source.id, sql`coalesce(${stockTransferItems.sourceLocationId},${transfers.sourceLocationId})`)
+    )
+    .innerJoin(dest, eq(dest.id, transfers.destinationLocationId))
+    .innerJoin(items, eq(items.id, stockTransferItems.stockItemId))
+    .where(
+      and(
+        posted,
+        active(source),
+        active(dest),
+        active(items),
+        key === "item_transfers"
+          ? eq(items.id, requirePresent(f.stockItemId))
+          : eq(stockTransferItems.transferId, requirePresent(f.transferId)),
+        filter(stockTransferItems.id, items.code, items.name)
+      )
+    )
+    .orderBy(stockTransferItems.id)
+    .limit(limit + 1)
+    .offset(offset);
+}
+async function loadAdjustmentLinesPage({ tx, key, limit, offset, f, active, filter, posted }: PageScope): PageRows {
+  return tx
+    .select({
+      id: stockAdjustmentItems.id,
+      adjustmentId: stockAdjustmentItems.adjustmentId,
+      stockItemId: stockAdjustmentItems.stockItemId,
+      code: items.code,
+      quantity: stockAdjustmentItems.quantity,
+      locationId: locations.id,
+      type: adjustments.adjustmentType,
+    })
+    .from(stockAdjustmentItems)
+    .innerJoin(adjustments, eq(adjustments.id, stockAdjustmentItems.adjustmentId))
+    .innerJoin(vouchers, eq(vouchers.id, adjustments.voucherId))
+    .innerJoin(locations, eq(locations.id, adjustments.locationId))
+    .innerJoin(items, eq(items.id, stockAdjustmentItems.stockItemId))
+    .where(
+      and(
+        posted,
+        active(locations),
+        active(items),
+        key === "item_adjustments"
+          ? eq(items.id, requirePresent(f.stockItemId))
+          : eq(stockAdjustmentItems.adjustmentId, requirePresent(f.adjustmentId)),
+        filter(stockAdjustmentItems.id, items.code, items.name)
+      )
+    )
+    .orderBy(stockAdjustmentItems.id)
+    .limit(limit + 1)
+    .offset(offset);
+}
 const pages = new Map<string, (scope: PageScope) => PageRows>([
+  ["item_inventory", loadInventoryPage],
+  ["sale_lines", loadSaleLinesPage],
+  ["transfer_lines", loadTransferLinesPage],
+  ["adjustment_lines", loadAdjustmentLinesPage],
+  ["supplier_orders", loadPurchasesPage],
+  ["container_lines", loadPurchaseLinesPage],
+  ["item_purchases", loadPurchaseLinesPage],
+  ["item_sales", loadSaleLinesPage],
+  ["item_transfers", loadTransferLinesPage],
+  ["item_adjustments", loadAdjustmentLinesPage],
   ["customers", loadCustomersPage],
   ["suppliers", loadSuppliersPage],
   ["proformas", loadProformasPage],

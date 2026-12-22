@@ -233,7 +233,13 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
             },
           },
         });
-    await erp.exercise(async (name, args, status) => await call(name, args).expect(status));
+    await erp.exercise(
+      async (name, args, status) => await call(name, args).expect(status),
+      async () => {
+        await host.close();
+        host = start();
+      }
+    );
     const reportHeaders = { ...headers, "x-csrf-token": csrf };
     const reportArgs = {
       companyId: erp.companyId,

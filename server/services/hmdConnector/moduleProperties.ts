@@ -44,7 +44,7 @@ async function unit(db: PoolClient, c: number, r: { unitId: number; asOf: string
     db,
     `
  with due as (select id,expected_amount from property_monthly_ledger where company_id=$1 and contract_id=$2 and unit_id=$3 and module='PROPERTIES' and make_date(year,month,1)<=$4::date),
- payments as (select amount,posting_status,payment_date,currency from property_payments where company_id=$1 and contract_id=$2 and unit_id=$3 and module='PROPERTIES' and ledger_row_id in (select id from due))
+ payments as (select amount,posting_status,payment_date,currency from property_payments where company_id=$1 and contract_id=$2 and unit_id=$3 and module='PROPERTIES' and posting_status <> 'VOID' and ledger_row_id in (select id from due))
  select coalesce((select sum(expected_amount) from due),0) expected,
  coalesce(sum(amount) filter(where posting_status in ('POSTED','HISTORICAL') and payment_date<=$4::date),0) posted,
  coalesce(sum(amount) filter(where posting_status='SCHEDULED'),0) scheduled,
@@ -72,7 +72,7 @@ export async function payment(db: PoolClient, c: number, { paymentId }: { paymen
     contractId: number;
     unitId: number;
     ledgerRowId: number;
-    accountId: number;
+    accountId: number | null;
     paymentDate: string;
     currency: string;
     amount: string;
@@ -83,16 +83,19 @@ export async function payment(db: PoolClient, c: number, { paymentId }: { paymen
     `select p.contract_id "contractId",p.unit_id "unitId",p.ledger_row_id "ledgerRowId",p.cash_account_id "accountId",p.payment_date::text "paymentDate",p.currency,p.amount,p.posting_status status,p.voucher_id voucher from property_payments p
  join property_contracts t on t.id=p.contract_id and t.company_id=p.company_id and t.unit_id=p.unit_id and t.module=p.module
  join property_monthly_ledger l on l.id=p.ledger_row_id and l.contract_id=t.id and l.company_id=t.company_id and l.unit_id=t.unit_id and l.module=t.module
- join ledger_accounts a on a.id=p.cash_account_id and a.company_id=p.company_id
- where p.company_id=$1 and p.id=$2 and p.module='PROPERTIES' and p.currency='USD' and t.currency='USD' and t.is_internal is not true and t.linked_company_id is null and (p.voucher_id is null or exists(select from vouchers v where v.id=p.voucher_id and v.company_id=p.company_id and v.deleted_at is null))`,
+ left join ledger_accounts a on a.id=p.cash_account_id and a.company_id=p.company_id
+ where p.company_id=$1 and p.id=$2
+ and (a.id is not null or (p.cash_account_id is null and p.posting_status='HISTORICAL' and p.voucher_id is null))
+  and p.posting_status in ('POSTED','SCHEDULED','HISTORICAL') and p.module='PROPERTIES' and p.currency='USD' and t.currency='USD' and t.is_internal is not true and t.linked_company_id is null and (p.voucher_id is null or exists(select from vouchers v where v.id=p.voucher_id and v.company_id=p.company_id and v.deleted_at is null))`,
     [c, paymentId]
   );
-  const { voucher, ...fields } = row;
+  const { voucher, accountId, ...fields } = row;
   return scoped(c, {
     ...fields,
     paymentId,
     module: "properties",
     amount: exact(row.amount),
+    ...(accountId === null ? {} : { accountId }),
     ...(voucher === null ? {} : { voucherId: voucher }),
   });
 }

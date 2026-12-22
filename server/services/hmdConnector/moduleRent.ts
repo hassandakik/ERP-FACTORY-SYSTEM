@@ -138,7 +138,9 @@ const reverse = mutation(
   "rental_reverse",
   propertiesAdmin,
   async (db, c, r: { paymentId: number; reason: string }, actor) => {
-    const original = await payment(db, c, r);
+    const receipt = await payment(db, c, r);
+    if (!receipt.accountId) return null;
+    const original = { ...receipt, accountId: receipt.accountId };
     const voucherId = original.voucherId;
     if (
       !voucherId ||

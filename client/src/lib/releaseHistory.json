@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.34.0",
+    "date": "2026-12-22",
+    "changes": [
+      "Add isolated connector lookups for stock by item, purchase orders and movement details. Exclude voided payments from rental balances in the connector."
+    ]
+  },
+  {
     "version": "3.33.7",
     "date": "2026-12-22",
     "changes": [
