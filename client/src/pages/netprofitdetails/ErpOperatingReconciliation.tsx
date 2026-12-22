@@ -13,7 +13,8 @@ export function ErpOperatingReconciliation({
   const source = data.erpReconciliation;
   if (!source) return null;
   const bridge = calculateErpOperatingBridge(source, data);
-  const mixing = source.stockMixingAdjustment;
+  const stockAdjustment = Math.round((source.stockMixingAdjustment +
+    (source.periodicInventory ? (source.inventoryCostBasisDifference ?? 0) : 0)) * 100) / 100;
   const settlement =
     data.expenses.accounts.find((account) => account.code === "SUPPLIER_SETTLEMENT_VARIANCE")?.value ?? 0;
   const rows: Array<{ label: string; value: number; emphasis?: boolean }> = [
@@ -28,7 +29,7 @@ export function ErpOperatingReconciliation({
           { label: "Operating Result", value: bridge.operatingResult, emphasis: true },
         ]
       : []),
-    { label: "Stock Mixing Adjustment", value: mixing, emphasis: true },
+    { label: "Stock Adjustment", value: stockAdjustment, emphasis: true },
     ...(source.periodicInventory
       ? [
           { label: "Other Income / Returns", value: bridge.otherIncome },
@@ -46,9 +47,6 @@ export function ErpOperatingReconciliation({
             : []),
           ...(bridge.inventoryExclusionEffect !== 0
             ? [{ label: "Excluded Inventory Value Effect", value: bridge.inventoryExclusionEffect }]
-            : []),
-          ...(source.inventoryCostBasisDifference != null
-            ? [{ label: "Inventory Cost-Basis Difference", value: source.inventoryCostBasisDifference }]
             : []),
           ...(source.unpostedSupplierOpeningDifference != null
             ? [{ label: "Supplier Settlement Difference (unposted)", value: source.unpostedSupplierOpeningDifference }]

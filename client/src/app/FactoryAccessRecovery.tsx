@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { RecoveryLabel } from "@/i18n/catalog/factory-access-recovery";
+import { useState, type ComponentProps } from "react";
 import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,23 @@ import { ErrorState } from "@/components/ui/page-state";
 interface FactoryAccessRecoveryProps {
   onRetry: () => Promise<void>;
   onLogout: () => Promise<void>;
+}
+
+interface RecoveryButtonProps {
+  k: ComponentProps<typeof RecoveryLabel>["k"];
+  /** Plain-English accessible name; the interface translator translates it at runtime. */
+  label: string;
+  variant: "outline" | "ghost";
+  disabled: boolean;
+  onClick: () => void;
+}
+
+function RecoveryButton({ k, label, variant, disabled, onClick }: RecoveryButtonProps) {
+  return (
+    <Button type="button" variant={variant} aria-label={label} disabled={disabled} onClick={onClick}>
+      <RecoveryLabel k={k} />
+    </Button>
+  );
 }
 
 /** An authenticated recovery surface, not a Factory business-data shell. */
@@ -37,11 +55,17 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
       action={
         <div className="flex w-full max-w-sm flex-col gap-2">
           {selectedCompany && <p className="text-sm font-medium">{selectedCompany.name}</p>}
-          <Button type="button" variant="outline" disabled={busy} onClick={() => void run(onRetry)}>
-            Check access again
-          </Button>
+          <RecoveryButton
+            k="checkAccessAgain"
+            label="Check access again"
+            variant="outline"
+            disabled={busy}
+            onClick={() => void run(onRetry)}
+          />
           {otherCompanies.length > 0 && (
-            <p className="mt-2 text-sm text-muted-foreground">Switch to another assigned company</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              <RecoveryLabel k="switchAssignedCompany" />
+            </p>
           )}
           {otherCompanies.map((company) => (
             <Button
@@ -62,10 +86,18 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
               {company.name}
             </Button>
           ))}
-          <Button type="button" variant="ghost" disabled={busy} onClick={() => void run(onLogout)}>
-            Sign out
-          </Button>
-          {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+          <RecoveryButton
+            k="signOut"
+            label="Sign out"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => void run(onLogout)}
+          />
+          {error && (
+            <p className="text-sm text-destructive" role="alert">
+              {error}
+            </p>
+          )}
         </div>
       }
     />

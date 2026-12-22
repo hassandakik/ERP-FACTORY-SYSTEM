@@ -1,3 +1,5 @@
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 import { useEffect, useState } from "react";
 import { Share2 } from "lucide-react";
 import { z } from "zod";
@@ -33,6 +35,7 @@ async function requestCatalogLink(companyId: number) {
 }
 
 export function ShareRetailCatalog({ companyId }: { companyId: number }) {
+  const { t } = useModuleTranslation(retailCatalog);
   const { selectedCompany } = useCompany();
   const [open, setOpen] = useState(false);
   const [link, setLink] = useState("");
@@ -67,13 +70,13 @@ export function ShareRetailCatalog({ companyId }: { companyId: number }) {
   return (
     <>
       <Button variant="outline" className="h-11 gap-2" onClick={voidAsync(showLink)}>
-        <Share2 className="h-4 w-4" /> Share catalog
+        <Share2 className="h-4 w-4" /> {t("retail.share.shareCatalog")}
       </Button>
       <FormDialog
         open={open}
         onOpenChange={setOpen}
         form={form}
-        title="Share inventory"
+        title={t("retail.share.shareInventory")}
         description={SHARE_DESCRIPTION}
         resetValues={() => ({ link })}
         onSubmit={(values) => copyLink(values.link)}
@@ -85,7 +88,7 @@ export function ShareRetailCatalog({ companyId }: { companyId: number }) {
           link ? (
             <Button asChild variant="outline">
               <a href={link} target="_blank" rel="noreferrer">
-                Preview
+                {t("retail.share.preview")}
               </a>
             </Button>
           ) : null
@@ -95,11 +98,11 @@ export function ShareRetailCatalog({ companyId }: { companyId: number }) {
           <FormTextField
             control={form.control}
             name="link"
-            label={<span className="sr-only">Catalog link</span>}
+            label={<span className="sr-only">{t("retail.share.catalogLink")}</span>}
             inputProps={{ readOnly: true, onFocus: (event) => event.target.select() }}
           />
         ) : (
-          !message && <p>Creating link…</p>
+          !message && <p>{t("retail.share.creatingLink")}</p>
         )}
         <p role="status">{message}</p>
       </FormDialog>

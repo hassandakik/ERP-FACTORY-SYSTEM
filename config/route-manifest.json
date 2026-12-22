@@ -1124,7 +1124,7 @@
     "GET /api/factory/bale-search [requireAuth > <anonymous>]",
     "GET /api/factory/dispatch-reports/summary [requireAuth > <anonymous>]",
     "GET /api/factory/dispatch-batches/:id/audit [requireAuth > <anonymous>]",
-    "GET /labels/hmd-:slug.jpg [<anonymous>]",
+    "GET /labels/hmd-:slug.jpg [requireAuth > <anonymous>]",
     "GET /api/factory/label-design-colors [requireAuth > <anonymous>]",
     "GET /api/factory/label-banners [requireAuth > <anonymous>]",
     "POST /api/factory/label-design-colors [requireAuth > <anonymous> > labelImageUpload > validateRequest > <anonymous>]",

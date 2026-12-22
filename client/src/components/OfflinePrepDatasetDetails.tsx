@@ -7,6 +7,8 @@ import { PACK_ICONS } from "./OfflinePrepPanelFormatRelativeTime";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { PrepPack } from "@/lib/offlinePrepBuildPacksHelpers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 
 export function OfflinePrepDatasetDetails({
   detailsOpen,
@@ -19,12 +21,14 @@ export function OfflinePrepDatasetDetails({
   packs: PrepPack[];
   progress: PrepProgress;
 }) {
+  const { t } = useModuleTranslation(offlineWorkspaceCatalog);
+
   return (
     <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>
       <CollapsibleTrigger asChild>
         <Button variant="ghost" size="sm" className="text-xs gap-1 h-7 px-2">
           {detailsOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-          {detailsOpen ? "Hide" : "Show"} dataset details
+          {detailsOpen ? "Hide" : "Show"} {t("offline-workspace.offlinePrepDatasetDetails.datasetDetails")}
         </Button>
       </CollapsibleTrigger>
       <CollapsibleContent>

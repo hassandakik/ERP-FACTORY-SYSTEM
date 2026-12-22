@@ -2,7 +2,7 @@ import { useSackReviewApproval } from "./useSackReviewGuard";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { confirmAction, promptText } from "@/components/ConfirmHost";
+import { confirmAction } from "@/components/ConfirmHost";
 import { useSackOperatorAccess } from "./useSackOperatorAccess";
 import { getJson } from "./retailInventoryTypes";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -165,18 +165,22 @@ async function confirmReversal(
   reviewIsCurrent: () => Promise<boolean>,
   apply: (request: { reviewFingerprint: string; reason: string }) => void
 ) {
-  const reason = await promptText({ title: "Reverse this whole dispatch", label: "Reason", minLength: 10 });
   if (
-    reason &&
     (await reviewIsCurrent()) &&
     (await confirmAction({
       title: `Reverse Factory dispatch #${review.identity.dispatchId} and its Retail receipts?`,
       description: `Remove all on-hand sack pieces on this dispatch. Reverse USD ${review.retailPayable} of Retail payables and ${review.factoryStatus === "CONSOLIDATED" ? "issue a Factory credit for" : "reverse the Factory dispatch posting of"} USD ${review.factoryReceivable}.`,
       confirmText: "Reverse whole dispatch",
+      details: [
+        { label: "Bales", value: review.totalBales },
+        { label: "Factory date", value: review.factoryDate },
+      ],
       tone: "destructive",
-      requirePhrase: String(review.identity.dispatchId),
     })) &&
     (await reviewIsCurrent())
   )
-    apply({ reviewFingerprint: review.reviewFingerprint, reason });
+    apply({
+      reviewFingerprint: review.reviewFingerprint,
+      reason: `Reverse Factory dispatch #${review.identity.dispatchId} and linked Retail receipts`,
+    });
 }

@@ -21,21 +21,23 @@ export function ManagementPeriodLockStatusLine({ status }: { status: ManagementP
   return <p className="text-sm">{describeLockState(status)}</p>;
 }
 
-export function ManagementPeriodLockFields({ lock }: { lock: ManagementPeriodLock }) {
+export function ManagementPeriodLockFields({ lock, canReopen }: { lock: ManagementPeriodLock; canReopen: boolean }) {
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       <label className="text-sm">
         Lock through date
         <Input type="date" value={lock.date} onChange={(e) => lock.changeDate(e.target.value)} />
       </label>
-      <label className="text-sm">
-        Reason
-        <Textarea
-          value={lock.reason}
-          onChange={(e) => lock.setReason(e.target.value)}
-          placeholder="Reason for locking or reopening"
-        />
-      </label>
+      {canReopen && lock.status.data?.current?.lockedThrough && (
+        <label className="text-sm">
+          Reason for reopening
+          <Textarea
+            value={lock.reason}
+            onChange={(e) => lock.setReason(e.target.value)}
+            placeholder="Explain why the posting lock needs to be reopened"
+          />
+        </label>
+      )}
     </div>
   );
 }
@@ -44,6 +46,7 @@ async function confirmLock(lock: ManagementPeriodLock) {
   if (
     await confirmAction({
       title: "Lock period",
+      details: [{ label: "Lock through", value: lock.date }],
       description: "Lock this date and all earlier financial postings? No voucher will be created.",
     })
   )
@@ -54,6 +57,7 @@ async function confirmReopen(lock: ManagementPeriodLock) {
   if (
     await confirmAction({
       title: "Reopen lock",
+      details: [{ label: "Locked through", value: lock.status.data?.current?.lockedThrough ?? "" }],
       description: "Reopen the management lock? Prior corrections remain immutable.",
     })
   )
@@ -71,7 +75,10 @@ export function ManagementPeriodLockActions({ lock, canReopen }: { lock: Managem
       >
         Preview opening
       </Button>
-      <Button disabled={!preview || !reason.trim() || mutation.isPending} onClick={() => void confirmLock(lock)}>
+      <Button
+        disabled={!preview || preview.lockedThrough !== date || mutation.isPending}
+        onClick={() => void confirmLock(lock)}
+      >
         Lock period
       </Button>
       {canReopen && status.data?.current?.lockedThrough && (

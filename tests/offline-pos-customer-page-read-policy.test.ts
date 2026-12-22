@@ -65,3 +65,44 @@ describe("offline POS customer balance scope", () => {
     expect(await run("Admin", { userId: "other", sessionUserId: "reader" })).toBeUndefined();
   });
 });
+
+describe("offline eligibility for strict custom data reads", () => {
+  it("suppresses both page and core scope headers without changing the ordinary marking path", async () => {
+    process.env.OFFLINE_BROWSER_PAGE_READS_ENABLED = "1";
+    const app = express();
+    app.get("/api/stock-items/light", (req, res) => {
+      Object.assign(req, {
+        session: { currentCompanyId: 7, userId: "reader" },
+        customStrictRead: req.get("X-Test-Strict") === "1" ? true : undefined,
+      });
+      markOfflinePageRead(req, res, activeCompanyAccess, {
+        companyId: 7,
+        userId: "reader",
+        role: "Normal User",
+        developerBypass: false,
+        assignedLocationId: null,
+        cashAccountId: null,
+        posStation: null,
+        canSellNegativeStock: false,
+        posViewOnly: false,
+        daybookEditDays: 0,
+        canAccessCustomers: false,
+        canDeleteRecords: false,
+      });
+      res.sendStatus(200);
+    });
+    const read = (strict: boolean) =>
+      request(app)
+        .get("/api/stock-items/light")
+        .set("X-Test-Strict", strict ? "1" : "0")
+        .set("X-ERP-Offline-Read", "1")
+        .set("X-ERP-Offline-Core-Read", "1")
+        .expect(200);
+    const ordinary = await read(false);
+    expect(ordinary.headers["x-erp-offline-read-scope"]).toBe("7:reader");
+    expect(ordinary.headers["x-erp-offline-core-scope"]).toBe("7:reader");
+    const strict = await read(true);
+    expect(strict.headers["x-erp-offline-read-scope"]).toBeUndefined();
+    expect(strict.headers["x-erp-offline-core-scope"]).toBeUndefined();
+  });
+});

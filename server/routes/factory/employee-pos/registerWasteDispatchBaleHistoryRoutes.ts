@@ -56,7 +56,7 @@ export function registerWasteDispatchBaleHistoryRoutes(app: Express) {
           allProducts
             .filter((p) => {
               if (p.categoryId && wasteCategoryIds.has(p.categoryId)) return true;
-              if (p.articleCode?.startsWith("HMD16")) return true;
+              if (p.articleCode?.startsWith("HMD16") || p.articleCode?.startsWith("H&M16")) return true;
               return false;
             })
             .map((p) => p.id)

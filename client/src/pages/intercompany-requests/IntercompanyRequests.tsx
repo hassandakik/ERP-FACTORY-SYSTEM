@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { PageHeader } from "@/components/PageHeader";
@@ -59,8 +60,8 @@ export default function IntercompanyRequests() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="pending">Pending</SelectItem>
-            <SelectItem value="approved">Approved</SelectItem>
+            <SelectItem value="pending">{uiLabel("pending")}</SelectItem>
+            <SelectItem value="approved">{uiLabel("approved")}</SelectItem>
             <SelectItem value="dismissed">Dismissed</SelectItem>
           </SelectContent>
         </Select>
@@ -103,11 +104,11 @@ export default function IntercompanyRequests() {
 
                 <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
                   <div>
-                    <p className="text-muted-foreground text-xs">Date</p>
+                    <p className="text-muted-foreground text-xs">{uiLabel("date")}</p>
                     <p className="font-medium">{req.fromVoucherDate}</p>
                   </div>
                   <div>
-                    <p className="text-muted-foreground text-xs">Amount</p>
+                    <p className="text-muted-foreground text-xs">{uiLabel("amount")}</p>
                     <p className="font-medium tabular-nums">{formatDisplayUsd(req.amount, 0, 2)}</p>
                   </div>
                   <div>
@@ -206,7 +207,7 @@ export default function IntercompanyRequests() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setApproveDialogRequest(null)}>
-              Cancel
+              {uiLabel("cancel")}
             </Button>
             <Button
               onClick={handleApprove}

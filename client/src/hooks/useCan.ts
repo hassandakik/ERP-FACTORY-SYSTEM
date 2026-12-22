@@ -124,6 +124,8 @@ export function decideLegacyCan(input: {
   return { allowed: true, pending: false, reason: "allowed_by_legacy" };
 }
 
+export const PERMISSION_FALLBACK_POLL_MS = 5 * 60_000;
+
 export function useCan(
   resource: AccessControlResource,
   action: AccessControlAction,
@@ -143,7 +145,11 @@ export function useCan(
     ...accessQueryPolicy,
     enabled: hasContext && !!options.featureKey && !hasRolePermission(role, "system.admin"),
     refetchOnWindowFocus: true,
-    refetchInterval: hasContext && !!options.featureKey ? 30_000 : false,
+    // Permission edits reach open tabs through the realtime "admin" topic and
+    // through permission-denial revalidation (lib/permissionRevalidation.ts).
+    // This poll is only the fallback for a tab whose realtime socket is down;
+    // the server enforces every permission regardless of what the UI shows.
+    refetchInterval: hasContext && !!options.featureKey ? PERMISSION_FALLBACK_POLL_MS : false,
   });
   return useMemo(
     () =>

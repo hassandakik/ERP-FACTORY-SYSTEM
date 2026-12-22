@@ -47,7 +47,6 @@ export function ProductionTargetWeeklyBonusPaymentsPanel(props: { initialDate: s
     payable,
     payment,
     paymentDate,
-    reason,
     reconcile,
     recordChanges,
     reversal,
@@ -61,7 +60,6 @@ export function ProductionTargetWeeklyBonusPaymentsPanel(props: { initialDate: s
     setEnd,
     setExporting,
     setPaymentDate,
-    setReason,
     setReversalDate,
     setReverseRow,
     setSelected,
@@ -125,7 +123,6 @@ export function ProductionTargetWeeklyBonusPaymentsPanel(props: { initialDate: s
         setConfirmOpen={setConfirmOpen}
         isLoading={isLoading}
         selected={selected}
-        setReason={setReason}
         setReversalDate={setReversalDate}
         setReverseRow={setReverseRow}
         audit={audit}
@@ -202,15 +199,6 @@ export function ProductionTargetWeeklyBonusPaymentsPanel(props: { initialDate: s
             Reversal date
             <Input type="date" value={reversalDate} onChange={(e) => setReversalDate(e.target.value)} />
           </label>
-          <label className="space-y-1 text-sm">
-            Reason (required)
-            <Input
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Explain the correction"
-              maxLength={400}
-            />
-          </label>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={reversal.isPending} onClick={() => setReverseRow(null)}>
               Cancel
@@ -218,7 +206,7 @@ export function ProductionTargetWeeklyBonusPaymentsPanel(props: { initialDate: s
             <Button
               type="button"
               variant="destructive"
-              disabled={reversal.isPending || !reason.trim() || !reversalDate}
+              disabled={reversal.isPending || !reverseRow || !reversalDate}
               onClick={() => reversal.mutate()}
             >
               {reversal.isPending ? "Reversing…" : "Confirm Reversal"}

@@ -7,13 +7,13 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { AttendanceAdminApprovalDialog } from "../factoryattendance/components/AttendanceAdminApprovalDialog";
-import { attendancePastDates, attendanceToday } from "../factoryattendance/attendanceEditPolicy";
+import { attendanceToday } from "../factoryattendance/attendanceEditPolicy";
 import { Check, CheckCircle, ChevronsUpDown, Save, User, UserCheck, UserX, XCircle } from "lucide-react";
 import { usePerEmployeeViewState } from "./usePerEmployeeViewState";
 
 export function PerEmployeeView() {
   const {
-    canEditPastWithoutPassword,
+    approvalRequired,
     absentCount,
     approvalDates,
     approvalOpen,
@@ -211,9 +211,7 @@ export function PerEmployeeView() {
           </CardContent>
         </Card>
       )}
-      {attendancePastDates(dates).length > 0 && !canEditPastWithoutPassword && (
-        <Badge variant="secondary">Earlier dates require Admin approval to save</Badge>
-      )}
+      {approvalRequired && <Badge variant="secondary">Earlier dates require Admin approval to save</Badge>}
       <AttendanceAdminApprovalDialog
         open={approvalOpen}
         onOpenChange={setApprovalOpen}

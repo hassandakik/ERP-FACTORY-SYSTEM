@@ -250,6 +250,12 @@ jobs:
             tests/factory-dispatch-trip-posting-db.test.ts
             [desktop-responsive]
             scripts/lib/desktop-responsive-audit.mjs
+            scripts/lib/duo-desktop-fixtures.mjs
+            scripts/lib/iphone-duo-route-inventory.mjs
+            scripts/lib/factory-mobile-fixture.mjs
+            scripts/lib/factory-mobile-routes.mjs
+            scripts/prepare-browser-smoke-fixture.mjs
+            tests/ci-desktop-responsive-audit.node.test.mjs
             scripts/verify-iphone-duo-browser.mjs
             .github/workflows/domain-contracts.yml
         run: node scripts/ci-path-filter.mjs

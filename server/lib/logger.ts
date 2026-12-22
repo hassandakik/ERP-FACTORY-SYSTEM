@@ -170,6 +170,11 @@ function formatPrettyContext(ctx: Record<string, unknown>): string[] {
     "budgetBytes",
     "dbQueryCount",
     "dbDurationMs",
+    "dbPoolWaitMs",
+    "dbExecMs",
+    "dbStatementCount",
+    "dbLeaseCount",
+    "sessionMs",
     "buildVersion",
     "issueCount",
     "issueCodes",
@@ -189,7 +194,8 @@ function formatPrettyContext(ctx: Record<string, unknown>): string[] {
   return keys.flatMap((key) => {
     const value = ctx[key];
     if (value == null || value === "") return [];
-    if (["durationMs", "dbDurationMs", "thresholdMs"].includes(key)) return [`${key}=${formatDuration(value)}`];
+    if (["durationMs", "dbDurationMs", "dbPoolWaitMs", "dbExecMs", "sessionMs", "thresholdMs"].includes(key))
+      return [`${key}=${formatDuration(value)}`];
     if (["responseBytes", "budgetBytes"].includes(key)) return [`${key}=${formatBytes(value)}`];
     return [`${key}=${formatPrettyValue(value)}`];
   });

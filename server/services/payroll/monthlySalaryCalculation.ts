@@ -186,37 +186,7 @@ export function calculateMonthlySalaryRows(input: {
     }
 
     if (employee.monthlySalaryZmw != null) {
-      const native = parseMoneyInput(employee.monthlySalaryZmw);
-      if (!native) {
-        held.push(hold(employee, "INVALID_NATIVE_SALARY"));
-        continue;
-      }
-      if (native.lt(0)) {
-        held.push(hold(employee, "INVALID_NATIVE_SALARY"));
-        continue;
-      }
-      if (!input.approvedZmwRate) {
-        held.push(hold(employee, "APPROVED_ZMW_RATE_UNAVAILABLE"));
-        continue;
-      }
-      try {
-        const amounts = nativePayrollAmounts(native.toFixed(2), input.approvedZmwRate, "0", "0");
-        const base = parseMoneyInput(amounts.baseSalary);
-        if (!base || base.lte(0)) {
-          held.push(hold(employee, "INVALID_NATIVE_SALARY"));
-          continue;
-        }
-        rows.push(
-          buildSalaryRow(employee, employeeGroups[0] ?? null, {
-            baseSalary: moneyString(base),
-            nativeSalaryZmw: native.toFixed(2),
-            nativeNetPayZmw: amounts.nativeNetPayZmw,
-            rate: input.approvedZmwRate,
-          })
-        );
-      } catch {
-        held.push(hold(employee, "APPROVED_ZMW_RATE_UNAVAILABLE"));
-      }
+      calculateNativeSalary(employee, employeeGroups, input.approvedZmwRate, rows, held);
       continue;
     }
 
@@ -257,4 +227,44 @@ export function calculateMonthlySalaryRows(input: {
     totalNetPay: moneyString(total),
     currency: "USD",
   };
+}
+
+function calculateNativeSalary(
+  employee: EmployeeSalaryRecord,
+  employeeGroups: string[],
+  approvedZmwRate: string | null | undefined,
+  rows: MonthlyPayrollCalculationRow[],
+  held: MonthlyPayrollCalculationHold[]
+) {
+  const native = parseMoneyInput(employee.monthlySalaryZmw);
+  if (!native) {
+    held.push(hold(employee, "INVALID_NATIVE_SALARY"));
+    return;
+  }
+  if (native.lt(0)) {
+    held.push(hold(employee, "INVALID_NATIVE_SALARY"));
+    return;
+  }
+  if (!approvedZmwRate) {
+    held.push(hold(employee, "APPROVED_ZMW_RATE_UNAVAILABLE"));
+    return;
+  }
+  try {
+    const amounts = nativePayrollAmounts(native.toFixed(2), approvedZmwRate, "0", "0");
+    const base = parseMoneyInput(amounts.baseSalary);
+    if (!base || base.lte(0)) {
+      held.push(hold(employee, "INVALID_NATIVE_SALARY"));
+      return;
+    }
+    rows.push(
+      buildSalaryRow(employee, employeeGroups[0] ?? null, {
+        baseSalary: moneyString(base),
+        nativeSalaryZmw: native.toFixed(2),
+        nativeNetPayZmw: amounts.nativeNetPayZmw,
+        rate: approvedZmwRate,
+      })
+    );
+  } catch {
+    held.push(hold(employee, "APPROVED_ZMW_RATE_UNAVAILABLE"));
+  }
 }

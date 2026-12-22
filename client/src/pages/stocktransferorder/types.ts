@@ -87,6 +87,20 @@ export interface ExistingStockTransferItem {
 
 export interface ExistingStockTransfer {
   id: number;
+  workflowOrigin?: string;
+  inventoryApplied?: boolean;
+  chargeVoucherId?: number | null;
+  chargeLifecycleStatus?: "draft" | "posted" | "reversed" | null;
+  chargeRevision?: number;
+  charges?: Array<{
+    description: string;
+    debitAccountId: number;
+    creditAccountId: number;
+    amount: string;
+    currency: string;
+    fxRateToUsd: string;
+  }>;
+  lastChargeJournalId?: number | null;
   destinationLocationId?: number | null;
   notes?: string | null;
   items?: ExistingStockTransferItem[];

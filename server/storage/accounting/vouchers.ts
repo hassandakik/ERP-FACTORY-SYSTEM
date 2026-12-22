@@ -1,4 +1,5 @@
 import { pool } from "../../db";
+import { withPropertiesRentalStatementNames } from "../../services/rental/rentalVoucherTenantRead";
 import { consolidatedHadiRentLedgerPredicate } from "../../services/rental/hadiRentExpenseConsolidation";
 import { BANK_OWNED_LINE, EMPLOYEE_OWNED_LINE, FIXED_ASSET_OWNED_LINE, SUPPLIER_OWNED_LINE } from "./vouchersHelpers";
 import type { AccountStatementEntryRow, StatementQueryParams } from "./vouchersTypes";
@@ -71,7 +72,7 @@ export async function getVoucherEntriesByLedger(
     params
   );
 
-  return result.rows;
+  return withPropertiesRentalStatementNames(companyId, result.rows);
 }
 
 export async function getVoucherEntriesByBankAccount(
@@ -127,7 +128,7 @@ export async function getVoucherEntriesByBankAccount(
      ORDER BY COALESCE(v.effective_date::date, v.voucher_date::date), v.id`,
     params
   );
-  return result.rows;
+  return withPropertiesRentalStatementNames(companyId, result.rows);
 }
 
 export async function getVoucherEntriesByFixedAsset(
@@ -183,7 +184,7 @@ export async function getVoucherEntriesByFixedAsset(
      ORDER BY COALESCE(v.effective_date::date, v.voucher_date::date), v.id`,
     params
   );
-  return result.rows;
+  return withPropertiesRentalStatementNames(companyId, result.rows);
 }
 
 export async function getVoucherEntriesBySupplier(
@@ -240,7 +241,7 @@ export async function getVoucherEntriesBySupplier(
      ORDER BY COALESCE(v.effective_date::date, v.voucher_date::date) DESC, v.id DESC`,
     params
   );
-  return result.rows;
+  return withPropertiesRentalStatementNames(companyId, result.rows);
 }
 
 export async function getVoucherEntriesByEmployee(
@@ -296,5 +297,5 @@ export async function getVoucherEntriesByEmployee(
      ORDER BY COALESCE(v.effective_date::date, v.voucher_date::date) DESC, v.id DESC`,
     params
   );
-  return result.rows;
+  return withPropertiesRentalStatementNames(companyId, result.rows);
 }

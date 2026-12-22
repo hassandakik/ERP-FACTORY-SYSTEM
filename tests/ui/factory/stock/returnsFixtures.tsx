@@ -42,6 +42,7 @@ export function openReturns(options: RenderPageOptions = {}): RenderedPage {
   return renderPage(<FactoryFinalizedSaleReturns />, {
     route: "/factory/invoicing?tab=returns",
     appMode: "factory",
+    confirmHost: true,
     company: { companyType: "factory" },
     ...options,
     api: (api) => {

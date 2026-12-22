@@ -70,7 +70,7 @@ export function RetailInventoryOverview(props: {
       close();
     },
     onError: (error: Error) => {
-      toast({ title: "Could not update location", description: error.message, variant: "destructive" });
+      toast({ title: t("retail.location.error"), description: error.message, variant: "destructive" });
     },
   });
   const metrics = [
@@ -178,8 +178,11 @@ function renderRenameOrDeleteLocation({
                   variant="ghost"
                   size="icon"
                   className="absolute end-1 top-1 h-8 w-8"
-                  aria-label={`Manage location ${location.name} (${location.code})`}
-                  title="Rename or delete location"
+                  aria-label={t("retail.inventory.manageLocation", {
+                    name: location.name,
+                    code: location.code,
+                  })}
+                  title={t("retail.inventory.renameOrDelete")}
                   data-testid={`manage-retail-location-${location.id}`}
                   onClick={() => {
                     setEditing(location);

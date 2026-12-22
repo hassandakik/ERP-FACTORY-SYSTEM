@@ -29,10 +29,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
     atPort,
     atSea,
     colVis,
-    headerFilterQuery,
-    setHeaderFilterQuery,
-    headerScope,
-    headerQueryUrl,
+    headerFilter: { headerFilterQuery, setHeaderFilterQuery, headerScope, headerQueryUrl },
     canExportCompleteRows,
     companyFilter,
     containerFilters,
@@ -64,24 +61,11 @@ export default function GITContainers(props: { embedded?: boolean }) {
     printRef,
     refetch,
     restrictedToCurrentCompany,
-    setAgentFilters,
     setAllCompanies,
     setCompanyFilter,
-    setContainerFilters,
-    setDelayedFilter,
-    setDocsFilter,
     setDrawerOpen,
-    setEtaFilter,
-    setFreightFilter,
     setImportResult,
-    setLocationFilters,
-    setNotesFilter,
-    setSearch,
     setShowFilters,
-    setSortOrder,
-    setSupplierFilters,
-    setTransporterFilters,
-    setTruckFilters,
     setWaSending,
     sortOrder,
     supplierFilters,
@@ -121,23 +105,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
 
   const activeFilterChips = buildGITContainersFilterChips(state);
 
-  function clearFilters() {
-    setCompanyFilter("ALL");
-    setContainerFilters([]);
-    setSupplierFilters([]);
-    setTransporterFilters([]);
-    setAgentFilters([]);
-    setTruckFilters([]);
-    setLocationFilters([]);
-    setDocsFilter("ALL");
-    setDelayedFilter("ALL");
-    setFreightFilter("ALL");
-    setEtaFilter("ALL");
-    setNotesFilter("ALL");
-    setSortOrder("DEFAULT");
-    setSearch("");
-    setHeaderFilterQuery(null);
-  }
+  const clearFilters = () => clearGITFilters(state);
 
   async function sendToWhatsApp() {
     await sendGitContainersToWhatsApp({ setWaSending, toast });
@@ -298,4 +266,22 @@ export default function GITContainers(props: { embedded?: boolean }) {
       />
     </div>
   );
+}
+
+function clearGITFilters(state: ReturnType<typeof useGITContainersState>) {
+  state.setCompanyFilter("ALL");
+  state.setContainerFilters([]);
+  state.setSupplierFilters([]);
+  state.setTransporterFilters([]);
+  state.setAgentFilters([]);
+  state.setTruckFilters([]);
+  state.setLocationFilters([]);
+  state.setDocsFilter("ALL");
+  state.setDelayedFilter("ALL");
+  state.setFreightFilter("ALL");
+  state.setEtaFilter("ALL");
+  state.setNotesFilter("ALL");
+  state.setSortOrder("DEFAULT");
+  state.setSearch("");
+  state.headerFilter.setHeaderFilterQuery(null);
 }

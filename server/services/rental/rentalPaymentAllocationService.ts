@@ -8,6 +8,7 @@ import { resultRows } from "../../lib/queryResult";
 import { MoneyDecimal, toMoney, type MoneyInput } from "../../lib/money";
 import {
   clampRentalPeriodToContractStart,
+  getDuePeriods,
   getRentalPeriodDueDate,
   getRentalPeriodExpectedAmount,
   rentalBillingTerms,
@@ -130,7 +131,14 @@ export async function findEarliestOutstandingMonth(
     postedByMonth.set(`${r.for_year}-${r.for_month}`, toMoney(r.paid_total));
   }
 
-  for (const row of ledgerRows) {
+  const existing = new Map(ledgerRows.map((row) => [row.year * 100 + row.month, row]));
+  const dueRows = contractStartDate
+    ? getDuePeriods(
+        typeof contractStartDate === "string" ? contractStartDate.slice(0, 10) : contractStartDate.toISOString().slice(0, 10),
+        billingDay, paymentDate, contractId, terms
+      ).map(({ year, month }) => existing.get(year * 100 + month) ?? { year, month, expectedAmount: "0" })
+    : ledgerRows;
+  for (const row of dueRows) {
     if (contractStartDate) {
       const clamped = clampRentalPeriodToContractStart(row.year, row.month, contractStartDate);
       if (clamped.year !== row.year || clamped.month !== row.month) continue;

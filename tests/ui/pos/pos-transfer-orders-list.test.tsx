@@ -7,6 +7,13 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import { DEPOT, KIOSK, MARKET, openTransferOrders, PENDING, transferSummary } from "./posTransferFixtures";
 
+import { emulateViewport } from "../viewport";
+
+/** Phone (390px) or desktop (1280px) viewport for useErpPhoneLayout. */
+function setPhoneViewport(phone: boolean) {
+  emulateViewport(phone ? 390 : 1280);
+}
+
 async function keepOnly(
   page: ReturnType<typeof openTransferOrders>,
   testId: string,
@@ -107,18 +114,24 @@ describe("POS transfer orders list", () => {
     expect(screen.getByTestId("row-transfer-502")).toBeInTheDocument();
   });
 
-  it("filters the complete authorized order list while preserving toolbar summary cards", async () => {
-    const page = openTransferOrders();
-    await screen.findByTestId("row-transfer-501");
-    expect(screen.getByTestId("pos-transfer-orders-mobile-voucher")).toBeInTheDocument();
-    await keepOnly(page, "pos-transfer-orders-desktop-voucher", "Voucher column filter", "ST-502");
-    expect(screen.queryByTestId("row-transfer-501")).toBeNull();
-    expect(screen.getByTestId("row-transfer-502")).toBeInTheDocument();
-    expect(screen.getByTestId("pos-orders-total")).toHaveTextContent("2");
-    expect(screen.getByTestId("pos-orders-applied")).toHaveTextContent("1");
-    expect(screen.getByTestId("pos-orders-pending")).toHaveTextContent("1");
-    expect(screen.getByText("1 order")).toBeInTheDocument();
-  });
+  it.each([false, true])(
+    "filters the complete authorized order list while preserving toolbar summary cards (phone=%s)",
+    async (phone) => {
+      setPhoneViewport(phone);
+      const page = openTransferOrders();
+      await screen.findByTestId("row-transfer-501");
+      const surface = phone ? "mobile" : "desktop";
+      const other = phone ? "desktop" : "mobile";
+      expect(screen.queryByTestId(`pos-transfer-orders-${other}-voucher`)).toBeNull();
+      await keepOnly(page, `pos-transfer-orders-${surface}-voucher`, "Voucher column filter", "ST-502");
+      expect(screen.queryByTestId("row-transfer-501")).toBeNull();
+      expect(screen.getByTestId("row-transfer-502")).toBeInTheDocument();
+      expect(screen.getByTestId("pos-orders-total")).toHaveTextContent("2");
+      expect(screen.getByTestId("pos-orders-applied")).toHaveTextContent("1");
+      expect(screen.getByTestId("pos-orders-pending")).toHaveTextContent("1");
+      expect(screen.getByText("1 order")).toBeInTheDocument();
+    }
+  );
 
   it("offers New Transfer only to cashiers with more than one location", async () => {
     openTransferOrders({ api: (api) => api.get("/api/my-locations", [DEPOT]) });

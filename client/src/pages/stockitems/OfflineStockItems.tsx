@@ -1,3 +1,5 @@
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockDirectoryCatalog } from "@/i18n/catalog/stock-directory";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { OfflineSavedPagePicker } from "@/components/OfflineSavedPagePicker";
@@ -11,14 +13,15 @@ type SavedItems = NonNullable<ReturnType<typeof parseSavedStockItems>>["items"];
 
 /** One saved page of stock items as a read-only table. */
 function SavedItemsTable({ companyId, items }: { companyId: number; items: SavedItems }) {
+  const { t } = useModuleTranslation(stockDirectoryCatalog);
   return (
-    <ErpListTable companyId={companyId} pageKey="stock-items" scrollLabel="Saved stock items">
+    <ErpListTable companyId={companyId} pageKey="stock-items" scrollLabel={t("stockDirectory.savedStockItems")}>
       <TableHeader>
         <TableRow>
-          <TableHead>Code</TableHead>
-          <TableHead>Name</TableHead>
-          <TableHead>Unit</TableHead>
-          <TableHead>Status</TableHead>
+          <TableHead>{t("stockDirectory.code")}</TableHead>
+          <TableHead>{t("stockDirectory.name")}</TableHead>
+          <TableHead>{t("stockDirectory.unit")}</TableHead>
+          <TableHead>{t("stockDirectory.status")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -28,7 +31,9 @@ function SavedItemsTable({ companyId, items }: { companyId: number; items: Saved
             <TableCell>{item.name}</TableCell>
             <TableCell>{item.uom}</TableCell>
             <TableCell>
-              <Badge variant={item.active ? "default" : "secondary"}>{item.active ? "Active" : "Inactive"}</Badge>
+              <Badge variant={item.active ? "default" : "secondary"}>
+                {item.active ? t("stockDirectory.active") : t("stockDirectory.inactive")}
+              </Badge>
             </TableCell>
           </TableRow>
         ))}
@@ -46,6 +51,7 @@ export function OfflineStockItems({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t } = useModuleTranslation(stockDirectoryCatalog);
   const [page, setPage] = useState(1);
   const pages = reads
     .map((read) => parseSavedStockItems(read, now))
@@ -68,20 +74,32 @@ export function OfflineStockItems({
     <section className="flex flex-col gap-4 sm:p-4 md:p-6" aria-labelledby="offline-stock-items-heading">
       <div>
         <h2 className="text-xl font-semibold" id="offline-stock-items-heading">
-          Stock Items
+          {t("stockDirectory.titleItems")}
         </h2>
-        <p className="text-sm text-muted-foreground">
-          Saved directory · read only. Rates, edits, and item details require a connection.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("stockDirectory.readOnly")}</p>
       </div>
       {!current ? (
-        <p role="status">Stock Items page {page} wasn’t saved for this company. Reconnect to open it.</p>
+        <p role="status">{t("stockDirectory.itemsMissing", { page })}</p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">Saved at {formatDateTime(current.cachedAt)}</p>
-          <p className="text-sm text-muted-foreground">{current.scopeLabel}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("stockDirectory.savedAt", { date: formatDateTime(current.cachedAt) })}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {current.search
+              ? t("stockDirectory.scopeSearch", { search: current.search })
+              : t("stockDirectory.scopeAll")}{" "}
+            ·{" "}
+            {t(
+              current.active === "all"
+                ? "stockDirectory.scopeStatuses"
+                : current.active === "true"
+                  ? "stockDirectory.scopeActive"
+                  : "stockDirectory.scopeInactive"
+            )}
+          </p>
           {current.items.length === 0 ? (
-            <p>No items in this saved result.</p>
+            <p>{t("stockDirectory.noSavedItems")}</p>
           ) : (
             <SavedItemsTable companyId={companyId} items={current.items} />
           )}

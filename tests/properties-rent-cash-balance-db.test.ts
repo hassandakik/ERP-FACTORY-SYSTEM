@@ -4,7 +4,7 @@ import { runInCompanyPostingScope } from "../server/services/accounting/schedule
 import { readPropertiesRentCashBalance } from "../server/services/accounting/balances/propertiesRentCashBalance";
 
 describe("live Properties rent + cash KPI", () => {
-  it("includes subsequent rental receipts once, preserves transfers, and excludes unrelated or unposted activity", async () => {
+  it("matches posted rent income once, independent of transfers, guarantees and unposted activity", async () => {
     await withFactoryWorld(async (w) => {
       const account = (code: string, type: string) =>
         w.one(
@@ -76,7 +76,7 @@ describe("live Properties rent + cash KPI", () => {
       await payment(otherCash, 200, sharedVoucher);
       await payment(otherCash, 250, sharedVoucher, "POSTED", 12);
       await payment(otherLiability, 300, await voucher(otherLiability, income, 300));
-      await voucher(otherLiability, income, 1000); // not linked to rent
+      await voucher(otherLiability, income, 1000); // posted income without a payment link still belongs to the ledger
       await voucher(withdrawalId, otherCash, 400);
       await voucher(otherCash, withdrawalId, 50);
       await payment(otherCash, 999, null, "SCHEDULED");
@@ -85,17 +85,78 @@ describe("live Properties rent + cash KPI", () => {
       await voucher(otherCash, depositId, 100, undefined, { number: `GUAR-1-${contractId}` });
       await voucher(depositId, otherCash, 40, undefined, { number: `GUAR-REFUND-2-${contractId}` });
 
-      const policy = { withdrawalId, aliCashId, depositId, cutoff: "2026-10-26" };
+      const policy = { incomeId: income, withdrawalId, aliCashId, depositId, cutoff: "2026-10-26" };
       const read = () =>
         runInCompanyPostingScope(w.companyId, () => readPropertiesRentCashBalance(w.companyId, policy));
-      expect(await read()).toEqual({
+      expect(await read()).toMatchObject({
+        cashReconciliation: { receivedCents: 1201000, accountedCents: 1101000, differenceCents: 100000, moneyUsedCents: 0 },
         tracked: 1055000,
         otherReceipts: 81000,
         transferOffset: -35000,
-        rentAndCashBalance: 1101000,
+        rentAndCashBalance: 1195000,
+        depositBalance: 6000,
       });
       await voucher(withdrawalId, otherCash, 100);
-      expect((await read()).rentAndCashBalance).toBe(1101000);
+      expect(await read()).toMatchObject({ cashReconciliation: { differenceCents: 100000, moneyUsedCents: 0 } });
+      await voucher(aliCashId, withdrawalId, 100); // internal cash transfer never counts as money used
+      expect(await read()).toMatchObject({ cashReconciliation: { differenceCents: 100000, moneyUsedCents: 0 } });
+      const land = await account("LAND", "Asset");
+      await voucher(land, withdrawalId, 16500);
+      await voucher(aliCashId, depositId, 1400);
+      expect(await read()).toMatchObject({ rentAndCashBalance: 1195000, depositBalance: 146000, cashReconciliation: { differenceCents: 100000, moneyUsedCents: 1650000 } });
+      await voucher(depositId, aliCashId, 100);
+      expect(await read()).toMatchObject({ rentAndCashBalance: 1195000, depositBalance: 136000, cashReconciliation: { differenceCents: 100000, moneyUsedCents: 1650000 } });
+      // A real posted correction changes the difference; the display is not forced to zero.
+      await voucher(withdrawalId, otherLiability, 1000, "2026-10-20");
+      expect(await read()).toMatchObject({ cashReconciliation: { differenceCents: 0 } });
+
+      // Historical deposits were received and transferred before the migration.
+      // Count the verified pair once, separately from the current cash accounts.
+      const historicalCash = await account("HISTORICAL-CASH", "Cash");
+      const destination = await account("HISTORICAL-DEST", "Liability");
+      const receiptId = await voucher(historicalCash, depositId, 700, "2026-05-05");
+      const transferId = await voucher(destination, historicalCash, 700, "2026-05-05");
+      const pair = { receiptId, transferId, cashId: historicalCash, destinationId: destination };
+      const readHistorical = (pairs = [pair]) =>
+        runInCompanyPostingScope(w.companyId, () =>
+          readPropertiesRentCashBalance(w.companyId, { ...policy, historicalGuaranteeTransfers: pairs }));
+      expect(await read()).toMatchObject({ cashReconciliation: { historicalGuaranteesCents: 0, differenceCents: 70000 } });
+      expect(await readHistorical()).toMatchObject({
+        cashReconciliation: { historicalGuaranteesCents: 70000, differenceCents: 0, moneyUsedCents: 1650000 },
+      });
+      expect(await readHistorical([pair, pair])).toMatchObject({
+        cashReconciliation: { historicalGuaranteesCents: 0, differenceCents: 70000 },
+      });
+      await w.q("UPDATE vouchers SET optional = true WHERE id = $1", [transferId]);
+      expect(await readHistorical()).toMatchObject({
+        cashReconciliation: { historicalGuaranteesCents: 0, differenceCents: 70000 },
+      });
+      await w.q("UPDATE vouchers SET optional = false WHERE id = $1", [transferId]);
+      const migrationId = await voucher(withdrawalId, destination, 700, "2026-11-02", { number: `AM-test-${receiptId}` });
+      expect(await readHistorical()).toMatchObject({
+        cashReconciliation: { historicalGuaranteesCents: 0, differenceCents: 0 },
+      });
+      await w.q("UPDATE vouchers SET deleted_at = now() WHERE id = $1", [migrationId]);
+      const reversedId = await voucher(historicalCash, destination, 700, "2026-12-02");
+      await w.q("UPDATE vouchers SET reversal_of_voucher_id = $1 WHERE id = $2", [transferId, reversedId]);
+      expect(await readHistorical()).toMatchObject({
+        cashReconciliation: { historicalGuaranteesCents: 0, differenceCents: 70000 },
+      });
+      await w.q("UPDATE vouchers SET deleted_at = now() WHERE id IN ($1, $2, $3)", [receiptId, transferId, reversedId]);
+
+      // Renaming accounts or allocating a receipt across multiple months
+      // must not change the income total. Only posted income movements do.
+      await w.q("UPDATE ledger_accounts SET name = 'Renamed rent income' WHERE id = $1", [income]);
+      expect((await read()).rentAndCashBalance).toBe(1195000);
+      await voucher(income, otherCash, 50);
+      expect((await read()).rentAndCashBalance).toBe(1190000);
+      await w.q("UPDATE ledger_accounts SET opening_balance = 25, opening_balance_side = 'Cr' WHERE id = $1", [income]);
+      expect((await read()).rentAndCashBalance).toBe(1192500);
+      const missing = await runInCompanyPostingScope(w.companyId, () =>
+        readPropertiesRentCashBalance(w.companyId, { ...policy, incomeId: depositId })
+      );
+      expect(missing.rentAndCashBalance).toBeNull();
+      expect(missing.cashReconciliation).toBeNull();
     });
   });
 });

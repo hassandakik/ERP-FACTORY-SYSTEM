@@ -7,5 +7,5 @@ export function showsErpPositionComparison(company: {
 } | null | undefined): boolean {
   return company?.companyType === "erp" &&
     company.id !== GC_LSHI_MOVEMENT_COMPANY_ID &&
-    company.name?.trim().toLowerCase() !== "kinshasa";
+    company.id !== 8; // Kinshasa company ID; its display name is editable
 }

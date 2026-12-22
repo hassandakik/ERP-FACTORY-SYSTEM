@@ -1,11 +1,11 @@
 // Extracted from ./CompanyContext.tsx
 import { defined } from "@shared/defined";
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { retailWorkspaceLandingPath } from "@shared/retailWorkspaceLanding";
-import { apiRequest, queryClient, setAppTimezone } from "@/lib/queryClient";
+import { queryClient, setAppTimezone } from "@/lib/queryClient";
+import type { CompanySwitchResult } from "./companySwitchRequest";
 import { cancelCompanySessionQueries, removeCompanySessionQueries } from "@/lib/companyQueryScope";
 import { refetchAuthenticatedUser, refetchCompanySessionQueries } from "./companySessionRefetch";
 import { createCompanySwitchQueue, type CompanySwitchQueue } from "@/lib/companySwitchQueue";
@@ -17,35 +17,16 @@ import {
   rememberVerifiedServerCompanyRevision,
   resumeCompanyCacheScope,
 } from "@/lib/companyCacheScope";
-import { companyDataKey } from "@/lib/frontendDataArchitecture";
-import { stableReferenceQueryPolicy } from "@/lib/queryPolicies";
 import { refreshRealtimeSessionScope } from "@/hooks/use-ws-invalidation";
-import { userCompaniesQueryOptions } from "@/contracts/sessionQueryContracts";
+import { authenticatedUserQueryKey, userCompaniesQueryOptions } from "@/contracts/sessionQueryContracts";
 import type { CompanyType, UserCompanyAssignment } from "@/contracts/sessionContracts";
-import { API } from "@/lib/api/endpoints";
 
-const PREFETCH_KEYS = [
-  API.suppliers.list.path,
-  API.customers.list.path,
-  API.locations.list.path,
-  API.employees.list.path,
-  "/api/fixed-assets",
-  API.stockGroups.list.path,
-  "/api/stock-categories",
-  "/api/stock-grades",
-] as const;
-
-// Ledger and bank accounts are intentionally not global reference prefetches.
-// In Factory mode those shared endpoints are owned by accounting pages only;
-// the pages that need them already query them explicitly when mounted.
-function prefetchReferenceData(companyId: number, role?: string) {
-  if (hasRolePermission(role, "pos.terminal")) return;
-  for (const url of PREFETCH_KEYS) {
-    void queryClient.prefetchQuery({
-      queryKey: companyDataKey(url, companyId),
-      ...stableReferenceQueryPolicy,
-    });
-  }
+// Loaded lazily: the prefetch plan only runs after first paint, so it stays out
+// of the static entry graph.
+function scheduleReferencePrefetchLazily(company: Company) {
+  void import("./referencePrefetchPlan").then((plan) =>
+    plan.scheduleReferencePrefetch(queryClient, company.id, company.companyType, company.role)
+  );
 }
 
 export interface Company {
@@ -98,23 +79,17 @@ function mapCompanyAssignment(assignment: UserCompanyAssignment): Company {
   };
 }
 
-async function switchCompanyOnServer(companyId: number): Promise<{ ok: boolean; revision?: string }> {
-  try {
-    const response = await apiRequest("POST", "/api/auth/set-company", { companyId });
-    let revision: string | undefined;
-    if (response.ok && typeof response.json === "function") {
-      try {
-        const payload: unknown = await response.json();
-        const value = (payload as { companyRevision?: unknown } | null)?.companyRevision;
-        if (typeof value === "string") revision = value;
-      } catch {
-        // Older servers do not return a revision; use legacy compatibility.
-      }
-    }
-    return { ok: response.ok, revision };
-  } catch {
-    return { ok: false };
-  }
+/**
+ * Drops the previous company's queries. A switched user (from set-company)
+ * replaces the signed-in user in the same synchronous step as the company
+ * commit that follows, so its new role and flags render with it and the app
+ * is not reloaded; without one, a real switch reloads the signed-in user.
+ */
+function clearPreviousCompanySession(user: CompanySwitchResult["user"], isInitialActivation: boolean) {
+  // Initial activation keeps the signed-in user as it is.
+  const switchedUser = isInitialActivation ? undefined : user;
+  removeCompanySessionQueries(queryClient, { resetAuthenticatedUser: !isInitialActivation && !switchedUser });
+  if (switchedUser) queryClient.setQueryData(authenticatedUserQueryKey, switchedUser);
 }
 
 export function useCompanySelectionState() {
@@ -175,7 +150,7 @@ export function useCompanySelectionState() {
       if (previousCompany && previousCompany.id !== company.id && company.companyType === "retail") {
         navigate(retailWorkspaceLandingPath(company.role), { replace: true });
       }
-      if (options.prefetch) prefetchReferenceData(company.id, company.role);
+      if (options.prefetch) scheduleReferencePrefetchLazily(company);
     },
     [navigate]
   );
@@ -218,15 +193,14 @@ export function useCompanySelectionState() {
           return true;
         }
 
-        const switched = await switchCompanyOnServer(company.id);
+        // Loaded on the first switch: it is not needed to start the app.
+        const switched = await (await import("./companySwitchRequest")).switchCompanyOnServer(company.id);
         if (!switched.ok) {
           refusedSwitch = true;
           return false;
         }
 
-        removeCompanySessionQueries(queryClient, {
-          resetAuthenticatedUser: !isInitialActivation,
-        });
+        clearPreviousCompanySession(switched.user, isInitialActivation);
         commitCompanySelection(company, { prefetch: true, serverSynced: true, revision: switched.revision });
         publishCompanySessionCommit(company.id);
         // The WebSocket's company/user scope is captured when it connects. Since

@@ -1,0 +1,115 @@
+import { Button } from "@/components/ui/button";
+import { setBusinessGrants, setCustomActionRestrictions } from "@shared/customTypeEditorTools";
+import type { CustomUserType } from "@shared/customUserTypes";
+import {
+  customBusinessCapabilities,
+  customBusinessGrantFor,
+  type CustomBusinessGrant,
+} from "@shared/customBusinessActions";
+import pageCatalog from "@shared/permissions-v2-page-catalog.json";
+import { CustomDeleteWindowInput } from "./CustomDeleteWindowInput";
+import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
+import { customUserTypeText } from "@/i18n/customUserTypeTranslations";
+
+interface Props {
+  entry: CustomUserType;
+  update: (entry: CustomUserType) => void;
+  search: string;
+}
+
+export function CustomBusinessActionsEditor({ entry, update, search }: Props) {
+  const language = useApplicationLanguageCode();
+  const tr = (key: Parameters<typeof customUserTypeText>[0]) => customUserTypeText(key, language);
+  const grants = entry.businessActions;
+  const shown = customBusinessCapabilities.filter(({ resource, action }) => {
+    const labels = pageCatalog.pages.filter((page) => page.resource === resource).map((page) => page.label);
+    return [resource, action, ...labels].join(" ").toLowerCase().includes(search.trim().toLowerCase());
+  });
+  function change(action: CustomBusinessGrant, enabled: boolean) {
+    const rest = (grants ?? []).filter((grant) => grant.resource !== action.resource || grant.action !== action.action);
+    update({ ...entry, businessActions: enabled ? [...rest, action] : rest });
+  }
+
+  return (
+    <fieldset className="space-y-3 rounded border p-3">
+      <legend className="font-medium">{tr("verifiedActions")}</legend>
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={grants !== undefined}
+          onChange={(event) => update(setCustomActionRestrictions(entry, event.target.checked))}
+        />
+        {tr("enforceActions")}
+      </label>
+      <p className="text-sm text-muted-foreground">{tr("limitedActionCoverage")}</p>
+      {grants !== undefined && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!shown.length}
+            onClick={() => update({ ...entry, businessActions: setBusinessGrants(grants, shown, true) })}
+          >
+            {tr("selectShown")}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!shown.length}
+            onClick={() => update({ ...entry, businessActions: setBusinessGrants(grants, shown, false) })}
+          >
+            {tr("clearShown")}
+          </Button>
+        </div>
+      )}
+      {grants !== undefined &&
+        shown.map(({ resource, action }) => (
+          <BusinessActionRow
+            key={resource + ":" + action}
+            resource={resource}
+            action={action}
+            grant={customBusinessGrantFor(grants, { resource, action })}
+            change={change}
+          />
+        ))}
+    </fieldset>
+  );
+}
+
+function BusinessActionRow({
+  resource,
+  action,
+  grant,
+  change,
+}: Pick<CustomBusinessGrant, "resource" | "action"> & {
+  grant?: CustomBusinessGrant;
+  change: (grant: CustomBusinessGrant, enabled: boolean) => void;
+}) {
+  const language = useApplicationLanguageCode();
+  const tr = (key: Parameters<typeof customUserTypeText>[0]) => customUserTypeText(key, language);
+  const pages = pageCatalog.pages.filter((page) => page.resource === resource && page.actions.includes(action));
+  return (
+    <div className="space-y-2 border-t pt-2">
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={!!grant}
+          onChange={(event) =>
+            change({ resource, action, ...(action === "delete" ? { days: 1 } : {}) }, event.target.checked)
+          }
+        />
+        {tr(action === "create" ? "createRecords" : action === "edit" ? "editRecords" : "deleteRecords")} ·{" "}
+        {pages.map((page) => page.label).join(", ") || resource}
+      </label>
+      {grant?.action === "delete" && (
+        <CustomDeleteWindowInput
+          grant={grant}
+          change={(next) => change(next, true)}
+          label={resource}
+          daysLabel={tr("deletionDays")}
+          unlimitedLabel={tr("unlimitedDays")}
+        />
+      )}
+    </div>
+  );
+}

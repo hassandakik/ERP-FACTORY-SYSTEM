@@ -78,27 +78,7 @@ export function useFactoryDispatchBatchScanState() {
   const [dispatchOpen, setDispatchOpen] = useState(false);
   const [removeScanId, setRemoveScanId] = useState<number | null>(null);
 
-  const { data: batchData, isLoading: batchLoading } = useQuery<BatchDetail>({
-    queryKey: [`/api/factory/dispatch-batches/${batchId}`],
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/dispatch-batches/${batchId}`, { credentials: "include" });
-      if (!res.ok) throw new Error((await res.json()).message);
-      return res.json();
-    },
-    enabled: !!batchId,
-    refetchInterval: visibleTabInterval(15_000),
-  });
-
-  const { data: auditScans = NO_SCANS } = useQuery<AuditScan[]>({
-    queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`],
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/dispatch-batches/${batchId}/audit`, { credentials: "include" });
-      if (!res.ok) throw new Error((await res.json()).message);
-      return res.json();
-    },
-    enabled: !!batchId,
-    refetchInterval: visibleTabInterval(10_000),
-  });
+  const { batchData, batchLoading, auditScans } = useDispatchBatchScanQueries(batchId);
 
   const { rideScans, totalWeight, totalAmount, proformaProgress } = useMemo(
     () => deriveDispatchRideScanView(auditScans, rideId, batchData),
@@ -122,8 +102,15 @@ export function useFactoryDispatchBatchScanState() {
         if (!batchId || !rideId || !batch?.companyId || !thisRide || !canScan || !fingerprint) {
           throw new Error("Prepare this truck ride while connected before scanning offline.");
         }
-        await queueFactoryBrowserScan({ scanType: "dispatch", companyId: batch.companyId, businessDate: getAppDate(),
-          batchId, rideId, referenceNumber: barcode.trim(), dispatchFingerprint: fingerprint });
+        await queueFactoryBrowserScan({
+          scanType: "dispatch",
+          companyId: batch.companyId,
+          businessDate: getAppDate(),
+          batchId,
+          rideId,
+          referenceNumber: barcode.trim(),
+          dispatchFingerprint: fingerprint,
+        });
       }
       const res = await apiRequest("POST", `/api/factory/dispatch-truck-rides/${rideId}/scan-bale`, { barcode });
       const data = await res.json();
@@ -265,4 +252,30 @@ export function FactoryDispatchBatchScanSection({
       />
     </div>
   );
+}
+
+function useDispatchBatchScanQueries(batchId: number | null) {
+  const { data: batchData, isLoading: batchLoading } = useQuery<BatchDetail>({
+    queryKey: [`/api/factory/dispatch-batches/${batchId}`],
+    queryFn: async () => {
+      const res = await fetch(`/api/factory/dispatch-batches/${batchId}`, { credentials: "include" });
+      if (!res.ok) throw new Error((await res.json()).message);
+      return res.json();
+    },
+    enabled: !!batchId,
+    refetchInterval: visibleTabInterval(15_000),
+  });
+
+  const { data: auditScans = NO_SCANS } = useQuery<AuditScan[]>({
+    queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`],
+    queryFn: async () => {
+      const res = await fetch(`/api/factory/dispatch-batches/${batchId}/audit`, { credentials: "include" });
+      if (!res.ok) throw new Error((await res.json()).message);
+      return res.json();
+    },
+    enabled: !!batchId,
+    refetchInterval: visibleTabInterval(10_000),
+  });
+
+  return { batchData, batchLoading, auditScans };
 }

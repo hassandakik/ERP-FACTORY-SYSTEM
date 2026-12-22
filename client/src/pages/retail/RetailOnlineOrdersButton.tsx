@@ -12,6 +12,8 @@ import type { StaffOrderPage, StaffOrderQuery, StaffOrderDecision } from "@share
 import { parseOnlineOrderLink } from "@shared/retailOnlineOrderLink";
 import { RetailOnlineOrderCard } from "./RetailOnlineOrderCard";
 import { RetailOnlineOrdersFilters } from "./RetailOnlineOrdersFilters";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 const endpoint = API.retailOnlineOrders.root.path;
 const retailReadPrefixes: readonly string[] = [API.retailReadFamilies.retail.path, "retail-"];
@@ -20,6 +22,8 @@ const touchesPrefix = (queryKey: readonly unknown[], prefixes: readonly string[]
   queryKey.some((k) => typeof k === "string" && prefixes.some((prefix) => k.startsWith(prefix)));
 
 export function RetailOnlineOrdersButton({ companyId }: { companyId: number }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { selectedCompany } = useCompany();
   const searchParams = useSearch();
   const linkedOrder = parseOnlineOrderLink(window.location.pathname, searchParams);
@@ -43,7 +47,7 @@ export function RetailOnlineOrdersButton({ companyId }: { companyId: number }) {
     <>
       <Button variant="outline" className="h-11 gap-2" onClick={() => setOpen(true)}>
         <ClipboardList className="h-4 w-4" />
-        Online orders
+        {t("retail.orders.onlineOrders")}
       </Button>
       <Dialog
         open={open}
@@ -77,6 +81,8 @@ export function RetailOnlineOrdersInbox({
   companyId: number;
   initialOrder?: string;
 }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const [status, setStatus] = useState<StaffOrderQuery["status"]>(initialOrder ? "all" : "pending");
   const [query, setQuery] = useState(initialOrder);
   const [page, setPage] = useState(1);
@@ -121,10 +127,8 @@ export function RetailOnlineOrdersInbox({
   return (
     <DialogContent className="max-w-3xl max-h-[90dvh] overflow-y-auto">
       <DialogHeader>
-        <DialogTitle>Online orders</DialogTitle>
-        <DialogDescription>
-          Review customer reservations and release or approve stock. Approval does not post a sale.
-        </DialogDescription>
+        <DialogTitle>{t("retail.orders.onlineOrders")}</DialogTitle>
+        <DialogDescription>{t("retail.orders.reviewHint")}</DialogDescription>
       </DialogHeader>
       <RetailOnlineOrdersFilters
         status={status}
@@ -144,11 +148,11 @@ export function RetailOnlineOrdersInbox({
         {message}
       </p>
       {result.isError ? (
-        <p role="alert">Unable to load online orders. Check your access and refresh.</p>
+        <p role="alert">{t("retail.orders.loadFailed")}</p>
       ) : result.isLoading ? (
-        <p>Loading orders…</p>
+        <p>{t("retail.orders.loadingOrders")}</p>
       ) : result.data?.orders.length === 0 ? (
-        <p>No orders match these filters.</p>
+        <p>{t("retail.orders.noOrdersMatchTheseFilters")}</p>
       ) : (
         result.data?.orders.map((order) => (
           <RetailOnlineOrderCard
@@ -162,15 +166,15 @@ export function RetailOnlineOrdersInbox({
       )}
       <div className="flex justify-between items-center gap-2">
         <Button variant="outline" disabled={page === 1 || result.isFetching} onClick={() => setPage((p) => p - 1)}>
-          Previous
+          {t("retail.orders.previous")}
         </Button>
-        <span className="text-sm">Page {page}</span>
+        <span className="text-sm">{tNode("retail.orders.page", { page })}</span>
         <Button
           variant="outline"
           disabled={!result.data?.hasMore || result.isFetching || page >= 10000}
           onClick={() => setPage((p) => p + 1)}
         >
-          Next
+          {t("retail.orders.next")}
         </Button>
       </div>
     </DialogContent>

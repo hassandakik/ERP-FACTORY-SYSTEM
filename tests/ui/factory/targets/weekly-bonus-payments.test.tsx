@@ -124,18 +124,21 @@ describe("Weekly flat bonus payments", () => {
     });
   });
 
-  it("reverses a paid week only with a reason", async () => {
+  it("reverses a paid week after reviewing the payment", async () => {
     const page = mount({ api: (api) => api.post(`${WEEKLY_PAYMENTS}/501/reverse`, { reversed: true }) });
     await screen.findByText("Ali", { selector: "p.font-medium" });
     await page.user.click(within(rowOf("Cid")).getByRole("button", { name: "Reverse" }));
     const dialog = await screen.findByRole("dialog", { name: "Reverse weekly bonus payment" });
     expect(within(dialog).getByText("Cid · 2026-11-16 · $30.00")).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Confirm Reversal" })).toBeDisabled();
-    await page.user.type(within(dialog).getByPlaceholderText("Explain the correction"), "  Paid twice  ");
+    expect(within(dialog).queryByPlaceholderText("Explain the correction")).toBeNull();
     await page.user.click(within(dialog).getByRole("button", { name: "Confirm Reversal" }));
     await waitFor(() =>
       expect(page.sent("POST", `${WEEKLY_PAYMENTS}/501/reverse`)).toEqual([
-        { confirm: true, reversalDate: "2026-11-18", reason: "Paid twice" },
+        {
+          confirm: true,
+          reversalDate: "2026-11-18",
+          reason: "Weekly production bonus payment reversal confirmed by the operator",
+        },
       ])
     );
     expect(await screen.findByText("Weekly bonus payment reversed")).toBeInTheDocument();

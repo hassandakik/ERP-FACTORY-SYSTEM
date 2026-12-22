@@ -67,7 +67,7 @@ it("uses inclusive calendar dates and never substitutes the active company for a
   expect(mhdQuery([], "all", "", "", "")).toBeNull();
 });
 
-it("shows only matched sales and weights company averages by gross quantity", async () => {
+it("shows matched sales with low and high prices but no average column", async () => {
   const m = { sold: 8, stock: 14, low: 20, high: 35, average: 33, gross: 10, revenue: 330, first: "2026-12-01" };
   const value = {
     label: "December",
@@ -97,7 +97,17 @@ it("shows only matched sales and weights company averages by gross quantity", as
   );
   expect(screen.getByText("8*")).toBeTruthy();
   fireEvent.mouseEnter(screen.getByText("Joggers"));
-  await screen.findByText("35", { selector: "tfoot td" });
+  await screen.findByRole("dialog", { name: "Joggers sales" });
+  expect(screen.queryByRole("columnheader", { name: /^Avg$/ })).toBeNull();
+  expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+    "Company",
+    "Avg low",
+    "Avg high",
+    "Sold",
+    "Stock",
+  ]);
+  expect(screen.getByText("10", { selector: "tfoot td" })).toBeTruthy();
+  expect(screen.getByText("20", { selector: "tfoot td" })).toBeTruthy();
   expect(screen.getByText("1 sold/day · 20.0 days of stock")).toBeTruthy();
   expect(screen.getByText("Kinshasa")).toBeTruthy();
 });

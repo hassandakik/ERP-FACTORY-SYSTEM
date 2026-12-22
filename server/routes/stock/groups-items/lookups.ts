@@ -1,3 +1,4 @@
+import { stockTemplatePrice } from "../../../services/security/customFinancialProjection";
 /**
  * stockGroupsItemsRoutes: StockItemLookup endpoints.
  *
@@ -123,6 +124,24 @@ export function registerStockItemLookupRoutes(app: Express) {
     }
   });
 
+  registerStockItemExportRoutes(app);
+
+  // Get single stock item by ID
+  // Bulk alias lookup — MUST be registered before /:id to prevent "all-code-aliases"
+  // being captured as a param value (parseInt → NaN → 400).
+  app.get("/api/stock-items/all-code-aliases", requireAuth, async (req, res) => {
+    try {
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const aliases = await storage.getAllCompanyCodeAliases(companyId);
+      res.json(aliases);
+    } catch (error: unknown) {
+      res.status(500).json({ message: getErrorMessage(error) });
+    }
+  });
+}
+
+function registerStockItemExportRoutes(app: Express) {
   // Export last 4 sales per stock item (for Excel export)
   app.get("/api/stock-items/last-sales-export", requireAuth, async (req: Request, res: Response) => {
     try {
@@ -165,6 +184,10 @@ export function registerStockItemLookupRoutes(app: Express) {
     }
   });
 
+  registerStockItemGradeCategoryTemplateRoute(app);
+}
+
+function registerStockItemGradeCategoryTemplateRoute(app: Express) {
   // ── Grade/Category Template Export ───────────────────────────────────────────
   // MUST be defined before /api/stock-items/:id to avoid route conflict
 
@@ -186,9 +209,12 @@ export function registerStockItemLookupRoutes(app: Express) {
           categoryName: sql<string | null>`${stockCategories.name}`,
         })
         .from(stockItems)
-        .leftJoin(stockGroups, eq(stockItems.stockGroupId, stockGroups.id))
-        .leftJoin(stockGrades, eq(stockItems.gradeId, stockGrades.id))
-        .leftJoin(stockCategories, eq(stockItems.categoryId, stockCategories.id))
+        .leftJoin(stockGroups, and(eq(stockItems.stockGroupId, stockGroups.id), eq(stockGroups.companyId, companyId)))
+        .leftJoin(stockGrades, and(eq(stockItems.gradeId, stockGrades.id), eq(stockGrades.companyId, companyId)))
+        .leftJoin(
+          stockCategories,
+          and(eq(stockItems.categoryId, stockCategories.id), eq(stockCategories.companyId, companyId))
+        )
         .where(and(eq(stockItems.companyId, companyId), isNull(stockItems.deletedAt)))
         .orderBy(asc(stockItems.code));
 
@@ -199,7 +225,7 @@ export function registerStockItemLookupRoutes(app: Express) {
         "Stock Group": r.stockGroupName,
         UOM: r.uom,
         Active: r.active ? "Yes" : "No",
-        "Selling Price": r.sellingPrice ?? "0",
+        ...stockTemplatePrice(req, r.sellingPrice),
         "Current Grade": r.gradeName ?? "",
         "Current Category": r.categoryName ?? "",
       }));
@@ -221,20 +247,6 @@ export function registerStockItemLookupRoutes(app: Express) {
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.setHeader("Content-Disposition", 'attachment; filename="grade-category-template.xlsx"');
       res.send(buffer);
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
-    }
-  });
-
-  // Get single stock item by ID
-  // Bulk alias lookup — MUST be registered before /:id to prevent "all-code-aliases"
-  // being captured as a param value (parseInt → NaN → 400).
-  app.get("/api/stock-items/all-code-aliases", requireAuth, async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const aliases = await storage.getAllCompanyCodeAliases(companyId);
-      res.json(aliases);
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { stockItemEditPayload, stockItemRequiredTextError } from "@/lib/stockItemEditPayload";
 import { API } from "@/lib/api/endpoints";
 
 export interface StockItemEditDialogProps {
@@ -123,33 +124,11 @@ export function useStockItemEditDialogState({
   });
 
   const handleSave = () => {
-    if (!code.trim()) {
-      toast({
-        title: "Validation Error",
-        description: "Code is required",
-        variant: "destructive",
-      });
+    const description = stockItemRequiredTextError(code, name, uom);
+    if (description) {
+      toast({ title: "Validation Error", description, variant: "destructive" });
       return;
     }
-
-    if (!name.trim()) {
-      toast({
-        title: "Validation Error",
-        description: "Name is required",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (!uom.trim()) {
-      toast({
-        title: "Validation Error",
-        description: "Unit of measure is required",
-        variant: "destructive",
-      });
-      return;
-    }
-
     if (!stockGroupId) {
       toast({
         title: "Validation Error",
@@ -159,15 +138,18 @@ export function useStockItemEditDialogState({
       return;
     }
 
-    updateMutation.mutate({
-      code: code.trim(),
-      name: name.trim(),
-      barcode: barcode.trim() || null,
-      uom: uom.trim(),
-      stockGroupId,
-      sellingPrice,
-      active,
-    });
+    if (!stockItem) return;
+    updateMutation.mutate(
+      stockItemEditPayload(stockItem, {
+        code: code.trim(),
+        name: name.trim(),
+        barcode: barcode.trim() || null,
+        uom: uom.trim(),
+        stockGroupId,
+        sellingPrice,
+        active,
+      })
+    );
   };
 
   const handleDelete = () => {

@@ -13,8 +13,12 @@ import {
 } from "@/lib/offline/offlineBackgroundPreparation";
 import { useCompany } from "@/contexts/CompanyContext";
 import { formatDateTime } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 
 export function OfflineAutomaticPreparationCard() {
+  const { t } = useModuleTranslation(offlineWorkspaceCatalog);
+
   const { selectedCompany } = useCompany();
   const [, redraw] = useState(0);
   useEffect(() => {
@@ -38,13 +42,10 @@ export function OfflineAutomaticPreparationCard() {
   const status = raw && scoped && raw.companyId === scoped.companyId && raw.userId === scoped.userId ? raw : null;
   const busy = status?.state === "refreshing";
   return (
-    <section className="rounded-md border p-3 space-y-3" aria-label="Automatic offline data preparation">
+    <section className="rounded-md border p-3 space-y-3" aria-label={t("offline.auto.title")}>
       <div>
-        <h4 className="text-sm font-semibold">Automatic offline data preparation</h4>
-        <p className="text-xs text-muted-foreground">
-          After this company's encrypted vault is prepared and unlocked, reviewed business reads refresh while the app
-          is open and connected. This does not send offline transactions or switch companies.
-        </p>
+        <h4 className="text-sm font-semibold">{t("offline.auto.title")}</h4>
+        <p className="text-xs text-muted-foreground">{t("offline.auto.scope")}</p>
       </div>
       <div className="flex flex-wrap gap-2 items-center">
         <Button
@@ -64,23 +65,43 @@ export function OfflineAutomaticPreparationCard() {
           onClick={() => window.dispatchEvent(new Event(BACKGROUND_REFRESH_EVENT))}
         >
           <RefreshCw className={busy ? "h-3.5 w-3.5 animate-spin me-1" : "h-3.5 w-3.5 me-1"} />
-          Refresh now
+          {t("offline.auto.refreshNow")}
         </Button>
       </div>
       <div className="text-xs text-muted-foreground" aria-live="polite">
         {!unlocked ? "Prepare and unlock this device first." : (status?.detail ?? "Waiting for automatic preparation.")}
       </div>
-      {status && status.total > 0 && (
+      {status && <AutomaticPreparationProgress status={status} />}
+    </section>
+  );
+}
+
+function AutomaticPreparationProgress({
+  status,
+}: {
+  status: NonNullable<ReturnType<typeof getOfflineBackgroundStatus>>;
+}) {
+  const { tNode } = useModuleTranslation(offlineWorkspaceCatalog);
+  return (
+    <>
+      {status.total > 0 && (
         <>
           <Progress value={(100 * status.completed) / status.total} className="h-2" />
           <p className="text-xs text-muted-foreground">
-            {status.completed}/{status.total} requested screen responses saved.
+            {tNode("offline.auto.progress", {
+              completed: status.completed,
+              total: status.total,
+            })}
           </p>
         </>
       )}
       {status?.lastUpdatedAt && (
-        <p className="text-xs text-muted-foreground">Last page download: {formatDateTime(status.lastUpdatedAt)}</p>
+        <p className="text-xs text-muted-foreground">
+          {tNode("offline.auto.lastPageDownload", {
+            lastUpdatedAt: formatDateTime(status.lastUpdatedAt),
+          })}
+        </p>
       )}
-    </section>
+    </>
   );
 }

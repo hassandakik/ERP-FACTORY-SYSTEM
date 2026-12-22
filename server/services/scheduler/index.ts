@@ -70,19 +70,7 @@ function registerTicketNotificationsCron(): void {
   }
 }
 
-export function startScheduler(): void {
-  if (!schedulersEnabled()) {
-    logger.info("Schedulers disabled; cron registration skipped", {
-      module: "scheduler",
-      action: "start",
-    });
-    return;
-  }
-
-  startCoreScheduler();
-  if (locationStockCronStarted) return;
-  locationStockCronStarted = true;
-
+function registerRetailCrons(): void {
   const expiryTick = createSchedulerTick(
     "retailOnlineOrderExpiry",
     async () => {
@@ -109,6 +97,22 @@ export function startScheduler(): void {
     );
     cron.schedule("* * * * *", notificationTick);
   }
+}
+
+export function startScheduler(): void {
+  if (!schedulersEnabled()) {
+    logger.info("Schedulers disabled; cron registration skipped", {
+      module: "scheduler",
+      action: "start",
+    });
+    return;
+  }
+
+  startCoreScheduler();
+  if (locationStockCronStarted) return;
+  locationStockCronStarted = true;
+
+  registerRetailCrons();
 
   const locationStockTick = createSchedulerTick(
     "locationStockWhatsApp",

@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { ViewUsd } from "@/components/ViewUsd";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,6 @@ export default function SpReports() {
     accounts,
     completeMonth,
     correctedProfit,
-    correctionConfirmation,
     correctionReason,
     developerCorrection,
     editProfitOpen,
@@ -41,7 +41,6 @@ export default function SpReports() {
     selectedCompany,
     selectedMonth,
     setCorrectedProfit,
-    setCorrectionConfirmation,
     setCorrectionReason,
     setEditProfitOpen,
     setEndDate,
@@ -81,7 +80,6 @@ export default function SpReports() {
         recordChanges={recordChanges}
         selectedCompany={selectedCompany}
         setCorrectedProfit={setCorrectedProfit}
-        setCorrectionConfirmation={setCorrectionConfirmation}
         setCorrectionReason={setCorrectionReason}
         setEditProfitOpen={setEditProfitOpen}
         setEndDate={setEndDate}
@@ -96,71 +94,66 @@ export default function SpReports() {
         startDate={startDate}
         tab={tab}
       />
-      {isDeveloper && (
-        <Dialog open={editProfitOpen} onOpenChange={setEditProfitOpen}>
-          <DialogContent data-testid="dialog-sp-developer-profit-correction">
-            <DialogHeader>
-              <DialogTitle>Correct Net Profit — {selectedMonth}</DialogTitle>
-              <DialogDescription>
-                Developer only. Set the final monthly profit; the original POS sales stay unchanged. The closing Journal
-                will include a balanced correction.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-3">
-              <div className="text-sm">
-                Original profit: <ViewUsd value={developerCorrection?.sourceNetProfit} />
-              </div>
-              <label className="block text-sm font-medium" htmlFor="sp-correct-net-profit">
-                Correct final profit (USD)
-              </label>
-              <NumericInput
-                id="sp-correct-net-profit"
-                step="0.01"
-                value={correctedProfit}
-                onChange={(event) => setCorrectedProfit(event.target.value)}
-                data-testid="input-sp-correct-profit"
-              />
-              <label className="block text-sm font-medium" htmlFor="sp-correct-profit-reason">
-                Reason (developer audit only)
-              </label>
-              <Input
-                id="sp-correct-profit-reason"
-                value={correctionReason}
-                maxLength={500}
-                onChange={(event) => setCorrectionReason(event.target.value)}
-                data-testid="input-sp-profit-correction-reason"
-              />
-              <p className="text-xs text-muted-foreground">
-                Any difference posts to a suspense ledger at the monthly close and must be reconciled later.
-              </p>
-              <label className="block text-sm font-medium" htmlFor="sp-correct-profit-confirm">
-                Type ADJUST SP PROFIT
-              </label>
-              <Input
-                id="sp-correct-profit-confirm"
-                value={correctionConfirmation}
-                onChange={(event) => setCorrectionConfirmation(event.target.value)}
-              />
-              {developerCorrection?.correction && (
-                <div className="text-xs text-muted-foreground" data-testid="sp-profit-correction-audit">
-                  Previous correction: {developerCorrection.correction.reason}
-                  {" — "}
-                  {developerCorrection.correction.actorName || "Developer"}
+      {isDeveloper &&
+        completeMonth &&
+        developerCorrection &&
+        !developerCorrection.finalized &&
+        recordChanges.allowed && (
+          <Dialog open={editProfitOpen} onOpenChange={setEditProfitOpen}>
+            <DialogContent data-testid="dialog-sp-developer-profit-correction">
+              <DialogHeader>
+                <DialogTitle>Correct Net Profit — {selectedMonth}</DialogTitle>
+                <DialogDescription>
+                  Only developers can set the final monthly profit. The original POS sales stay unchanged. The closing
+                  Journal will include a balanced correction.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-3">
+                <div className="text-sm">
+                  Original profit: <ViewUsd value={developerCorrection?.sourceNetProfit} />
                 </div>
-              )}
-            </div>
-            <ProfitCorrectionFooter
-              {...{
-                setEditProfitOpen,
-                saveProfitCorrection,
-                correctionReason,
-                correctionConfirmation,
-                correctedProfit,
-              }}
-            />
-          </DialogContent>
-        </Dialog>
-      )}
+                <label className="block text-sm font-medium" htmlFor="sp-correct-net-profit">
+                  Correct final profit (USD)
+                </label>
+                <NumericInput
+                  id="sp-correct-net-profit"
+                  step="0.01"
+                  value={correctedProfit}
+                  onChange={(event) => setCorrectedProfit(event.target.value)}
+                  data-testid="input-sp-correct-profit"
+                />
+                <label className="block text-sm font-medium" htmlFor="sp-correct-profit-reason">
+                  Reason (developer audit only)
+                </label>
+                <Input
+                  id="sp-correct-profit-reason"
+                  value={correctionReason}
+                  maxLength={500}
+                  onChange={(event) => setCorrectionReason(event.target.value)}
+                  data-testid="input-sp-profit-correction-reason"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Any difference posts to a suspense ledger at the monthly close and must be reconciled later.
+                </p>
+                {developerCorrection?.correction && (
+                  <div className="text-xs text-muted-foreground" data-testid="sp-profit-correction-audit">
+                    Previous correction: {developerCorrection.correction.reason}
+                    {" — "}
+                    {developerCorrection.correction.actorName || "Developer"}
+                  </div>
+                )}
+              </div>
+              <ProfitCorrectionFooter
+                {...{
+                  setEditProfitOpen,
+                  saveProfitCorrection,
+                  correctionReason,
+                  correctedProfit,
+                }}
+              />
+            </DialogContent>
+          </Dialog>
+        )}
     </div>
   );
 }
@@ -169,28 +162,26 @@ function ProfitCorrectionFooter({
   setEditProfitOpen,
   saveProfitCorrection,
   correctionReason,
-  correctionConfirmation,
   correctedProfit,
 }: Pick<
   ReturnType<typeof useSpReportsState>,
-  "setEditProfitOpen" | "saveProfitCorrection" | "correctionReason" | "correctionConfirmation" | "correctedProfit"
+  "setEditProfitOpen" | "saveProfitCorrection" | "correctionReason" | "correctedProfit"
 >) {
   return (
     <DialogFooter>
       <Button variant="outline" onClick={() => setEditProfitOpen(false)}>
-        Cancel
+        {uiLabel("cancel")}
       </Button>
       <Button
         disabled={
           saveProfitCorrection.isPending ||
           correctionReason.trim().length < 5 ||
-          correctionConfirmation !== "ADJUST SP PROFIT" ||
           !/^-?[0-9]+(?:[.][0-9]{1,2})?$/.test(correctedProfit)
         }
         onClick={() => saveProfitCorrection.mutate()}
         data-testid="button-sp-save-correct-profit"
       >
-        {saveProfitCorrection.isPending ? "Saving..." : "Save Corrected Profit"}
+        {saveProfitCorrection.isPending ? "Saving..." : "Confirm profit correction"}
       </Button>
     </DialogFooter>
   );

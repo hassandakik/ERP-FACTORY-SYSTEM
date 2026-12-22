@@ -13,6 +13,8 @@ export interface AppBootstrap {
   userPreferences: unknown;
   christmasMode: unknown;
   companyId: number | null;
+  /** The session's company revision, as GET /api/auth/session-company reports it (newer servers). */
+  companyRevision?: string | null;
   company: unknown;
   companySettings: unknown;
   erpPages: unknown;
@@ -47,6 +49,7 @@ export async function fetchAppBootstrap(signal?: AbortSignal): Promise<AppBootst
  * is the result of the query that loaded the bootstrap, so it is not set here.
  */
 export function seedBootstrapQueries(client: QueryClient, bootstrap: AppBootstrap): void {
+  rememberBootstrapSessionCompany(bootstrap);
   client.setQueryData(sessionKeys.userCompanies(), bootstrap.companies);
   client.setQueryData(sessionKeys.languagePreference(), bootstrap.languagePreference);
   client.setQueryData(sessionKeys.userPreferences(), bootstrap.userPreferences);
@@ -56,4 +59,24 @@ export function seedBootstrapQueries(client: QueryClient, bootstrap: AppBootstra
   if (bootstrap.company) client.setQueryData(sessionKeys.company(companyId), bootstrap.company);
   client.setQueryData(sessionKeys.companySettings(companyId), bootstrap.companySettings);
   client.setQueryData(sessionKeys.erpPages(companyId), bootstrap.erpPages);
+}
+
+/**
+ * The session company the bootstrap reported, for the start-up company
+ * synchronisation only (CompanyContext), so it does not ask
+ * GET /api/auth/session-company again a moment later. It is read once and
+ * only while fresh; any later check of the session (another tab's switch,
+ * resume, retry) still asks the server.
+ */
+let bootstrapSessionCompany: { companyId: number; companyRevision: string; at: number } | null = null;
+
+function rememberBootstrapSessionCompany({ companyId, companyRevision }: AppBootstrap): void {
+  bootstrapSessionCompany = companyId && companyRevision ? { companyId, companyRevision, at: Date.now() } : null;
+}
+
+export function takeBootstrapSessionCompany(): { companyId: number; companyRevision: string } | null {
+  const remembered = bootstrapSessionCompany;
+  bootstrapSessionCompany = null;
+  // Only while fresh: a later check of the session asks the server.
+  return remembered && Date.now() - remembered.at <= 10_000 ? remembered : null;
 }

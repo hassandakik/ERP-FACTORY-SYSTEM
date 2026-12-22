@@ -16,19 +16,8 @@ function isDate(value: unknown): value is string {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-function projectRow(row: unknown): SavedDaybookRow | null {
-  if (!row || typeof row !== "object") return null;
-  const { _type, data } = row as { _type?: unknown; data?: Record<string, unknown> };
+function projectVoucher(data: Record<string, unknown> & { id: number }): SavedDaybookRow | null {
   if (
-    !data ||
-    typeof data !== "object" ||
-    typeof data.id !== "number" ||
-    !Number.isSafeInteger(data.id) ||
-    data.id <= 0
-  )
-    return null;
-  if (
-    _type === "voucher" &&
     typeof data.voucherNumber === "string" &&
     isDate(data.voucherDate) &&
     typeof data.voucherType === "string" &&
@@ -44,6 +33,14 @@ function projectRow(row: unknown): SavedDaybookRow | null {
       status: data.optional ? "Optional" : "Active",
     };
   }
+  return null;
+}
+
+function projectRow(row: unknown): SavedDaybookRow | null {
+  if (!row || typeof row !== "object") return null;
+  const { _type, data } = row as { _type?: unknown; data?: Record<string, unknown> };
+  if (!isDaybookRecord(data)) return null;
+  if (_type === "voucher") return projectVoucher({ ...data, id: data.id });
   const date = typeof data.offloadedAt === "string" ? data.offloadedAt.slice(0, 10) : "";
   if (
     _type === "offload" &&
@@ -75,43 +72,34 @@ const allowed = new Set([
   "hideHistoricalOtw",
 ]);
 
-export function parseSavedDaybook(read: SavedStockQueryRead, now: number) {
+function parseSavedDaybookFilters(read: SavedStockQueryRead) {
+  const url = new URL(read.label, "https://offline.invalid");
+  const params = url.searchParams;
+  if (!isDaybookPageUrl(url)) return null;
+  const startDate = params.get("startDate"),
+    endDate = params.get("endDate");
+  const sort = params.get("sortOrder"),
+    hidden = params.get("hideHistoricalOtw");
   if (
-    read.page !== "/daybook" ||
-    read.expiresAt <= now ||
-    read.cachedAt > now ||
-    !Array.isArray(read.variants) ||
-    read.variants.length !== 0
+    !isDate(startDate) ||
+    !isDate(endDate) ||
+    startDate > endDate ||
+    (sort !== "asc" && sort !== "desc") ||
+    params.get("sort") !== sort ||
+    (hidden !== null && hidden !== "1")
   )
     return null;
+  const page = Number(params.get("page")),
+    pageSize = Number(params.get("pageSize"));
+  return { startDate, endDate, sort, hidden, page, pageSize };
+}
+
+export function parseSavedDaybook(read: SavedStockQueryRead, now: number) {
+  if (!isCurrentDaybookRead(read, now)) return null;
   try {
-    const url = new URL(read.label, "https://offline.invalid");
-    const params = url.searchParams;
-    if (
-      url.origin !== "https://offline.invalid" ||
-      url.pathname !== API.daybook.root.path ||
-      url.hash ||
-      params.get("profile") !== "page"
-    )
-      return null;
-    for (const key of params.keys()) {
-      if (!allowed.has(key) || params.getAll(key).length !== 1) return null;
-    }
-    const startDate = params.get("startDate"),
-      endDate = params.get("endDate");
-    const sort = params.get("sortOrder"),
-      hidden = params.get("hideHistoricalOtw");
-    if (
-      !isDate(startDate) ||
-      !isDate(endDate) ||
-      startDate > endDate ||
-      (sort !== "asc" && sort !== "desc") ||
-      params.get("sort") !== sort ||
-      (hidden !== null && hidden !== "1")
-    )
-      return null;
-    const page = Number(params.get("page")),
-      pageSize = Number(params.get("pageSize"));
+    const filters = parseSavedDaybookFilters(read);
+    if (!filters) return null;
+    const { startDate, endDate, sort, hidden, page, pageSize } = filters;
     const value = JSON.parse(read.body);
     if (
       !Number.isSafeInteger(page) ||
@@ -148,4 +136,37 @@ export function parseSavedDaybook(read: SavedStockQueryRead, now: number) {
   } catch {
     return null;
   }
+}
+
+function isCurrentDaybookRead(read: SavedStockQueryRead, now: number) {
+  if (
+    read.page !== "/daybook" ||
+    read.expiresAt <= now ||
+    read.cachedAt > now ||
+    !Array.isArray(read.variants) ||
+    read.variants.length !== 0
+  )
+    return false;
+  return true;
+}
+
+function isDaybookRecord(data: unknown): data is Record<string, unknown> & { id: number } {
+  if (!data || typeof data !== "object") return false;
+  const record = data as Record<string, unknown>;
+  return typeof record.id === "number" && Number.isSafeInteger(record.id) && record.id > 0;
+}
+
+function isDaybookPageUrl(url: URL) {
+  const params = url.searchParams;
+  if (
+    url.origin !== "https://offline.invalid" ||
+    url.pathname !== API.daybook.root.path ||
+    url.hash ||
+    params.get("profile") !== "page"
+  )
+    return false;
+  for (const key of params.keys()) {
+    if (!allowed.has(key) || params.getAll(key).length !== 1) return false;
+  }
+  return true;
 }

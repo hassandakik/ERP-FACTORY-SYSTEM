@@ -170,19 +170,7 @@ describe("Stock Items – list", () => {
     await page.user.type(name, "Green Apple");
     await page.user.click(within(dialog).getByTestId("button-save"));
 
-    await waitFor(() =>
-      expect(page.sent("PATCH", "/api/stock-items/1")).toEqual([
-        {
-          code: "A1",
-          name: "Green Apple",
-          barcode: "123",
-          uom: "BL",
-          stockGroupId: 1,
-          sellingPrice: "12.5",
-          active: true,
-        },
-      ])
-    );
+    await waitFor(() => expect(page.sent("PATCH", "/api/stock-items/1")).toEqual([{ name: "Green Apple" }]));
   });
 
   it("selects items and offers bulk actions", async () => {

@@ -45,8 +45,36 @@ export function receiptTotals(rows: ReceiptRow[]) {
   );
 }
 
+/** The current ledger cards and full-history Payments total share this signed cent sum. */
+export function sumPropertiesRentBalances(income: number | null, deposits: number | null): number | null {
+  if (income === null || deposits === null || !Number.isSafeInteger(income) || !Number.isSafeInteger(deposits)) {
+    return null;
+  }
+  const combined = income + deposits;
+  return Number.isSafeInteger(combined) ? combined : null;
+}
+
+/** Export current ledger totals separately from the recorded history, without synthetic receipts. */
+export function liveRentalLedgerHistoryTsv(rows: ReceiptRow[], income: number, deposits: number): string {
+  const combined = sumPropertiesRentBalances(income, deposits);
+  if (combined === null) throw new Error("Rental ledger balances are unavailable");
+  const base = paymentHistoryTsv(rows);
+  const recorded = receiptTotals(rows).cash;
+  const summary = (label: string, amount: number) =>
+    [label, "", "", "", "", "", "", "", "", "", (amount / 100).toFixed(2)].join("\t");
+  const [header, ...lines] = base.split("\n");
+  return [
+    header + "\tPosted Ledger Balance (USD)",
+    ...lines.map((line) => line + "\t"),
+    summary("RENTAL INCOME", income),
+    summary("GUARANTEES HELD", deposits),
+    summary("RENTAL INCOME + GUARANTEES HELD", combined),
+    summary("LEDGER TOTAL LESS VOUCHER-BACKED HISTORY", combined - recorded),
+  ].join("\n");
+}
+
 /**
- * Build the same balance-based split for Rentals and the Payments Log.
+ * Build the historical cash-account split used for the audit snapshot.
  * Amounts are signed integer cents from posted ledger statements, not
  * voucher amounts created or adjusted by this calculation.
  */

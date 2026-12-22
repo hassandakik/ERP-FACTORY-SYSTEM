@@ -1,3 +1,4 @@
+import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
 import Decimal from "decimal.js";
 /**
  * advanceAccountingRoutes: AdvanceCash endpoints.
@@ -160,12 +161,7 @@ export function registerAdvanceCashRoutes(app: Express) {
         const requestSourceId = erpRequestSourceId(req);
         await db.transaction(async (tx) => {
           // Resolve or auto-create the contra "Factory Advance Adjustments" account
-          let [adjAccount] = await tx
-            .select({ id: ledgerAccounts.id })
-            .from(ledgerAccounts)
-            .where(
-              and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.name, "Factory Advance Adjustments"))
-            );
+          let adjAccount: { id: number } | undefined = await findLedgerAccountByRoleName(tx, companyId, "Factory Advance Adjustments");
           if (!adjAccount) {
             const maxCodeResult = await tx
               .select({ maxCode: sql<number | null>`MAX(CAST(code AS INTEGER))` })

@@ -35,6 +35,7 @@ export interface GoldenCoastPhase8ChargeInput {
   chargeType: "duty" | "transport" | "other";
   description: string | null;
   amountUsd: string;
+  fundingAccount?: GoldenCoastPhase8PostingAccount;
 }
 
 export interface GoldenCoastPhase8OffloadInput {
@@ -45,9 +46,9 @@ export interface GoldenCoastPhase8OffloadInput {
   offloadDate: string;
   charges: GoldenCoastPhase8ChargeInput[];
   /**
-   * Where the actual charges are paid from. Phase 8-funded containers already
-   * hold a real reserve, so this is unused for them; a container carried
-   * through the cutover has no reserve, so its charges need a funding account.
+   * Legacy shared account for old single-account requests only. New direct
+   * charges specify fundingAccount on each row, and reserve-funded offloads
+   * must not supply either kind of payment account.
    */
   chargeFundingAccount: GoldenCoastPhase8PostingAccount | null;
 }

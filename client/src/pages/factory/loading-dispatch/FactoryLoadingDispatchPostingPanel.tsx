@@ -6,9 +6,6 @@ import { CheckCircle2, ClipboardCheck, Loader2, RotateCcw, ShieldAlert } from "l
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -28,19 +25,13 @@ import { formatNumber } from "@/lib/format/numbers";
 
 const dollars = (n: string | undefined) => {
   const value = Number(n ?? "");
-  return Number.isFinite(value)
-    ? formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-    : "—";
+  return Number.isFinite(value) ? formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
 };
 export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId, companyId, status, role }: Props) {
   const dispatchPosting = useFactoryLoadingDispatchPosting(orderId, dispatchId, companyId, role, status);
   const {
     mode,
     setMode,
-    confirmed,
-    setConfirmed,
-    reason,
-    setReason,
     enabled,
     preview,
     history,
@@ -57,10 +48,7 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
 
   return (
     <>
-      <Card
-        className="border-success-soft-border bg-white dark:bg-card"
-        data-testid="dispatch-trip-financial-posting"
-      >
+      <Card className="border-success-soft-border bg-white dark:bg-card" data-testid="dispatch-trip-financial-posting">
         <CardContent className="space-y-3 p-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">Trip accounting</h3>
@@ -90,7 +78,6 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
               disabled={mutation.isPending}
               onClick={() => {
                 setMode("post");
-                setConfirmed(false);
               }}
               data-testid="dispatch-trip-financial-finalize-button"
             >
@@ -109,8 +96,6 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
                 disabled={mutation.isPending}
                 onClick={() => {
                   setMode("reverse");
-                  setConfirmed(false);
-                  setReason("");
                 }}
                 data-testid="dispatch-trip-financial-reverse-button"
               >
@@ -175,83 +160,96 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
         </CardContent>
       </Card>
 
-      <Dialog
-        open={mode !== null}
-        onOpenChange={(open) => {
-          if (!open && !mutation.isPending) setMode(null);
-        }}
-      >
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>
-              {mode === "post" ? "Financially finalize this truck?" : "Reverse this trip's accounting?"}
-            </DialogTitle>
-            <DialogDescription>
-              {mode === "post"
-                ? "This action posts real vouchers to the Factory customer receivable and charge accounts. The truck's signed bales and charges will be locked."
-                : "This creates mirror journals instead of deleting old vouchers. An exported or consolidated trip cannot be reversed here."}
-            </DialogDescription>
-          </DialogHeader>
-          {mode === "post" && preview.data?.totals && (
-            <div className="space-y-1 rounded-lg border p-3 text-sm">
-              <p>
-                Signed bales: <strong>{preview.data.source?.baleCount ?? "—"}</strong>
-              </p>
-              <p>
-                Goods: <strong>$ {dollars(preview.data.totals.goodsSubtotal)}</strong>
-              </p>
-              <p>
-                Billable charges: <strong>$ {dollars(preview.data.totals.billableChargesTotal)}</strong>
-              </p>
-              <p>
-                Discounts: <strong>$ {dollars(preview.data.totals.discountTotal)}</strong>
-              </p>
-              <p>
-                Internal expenses: <strong>$ {dollars(preview.data.totals.internalExpenseTotal)}</strong>
-              </p>
-              <p className="border-t pt-2 font-semibold">
-                Factory customer receivable: $ {dollars(preview.data.totals.customerTotal)}
-              </p>
-            </div>
-          )}
-          {mode === "reverse" && (
-            <div className="space-y-2">
-              <Label htmlFor="dispatch-financial-reversal-reason">Reversal reason</Label>
-              <Textarea
-                id="dispatch-financial-reversal-reason"
-                rows={3}
-                maxLength={1000}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="Explain why this posted trip must be corrected…"
-              />
-              <p className="text-[11px] text-muted-foreground">
-                Corrections after ERP export or consolidated invoicing require a linked cross-company correction
-                instead.
-              </p>
-            </div>
-          )}
-          <label className="flex items-start gap-2 rounded-lg border p-3 text-xs">
-            <Checkbox checked={confirmed} onCheckedChange={(v) => setConfirmed(v === true)} />
-            <span>I have reviewed the amounts and understand this affects real Factory accounting records.</span>
-          </label>
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={mutation.isPending} onClick={() => setMode(null)}>
-              Cancel
-            </Button>
-            <Button type="button" disabled={submitDisabled} onClick={() => mutation.mutate()}>
-              {mutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-              {mode === "post" ? "Confirm Financial Finalization" : "Confirm Reversal"}
-            </Button>
-          </DialogFooter>
-          {mutation.isError && (
-            <p className="flex items-start gap-2 text-xs text-destructive">
-              <ShieldAlert className="h-4 w-4 shrink-0" />
-              {errorText(mutation.error)}
-            </p>
-          )}
-        </DialogContent>
-      </Dialog>
+      <DispatchFinancialConfirmation
+        mode={mode}
+        setMode={setMode}
+        preview={preview}
+        mutation={mutation}
+        submitDisabled={submitDisabled}
+      />
     </>
+  );
+}
+
+function DispatchFinancialConfirmation({
+  mode,
+  setMode,
+  preview,
+  mutation,
+  submitDisabled,
+}: Pick<
+  ReturnType<typeof useFactoryLoadingDispatchPosting>,
+  "mode" | "setMode" | "preview" | "mutation" | "submitDisabled"
+>) {
+  return (
+    <Dialog
+      open={mode !== null}
+      onOpenChange={(open) => {
+        if (!open && !mutation.isPending) setMode(null);
+      }}
+    >
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>
+            {mode === "post" ? "Financially finalize this truck?" : "Reverse this trip's accounting?"}
+          </DialogTitle>
+          <DialogDescription>
+            {mode === "post"
+              ? "This action posts real vouchers to the Factory customer receivable and charge accounts. The truck's signed bales and charges will be locked."
+              : "This creates mirror journals instead of deleting old vouchers. An exported or consolidated trip cannot be reversed here."}
+          </DialogDescription>
+        </DialogHeader>
+        <PostingPreviewTotals mode={mode} preview={preview} />
+        <p className="text-xs text-muted-foreground">
+          Confirm that you reviewed the amounts and understand this affects real Factory accounting records.{" "}
+          {mode === "reverse" &&
+            "Corrections after ERP export or consolidated invoicing require a linked cross-company correction instead."}
+        </p>
+        <DialogFooter>
+          <Button type="button" variant="outline" disabled={mutation.isPending} onClick={() => setMode(null)}>
+            Cancel
+          </Button>
+          <Button type="button" disabled={submitDisabled} onClick={() => mutation.mutate()}>
+            {mutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+            {mode === "post" ? "Confirm Financial Finalization" : "Confirm Reversal"}
+          </Button>
+        </DialogFooter>
+        {mutation.isError && (
+          <p className="flex items-start gap-2 text-xs text-destructive">
+            <ShieldAlert className="h-4 w-4 shrink-0" />
+            {errorText(mutation.error)}
+          </p>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function PostingPreviewTotals({
+  mode,
+  preview,
+}: Pick<ReturnType<typeof useFactoryLoadingDispatchPosting>, "mode" | "preview">) {
+  if (mode !== "post" || !preview.data?.totals) return null;
+  return (
+    <div className="space-y-1 rounded-lg border p-3 text-sm">
+      <p>
+        Signed bales: <strong>{preview.data.source?.baleCount ?? "—"}</strong>
+      </p>
+      <p>
+        Goods: <strong>$ {dollars(preview.data.totals.goodsSubtotal)}</strong>
+      </p>
+      <p>
+        Billable charges: <strong>$ {dollars(preview.data.totals.billableChargesTotal)}</strong>
+      </p>
+      <p>
+        Discounts: <strong>$ {dollars(preview.data.totals.discountTotal)}</strong>
+      </p>
+      <p>
+        Internal expenses: <strong>$ {dollars(preview.data.totals.internalExpenseTotal)}</strong>
+      </p>
+      <p className="border-t pt-2 font-semibold">
+        Factory customer receivable: $ {dollars(preview.data.totals.customerTotal)}
+      </p>
+    </div>
   );
 }

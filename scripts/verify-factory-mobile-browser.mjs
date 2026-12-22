@@ -33,6 +33,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import puppeteer from "puppeteer";
+import { focusVisibleControls } from "./lib/browser-control-focus.mjs";
 
 import { awaitAuthenticatedShell, signInWithOneRetry, watchSignInResponses } from "./lib/browser-smoke-signin.mjs";
 import { resolveFactoryMobileSeeds } from "./lib/factory-mobile-fixture.mjs";
@@ -257,8 +258,32 @@ function plannedRoutes(seeds) {
     : routes;
 }
 
-async function openRoute(page, route) {
-  const response = await page.goto(`${BASE_URL}${route}`, { waitUntil: "domcontentloaded", timeout: TIMEOUT_MS });
+// A focused seeded voucher can become dirty while its account fields hydrate.
+// After its checks finish, leave that disposable editor without saving. Only
+// handle the native unload prompt during navigation, never app confirmations.
+async function navigateFromFixture(page, route, previousRoute) {
+  const navigate = () => page.goto(`${BASE_URL}${route}`, { waitUntil: "domcontentloaded", timeout: TIMEOUT_MS });
+  if (!previousRoute?.startsWith("/factory/vouchers?edit=")) return navigate();
+
+  let action;
+  const onDialog = (dialog) => {
+    if (dialog.type() !== "beforeunload") return;
+    console.log("Leaving seeded voucher editor after browser unload confirmation");
+    action = dialog.accept().catch((error) => ({ error }));
+  };
+  page.on("dialog", onDialog);
+  try {
+    const response = await navigate();
+    const outcome = await action;
+    if (outcome?.error) throw outcome.error;
+    return response;
+  } finally {
+    page.off("dialog", onDialog);
+  }
+}
+
+async function openRoute(page, route, previousRoute) {
+  const response = await navigateFromFixture(page, route, previousRoute);
   await page.waitForFunction(() => Boolean(document.getElementById("main-content")), { timeout: TIMEOUT_MS });
   await settle(page);
   return response?.status() ?? null;
@@ -316,42 +341,7 @@ async function exerciseSidebar(page, viewport) {
 }
 
 async function exerciseSafeControls(page) {
-  const interaction = { focusedTextControl: null, scannerFocused: null };
-  const textSelector = await page.evaluate(() => {
-    const visible = (element) => {
-      if (!(element instanceof HTMLElement)) return false;
-      const style = getComputedStyle(element);
-      const rect = element.getBoundingClientRect();
-      return !element.hasAttribute("disabled") && style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0;
-    };
-    const element = [
-      ...document.querySelectorAll(
-        '#main-content input[type="search"], #main-content input[type="text"], #main-content input:not([type]), #main-content textarea',
-      ),
-    ].find(visible);
-    if (!(element instanceof HTMLElement)) return null;
-    if (!element.id) element.id = `factory-mobile-focus-${Math.random().toString(36).slice(2)}`;
-    return `#${CSS.escape(element.id)}`;
-  });
-  if (textSelector) {
-    await page.focus(textSelector);
-    interaction.focusedTextControl = await page.evaluate(
-      (selector) => document.activeElement === document.querySelector(selector),
-      textSelector,
-    );
-    await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
-  }
-  for (const selector of SCANNER_SELECTORS) {
-    const scanner = await page.$(`#main-content ${selector}`);
-    if (!scanner) continue;
-    const enabled = await scanner.evaluate((element) => !element.hasAttribute("disabled") && element.getBoundingClientRect().height > 0);
-    if (!enabled) continue;
-    await scanner.focus();
-    interaction.scannerFocused = await scanner.evaluate((element) => document.activeElement === element);
-    await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
-    break;
-  }
-  return interaction;
+  return page.evaluate(focusVisibleControls, SCANNER_SELECTORS);
 }
 
 function dialogTriggerFor(route, viewport) {
@@ -728,7 +718,7 @@ try {
         currentRoute = route.path;
         try {
           stage = `open ${route.path}`;
-          const status = await openRoute(page, route.path);
+          const status = await openRoute(page, route.path, routes[index - 1]?.path);
           stage = `exercise ${route.path}`;
           const interaction = await exerciseSafeControls(page);
           stage = `inspect ${route.path}`;

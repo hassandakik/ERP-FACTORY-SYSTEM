@@ -94,18 +94,21 @@ export function startOfflineBackgroundPreparation(
   role?: string | null
 ): () => void {
   if (!SHOW_ENCRYPTED_OFFLINE_READS) return () => undefined;
-  let stopped = false,
-    running = false,
-    controller: AbortController | null = null;
+  const scheduler: SchedulerState = {
+    stopped: false,
+    running: false,
+    controller: null,
+    lastStart: 0,
+    lastUpdatedAt: null,
+  };
   let timer: ReturnType<typeof setTimeout> | null = null;
-  let lastStart = 0,
-    lastUpdatedAt: number | null = null;
   const seeds = offlineSeedReads(type, role, getAppDate());
   const notify = (state: OfflineBackgroundStatus["state"], detail: string, completed = 0, total = 0) => {
-    if (!stopped) publish({ ...actor, state, completed, total, lastUpdatedAt, detail });
+    if (!scheduler.stopped)
+      publish({ ...actor, state, completed, total, lastUpdatedAt: scheduler.lastUpdatedAt, detail });
   };
   const schedule = (delay: number) => {
-    if (stopped) return;
+    if (scheduler.stopped) return;
     if (timer !== null) clearTimeout(timer);
     timer = setTimeout(() => {
       timer = null;
@@ -113,7 +116,7 @@ export function startOfflineBackgroundPreparation(
     }, delay);
   };
   const cancel = () => {
-    controller?.abort();
+    scheduler.controller?.abort();
   };
   const foreground = () => navigator.onLine && document.visibilityState === "visible";
   const hasScope = () => {
@@ -126,173 +129,16 @@ export function startOfflineBackgroundPreparation(
       !isColdStartReadOnly()
     );
   };
-  async function run(force = false) {
-    if (stopped || running) return;
-    if (!isOfflineAutoPreparationEnabled(actor)) {
-      notify("paused", "Automatic preparation paused.");
-      return;
-    }
-    if (!foreground() || !hasScope()) {
-      notify("waiting", "Connect and unlock this company's offline vault to refresh data.");
-      schedule(FAILURE_DELAY);
-      return;
-    }
-    if (!force && Date.now() - lastStart < MIN_START_GAP) {
-      schedule(MIN_START_GAP - (Date.now() - lastStart));
-      return;
-    }
-    const transport = getOfflineBackgroundTransport();
-    if (!transport) {
-      notify("waiting", "Live transport unavailable.");
-      schedule(FAILURE_DELAY);
-      return;
-    }
-    running = true;
-    lastStart = Date.now();
-    const abort = new AbortController();
-    controller = abort;
-    const timeout = setTimeout(() => abort.abort(), MAX_RUN);
-    const company = captureCompanyReadSnapshot();
-    const version = verificationVersion;
-    const current = () => {
-      try {
-        assertCompanyReadSnapshot(company);
-        return (
-          !stopped &&
-          !abort.signal.aborted &&
-          foreground() &&
-          hasScope() &&
-          company.companyId === actor.companyId &&
-          version === verificationVersion
-        );
-      } catch {
-        return false;
-      }
-    };
-    let completed = 0,
-      total = 0,
-      known = 0,
-      partial = false;
-    const execute = async () => {
-      if (!current() || !(await reverifyUnlockedOfflineScope(actor, transport, abort.signal)) || !current()) {
-        partial = true;
-        return;
-      }
-      const grant = await getOfflineReadGrant(actor);
-      if (!grant || grant.expiresAt <= Date.now() || grant.vaultSalt !== unlockedVault?.vault.salt) {
-        partial = true;
-        return;
-      }
-      notify("refreshing", "Updating prepared core data…");
-      const core = await refreshPreparedCore(actor, company, transport, abort.signal, force);
-      if (core === "revoked" || !current()) {
-        partial = true;
-        return;
-      }
-      if (core === "deferred") partial = true;
-      // Prefer reviewed default screen requests, then previously seen exact
-      // date/filter variants that pass the same catalog's validation.
-      const recipes = seeds.map((seed) => seedRecipe(seed.page, seed.url));
-      const anchor = pageReadContext(OFFLINE_API.inventory, { signal: abort.signal }, company);
-      if (anchor) {
-        for (const raw of await listOfflineRefreshRecipes(anchor)) {
-          const recipe = validateOfflineRecipe(raw, seeds);
-          if (recipe && !recipe.headers.some(([k, v]) => k === "x-client-date" && v !== getAppDate()))
-            recipes.push(recipe);
-        }
-      }
-      const unique = new Map<string, OfflineReadRecipe>();
-      for (const recipe of recipes) {
-        const headers = new Headers(recipe.headers);
-        const key = JSON.stringify([recipe.page, recipe.url, Array.from(headers.entries())]);
-        if (!unique.has(key)) unique.set(key, recipe);
-      }
-      const work = [...unique.values()].slice(0, MAX_PAGE_REQUESTS);
-      total = work.length;
-      known = unique.size;
-      for (const recipe of work) {
-        if (!current()) {
-          partial = true;
-          break;
-        }
-        const headers = new Headers(recipe.headers);
-        const context = pageReadContext(recipe.url, { headers, signal: abort.signal }, company, recipe.page);
-        if (!context || !mayCapturePage(context)) {
-          partial = true;
-          break;
-        }
-        headers.set("X-ERP-Offline-Read", "1");
-        notify("refreshing", "Downloading authorized screen data…", completed, total);
-        try {
-          const response = await transport(recipe.url, {
-            method: "GET",
-            headers,
-            credentials: "include",
-            redirect: "error",
-            cache: "no-store",
-            signal: abort.signal,
-          });
-          if (!current()) {
-            void response.body?.cancel().catch(() => undefined);
-            partial = true;
-            break;
-          }
-          if (
-            response.status === 401 ||
-            response.status === 403 ||
-            response.status === 404 ||
-            response.status === 410
-          ) {
-            await discardPageResponse(context, response.status === 401 || response.status === 403);
-            void response.body?.cancel().catch(() => undefined);
-            partial = true;
-          } else if (await savePageResponse(context, response)) {
-            completed++;
-          } else {
-            partial = true;
-          }
-        } catch {
-          partial = true;
-          if (abort.signal.aborted) break;
-        }
-      }
-    };
-    try {
-      notify("refreshing", "Verifying online access…");
-      if (navigator.locks?.request) {
-        await navigator.locks.request(
-          "erp-offline-preparation:" + JSON.stringify([actor.companyId, actor.userId]),
-          { ifAvailable: true },
-          async (lock) => {
-            if (lock) await execute();
-            else partial = true;
-          }
-        );
-      } else {
-        await execute();
-      }
-      if (!current()) partial = true;
-      if (completed > 0) lastUpdatedAt = Date.now();
-      const summary = summarizePreparedPageReads({ completed, attempted: total, known, partial });
-      notify(summary.state, summary.detail, completed, known);
-    } catch {
-      partial = true;
-      notify("partial", "Refresh interrupted; previous valid copies are retained.", completed, total);
-    } finally {
-      clearTimeout(timeout);
-      if (controller === abort) controller = null;
-      running = false;
-      if (!stopped) schedule(partial ? FAILURE_DELAY : PERIOD);
-    }
-  }
+  const run = (force = false) =>
+    runBackgroundPreparation({ actor, seeds, scheduler, notify, schedule, foreground, hasScope }, force);
   const wake = () => {
-    if (!running) schedule(Math.max(1500, lastStart + PERIOD - Date.now()));
+    if (!scheduler.running) schedule(Math.max(1500, scheduler.lastStart + PERIOD - Date.now()));
   };
   const reconnect = () => {
-    if (!running) schedule(1500);
+    if (!scheduler.running) schedule(1500);
   };
   const refresh = () => {
-    if (!running) {
+    if (!scheduler.running) {
       if (timer !== null) clearTimeout(timer);
       timer = null;
       void run(true);
@@ -326,7 +172,7 @@ export function startOfflineBackgroundPreparation(
   document.addEventListener("visibilitychange", onVisibility);
   schedule(1500);
   return () => {
-    stopped = true;
+    scheduler.stopped = true;
     cancel();
     if (timer !== null) clearTimeout(timer);
     window.removeEventListener("online", reconnect);
@@ -339,4 +185,236 @@ export function startOfflineBackgroundPreparation(
     document.removeEventListener("visibilitychange", onVisibility);
     publish(null);
   };
+}
+
+type SchedulerState = {
+  stopped: boolean;
+  running: boolean;
+  controller: AbortController | null;
+  lastStart: number;
+  lastUpdatedAt: number | null;
+};
+type Notify = (state: OfflineBackgroundStatus["state"], detail: string, completed?: number, total?: number) => void;
+type Progress = { completed: number; total: number; known: number; partial: boolean };
+type Seeds = ReturnType<typeof offlineSeedReads>;
+type ActivePreparation = {
+  company: ReturnType<typeof captureCompanyReadSnapshot>;
+  transport: typeof fetch;
+  abort: AbortController;
+  current: () => boolean;
+  notify: Notify;
+  progress: Progress;
+};
+
+async function runBackgroundPreparation(
+  {
+    actor,
+    seeds,
+    scheduler,
+    notify,
+    schedule,
+    foreground,
+    hasScope,
+  }: {
+    actor: OfflineReadActor;
+    seeds: Seeds;
+    scheduler: SchedulerState;
+    notify: Notify;
+    schedule: (delay: number) => void;
+    foreground: () => boolean;
+    hasScope: () => boolean;
+  },
+  force: boolean
+) {
+  if (scheduler.stopped || scheduler.running) return;
+  if (!isOfflineAutoPreparationEnabled(actor)) {
+    notify("paused", "Automatic preparation paused.");
+    return;
+  }
+  if (!foreground() || !hasScope()) {
+    notify("waiting", "Connect and unlock this company's offline vault to refresh data.");
+    schedule(FAILURE_DELAY);
+    return;
+  }
+  if (!force && Date.now() - scheduler.lastStart < MIN_START_GAP) {
+    schedule(MIN_START_GAP - (Date.now() - scheduler.lastStart));
+    return;
+  }
+  const transport = getOfflineBackgroundTransport();
+  if (!transport) {
+    notify("waiting", "Live transport unavailable.");
+    schedule(FAILURE_DELAY);
+    return;
+  }
+  scheduler.running = true;
+  scheduler.lastStart = Date.now();
+  const abort = new AbortController();
+  scheduler.controller = abort;
+  const timeout = setTimeout(() => abort.abort(), MAX_RUN);
+  const company = captureCompanyReadSnapshot();
+  const version = verificationVersion;
+  const current = () => {
+    try {
+      assertCompanyReadSnapshot(company);
+      return (
+        !scheduler.stopped &&
+        !abort.signal.aborted &&
+        foreground() &&
+        hasScope() &&
+        company.companyId === actor.companyId &&
+        version === verificationVersion
+      );
+    } catch {
+      return false;
+    }
+  };
+  const progress = { completed: 0, total: 0, known: 0, partial: false };
+  const execute = () =>
+    executeBackgroundPreparation({ actor, seeds, company, transport, abort, current, force, notify, progress });
+  try {
+    notify("refreshing", "Verifying online access…");
+    if (navigator.locks?.request) {
+      await navigator.locks.request(
+        "erp-offline-preparation:" + JSON.stringify([actor.companyId, actor.userId]),
+        { ifAvailable: true },
+        async (lock) => {
+          if (lock) await execute();
+          else progress.partial = true;
+        }
+      );
+    } else {
+      await execute();
+    }
+    if (!current()) progress.partial = true;
+    if (progress.completed > 0) scheduler.lastUpdatedAt = Date.now();
+    const summary = summarizePreparedPageReads({
+      completed: progress.completed,
+      attempted: progress.total,
+      known: progress.known,
+      partial: progress.partial,
+    });
+    notify(summary.state, summary.detail, progress.completed, progress.known);
+  } catch {
+    progress.partial = true;
+    notify("partial", "Refresh interrupted; previous valid copies are retained.", progress.completed, progress.total);
+  } finally {
+    clearTimeout(timeout);
+    if (scheduler.controller === abort) scheduler.controller = null;
+    scheduler.running = false;
+    if (!scheduler.stopped) schedule(progress.partial ? FAILURE_DELAY : PERIOD);
+  }
+}
+
+async function executeBackgroundPreparation({
+  actor,
+  seeds,
+  company,
+  transport,
+  abort,
+  current,
+  force,
+  notify,
+  progress,
+}: ActivePreparation & {
+  actor: OfflineReadActor;
+  seeds: Seeds;
+  force: boolean;
+}) {
+  if (!current() || !(await reverifyUnlockedOfflineScope(actor, transport, abort.signal)) || !current()) {
+    progress.partial = true;
+    return;
+  }
+  const grant = await getOfflineReadGrant(actor);
+  if (!grant || grant.expiresAt <= Date.now() || grant.vaultSalt !== unlockedVault?.vault.salt) {
+    progress.partial = true;
+    return;
+  }
+  notify("refreshing", "Updating prepared core data…");
+  const core = await refreshPreparedCore(actor, company, transport, abort.signal, force);
+  if (core === "revoked" || !current()) {
+    progress.partial = true;
+    return;
+  }
+  if (core === "deferred") progress.partial = true;
+  const unique = await collectRefreshRecipes(seeds, company, abort.signal);
+  const work = [...unique.values()].slice(0, MAX_PAGE_REQUESTS);
+  progress.total = work.length;
+  progress.known = unique.size;
+  await downloadPreparedPages({ work, company, transport, abort, current, notify, progress });
+}
+
+async function collectRefreshRecipes(
+  seeds: Seeds,
+  company: ReturnType<typeof captureCompanyReadSnapshot>,
+  signal: AbortSignal
+) {
+  // Prefer reviewed default screen requests, then previously seen exact
+  // date/filter variants that pass the same catalog's validation.
+  const recipes = seeds.map((seed) => seedRecipe(seed.page, seed.url));
+  const anchor = pageReadContext(OFFLINE_API.inventory, { signal: signal }, company);
+  if (anchor) {
+    for (const raw of await listOfflineRefreshRecipes(anchor)) {
+      const recipe = validateOfflineRecipe(raw, seeds);
+      if (recipe && !recipe.headers.some(([k, v]) => k === "x-client-date" && v !== getAppDate())) recipes.push(recipe);
+    }
+  }
+  const unique = new Map<string, OfflineReadRecipe>();
+  for (const recipe of recipes) {
+    const headers = new Headers(recipe.headers);
+    const key = JSON.stringify([recipe.page, recipe.url, Array.from(headers.entries())]);
+    if (!unique.has(key)) unique.set(key, recipe);
+  }
+  return unique;
+}
+
+async function downloadPreparedPages({
+  work,
+  company,
+  transport,
+  abort,
+  current,
+  notify,
+  progress,
+}: ActivePreparation & { work: OfflineReadRecipe[] }) {
+  for (const recipe of work) {
+    if (!current()) {
+      progress.partial = true;
+      break;
+    }
+    const headers = new Headers(recipe.headers);
+    const context = pageReadContext(recipe.url, { headers, signal: abort.signal }, company, recipe.page);
+    if (!context || !mayCapturePage(context)) {
+      progress.partial = true;
+      break;
+    }
+    headers.set("X-ERP-Offline-Read", "1");
+    notify("refreshing", "Downloading authorized screen data…", progress.completed, progress.total);
+    try {
+      const response = await transport(recipe.url, {
+        method: "GET",
+        headers,
+        credentials: "include",
+        redirect: "error",
+        cache: "no-store",
+        signal: abort.signal,
+      });
+      if (!current()) {
+        void response.body?.cancel().catch(() => undefined);
+        progress.partial = true;
+        break;
+      }
+      if (response.status === 401 || response.status === 403 || response.status === 404 || response.status === 410) {
+        await discardPageResponse(context, response.status === 401 || response.status === 403);
+        void response.body?.cancel().catch(() => undefined);
+        progress.partial = true;
+      } else if (await savePageResponse(context, response)) {
+        progress.completed++;
+      } else {
+        progress.partial = true;
+      }
+    } catch {
+      progress.partial = true;
+      if (abort.signal.aborted) break;
+    }
+  }
 }

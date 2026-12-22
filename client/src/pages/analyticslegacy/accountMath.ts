@@ -23,7 +23,7 @@ export function isVisibleAnalyticsAssetAccount(account: Account): boolean {
 
   const code = (account.code || "").trim().toUpperCase();
   const subType = (account.subType || "").trim().toLowerCase();
-  const name = (account.name || "").trim().replace(/\s+/g, " ").toLowerCase();
+  const name = (account.classificationName ?? account.name ?? "").trim().replace(/\s+/g, " ").toLowerCase();
 
   return (
     !isGoodsInTransitControlCode(code) &&

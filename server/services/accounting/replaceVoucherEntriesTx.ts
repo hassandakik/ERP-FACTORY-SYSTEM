@@ -11,7 +11,7 @@
  *   - new lines with no equal existing line are inserted.
  * Returns every line of the voucher afterwards, kept rows first.
  */
-import { eq, getTableColumns, inArray } from "drizzle-orm";
+import { and, eq, getTableColumns, gt, inArray, isNull, or } from "drizzle-orm";
 import { voucherEntries, type VoucherEntry } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 
@@ -86,4 +86,46 @@ export async function replaceVoucherEntriesTx(
         .returning()
     : [];
   return [...kept, ...inserted];
+}
+
+/** Account-only correction of a previously validated, locked receipt credit.
+ * Keep the entry identity and all posted amounts/currency evidence intact.
+ * The caller must enforce voucher editability, target account policy and audit
+ * the correction in this same transaction.
+ */
+export async function reclassifyVoucherCreditLedgerAccountTx(
+  tx: DbTransaction,
+  input: { companyId: number; voucherId: number; entryId: number; previousAccountId: number; targetAccountId: number }
+): Promise<boolean> {
+  const changed = await tx
+    .update(voucherEntries)
+    .set({ ledgerAccountId: input.targetAccountId })
+    .where(
+      and(
+        eq(voucherEntries.companyId, input.companyId),
+        eq(voucherEntries.voucherId, input.voucherId),
+        eq(voucherEntries.id, input.entryId),
+        eq(voucherEntries.ledgerAccountId, input.previousAccountId),
+        or(eq(voucherEntries.debitAmount, "0"), isNull(voucherEntries.debitAmount)),
+        gt(voucherEntries.creditAmount, "0")
+      )
+    )
+    .returning({ id: voucherEntries.id });
+  return changed.length === 1;
+}
+
+/** Restates the amounts of one existing line, keeping its identity, account and party.
+ * The caller locks the voucher, checks it is editable and keeps it balanced in the
+ * same transaction. Returns whether exactly that line of that voucher changed.
+ */
+export async function restateVoucherEntryAmountsTx(
+  tx: DbTransaction,
+  input: { voucherId: number; entryId: number; amounts: Partial<Omit<NewEntry, "ledgerAccountId" | "bankAccountId">> }
+): Promise<boolean> {
+  const changed = await tx
+    .update(voucherEntries)
+    .set(input.amounts)
+    .where(and(eq(voucherEntries.voucherId, input.voucherId), eq(voucherEntries.id, input.entryId)))
+    .returning({ id: voucherEntries.id });
+  return changed.length === 1;
 }

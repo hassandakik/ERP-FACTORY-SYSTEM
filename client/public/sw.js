@@ -24,7 +24,10 @@ const APP_SHELL = [
   "/dakzo-icon-192-v2.png",
   "/dakzo-icon-512-v2.png",
 ];
-const MAX_STATIC_CACHE_ENTRIES = 200;
+// One cold visit to a large page loads about 270 hashed files; a 200-entry
+// first-in-first-out cap evicted the entry chunk during it.
+const MAX_STATIC_CACHE_ENTRIES = 600;
+const STATIC_CACHE_TRIM_DELAY_MS = 2000;
 const HASHED_ASSET_RE =
   /^\/assets\/[^/]+-[A-Za-z0-9_-]{6,}\.(?:js|css|woff2?|ttf|png|jpe?g|webp|svg|ico)$/i;
 
@@ -84,7 +87,7 @@ self.addEventListener("fetch", (event) => {
   } else if (request.mode === "navigate") {
     event.respondWith(navigationHandler(event));
   } else if (HASHED_ASSET_RE.test(url.pathname)) {
-    event.respondWith(cacheFirstHashedAsset(request));
+    event.respondWith(cacheFirstHashedAsset(request, event));
   } else if (url.pathname.startsWith("/labels/")) {
     // Full-resolution banners are database-backed. Only the new namespace
     // may use offline image caching; legacy cached bundled artwork is retired.
@@ -151,12 +154,31 @@ async function deleteAllErpCaches() {
   await Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX)).map((key) => caches.delete(key)));
 }
 
+// The size check lists the whole cache, so it runs once after a burst of
+// stores instead of after every file.
+let staticCacheTrim = null;
+
+function trimStaticCacheSoon() {
+  if (!staticCacheTrim) {
+    staticCacheTrim = new Promise((resolve) => setTimeout(resolve, STATIC_CACHE_TRIM_DELAY_MS))
+      .then(async () => {
+        staticCacheTrim = null;
+        const cache = await caches.open(CACHE_VERSION);
+        const keys = await cache.keys();
+        const overflow = keys.length - MAX_STATIC_CACHE_ENTRIES;
+        if (overflow > 0) await Promise.all(keys.slice(0, overflow).map((key) => cache.delete(key)));
+      })
+      .catch(() => {
+        staticCacheTrim = null;
+      });
+  }
+  return staticCacheTrim;
+}
+
+// Resolves once the file is stored; the size check follows on its own.
 async function putBounded(cache, request, response) {
   await cache.put(request, response);
-  const keys = await cache.keys();
-  const overflow = keys.length - MAX_STATIC_CACHE_ENTRIES;
-  if (overflow <= 0) return;
-  await Promise.all(keys.slice(0, overflow).map((key) => cache.delete(key)));
+  void trimStaticCacheSoon();
 }
 
 function rejectHtmlAssetResponse(response) {
@@ -241,7 +263,7 @@ async function navigationHandler(event) {
   }
 }
 
-async function cacheFirstHashedAsset(request) {
+async function cacheFirstHashedAsset(request, event) {
   const cache = await caches.open(CACHE_VERSION);
   const cached = await cache.match(request) || await (await caches.open(OFFLINE_SHELL_CACHE)).match(request);
   if (cached) return cached;
@@ -250,7 +272,10 @@ async function cacheFirstHashedAsset(request) {
     const response = await fetch(request.clone());
     const invalidResponse = rejectHtmlAssetResponse(response);
     if (invalidResponse) return invalidResponse;
-    if (response.ok) await putBounded(cache, request, response.clone());
+    // Hand the file to the page now; it is stored while the page uses it.
+    if (response.ok) {
+      event.waitUntil(putBounded(cache, request, response.clone()).then(trimStaticCacheSoon).catch(() => {}));
+    }
     return response;
   } catch {
     return new Response("Asset unavailable offline", {

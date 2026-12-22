@@ -105,7 +105,6 @@ export function getParentRoute(pathname: string): string | null {
   if (/^\/vouchers\/\d+\/edit/.test(cleanPath)) return "/vouchers";
   if (cleanPath === "/account-groups") return "/accounts";
   if (cleanPath === "/cost-centers") return "/accounts";
-  if (cleanPath === "/account-transfer") return "/accounts";
 
   // ERP — stock / inventory.
   if (/^\/stock-query\/\d+/.test(cleanPath)) return "/stock?tab=query";

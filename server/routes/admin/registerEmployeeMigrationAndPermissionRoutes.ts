@@ -1,4 +1,5 @@
 // Extracted from ./registerUserManagementRoutes.ts
+import { readTypes, writeTypes } from "./customUserTypes";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getAuthenticatedUserId, getErrorMessage } from "../../lib/httpHandlers";
 import type { Express } from "express";
@@ -149,6 +150,7 @@ export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
 
   app.get("/api/settings/role-permissions", requireAuth, requireRole("Admin"), async (req, res) => {
     try {
+      if (req.query.view === "customTypes") return await readTypes(req, res);
       // Allow Developer/Admin to query any company via ?companyId=N; others use session
       let companyId = req.session.currentCompanyId;
       if (hasRolePermission(req.user?.role, "system.admin") && req.query.companyId) {
@@ -178,6 +180,7 @@ export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
           return res.status(400).json({ message: "No company selected" });
         }
 
+        if (req.body.customType) return await writeTypes(req, res);
         const { permissions } = req.body;
         if (!Array.isArray(permissions)) {
           return res.status(400).json({ message: "permissions must be an array" });

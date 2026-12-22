@@ -70,7 +70,6 @@ Hub tabs must be URL-backed, validated, synchronized with `popstate`, and change
 | `/tracking?section=containers-otw` | Containers OTW, the default | `/tracking?tab=containers-otw` |
 | `/tracking?section=git-tracking&tab=detail` | GIT Tracking, with `detail`, `trucks`, or `agents` | `/tracking?tab=git-tracking` opens Detail |
 | `/tracking?section=transporter-statement` | Transporter Statement | `/tracking?tab=transporter-statement` |
-| `/git?tab=detail`, `/mock-git?tab=detail` | Standalone GIT with `detail`, `trucks`, or `agents` | Both standalone paths continue to work |
 | `/import-stock-items?tab=items` | Stock import with `items`, `barcodes`, or `categories` | The bare route opens New Items |
 
 Tracking also accepts recognized section hashes such as `#git-tracking` and `#tab=git-tracking`. Changing the Tracking section clears the previous child tab. A tab selection replaces the current history entry.
@@ -132,8 +131,6 @@ The legacy POS-user `/pos` to `/` redirect must use replacement and remain separ
 | `/containers/:containerId/verification` | Container verification | `/containers/:containerId` |
 | `/offloads/:id` | Offload detail | `/containers` |
 | `/purchase-orders/:id/edit` | Purchase-order edit | `/containers` |
-| `/containers-otw` | Admin/Developer Containers OTW | `/tracking` |
-| `/mock-containers-otw` | Admin/Developer mock route | `/tracking` |
 | `/sold-containers` | Legacy sold-container route | replace to `/containers` |
 
 ## Accounts and ledger hierarchy
@@ -144,7 +141,6 @@ The legacy POS-user `/pos` to `/` redirect must use replacement and remain separ
 | `/ledger-monthly/:accountId` | Account monthly summary | `/accounts` |
 | `/ledger-vouchers/:accountId/:year/:month` | Monthly vouchers | `/ledger-monthly/:accountId` |
 | `/account-groups` | Account groups | `/accounts` |
-| `/account-transfer` | Account transfer | `/accounts` |
 | `/account-migration` | Account migration | `/settings` |
 | `/balance-repair` | Balance repair | `/settings` |
 | `/net-position-details` | Net-position details | `/settings` |
@@ -188,7 +184,6 @@ When a creation or edit page has an explicit source route in its URL or state, P
 | `/import-stock-items` | Stock import | `/stock?tab=items` |
 | `/inventory-repair` | Inventory repair | `/settings` |
 | `/barcode-manager` | Barcode manager | `/stock?tab=items` |
-| `/bale-ledger` | Bale ledger | `/stock` |
 
 ## Sales reports and analytics
 
@@ -251,15 +246,12 @@ These routes appear only for `supplier_partner` companies in the sidebar.
 | `/net-position-details` | Net-position details | `/settings` |
 | `/company-data-reset` | Company reset | `/settings` |
 | `/account-migration` | Account migration | `/settings` |
-| `/account-transfer` | Account transfer | `/accounts` |
 | `/conflicts` | Conflict center | `/settings` |
 | `/po-import` | Purchase-order import | `/containers` |
 | `/ai-validation` | AI validation | `/ai-command-center` |
 | `/ai-command-center` | AI command center | `/tracking` |
 | `/agents` | Agent ledger | `/tracking` |
 | `/pos-import` | POS import | `/pos` |
-| `/mock-git` | Internal mock | `/settings` |
-| `/git` | Internal GIT view | `/settings` |
 
 ## Factory compatibility routes exposed in ERP route tree
 

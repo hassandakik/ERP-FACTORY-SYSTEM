@@ -15,6 +15,8 @@ import { Socket } from "node:net";
 /** Drizzle select chain stub that finds no rows. */
 interface EmptySelect {
   from(): EmptySelect;
+  innerJoin(): EmptySelect;
+  limit(): Promise<never[]>;
   where(): EmptySelect;
   orderBy(): Promise<never[]>;
 }
@@ -32,7 +34,13 @@ const harness = vi.hoisted(() => ({
   // overrides (userFeatureOverrideReader): answer it with none.
   db: {
     select: vi.fn(() => {
-      const chain: EmptySelect = { from: () => chain, where: () => chain, orderBy: async () => [] };
+      const chain: EmptySelect = {
+        from: () => chain,
+        innerJoin: () => chain,
+        where: () => chain,
+        limit: async () => [],
+        orderBy: async () => [],
+      };
       return chain;
     }),
   },

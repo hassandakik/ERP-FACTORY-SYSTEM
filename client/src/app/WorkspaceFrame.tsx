@@ -2,6 +2,7 @@
 import { Suspense, type ReactNode, useEffect, useState } from "react";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { AppLoadingState } from "./AppLoadingState";
+import { useRouteSettledMark } from "./useRouteSettledMark";
 
 const AuthenticatedAppOverlays = lazy(() =>
   import("./AuthenticatedAppOverlays").then((module) => ({ default: module.AuthenticatedAppOverlays }))
@@ -32,6 +33,7 @@ function useOptionalOverlaysReady() {
 // Optional overlays must never suspend the workspace or its leave dialog.
 export function WorkspaceFrame({ children }: { children: ReactNode }) {
   const overlaysReady = useOptionalOverlaysReady();
+  useRouteSettledMark();
   return (
     <>
       <Suspense fallback={<AppLoadingState />}>{children}</Suspense>

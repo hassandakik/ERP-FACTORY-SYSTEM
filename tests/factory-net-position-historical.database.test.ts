@@ -55,28 +55,26 @@ const handlers = new Map([...routeChains(app)].map(([key, chain]) => [key.replac
 
 interface CallResponse {
   statusCode: number;
-  body?: unknown;
-  /** Response headers the route set, by lower-case name (optional so an Express Response stays comparable). */
-  headers?: Record<string, string>;
+  setHeader(name: string, value: number | string | readonly string[]): CallResponse;
   status(code: number): CallResponse;
   json(body: unknown): CallResponse;
-  setHeader(name: string, value: string): CallResponse;
 }
 
 async function call<TBody = unknown>(path: string, companyId: number, query: Record<string, string>) {
+  const headers = new Map<string, string>();
+  let body: unknown;
   const res: CallResponse = {
     statusCode: 200,
-    headers: {},
-    status(code: number) {
+    setHeader(name, value) {
+      headers.set(name.toLowerCase(), String(value));
+      return res;
+    },
+    status(code) {
       res.statusCode = code;
       return res;
     },
-    setHeader(name: string, value: string) {
-      res.headers = { ...res.headers, [name.toLowerCase()]: value };
-      return res;
-    },
-    json(body: unknown) {
-      res.body = body;
+    json(payload) {
+      body = payload;
       return res;
     },
   };
@@ -87,13 +85,14 @@ async function call<TBody = unknown>(path: string, companyId: number, query: Rec
     res as Response,
     () => undefined
   );
-  return { statusCode: res.statusCode, body: res.body as TBody };
+  return { statusCode: res.statusCode, body: body as TBody, headers };
 }
 
 async function report(companyId: number, asOf?: string, valuationMode: "cost" | "selling" = "cost"): Promise<Report> {
   const res = await call("/api/factory/net-position", companyId, { ...(asOf ? { asOf } : {}), valuationMode });
   if (res.statusCode !== 200)
     throw new Error(`net-position ${asOf ?? "today"} -> ${res.statusCode} ${JSON.stringify(res.body)}`);
+  expect(res.headers.get("cache-control")).toBe("private, no-store");
   return res.body as Report;
 }
 

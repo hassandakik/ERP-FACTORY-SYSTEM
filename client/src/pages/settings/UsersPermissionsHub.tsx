@@ -1,4 +1,5 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { CustomUserTypes } from "./users/CustomUserTypes";
 import { Users } from "lucide-react";
 import { RolePermissionMatrix } from "./RolePermissionMatrix";
 import { PermissionChangeAudit } from "./PermissionChangeAudit";
@@ -21,6 +22,7 @@ export function UsersPermissionsHub({ appMode, userRole }: UsersPermissionsHubPr
         <p className="text-muted-foreground text-sm mt-1">Manage users and role assignments.</p>
       </div>
 
+      {hasRolePermission(userRole, "system.admin") && <CustomUserTypes />}
       <UsersSection appMode={appMode} />
       {hasRolePermission(userRole, "system.developer") && <RolePermissionMatrix />}
       {hasRolePermission(userRole, "system.developer") && <PermissionChangeAudit />}

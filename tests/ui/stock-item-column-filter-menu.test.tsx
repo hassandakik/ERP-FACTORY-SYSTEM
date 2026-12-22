@@ -39,3 +39,32 @@ it("opens the accessible menu, chooses blanks/multiple values, debounces search,
   expect(sort).toHaveBeenCalledWith("desc");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
+
+it("shows one heading beside an icon-only filter and announces its state", async () => {
+  const sort = vi.fn();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <div>
+        Location
+        <ColumnFilterMenu
+          iconOnly
+          label="Location"
+          selection={{ mode: "include", values: ["Shop"] }}
+          sort="asc"
+          onApply={vi.fn()}
+          onSort={sort}
+          loadOptions={async () => ({ values: ["Shop"], nextOffset: null })}
+          queryKey={["location"]}
+        />
+      </div>
+    </QueryClientProvider>
+  );
+  const button = screen.getByRole("button", { name: "Filter Location (filtered) (sorted ascending)" });
+  expect(button.parentElement?.textContent).toBe("Location");
+  expect(button.querySelector("svg")).toBeTruthy();
+  fireEvent.click(button);
+  const dialog = await screen.findByRole("dialog", { name: "Location column filter" });
+  await within(dialog).findByRole("checkbox", { name: "Shop" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Z to A" }));
+  expect(sort).toHaveBeenCalledWith("desc");
+});

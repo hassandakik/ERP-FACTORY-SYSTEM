@@ -130,6 +130,19 @@ export async function rememberBrowserPushSubscription(
   }
 }
 
+/**
+ * Sign-in check: reconcile only when this browser actually holds a push
+ * subscription. Without one there is nothing to confirm or revoke, so the
+ * device-list request on every application start is skipped.
+ */
+export async function reconcileBrowserPushSubscriptionOnSignIn(account: BrowserPushAccount): Promise<void> {
+  assertBrowserPushAccount(account);
+  const registration = await navigator.serviceWorker?.getRegistration("/");
+  const subscription = (await registration?.pushManager?.getSubscription()) ?? null;
+  if (!subscription) return;
+  await reconcileBrowserPushAccount(account);
+}
+
 /** Reconcile an existing subscription only. Enrolment and browser consent stay in the Enable action. */
 export async function reconcileBrowserPushAccount(account: BrowserPushAccount): Promise<BrowserPushStatus> {
   assertBrowserPushAccount(account);

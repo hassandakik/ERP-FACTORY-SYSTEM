@@ -8,6 +8,8 @@ import {
 } from "@/hooks/useLoadedTableColumnMenus";
 import { excelHeaderValue } from "@/components/ui/data-table-excel-model";
 import type { HeaderKind } from "@shared/columnHeaderConditions";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockLedgerCatalog } from "@/i18n/catalog/stock-ledger";
 
 /** Explicit field definitions for an existing complete, authorized report projection. */
 export type StockReportColumn<Row> = {
@@ -61,20 +63,25 @@ export function StockReportColumnControls({
   allSurfaces?: boolean;
   note?: string;
 }) {
+  const { t, tNode } = useModuleTranslation(stockLedgerCatalog);
+
   return (
     <div className="space-y-1 border-b px-2 py-2">
       <div className="flex flex-wrap items-center gap-2">
         <span role="status" className="text-xs text-muted-foreground">
-          {menus.filteredRows.length} of {menus.total} rows
+          {tNode("stock-ledger.stockReportColumnMenus.ofRows", {
+            count: menus.filteredRows.length,
+            total: menus.total,
+          })}
         </span>
         <Button type="button" size="sm" variant="ghost" disabled={!menus.active} onClick={() => menus.clear()}>
-          Clear all column filters
+          {t("stock-ledger.stockReportColumnMenus.clearAllColumnFilters")}
         </Button>
         {menus.active && note && <span className="text-xs text-muted-foreground">{note}</span>}
       </div>
       <div
         className={allSurfaces ? "flex flex-wrap gap-1" : "flex flex-wrap gap-1 md:hidden phone-land:flex"}
-        aria-label="Column filters"
+        aria-label={t("stock-ledger.stockReportColumnMenus.columnFilters")}
         data-column-filter-strip=""
       >
         {menus.fields.map((field) => (

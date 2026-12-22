@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { resolveHistoricalRentalLedgerAccounts } from "../client/src/pages/properties/config/historicalRentReportingPolicy";
 import {
   accountBalanceHistoryBridge,
+  sumPropertiesRentBalances,
+  liveRentalLedgerHistoryTsv,
   propertiesAccountBalanceSplit,
   reconciledHistoryTsv,
   cashCents,
@@ -60,14 +62,14 @@ describe("Properties read-only payment history reconciliation", () => {
 
   const rows = [
     receipt(1, 320395, { notes: "Historical rent" }),
-    receipt(2, 23700, { notes: "Guarantee releases" }),
+    receipt(2, 23700, { notes: "Guarantee Received" }),
     receipt(3, 6400, { paymentDate: "2026-10-30", cashAccountId: 4134 }),
     receipt(-16841, 1400, {
       paymentDate: "2026-10-30",
       voucherId: 16841,
       cashAccountId: 4134,
       receiptKind: "GUARANTEE_DEPOSIT",
-      notes: "Guarantee deposit (voucher-backed, read-only)",
+      notes: "[Guarantee Received] KOLWEZI/KOLWEZI A3",
       readOnly: true,
     }),
     receipt(342, 800, {
@@ -181,5 +183,24 @@ describe("Properties read-only payment history reconciliation", () => {
   it("escapes spreadsheet formulas in copied tenant names", () => {
     const text = paymentHistoryTsv([receipt(9, 1, { tenantName: "=CMD()\tnew-row" })]);
     expect(text).toContain("'=CMD() new-row");
+  });
+});
+
+describe("current Properties ledger totals", () => {
+  it("counts the Abo Rabih guarantee once and reports the same total as the warehouse cards", () => {
+    const income = 38589500;
+    const deposits = 2510000;
+    expect(sumPropertiesRentBalances(income, deposits)).toBe(41099500);
+    expect(sumPropertiesRentBalances(income, null)).toBeNull();
+    expect(sumPropertiesRentBalances(null, deposits)).toBeNull();
+    expect(sumPropertiesRentBalances(income, 0)).toBe(income);
+    const rows = [
+      { id: 1, amount: "409595", paymentDate: "2026-10-26", currency: "USD", voucherId: 1, cashAccountId: 969, postingStatus: "POSTED" },
+      { id: -16841, amount: "1400", paymentDate: "2026-10-30", currency: "USD", voucherId: 16841, cashAccountId: 4134, postingStatus: "POSTED", receiptKind: "GUARANTEE_DEPOSIT" },
+    ];
+    const tsv = liveRentalLedgerHistoryTsv(rows, income, deposits);
+    expect(tsv.split("\n").find((line) => line.startsWith("RENTAL INCOME + GUARANTEES HELD"))).toMatch(/410995\.00$/);
+    expect(tsv.split("\n").find((line) => line.startsWith("LEDGER TOTAL LESS VOUCHER-BACKED HISTORY"))).toMatch(/0\.00$/);
+    expect(tsv).not.toContain("GUARANTEE OVERLAP");
   });
 });

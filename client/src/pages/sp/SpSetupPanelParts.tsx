@@ -1,5 +1,5 @@
 // Extracted from ./SpSetupPanel.tsx
-import { confirmAction, promptText } from "@/components/ConfirmHost";
+import { promptText } from "@/components/ConfirmHost";
 import { CheckCircle2, AlertCircle } from "lucide-react";
 
 export interface GoldenCoastRoleStatus {
@@ -81,25 +81,21 @@ export async function requestSetupConfirmation(
   actionLabel: string,
   targetCompanyId?: number
 ): Promise<SetupConfirmationPayload | null> {
-  const confirmed = await confirmAction({
-    title: actionLabel,
-    description: "Type exactly: CHANGE SP SETUP",
-    requirePhrase: "CHANGE SP SETUP",
-    tone: "warning",
-  });
-  if (!confirmed) return null;
-
   const reason = await promptText({
-    title: "Reason for this setup change",
+    title: actionLabel,
+    description: targetCompanyId
+      ? `Apply this accounting setup with parent company #${targetCompanyId}. The change and your reason will be recorded.`
+      : "Apply the Supplier Partner setup to the current company. The change and your reason will be recorded.",
+    confirmText: "Confirm setup change",
     label: "Enter a meaningful reason for this setup change (at least 5 characters):",
     minLength: 5,
   });
-  if (reason == null || reason.length < 5) return null;
+  if (reason == null || reason.trim().length < 5) return null;
 
   const idempotencyKey = createFreshIdempotencyKey("sp-setup");
   return {
     confirmation: "CHANGE SP SETUP",
-    reason,
+    reason: reason.trim(),
     idempotencyKey,
     clientRequestId: idempotencyKey,
     ...(targetCompanyId && targetCompanyId > 0 ? { targetCompanyId } : {}),
@@ -120,7 +116,9 @@ export function IntercompanyReadinessRow({ account }: { account: GoldenCoastInte
           <span className="font-medium">{account.name ?? account.expectedName}</span>
           <span className="font-mono text-xs text-muted-foreground">{account.subType}</span>
         </div>
-        {account.issues?.length > 0 && <p className="text-xs text-warning-soft-foreground mt-0.5">{account.issues.join(" · ")}</p>}
+        {account.issues?.length > 0 && (
+          <p className="text-xs text-warning-soft-foreground mt-0.5">{account.issues.join(" · ")}</p>
+        )}
       </div>
       <span className="text-xs text-muted-foreground whitespace-nowrap">{account.accountType ?? "Intercompany"}</span>
     </div>

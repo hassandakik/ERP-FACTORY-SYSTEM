@@ -3,6 +3,8 @@
  * totals and their average rates, drilling into a group and an item's
  * inventory records, and the loading, empty and error states.
  */
+import { vi } from "vitest";
+import * as exportWorkbook from "@/lib/operationalExcelExport";
 import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import OpeningStockSummary from "@/pages/OpeningStockSummary";
@@ -40,6 +42,51 @@ describe("Opening stock summary", () => {
     const total = defined(screen.getByText("Grand Total").parentElement, "getByText('Grand Total').parentElement");
     // Opening 1,000 / 100 = 10 per unit; closing 1,100 / 100 = 11 per unit.
     expect(total).toHaveTextContent("Grand Total100.00 BL$ 10$ 1,000100.00 BL$ 11$ 1,100");
+  });
+
+  it("shows the filtered-empty state without changing the report grand total", async () => {
+    const page = renderPage(<OpeningStockSummary />, {
+      route: "/opening-stock",
+      api: (api) => api.get(SUMMARY_URL, OPENING_SUMMARY),
+    });
+    await screen.findByTestId("row-stock-group-5");
+    await page.user.click(screen.getByTestId("opening-stock-groups-desktop-name"));
+    const picker = await screen.findByRole("dialog", { name: "Particulars column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
+    expect(await screen.findByText("No rows match the column filters")).toBeInTheDocument();
+    expect(screen.getByText("Grand Total").parentElement).toHaveTextContent("100.00 BL$ 10$ 1,000100.00 BL$ 11$ 1,100");
+    await page.user.click(within(screen.getByTestId("opening-stock-groups-filtered")).getByRole("button"));
+    expect(await screen.findByTestId("row-stock-group-5")).toBeInTheDocument();
+  });
+
+  it("exports the full opening and closing balance columns and totals", async () => {
+    const exported = vi.spyOn(exportWorkbook, "exportOperationalWorkbook").mockResolvedValue([]);
+    try {
+      const page = renderPage(<OpeningStockSummary />, {
+        route: "/opening-stock",
+        api: (api) => api.get(SUMMARY_URL, OPENING_SUMMARY),
+      });
+      await screen.findByTestId("row-stock-group-5");
+      await page.user.click(screen.getByTestId("button-export-menu"));
+      await page.user.click(await screen.findByTestId("export-option-excel"));
+      await waitFor(() => expect(exported).toHaveBeenCalledTimes(1));
+      expect(exported).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sheets: [
+            expect.objectContaining({
+              rows: [
+                { c0: "Fabrics", c1: 100, c2: 10, c3: 1000, c4: 80, c5: 12.5, c6: 1000 },
+                { c0: "Yarn", c1: null, c2: null, c3: null, c4: 20, c5: 5, c6: 100 },
+              ],
+              footer: { c0: "Grand Total", c1: 100, c2: 10, c3: 1000, c4: 100, c5: 11, c6: 1100 },
+            }),
+          ],
+        })
+      );
+    } finally {
+      exported.mockRestore();
+    }
   });
 
   it("opens a group's items from its row", async () => {

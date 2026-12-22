@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useLedgerRules } from "./useLedgerRules";
 // Extracted from ./SupplierDetailDialog.tsx to keep that module under the source-size cap.
 import { Badge } from "@/components/ui/badge";
@@ -118,7 +119,7 @@ export function SupplierDetailDialogTabsSection({
           <div className="space-y-2">
             {openingEntry && (
               <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-4 py-2.5">
-                <span className="text-xs font-medium text-muted-foreground">Opening Balance</span>
+                <span className="text-xs font-medium text-muted-foreground">{uiLabel("openingBalance")}</span>
                 <span className="font-mono font-semibold text-sm">{formatAmount(openingEntry.balance)}</span>
               </div>
             )}
@@ -245,13 +246,13 @@ function renderTableHeader(destinationFilter: string) {
   return (
     <TableHeader>
       <TableRow className="bg-muted/40 hover:bg-muted/40">
-        <TableHead className="h-9 text-xs font-semibold">Date</TableHead>
-        <TableHead className="h-9 text-xs font-semibold">Company</TableHead>
-        <TableHead className="h-9 text-xs font-semibold">Destination</TableHead>
-        <TableHead className="h-9 text-xs font-semibold">Type</TableHead>
+        <TableHead className="h-9 text-xs font-semibold">{uiLabel("date")}</TableHead>
+        <TableHead className="h-9 text-xs font-semibold">{uiLabel("company")}</TableHead>
+        <TableHead className="h-9 text-xs font-semibold">{uiLabel("destination")}</TableHead>
+        <TableHead className="h-9 text-xs font-semibold">{uiLabel("type")}</TableHead>
         <TableHead className="h-9 text-xs font-semibold">Ref</TableHead>
-        <TableHead className="h-9 text-xs font-semibold text-end">Debit</TableHead>
-        <TableHead className="h-9 text-xs font-semibold text-end">Credit</TableHead>
+        <TableHead className="h-9 text-xs font-semibold text-end">{uiLabel("debit")}</TableHead>
+        <TableHead className="h-9 text-xs font-semibold text-end">{uiLabel("credit")}</TableHead>
         <TableHead className="h-9 text-xs font-semibold text-end">
           {destinationFilter === "all" ? "Balance" : "Net"}
         </TableHead>

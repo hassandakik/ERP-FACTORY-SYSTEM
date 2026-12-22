@@ -14,7 +14,7 @@ export function HistoricalOtwSelectionControls({ otw, candidateCount }: StatePro
   const { form, rows, run, commonEvidence } = otw;
   return (
     <>
-      <div className="flex flex-wrap gap-2 items-end">
+      <div className="flex min-w-0 flex-wrap items-center gap-3">
         <Button
           type="button"
           variant="outline"
@@ -44,11 +44,11 @@ export function HistoricalOtwSelectionControls({ otw, candidateCount }: StatePro
           {form.chosen.length} selected / {rows.length} candidates · {candidateCount - rows.length} excluded or held
         </span>
       </div>
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="flex-1 text-sm">
+      <div className="flex min-w-0 flex-wrap items-end gap-3">
+        <label className="min-w-0 flex-1 basis-[14rem] text-sm font-medium">
           Common cost evidence (only when it covers every selected container)
           <input
-            className="block w-full rounded-md border border-input bg-background p-2"
+            className="mt-1 block h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-base sm:text-sm"
             value={commonEvidence}
             maxLength={2000}
             onChange={(e) => otw.setCommonEvidence(e.target.value)}
@@ -68,7 +68,7 @@ export function HistoricalOtwSelectionControls({ otw, candidateCount }: StatePro
         Explicit review of exact original parent evidence (optional; only after reviewing the Phase 2 journal download
         and the proposed matches below)
         <input
-          className="block w-full rounded border bg-background p-2"
+          className="mt-1 block h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-base sm:text-sm"
           value={form.parentReview}
           maxLength={2000}
           disabled={run.isPending}
@@ -83,7 +83,7 @@ export function ParentProofInputs({ otw, candidate }: StateProps & { candidate: 
   const { form, run } = otw;
   const id = candidate.containerId;
   return (
-    <div className="space-y-1 min-w-40">
+    <div className="w-full min-w-0 space-y-2 sm:min-w-40">
       {PARENT_PROOF_KEYS.map((key) => (
         <input
           key={key}
@@ -92,7 +92,7 @@ export function ParentProofInputs({ otw, candidate }: StateProps & { candidate: 
           value={form.parentProof[id]?.[key] ?? ""}
           disabled={run.isPending || !form.chosen.includes(id)}
           maxLength={parentProofMaxLength(key)}
-          className="block w-full rounded border bg-background p-1 text-xs"
+          className="block h-11 w-full min-w-0 rounded-md border border-input bg-background px-2 text-base sm:text-sm"
           onChange={(e) => otw.updateParent(id, key, e.target.value)}
         />
       ))}
@@ -104,7 +104,7 @@ export function HistoricalOtwReviewOptions({ otw }: StateProps) {
   const { form, run } = otw;
   return (
     <>
-      <div className="space-y-2 rounded border p-2 text-sm">
+      <div className="min-w-0 space-y-2 rounded-lg border bg-muted/20 p-3 text-sm">
         <p>
           Keep original stock codes, aliases and groups. Conflicting Properties items require review; destination items
           are not renamed.
@@ -121,8 +121,8 @@ export function HistoricalOtwReviewOptions({ otw }: StateProps) {
         </label>
       </div>
       {form.fullGroup && (
-        <details className="rounded border p-2">
-          <summary className="font-medium text-sm">
+        <details className="min-w-0 space-y-2 rounded-lg border p-3">
+          <summary className="min-h-11 cursor-pointer text-sm font-medium">
             Explicitly retain separate settled supplier-partner history (optional)
           </summary>
           <p className="text-xs text-muted-foreground">
@@ -140,8 +140,8 @@ export function HistoricalOtwReviewOptions({ otw }: StateProps) {
           />
         </details>
       )}
-      <details className="rounded border p-2">
-        <summary className="text-sm font-medium">Reviewed article mappings (optional)</summary>
+      <details className="min-w-0 space-y-2 rounded-lg border p-3">
+        <summary className="min-h-11 cursor-pointer text-sm font-medium">Reviewed article mappings (optional)</summary>
         <p className="text-xs text-muted-foreground">
           Use the downloaded plan to identify conflicting original stock IDs. Supply documentary evidence for each
           reviewed mapping. Units cannot change. Leave [] to keep automatic exact-identity matching only.
@@ -171,7 +171,7 @@ export function HistoricalOtwRunControls({ otw }: StateProps) {
   const parentReview = form.parentReview.trim();
   return (
     <>
-      <div className="flex gap-2 flex-wrap items-center">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <Button
           type="button"
           variant="outline"
@@ -199,7 +199,10 @@ export function HistoricalOtwRunControls({ otw }: StateProps) {
         </Button>
       </div>
       {otw.error && (
-        <p role="alert" className="text-destructive text-sm">
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive [overflow-wrap:anywhere]"
+        >
           {otw.error}
         </p>
       )}
@@ -211,10 +214,19 @@ export function HistoricalOtwPreviewSummary({ preview }: { preview: HistoricalOt
   const { data } = preview;
   return (
     <>
-      <p className="text-sm">
-        Eligible for rehearsal: {data.readyContainerIds.length} · Held:{" "}
-        {data.rows.length - data.readyContainerIds.length} · Total landed cost USD {data.landedTotal} · Markup 0
-      </p>
+      <dl className="grid min-w-0 grid-cols-2 gap-2 rounded-xl border bg-muted/20 p-3 lg:grid-cols-4">
+        {[
+          ["Eligible for rehearsal", data.readyContainerIds.length],
+          ["Held", data.rows.length - data.readyContainerIds.length],
+          ["Total landed cost USD", data.landedTotal],
+          ["Markup", 0],
+        ].map(([label, value]) => (
+          <div key={label} className="min-w-0 rounded-lg bg-card p-3">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="mt-1 break-words text-lg font-semibold tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
       {!!data.retainedPartnerSuppliers?.length && (
         <p className="text-sm">
           Reviewed separate zero-balance supplier identities retained:{" "}

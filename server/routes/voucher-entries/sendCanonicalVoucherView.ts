@@ -1,3 +1,4 @@
+import { withPropertiesRentalEntryNames } from "../../services/rental/rentalVoucherTenantRead";
 import { loadStockTransferVoucherViewItems } from "../../services/inventory/loadStockTransferVoucherViewItems";
 import { loadVoucherViewEntries, type VoucherViewScope, type VoucherViewResponder } from "./loadVoucherViewEntries";
 import { loadVoucherViewLineItems } from "./loadVoucherViewLineItems";
@@ -55,5 +56,5 @@ export async function sendCanonicalVoucherView(scope: VoucherViewScope, res: Vou
     return res.json(redactedFallbackEntries);
   }
 
-  return res.json(entries);
+  return res.json(await withPropertiesRentalEntryNames(scope.companyId, voucher, entries));
 }

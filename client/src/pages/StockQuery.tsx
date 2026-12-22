@@ -42,7 +42,7 @@ interface PagedStockItems {
   totalPages: number;
 }
 
-export default function StockQuery() {
+export default function StockQuery({ directoryOnly = false }: { directoryOnly?: boolean } = {}) {
   const appMode = useAppMode();
   const { selectedCompany } = useCompany();
   const isFactory = appMode === "factory";
@@ -122,15 +122,7 @@ export default function StockQuery() {
         .map((p) => ({ id: p.id, code: p.articleCode || p.code, name: p.name, active: p.active }))
     : (pagedStockItems?.data ?? []).map((p) => ({ id: p.id, code: p.code, name: p.name, active: p.active }));
 
-  const handleItemClick = (item: { id: number }) => {
-    navigate(
-      isFactory
-        ? `/factory/stock-query/${item.id}`
-        : selectedCompany?.companyType === "properties"
-          ? `/properties/stock-query/${item.id}`
-          : `/stock-query/${item.id}`
-    );
-  };
+  const presentation = stockQueryPresentation(directoryOnly, navigate, isFactory, selectedCompany?.companyType);
 
   const hasSearch = debouncedSearch.trim().length > 0;
   const totalResults = isFactory ? items.length : (pagedStockItems?.total ?? 0);
@@ -138,7 +130,7 @@ export default function StockQuery() {
   return (
     <div className="flex flex-col gap-4 sm:p-4 md:p-6">
       {/* ── Header + Search ── */}
-      <PageHeader title="Stock Query" subtitle="Click any item to view purchase history, sales, and inventory" />
+      <PageHeader title="Stock Query" subtitle={presentation.subtitle} />
       <ErpListFilters
         search={searchTerm}
         onSearchChange={(value) => {
@@ -176,14 +168,13 @@ export default function StockQuery() {
         </Button>
       )}
 
-      {/* ── Result count ── */}
-      {!isLoading && (items.length > 0 || hasSearch) && (
-        <p className="text-sm text-muted-foreground">
-          {hasSearch
-            ? `${formatErpNumber(totalResults, 0)} item${totalResults !== 1 ? "s" : ""} match "${debouncedSearch}"`
-            : `${formatErpNumber(totalResults, 0)} item${totalResults !== 1 ? "s" : ""}`}
-        </p>
-      )}
+      <StockResultCount
+        isLoading={isLoading}
+        itemCount={items.length}
+        hasSearch={hasSearch}
+        totalResults={totalResults}
+        debouncedSearch={debouncedSearch}
+      />
 
       {/* ── Table ── */}
       {isLoading ? (
@@ -212,7 +203,7 @@ export default function StockQuery() {
             items={items}
             companyId={selectedCompany?.id}
             showDensityControl={!isFactory}
-            onItemClick={handleItemClick}
+            onItemClick={presentation.onItemClick}
             renderHeader={(field) => (
               <StockQueryHeaderFilter
                 field={field}
@@ -236,5 +227,50 @@ export default function StockQuery() {
         </>
       )}
     </div>
+  );
+}
+
+function stockQueryPresentation(
+  directoryOnly: boolean,
+  navigate: ReturnType<typeof useLocation>[1],
+  isFactory: boolean,
+  companyType: string | undefined
+) {
+  if (directoryOnly) return { subtitle: "Stock item directory", onItemClick: undefined };
+  return {
+    subtitle: "Click any item to view purchase history, sales, and inventory",
+    onItemClick: (item: { id: number }) =>
+      navigate(
+        isFactory
+          ? `/factory/stock-query/${item.id}`
+          : companyType === "properties"
+            ? `/properties/stock-query/${item.id}`
+            : `/stock-query/${item.id}`
+      ),
+  };
+}
+
+function StockResultCount({
+  isLoading,
+  itemCount,
+  hasSearch,
+  totalResults,
+  debouncedSearch,
+}: {
+  isLoading: boolean;
+  itemCount: number;
+  hasSearch: boolean;
+  totalResults: number;
+  debouncedSearch: string;
+}) {
+  return (
+    !isLoading &&
+    (itemCount > 0 || hasSearch) && (
+      <p className="text-sm text-muted-foreground">
+        {hasSearch
+          ? `${formatErpNumber(totalResults, 0)} item${totalResults !== 1 ? "s" : ""} match "${debouncedSearch}"`
+          : `${formatErpNumber(totalResults, 0)} item${totalResults !== 1 ? "s" : ""}`}
+      </p>
+    )
   );
 }

@@ -1,8 +1,8 @@
+import { confirmAction } from "@/components/ConfirmHost";
 // Extracted from ./MonetaryFxAccounting.tsx
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import type { Domain } from "./monetaryFxAccountingTypes";
@@ -15,24 +15,13 @@ export function MonetaryFxAccountingCard({
   domain,
   partyId,
   realized,
-  reason,
   recognize,
   setDomain,
   setPartyId,
-  setReason,
   voucher,
 }: Pick<
   ReturnType<typeof useMonetaryFxAccountingState>,
-  | "asOfDate"
-  | "domain"
-  | "partyId"
-  | "realized"
-  | "reason"
-  | "recognize"
-  | "setDomain"
-  | "setPartyId"
-  | "setReason"
-  | "voucher"
+  "asOfDate" | "domain" | "partyId" | "realized" | "recognize" | "setDomain" | "setPartyId" | "voucher"
 >) {
   return (
     <Card>
@@ -45,7 +34,7 @@ export function MonetaryFxAccountingCard({
           amount. Positive realized difference is an FX gain, negative is a loss. Factory suppliers follow their special
           inside/outside settlement policy, so this view does not automatically adjust them.
         </p>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <Label>Area</Label>
             <Select
@@ -66,14 +55,6 @@ export function MonetaryFxAccountingCard({
           <div>
             <Label>Party ID (optional)</Label>
             <NumericInput min="1" value={partyId} onChange={(e) => setPartyId(e.target.value)} />
-          </div>
-          <div>
-            <Label>Reason for authorized FX posting</Label>
-            <Input
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Why recognize this realized difference?"
-            />
           </div>
         </div>
         <p className="text-sm text-muted-foreground">
@@ -134,13 +115,22 @@ export function MonetaryFxAccountingCard({
                         <div className="mt-2">
                           <Button
                             size="sm"
-                            disabled={
-                              !UNIFIED_FINANCIAL_POSTING_CERTIFIED ||
-                              !!asOfDate ||
-                              reason.trim().length < 3 ||
-                              recognize.isPending
+                            disabled={!UNIFIED_FINANCIAL_POSTING_CERTIFIED || !!asOfDate || recognize.isPending}
+                            onClick={() =>
+                              void confirmAction({
+                                title: "Recognize realized FX?",
+                                description:
+                                  "Post the realized FX journal for this match. The original vouchers will stay unchanged.",
+                                confirmText: "Recognize FX",
+                                details: [
+                                  { label: "Match", value: item.matchId },
+                                  { label: "Vouchers", value: item.chargeVoucher + " / " + item.settlementVoucher },
+                                  { label: "Gain or loss (USD)", value: String(item.realizedGainUsd) },
+                                ],
+                              }).then((ok) => {
+                                if (ok) recognize.mutate(item.matchId);
+                              })
                             }
-                            onClick={() => recognize.mutate(item.matchId)}
                           >
                             Recognize FX
                           </Button>

@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import {
   spContainerLines,
   spContainers,
@@ -12,6 +12,7 @@ import {
   spOffloads,
   spPrepaidCharges,
   spStockMovements,
+  stockItems,
 } from "@shared/schema";
 import { resultRows } from "../../../lib/queryResult";
 import { requireSpCompany } from "../spHelpers";
@@ -38,11 +39,16 @@ export function registerSpContainerDetailRoutes(app: Express) {
 
       if (!container) return res.status(404).json({ message: "Container not found" });
 
-      const lines = await db
-        .select()
+      const linkedLines = await db
+        .select({ line: spContainerLines, currentName: stockItems.name })
         .from(spContainerLines)
-        .where(eq(spContainerLines.containerId, id))
+        .leftJoin(stockItems, and(eq(stockItems.id, spContainerLines.stockItemId), eq(stockItems.companyId, companyId)))
+        .where(and(eq(spContainerLines.containerId, id), eq(spContainerLines.companyId, companyId)))
         .orderBy(asc(spContainerLines.id));
+      const lines = linkedLines.map(({ line, currentName }) => ({
+        ...line,
+        description: currentName ?? line.description,
+      }));
 
       const prepaid = await db
         .select()
@@ -53,17 +59,20 @@ export function registerSpContainerDetailRoutes(app: Express) {
       const [offload] = await db
         .select()
         .from(spOffloads)
-        .where(and(eq(spOffloads.containerId, id), eq(spOffloads.companyId, companyId)));
+        .where(and(eq(spOffloads.containerId, id), eq(spOffloads.companyId, companyId),
+          sql`NOT EXISTS (SELECT 1 FROM sp_offload_reversals r WHERE r.company_id = ${spOffloads.companyId} AND r.offload_id = ${spOffloads.id})`))
+        .orderBy(desc(spOffloads.id)).limit(1);
 
       let offloadCharges: SpOffloadCharge[] = [];
       if (offload) {
-        offloadCharges = await db.select().from(spOffloadCharges).where(eq(spOffloadCharges.offloadId, offload.id));
+        offloadCharges = await db.select().from(spOffloadCharges).where(and(eq(spOffloadCharges.companyId, companyId), eq(spOffloadCharges.offloadId, offload.id)));
       }
 
       const movements = await db
         .select()
         .from(spStockMovements)
-        .where(and(eq(spStockMovements.containerId, id), eq(spStockMovements.companyId, companyId)));
+        .where(and(eq(spStockMovements.containerId, id), eq(spStockMovements.companyId, companyId),
+          sql`${spStockMovements.sourceType} IS DISTINCT FROM 'offload_reversed'`));
 
       res.json({ ...container, lines, prepaid, offload: offload || null, offloadCharges, movements });
     } catch (error: unknown) {
@@ -90,11 +99,16 @@ export function registerSpContainerDetailRoutes(app: Express) {
 
       if (!container) return res.status(404).json({ message: "Container not found" });
 
-      const lines = await db
-        .select()
+      const linkedLines = await db
+        .select({ line: spContainerLines, currentName: stockItems.name })
         .from(spContainerLines)
-        .where(eq(spContainerLines.containerId, id))
+        .leftJoin(stockItems, and(eq(stockItems.id, spContainerLines.stockItemId), eq(stockItems.companyId, companyId)))
+        .where(and(eq(spContainerLines.containerId, id), eq(spContainerLines.companyId, companyId)))
         .orderBy(asc(spContainerLines.id));
+      const lines = linkedLines.map(({ line, currentName }) => ({
+        ...line,
+        description: currentName ?? line.description,
+      }));
 
       type SpContainerAliasRow = {
         alias_code: string;

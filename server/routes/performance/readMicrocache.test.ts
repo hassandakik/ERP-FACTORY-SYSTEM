@@ -255,3 +255,21 @@ describe("Phase 7C read microcache", () => {
     expect(next).toHaveBeenCalledOnce();
   });
 });
+
+it("does not reuse or populate the read microcache for a strict custom type even with an existing unrestricted entry", () => {
+  const middleware = createReadMicrocacheMiddleware({ ttlMs: 5000 });
+  const request = makeRequest({ path: "/api/stock-items", originalUrl: "/api/stock-items?page=1" });
+  storeJson(middleware, request, makeResponse(), { openingRate: "987654.32" });
+  const protectedRequest = makeRequest({
+    path: request.path,
+    originalUrl: request.originalUrl,
+    customStrictRead: true,
+  });
+  const response = makeResponse();
+  const next = vi.fn();
+  middleware(protectedRequest, response, next);
+  expect(next).toHaveBeenCalledOnce();
+  expect(response.sentBody).toBeUndefined();
+  response.json({ name: "No cost" });
+  expect(response.headers["X-ERP-Read-Cache"]).toBeUndefined();
+});

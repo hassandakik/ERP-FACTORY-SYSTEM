@@ -230,44 +230,9 @@ function Review({ actor, record, busy, act, close }: Props & { close: () => void
       }
     }
   };
-  const list = entryListKey(data);
-  const lines = Array.isArray(data[list]) ? (data[list] as Fields[]) : [];
-  const note = expected.kind === "pos.sale.v1" || expected.kind === "stock.transfer.v1" || list === "entries";
   return (
     <div className="space-y-2 rounded-md border p-2 text-xs" data-testid="offline-review-details">
-      <fieldset disabled={busy} className="min-w-0 max-h-72 space-y-2 overflow-auto">
-        <EntryFields data={data} edit={editable ? change : undefined} />
-        {lines.map((line, index) => (
-          <fieldset key={index} className="min-w-0 border-t pt-1">
-            <legend>#{index + 1}</legend>
-            <EntryFields
-              data={line}
-              edit={
-                editable
-                  ? (item) =>
-                      change({
-                        ...data,
-                        [list]: lines.map((row, i) => (i === index ? item : row)),
-                      })
-                  : undefined
-              }
-            />
-          </fieldset>
-        ))}
-        {note && (
-          <label className="block">
-            {tr("Notes", "Notes", "ملاحظات")}
-            <textarea
-              className="block w-full rounded border bg-background p-1"
-              autoComplete="off"
-              readOnly={!editable}
-              value={String(data.notes ?? "")}
-              maxLength={expected.kind === "pos.sale.v1" ? 500 : 2000}
-              onChange={(event) => change({ ...data, notes: event.target.value })}
-            />
-          </label>
-        )}
-      </fieldset>
+      <ReviewFields data={data} kind={expected.kind} editable={editable} busy={busy} change={change} />
       {error && <p role="alert">{error}</p>}
       {editable && (
         <Button
@@ -281,6 +246,59 @@ function Review({ actor, record, busy, act, close }: Props & { close: () => void
         </Button>
       )}
     </div>
+  );
+}
+
+function ReviewFields({
+  data,
+  kind,
+  editable,
+  busy,
+  change,
+}: {
+  data: Fields;
+  kind: BrowserOperationRecord["kind"];
+  editable: boolean;
+  busy: boolean;
+  change: (next: Fields) => void;
+}) {
+  const list = entryListKey(data);
+  const lines = Array.isArray(data[list]) ? (data[list] as Fields[]) : [];
+  const note = kind === "pos.sale.v1" || kind === "stock.transfer.v1" || list === "entries";
+  return (
+    <fieldset disabled={busy} className="min-w-0 max-h-72 space-y-2 overflow-auto">
+      <EntryFields data={data} edit={editable ? change : undefined} />
+      {lines.map((line, index) => (
+        <fieldset key={index} className="min-w-0 border-t pt-1">
+          <legend>#{index + 1}</legend>
+          <EntryFields
+            data={line}
+            edit={
+              editable
+                ? (item) =>
+                    change({
+                      ...data,
+                      [list]: lines.map((row, i) => (i === index ? item : row)),
+                    })
+                : undefined
+            }
+          />
+        </fieldset>
+      ))}
+      {note && (
+        <label className="block">
+          {tr("Notes", "Notes", "ملاحظات")}
+          <textarea
+            className="block w-full rounded border bg-background p-1"
+            autoComplete="off"
+            readOnly={!editable}
+            value={String(data.notes ?? "")}
+            maxLength={kind === "pos.sale.v1" ? 500 : 2000}
+            onChange={(event) => change({ ...data, notes: event.target.value })}
+          />
+        </label>
+      )}
+    </fieldset>
   );
 }
 

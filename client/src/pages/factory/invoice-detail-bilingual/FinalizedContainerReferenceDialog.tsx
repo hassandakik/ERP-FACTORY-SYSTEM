@@ -4,7 +4,7 @@ import { Plus, Minus, ScanLine } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
-import { FormCheckboxField, FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { requiredText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { useToast } from "@/hooks/use-toast";
@@ -19,10 +19,9 @@ const referenceSchema = z.object({
     .trim()
     .refine((value) => !value || PRICE.test(value), "Enter a price with at most 6 decimals."),
   reason: z.string().trim().min(5, "Give a reason of at least 5 characters."),
-  confirmed: z.boolean().refine(Boolean, "Confirm the physical REF first."),
 });
 type ReferenceValues = z.infer<typeof referenceSchema>;
-const EMPTY: ReferenceValues = { reference: "", unitPrice: "", reason: "", confirmed: false };
+const EMPTY: ReferenceValues = { reference: "", unitPrice: "", reason: "" };
 
 type ReferenceAction = "add" | "remove";
 
@@ -38,7 +37,7 @@ function useReferenceCorrectionMutation(order: OrderDetail, action: ReferenceAct
           orderId: order.id,
           expectedTotal: String(order.grandTotal),
           reason: values.reason,
-          confirmReturn: values.confirmed,
+          confirmReturn: true,
           referenceCorrection: {
             action,
             reference: values.reference,
@@ -100,10 +99,6 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
   const [action, setAction] = useState<ReferenceAction>("add");
   const form = useFormDialogForm(referenceSchema, EMPTY);
   const reference = form.watch("reference");
-  // Any change to what is being corrected needs a fresh confirmation.
-  const unconfirm = () => {
-    if (form.getValues("confirmed")) form.setValue("confirmed", false, { shouldValidate: true });
-  };
   const switchAction = (next: ReferenceAction) => {
     setAction(next);
     form.reset(EMPTY);
@@ -134,7 +129,7 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
         onSubmit={(values) => mutation.mutateAsync(values)}
         pending={mutation.isPending}
         submitVariant={action === "remove" ? "destructive" : "default"}
-        submitLabel={action === "add" ? "Add REF & update invoice" : "Remove REF & update invoice"}
+        submitLabel={action === "add" ? "Confirm Add REF" : "Confirm Remove REF"}
         otherErrors="caller"
         contentClassName="max-w-md"
         submitTestId="button-save-finalized-ref"
@@ -144,16 +139,19 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
           control={form.control}
           name="reference"
           label="Bale reference / barcode"
-          onValueChange={unconfirm}
           description={matched ? `${matched.baleName} · ${matched.weight} kg · ${matched.priceUsed}` : undefined}
-          inputProps={{ autoFocus: true, keepAutoFocusOnPhone: true, maxLength: 100, placeholder: "Scan or enter exact REF" }}
+          inputProps={{
+            autoFocus: true,
+            keepAutoFocusOnPhone: true,
+            maxLength: 100,
+            placeholder: "Scan or enter exact REF",
+          }}
         />
         {action === "add" && (
           <FormTextField
             control={form.control}
             name="unitPrice"
             label="Unit selling price (optional)"
-            onValueChange={unconfirm}
             description="Leave blank to use the existing invoice or linked proforma rate. For a new article without a rate, enter the agreed price per bale."
             inputProps={{ inputMode: "decimal", placeholder: "Use invoice / proforma price" }}
           />
@@ -162,18 +160,13 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
           control={form.control}
           name="reason"
           label="Reason"
-          onValueChange={unconfirm}
           inputProps={{ maxLength: 500, placeholder: "Reason for correcting the loading" }}
         />
-        <FormCheckboxField
-          control={form.control}
-          name="confirmed"
-          label={
-            action === "add"
-              ? "I confirm this physical REF belongs in the container."
-              : "I confirm this physical REF is no longer in the container and is returned to stock."
-          }
-        />
+        <p className="text-sm font-medium">
+          {action === "add"
+            ? "By confirming, you attest this physical REF belongs in the container."
+            : "By confirming, you attest this physical REF is no longer in the container and is returned to stock."}
+        </p>
         <p className="text-xs text-muted-foreground">
           The invoice stays finalized. Stock, accounting, totals and exports will be updated together.
         </p>

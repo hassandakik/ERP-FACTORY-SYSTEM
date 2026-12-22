@@ -77,13 +77,15 @@ function registerGuaranteeToCashRoutes(
         const dateStr = paymentDate || getClientDate(req);
 
         const tenantPays = module === "ERP" || module === "FACTORY";
+        const guaranteeLabel = tenantPays ? "Guarantee release" : "Guarantee Received";
         const requestSourceId = erpRequestSourceId(req);
         let voucherId: number | null = null;
         let replayed = false;
         await db.transaction(async (tx) => {
+          const narrationLabel = tenantPays ? "Guarantee moved to cash" : "Guarantee Received";
           const narration = notes
-            ? `Guarantee moved to cash - ${unitLabel}${tenantSuffix} - ${notes}`
-            : `Guarantee moved to cash - ${unitLabel}${tenantSuffix}`;
+            ? `${narrationLabel} - ${unitLabel}${tenantSuffix} - ${notes}`
+            : `${narrationLabel} - ${unitLabel}${tenantSuffix}`;
           // Tenant: Dr Cash / Cr Security Deposits Paid (the guarantee comes back).
           // Landlord: Dr Cash / Cr Tenant Deposits; Properties keeps that cash.
           // No automatic intercompany transfer is generated for new receipts.
@@ -132,7 +134,7 @@ function registerGuaranteeToCashRoutes(
             paymentDate: dateStr,
             forYear: pd.getUTCFullYear(),
             forMonth: pd.getUTCMonth() + 1,
-            notes: notes ? `[Guarantee release] ${notes}` : `[Guarantee release] ${unitLabel}`,
+            notes: `[${guaranteeLabel}] ${notes || unitLabel}`,
           })
           .returning();
 

@@ -11,6 +11,8 @@ import {
   type RetailPaymentAccounts,
 } from "../pos/RetailPaymentAccountSelect";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export function RetailOnlineOrderFulfillment({
   order,
@@ -23,6 +25,8 @@ export function RetailOnlineOrderFulfillment({
   onFinished: () => Promise<void>;
   onBack: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const { selectedCompany } = useCompany();
   const [account, setAccount] = useState("");
   const [busy, setBusy] = useState(false);
@@ -73,21 +77,18 @@ export function RetailOnlineOrderFulfillment({
   return (
     <section className="space-y-2 rounded-md border p-3">
       <p className="font-medium">
-        Fulfill {allocations[0]?.location} · {items.reduce((sum, i) => sum + i.quantity, 0)} pieces
+        {tNode("retail.fulfill.fulfill", { location: allocations[0]?.location })}{" "}
+        {items.reduce((sum, i) => sum + i.quantity, 0)} {t("retail.fulfill.pieces")}
       </p>
-      <p className="text-sm">
-        Confirm payment received before posting. Current POS prices, promotions and taxes apply.
-      </p>
+      <p className="text-sm">{t("retail.fulfill.confirmPayment")}</p>
       {pricing.isFetching ? (
-        <p>Calculating total…</p>
+        <p>{t("retail.fulfill.calculatingTotal")}</p>
       ) : pricing.isError ? (
-        <p role="alert">Unable to price this sale.</p>
+        <p role="alert">{t("retail.fulfill.priceFailed")}</p>
       ) : (
-        <p className="font-semibold">Sale total: {total.toFixed(2)}</p>
+        <p className="font-semibold">{tNode("retail.fulfill.saleTotal", { total: total.toFixed(2) })}</p>
       )}
-      {pricing.data?.policy.requiresApproval && (
-        <p role="alert">This sale requires pricing approval and cannot be completed here.</p>
-      )}
+      {pricing.data?.policy.requiresApproval && <p role="alert">{t("retail.fulfill.needsApproval")}</p>}
       <RetailPaymentAccountPicker
         accounts={accounts.data}
         value={account}
@@ -103,7 +104,7 @@ export function RetailOnlineOrderFulfillment({
           {busy ? "Posting…" : "Confirm paid sale"}
         </Button>
         <Button size="sm" variant="outline" disabled={busy} onClick={onBack}>
-          Back
+          {t("retail.fulfill.back")}
         </Button>
       </div>
       {error && (

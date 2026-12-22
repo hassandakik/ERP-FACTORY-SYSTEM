@@ -1,5 +1,5 @@
 import { formatDateTime } from "@/lib/format/dates";
-import { Loader2, Lock, LockOpen, MessageCircle, RefreshCw, Save } from "lucide-react";
+import { Calculator, Loader2, Lock, LockOpen, MessageCircle, RefreshCw, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { queryClient } from "@/lib/queryClient";
 import type { RawStockRow } from "./RawStockTable";
@@ -7,13 +7,16 @@ import type { OffloadSupplierOption } from "./offloadDialogTypes";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useFixedProductionPlannerDialogState } from "./useFixedProductionPlannerDialogState";
 import { API } from "@/lib/api/endpoints";
-export function PlannerToolbar({ model }: { model: ReturnType<typeof useFixedProductionPlannerDialogState> }) {
+type PreviewControl = { id: string; open: boolean; ready: boolean; toggle: () => void };
+type Model = ReturnType<typeof useFixedProductionPlannerDialogState>;
+
+export function PlannerToolbar({ model, preview }: { model: Model; preview?: PreviewControl }) {
   const exportDisabled = disableExport(model);
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2">
       {renderLockStatus(model)}
       <div className="flex flex-wrap items-center gap-2">
-        {renderExports(model, exportDisabled)}
+        {renderExports(model, exportDisabled, preview)}
         <Button
           variant="outline"
           size="sm"
@@ -85,7 +88,7 @@ function renderLockStatus(model: ReturnType<typeof useFixedProductionPlannerDial
   );
 }
 
-function renderExports(model: ReturnType<typeof useFixedProductionPlannerDialogState>, exportDisabled: boolean) {
+function renderExports(model: Model, exportDisabled: boolean, preview?: PreviewControl) {
   return (
     <>
       <ExportButton
@@ -99,6 +102,21 @@ function renderExports(model: ReturnType<typeof useFixedProductionPlannerDialogS
         }}
         data-testid="button-fixed-production-download-image"
       />
+      {preview && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          aria-expanded={preview.open}
+          aria-controls={preview.open ? preview.id : undefined}
+          disabled={!preview.ready}
+          onClick={preview.toggle}
+        >
+          <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
+          {model.tr("previewMixCost")}
+        </Button>
+      )}
       {model.recordChanges.allowed && (
         <Button
           variant="outline"

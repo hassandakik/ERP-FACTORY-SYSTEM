@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useQuery } from "@tanstack/react-query";
 import { Container, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -128,7 +129,7 @@ export function ContainerDetailDialog({
             <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
               <span className="text-muted-foreground">Weight</span>
               <span className="font-mono text-end">{formatNumber(totalKg)} kg</span>
-              <span className="text-muted-foreground">Rate</span>
+              <span className="text-muted-foreground">{uiLabel("rate")}</span>
               <span className="font-mono text-end">
                 {ccy} {formatNumber(ratePerKg)} / kg
               </span>
@@ -152,13 +153,13 @@ export function ContainerDetailDialog({
               <div className="space-y-2">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Freight</p>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                  <span className="text-muted-foreground">Amount</span>
+                  <span className="text-muted-foreground">{uiLabel("amount")}</span>
                   <span className="font-mono text-end">
                     {freightCcy} {formatNumber(freightAmt)}
                   </span>
                   {freightAccName && (
                     <>
-                      <span className="text-muted-foreground">Account</span>
+                      <span className="text-muted-foreground">{uiLabel("account")}</span>
                       <span className="text-end truncate">{freightAccName}</span>
                     </>
                   )}
@@ -180,7 +181,7 @@ export function ContainerDetailDialog({
                       </span>
                       {legacyOtherAccName && (
                         <>
-                          <span className="text-muted-foreground">Account</span>
+                          <span className="text-muted-foreground">{uiLabel("account")}</span>
                           <span className="text-end truncate">{legacyOtherAccName}</span>
                         </>
                       )}
@@ -212,39 +213,19 @@ export function ContainerDetailDialog({
             </>
           )}
           {commAmt > 0 && (
-            <div className="space-y-2">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Commission</p>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                <span className="text-muted-foreground">Amount</span>
-                <span className="font-mono text-end">
-                  {commCcy} {formatNumber(commAmt)}
-                </span>
-                {brokerName && (
-                  <>
-                    <span className="text-muted-foreground">Broker</span>
-                    <span className="text-end">{brokerName}</span>
-                  </>
-                )}
-                {commAccName && (
-                  <>
-                    <span className="text-muted-foreground">Account</span>
-                    <span className="text-end truncate">{commAccName}</span>
-                  </>
-                )}
-                {vc.commissionNotes && (
-                  <>
-                    <span className="text-muted-foreground">Notes</span>
-                    <span className="text-end">{vc.commissionNotes}</span>
-                  </>
-                )}
-              </div>
-            </div>
+            <ContainerCommissionDetails
+              commAmt={commAmt}
+              commCcy={commCcy}
+              brokerName={brokerName}
+              commAccName={commAccName}
+              notes={vc.commissionNotes}
+            />
           )}
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Close
+            {uiLabel("close")}
           </Button>
           <Button
             variant="ghost"
@@ -261,5 +242,49 @@ export function ContainerDetailDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ContainerCommissionDetails({
+  commAmt,
+  commCcy,
+  brokerName,
+  commAccName,
+  notes,
+}: {
+  commAmt: number;
+  commCcy: string;
+  brokerName: string | null;
+  commAccName: string | null;
+  notes: ContainerWithSupplier["commissionNotes"];
+}) {
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{uiLabel("commission")}</p>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+        <span className="text-muted-foreground">{uiLabel("amount")}</span>
+        <span className="font-mono text-end">
+          {commCcy} {formatNumber(commAmt)}
+        </span>
+        {brokerName && (
+          <>
+            <span className="text-muted-foreground">Broker</span>
+            <span className="text-end">{brokerName}</span>
+          </>
+        )}
+        {commAccName && (
+          <>
+            <span className="text-muted-foreground">{uiLabel("account")}</span>
+            <span className="text-end truncate">{commAccName}</span>
+          </>
+        )}
+        {notes && (
+          <>
+            <span className="text-muted-foreground">{uiLabel("notes")}</span>
+            <span className="text-end">{notes}</span>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

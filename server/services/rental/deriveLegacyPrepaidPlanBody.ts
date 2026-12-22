@@ -1,4 +1,5 @@
 // Extracted from ./legacyPrepaidRecognitionRepair.ts
+import { findLedgerAccountByRoleName } from "../accounting/ledgerRoleIdentity";
 import { sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { type DatabaseOrTransaction } from "../../db";
@@ -73,7 +74,7 @@ type PaymentRow = {
   voucher_accounting_date: string | null;
 } & Record<string, unknown>;
 
-type DebitSummary = { voucher_id: number; name: string; account_type: string; debit: string } & Record<string, unknown>;
+type DebitSummary = { voucher_id: number; account_id: number; account_type: string; debit: string } & Record<string, unknown>;
 
 const reclassNumber = (companyId: number, rowId: number, paymentId: number) =>
   `LEGACY-PREPAID-RECLASS-${companyId}-${rowId}-${paymentId}`;
@@ -81,10 +82,7 @@ const reclassNumber = (companyId: number, rowId: number, paymentId: number) =>
 const recognitionNumber = (companyId: number, rowId: number) => `LEGACY-PREPAID-REC-${companyId}-${rowId}`;
 
 async function accountIdByName(executor: DatabaseOrTransaction, companyId: number, name: string) {
-  const result = await executor.execute<{ id: number } & Record<string, unknown>>(sql`
-    SELECT id FROM ledger_accounts WHERE company_id = ${companyId} AND name = ${name} AND deleted_at IS NULL
-     ORDER BY id LIMIT 1`);
-  return result.rows[0]?.id ?? null;
+  return (await findLedgerAccountByRoleName(executor, companyId, name))?.id ?? null;
 }
 
 export async function deriveLegacyPrepaidPlanBody(
@@ -157,7 +155,7 @@ export async function deriveLegacyPrepaidPlanBody(
         sql`, `
       );
       const debits = await executor.execute<DebitSummary>(sql`
-        SELECT ve.voucher_id, la.name, la.account_type,
+        SELECT ve.voucher_id, la.id AS account_id, la.account_type,
                COALESCE(SUM(ve.debit_amount::numeric), 0)::text AS debit
           FROM voucher_entries ve
           JOIN ledger_accounts la ON la.id = ve.ledger_account_id
@@ -165,7 +163,7 @@ export async function deriveLegacyPrepaidPlanBody(
            AND la.company_id = ${companyId}
            AND ve.debit_amount::numeric > 0
            AND la.deleted_at IS NULL
-         GROUP BY ve.voucher_id, la.name, la.account_type`);
+         GROUP BY ve.voucher_id, la.id, la.account_type`);
       const byVoucher = new Map<number, DebitSummary[]>();
       for (const entry of debits.rows) {
         byVoucher.set(entry.voucher_id, [...(byVoucher.get(entry.voucher_id) ?? []), entry]);
@@ -184,14 +182,14 @@ export async function deriveLegacyPrepaidPlanBody(
         const allocated = MoneyDecimal.min(paymentAmount, remaining);
         const summaries = byVoucher.get(payment.voucher_id) ?? [];
         const prepaidDebit = sumMoney(
-          summaries.filter((e) => e.name.toLowerCase() === "prepaid rent").map((e) => e.debit)
+          summaries.filter((e) => e.account_id === accounts.prepaid.id).map((e) => e.debit)
         );
         const rentExpenseDebit = sumMoney(
           summaries
             .filter(
               (e) =>
                 (e.account_type === "Indirect Expense" || e.account_type === "Expense") &&
-                e.name.toLowerCase().includes("rent")
+                e.account_id === accounts.expense.id
             )
             .map((e) => e.debit)
         );

@@ -6,6 +6,7 @@
  * revision history). This file owns only the dialog frame, the summary header,
  * the profit filter chips and the footer actions.
  */
+import { gcChargeIdFromView } from "@shared/goldenCoastDaybookIds";
 import { defined } from "@shared/defined";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { showVoucherNoteItems } from "@shared/voucherNoteItems";
@@ -198,7 +199,18 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
               </div>
             )}
 
-            {props.open && localNote && company && (
+            {gcChargeIdFromView(selectedVoucher.id) !== null && (
+              <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+                <p>Charge allocated within {selectedVoucher.gcSourceVoucherNumber || "the original offload journal"}. This payment view is read-only.</p>
+                {selectedVoucher.gcOffloadViewId && (
+                  <Button variant="outline" onClick={() => {
+                    props.onOpenChange(false);
+                    props.navigate(`/offloads/${selectedVoucher.gcOffloadViewId}`);
+                  }}>Open Offload</Button>
+                )}
+              </div>
+            )}
+            {props.open && localNote && company && gcChargeIdFromView(selectedVoucher.id) === null && (
               <LocalVoucherNoteItems
                 companyId={company.id}
                 voucherId={selectedVoucher.id}
@@ -242,7 +254,7 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
 
               {renderVoucherEntries()}
 
-              {!props.crossCompanyPreview && appMode === "erp" && <VoucherCostCenters voucherId={selectedVoucher.id} />}
+              {!props.crossCompanyPreview && appMode === "erp" && gcChargeIdFromView(selectedVoucher.id) === null && <VoucherCostCenters voucherId={selectedVoucher.id} />}
 
               {props.isStockTransferVoucher && (
                 <VoucherRevisionHistory

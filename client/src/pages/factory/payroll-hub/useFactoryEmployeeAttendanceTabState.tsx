@@ -1,5 +1,4 @@
 // Extracted from ./FactoryEmployeeAttendanceTab.tsx to keep that module under the source-size cap.
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCallback, useEffect, useState } from "react";
@@ -13,6 +12,7 @@ import {
   type AttendanceAdminCredentials,
   attendancePastDates,
   attendanceToday,
+  canSkipAttendanceApproval,
 } from "../factoryattendance/attendanceEditPolicy";
 import { statusPillClass } from "@/lib/statusColors";
 import { StatCard, statToneFromClass, statValueToneFor } from "@/components/StatCard";
@@ -108,10 +108,10 @@ export function useFactoryEmployeeAttendanceTabState() {
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
-  const canEditPastWithoutPassword = hasRolePermission(selectedCompany?.role, "system.admin");
   const [mode, setMode] = useState<ViewMode>("daily");
 
   const [selectedDate, setSelectedDate] = useState(attendanceToday);
+  const canEditPastWithoutPassword = canSkipAttendanceApproval(selectedCompany?.role, [selectedDate]);
   const [approvalOpen, setApprovalOpen] = useState(false);
   const [approvalDates, setApprovalDates] = useState<string[]>([]);
   const [pendingApprovalRecords, setPendingApprovalRecords] = useState<EmployeeAttendanceBulkRecord[] | null>(null);
@@ -133,7 +133,7 @@ export function useFactoryEmployeeAttendanceTabState() {
     setNotesMap({});
     setApprovalOpen(false);
     setPendingApprovalRecords(null);
-  }, [selectedCompany?.id, canEditPastWithoutPassword]);
+  }, [selectedCompany?.id, selectedCompany?.role]);
   useEffect(() => {
     if (!data) return;
     const newMap: Record<number, AttendanceStatus> = {};

@@ -15,11 +15,11 @@ import { PAGE_SIZE } from "./utils";
 
 /** Whether this user's page access hides stock rates (and whether that answer has loaded). */
 export function useStockRateVisibility(companyId: number | undefined) {
-  const { data: myErpPages } = useQuery<{ hiddenErpCostFields?: string[] }>({
+  const { data: myErpPages } = useQuery<{ hiddenErpCostFields?: string[]; financialFields?: string[] }>({
     ...erpPageAccessQueryOptions(companyId, true),
   });
   const hideStockRates = (myErpPages?.hiddenErpCostFields ?? []).includes("stock_rates");
-  return { accessLoaded: myErpPages !== undefined, hideStockRates };
+  return { accessLoaded: myErpPages !== undefined, hideStockRates, financialFields: myErpPages?.financialFields };
 }
 
 function buildAliasMap(aliases: { stockItemId: number; aliasCode: string }[]) {

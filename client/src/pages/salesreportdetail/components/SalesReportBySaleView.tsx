@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 /**
  * "By Sale" view of the Sales Report Detail page: one expandable row (or
  * mobile card) per sales voucher with its line items underneath.
@@ -53,9 +54,9 @@ export function SalesReportBySaleView({
               <TableRow>
                 <ExpandHeadCell />
                 <TableHead className="text-end whitespace-nowrap">Qty in Stock</TableHead>
-                <TableHead>Location</TableHead>
-                {col("qty") && <TableHead className="text-end">Qty</TableHead>}
-                {col("costPrice") && <TableHead className="text-end">Cost Price</TableHead>}
+                <TableHead>{uiLabel("location")}</TableHead>
+                {col("qty") && <TableHead className="text-end">{uiLabel("qty")}</TableHead>}
+                {col("costPrice") && <TableHead className="text-end">{uiLabel("costPrice")}</TableHead>}
                 {col("pricePerBale") && <TableHead className="text-end">Price / Bale</TableHead>}
                 {col("costProfitBale") && <TableHead className="text-end">Cost Profit / Bale</TableHead>}
                 {col("hassanPrice") && <TableHead className="text-end">Hassan's Price</TableHead>}

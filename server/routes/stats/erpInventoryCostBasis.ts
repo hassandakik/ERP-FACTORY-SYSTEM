@@ -19,6 +19,16 @@ export async function readErpInventoryCostBasis(companyId: number, asOf: string)
       JOIN containers c ON c.id=o.container_id AND c.company_id=${companyId}
       WHERE c.deleted_at IS NULL AND o.optional=false AND COALESCE(c.offload_date,o.offloaded_at::date)<=${asOf}::date
       GROUP BY i.stock_item_id
+    ), linked_receipts AS (
+      -- Linked periodic receipts use dated inventory evidence instead of container offload rows.
+      -- Signed hold/restore movements cancel suspended or reversed receipts without double-counting.
+      SELECT m.stock_item_id AS id,SUM(m.quantity_delta) AS qty,SUM(m.value_delta) AS value
+      FROM inventory_value_movements m
+      JOIN locations l ON l.id=m.location_id AND l.company_id=${companyId} AND l.deleted_at IS NULL
+      WHERE m.company_id=${companyId} AND m.movement_date<=${asOf}::date
+        AND m.source_type IN ('intercompany-receipt-settlement','linked-periodic-original',
+                              'intercompany-periodic-stock-hold','intercompany-periodic-stock-hold-restore')
+      GROUP BY m.stock_item_id
     ), sold AS (
       SELECT i.stock_item_id AS id,SUM(i.quantity) AS qty,SUM(i.total_cost) AS value
       FROM sales_items i JOIN posted p ON p.id=i.voucher_id GROUP BY i.stock_item_id
@@ -55,12 +65,13 @@ export async function readErpInventoryCostBasis(companyId: number, asOf: string)
       WHERE i.company_id=${companyId} AND l.deleted_at IS NULL GROUP BY i.stock_item_id
     ), items AS (
       SELECT s.id,
-        COALESCE(s.opening_qty,0)+COALESCE(received.qty,0)-COALESCE(sold.qty,0)
+        COALESCE(s.opening_qty,0)+COALESCE(received.qty,0)+COALESCE(linked_receipts.qty,0)-COALESCE(sold.qty,0)
           +COALESCE(notes.qty,0)+COALESCE(adjustments.qty,0)-COALESCE(returned.qty,0) AS expected_qty,
         COALESCE(stock.qty,0) AS current_qty,
-        COALESCE(s.opening_value,0)+COALESCE(received.value,0)-COALESCE(sold.value,0)
+        COALESCE(s.opening_value,0)+COALESCE(received.value,0)+COALESCE(linked_receipts.value,0)-COALESCE(sold.value,0)
           +COALESCE(notes.value,0)+COALESCE(adjustments.value,0)-COALESCE(returned.value,0)+COALESCE(management_cost.value,0) AS expected_value
       FROM stock_items s LEFT JOIN received ON received.id=s.id LEFT JOIN sold ON sold.id=s.id
+      LEFT JOIN linked_receipts ON linked_receipts.id=s.id
       LEFT JOIN notes ON notes.id=s.id LEFT JOIN adjustments ON adjustments.id=s.id
       LEFT JOIN returned ON returned.id=s.id LEFT JOIN stock ON stock.id=s.id LEFT JOIN management_cost ON management_cost.id=s.id
       WHERE s.company_id=${companyId}

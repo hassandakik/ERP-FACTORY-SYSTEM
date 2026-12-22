@@ -1,3 +1,4 @@
+import { BaleGradeOptions } from "@/components/BaleGradeOptions";
 import { Printer, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -170,12 +171,7 @@ export function QuickCreateProductDialog({
                 <SelectValue placeholder="Select grade..." />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="#1">#1 (HMD11...)</SelectItem>
-                <SelectItem value="#2">#2 (HMD12...)</SelectItem>
-                <SelectItem value="#3">#3 (HMD13...)</SelectItem>
-                <SelectItem value="#4">#4 (HMD14...)</SelectItem>
-                <SelectItem value="CREAM">CREAM (HMD10...)</SelectItem>
-                <SelectItem value="Garbage">Garbage (HMD16...)</SelectItem>
+                <BaleGradeOptions />
               </SelectContent>
             </Select>
           </div>

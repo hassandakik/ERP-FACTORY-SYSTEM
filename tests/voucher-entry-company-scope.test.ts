@@ -11,6 +11,7 @@
 import { describe, expect, it } from "vitest";
 import { columnDefinition, hasTrigger, manifestEntry } from "./helpers/schemaManifest";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { COMPANY_SCOPE_POLICY } from "../server/schema/companyScopePolicy.mjs";
 
 describe("voucher-entry company scope", () => {
   it("is a NOT NULL entry column with sync triggers and a policy on the entry's own key", () => {
@@ -18,7 +19,7 @@ describe("voucher-entry company scope", () => {
     expect(hasTrigger("voucher_entries", "voucher_entries_sync_company_id")).toBe(true);
     expect(hasTrigger("vouchers", "vouchers_sync_entry_company_id")).toBe(true);
     const policy = manifestEntry("policy", "public.voucher_entries.voucher_entries_company_scope_policy")?.def;
-    expect(policy).toMatchObject({ using: "erp_company_scope_matches(company_id)" });
+    expect(policy).toMatchObject({ using: COMPANY_SCOPE_POLICY });
     expect(JSON.stringify(policy)).not.toContain("voucher_entries.voucher_id");
   });
 

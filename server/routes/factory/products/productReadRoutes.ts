@@ -1,3 +1,5 @@
+import { baleGrades } from "@shared/baleArticleCodes";
+import { companyBalePrefix } from "../../../services/factory/companyBalePrefix";
 import { maskCatalogPrices } from "../../../services/security/factoryReportFieldPolicy";
 import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
 /**
@@ -66,20 +68,11 @@ export function registerFactoryProductReadRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const grade = req.query.grade as string;
-      const gradeToPrefix: Record<string, string> = {
-        CREAM: "HMD10",
-        "#1": "HMD11",
-        "#2": "HMD12",
-        "#3": "HMD13",
-        "#4": "HMD14",
-        Garbage: "HMD16",
-      };
-
-      if (!grade || !gradeToPrefix[grade]) {
+      const prefix = baleGrades(await companyBalePrefix(companyId)).find((item) => item.value === grade)?.prefix;
+      if (!prefix) {
         return res.status(400).json({ message: "Valid grade is required (CREAM, #1, #2, #3, #4, Garbage)" });
       }
 
-      const prefix = gradeToPrefix[grade];
       const prefixLen = prefix.length;
       const [maxResult] = await db
         .select({

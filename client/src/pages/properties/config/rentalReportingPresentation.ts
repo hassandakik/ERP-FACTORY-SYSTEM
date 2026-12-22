@@ -9,7 +9,7 @@ export function hasSingleUsdBasis(rows: readonly { currency?: string | null }[])
 
 /** A financial figure explicitly identifies the source of its calculation. */
 export type RentalReportingBasis =
-  "posted-cash" | "contract-paid" | "reconciled-account-balances" | "posted-ledger-expense";
+  "posted-cash" | "contract-paid" | "reconciled-account-balances" | "posted-ledger-expense" | "posted-ledger-income";
 export type RentalReportingFigure = Readonly<{
   amount: number | null;
   currency: "USD";

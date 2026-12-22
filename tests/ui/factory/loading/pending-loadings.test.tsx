@@ -105,10 +105,32 @@ describe("Pending loadings", () => {
     expect(screen.queryByTestId("card-load-42")).toBeNull();
     expect(screen.getByRole("button", { name: "Expand Lusaka Traders loadings" })).toHaveAttribute(
       "aria-expanded",
-      "false"
+      "false",
     );
     await page.user.click(screen.getByRole("button", { name: "Expand Lusaka Traders loadings" }));
     expect(await screen.findByTestId("card-load-42")).toBeInTheDocument();
+  });
+
+  it("enables column filters only for a complete response and keeps unfiltered totals", async () => {
+    const completeRows = loads.map((load) => (load.id === 50 ? { ...load, loadingStartedAt: null } : load));
+    const page = openPending({
+      api: (api) =>
+        api.get(ORDERS, respond(200, completeRows, { "X-Total-Count": "3", "X-Page": "1", "X-Page-Size": "250" })),
+    });
+    await screen.findByTestId("card-load-50");
+    expect(screen.queryByText(/complete loading list could not be confirmed/)).not.toBeInTheDocument();
+    await page.user.click(screen.getByTestId("pending-loadings-desktop-customer"));
+    const picker = await screen.findByRole("dialog", { name: "Customer column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(await within(picker).findByRole("checkbox", { name: "Lusaka Traders" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
+    expect(screen.queryByTestId("card-load-50")).not.toBeInTheDocument();
+    expect(metric("Total Bales")).toBe("47");
+    await page.user.click(within(screen.getByTestId("pending-loadings-filtered")).getByRole("button"));
+    expect(await screen.findByTestId("card-load-50")).toBeInTheDocument();
+    await page.user.click(screen.getByRole("button", { name: "Collapse Lusaka Traders loadings" }));
+    await page.user.click(screen.getByRole("button", { name: "Expand Lusaka Traders loadings" }));
+    expect(screen.getByTestId("card-load-42")).toBeInTheDocument();
   });
 
   it("searches and clears the filters", async () => {
@@ -161,7 +183,7 @@ describe("Pending loadings", () => {
     await waitFor(() =>
       expect(page.writes()).toEqual([
         { method: "PATCH", path: `${ORDERS}/42/loading-note`, body: { note: "Gate 3, seal 991" } },
-      ])
+      ]),
     );
     expect(await screen.findByText("Note saved")).toBeInTheDocument();
   });
@@ -211,7 +233,7 @@ describe("Pending loadings", () => {
     await page.user.click(await screen.findByRole("button", { name: "Delete loading 50" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Delete pending loading?" });
     expect(dialog).toHaveTextContent(
-      "This will delete Loading #50 for Kitwe Wholesale and return all 12 scanned bales"
+      "This will delete Loading #50 for Kitwe Wholesale and return all 12 scanned bales",
     );
     await page.user.click(within(dialog).getByTestId("button-confirm-delete"));
     expect(await screen.findByTestId("banner-undo-50")).toHaveTextContent("Loading #50 (Kitwe Wholesale) deleted");
@@ -220,7 +242,7 @@ describe("Pending loadings", () => {
       expect(page.writes()).toEqual([
         { method: "POST", path: `${ORDERS}/50/cancel`, body: undefined },
         { method: "POST", path: `${ORDERS}/50/restore-loading`, body: undefined },
-      ])
+      ]),
     );
     expect(screen.queryByTestId("banner-undo-50")).toBeNull();
   });

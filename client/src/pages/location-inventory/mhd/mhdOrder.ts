@@ -35,14 +35,15 @@ export function review(draft: Draft, products: Product[], source: Record<number,
         .filter((p) => !line.article || key(p.articleCode ?? "") === key(line.article))
     );
     const product = hits.size === 1 ? [...hits][0] : undefined;
-    const article = product?.articleCode?.trim() ?? "";
+    const article = product?.articleCode?.trim() || line.article?.trim() || line.stockItemCode.trim();
     if (article) counts.set(key(article), (counts.get(key(article)) ?? 0) + 1);
     return { line, product, article, ambiguous: hits.size > 1 };
   });
   return rows.map((r) => ({ ...r, issue: issue(r, counts) }));
 }
 function issue(row: { article: string; ambiguous: boolean }, counts: Map<string, number>) {
-  if (!row.article) return row.ambiguous ? "Multiple matches" : "Choose article";
+  if (row.ambiguous) return "Multiple matches";
+  if (!row.article) return "Choose article";
   if ((counts.get(key(row.article)) ?? 0) > 1) return "Duplicate article";
   return "";
 }
@@ -63,14 +64,14 @@ export function suggestion(view: Comparison, id: number, target: number) {
   return qty <= 999999999 ? { qty, incoming, stock: result.stock, daily: result.daily } : null;
 }
 export async function proformaBook(rows: ReturnType<typeof review>) {
-  if (!rows.length || rows.some((r) => r.issue || !r.product || r.line.qty <= 0))
+  if (!rows.length || rows.some((r) => r.issue || !r.article || r.line.qty <= 0))
     throw Error("Review all lines before exporting");
   const { utils } = await import("@/lib/excelHelper");
   const book = utils.book_new();
   const sheet = utils.json_to_sheet(
     rows.map((r) => ({
       "Article Code": r.article,
-      "Product Name": r.product?.name ?? "",
+      "Product Name": r.product?.name ?? r.line.stockItemName,
       Quantity: r.line.qty,
     }))
   );

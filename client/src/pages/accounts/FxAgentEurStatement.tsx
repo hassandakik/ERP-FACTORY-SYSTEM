@@ -52,12 +52,10 @@ export function FxAgentEurStatement(props: {
     recordChanges,
     reverseId,
     reverseMutation,
-    reverseReason,
     selectedIds,
     selectedPayments,
     setConfirmDelete,
     setReverseId,
-    setReverseReason,
     setSelectedIds,
     setShowDeleted,
     showDeleted,
@@ -179,16 +177,13 @@ export function FxAgentEurStatement(props: {
                   <TableCell className="whitespace-nowrap font-mono text-xs">{op.date}</TableCell>
                   <TableCell className={"font-medium text-sm " + (op.deleted ? "line-through" : "")}>
                     {op.description}
-                    <p className="text-xs text-muted-foreground">
-                      {op.kind === "EUR_SETTLEMENT" ? "Payment" : op.kind === "USD_TO_EUR" ? "Conversion" : "Reversal"}
-                    </p>
+                    <p className="text-xs text-muted-foreground">{operationKindLabel(op.kind)}</p>
                     {canReverse && (
                       <Button
                         size="sm"
                         variant="ghost"
                         className="h-7 px-2 text-xs"
                         onClick={() => {
-                          setReverseReason("");
                           setReverseId(op.id);
                         }}
                         data-testid={"fx-agent-eur-reverse-" + op.id}
@@ -261,10 +256,12 @@ export function FxAgentEurStatement(props: {
       <FxAgentEurStatementDialogSection
         reverseId={reverseId}
         reverseMutation={reverseMutation}
-        reverseReason={reverseReason}
         setReverseId={setReverseId}
-        setReverseReason={setReverseReason}
       />
     </section>
   );
+}
+
+function operationKindLabel(kind: string) {
+  return kind === "EUR_SETTLEMENT" ? "Payment" : kind === "USD_TO_EUR" ? "Conversion" : "Reversal";
 }

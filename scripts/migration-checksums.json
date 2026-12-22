@@ -368,6 +368,26 @@
     {
       "id": "0092_periodic_linked_receipt_negative_stock_reversal",
       "checksum": "7095c5b8e236936bef6cda1ddcd1f01bcb1072b0c01a1394eef70a1c57a46f3c"
+    },
+    {
+      "id": "0093_factory_label_banner_company_scope",
+      "checksum": "83e15e232a791a04b2d6dd3e788b076ae3b306c6984fcbfb38a5014cfacc3b89"
+    },
+    {
+      "id": "0094_stock_transfer_charge_posting",
+      "checksum": "6752f2ad0203f131782fbebe01c3e594f2fd8116cbde9ccc96b2131f9c7d1b5e"
+    },
+    {
+      "id": "0095_stock_transfer_charge_lifecycle",
+      "checksum": "02f6f83d34270292b835d506071dcea047e6bfee3692e5b1678849c438860662"
+    },
+    {
+      "id": "0096_factory_bale_numeric_reference_index",
+      "checksum": "89c14f2ce700fe48c88aedf107b466de1308de23afc57c353d5ef61f794e6790"
+    },
+    {
+      "id": "0097_company_scope_policies_evaluate_once",
+      "checksum": "68e31d06b9b1dd7db452ba8841df8da16e8bd2c314a0a4dec37508ad8a3681ad"
     }
   ]
 }

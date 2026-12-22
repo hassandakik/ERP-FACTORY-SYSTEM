@@ -1,4 +1,4 @@
-import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
+import { loadOfflinePreparationSelections, type OfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 
@@ -31,6 +31,19 @@ export function specs(actor: OfflineReadActor): Spec[][] {
   const selected = loadOfflinePreparationSelections(actor)?.singleCapture;
   if (!selected) return [];
   const result: Spec[][] = [];
+  result.push(
+    ...directoryCaptureSpecs(selected),
+    ...financialCaptureSpecs(selected),
+    ...stockReportCaptureSpecs(selected, actor),
+    ...detailCaptureSpecs(selected)
+  );
+  return result;
+}
+
+type CaptureSelection = OfflinePreparationSelections["singleCapture"];
+
+function directoryCaptureSpecs(selected: CaptureSelection): Spec[][] {
+  const result: Spec[][] = [];
   if (selected.containers)
     result.push([{ key: "containers", page: "/containers", url: OFFLINE_API.activeContainers, maxRows: 1_000 }]);
   if (selected.accounts)
@@ -61,6 +74,11 @@ export function specs(actor: OfflineReadActor): Spec[][] {
         shape: "combined",
       },
     ]);
+  return result;
+}
+
+function financialCaptureSpecs(selected: CaptureSelection): Spec[][] {
+  const result: Spec[][] = [];
   if (selected.netPositionToDate)
     result.push([
       {
@@ -100,46 +118,12 @@ export function specs(actor: OfflineReadActor): Spec[][] {
       },
     ]);
   }
-  if (selected.salesComparison) {
-    const value = selected.salesComparison;
-    const query = new URLSearchParams({
-      offlineScope: "exact-v1",
-      companyFilter: value.companyCodes.join(","),
-      startDate: value.startDate,
-      endDate: value.endDate,
-    });
-    result.push([
-      {
-        key: "salesComparison",
-        page: "/sales-report/comparison",
-        url: OFFLINE_API.salesComparisonPage(query),
-        maxRows: 10_000,
-        shape: "salesComparison",
-      },
-    ]);
-  }
-  if (selected.salesSummary) {
-    const value = selected.salesSummary;
-    const query = new URLSearchParams({
-      startDate: value.startDate,
-      endDate: value.endDate,
-      grouping: value.grouping,
-      mergeView: String(value.mergeView),
-      profitFilter: value.profitFilter,
-    });
-    if (value.search) query.set("search", value.search);
-    if (value.locationIds.length) query.set("locationIds", value.locationIds.join(","));
-    if (value.stockGroupIds.length) query.set("stockGroupIds", value.stockGroupIds.join(","));
-    result.push([
-      {
-        key: "salesSummary",
-        page: "/sales-report",
-        url: OFFLINE_API.reports.salesSummaryPage(query),
-        maxRows: 10_000,
-        shape: "salesSummary",
-      },
-    ]);
-  }
+  result.push(...salesAnalysisCaptureSpecs(selected));
+  return result;
+}
+
+function stockReportCaptureSpecs(selected: CaptureSelection, actor: OfflineReadActor): Spec[][] {
+  const result: Spec[][] = [];
   if (selected.transferHistory) {
     const query = new URLSearchParams({
       startDate: selected.transferHistory.startDate,
@@ -195,6 +179,11 @@ export function specs(actor: OfflineReadActor): Spec[][] {
       },
     ]);
   }
+  return result;
+}
+
+function detailCaptureSpecs(selected: CaptureSelection): Spec[][] {
+  const result: Spec[][] = [];
   if (selected.stockQueryPage) {
     const value = selected.stockQueryPage;
     const query = new URLSearchParams({ page: String(value.page), pageSize: String(value.pageSize) });
@@ -240,6 +229,57 @@ export function specs(actor: OfflineReadActor): Spec[][] {
       },
     ]);
   }
+  result.push(...ledgerAndPosCaptureSpecs(selected));
+  return result;
+}
+
+function salesAnalysisCaptureSpecs(selected: CaptureSelection): Spec[][] {
+  const result: Spec[][] = [];
+  if (selected.salesComparison) {
+    const value = selected.salesComparison;
+    const query = new URLSearchParams({
+      offlineScope: "exact-v1",
+      companyFilter: value.companyCodes.join(","),
+      startDate: value.startDate,
+      endDate: value.endDate,
+    });
+    result.push([
+      {
+        key: "salesComparison",
+        page: "/sales-report/comparison",
+        url: OFFLINE_API.salesComparisonPage(query),
+        maxRows: 10_000,
+        shape: "salesComparison",
+      },
+    ]);
+  }
+  if (selected.salesSummary) {
+    const value = selected.salesSummary;
+    const query = new URLSearchParams({
+      startDate: value.startDate,
+      endDate: value.endDate,
+      grouping: value.grouping,
+      mergeView: String(value.mergeView),
+      profitFilter: value.profitFilter,
+    });
+    if (value.search) query.set("search", value.search);
+    if (value.locationIds.length) query.set("locationIds", value.locationIds.join(","));
+    if (value.stockGroupIds.length) query.set("stockGroupIds", value.stockGroupIds.join(","));
+    result.push([
+      {
+        key: "salesSummary",
+        page: "/sales-report",
+        url: OFFLINE_API.reports.salesSummaryPage(query),
+        maxRows: 10_000,
+        shape: "salesSummary",
+      },
+    ]);
+  }
+  return result;
+}
+
+function ledgerAndPosCaptureSpecs(selected: CaptureSelection): Spec[][] {
+  const result: Spec[][] = [];
   if (selected.ledgerMonthly) {
     const { accountId, year } = selected.ledgerMonthly;
     const query = new URLSearchParams({ startDate: `${year}-01-01`, endDate: `${year}-12-31` });

@@ -16,6 +16,7 @@ import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { phase9PaymentFollowUpCaptureActive } from "../../edge/paymentOutbox";
 import { getActiveCompanyPermissionContext } from "../security/activeCompanyPermissionContext";
 import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "../accounting/voucherCorrection";
+import { reclassifyVoucherCreditLedgerAccountTx } from "../accounting/replaceVoucherEntriesTx";
 import { expectedVoucherVersion } from "../accounting/voucher/voucherEditVersion";
 import { ledgerPostingLeafCondition } from "../accounting/postableLedgerAccountPolicy";
 import { NormalVoucherMirrorError, type NormalVoucherMatch } from "./normalVoucherMatching";
@@ -236,10 +237,16 @@ export async function reclassifyExistingIntercompanyReceipt(
     await assertReclassifyAccountsTx(tx, companyId, ids, cashId);
     await assertNotMappedElsewhereTx(tx, companyId, oldId, target);
     if (oldId === target) return { voucher, entries: lines, whatsapp: { prompt: false } };
-    await tx
-      .update(voucherEntries)
-      .set({ ledgerAccountId: target })
-      .where(and(eq(voucherEntries.id, credit.id), eq(voucherEntries.voucherId, voucherId)));
+    if (
+      !(await reclassifyVoucherCreditLedgerAccountTx(tx, {
+        companyId,
+        voucherId,
+        entryId: credit.id,
+        previousAccountId: oldId,
+        targetAccountId: target,
+      }))
+    )
+      refuse();
     const audit = await recordVoucherEditAuditTx(tx, {
       voucherId,
       before: edit.before,

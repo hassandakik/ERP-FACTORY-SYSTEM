@@ -28,32 +28,24 @@ export function parseOfflineLedgerMonthlyRoute(path: string, search = ""): numbe
   return Number.isSafeInteger(accountId) && accountId > 0 ? accountId : null;
 }
 
-function parseSaved(read: SavedStockQueryRead, accountId: number, now: number): SavedSummary | null {
-  if (
-    read.page !== `/ledger-monthly/${accountId}` ||
-    read.expiresAt <= now ||
-    read.cachedAt > now ||
-    !Array.isArray(read.variants) ||
-    read.variants.length
-  )
-    return null;
-  try {
-    const url = new URL(read.label, "https://offline.invalid");
-    if (
-      url.origin !== "https://offline.invalid" ||
-      url.pathname !== `${API.reports.ledgerMonthlySummary.path}/${accountId}` ||
-      url.hash
-    )
-      return null;
-    if ([...url.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key))) return null;
-    if (url.searchParams.getAll("startDate").length !== 1 || url.searchParams.getAll("endDate").length !== 1)
-      return null;
-    const startDate = url.searchParams.get("startDate") ?? "";
-    const endDate = url.searchParams.get("endDate") ?? "";
-    if (!datePattern.test(startDate) || !datePattern.test(endDate)) return null;
-    const year = Number(startDate.slice(0, 4));
-    if (year < 2000 || year > 2100 || startDate !== `${year}-01-01` || endDate !== `${year}-12-31`) return null;
+function parseAnnualDates(read: SavedStockQueryRead, accountId: number) {
+  const url = new URL(read.label, "https://offline.invalid");
+  if (!validAnnualSummaryUrl(url, accountId)) return null;
+  const startDate = url.searchParams.get("startDate") ?? "";
+  const endDate = url.searchParams.get("endDate") ?? "";
+  if (!datePattern.test(startDate) || !datePattern.test(endDate)) return null;
+  const year = Number(startDate.slice(0, 4));
+  if (year < 2000 || year > 2100 || startDate !== `${year}-01-01` || endDate !== `${year}-12-31`) return null;
 
+  return { startDate, endDate };
+}
+
+function parseSaved(read: SavedStockQueryRead, accountId: number, now: number): SavedSummary | null {
+  if (!isCurrentRead(read, accountId, now)) return null;
+  try {
+    const dates = parseAnnualDates(read, accountId);
+    if (!dates) return null;
+    const { startDate, endDate } = dates;
     const value = JSON.parse(read.body) as Record<string, unknown>;
     const account = value.account as Record<string, unknown> | null;
     const totals = value.grandTotal as Record<string, unknown> | null;
@@ -185,4 +177,29 @@ export function OfflineLedgerMonthlySummary({
       )}
     </section>
   );
+}
+
+function isCurrentRead(read: SavedStockQueryRead, accountId: number, now: number) {
+  if (
+    read.page !== `/ledger-monthly/${accountId}` ||
+    read.expiresAt <= now ||
+    read.cachedAt > now ||
+    !Array.isArray(read.variants) ||
+    read.variants.length
+  )
+    return false;
+  return true;
+}
+
+function validAnnualSummaryUrl(url: URL, accountId: number) {
+  if (
+    url.origin !== "https://offline.invalid" ||
+    url.pathname !== `${API.reports.ledgerMonthlySummary.path}/${accountId}` ||
+    url.hash
+  )
+    return false;
+  if ([...url.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key))) return false;
+  if (url.searchParams.getAll("startDate").length !== 1 || url.searchParams.getAll("endDate").length !== 1)
+    return false;
+  return true;
 }

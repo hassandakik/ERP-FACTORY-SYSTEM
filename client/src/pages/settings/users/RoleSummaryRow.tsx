@@ -69,14 +69,14 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
 
   return (
     <div
-      className={`rounded-md border bg-card transition-colors ${isEditing ? "border-primary/50 bg-accent/30" : ""}`}
+      className={`min-w-0 rounded-xl border bg-card transition-colors ${isEditing ? "border-primary/50 bg-accent/30" : ""}`}
       data-testid={`role-item-${role.id}`}
     >
       {/* Main row */}
-      <div className="flex items-start gap-2 px-3 py-2.5">
-        <div className="flex-1 min-w-0 space-y-1">
+      <div className="flex flex-wrap items-start gap-3 p-3">
+        <div className="min-w-0 flex-1 basis-44 space-y-2">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-medium text-sm">{companyName}</span>
+            <span className="break-words text-sm font-semibold">{companyName}</span>
             <Badge variant="outline" className={`text-xs ${getRoleBadgeClass(role.role)}`}>
               {role.role}
             </Badge>
@@ -123,13 +123,15 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
           )}
         </div>
 
-        <div className="flex items-center gap-0.5 shrink-0">
+        <div className="flex shrink-0 items-center gap-1 [&_button]:h-11 [&_button]:w-11">
           {canShowRestrictions && (
             <Button
               variant="ghost"
               size="icon"
               onClick={() => setRestrictionsOpen((v) => !v)}
               title="Advanced Restrictions"
+              aria-label="Advanced Restrictions"
+              aria-expanded={restrictionsOpen}
               data-testid={`button-restrictions-${role.id}`}
               className={restrictionsOpen ? "text-primary" : ""}
             >
@@ -161,7 +163,7 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
       {/* Advanced Restrictions collapsible */}
       {canShowRestrictions && restrictionsOpen && (
         <div className="border-t px-3 py-3">
-          <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />
               <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -171,22 +173,28 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
             <Button
               variant="ghost"
               size="sm"
-              className="h-6 text-xs px-2"
+              className="min-h-11 px-3 text-sm"
               onClick={() => setRestrictionsOpen(false)}
               data-testid={`button-close-restrictions-${role.id}`}
             >
               Close
             </Button>
           </div>
-          <div className="flex items-start gap-2 rounded-md border border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/30 px-3 py-2 text-xs text-violet-700 dark:text-violet-300 mb-3">
-            <Users className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-            <span>
-              These restrictions apply to <strong>all {role.role} users</strong> at {companyName} — not just this user.
-            </span>
-          </div>
+          <RestrictionScopeNotice roleName={role.role} companyName={companyName} />
           <AdvancedRestrictionsPanel role={role.role} companyId={role.companyId} companyName={companyName} />
         </div>
       )}
+    </div>
+  );
+}
+
+function RestrictionScopeNotice({ roleName, companyName }: { roleName: string; companyName: string }) {
+  return (
+    <div className="flex items-start gap-2 rounded-md border border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/30 px-3 py-2 text-xs text-violet-700 dark:text-violet-300 mb-3">
+      <Users className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+      <span>
+        These restrictions apply to <strong>all {roleName} users</strong> at {companyName} — not just this user.
+      </span>
     </div>
   );
 }

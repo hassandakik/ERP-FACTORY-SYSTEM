@@ -8,7 +8,7 @@ function req(path: string, method = "GET", body: Record<string, unknown> = {}): 
     method,
     originalUrl: path,
     body,
-    query: {},
+    query: Object.fromEntries(new URL(path, "https://example.test").searchParams),
     session: {},
   } as Request;
 }
@@ -107,6 +107,25 @@ describe("Wave 4 shared Factory API ownership", () => {
     expect(await resolveSharedFactoryRequirements(req("/api/accounts/voucher-sidebar"))).not.toEqual(
       expect.arrayContaining([{ pageKey: "factory/agents" }])
     );
+  });
+
+  it("lets Raw Materials read only the visible, compact posting-account picker", async () => {
+    const rawMaterials = { pageKey: "factory/raw-materials" };
+    const picker = "/api/ledger-accounts?profile=picker";
+    for (const method of ["GET", "HEAD"]) {
+      expect(await resolveSharedFactoryRequirements(req(picker, method))).toContainEqual(rawMaterials);
+    }
+    for (const [path, method] of [
+      ["/api/ledger-accounts", "GET"],
+      ["/api/ledger-accounts?profile=picker&includeHidden=true", "GET"],
+      ["/api/ledger-accounts?profile=picker&companyId=2", "GET"],
+      ["/api/ledger-accounts/3", "GET"],
+      ["/api/bank-accounts", "GET"],
+      [picker, "POST"],
+      ["/api/ledger-accounts/3?profile=picker", "PUT"],
+    ]) {
+      expect(await resolveSharedFactoryRequirements(req(path, method))).not.toContainEqual(rawMaterials);
+    }
   });
 
   it("allows Invoicing to read ledger and bank pickers without granting account writes", async () => {

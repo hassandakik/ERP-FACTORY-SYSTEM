@@ -16,6 +16,7 @@ import { readPostedStockMovements } from "../../../server/routes/inventory-movem
 import { adjustInventory } from "../../../server/inventoryHelper";
 import { postStockMovementTx } from "../../../server/services/inventory/stockMovementIntegrityService";
 import { createDatabaseStockMovementAdapter } from "../../../server/services/inventory/databaseStockMovementAdapter";
+import { rehearseHoldAfterConsumption } from "./holdAfterConsumption";
 import type { HistoricalOtwOperation, RehearsalContext, RehearsalState } from "./context";
 
 /** Receipt request used by the shortage, receipt and reverse-receipt phases. */
@@ -27,7 +28,11 @@ export async function buildHistoricalReceipt(
   const { w, erp, mode, locationId, inventoryAccountId, trade } = ctx;
   const { verifiedTrade, expectedCost } = state;
   const shortageTest = operation === "shortage-plan" || operation === "old-hold-stock";
-  const withLocalCharges = operation === "local-receive" || operation === "reverse-receive" || shortageTest;
+  const withLocalCharges =
+    operation === "local-receive" ||
+    operation === "reverse-receive" ||
+    operation === "hold-after-consumption" ||
+    shortageTest;
   const localCharge = withLocalCharges ? "20.00" : "0.00";
   const finalInventory = (Number(expectedCost) + Number(localCharge)).toFixed(2);
   // Subsidiary duties/transporter agents use Loans ledgers in production.
@@ -249,13 +254,16 @@ export async function rehearseLinkedReceipt(
   expect(finalBalance("supplier", external)).toBe("0.00");
   expect(finalBalance("supplier", w.partnerSupplierId)).toBe("-" + expectedCost);
   if (freightAccount !== null) expect(finalBalance("ledger", freightAccount)).toBe("-20.00");
+  if (operation === "hold-after-consumption")
+    return rehearseHoldAfterConsumption(ctx, state, posted.receiptId, receiptInput.postingDate);
   if (operation === "reverse-receive") {
     // Match the production committed historical lifecycle authority: both companies must be authorized.
     await tx.execute(
       sql`SELECT set_config('app.authorized_company_ids',${[properties, erp].sort((a, b) => a - b).join(",")},true)`
     );
-    const actor = { userId: w.userId, reason: "Correct same-day omitted charges" };
+    const actor = { userId: w.userId, reason: "Correct earlier open-date omitted charges" };
     const day = receiptInput.postingDate;
+    const laterDay = new Date(Date.parse(day + "T00:00:00Z") + 86_400_000).toISOString().slice(0, 10);
     const hold = {
       companyId: erp,
       receiptId: posted.receiptId,
@@ -304,7 +312,7 @@ export async function rehearseLinkedReceipt(
         quantity: consumedQty.toFixed(3),
         unitCost: String(stockBeforeConsumption.averageRate),
         fromLocationId: locationId,
-        occurredAt: day + "T13:00:00Z",
+        occurredAt: laterDay + "T13:00:00Z",
         allowNegativeStock: true,
         source: {
           sourceType: "test-linked-receipt-downstream-consumption",
@@ -322,7 +330,7 @@ export async function rehearseLinkedReceipt(
       receiptId: posted.receiptId,
       expectedVersion: 3,
       expectedPostingDate: day,
-      businessDay: day,
+      businessDay: laterDay,
       actor,
       confirmedErroneousCharges: true,
     };
@@ -373,17 +381,24 @@ export async function rehearseLinkedReceipt(
     await tx.execute(sql`SET CONSTRAINTS ALL IMMEDIATE`);
     await assertTransactionCompanyScope(tx, erp);
     const updated = await tx.select().from(inventory).where(eq(inventory.id, receivedStock.id));
+    // The replacement restores only the receipt. The remaining shortage keeps
+    // its issue cost, while the new landed amount is verified independently above.
+    const remaining = Number(receivedStock.quantity) - consumedQty;
     expect(updated[0]).toMatchObject({
-      quantity: receivedStock.quantity,
-      totalValue: (Number(expectedCost) + 25).toFixed(2),
+      quantity: remaining.toFixed(3),
+      totalValue: (remaining * Number(stockBeforeConsumption.averageRate)).toFixed(2),
     });
+    // The inventory report follows the value relieved from the negative layer.
+    // The additional handling charge belongs to the settlement variance.
+    const layerValue = Number(updated[0].totalValue) - Number(afterReverse[0].totalValue);
+    expect(Number(replacement.inventoryValue) - layerValue).toBe(5);
     for (const loc of [locationId, null]) {
       expect(await readReport(loc)).toEqual([
         expect.objectContaining({
           particulars: w.tag + "HIST",
           vchType: "Container Offload",
           inwardQty: expectedQty,
-          inwardValue: Number(expectedCost) + 25,
+          inwardValue: layerValue,
           outwardQty: 0,
         }),
       ]);

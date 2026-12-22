@@ -46,6 +46,7 @@ export const createMixBatchInput = {
   query: emptyQuery,
   body: z.strictObject({
     ...sourceLists,
+    onHandOnly: z.literal(true).optional(),
     openingBatchId: numberOrString.nullable().optional(),
     name: z.string().nullable().optional(),
     notes: z.string().nullable().optional(),

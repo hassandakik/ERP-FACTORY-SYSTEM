@@ -243,3 +243,36 @@ describe("Location inventory proforma", () => {
     expect(page.writes()).toEqual([]);
   });
 });
+
+it("excludes lost and loading bales from the removable inventory", async () => {
+  const stock = [
+    { ...INVENTORY[0], lostCount: 3, lostWeight: 135, availableBaleCount: 5, isInactive: true },
+    { ...INVENTORY[1], articleCode: null, category: null, lostCount: 4, availableBaleCount: 0, sellingPrice: null },
+    { ...INVENTORY[1], productId: 9, productName: "Legacy bales", articleCode: "LG-9",
+      baleCount: 2, loadingCount: undefined, lostCount: 1, availableBaleCount: 1, sellingPrice: null },
+  ];
+  const page = openInventory({ api: (api) => {
+    api.get("/api/factory/location-inventory/11", stock);
+    api.get("/api/factory/location-inventory/11/available", stock);
+  } });
+  await page.user.click(await screen.findByTestId("row-location-11"));
+  const row = await screen.findByTestId("row-product-7");
+  expect(within(row).getByText("Inactive")).toBeInTheDocument();
+  expect(row).toHaveTextContent("3 lost");
+  expect(row).toHaveTextContent("5 available");
+  await page.user.click(within(row).getByTestId("button-delete-product-7"));
+  const dialog = await screen.findByRole("dialog", { name: "Remove Bales from Stock" });
+  expect(dialog).toHaveTextContent("Current stock: 5 bale(s)");
+  expect(within(dialog).getByTestId("input-delete-qty")).toHaveAttribute("max", "5");
+  expect(screen.queryByTestId("button-delete-product-8")).not.toBeInTheDocument();
+  await page.user.keyboard("{Escape}");
+  const legacy = screen.getByTestId("row-product-9");
+  expect(legacy).toHaveTextContent("1 lost");
+  expect(legacy).toHaveTextContent("1 available");
+  await page.user.click(within(legacy).getByTestId("button-delete-product-9"));
+  expect(await screen.findByRole("dialog", { name: "Remove Bales from Stock" })).toHaveTextContent("Current stock: 1 bale(s)");
+  await page.user.keyboard("{Escape}");
+  await page.user.click(within(legacy).getByTestId("link-product-9"));
+  expect(page.path()).toBe("/factory/bale-product-history/9/11");
+  expect(page.writes()).toEqual([]);
+});
