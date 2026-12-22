@@ -1,3 +1,4 @@
+import { API } from "@/lib/api/endpoints";
 import { useState } from "react";
 import { Pencil, Check, X } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -22,7 +23,7 @@ export function DailyProductionNote({ companyId, day, personIds, name, value, lo
   const { toast } = useToast();
   const save = useMutation({
     mutationFn: async (notes: string) => {
-      const response = await factoryApiRequest("POST", "/api/factory/staff-tracking/bulk", {
+      const response = await factoryApiRequest("POST", API.factory.staffTrackingBulk.path, {
         page: "production",
         periodType: "daily",
         periodStart: day,
@@ -33,7 +34,7 @@ export function DailyProductionNote({ companyId, day, personIds, name, value, lo
       if (!response.ok) throw new Error("Could not save note");
     },
     onSuccess: async (_, notes) => {
-      const queryKey = companyQueryKey("/api/factory/staff-tracking", companyId, "production", "daily", day, day);
+      const queryKey = companyQueryKey(API.factory.staffTracking.path, companyId, "production", "daily", day, day);
       await client.cancelQueries({ queryKey });
       client.setQueryData<ProductionResponse>(queryKey, (data) =>
         data && { ...data, rows: data.rows.map((row) => personIds.includes(row.personId) ? { ...row, notes } : row) }

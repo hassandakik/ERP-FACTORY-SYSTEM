@@ -1,3 +1,4 @@
+import { restateImportCreditTx, restateVoucherEntryAmountsTx } from "../../accounting/replaceVoucherEntriesTx";
 import type { FactoryVoucherEditActor } from "../factoryVoucherCorrection";
 import { resolveStoredFxRateOrThrow } from "../../../services/factory/currencyConversion";
 import { factoryContainers, voucherEntries, vouchers } from "@shared/schema";
@@ -66,6 +67,7 @@ export async function syncGoods(
 
       const { debitLines, creditLines } = journalSides(importEntries);
       assertConverted(goodsCcy, importEntries);
+      const supplierId = updated.supplierId;
       const normalizedDr = normFactoryEntry(goodsCcy, goodsValue.toFixed(), "0", goodsFx);
       const normalizedCr = normFactoryEntry(goodsCcy, "0", goodsValue.toFixed(), goodsFx);
       await editPostedFactoryVoucherTx(
@@ -85,17 +87,13 @@ export async function syncGoods(
               exchangeRate: String(goodsFx),
             })
             .where(eq(vouchers.id, importVoucher.id));
-          await tx.update(voucherEntries).set(normalizedDr).where(eq(voucherEntries.id, debitLines[0].id));
-          await tx
-            .update(voucherEntries)
-            .set({
-              ...normalizedCr,
-              // The import (goods) payable belongs to the goods supplier;
-              // only the freight journal credits the freight payee.
-              factorySupplierId: updated.supplierId,
-              ledgerAccountId: null,
-            })
-            .where(eq(voucherEntries.id, creditLines[0].id));
+          const changed = await restateVoucherEntryAmountsTx(tx, {
+            voucherId: importVoucher.id,
+            entryId: debitLines[0].id,
+            amounts: normalizedDr,
+          });
+          if (!changed) throw new Error("IMPORT_DEBIT_CHANGED");
+          await restateImportCreditTx(tx, creditLines[0], normalizedCr, supplierId);
         }
       );
     } else if (firstGoodsCostAccountId && previousGoodsValue.isZero()) {

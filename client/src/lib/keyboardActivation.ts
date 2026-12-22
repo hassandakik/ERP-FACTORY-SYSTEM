@@ -54,7 +54,7 @@ export function activationProps<E extends Element = HTMLElement>(
 }
 
 // Capture-phase shortcuts run before a focused link or field can consume the key.
-export function shouldIgnoreTableShortcut(event: KeyboardEvent) {
+export function shouldIgnoreTableShortcut(event: globalThis.KeyboardEvent) {
   return (
     hasAnyOpenDialog() ||
     event.defaultPrevented ||

@@ -1,10 +1,10 @@
+import { formatMoney, formatTime } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { usePropertiesRentalBalanceSummary } from "@/hooks/rental/usePropertiesRentalBalanceSummary";
 import { cn } from "@/lib/utils";
 import { RefreshCw } from "lucide-react";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const amount = (cents: number) => usd.format(cents / 100);
+const amount = (cents: number) => formatMoney(cents / 100, { currency: "USD" });
 
 export function PropertiesRentalCashReconciliation({ companyId, go }: {
   companyId: number;
@@ -42,7 +42,7 @@ export function PropertiesRentalCashReconciliation({ companyId, go }: {
       {data && summary.rentAndCashBalance !== null && summary.depositBalance !== null ? (
         <>
           <div className={cn("rounded-md border p-4", balanced
-            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+            ? "border-primary/30 bg-primary/10 text-primary"
             : "border-destructive/30 bg-destructive/10 text-destructive")} role="status">
             <p className="text-sm font-medium">{balanced ? "Balanced" : "Difference — investigation required"}</p>
             <p className="text-3xl font-semibold tabular-nums" data-testid="rental-cash-difference">{amount(data.differenceCents)}</p>
@@ -82,7 +82,7 @@ export function PropertiesRentalCashReconciliation({ companyId, go }: {
           <Button size="sm" variant="outline" onClick={() => go("/vouchers")}>Vouchers</Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          {data && summary.dataUpdatedAt > 0 ? "Updated " + new Date(summary.dataUpdatedAt).toLocaleTimeString() + " · " : ""}
+          {data && summary.dataUpdatedAt > 0 ? "Updated " + formatTime(new Date(summary.dataUpdatedAt)) + " · " : ""}
           Auto-refreshes every 30 seconds while open
         </p>
       </div>

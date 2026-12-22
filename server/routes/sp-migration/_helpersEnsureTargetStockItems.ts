@@ -170,8 +170,8 @@ export async function ensureTargetStockItems(
 
     const matchByCode = async () => {
       if (existingByCode) {
-        return pn(existingByCode.id);
         itemsReused++;
+        return pn(existingByCode.id);
       } else {
         const targetGroupId = item.stock_group_id ? (groupMap.get(pn(item.stock_group_id)) ?? null) : null;
         const targetGradeId = item.grade_id ? (gradeMap.get(pn(item.grade_id)) ?? null) : null;
@@ -179,8 +179,8 @@ export async function ensureTargetStockItems(
         const [row] = (await getInsertResult(targetId, item, targetGroupId, targetGradeId, targetCategoryId)).rows;
         const targetItemId = pn(row.id);
         await trackRow(runId, "stock_items", targetItemId);
-        return targetItemId;
         itemsCreated++;
+        return targetItemId;
       }
     };
     const targetItemId = await matchByCode();

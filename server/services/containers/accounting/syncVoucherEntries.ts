@@ -7,7 +7,7 @@ import { planVoucherFreight } from "./syncVoucherPlan";
  */
 import type { DbTransaction as Tx } from "../../../db";
 import { voucherEntries } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { restateVoucherEntryAmountsTx } from "../../accounting/replaceVoucherEntriesTx";
 import { toMoney } from "../../../lib/money";
 import { usdLineAmounts } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 
@@ -37,10 +37,7 @@ export async function updateOwnFreightEntries(
       if (!purchasesAcctId) purchasesAcctId = entry.ledgerAccountId ?? null;
       // Goods DR entry — update to intercoTotal; freight DR will be added/kept separately
       if (entry.ledgerAccountId !== freightAccountId) {
-        await tx
-          .update(voucherEntries)
-          .set(usdLineAmounts(poIntercoTotal.toFixed(2), 0))
-          .where(eq(voucherEntries.id, entry.id));
+        await restateFreightLine(tx, entry, usdLineAmounts(poIntercoTotal.toFixed(2), 0));
       }
     } else if (creditOnly(entry)) {
       const freightCredit = await updateCredit(tx, entry, { poIntercoTotal, poFreight, freightAccountId });
@@ -62,16 +59,15 @@ async function updateCredit(
   if (entry.ledgerAccountId === freightAccountId) {
     // Freight CR entry — update to current freight amount
 
-    await tx
-      .update(voucherEntries)
-      .set(usdLineAmounts(0, poFreight.toFixed(2)))
-      .where(eq(voucherEntries.id, entry.id));
+    await restateFreightLine(tx, entry, usdLineAmounts(0, poFreight.toFixed(2)));
   } else {
     // Goods CR entry (supplier account) — update to intercoTotal
-    await tx
-      .update(voucherEntries)
-      .set(usdLineAmounts(0, poIntercoTotal.toFixed(2)))
-      .where(eq(voucherEntries.id, entry.id));
+    await restateFreightLine(tx, entry, usdLineAmounts(0, poIntercoTotal.toFixed(2)));
   }
   return entry.ledgerAccountId === freightAccountId;
+}
+
+async function restateFreightLine(tx: Tx, entry: Entry, amounts: ReturnType<typeof usdLineAmounts>) {
+  const changed = await restateVoucherEntryAmountsTx(tx, { voucherId: entry.voucherId, entryId: entry.id, amounts });
+  if (!changed) throw new Error("FREIGHT_LINE_CHANGED");
 }

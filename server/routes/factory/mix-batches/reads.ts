@@ -250,7 +250,8 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
       const [batch] = await db
         .select()
         .from(factoryMixBatches)
-        .where(and(eq(factoryMixBatches.id, id), eq(factoryMixBatches.companyId, companyId)));
+        .where(and(eq(factoryMixBatches.id, id), eq(factoryMixBatches.companyId, companyId)))
+        .limit(1);
 
       if (!batch) return res.status(404).json({ message: "Mix batch not found" });
 

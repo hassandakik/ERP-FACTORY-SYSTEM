@@ -1,3 +1,4 @@
+import { lockedPurchaseRate } from "../fx/exchangeRateService";
 import { allocatePoCharges } from "../../lib/poChargeAllocation";
 import Decimal from "decimal.js";
 import { and, eq, sql, inArray } from "drizzle-orm";
@@ -14,13 +15,8 @@ export async function approvedRate(tx: DbTransaction, c: number, date: string, c
   if (currency === "USD") return rate === undefined;
   if (!rate || !companyRateValueSchema.safeParse(rate).success || date > (await companyBusinessDate(c, tx)))
     return false;
-  const result = await tx.execute<{
-    rate: string;
-  }>(sql`select r.rate from exchange_rates r join companies c on c.id=r.company_id
- where c.id=${c} and c.active and c.base_currency='USD' and c.display_currency=${currency}
- and r.from_currency='USD' and r.to_currency=${currency} and r.effective_date<=${date}::date
- order by r.effective_date desc limit 1 for share of r,c`);
-  return !!result.rows[0] && new Decimal(result.rows[0].rate).eq(rate);
+  const saved = await lockedPurchaseRate(tx, c, date, currency);
+  return saved !== null && new Decimal(saved).eq(rate);
 }
 export function valuedPurchase(request: PurchaseRequest, doc: PurchaseDocument) {
   if (request.currency === "USD") return { document: doc, native: null };
