@@ -57,6 +57,9 @@ const CHECK_SATISFYING_VALUES: Record<string, Row | ((sequence: number) => Row)>
     method: "per_extra_bale",
     flat_bonus_usd: "0",
   },
+  // These reference their company by id and type, and only a factory company may own one.
+  factory_attendance_devices: { company_type: "factory" },
+  factory_attendance_shift_days: { company_type: "factory" },
   // batch_number defaults to '' and is unique per company, so each seed needs its own.
   factory_mix_batches: (sequence) => ({ batch_number: `guard-${sequence}` }),
   stock_transfer_order_approval_batches: {

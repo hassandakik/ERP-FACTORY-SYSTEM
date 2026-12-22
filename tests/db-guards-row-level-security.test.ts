@@ -54,6 +54,10 @@ const ISOLATED_TABLES = [
   "customers",
   "erp_management_period_events",
   "erp_management_source_revisions",
+  "factory_attendance_device_people",
+  "factory_attendance_devices",
+  "factory_attendance_scan_events",
+  "factory_attendance_shift_days",
   "factory_dispatch_erp_po_receipts",
   "factory_dispatch_financial_events",
   "factory_dispatch_order_consolidations",
@@ -186,8 +190,8 @@ async function expectClosed(client: PoolClient, table: string, companies: unknow
 
 async function twoCompaniesWithRows(client: PoolClient, table: string) {
   await dropCheckConstraints(client, table);
-  const mine = Number((await seedRow(client, "companies")).id);
-  const theirs = Number((await seedRow(client, "companies")).id);
+  const mine = Number((await seedRow(client, "companies", { company_type: "factory" })).id);
+  const theirs = Number((await seedRow(client, "companies", { company_type: "factory" })).id);
   await seedRow(client, table, { company_id: mine });
   await seedRow(client, table, { company_id: theirs });
   return { mine, theirs, both: [mine, theirs].sort((a, b) => a - b) };
