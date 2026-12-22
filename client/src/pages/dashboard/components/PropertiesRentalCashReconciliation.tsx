@@ -17,12 +17,23 @@ export function PropertiesRentalCashReconciliation({
   const summary = usePropertiesRentalBalanceSummary(companyId, true);
   const data = summary.cashReconciliation;
   const balanced = data?.differenceCents === 0;
-  const row = (label: string, cents: number, total = false) => (
+  const row = (label: string, cents: number, total = false, ledgerId?: number) => (
     <div
       key={label}
       className={cn("flex items-baseline justify-between gap-4 py-2", total && "border-t font-semibold")}
     >
-      <span className="text-sm break-words">{label}</span>
+      {ledgerId !== undefined ? (
+        <button
+          type="button"
+          className="min-w-0 text-start text-sm break-words text-primary underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label={`Open account statement for ${label}`}
+          onClick={() => go(`/accounts?accountId=${ledgerId}&accountType=ledger`)}
+        >
+          {label}
+        </button>
+      ) : (
+        <span className="text-sm break-words">{label}</span>
+      )}
       <span className="shrink-0 text-sm tabular-nums">{amount(cents)}</span>
     </div>
   );
@@ -66,14 +77,14 @@ export function PropertiesRentalCashReconciliation({
           <div className="grid gap-4 md:grid-cols-2">
             <div className="rounded-md border p-3">
               <h3 className="text-sm font-semibold mb-1">Cash to account for</h3>
-              {row("Rental income", summary.rentAndCashBalance)}
-              {row("Guarantees held", summary.depositBalance)}
+              {row("Rental income", summary.rentAndCashBalance, false, data.incomeId)}
+              {row("Guarantees held", summary.depositBalance, false, data.depositId)}
               {row("Total to account for", data.receivedCents, true)}
             </div>
             <div className="rounded-md border p-3">
               <h3 className="text-sm font-semibold mb-1">Cash accounted for</h3>
               {data.accounts.map((account) => (
-                <div key={account.id}>{row(account.name, account.balanceCents)}</div>
+                <div key={account.id}>{row(account.name, account.balanceCents, false, account.id)}</div>
               ))}
               {row("Money used out of rental cash", data.moneyUsedCents)}
               {row("Other recorded rental cash, net of transfers", data.otherCashCents)}

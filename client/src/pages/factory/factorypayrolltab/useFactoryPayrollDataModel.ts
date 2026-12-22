@@ -131,6 +131,7 @@ export function useFactoryPayrollDataModel() {
         bonusPerWorker: string;
         workerIds?: number[];
         daysCount?: string;
+        useApprovedMachineHours?: boolean;
       } = {
         periodStart: runForm.periodStart,
         periodEnd: runForm.periodEnd,
@@ -138,6 +139,7 @@ export function useFactoryPayrollDataModel() {
       };
       if (!runForm.targetAll) body.workerIds = runForm.pickedWorkerIds;
       if (runForm.daysCount) body.daysCount = runForm.daysCount;
+      if (runForm.useApprovedMachineHours) body.useApprovedMachineHours = true;
       const res = await apiRequest("POST", "/api/factory/payrolls/preview", body);
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Failed to load preview");
@@ -180,6 +182,17 @@ export function useFactoryPayrollDataModel() {
       };
       if (!runForm.targetAll) body.workerIds = runForm.pickedWorkerIds;
       if (runForm.daysCount) body.daysCount = runForm.daysCount;
+      const machineRows = previewRows.filter((row) => row.machineAttendanceFingerprint);
+      if (runForm.useApprovedMachineHours || machineRows.length) {
+        if (!runForm.useApprovedMachineHours || machineRows.length !== previewRows.length || !machineRows.length) {
+          throw new Error("Preview the machine payroll again before generating");
+        }
+        body.useApprovedMachineHours = true;
+        body.workerIds = machineRows.map((row) => row.id);
+        body.machineEvidence = Object.fromEntries(
+          machineRows.map((row) => [String(row.id), row.machineAttendanceFingerprint])
+        );
+      }
       const res = await apiRequest("POST", "/api/factory/payrolls/generate-bulk", body);
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Failed to generate payroll");

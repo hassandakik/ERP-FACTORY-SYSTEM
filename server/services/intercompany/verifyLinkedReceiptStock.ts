@@ -1,6 +1,8 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
+  accountingPostingRequests,
+  inventoryValueMovements,
   intercompanyAuditEvents,
   intercompanyDestinationReceipts,
   intercompanyDestinationReceiptItems,
@@ -30,6 +32,7 @@ const stockImage = z
     movementId: id,
     receivedQuantity: z.string(),
     receivedValue: z.string(),
+    settlement: z.object({ grossValue: z.string(), cogsVariance: z.string() }).strict().optional(),
     existedBefore: z.boolean(),
     before: image,
     after: image,
@@ -47,7 +50,26 @@ const receiptEvent = z.object({
   localChargeTotal: z.string(),
   localChargeVoucherId: id.nullable(),
   localCharges: z.unknown().optional(),
-  stockEvidenceVersion: z.literal("linked-receipt-stock-v1"),
+  stockEvidenceVersion: z.enum(["linked-receipt-stock-v1", "linked-receipt-stock-v2"]),
+  stockVarianceOverride: z.boolean().optional(),
+  stockVarianceSettlement: z
+    .object({
+      grossReceiptValue: z.string(),
+      netInventoryValue: z.string(),
+      cogsVariance: z.string(),
+      voucherId: id.nullable(),
+      accountingBasis: z.enum(["git", "historical-periodic"]),
+      rows: z.array(
+        z.object({
+          stockItemId: id,
+          quantity: z.string(),
+          grossValue: z.string(),
+          valueDelta: z.string(),
+          cogsVariance: z.string(),
+        })
+      ),
+    })
+    .optional(),
   stockEvidence: z.array(stockImage).min(1).max(3000),
 });
 
@@ -75,6 +97,7 @@ export function assertReceiptStockImage(
     movementId: evidence.movementId,
     receivedQuantity: evidence.receivedQuantity,
     receivedValue: evidence.receivedValue,
+    ...(evidence.settlement ? { settlement: evidence.settlement } : {}),
     image: { before: evidence.before, after: evidence.after, existedBefore: evidence.existedBefore },
   });
   const verifyDigest = () => {
@@ -109,7 +132,7 @@ export function assertReceiptStockImage(
   }
 }
 
-function verifyEvent(data: TradeData, receipt: Receipt, payload: unknown) {
+function verifyEvent(data: TradeData, receipt: Receipt, payload: unknown, allowZeroVarianceV2: boolean) {
   const evidence = receiptEvent.parse(payload);
   if (
     evidence.tradeId !== data.trade.id ||
@@ -124,13 +147,36 @@ function verifyEvent(data: TradeData, receipt: Receipt, payload: unknown) {
   ) {
     throw new Error("Receipt header does not match its immutable stock event");
   }
+  if (evidence.stockEvidenceVersion === "linked-receipt-stock-v2") {
+    const settlement = evidence.stockVarianceSettlement;
+    if (
+      !allowZeroVarianceV2 ||
+      !evidence.stockVarianceOverride ||
+      !settlement ||
+      receipt.accountingBasis !== "git" ||
+      settlement.accountingBasis !== "git" ||
+      !equal(receipt.localChargeTotal, "0") ||
+      settlement.voucherId !== null ||
+      !equal(settlement.cogsVariance, "0") ||
+      !equal(settlement.netInventoryValue, receipt.landedCost) ||
+      !equal(settlement.grossReceiptValue, receipt.landedCost)
+    ) {
+      throw new Error("Receipt with shortage settlement requires a separate reviewed correction");
+    }
+  } else if (evidence.stockEvidence.some((row) => row.settlement)) {
+    throw new Error("Unexpected settlement evidence in an original receipt");
+  }
   return evidence;
 }
 
 /** Conservative initial scope: untouched receipts only. A later movement,
  * legacy stock write, or mismatched original image holds all lifecycle writes.
  * Caller owns the source advisory lock and serializable transaction. */
-export async function verifyPristineLinkedReceiptStockTx(tx: DbTransaction, data: TradeData) {
+export async function verifyPristineLinkedReceiptStockTx(
+  tx: DbTransaction,
+  data: TradeData,
+  allowZeroVarianceV2 = false
+) {
   const receipt = data.received;
   if (
     !receipt ||
@@ -153,7 +199,7 @@ export async function verifyPristineLinkedReceiptStockTx(tx: DbTransaction, data
     )
     .limit(1);
   if (!event) throw new Error("Original linked receipt stock audit is missing");
-  const evidence = verifyEvent(data, receipt, event.payload);
+  const evidence = verifyEvent(data, receipt, event.payload, allowZeroVarianceV2);
   const items = await tx
     .select()
     .from(intercompanyDestinationReceiptItems)
@@ -173,6 +219,8 @@ export async function verifyPristineLinkedReceiptStockTx(tx: DbTransaction, data
     return images;
   };
   const images = indexImages();
+  const hasDatedSettlement = evidence.stockEvidenceVersion === "linked-receipt-stock-v2";
+  if (hasDatedSettlement) await verifyZeroSettlementRowsTx(tx, receipt, evidence, items);
   const live = await tx
     .select()
     .from(inventory)
@@ -212,7 +260,7 @@ export async function verifyPristineLinkedReceiptStockTx(tx: DbTransaction, data
     if (result.rows[0]?.changed !== false)
       throw new Error("Stock has subsequent use or a legacy inventory change; review before correcting the receipt");
   }
-  return { receipt, items, images, localCharges: evidence.localCharges };
+  return { receipt, items, images, localCharges: evidence.localCharges, hasDatedSettlement };
 }
 
 function getMovementEvidence(
@@ -232,4 +280,74 @@ function getMovementEvidence(
     !equal(movement.quantityDelta, evidence.receivedQuantity) ||
     !new MoneyDecimal(movement.unitCost).times(movement.quantityDelta).toDecimalPlaces(2).eq(evidence.receivedValue)
   );
+}
+
+/** The v2 evidence includes per-item gross/net values and dated valuation movements.
+ * A zero total alone is insufficient: opposite variances must not cancel. */
+async function verifyZeroSettlementRowsTx(
+  tx: DbTransaction,
+  receipt: Receipt,
+  evidence: z.infer<typeof receiptEvent>,
+  items: ReceiptItem[]
+) {
+  const settlement = evidence.stockVarianceSettlement;
+  if (!settlement) throw new Error("Receipt settlement evidence missing");
+  const dated = await tx
+    .select()
+    .from(inventoryValueMovements)
+    .where(
+      and(
+        eq(inventoryValueMovements.companyId, receipt.destinationCompanyId),
+        eq(inventoryValueMovements.sourceType, "intercompany-receipt-settlement"),
+        eq(inventoryValueMovements.sourceId, String(receipt.id))
+      )
+    )
+    .for("update");
+  const [posted] = await tx
+    .select({ id: accountingPostingRequests.id })
+    .from(accountingPostingRequests)
+    .where(
+      and(
+        eq(accountingPostingRequests.companyId, receipt.destinationCompanyId),
+        eq(accountingPostingRequests.sourceType, "ic-linked-receipt-stock-settlement"),
+        eq(accountingPostingRequests.sourceId, String(receipt.tradeId))
+      )
+    )
+    .limit(1);
+  if (
+    posted ||
+    dated.length !== items.length ||
+    settlement.rows.length !== items.length ||
+    new Set(dated.map((row) => row.stockItemId)).size !== items.length ||
+    new Set(settlement.rows.map((row) => row.stockItemId)).size !== items.length
+  ) {
+    throw new Error("Receipt settlement journal or incomplete dated stock evidence prevents reversal");
+  }
+  const archived = new Map(settlement.rows.map((row) => [row.stockItemId, row]));
+  const movements = new Map(dated.map((row) => [row.stockItemId, row]));
+  const images = new Map(evidence.stockEvidence.map((row) => [row.stockItemId, row]));
+  for (const item of items) {
+    const row = archived.get(item.stockItemId),
+      movement = movements.get(item.stockItemId),
+      image = images.get(item.stockItemId);
+    if (
+      !row ||
+      !movement ||
+      !image?.settlement ||
+      !equal(image.settlement.cogsVariance, "0") ||
+      !equal(image.settlement.grossValue, item.valueMoved) ||
+      !equal(row.cogsVariance, "0") ||
+      !equal(row.grossValue, item.valueMoved) ||
+      !equal(row.valueDelta, item.valueMoved) ||
+      !equal(row.quantity, item.quantity) ||
+      movement.locationId !== receipt.locationId ||
+      movement.movementDate !== receipt.postingDate ||
+      movement.sourceNumber !== "IC-RECEIPT-SETTLEMENT-" + receipt.id ||
+      !movement.quantityDelta ||
+      !equal(movement.quantityDelta, item.quantity) ||
+      !equal(movement.valueDelta, item.valueMoved)
+    ) {
+      throw new Error("Nonzero or mismatched per-item settlement prevents receipt reversal");
+    }
+  }
 }
