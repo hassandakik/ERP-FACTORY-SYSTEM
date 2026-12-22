@@ -178,12 +178,26 @@ if (!globalThis[BRIDGE_FLAG]) {
     responsePrototype.send = bridgedSend;
   }
 
+  // Response middlewares (notably compression) wrap res.write/res.end *after*
+  // the HTTP request bridge is installed. Their wrappers consume a zero-backed
+  // marker as an empty Buffer before bridgedResponseEnd can see it, so a marker
+  // is only usable on an unwrapped response.
+  const responseIsWrapped = (store) => {
+    const responseBridge = store?.res?.[RESPONSE_STATE_KEY];
+    return Boolean(
+      responseBridge && (store.res.write !== responseBridge.rawWrite || store.res.end !== responseBridge.bridgedEnd)
+    );
+  };
+
   const originalConcat = Buffer.concat;
   Buffer.concat = function bridgedBufferConcat(list, totalLength) {
     const store = requestContext.getStore();
     if (
       applicationOwnsConcatCall() &&
       looksLikeChunkDownload(store, bridgeDisabled) &&
+      // A wrapped response would receive the marker as 0 bytes: statement PDFs
+      // of 128 KB or more failed with HTTP 500. Hand back the real bytes.
+      !responseIsWrapped(store) &&
       Array.isArray(list) &&
       list.length > 0 &&
       list.every((part) => Buffer.isBuffer(part) || part instanceof Uint8Array)
@@ -215,15 +229,10 @@ if (!globalThis[BRIDGE_FLAG]) {
       const store = requestContext.getStore();
       const label = store?.pathname ? `legacy-workbook:${store.pathname}` : "legacy-workbook:attachment";
 
-      // Response middlewares (notably compression) wrap res.write/res.end *after*
-      // the HTTP request bridge is installed. Their wrappers consume our
-      // zero-backed marker as an empty Buffer before bridgedResponseEnd can see
-      // it, yielding 0-byte XLSX downloads. Return the real serialized bytes in
-      // that case; keep the temp-file bridge only for unwrapped responses.
-      const responseBridge = store?.res?.[RESPONSE_STATE_KEY];
-      const responseWrapped =
-        responseBridge && (store.res.write !== responseBridge.rawWrite || store.res.end !== responseBridge.bridgedEnd);
-      if (!looksLikeWorkbookDownload(store, bridgeDisabled) || responseWrapped) {
+      // A wrapped response would yield a 0-byte XLSX download (see
+      // responseIsWrapped). Return the real serialized bytes in that case;
+      // keep the temp-file bridge only for unwrapped responses.
+      if (!looksLikeWorkbookDownload(store, bridgeDisabled) || responseIsWrapped(store)) {
         return withSharedExportSlot(label, () => originalWriteBuffer.call(this, options));
       }
 
