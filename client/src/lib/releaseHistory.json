@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.33.7",
+    "date": "2026-12-22",
+    "changes": [
+      "Collapse Payroll Overview and Production KPIs independently. Both start expanded.",
+      "Filter categories, products and mix batches directly from their column headers."
+    ]
+  },
+  {
     "version": "3.33.6",
     "date": "2026-12-22",
     "changes": [

@@ -1,6 +1,7 @@
+import { useMemo } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
-import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
-import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
 // Extracted from ./ProductionTabPanel.tsx to keep that module under the source-size cap.
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -133,11 +134,13 @@ function ProductionWeightSummary({
 }
 
 type MixRow = NonNullable<ReturnType<typeof useProductionTabPanelState>["data"]>["rawMaterial"]["batches"][number];
-const batchColumns = defineLoadedTableColumns(
-  ["code", "name", "date", "weight"] as const,
-  { code: "Batch Code", name: "Name", date: "Date", weight: "Weight (kg)" },
-  { code: "text", name: "text", date: "date", weight: "number" },
+const batchColumns = (costsHidden: boolean) => defineLoadedTableColumns(
+  ["code", "name", "date", "weight", "rate", "cost"] as const,
+  { code: "Batch Code", name: "Name", date: "Date", weight: "Weight (kg)", rate: "Cost / kg", cost: "Total Cost" },
+  { code: "text", name: "text", date: "date", weight: "number", rate: "number", cost: "number" },
   {
+    rate: (r: MixRow) => costsHidden ? null : String(r.costPerKg),
+    cost: (r: MixRow) => costsHidden ? null : String(r.totalCost),
     code: (r: MixRow) => r.batchCode,
     name: (r: MixRow) => r.name,
     date: (r: MixRow) => (r.batchDate || r.createdAt)?.slice(0, 10) || null,
@@ -156,9 +159,10 @@ export function ProductionTabPanelExpandableCardSection({
 >) {
   const fmtMoney = useCompactDisplayUsdFormatter();
   const { selectedCompany } = useCompany();
-  const rules = useToolbarColumnRules(
+  const columns = useMemo(() => batchColumns(costsHidden), [costsHidden]);
+  const rules = useLoadedTableColumnMenus(
     isLoading ? [] : (data?.rawMaterial.batches ?? []),
-    batchColumns,
+    columns,
     JSON.stringify([
       selectedCompany?.id,
       selectedCompany?.role,
@@ -168,18 +172,18 @@ export function ProductionTabPanelExpandableCardSection({
       costsHidden,
     ]),
     "production-overview-batches",
-    "Mix batch filters"
+
   );
   const renderProductionMixBatchRow = () => (
-    <Table mobileLayout="cards">
+    <Table mobileLayout="scroll">
       <TableHeader>
         <TableRow>
-          <TableHead>Batch Code</TableHead>
-          <TableHead>Name</TableHead>
-          <TableHead>Date</TableHead>
-          <TableHead className="text-end">Weight (kg)</TableHead>
-          {!costsHidden && <TableHead className="text-end">Cost / kg</TableHead>}
-          {!costsHidden && <TableHead className="text-end">Total Cost</TableHead>}
+          <TableHead>{rules.render("code", "desktop")}</TableHead>
+          <TableHead>{rules.render("name", "desktop")}</TableHead>
+          <TableHead>{rules.render("date", "desktop")}</TableHead>
+          <TableHead className="text-end">{rules.render("weight", "desktop")}</TableHead>
+          {!costsHidden && <TableHead className="text-end">{rules.render("rate", "desktop")}</TableHead>}
+          {!costsHidden && <TableHead className="text-end">{rules.render("cost", "desktop")}</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -197,10 +201,10 @@ export function ProductionTabPanelExpandableCardSection({
           <td colSpan={3} className="px-4 py-2 text-sm font-semibold text-muted-foreground">
             Totals
           </td>
-          <td className="px-4 py-2 text-end font-mono font-bold">{fmtKg(data?.rawMaterial.totalWeightKg ?? 0)}</td>
+          <td className="px-4 py-2 text-end font-mono font-bold">{fmtKg((rules.active ? rules.filteredRows.reduce((sum, row) => sum + Number(row.totalWeightKg), 0) : data?.rawMaterial.totalWeightKg ?? 0))}</td>
           {!costsHidden && <td />}
           {!costsHidden && (
-            <td className="px-4 py-2 text-end font-mono font-bold">{fmtMoney(data?.rawMaterial.totalCost ?? 0)}</td>
+            <td className="px-4 py-2 text-end font-mono font-bold">{fmtMoney((rules.active ? rules.filteredRows.reduce((sum, row) => sum + Number(row.totalCost), 0) : data?.rawMaterial.totalCost ?? 0))}</td>
           )}
         </tr>
       </tfoot>
@@ -227,8 +231,8 @@ export function ProductionTabPanelExpandableCardSection({
         <p className="text-center text-muted-foreground py-6 text-sm">No mix batches in this period</p>
       ) : (
         <div className="table-responsive">
-          {rules.controls}
-          {rules.noMatches && <p className="text-sm text-muted-foreground">No batches match the column filters.</p>}
+          {rules.active && <FilteredNote shown={rules.filteredRows.length} total={data.rawMaterial.batches.length} clear={rules.clear} testId="production-overview-batches-filtered" />}
+          {rules.active && !rules.filteredRows.length && <p className="text-sm text-muted-foreground">No batches match the column filters.</p>}
           {renderProductionMixBatchRow()}
         </div>
       )}
