@@ -169,6 +169,9 @@ async function permitsDestination(identity: ReturnType<typeof isolatedIdentity>,
   const request = rule.risk === "sensitive" ? field(field(intent.input, "plan"), "request") : intent.input;
   if (rule.resource === "erp.linked_purchase_orders" && field(request, "parentPayment")) {
     if (
+      !access.grant.operations.includes("phase8.accounting.payment_post.preview") ||
+      !access.grant.operations.includes("phase8.accounting.payment_post.post") ||
+      (scope.approval && !access.can("erp.vouchers", "approve")) ||
       !access.can("erp.vouchers", "create") ||
       !access.can("erp.vouchers", "view") ||
       !(await allowErpFeatures(client, access, [

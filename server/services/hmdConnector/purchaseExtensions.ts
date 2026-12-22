@@ -1,7 +1,7 @@
 import { allocatePoCharges } from "../../lib/poChargeAllocation";
 import Decimal from "decimal.js";
 import { and, eq, sql, inArray } from "drizzle-orm";
-import { stockItems, stockItemCodeAliases } from "@shared/schema";
+import { stockItems } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { addStockItemAliasTx, stockItemEditRecorder } from "../inventory/stockItemEditCapture";
 import { valueZmwPurchaseAtLockedRate } from "../accounting/zambia/zambiaPurchaseCosting";
