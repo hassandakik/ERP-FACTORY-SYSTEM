@@ -145,6 +145,31 @@ describe("staff tracking bulk save: writes", () => {
       expect([locked.status, locked.body.finalized]).toEqual([409, true]);
     }));
 
+  it("saves a daily note on its own, and keeps it when targets are saved or the day ends", () =>
+    withFactoryWorld(async (w) => {
+      const r = await roster(w);
+      const noteOf = async () => {
+        const [entry] = await w.q<{ notes: string | null }>(
+          `SELECT notes FROM factory_staff_tracking_entries WHERE company_id = $1 AND person_id = $2`,
+          [w.companyId, r.amina]
+        );
+        return entry.notes;
+      };
+      const note = (notes: string) =>
+        post(w, { ...prod, notesOnly: true, records: [{ personType: "worker", personId: r.amina, notes }] });
+      const target = row(r.amina, { targetBales: "8", targetBalesOverridden: true });
+      await post(w, { ...prod, records: [target] });
+      expect((await note("Press repaired")).status).toBe(200);
+      expect(await noteOf()).toBe("Press repaired");
+      expect((await entries(w)).map((e) => e.target_bales)).toEqual(["8.00"]);
+      await post(w, { ...prod, records: [target] });
+      expect(await noteOf()).toBe("Press repaired");
+      await post(w, { ...prod, finalize: true, records: [target] });
+      expect(await noteOf()).toBe("Press repaired");
+      expect((await note("Too late")).status).toBe(409);
+      expect(await noteOf()).toBe("Press repaired");
+    }));
+
   it("saves an approved past attendance edit with its audit and refuses a future date", () =>
     withFactoryWorld(async (w) => {
       const r = await roster(w);

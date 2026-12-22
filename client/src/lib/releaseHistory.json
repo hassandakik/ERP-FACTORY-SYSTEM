@@ -7,7 +7,8 @@
       "Add private Excel and PDF reports, scheduled approval requests, retry handling and alert thresholds to the isolated connector.",
       "Expand isolated connector support for Factory invoices, Retail payments, POS, rent, payroll and page permissions.",
       "Add isolated previews for foreign payments, signed imports, new stock codes, parent-paid charges and linked receipt corrections.",
-      "Add isolated connector lookups for stock by item, purchase orders and movement details. Exclude voided payments from rental balances in the connector."
+      "Add isolated connector lookups for stock by item, purchase orders and movement details. Exclude voided payments from rental balances in the connector.",
+      "Show credit and debit note lines in the order they were entered."
     ]
   },
   {
