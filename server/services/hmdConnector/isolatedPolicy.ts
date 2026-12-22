@@ -169,65 +169,21 @@ async function destinationAllowed(
   return true;
 }
 async function permitsPurchaseExtensions(scope: Scope, request: Json) {
-  const { client, access, rule } = scope;
+  const { rule } = scope;
   if (rule.resource === "erp.linked_purchase_orders" && field(request, "parentPayment")) {
-    if (
-      !access.grant.operations.includes("phase8.accounting.payment_post.preview") ||
-      !access.grant.operations.includes("phase8.accounting.payment_post.post") ||
-      (scope.approval && !access.can("erp.vouchers", "approve")) ||
-      !access.can("erp.vouchers", "create") ||
-      !access.can("erp.vouchers", "view") ||
-      !(await allowErpFeatures(client, access, [
-        "mod_accounting",
-        "page_accounts",
-        "page_vouchers",
-        "act_create_voucher",
-        "fld_account_balances",
-        "fld_bank_balance",
-        "fld_customer_balance",
-        "fld_supplier_balance",
-      ]))
-    )
-      return false;
+    if (!(await permitsParentPayment(scope))) return false;
   }
-  if (rule.id.startsWith("phase6.purchase.") && (field(request, "newItems") || field(request, "newAliases"))) {
-    if (!access.can("erp.stock_items", "view") || !(await allowErpFeatures(client, access, ["page_stock_items"])))
-      return false;
-    if (field(request, "newItems") && !access.can("erp.stock_items", "create")) return false;
-    if (field(request, "newAliases") && !access.can("erp.stock_items", "edit")) return false;
-  }
-  return true;
+  return permitsNewStock(scope, request);
 }
 async function permitsDestination(identity: ReturnType<typeof isolatedIdentity>, scope: Scope) {
-  const { client, intent, access, rule } = scope;
+  const { intent, access, rule } = scope;
   const request = rule.risk === "sensitive" ? field(field(intent.input, "plan"), "request") : intent.input;
   if (rule.id.startsWith("phase10.remaining.erp_pos_post.")) {
-    const d = field(request, "destinationCompanyId");
-    if (d != null) {
-      if (typeof d !== "number" || d === intent.companyId || !(await destinationAllowed(identity, scope, d)))
-        return false;
-      const other = await identity.resolve(client, scope.id, d);
-      if (
-        !other ||
-        ![access, other].every(
-          (x) =>
-            x.can("erp.vouchers", "view") &&
-            x.can("erp.vouchers", "create") &&
-            (!scope.approval || x.can("erp.vouchers", "approve"))
-        )
-      )
-        return false;
-    }
+    if (!(await permitsPosDestination(identity, scope, request))) return false;
   }
   if (!(await permitsPurchaseExtensions(scope, request))) return false;
   if (access.locationId !== null && field(request, "locationId") !== access.locationId) return false;
-  if (rule.resource === "erp.linked_receipts" || rule.resource === "erp.linked_purchase_orders") {
-    if (access.companyType !== "properties") return false;
-    const destination = await linkedDestination(client, intent, rule, request);
-    if (typeof destination !== "number" || destination === intent.companyId) return false;
-    return destinationAllowed(identity, scope, destination);
-  }
-  return true;
+  return permitsLinkedDestination(identity, scope, request);
 }
 export function isolatedPolicy(
   identity: ReturnType<typeof isolatedIdentity>,
@@ -240,13 +196,7 @@ export function isolatedPolicy(
     const pdf = field(intent.input, "format") === "pdf";
     if (pdf && !(await allowErpFeatures(client, access, ["exp_pdf"]))) return false;
     if (rule.resource === "accounting.intercompany") {
-      const d = field(field(intent.input, "filters"), "destinationCompanyId");
-      if (typeof d !== "number" || d === intent.companyId || !(await destinationAllowed(identity, context, d)))
-        return false;
-      const other = await identity.resolve(client, id, d);
-      if (!other || !(await privilegedPermissions({ ...context, intent: { ...intent, companyId: d } }))) return false;
-      if (pdf && !(await allowErpFeatures(client, other, ["exp_pdf"]))) return false;
-      if (!(await withCurrentGrant({ ownerCompanyId: d }, { employeeId: id }, async () => true))) return false;
+      if (!(await permitsReportDestination(identity, context, pdf))) return false;
     }
     return withCurrentGrant({ ownerCompanyId: intent.companyId }, { employeeId: id }, async () => true);
   }
@@ -304,4 +254,83 @@ export function isolatedPolicy(
       return registry.project(intent, raw);
     },
   };
+}
+
+async function permitsParentPayment({ client, access, approval }: Scope) {
+  if (
+    !access.grant.operations.includes("phase8.accounting.payment_post.preview") ||
+    !access.grant.operations.includes("phase8.accounting.payment_post.post") ||
+    (approval && !access.can("erp.vouchers", "approve")) ||
+    !access.can("erp.vouchers", "create") ||
+    !access.can("erp.vouchers", "view") ||
+    !(await allowErpFeatures(client, access, [
+      "mod_accounting",
+      "page_accounts",
+      "page_vouchers",
+      "act_create_voucher",
+      "fld_account_balances",
+      "fld_bank_balance",
+      "fld_customer_balance",
+      "fld_supplier_balance",
+    ]))
+  )
+    return false;
+
+  return true;
+}
+
+async function permitsPosDestination(identity: ReturnType<typeof isolatedIdentity>, scope: Scope, request: Json) {
+  const { client, intent, access } = scope;
+  const d = field(request, "destinationCompanyId");
+  if (d != null) {
+    if (typeof d !== "number" || d === intent.companyId || !(await destinationAllowed(identity, scope, d)))
+      return false;
+    const other = await identity.resolve(client, scope.id, d);
+    if (
+      !other ||
+      ![access, other].every(
+        (x) =>
+          x.can("erp.vouchers", "view") &&
+          x.can("erp.vouchers", "create") &&
+          (!scope.approval || x.can("erp.vouchers", "approve"))
+      )
+    )
+      return false;
+  }
+
+  return true;
+}
+
+async function permitsReportDestination(identity: ReturnType<typeof isolatedIdentity>, context: Scope, pdf: boolean) {
+  const { intent, client, id } = context;
+  const d = field(field(intent.input, "filters"), "destinationCompanyId");
+  if (typeof d !== "number" || d === intent.companyId || !(await destinationAllowed(identity, context, d)))
+    return false;
+  const other = await identity.resolve(client, id, d);
+  if (!other || !(await privilegedPermissions({ ...context, intent: { ...intent, companyId: d } }))) return false;
+  if (pdf && !(await allowErpFeatures(client, other, ["exp_pdf"]))) return false;
+  if (!(await withCurrentGrant({ ownerCompanyId: d }, { employeeId: id }, async () => true))) return false;
+
+  return true;
+}
+
+async function permitsNewStock({ rule, access, client }: Scope, request: Json) {
+  if (rule.id.startsWith("phase6.purchase.") && (field(request, "newItems") || field(request, "newAliases"))) {
+    if (!access.can("erp.stock_items", "view") || !(await allowErpFeatures(client, access, ["page_stock_items"])))
+      return false;
+    if (field(request, "newItems") && !access.can("erp.stock_items", "create")) return false;
+    if (field(request, "newAliases") && !access.can("erp.stock_items", "edit")) return false;
+  }
+  return true;
+}
+
+async function permitsLinkedDestination(identity: ReturnType<typeof isolatedIdentity>, scope: Scope, request: Json) {
+  const { client, intent, access, rule } = scope;
+  if (rule.resource === "erp.linked_receipts" || rule.resource === "erp.linked_purchase_orders") {
+    if (access.companyType !== "properties") return false;
+    const destination = await linkedDestination(client, intent, rule, request);
+    if (typeof destination !== "number" || destination === intent.companyId) return false;
+    return destinationAllowed(identity, scope, destination);
+  }
+  return true;
 }

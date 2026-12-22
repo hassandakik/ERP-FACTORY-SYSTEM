@@ -127,23 +127,7 @@ export function createHmdFactoryMutationBindings(input: {
 }
 
 function attendanceSetBinding(review: string, source?: PhysicalEvidence) {
-  async function device(context: unknown, actor: ConnectorActor, c: number, r: AttendanceSetRequest, consume: boolean) {
-    if (!r.deviceEvidenceId) return;
-    const db = asClient(context);
-    const e = await source?.lock(db, r.deviceEvidenceId);
-    if (
-      e?.kind !== "attendance" ||
-      e.employeeId !== actor.employeeId ||
-      e.companyId !== c ||
-      e.workerId !== r.workerId ||
-      e.date !== r.date ||
-      r.status !== "Present" ||
-      e.revision !== r.expectedRevision ||
-      !(e.expiresAt > Date.now())
-    )
-      throw Error("Invalid attendance evidence");
-    if (consume && !(await source?.consume(db, r.deviceEvidenceId))) throw Error("Attendance evidence reused");
-  }
+  const device = attendanceDevice(source);
   return Object.freeze({
     key: "attendance_set",
     reviewId: `erp-factory-attendance-set-${review}`,
@@ -169,22 +153,7 @@ function attendanceSetBinding(review: string, source?: PhysicalEvidence) {
       const effect = attendanceEffect(companyId, plan.request, before);
       if (!sameEffect(effect, plan.effect)) throw new Error("HMD attendance plan changed");
       await device(context, actor, companyId, plan.request, true);
-      const record = {
-        workerId: plan.request.workerId,
-        attendanceDate: plan.request.date,
-        status: plan.request.status,
-        notes: plan.request.notes,
-      };
-      const conflict = await attendanceWorkerConflict(tx, companyId, [record]);
-      if (conflict) throw new Error(conflict.message);
-      await saveAttendanceBatchTx(tx, {
-        companyId,
-        records: [record],
-        approvedBy: null,
-        requesterId: actor.employeeId,
-        requesterName: "hmd-connector",
-        now: new Date(),
-      });
+      await writeAttendance(tx, companyId, actor, plan);
       const [persisted] = await tx
         .select()
         .from(factoryAttendance)
@@ -239,4 +208,57 @@ function attendanceReadBinding(review: string) {
       };
     },
   });
+}
+
+function attendanceDevice(source?: PhysicalEvidence) {
+  async function device(context: unknown, actor: ConnectorActor, c: number, r: AttendanceSetRequest, consume: boolean) {
+    if (!r.deviceEvidenceId) return;
+    const db = asClient(context);
+    const e = await source?.lock(db, r.deviceEvidenceId);
+    if (
+      e?.kind !== "attendance" ||
+      e.employeeId !== actor.employeeId ||
+      e.companyId !== c ||
+      !matchesAttendance(e, r) ||
+      e.revision !== r.expectedRevision ||
+      !(e.expiresAt > Date.now())
+    )
+      throw Error("Invalid attendance evidence");
+    if (consume) await consumeEvidence(db, r.deviceEvidenceId);
+  }
+
+  async function consumeEvidence(
+    db: ReturnType<typeof asClient>,
+    id: NonNullable<AttendanceSetRequest["deviceEvidenceId"]>
+  ) {
+    if (!(await source?.consume(db, id))) throw Error("Attendance evidence reused");
+  }
+  return device;
+}
+
+async function writeAttendance(
+  tx: ReturnType<typeof asTransaction>,
+  companyId: number,
+  actor: ConnectorActor,
+  plan: { request: AttendanceSetRequest }
+) {
+  const record = {
+    workerId: plan.request.workerId,
+    attendanceDate: plan.request.date,
+    status: plan.request.status,
+    notes: plan.request.notes,
+  };
+  const conflict = await attendanceWorkerConflict(tx, companyId, [record]);
+  if (conflict) throw new Error(conflict.message);
+  await saveAttendanceBatchTx(tx, {
+    companyId,
+    records: [record],
+    approvedBy: null,
+    requesterId: actor.employeeId,
+    requesterName: "hmd-connector",
+    now: new Date(),
+  });
+}
+function matchesAttendance(e: { workerId: unknown; date: unknown }, r: AttendanceSetRequest) {
+  return e.workerId === r.workerId && e.date === r.date && r.status === "Present";
 }

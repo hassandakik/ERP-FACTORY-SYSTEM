@@ -149,7 +149,7 @@ function fileAccess(
       const tx = current.getStore();
       const access = tx && (await identity.resolve(tx.context, employeeId, companyId));
       if (!tx || !access || (!mine && !access.grant.approve)) throw Error("Queue denied");
-      return pendingReports(tx.context, companyId, employeeId, policy, identity, mine, cursor);
+      return pendingReports(tx.context, companyId, employeeId, { policy, identity, mine, cursor });
     });
   return { report, file, queue };
 }

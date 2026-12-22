@@ -72,10 +72,7 @@ async function checkout(db: PoolClient, c: number, userId: string, r: Shift) {
   async function journals(
     voucherKey: string,
     parts: Tender[],
-    total: string,
-    cost: string,
-    tax: string,
-    refund = false
+    { total, cost, tax, refund = false }: { total: string; cost: string; tax: string; refund?: boolean }
   ) {
     const line = (id: number, debit: boolean, amount: string, accountKind = "ledger") => ({
       voucherKey,
@@ -174,56 +171,9 @@ function saleTenders(r: Sale, total: string): Tender[] {
 const sale = mutation("retail_sale_post", cashier, async (db, c, r: Sale, actor) => {
   const { input, tx, base, accountId, journals } = await checkout(db, c, actor.employeeId, r);
   const sourceKey = "retail_sale_post:" + c + ":" + r.clientReference;
-  const items = saleItems(r);
-  const settings = await loadRetailSettings(c, tx),
-    promotions = await listActiveRetailPromotions(c, new Date(), tx);
-  const { priced } = await prepareRetailSalePricing(tx, { companyId: c, items, settings, promotions });
-  const pricing = [];
-  const lines = [];
-  for (const { variantId, quantity } of items) {
-    const row = await stock(db, c, r.locationId, variantId);
-    const beforeQuantity = exact(row.quantity, 3),
-      after = new Decimal(beforeQuantity).minus(quantity);
-    if (after.isNegative()) return null;
-    const pricedLine = priced.lines.find((x) => x.variantId === variantId);
-    if (!pricedLine || !new Decimal(pricedLine.originalUnitPrice).eq(row.selling_price)) return null;
-    const unitPrice = exact(row.selling_price),
-      gross = new Decimal(unitPrice).times(quantity).toFixed(2),
-      net = new Decimal(pricedLine.netLineTotal).toFixed(2),
-      discount = new Decimal(gross)
-        .minus(net)
-        .minus(settings.taxInclusive ? pricedLine.taxAmount : 0)
-        .toFixed(2);
-    const o = r.overrides?.find((x) => x.variantId === variantId);
-    if (
-      o &&
-      (!pricedLine.priceOverride ||
-        !new Decimal(o.unitPrice)
-          .times(quantity)
-          .eq(settings.taxInclusive ? pricedLine.lineTotal : pricedLine.netLineTotal))
-    )
-      return null;
-    pricing.push({
-      variantId,
-      listPrice: unitPrice,
-      taxInclusive: settings.taxInclusive,
-      discount,
-      tax: new Decimal(pricedLine.taxAmount).toFixed(2),
-      ...(pricedLine.promotionId ? { promotionId: pricedLine.promotionId } : {}),
-      ...(o ? { override: o.unitPrice } : {}),
-    });
-    lines.push({
-      variantId,
-      quantity: quantity.toFixed(3),
-      beforeQuantity,
-      afterQuantity: after.toFixed(3),
-      unitPrice,
-      gross,
-      discount,
-      net,
-      cost: exact(new Decimal(row.average_cost).times(quantity).toString()),
-    });
-  }
+  const quote = await priceSale(db, c, r, tx);
+  if (!quote) return null;
+  const { items, settings, promotions, priced, pricing, lines } = quote;
   const total = new Decimal(priced.totalAmount).toFixed(2),
     totalCost = Decimal.sum(...lines.map((l) => l.cost)).toFixed(2),
     tax = new Decimal(priced.taxAmount).toFixed(2);
@@ -243,7 +193,7 @@ const sale = mutation("retail_sale_post", cashier, async (db, c, r: Sale, actor)
     tender: parts[0],
     ...(r.payments ? { tenders: parts } : {}),
     stockOverride: false,
-    ...(await journals(sourceKey, parts, total, totalCost, tax)),
+    ...(await journals(sourceKey, parts, { total, cost: totalCost, tax })),
   };
   return {
     table: "retail_pos_sales",
@@ -270,20 +220,7 @@ const sale = mutation("retail_sale_post", cashier, async (db, c, r: Sale, actor)
         `select s.accounting_voucher_id voucher from retail_pos_sales s where s.company_id=$1 and s.id=$2 and s.total_amount=$3 and s.status='completed' and s.tax_amount=$4 and s.shift_id=$5`,
         [c, posted.saleId, total, tax, r.shiftId]
       );
-      const saved = await db.query(
-        "select ledger_account_id,bank_account_id,method,amount from retail_pos_payments where company_id=$1 and sale_id=$2 and shift_id=$3 and payment_type='payment' order by id",
-        [c, posted.saleId, r.shiftId]
-      );
-      if (
-        saved.rows.length !== parts.length ||
-        saved.rows.some(
-          (row, i) =>
-            row.method !== parts[i].paymentKind ||
-            (row.bank_account_id ?? row.ledger_account_id) !== parts[i].accountId ||
-            !new Decimal(row.amount).eq(parts[i].amount)
-        )
-      )
-        throw Error("Payment changed");
+      await verifyPayments(db, c, posted.saleId, r.shiftId, parts);
       await verify(db, c, r.locationId, effect, header.voucher);
       return posted.saleId;
     },
@@ -297,7 +234,7 @@ const refund = mutation("retail_return", cashier, async (db, c, r: Refund, actor
   const sourceKey = "retail-return:" + c + ":" + r.saleId + ":" + r.clientReference;
   const totalRefund = Decimal.sum(...lines.map((l) => l.refundAmount)).toFixed(2),
     totalRestoredCost = Decimal.sum(...lines.map((l) => l.restoredCost)).toFixed(2);
-  const { tenders, originalTenders } = await allocation(db, c, r, accountId, history, totalRefund);
+  const { tenders, originalTenders } = await allocation(db, c, r, { cash: accountId, history, total: totalRefund });
   const effect = {
     ...base,
     revision: stable(history),
@@ -312,7 +249,12 @@ const refund = mutation("retail_return", cashier, async (db, c, r: Refund, actor
     originalTenders,
     originalTender: originalTenders[0],
     previousTenderRefunded: history.refunded,
-    ...(await journals(sourceKey, tenders, totalRefund, totalRestoredCost, taxRefund, true)),
+    ...(await journals(sourceKey, tenders, {
+      total: totalRefund,
+      cost: totalRestoredCost,
+      tax: taxRefund,
+      refund: true,
+    })),
   };
   return {
     table: "retail_pos_returns",
@@ -328,16 +270,7 @@ const refund = mutation("retail_return", cashier, async (db, c, r: Refund, actor
       )
         throw Error("Return changed");
       const refunds = await refundRetailPaymentsTx(tx, { ...data, refundAmount: totalRefund, destination: "original" });
-      if (
-        refunds.length !== tenders.length ||
-        refunds.some(
-          (x, i) =>
-            (x.bankAccountId ?? x.ledgerAccountId) !== tenders[i].accountId ||
-            x.method !== tenders[i].paymentKind ||
-            !x.amount.eq(tenders[i].amount)
-        )
-      )
-        throw Error("Tender changed");
+      verifyRefundTenders(refunds, tenders);
       const posted = await postRetailRefundAccountingTx(tx, {
         ...data,
         sourceType: "retail-pos-return",
@@ -408,4 +341,92 @@ async function planRefundLines(db: PoolClient, c: number, r: Refund) {
     });
   }
   return { lines, items, history, taxRefund: exact(tax.toString()) };
+}
+
+async function priceSale(db: PoolClient, c: number, r: Sale, tx: ReturnType<typeof connectorTransaction>) {
+  const items = saleItems(r);
+  const settings = await loadRetailSettings(c, tx),
+    promotions = await listActiveRetailPromotions(c, new Date(), tx);
+  const { priced } = await prepareRetailSalePricing(tx, { companyId: c, items, settings, promotions });
+  const pricing = [];
+  const lines = [];
+  for (const { variantId, quantity } of items) {
+    const row = await stock(db, c, r.locationId, variantId);
+    const beforeQuantity = exact(row.quantity, 3),
+      after = new Decimal(beforeQuantity).minus(quantity);
+    if (after.isNegative()) return null;
+    const pricedLine = priced.lines.find((x) => x.variantId === variantId);
+    if (!pricedLine || !new Decimal(pricedLine.originalUnitPrice).eq(row.selling_price)) return null;
+    const unitPrice = exact(row.selling_price),
+      gross = new Decimal(unitPrice).times(quantity).toFixed(2),
+      net = new Decimal(pricedLine.netLineTotal).toFixed(2),
+      discount = new Decimal(gross)
+        .minus(net)
+        .minus(settings.taxInclusive ? pricedLine.taxAmount : 0)
+        .toFixed(2);
+    const o = r.overrides?.find((x) => x.variantId === variantId);
+    if (o && !matchesOverride(o.unitPrice, quantity, pricedLine, settings.taxInclusive)) return null;
+    pricing.push({
+      variantId,
+      listPrice: unitPrice,
+      taxInclusive: settings.taxInclusive,
+      discount,
+      tax: new Decimal(pricedLine.taxAmount).toFixed(2),
+      ...(pricedLine.promotionId ? { promotionId: pricedLine.promotionId } : {}),
+      ...(o ? { override: o.unitPrice } : {}),
+    });
+    lines.push({
+      variantId,
+      quantity: quantity.toFixed(3),
+      beforeQuantity,
+      afterQuantity: after.toFixed(3),
+      unitPrice,
+      gross,
+      discount,
+      net,
+      cost: exact(new Decimal(row.average_cost).times(quantity).toString()),
+    });
+  }
+
+  return { items, settings, promotions, priced, pricing, lines };
+}
+
+async function verifyPayments(db: PoolClient, c: number, saleId: number, shiftId: number, parts: Tender[]) {
+  const saved = await db.query(
+    "select ledger_account_id,bank_account_id,method,amount from retail_pos_payments where company_id=$1 and sale_id=$2 and shift_id=$3 and payment_type='payment' order by id",
+    [c, saleId, shiftId]
+  );
+  if (
+    saved.rows.length !== parts.length ||
+    saved.rows.some(
+      (row, i) =>
+        row.method !== parts[i].paymentKind ||
+        (row.bank_account_id ?? row.ledger_account_id) !== parts[i].accountId ||
+        !new Decimal(row.amount).eq(parts[i].amount)
+    )
+  )
+    throw Error("Payment changed");
+}
+function matchesOverride(
+  price: Decimal.Value,
+  qty: Decimal.Value,
+  line: Awaited<ReturnType<typeof prepareRetailSalePricing>>["priced"]["lines"][number],
+  inclusive: boolean
+) {
+  return (
+    Boolean(line.priceOverride) && new Decimal(price).times(qty).eq(inclusive ? line.lineTotal : line.netLineTotal)
+  );
+}
+
+function verifyRefundTenders(refunds: Awaited<ReturnType<typeof refundRetailPaymentsTx>>, tenders: Tender[]) {
+  if (
+    refunds.length !== tenders.length ||
+    refunds.some(
+      (x, i) =>
+        (x.bankAccountId ?? x.ledgerAccountId) !== tenders[i].accountId ||
+        x.method !== tenders[i].paymentKind ||
+        !x.amount.eq(tenders[i].amount)
+    )
+  )
+    throw Error("Tender changed");
 }

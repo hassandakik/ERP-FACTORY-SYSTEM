@@ -50,21 +50,7 @@ async function replayTx(
     payload.replacementRequestKey !== (replacement?.requestKey ?? null)
   )
     rejectEdit("Receipt was already corrected by a different request", "IC_RECEIPT_CORRECTION_REPLAY");
-  let replacementReceiptId: number | null = null;
-  if (replacement) {
-    const [row] = await tx
-      .select()
-      .from(intercompanyDestinationReceipts)
-      .where(
-        and(
-          eq(intercompanyDestinationReceipts.tradeId, trade.id),
-          eq(intercompanyDestinationReceipts.requestKey, replacement.requestKey)
-        )
-      );
-    if (!row || row.requestFingerprint !== receiptFingerprint(replacement))
-      throw new Error("Replacement receipt audit is incomplete");
-    replacementReceiptId = row.id;
-  }
+  const replacementReceiptId = await replacementId(tx, trade, replacement);
   return { tradeId: trade.id, reversedReceiptId: input.receiptId, replacementReceiptId, replayed: true };
 }
 async function loadCorrectableTradeTx(tx: DbTransaction, trade: Trade, input: CorrectLinkedReceiptInput) {
@@ -261,20 +247,7 @@ export async function planLinkedReceiptReversalTx(
   input: CorrectLinkedReceiptInput,
   actor: EditIdentity
 ) {
-  const replacement = validate(input);
-  if (trade.id !== input.tradeId || replacement || input.action !== "reverse")
-    rejectEdit("Only the selected trade's permanent receipt reversal is supported");
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK},${trade.sourceCompanyId})`);
-  const { data, proof, journals, plan } = await prepareCorrectionTx(tx, trade, input, actor, null);
-  const charged = money(proof.receipt.localChargeTotal).gt(0);
-  if (
-    charged !== Boolean(journals.localJournal) ||
-    charged !== Boolean(plan.charges) ||
-    charged !== input.confirmedLocalChargeCorrection
-  )
-    rejectEdit("Local charge approval or journals do not match");
-  if (proof.receipt.accountingBasis !== "git" || !journals.receiptJournal || !plan.receipt)
-    rejectEdit("The dedicated connector reversal requires verified Inventory/GIT accounting");
+  const { data, proof, journals, plan, receiptJournal, receiptPlan } = await reversalEvidence(tx, trade, input, actor);
   const lineEffect = (line: { ledgerAccountId: number; debit: string; credit: string }) => ({
     accountId: line.ledgerAccountId,
     side: money(line.debit).gt(0) ? ("debit" as const) : ("credit" as const),
@@ -311,8 +284,8 @@ export async function planLinkedReceiptReversalTx(
     originalVouchers: [
       {
         kind: "receipt" as const,
-        voucherId: journals.receiptJournal.id,
-        lines: journals.receiptJournal.lines.map(lineEffect),
+        voucherId: receiptJournal.id,
+        lines: receiptJournal.lines.map(lineEffect),
       },
       ...(journals.localJournal
         ? [
@@ -328,7 +301,7 @@ export async function planLinkedReceiptReversalTx(
       {
         kind: "receipt" as const,
         voucherKey: `linked-receipt-reversal-base-${proof.receipt.id}`,
-        lines: plan.receipt.lines.map(lineEffect),
+        lines: receiptPlan.lines.map(lineEffect),
       },
       ...(plan.charges
         ? [
@@ -371,4 +344,48 @@ export async function correctLinkedReceipt(input: CorrectLinkedReceiptInput, act
   return withTradeScope(actor, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
     db.transaction((tx) => correctLinkedReceiptTx(tx, trade, input, actor), { isolationLevel: "serializable" })
   );
+}
+
+async function replacementId(tx: DbTransaction, trade: Trade, replacement: ReceiveIntercompanyTradeInput | null) {
+  let replacementReceiptId: number | null = null;
+  if (replacement) {
+    const [row] = await tx
+      .select()
+      .from(intercompanyDestinationReceipts)
+      .where(
+        and(
+          eq(intercompanyDestinationReceipts.tradeId, trade.id),
+          eq(intercompanyDestinationReceipts.requestKey, replacement.requestKey)
+        )
+      );
+    if (!row || row.requestFingerprint !== receiptFingerprint(replacement))
+      throw new Error("Replacement receipt audit is incomplete");
+    replacementReceiptId = row.id;
+  }
+
+  return replacementReceiptId;
+}
+
+async function reversalEvidence(
+  tx: DbTransaction,
+  trade: Trade,
+  input: CorrectLinkedReceiptInput,
+  actor: EditIdentity
+) {
+  const replacement = validate(input);
+  if (trade.id !== input.tradeId || replacement || input.action !== "reverse")
+    rejectEdit("Only the selected trade's permanent receipt reversal is supported");
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK},${trade.sourceCompanyId})`);
+  const { data, proof, journals, plan } = await prepareCorrectionTx(tx, trade, input, actor, null);
+  const charged = money(proof.receipt.localChargeTotal).gt(0);
+  if (
+    charged !== Boolean(journals.localJournal) ||
+    charged !== Boolean(plan.charges) ||
+    charged !== input.confirmedLocalChargeCorrection
+  )
+    rejectEdit("Local charge approval or journals do not match");
+  if (proof.receipt.accountingBasis !== "git" || !journals.receiptJournal || !plan.receipt)
+    rejectEdit("The dedicated connector reversal requires verified Inventory/GIT accounting");
+
+  return { data, proof, journals, plan, receiptJournal: journals.receiptJournal, receiptPlan: plan.receipt };
 }

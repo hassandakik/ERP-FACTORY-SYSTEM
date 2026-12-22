@@ -124,15 +124,7 @@ const receive = mutation(
         journals,
       },
       async save() {
-        const [lease] = await tx
-          .select()
-          .from(propertyContracts)
-          .where(and(eq(propertyContracts.companyId, c), eq(propertyContracts.id, contractId)));
-        const [unit] = await tx
-          .select()
-          .from(propertyUnits)
-          .where(and(eq(propertyUnits.companyId, c), eq(propertyUnits.id, unitId)));
-        if (!lease || !unit) throw Error("Local lease required");
+        const { lease, unit } = await leaseDetails(tx, c, contractId, unitId);
         const group = await allocateRentalPaymentGroup(
           {
             companyId: c,
@@ -157,16 +149,7 @@ const receive = mutation(
         const row = group.scheduledRows[0];
         if (group.replayed || !group.postedNow || group.scheduledRows.length !== (allocations?.length ?? 1) || !row)
           throw Error("Unexpected allocation");
-        if (allocations) {
-          for (const [i, a] of allocations.entries()) {
-            const item = group.scheduledRows[i];
-            await one(
-              db,
-              `select p.id from property_payments p join property_monthly_ledger l on l.company_id=p.company_id and l.id=p.ledger_row_id and l.contract_id=p.contract_id and l.unit_id=p.unit_id and l.year=p.for_year and l.month=p.for_month where p.company_id=$1 and p.contract_id=$2 and p.unit_id=$3 and p.id=$4 and p.for_year=$5 and p.for_month=$6 and p.amount=$7 and p.posting_status='POSTED' and p.cash_account_id=$8 and p.voucher_id=(select voucher_id from property_payments where id=$9 and company_id=$1)`,
-              [c, contractId, unitId, item.id, a.year, a.month, a.amount, accountId, row.id]
-            );
-          }
-        }
+        await verifyAllocations(db, c, r, allocations, group);
         await verifyReceipt(db, c, r, row.id, { amount: allocations?.[0]?.amount ?? amount, afterPaid, journals });
 
         return row.id;
@@ -270,4 +253,43 @@ function receiptDetailsChanged(saved: Awaited<ReturnType<typeof payment>>, r: Ro
     saved.unitId !== unitId ||
     saved.paymentDate !== paymentDate
   );
+}
+
+async function leaseDetails(
+  tx: ReturnType<typeof connectorTransaction>,
+  c: number,
+  contractId: number,
+  unitId: number
+) {
+  const [lease] = await tx
+    .select()
+    .from(propertyContracts)
+    .where(and(eq(propertyContracts.companyId, c), eq(propertyContracts.id, contractId)));
+  const [unit] = await tx
+    .select()
+    .from(propertyUnits)
+    .where(and(eq(propertyUnits.companyId, c), eq(propertyUnits.id, unitId)));
+  if (!lease || !unit) throw Error("Local lease required");
+
+  return { lease, unit };
+}
+
+async function verifyAllocations(
+  db: PoolClient,
+  c: number,
+  { contractId, unitId, accountId }: Row,
+  allocations: Awaited<ReturnType<typeof schedule>> | undefined,
+  group: Awaited<ReturnType<typeof allocateRentalPaymentGroup>>
+) {
+  const row = group.scheduledRows[0];
+  if (allocations) {
+    for (const [i, a] of allocations.entries()) {
+      const item = group.scheduledRows[i];
+      await one(
+        db,
+        `select p.id from property_payments p join property_monthly_ledger l on l.company_id=p.company_id and l.id=p.ledger_row_id and l.contract_id=p.contract_id and l.unit_id=p.unit_id and l.year=p.for_year and l.month=p.for_month where p.company_id=$1 and p.contract_id=$2 and p.unit_id=$3 and p.id=$4 and p.for_year=$5 and p.for_month=$6 and p.amount=$7 and p.posting_status='POSTED' and p.cash_account_id=$8 and p.voucher_id=(select voucher_id from property_payments where id=$9 and company_id=$1)`,
+        [c, contractId, unitId, item.id, a.year, a.month, a.amount, accountId, row.id]
+      );
+    }
+  }
 }

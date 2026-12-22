@@ -99,12 +99,8 @@ export async function verifyNewCodes(
   const planned = [...(r.newItems ?? []), ...(r.newAliases ?? [])];
   if (!planned.length) return [];
   if (stockItemEditRecorder("purchase-import").active) return false;
-  const codes: string[] = [];
-  for (const x of planned) {
-    const line = doc.items.find((l) => l.row === x.row);
-    if (!line || line.barcode.length > 50 || !line.itemName.trim() || new Decimal(line.quantity).lte(0)) return false;
-    codes.push(line.barcode.toLowerCase());
-  }
+  const codes = plannedCodes(planned, doc);
+  if (!codes) return false;
   const ids = [...new Set(r.newAliases?.map((a) => a.stockItemId))];
   const identities = [];
   if (ids.length) {
@@ -125,9 +121,7 @@ export async function persistMappings(
   tx: DbTransaction,
   c: number,
   userId: string,
-  r: PurchaseRequest,
-  doc: PurchaseDocument,
-  fresh: ReadyPurchasePlan
+  { r, doc, fresh }: { r: PurchaseRequest; doc: PurchaseDocument; fresh: ReadyPurchasePlan }
 ) {
   const mappings = [];
   for (const m of fresh.mappings) {
@@ -153,7 +147,7 @@ export async function persistMappings(
         companyId: c,
         userId,
         username: userId,
-        action: m.match === "create" ? "create" : "update",
+        action: mappingAction(m.match),
         tableName: "stock_items",
         recordId: id,
         recordIdentifier: line.barcode,
@@ -165,4 +159,18 @@ export async function persistMappings(
     mappings.push({ ...m, stockItemId: id });
   }
   return { ...fresh, mappings };
+}
+
+function plannedCodes(planned: { row: number }[], doc: PurchaseDocument) {
+  const codes: string[] = [];
+  for (const x of planned) {
+    const line = doc.items.find((l) => l.row === x.row);
+    if (!line || line.barcode.length > 50 || !line.itemName.trim() || new Decimal(line.quantity).lte(0)) return false;
+    codes.push(line.barcode.toLowerCase());
+  }
+
+  return codes;
+}
+function mappingAction(match: "create" | "add_alias") {
+  return match === "create" ? ("create" as const) : ("update" as const);
 }

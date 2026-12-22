@@ -192,10 +192,9 @@ async function prepareSale(db: PoolClient, c: number, r: Sale, actor: Actor) {
     cogsAccountId = await ledger(db, c, "COGS"),
     inventoryAccountId = await ledger(db, c, "INVENTORY");
   const sourceKey = "erp_pos_post:" + c + ":" + r.clientReference;
-  if (isPhase9LanPrimary() !== !!r.offlineSaleId) return null;
-  const siteId = r.offlineSaleId ? readFactoryEdgeConfiguration().siteId : null;
-  if (r.offlineSaleId && (!siteId || r.destinationCompanyId)) return null;
-  const clientSaleId = r.offlineSaleId ?? digest(sourceKey).slice(0, 36);
+  const ids = saleIdentity(r, sourceKey);
+  if (!ids) return null;
+  const { siteId, clientSaleId } = ids;
   const lines = await saleLines(db, c, r);
   if (!lines) return null;
   const total = Decimal.sum(...lines.map((l) => l.net)).toFixed(2),
@@ -203,7 +202,14 @@ async function prepareSale(db: PoolClient, c: number, r: Sale, actor: Actor) {
   const tender = { accountKind: "ledger", accountId, paymentKind: "cash", amount: total };
   const revenue = pair(sourceKey, accountId, revenueAccountId, total),
     cost = pair(sourceKey + ":cost", cogsAccountId, inventoryAccountId, totalCost);
-  const mirror = await prepareMirror(db, actor, c, r.destinationCompanyId, accountId, total, day, sourceKey);
+  const mirror = await prepareMirror(db, actor, {
+    c,
+    d: r.destinationCompanyId,
+    cash: accountId,
+    amount: total,
+    day,
+    key: sourceKey,
+  });
   const effect = {
     ...(mirror ? { mirror: mirror.effect } : {}),
     ...(siteId ? { siteId, offlineSaleId: clientSaleId } : {}),
@@ -232,4 +238,13 @@ async function prepareSale(db: PoolClient, c: number, r: Sale, actor: Actor) {
     lines,
   };
   return { tx, mirror, effect, day, user, clientSaleId, revenue, cost };
+}
+
+function saleIdentity(r: Sale, sourceKey: string) {
+  if (isPhase9LanPrimary() !== !!r.offlineSaleId) return null;
+  const siteId = r.offlineSaleId ? readFactoryEdgeConfiguration().siteId : null;
+  if (r.offlineSaleId && (!siteId || r.destinationCompanyId)) return null;
+  const clientSaleId = r.offlineSaleId ?? digest(sourceKey).slice(0, 36);
+
+  return { siteId, clientSaleId };
 }

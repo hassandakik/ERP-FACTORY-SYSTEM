@@ -132,10 +132,9 @@ export async function purchaseMappings(
     const exact = direct.filter((item) => item.code === line.barcode && item.active && !item.deletedAt);
     const alias = aliases.filter((item) => item.alias === line.barcode && item.active && !item.deletedAt);
     if (exact.length + alias.length === 0) {
-      const create = request?.newItems?.find((x) => x.row === line.row);
-      const add = request?.newAliases?.find((x) => x.row === line.row);
-      if (!create && !add) return blocked(line.row, "unmapped");
-      mappings.push({ row: line.row, stockItemId: add?.stockItemId ?? 0, match: add ? "add_alias" : "create" });
+      const mapping = proposedMapping(request, line.row);
+      if (!mapping) return blocked(line.row, "unmapped");
+      mappings.push(mapping);
       continue;
     }
     if (exact.length + alias.length > 1) return blocked(line.row, "ambiguous_alias");
@@ -178,4 +177,10 @@ export function purchaseOrdersWithCharges(document: PurchaseDocument, orderNumbe
   )
     return blocked(0, "invalid_amount");
   return { status: "ready" as const, orders };
+}
+function proposedMapping(request: PurchaseRequest | undefined, row: number) {
+  const create = request?.newItems?.find((x) => x.row === row);
+  const add = request?.newAliases?.find((x) => x.row === row);
+  if (!create && !add) return null;
+  return { row, stockItemId: add?.stockItemId ?? 0, match: add ? ("add_alias" as const) : ("create" as const) };
 }

@@ -13,12 +13,14 @@ import { journal, pair } from "./modulePosting";
 export async function prepareMirror(
   db: PoolClient,
   actor: Actor,
-  c: number,
-  d: number | undefined,
-  cash: number,
-  amount: string,
-  day: string,
-  key: string
+  {
+    c,
+    d,
+    cash,
+    amount,
+    day,
+    key,
+  }: { c: number; d: number | undefined; cash: number; amount: string; day: string; key: string }
 ) {
   const tx = connectorTransaction(db);
   await db.query("select pg_advisory_xact_lock(74123,$1)", [c]);

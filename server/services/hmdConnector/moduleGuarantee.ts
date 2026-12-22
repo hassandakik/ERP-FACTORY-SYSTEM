@@ -83,31 +83,10 @@ type Receipt = {
   reason: string;
 };
 const receive = mutation("guarantee_receive", propertiesAdmin, async (db, c, r: Receipt, actor) => {
-  const { posted, view } = await position(db, c, r);
+  const context = await guaranteeContext(db, c, r);
+  if (!context) return null;
+  const { tx, view, amount, periodRevision, depositAccountId } = context;
   const { contractId, unitId, paymentDate, accountId } = r;
-  const tx = connectorTransaction(db),
-    amount = exact(r.amount);
-  if (
-    view.linked ||
-    posted ||
-    view.postedGuarantee !== "0.00" ||
-    view.unitId !== unitId ||
-    view.guarantee !== amount ||
-    view.allocations.some((a) => a.guarantee) ||
-    paymentDate > (await companyBusinessDate(c, tx))
-  )
-    return null;
-  const periodRevision = digest(await openPeriodRevision(tx, c, paymentDate));
-  await one(
-    db,
-    `select a.id from ledger_accounts a join companies c on c.id=a.company_id and c.base_currency='USD' where a.company_id=$1 and a.id=$2 and a.active and a.account_type='Cash' and a.deleted_at is null and not a.is_hidden and coalesce(a.opening_balance_currency,'USD')='USD' for share`,
-    [c, accountId]
-  );
-  const { id: depositAccountId } = await one<{ id: number }>(
-    db,
-    "select id from ledger_accounts where company_id=$1 and code='TENANT-DEP' and account_type='Liability' and active and deleted_at is null for share",
-    [c]
-  );
   const sourceKey = "guarantee:" + c + ":" + r.clientReference;
   const entries = pair(sourceKey, accountId, depositAccountId, amount);
   const effect = {
@@ -180,3 +159,33 @@ export const guaranteeModules: RemainingBinding<unknown>[] = [
   ),
   receive,
 ];
+
+async function guaranteeContext(db: PoolClient, c: number, r: Receipt) {
+  const { posted, view } = await position(db, c, r);
+  const { unitId, paymentDate, accountId } = r;
+  const tx = connectorTransaction(db),
+    amount = exact(r.amount);
+  if (
+    view.linked ||
+    posted ||
+    view.postedGuarantee !== "0.00" ||
+    view.unitId !== unitId ||
+    view.guarantee !== amount ||
+    view.allocations.some((a) => a.guarantee) ||
+    paymentDate > (await companyBusinessDate(c, tx))
+  )
+    return null;
+  const periodRevision = digest(await openPeriodRevision(tx, c, paymentDate));
+  await one(
+    db,
+    `select a.id from ledger_accounts a join companies c on c.id=a.company_id and c.base_currency='USD' where a.company_id=$1 and a.id=$2 and a.active and a.account_type='Cash' and a.deleted_at is null and not a.is_hidden and coalesce(a.opening_balance_currency,'USD')='USD' for share`,
+    [c, accountId]
+  );
+  const { id: depositAccountId } = await one<{ id: number }>(
+    db,
+    "select id from ledger_accounts where company_id=$1 and code='TENANT-DEP' and account_type='Liability' and active and deleted_at is null for share",
+    [c]
+  );
+
+  return { tx, view, amount, periodRevision, depositAccountId };
+}

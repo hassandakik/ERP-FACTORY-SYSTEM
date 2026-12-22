@@ -57,7 +57,10 @@ async function planLinkedPurchaseTx(
     destinationStockItemId: requirePresent(row.destinationItemId),
     match: "supplier_mapping" as const,
   }));
-  const settlement = await parentSettlement(context, database, actor, sourceCompanyId, request, document);
+  const settlement = await parentSettlement(context, database, actor, sourceCompanyId, {
+    input: request,
+    doc: document,
+  });
   const journal = [...linkedJournal(runtime, sourceCompanyId, request, landed), ...(settlement?.lines ?? [])];
   const basis = {
     settlement: settlement?.revision ?? null,
@@ -122,7 +125,10 @@ async function postLinkedAtomically(
     policies: [runtime.policy],
     requireExistingStockMappings: true,
   };
-  const settlement = await parentSettlement(context, database, actor, sourceCompanyId, plan.request, plan.document);
+  const settlement = await parentSettlement(context, database, actor, sourceCompanyId, {
+    input: plan.request,
+    doc: plan.document,
+  });
   const result = await postIntercompanyImportTx(database, ctx);
   const posted = postedContainer(result, plan);
   await verifyPurchase(database, sourceCompanyId, posted, plan);

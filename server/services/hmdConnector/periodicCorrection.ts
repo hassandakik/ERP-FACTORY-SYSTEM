@@ -15,34 +15,12 @@ export async function periodicCorrection(
   actor: { employeeId: string },
   request: LinkedReceiptReversalRequest
 ) {
-  const { sourceCompanyId, destinationCompanyId: companyId, relationshipId } = trade;
-  const { receiptId, periodicVersion } = request;
-  if (
-    !periodicVersion ||
-    !request.confirmedLocalChargeCorrection ||
-    !request.confirmedErroneousCharges ||
-    !request.localChargeEvidence ||
-    trade.version !== request.expectedVersion
-  )
-    throw new Error("Unconfirmed periodic receipt");
-  const input = {
-    companyId,
-    receiptId,
-    expectedVersion: periodicVersion,
-    expectedPostingDate: request.postingDate,
-    businessDay: await companyBusinessDate(companyId, tx),
-    confirmedErroneousCharges: request.confirmedErroneousCharges,
-    actor: { userId: actor.employeeId, reason: request.reason + " / " + request.localChargeEvidence },
-  };
-  if (input.actor.reason.length > 1000) throw new Error("Correction reason too long");
-  const state = await verifyReversalTx(tx, input);
-  if (
-    state.tradeId !== trade.id ||
-    state.sourceCompanyId !== sourceCompanyId ||
-    state.relationshipId !== relationshipId ||
-    state.containerId !== trade.physicalContainerId
-  )
-    throw new Error("Receipt identity changed");
+  const { sourceCompanyId, companyId, relationshipId, receiptId, input, state } = await verifiedReceipt(
+    tx,
+    trade,
+    actor,
+    request
+  );
   const [container] = await tx
     .select({ containerNumber: containers.containerNumber })
     .from(containers)
@@ -105,4 +83,44 @@ export async function periodicCorrection(
     proof: { day: input.businessDay, stock: stock.plan, documents },
     apply: () => reversePeriodicLinkedReceiptTx(tx, input),
   };
+}
+
+async function verifiedReceipt(
+  tx: DbTransaction,
+  trade: Trade,
+  actor: { employeeId: string },
+  request: LinkedReceiptReversalRequest
+) {
+  const { sourceCompanyId, destinationCompanyId: companyId, relationshipId } = trade;
+  const { receiptId, periodicVersion } = request;
+  if (
+    !periodicVersion ||
+    !request.confirmedLocalChargeCorrection ||
+    !request.confirmedErroneousCharges ||
+    !request.localChargeEvidence ||
+    trade.version !== request.expectedVersion
+  )
+    throw new Error("Unconfirmed periodic receipt");
+  const input = {
+    companyId,
+    receiptId,
+    expectedVersion: periodicVersion,
+    expectedPostingDate: request.postingDate,
+    businessDay: await companyBusinessDate(companyId, tx),
+    confirmedErroneousCharges: request.confirmedErroneousCharges,
+    actor: { userId: actor.employeeId, reason: request.reason + " / " + request.localChargeEvidence },
+  };
+  if (input.actor.reason.length > 1000) throw new Error("Correction reason too long");
+  const state = await verifyReversalTx(tx, input);
+  if (!sameTrade(state, trade)) throw new Error("Receipt identity changed");
+
+  return { sourceCompanyId, companyId, relationshipId, receiptId, input, state };
+}
+function sameTrade(state: Awaited<ReturnType<typeof verifyReversalTx>>, trade: Trade) {
+  return (
+    state.tradeId === trade.id &&
+    state.sourceCompanyId === trade.sourceCompanyId &&
+    state.relationshipId === trade.relationshipId &&
+    state.containerId === trade.physicalContainerId
+  );
 }

@@ -13,10 +13,12 @@ export async function pendingReports(
   db: PoolClient,
   companyId: number,
   reviewer: string,
-  policy: PolicyPort<PoolClient>,
-  identity: ReturnType<typeof isolatedIdentity>,
-  mine: boolean,
-  cursor = ""
+  {
+    policy,
+    identity,
+    mine,
+    cursor = "",
+  }: { policy: PolicyPort<PoolClient>; identity: ReturnType<typeof isolatedIdentity>; mine: boolean; cursor?: string }
 ) {
   if (cursor && !/^[a-f0-9]{64}$/.test(cursor)) throw Error("Invalid queue cursor");
   const { rows } = await db.query<Pending>(

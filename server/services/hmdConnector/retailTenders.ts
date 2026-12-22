@@ -34,9 +34,7 @@ export async function allocation(
   db: PoolClient,
   c: number,
   r: { saleId: number; locationId: number; shiftId: number },
-  cash: number,
-  history: { total: string; refunded: string },
-  total: string
+  { cash, history, total }: { cash: number; history: { total: string; refunded: string }; total: string }
 ) {
   const rows = (
     await db.query<{
@@ -74,6 +72,9 @@ export async function allocation(
     left = left.minus(amount);
   }
   await checkedPayments(db, c, cash, originalTenders, history.total);
-  if (!prior.isZero() || !left.isZero()) throw Error("Refund exceeds available payments");
+  if (!fullyAllocated(prior, left)) throw Error("Refund exceeds available payments");
   return { originalTenders, tenders };
+}
+function fullyAllocated(prior: Decimal, left: Decimal) {
+  return prior.isZero() && left.isZero();
 }

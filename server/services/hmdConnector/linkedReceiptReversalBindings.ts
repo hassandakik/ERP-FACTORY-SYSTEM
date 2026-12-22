@@ -219,16 +219,14 @@ async function readReversalEvent(database: DbTransaction, fresh: ReadyLinkedRece
     event.relationshipId !== fresh.relationshipId ||
     !payload ||
     typeof payload.receiptReversalVoucherId !== "number" ||
-    (fresh.originalVouchers.length === 2
-      ? typeof payload.localReversalVoucherId !== "number"
-      : payload.localReversalVoucherId !== null) ||
+    !validLocalVoucher(fresh.originalVouchers.length, payload.localReversalVoucherId) ||
     !Array.isArray(payload.movementIds) ||
     payload.movementIds.length !== fresh.rows.length
   )
     throw new Error("HMD linked receipt reversal audit readback failed");
 
   return {
-    localId: typeof payload.localReversalVoucherId === "number" ? payload.localReversalVoucherId : null,
+    localId: localVoucherId(payload.localReversalVoucherId),
     receiptReversalVoucherId: payload.receiptReversalVoucherId,
     movementIds: payload.movementIds,
   };
@@ -313,4 +311,10 @@ async function verifyReversalStock(
     })
   )
     throw new Error("HMD linked receipt reversal inventory readback failed");
+}
+function validLocalVoucher(count: number, id: unknown) {
+  return count === 2 ? typeof id === "number" : id === null;
+}
+function localVoucherId(id: unknown) {
+  return typeof id === "number" ? id : null;
 }

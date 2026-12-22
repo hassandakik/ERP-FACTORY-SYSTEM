@@ -82,7 +82,7 @@ async function authorizeImport(
   companyId: number,
   request: PurchaseRequest
 ): Promise<boolean> {
-  if (!actor?.employeeId || !Number.isSafeInteger(companyId) || companyId <= 0) return false;
+  if (!validImporter(actor, companyId)) return false;
   const database = tx(context);
   const [membership] = await database
     .select({ active: users.active, role: userCompanyRoles.role, posViewOnly: userCompanyRoles.posViewOnly })
@@ -245,7 +245,11 @@ async function postAtomically(
   const fresh = await planPurchase(context, actor, companyId, plan.request, plan.document, plan.fileSha256);
   if (fresh.status !== "ready" || fresh.effectRevision !== plan.canonicalPlan.effectRevision)
     throw new Error("HMD purchase plan changed");
-  const resolved = await persistMappings(database, companyId, actor.employeeId, plan.request, plan.document, fresh);
+  const resolved = await persistMappings(database, companyId, actor.employeeId, {
+    r: plan.request,
+    doc: plan.document,
+    fresh,
+  });
   const supplier = await lockPurchase(database, companyId, plan, resolved);
   const purchasesAccountId = requirePresent(fresh.journal.find((line) => line.side === "debit")).accountId;
   const { container, log } = await recordPurchase(
@@ -474,4 +478,7 @@ async function createOrder(ctx: PurchaseContext, order: ReadyPurchasePlan["order
 function nativeLine(document: PurchaseDocument, row: number) {
   const item = requirePresent(document.items.find((x) => x.row === row));
   return { nativeRate: item.rate, nativeLineTotal: item.lineTotal };
+}
+function validImporter(actor: ConnectorActor, companyId: number) {
+  return Boolean(actor?.employeeId) && Number.isSafeInteger(companyId) && companyId > 0;
 }

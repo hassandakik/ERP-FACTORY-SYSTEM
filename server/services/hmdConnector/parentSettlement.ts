@@ -17,8 +17,7 @@ export async function parentSettlement(
   tx: DbTransaction,
   actor: ConnectorActor,
   companyId: number,
-  input: LinkedPurchaseRequest,
-  doc: PurchaseDocument
+  { input, doc }: { input: LinkedPurchaseRequest; doc: PurchaseDocument }
 ) {
   const pay = input.parentPayment;
   if (!pay) return null;
