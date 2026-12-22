@@ -167,7 +167,10 @@ async function login() {
     .map((c) => c.split(";")[0])
     .join("; ");
   const companies = await (await fetch(site + "/api/user/companies", { headers: { cookie } })).json();
-  return { cookie, companies };
+  const csrf = await fetch(site + "/api/csrf-token", { headers: { cookie } });
+  assert.equal(csrf.status, 200, "csrf-token failed: " + csrf.status);
+  const { csrfToken } = await csrf.json();
+  return { cookie, csrfToken, companies };
 }
 
 /**
@@ -205,12 +208,12 @@ async function capture(url, cookie, companyId) {
 }
 
 async function main() {
-  const { cookie, companies } = await login();
+  const { cookie, csrfToken, companies } = await login();
   const snapshot = { site, asOf, from, capturedAt: new Date().toISOString(), companies: {} };
   for (const company of companies) {
     const set = await fetch(site + "/api/auth/set-company", {
       method: "POST",
-      headers: { "content-type": "application/json", cookie },
+      headers: { "content-type": "application/json", cookie, "x-csrf-token": csrfToken },
       body: JSON.stringify({ companyId: company.companyId }),
     });
     assert.equal(set.status, 200, `set-company ${company.companyId}: ${set.status}`);

@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.28.3",
+    "date": "2026-12-22",
+    "changes": [
+      "The financial equality check used to verify performance changes now works on servers with CSRF protection enabled."
+    ]
+  },
+  {
     "version": "3.28.2",
     "date": "2026-12-21",
     "changes": [
