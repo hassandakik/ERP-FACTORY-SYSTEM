@@ -172,22 +172,6 @@
       "reason": "sql.raw receives a literal predicate selected by an integer comparison; the only interpolated token is the literal-typed alias, so no external data enters."
     },
     {
-      "id": "0331de606104c811a933",
-      "path": "server/services/reportBuilder/source-engine/accountStatementSource.ts",
-      "kind": "sql.raw",
-      "context": "readAccountStatement",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "customerOwnedLinePredicate(\"ve\", intLiteral(companyId), intLiteral(id))",
-          "source": "server/services/accounting/balances/partyLineRules.ts:93 canonical customer line predicate shared with the posted statements",
-          "validation": "intLiteral (partyLineRules.ts:50) throws unless the company and account ids are safe integers; the alias is the literal \"ve\" checked by assertSqlAlias."
-        }
-      ],
-      "reason": "The customer statement predicate is the canonical code-owned party-line rule; its only variable parts are the active company id and the zod-validated account id rendered by intLiteral, which rejects anything but a safe integer."
-    },
-    {
       "id": "03f1154146522ce5313b",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "kind": "indirect-query-text",
@@ -11847,22 +11831,6 @@
       "reason": "SQL text is always a literal INSERT written in this test file; all data bound as parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "cc6249b52872bcff3f40",
-      "path": "server/services/reportBuilder/source-engine/accountStatementSource.ts",
-      "kind": "sql.raw",
-      "context": "readAccountStatement",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "higherPriorityTargetsAbsent(\"ve\", column)",
-          "source": "server/services/accounting/balances/partyLineRules.ts:136; column comes from the fields constant at accountStatementSource.ts:17-24 (null only for kind customer, which takes the other branch at :67-68)",
-          "validation": "column is a literal voucher_entries target column chosen by the zod-validated account kind; the helper only joins literal NON_CUSTOMER_TARGET_COLUMNS names and checks the alias pattern."
-        }
-      ],
-      "reason": "Builds 'IS NULL' checks over the canonical higher-priority target columns, all literal column names owned by partyLineRules.ts; the account id is bound separately as a parameter."
-    },
-    {
       "classification": "test-fixture",
       "context": "tampered",
       "dynamicInputs": [
@@ -14037,6 +14005,214 @@
         }
       ],
       "reason": "Rewrites each existing company-scope policy so the session scope is evaluated once per query (performance programme Phase 3). Nothing comes from request data: the input is the database's own policy catalog, rewritten by a literal pattern and replacement; no policy is added, removed or widened."
+    },
+    {
+      "id": "2235d82e336ab60b384b",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)",
+          "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters"
+        }
+      ],
+      "reason": "UPDATE targets only the randomized automation table created by this isolated PostgreSQL test and a literal fixture job id; no external value reaches SQL syntax."
+    },
+    {
+      "id": "253c6d2f2c97fd08a595",
+      "path": "scripts/hmd-connector-phase13-matrix.mjs",
+      "kind": "query-text",
+      "context": "main",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "name",
+          "source": "the same internally generated disposable database name used by CREATE DATABASE",
+          "validation": "fixed hmd_phase13_ prefix plus process id and randomBytes(4) lowercase hexadecimal suffix; databaseUrl independently requires /^hmd_phase13_[a-z0-9_]+$/"
+        }
+      ],
+      "reason": "DROP DATABASE cleanup targets exactly the disposable database created by this runner on the confirmed loopback server; no external value reaches the identifier."
+    },
+    {
+      "id": "31336138aa1c55d79b76",
+      "path": "server/services/reportBuilder/source-engine/accountStatementSource.ts",
+      "kind": "sql.raw",
+      "context": "accountLinePredicate",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "higherPriorityTargetsAbsent(\"ve\", column)",
+          "source": "server/services/reportBuilder/source-engine/accountStatementSource.ts:18 fields and accountLinePredicate",
+          "validation": "The alias is the constant ve. The column comes from the fixed party-kind mapping and higherPriorityTargetsAbsent emits only predefined null checks."
+        }
+      ],
+      "reason": "The higher-priority target exclusions use only canonical voucher entry identifiers. The account id is bound separately."
+    },
+    {
+      "id": "580492f74d0ee1099a44",
+      "path": "scripts/hmd-connector-phase13-matrix.mjs",
+      "kind": "query-text",
+      "context": "main",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "name",
+          "source": "fixed hmd_phase13_ prefix plus process id and randomBytes(4) lowercase hexadecimal suffix",
+          "validation": "the runner constructs the identifier internally and databaseUrl independently requires /^hmd_phase13_[a-z0-9_]+$/ before use as a connection target"
+        }
+      ],
+      "reason": "CREATE DATABASE targets only the disposable, internally generated Phase 13 database on an explicitly confirmed loopback admin connection; no request, fixture or stored value reaches the identifier."
+    },
+    {
+      "id": "73811cf12c2aa36728b9",
+      "path": "tests/hmd-connector-financial-report.database.test.ts",
+      "kind": "indirect-query-text",
+      "context": "seedWorld.q",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "code-owned SQL literals at every seedWorld test call site",
+          "validation": "all fixture values use positional parameters; the helper runs only in NODE_ENV=test after enforcing a loopback DATABASE_URL"
+        }
+      ],
+      "reason": "The helper executes only reviewed fixture literals against the disposable PostgreSQL test database; no HTTP request, imported workbook or stored business value reaches SQL syntax."
+    },
+    {
+      "id": "74c7e8f85d1c43b700d9",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)",
+          "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters"
+        }
+      ],
+      "reason": "SELECT targets only the randomized automation table created by this isolated PostgreSQL test and a literal fixture job id; no external value reaches SQL syntax."
+    },
+    {
+      "id": "7c8ce655f5f59875480e",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)",
+          "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters"
+        }
+      ],
+      "reason": "INSERT targets only the randomized automation table created by this isolated PostgreSQL test; the cron schedule uses a bound parameter and no external value reaches SQL syntax."
+    },
+    {
+      "id": "96856f4c58d089920197",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)",
+          "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters"
+        }
+      ],
+      "reason": "SELECT targets only the randomized automation table created by this isolated PostgreSQL test; all remaining SQL text is a code-owned literal."
+    },
+    {
+      "id": "9a61fb8300afbde1c691",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)",
+          "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters"
+        }
+      ],
+      "reason": "UPDATE targets only the randomized automation table created by this isolated PostgreSQL test and a literal fixture job id; no external value reaches SQL syntax."
+    },
+    {
+      "id": "b69520b8dab3f5126139",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)",
+          "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters"
+        }
+      ],
+      "reason": "INSERT targets only the randomized automation table created by this isolated PostgreSQL test; schedule and due values use bound parameters and no external value reaches SQL syntax."
+    },
+    {
+      "id": "ccb8c267e79d9ec4a1c6",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)",
+          "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters"
+        }
+      ],
+      "reason": "SELECT targets only the randomized automation table created by this isolated PostgreSQL test; the timestamp value is bound and no external value reaches SQL syntax."
+    },
+    {
+      "id": "d71ca4e79a2e8c3b687c",
+      "path": "tests/hmd-connector-automation-store.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "module-local table name built from the literal hmd_connector_automation_ prefix and randomBytes(6).toString(hex)",
+          "validation": "test-generated identifier contains only the fixed lowercase prefix and twelve lowercase hexadecimal characters"
+        }
+      ],
+      "reason": "DROP TABLE targets only the randomized automation table created by this isolated PostgreSQL test; no request, import or stored business value reaches the identifier."
+    },
+    {
+      "id": "f1bae3e0dc716cf19a52",
+      "path": "server/services/reportBuilder/source-engine/accountStatementSource.ts",
+      "kind": "sql.raw",
+      "context": "accountLinePredicate",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "customerOwnedLinePredicate(\"ve\", intLiteral(companyId), intLiteral(id))",
+          "source": "server/services/accounting/balances/partyLineRules.ts:93 canonical customer line predicate shared with the posted statements",
+          "validation": "intLiteral (partyLineRules.ts:50) throws unless the company and account ids are safe integers; the alias is the literal \"ve\" checked by assertSqlAlias."
+        }
+      ],
+      "reason": "The customer statement predicate is the canonical code-owned party-line rule; its only variable parts are the active company id and the zod-validated account id rendered by intLiteral, which rejects anything but a safe integer."
     }
   ]
 }

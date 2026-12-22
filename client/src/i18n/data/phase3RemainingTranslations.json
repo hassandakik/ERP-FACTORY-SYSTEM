@@ -48876,6 +48876,91 @@
       "en": "Invalid locationId",
       "ar": "معرّف الموقع غير صالح",
       "fr": "Identifiant d'emplacement invalide"
+    },
+    {
+      "en": "Search permissions",
+      "ar": "ابحث في الصلاحيات",
+      "fr": "Rechercher des autorisations"
+    },
+    {
+      "en": "Search modules, transactions, reports...",
+      "ar": "ابحث عن الوحدات والمعاملات والتقارير...",
+      "fr": "Rechercher des modules, des transactions, des rapports..."
+    },
+    {
+      "en": "Factory Accounting Toolbox",
+      "ar": "أدوات محاسبة المصنع",
+      "fr": "Outils de comptabilité de l’usine"
+    },
+    {
+      "en": "Accounting, audit and maintenance tools",
+      "ar": "أدوات المحاسبة والتدقيق والصيانة",
+      "fr": "Outils de comptabilité, d’audit et de maintenance"
+    },
+    {
+      "en": "Factory Agent Ledger",
+      "ar": "دفتر حسابات وكلاء المصنع",
+      "fr": "Grand livre des agents de l’usine"
+    },
+    {
+      "en": "Factory Contacts",
+      "ar": "جهات اتصال المصنع",
+      "fr": "Contacts de l’usine"
+    },
+    {
+      "en": "Factory Sheets & Sacks",
+      "ar": "شراشف وأكياس المصنع",
+      "fr": "Draps et sacs de l’usine"
+    },
+    {
+      "en": "Factory Cost Centers",
+      "ar": "مراكز تكلفة المصنع",
+      "fr": "Centres de coûts de l’usine"
+    },
+    {
+      "en": "Cashier checkout",
+      "ar": "الدفع عند الصندوق",
+      "fr": "Passage en caisse"
+    },
+    {
+      "en": "POS stock transfer orders",
+      "ar": "أوامر نقل مخزون نقاط البيع",
+      "fr": "Ordres de transfert de stock des points de vente"
+    },
+    {
+      "en": "Location pricing",
+      "ar": "التسعير حسب الموقع",
+      "fr": "Tarification par site"
+    },
+    {
+      "en": "On-the-way containers",
+      "ar": "الحاويات قيد النقل",
+      "fr": "Conteneurs en transit"
+    },
+    {
+      "en": "Personal settings",
+      "ar": "الإعدادات الشخصية",
+      "fr": "Paramètres personnels"
+    },
+    {
+      "en": "Search workspaces",
+      "ar": "البحث في مساحات العمل",
+      "fr": "Rechercher des espaces de travail"
+    },
+    {
+      "en": "Search workspace...",
+      "ar": "البحث عن مساحة عمل...",
+      "fr": "Rechercher un espace de travail..."
+    },
+    {
+      "en": "Available workspaces",
+      "ar": "مساحات العمل المتاحة",
+      "fr": "Espaces de travail disponibles"
+    },
+    {
+      "en": "Current workspace",
+      "ar": "مساحة العمل الحالية",
+      "fr": "Espace de travail actuel"
     }
   ]
 }

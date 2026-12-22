@@ -41,7 +41,7 @@ const ROUTE_SOURCES = [
 // "/retail/products/:id" is dispatched with startsWith("/retail/products/").
 const PREFIX_ROUTES: Record<string, string> = { "/retail/products/:id": '"/retail/products/"' };
 const GATING_EVIDENCE =
-  /useExistingRecordChangeAccess|isExistingRecordReadOnlyRole|isCreateOnlyRole|\buseCan\(|<Can\b|canScan|changeDisabledReason|canChangeExistingRecords|factoryRecordChangeAccess/;
+  /useExistingRecordChangeAccess|isExistingRecordReadOnlyRole|isCreateOnlyRole|\buseCan\(|<Can\b|canScan|changeDisabledReason|canChangeExistingRecords|factoryRecordChangeAccess|\brecordChanges\.allowed\b|\bassertCanChange(?:Records)?\s*\(|\buseRecordChangeMutation\s*[(<]/;
 const REPORT_PATH = "docs/security/permissions-v2-frontend-page-audit.md";
 
 const CATALOG_PATH = "shared/permissions-v2-page-catalog.json";
@@ -62,7 +62,7 @@ const notes = { pages: Object.fromEntries(catalogRows.map((row) => [row.id, { la
 // Business write call sites. Session, preference and offline-transport
 // writes live in contexts/, lib/ and api/ infrastructure and are excluded.
 const WRITE_CALL =
-  /\b(?:apiRequest|apiRequestPrivileged|modeApiRequest|factoryApiRequest)\(\s*["'`](?:POST|PUT|PATCH|DELETE)|\buseMutation\s*[(<]|method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/;
+  /\b(?:apiRequest|apiRequestPrivileged|modeApiRequest|factoryApiRequest)\(\s*["'`](?:POST|PUT|PATCH|DELETE)|\b(?:useMutation|useRecordChangeMutation)\s*[(<]|method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/;
 const SCAN_EXCLUDED = /\/(?:contexts|lib|api|i18n)\/|\/components\/ui\/|\.test\.tsx?$/;
 
 function resolveImport(from: string, spec: string): string | null {
@@ -88,7 +88,7 @@ function writeCallFiles(entries: readonly string[]): string[] {
     if (SCAN_EXCLUDED.test(file)) continue;
     const source = readFileSync(file, "utf8");
     if (WRITE_CALL.test(source)) hits.add(relative(root, file));
-    for (const match of source.matchAll(/(?:import|export)\s[^"']*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)) {
+    for (const match of source.matchAll(/(?:import|export)\s+(?!type\s)[^"']*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)) {
       const next = resolveImport(file, match[1] ?? match[2] ?? "");
       if (next) stack.push(next);
     }

@@ -101,7 +101,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const load = () => import("../server/services/scheduler/index");
+const load = async () => {
+  const onlineOrderPhoneVerification = await import("../server/services/retail/onlineOrderPhoneVerification");
+  vi.spyOn(onlineOrderPhoneVerification, "purgeOldPhoneChallenges").mockImplementation(vi.fn());
+  const onlineOrders = await import("../server/services/retail/onlineOrders");
+  vi.spyOn(onlineOrders, "expireOnlineOrders").mockImplementation(vi.fn().mockImplementation(() => h.expire()));
+  const onlineOrderWhatsAppWorker = await import("../server/services/retail/onlineOrderWhatsAppWorker");
+  vi.spyOn(onlineOrderWhatsAppWorker, "runOrderNotificationTick").mockImplementation(
+    vi.fn().mockImplementation(() => h.onlineWhatsApp())
+  );
+  return import("../server/services/scheduler/index");
+};
 const REAPER = "*/15 * * * *";
 
 describe("scheduler entrypoint", () => {

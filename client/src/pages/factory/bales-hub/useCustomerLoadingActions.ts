@@ -1,5 +1,5 @@
 // Extracted from ./useCustomerLoadingState.ts
-import { useMutation } from "@tanstack/react-query";
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { apiRequest } from "@/lib/queryClient";
 import type { ColumnKey, CustomerLoadingProduct } from "./customerLoadingTypes";
 import { useCustomerLoadingData } from "./useCustomerLoadingData";
@@ -60,7 +60,7 @@ export function useCustomerLoadingActions({
   | "visibleColumns"
   | "visibleProducts"
 >) {
-  const createProformaMutation = useMutation({
+  const createProformaMutation = useRecordChangeMutation({
     mutationFn: async () => {
       if (!customerId || validSelectedLines.length === 0 || hasInvalidSelectedLine)
         throw new Error("Every selected product needs a quantity and a valid non-negative price.");

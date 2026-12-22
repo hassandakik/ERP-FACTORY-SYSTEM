@@ -434,3 +434,14 @@ Older records sit directly in `archive/`.
 - [Phase 4 historical OTW conversion](accounting/properties-historical-otw-phase4.md)
 - [Phase 6 isolated-only transfer](accounting/properties-test-cutover-phase6.md)
 - [Production qualification and signing runbook](accounting/properties-production-otw-release.md)
+
+## Integration and desktop references
+
+- [HMD Connector Phase 10: bounded POS drafts](hmd-connector-phase10-pos-drafts.md)
+- [HMD Connector Phase 10 Retail stock-count read](hmd-connector-phase10-retail-stock-count.md)
+- [HMD Connector Phase 11: canonical account-period XLSX](hmd-connector-phase11-financial-report.md)
+- [HMD connector Phase 13 PostgreSQL matrix](hmd-connector-phase13-matrix.md)
+- [HMD Connector Phase 6: bounded linked purchase](hmd-connector-phase6-linked-purchase.md)
+- [HMD connector Phase 6 — bounded ordinary purchase import](hmd-connector-phase6-purchase-import.md)
+- [HMD Connector Phase 7: bounded linked receipt and permanent reversal](hmd-connector-phase7-linked-receipt.md)
+- [Desktop responsive acceptance (phases 5–6)](ui/desktop-responsive-acceptance.md)

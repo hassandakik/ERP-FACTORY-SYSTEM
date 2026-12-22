@@ -1,5 +1,6 @@
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
 import { readJson, type RetailPosItem } from "@/pages/pos/retailPosTypes";
@@ -113,7 +114,7 @@ export function useRetailTransferVoucher({
     search,
     canChangeItems
   );
-  const save = useMutation({
+  const save = useRecordChangeMutation({
     mutationFn: async () => {
       if (!canEdit || revision === null) throw new Error("This transfer is read-only");
       if (!lines.length || lines.some((line) => !Number.isFinite(line.quantity) || line.quantity <= 0)) {

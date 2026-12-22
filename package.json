@@ -137,7 +137,8 @@
     "db:restore:preflight": "node scripts/verify-restore-target.mjs",
     "db:release:preflight": "node scripts/verify-database-release.mjs",
     "audit:database-integrity:catalog": "node scripts/audit-database-integrity-catalog.mjs --json",
-    "verify:route-access-coverage": "node node_modules/vitest/vitest.mjs run tests/route-access-manifest.test.ts tests/operational-permission-declarations.test.ts"
+    "verify:route-access-coverage": "node node_modules/vitest/vitest.mjs run tests/route-access-manifest.test.ts tests/operational-permission-declarations.test.ts",
+    "verify:hmd-connector:phase13": "node scripts/hmd-connector-phase13-matrix.mjs"
   },
   "dependencies": {
     "@aparajita/capacitor-biometric-auth": "^10.0.0",
@@ -279,6 +280,7 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-unused-imports": "^4.4.1",
     "fast-check": "4.10.2",
+    "hmd-system-connector": "file:vendor/hmd-system-connector-0.33.0.tgz",
     "istanbul-lib-coverage": "3.2.2",
     "jsdom": "^30.0.0",
     "prettier": "^3.8.4",

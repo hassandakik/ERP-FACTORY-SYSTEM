@@ -1,6 +1,7 @@
 // Extracted from ./FactoryLocationInventoryModel.tsx to keep that module under the source-size cap.
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useMemo } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { queryClient } from "@/lib/queryClient";
 import type { Customer } from "./types";
@@ -87,7 +88,7 @@ export function useFactoryLocationInventoryCreateCustomer({
   Awaited<ReturnType<typeof useFactoryLocationInventoryStockData>>,
   "modeApiRequest" | "setNewCustomerName" | "setSelectedCustomerId" | "setShowCreateCustomer" | "toast"
 >) {
-  const createCustomerMutation = useMutation({
+  const createCustomerMutation = useRecordChangeMutation({
     mutationFn: async (data: { legalName: string }) => {
       return await modeApiRequest("POST", API.factory.customers.path, data);
     },
