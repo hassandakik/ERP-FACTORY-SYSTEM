@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.29.0",
+    "date": "2026-12-22",
+    "changes": [
+      "Properties Dashboard now shows live rental cash reconciliation, including actual discrepancies, guarantees, cash taken, and cash used, with automatic refresh."
+    ]
+  },
+  {
     "version": "3.28.5",
     "date": "2026-12-22",
     "changes": [
