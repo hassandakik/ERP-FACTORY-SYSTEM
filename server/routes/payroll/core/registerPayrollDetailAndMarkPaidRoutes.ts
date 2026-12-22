@@ -28,6 +28,8 @@ import {
 } from "../../../services/accounting/durableFinancialOperation";
 import { toMoney } from "../../../lib/money";
 import { defined } from "@shared/defined";
+import { lockUnpaidPayrollsTx } from "../../../services/payroll/lockUnpaidPayrollsTx";
+import { PayrollServiceError } from "../../../services/payroll/payrollServiceError";
 
 export async function ensureNoPendingProductionBonuses(companyId: number, payrollIds: number[]) {
   if (payrollIds.length === 0) return { ok: true as const };
@@ -192,6 +194,7 @@ export function registerPayrollDetailAndMarkPaidRoutes(app: Express) {
             }),
           },
           async (tx) => {
+            await lockUnpaidPayrollsTx(tx, Number(companyId), [id]);
             const [payroll] = await tx
               .update(factoryPayrolls)
               .set({ status: "PAID", paidAt: new Date(paymentDate), cashAccountId })
@@ -241,6 +244,8 @@ export function registerPayrollDetailAndMarkPaidRoutes(app: Express) {
 
         res.json(operation.value);
       } catch (error: unknown) {
+        if (error instanceof PayrollServiceError)
+          return res.status(error.statusCode).json({ message: error.message, ...error.details });
         if (getErrorMessage(error) === "Payroll record not found")
           return res.status(404).json({ message: getErrorMessage(error) });
         const message = getErrorMessage(error);

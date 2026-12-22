@@ -27,6 +27,8 @@ import {
   withDurableFinancialOperation,
 } from "../../../services/accounting/durableFinancialOperation";
 import { toMoney } from "../../../lib/money";
+import { lockUnpaidPayrollsTx } from "../../../services/payroll/lockUnpaidPayrollsTx";
+import { PayrollServiceError } from "../../../services/payroll/payrollServiceError";
 import {
   registerPayrollDetailAndMarkPaidRoutes,
   ensureNoPendingProductionBonuses,
@@ -174,6 +176,7 @@ export function registerPayrollMarkPaidRoutes(app: Express) {
             }),
           },
           async (tx) => {
+            await lockUnpaidPayrollsTx(tx, Number(companyId), normalizedIds);
             const payrollsToMark = await tx
               .select()
               .from(factoryPayrolls)
@@ -236,6 +239,8 @@ export function registerPayrollMarkPaidRoutes(app: Express) {
 
         res.json(operation.value);
       } catch (error: unknown) {
+        if (error instanceof PayrollServiceError)
+          return res.status(error.statusCode).json({ message: error.message, ...error.details });
         const message = getErrorMessage(error);
         if (message === "cashAccountId is required for non-zero payroll payment")
           return res.status(400).json({ message });
