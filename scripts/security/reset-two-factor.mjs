@@ -11,6 +11,7 @@
  *   DATABASE_URL=... node scripts/security/reset-two-factor.mjs --all   # everyone (after a key change)
  */
 import pg from "pg";
+import { resolveDatabaseSsl } from "../../server/lib/databaseSsl.mjs";
 
 const target = process.argv[2];
 if (!target) {
@@ -24,7 +25,7 @@ if (!process.env.DATABASE_URL) {
 
 const client = new pg.Client({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false },
+  ssl: resolveDatabaseSsl(process.env.DATABASE_URL),
 });
 await client.connect();
 try {
