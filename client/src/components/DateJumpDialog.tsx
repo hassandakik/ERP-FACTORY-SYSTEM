@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { CalendarDays } from "lucide-react";
 import { format, parse, isValid } from "date-fns";
 import { dispatchDateJump } from "@/hooks/use-date-jump";
+import { dateNavigationBlocked, dateNavigationKey, hasScopedDateNavigation } from "@/lib/date-navigation-shortcuts";
 
 function parseFlexibleDate(raw: string): Date | null {
   const s = raw.trim();
@@ -43,44 +44,41 @@ function parseFlexibleDate(raw: string): Date | null {
   return null;
 }
 
-export function DateJumpDialog() {
-  const [open, setOpen] = useState(false);
+export function DateJumpDialogView({
+  open,
+  onOpenChange,
+  onConfirm,
+  canConfirm = () => true,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onConfirm: (date: string) => void;
+  canConfirm?: (date: string) => boolean;
+}) {
   const [value, setValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
-
   const parsed = parseFlexibleDate(value);
   const isoDate = parsed ? format(parsed, "yyyy-MM-dd") : null;
   const displayDate = parsed ? format(parsed, "dd MMM yyyy") : null;
 
-  const handleConfirm = useCallback(() => {
-    if (!isoDate) return;
-    dispatchDateJump(isoDate);
-    setOpen(false);
-    setValue("");
-  }, [isoDate]);
-
-  const handleOpen = useCallback(() => {
-    setValue("");
-    setOpen(true);
-    setTimeout(() => inputRef.current?.focus(), 50);
-  }, []);
-
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "F2") {
-        e.preventDefault();
-        handleOpen();
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [handleOpen]);
+    if (!open) return;
+    const timeout = setTimeout(() => inputRef.current?.focus(), 50);
+    return () => clearTimeout(timeout);
+  }, [open]);
+
+  const handleConfirm = () => {
+    if (!isoDate || !canConfirm(isoDate)) return;
+    onConfirm(isoDate);
+    onOpenChange(false);
+    setValue("");
+  };
 
   return (
     <Dialog
       open={open}
       onOpenChange={(o) => {
-        setOpen(o);
+        onOpenChange(o);
         if (!o) setValue("");
       }}
     >
@@ -99,10 +97,15 @@ export function DateJumpDialog() {
               value={value}
               onChange={(e) => setValue(e.target.value)}
               placeholder="DD/MM/YYYY or DDMMYYYY"
+              aria-label="Date to jump to"
               onKeyDown={(e) => {
-                if (e.key === "Enter") handleConfirm();
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleConfirm();
+                }
                 if (e.key === "Escape") {
-                  setOpen(false);
+                  onOpenChange(false);
                   setValue("");
                 }
               }}
@@ -110,7 +113,9 @@ export function DateJumpDialog() {
               className="text-base"
             />
             <p className="text-xs text-muted-foreground min-h-5">
-              {displayDate ? (
+              {displayDate && isoDate && !canConfirm(isoDate) ? (
+                <span className="text-destructive">Date is outside the permitted range</span>
+              ) : displayDate ? (
                 <span className="text-foreground font-medium">{displayDate}</span>
               ) : value.trim() ? (
                 <span className="text-destructive">Unrecognised date — try DD/MM/YYYY</span>
@@ -122,16 +127,23 @@ export function DateJumpDialog() {
 
           <div className="flex gap-2 justify-end">
             <Button
+              type="button"
               variant="outline"
               size="sm"
               onClick={() => {
-                setOpen(false);
+                onOpenChange(false);
                 setValue("");
               }}
             >
               Cancel
             </Button>
-            <Button size="sm" disabled={!isoDate} onClick={handleConfirm} data-testid="button-date-jump-go">
+            <Button
+              type="button"
+              size="sm"
+              disabled={!isoDate || !canConfirm(isoDate)}
+              onClick={handleConfirm}
+              data-testid="button-date-jump-go"
+            >
               Go
             </Button>
           </div>
@@ -139,4 +151,21 @@ export function DateJumpDialog() {
       </DialogContent>
     </Dialog>
   );
+}
+
+/** Compatibility wrapper until all legacy date-jump subscribers migrate. */
+export function DateJumpDialog() {
+  const [open, setOpen] = useState(false);
+  const handleOpen = useCallback(() => setOpen(true), []);
+  useEffect(() => {
+    const handler = (event: KeyboardEvent) => {
+      if (dateNavigationKey(event) !== "jump" || hasScopedDateNavigation() || dateNavigationBlocked(event)) return;
+      event.preventDefault();
+      handleOpen();
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [handleOpen]);
+
+  return <DateJumpDialogView open={open} onOpenChange={setOpen} onConfirm={dispatchDateJump} />;
 }

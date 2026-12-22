@@ -7,11 +7,8 @@ import { PeriodFilterView, type PeriodPreset, type PeriodShortcut } from "./Peri
 import { getPresetDates, periodFilterLabel } from "./period-filter-presets";
 export type { PeriodPreset } from "./PeriodFilterView";
 
-export interface PeriodFilterValue {
-  fromDate: string;
-  toDate: string;
-  preset: PeriodPreset;
-}
+import type { PeriodFilterValue } from "@/lib/period-filter-types";
+export type { PeriodFilterValue } from "@/lib/period-filter-types";
 
 interface PeriodFilterProps {
   value: PeriodFilterValue;
