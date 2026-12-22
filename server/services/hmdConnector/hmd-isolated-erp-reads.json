@@ -1882,7 +1882,11 @@
   "pairedSources": [
     {
       "path": "server/services/hmdConnector/isolatedErpQueries.ts",
-      "blobSha": "4fc3bea4b2298a4efeb06df1b6c172fe9f938517"
+      "blobSha": "a7e8afcb6861c8da30d179b707be3610e0c320f1"
+    },
+    {
+      "path": "server/services/hmdConnector/isolatedMovementQueries.ts",
+      "blobSha": "deeb42ab1ff974dbfa6079a1c76e1a0ddf1528dc"
     },
     {
       "path": "server/services/hmdConnector/isolatedErpReads.ts",
