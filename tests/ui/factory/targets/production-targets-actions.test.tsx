@@ -28,7 +28,6 @@ const record = (personId: number, extra: Record<string, unknown> = {}) => ({
   targetBalesOverridden: false,
   producedBales: null,
   status: "Present",
-  notes: "",
   ...extra,
 });
 
