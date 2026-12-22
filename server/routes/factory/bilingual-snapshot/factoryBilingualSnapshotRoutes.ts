@@ -165,13 +165,16 @@ function factoryBilingualSnapshotWriteMiddleware(req: Request, res: Response, ne
     void populateAfterSuccessfulWrite(req, payload, requestPath)
       .then(() => originalJson(payload))
       .catch((error) => {
+        // The write is already committed. Answering 500 here told the user a
+        // saved change had failed and invited a second submission, so report
+        // the write's own result and leave the Arabic names to the next pass.
         logger.error("Failed to populate Factory bilingual snapshots after write", {
           error,
+          cause: getErrorMessage((error as { cause?: unknown } | null)?.cause ?? error),
           method: req.method,
           path: requestPath,
         });
-        if (!res.headersSent) res.status(500);
-        originalJson({ message: getErrorMessage(error) });
+        originalJson(payload);
       });
     return res;
   }) as typeof res.json;
