@@ -312,13 +312,15 @@ it("edits only the selected mobile worker's manual bonus", () => {
   expect(onAmountChange).toHaveBeenCalledWith(18, "15");
 });
 
-it.each([
+const unavailableStates = [
   { paidDays: 1 },
   { weeklyProjected: true },
   { weeklyApproved: true },
   { needsSetup: 1 },
   { extra: 0 },
-])("keeps a worker with no ready days unavailable for selection %#", (status) => {
+];
+
+it.each(unavailableStates)("disables selection without ready days %#", (status) => {
   const onToggle = vi.fn();
   render(
     <ProductionBonusWeeklySheet
