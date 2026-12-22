@@ -1,9 +1,16 @@
 [
   {
-    "version": "3.32.1",
+    "version": "3.33.1",
     "date": "2026-12-22",
     "changes": [
       "Reorganized the code behind voucher entry, inventory and offline sync to make these workflows easier to maintain."
+    ]
+  },
+  {
+    "version": "3.33.0",
+    "date": "2026-12-22",
+    "changes": [
+      "Production Targets now has Excel-style column filters and sorting, including daily notes, without changing saved production or attendance records."
     ]
   },
   {
@@ -1349,3 +1356,4 @@
     ]
   }
 ]
+
