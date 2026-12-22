@@ -75,9 +75,34 @@ async function workbook(containerNumber: string, poNumber: string, marker = "a")
     "Synthetic purchase item",
     "2.000",
     "5.00",
-    "USD",
-    "1.00",
+    marker === "kwacha" ? "ZMW" : "USD",
+    marker === "kwacha" ? "25.00" : "1.00",
   ]);
+  if (marker === "extensions") {
+    sheet.addRow([poNumber, containerNumber, `SUP-${suffix}`, `B-${suffix}`, "Second", "-1.000", "2.00", "USD", ""]);
+    sheet.addRow([
+      poNumber,
+      containerNumber,
+      `SUP-${suffix}`,
+      `NEW-${suffix}`,
+      "New article",
+      "3.000",
+      "3.00",
+      "USD",
+      "",
+    ]);
+    sheet.addRow([
+      poNumber,
+      containerNumber,
+      `SUP-${suffix}`,
+      `ALT-${suffix}`,
+      "Old label",
+      "1.000",
+      "2.00",
+      "USD",
+      "",
+    ]);
+  }
   if (marker === "multi")
     sheet.addRow([
       poNumber + "-B",
@@ -281,11 +306,16 @@ describe("HMD public canonical XLSX purchase import on PostgreSQL", () => {
         mediaType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         bytes: await workbook(containerNumber, poNumber, marker),
       });
-    const preview = async (ref: { fileId: string }, containerNumber: string, _poNumber: string) =>
+    const preview = async (
+      ref: { fileId: string },
+      containerNumber: string,
+      _poNumber: string,
+      extra: Record<string, unknown> = {}
+    ) =>
       (
         await registry.call(service, "hmd-purchase-token", "hmd_purchase_import_preview", {
           companyId,
-          input: { fileId: ref.fileId, containerNumber, supplierId, importDate: day, currency: "USD" },
+          input: { fileId: ref.fileId, containerNumber, supplierId, importDate: day, currency: "USD", ...extra },
         })
       ).data;
     const prepare = (view: { previewId: string; plan: unknown }, key: string) =>
@@ -506,5 +536,76 @@ describe("HMD public canonical XLSX purchase import on PostgreSQL", () => {
       { number: multiPo, freight: "0.33", amount: "10.33", item: "Synthetic purchase item" },
       { number: multiPo + "-B", freight: "0.67", amount: "20.67", item: "Second" },
     ]);
+    await db.update(companies).set({ displayCurrency: "ZMW" }).where(eq(companies.id, companyId));
+    await isolated.query(
+      "insert into exchange_rates(company_id,from_currency,to_currency,rate,effective_date) values($1,'USD','ZMW',25,$2)",
+      [companyId, day]
+    );
+    const kw = "KW-" + suffix,
+      refFx = await put(kw, kw, "kwacha");
+    expect(await preview(refFx, kw, kw, { currency: "ZMW", exchangeRate: "26" })).toMatchObject({ status: "blocked" });
+    const fx = await preview(refFx, kw, kw, { currency: "ZMW", exchangeRate: "25" });
+    expect(fx.plan.canonicalPlan.orders[0]).toMatchObject({ itemsTotal: "0.40", grandTotal: "1.40" });
+    const fxPending = await prepare(fx, kw);
+    await approve(fxPending);
+    await execute(fx, fxPending, kw);
+    expect(
+      (
+        await isolated.query(
+          "select p.native_items_total,p.items_total,p.native_freight,p.freight,l.native_rate,l.rate from purchase_orders p join po_line_items l on p.id=l.po_id where p.company_id=$1 and p.po_number=$2",
+          [companyId, kw]
+        )
+      ).rows
+    ).toMatchObject([
+      {
+        native_items_total: "10.00",
+        items_total: "0.40",
+        native_freight: "25.00",
+        freight: "1.00",
+        native_rate: "5.00",
+        rate: "0.20",
+      },
+    ]);
+    const ex = "EX-" + suffix,
+      extRef = await put(ex, ex, "extensions");
+    const extra = {
+      allowNegativeQuantities: true,
+      newItems: [{ row: 4, uom: "EA" }],
+      newAliases: [{ row: 5, stockItemId: itemId }],
+    };
+    await expect(preview(extRef, ex, ex, extra)).rejects.toThrow();
+    await isolated.query("update user_company_roles set role='Admin' where company_id=$1 and user_id=$2", [
+      companyId,
+      actorId,
+    ]);
+    const ext = await preview(extRef, ex, ex, extra);
+    expect(ext.plan.canonicalPlan.orders[0].grandTotal).toBe("20.00");
+    const pendingEx = await prepare(ext, ex);
+    await approve(pendingEx);
+    expect(
+      (await isolated.query("select id from stock_items where company_id=$1 and code=$2", [companyId, "NEW-" + suffix]))
+        .rowCount
+    ).toBe(0);
+    await execute(ext, pendingEx, ex);
+    expect(
+      (
+        await isolated.query(
+          "select quantity,line_total from po_line_items l join purchase_orders p on p.id=l.po_id where p.company_id=$1 and p.po_number=$2 and l.quantity<0",
+          [companyId, ex]
+        )
+      ).rows
+    ).toEqual([{ quantity: "-1.000", line_total: "-2.00" }]);
+    expect(
+      (
+        await isolated.query(
+          "select stock_item_id from stock_item_code_aliases where company_id=$1 and alias_code=$2",
+          [companyId, "ALT-" + suffix]
+        )
+      ).rows
+    ).toEqual([{ stock_item_id: itemId }]);
+    expect(
+      (await isolated.query("select id from stock_items where company_id=$1 and code=$2", [companyId, "NEW-" + suffix]))
+        .rowCount
+    ).toBe(1);
   });
 });

@@ -167,6 +167,29 @@ async function destinationAllowed(
 async function permitsDestination(identity: ReturnType<typeof isolatedIdentity>, scope: Scope) {
   const { client, intent, access, rule } = scope;
   const request = rule.risk === "sensitive" ? field(field(intent.input, "plan"), "request") : intent.input;
+  if (rule.resource === "erp.linked_purchase_orders" && field(request, "parentPayment")) {
+    if (
+      !access.can("erp.vouchers", "create") ||
+      !access.can("erp.vouchers", "view") ||
+      !(await allowErpFeatures(client, access, [
+        "mod_accounting",
+        "page_accounts",
+        "page_vouchers",
+        "act_create_voucher",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance",
+      ]))
+    )
+      return false;
+  }
+  if (rule.id.startsWith("phase6.purchase.") && (field(request, "newItems") || field(request, "newAliases"))) {
+    if (!access.can("erp.stock_items", "view") || !(await allowErpFeatures(client, access, ["page_stock_items"])))
+      return false;
+    if (field(request, "newItems") && !access.can("erp.stock_items", "create")) return false;
+    if (field(request, "newAliases") && !access.can("erp.stock_items", "edit")) return false;
+  }
   if (access.locationId !== null && field(request, "locationId") !== access.locationId) return false;
   if (rule.resource === "erp.linked_receipts" || rule.resource === "erp.linked_purchase_orders") {
     if (access.companyType !== "properties") return false;

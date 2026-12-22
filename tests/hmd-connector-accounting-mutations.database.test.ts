@@ -416,6 +416,46 @@ describe("HMD canonical accounting mutations on PostgreSQL", () => {
     expect(hmdAudits.filter((row) => row.tableName === "hmd_accounting_posting")).toHaveLength(3);
     expect(hmdAudits.filter((row) => row.tableName === "hmd_accounting_reversal")).toHaveLength(1);
 
+    await db.update(companies).set({ displayCurrency: "ZMW" }).where(eq(companies.id, companyId));
+    const rateSql =
+      "insert into exchange_rates(company_id,from_currency,to_currency,rate,effective_date) values($1,'USD','ZMW',$2,$3) on conflict(company_id,effective_date,from_currency,to_currency) do update set rate=excluded.rate";
+    await isolated.query(rateSql, [companyId, "25", today]);
+    const fx = {
+      businessDate: today,
+      currency: "ZMW",
+      exchangeRate: "25",
+      clientReference: "native-" + suffix,
+      reason: "Synthetic approved payment",
+      cashAccountKind: "ledger",
+      cashAccountId,
+      counterpartKind: "ledger",
+      counterpartId: expenseAccountId,
+      amount: "125.00",
+    };
+    const approvedFx = await approve("payment_post", fx, "native-payment-" + suffix);
+    expect(approvedFx.exact.plan.effect).toMatchObject({
+      currency: "ZMW",
+      total: "125.00",
+      baseTotal: "5.000000",
+      exchangeRate: "25",
+    });
+    await isolated.query(rateSql, [companyId, "26", today]);
+    await expect(execute("payment_post", approvedFx)).rejects.toThrow();
+    await isolated.query(rateSql, [companyId, "25", today]);
+    await execute("payment_post", approvedFx);
+    await approveAndExecute(
+      "receipt_post",
+      { ...fx, counterpartId: incomeAccountId, clientReference: "native-receipt-" + suffix },
+      "native-receipt-" + suffix
+    );
+    const nativeRows = await isolated.query(
+      "select transaction_debit_amount,transaction_credit_amount,base_debit_amount,base_credit_amount from voucher_entries where company_id=$1 and transaction_currency='ZMW' and ledger_account_id=$2 order by id",
+      [companyId, cashAccountId]
+    );
+    expect(nativeRows.rows).toMatchObject([
+      { transaction_credit_amount: "125.000000", base_credit_amount: "5.000000" },
+      { transaction_debit_amount: "125.000000", base_debit_amount: "5.000000" },
+    ]);
     await isolated.query(
       `INSERT INTO erp_management_period_events(company_id,revision,locked_through,baseline,snapshot_hash,actor_id,reason)
        VALUES ($1,1,$2,$3::jsonb,$4,$5,'synthetic HMD lock')`,

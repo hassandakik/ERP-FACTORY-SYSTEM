@@ -1,3 +1,4 @@
+import { parentSettlement } from "./parentSettlement";
 import { type PurchaseSource, type RuntimePlan, runtimePlan, authorizeLinkedImportTx } from "./linkedPurchaseRuntime";
 
 import { requirePresent } from "../../lib/requirePresent";
@@ -41,11 +42,12 @@ async function authorizeLinkedImport(
 }
 
 async function planLinkedPurchaseTx(
-  database: DbTransaction,
+  context: unknown,
   actor: ConnectorActor,
   sourceCompanyId: number,
   { request, document, fileSha256 }: PurchaseSource
 ): Promise<ReadyLinkedPurchasePlan | BlockedPurchasePlan> {
+  const database = tx(context);
   const runtime = await runtimePlan(database, actor, sourceCompanyId, { request, document, fileSha256 });
   if (!runtime) return blocked(0, "unsupported_workflow");
   const landed = document.grandTotal;
@@ -55,8 +57,10 @@ async function planLinkedPurchaseTx(
     destinationStockItemId: requirePresent(row.destinationItemId),
     match: "supplier_mapping" as const,
   }));
-  const journal = linkedJournal(runtime, sourceCompanyId, request, landed);
+  const settlement = await parentSettlement(context, database, actor, sourceCompanyId, request, document);
+  const journal = [...linkedJournal(runtime, sourceCompanyId, request, landed), ...(settlement?.lines ?? [])];
   const basis = {
+    settlement: settlement?.revision ?? null,
     sourceCompanyId,
     request,
     fileSha256,
@@ -88,7 +92,7 @@ async function planLinkedPurchase(
   ...args: Parameters<LinkedPurchasingServices<unknown>["planLinkedPurchase"]>
 ): Promise<ReadyLinkedPurchasePlan | BlockedPurchasePlan> {
   const [context, actor, sourceCompanyId, request, document, fileSha256] = args;
-  return planLinkedPurchaseTx(tx(context), actor, sourceCompanyId, { request, document, fileSha256 });
+  return planLinkedPurchaseTx(context, actor, sourceCompanyId, { request, document, fileSha256 });
 }
 
 async function postLinkedAtomically(
@@ -100,7 +104,7 @@ async function postLinkedAtomically(
 ): Promise<{ receiptId: string }> {
   const database = tx(context);
   await database.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK}, ${sourceCompanyId})`);
-  const fresh = await planLinkedPurchaseTx(database, actor, sourceCompanyId, plan);
+  const fresh = await planLinkedPurchaseTx(context, actor, sourceCompanyId, plan);
   if (fresh.status !== "ready" || fresh.effectRevision !== plan.canonicalPlan.effectRevision)
     throw new Error("HMD linked purchase plan changed");
   const runtime = await runtimePlan(database, actor, sourceCompanyId, plan);
@@ -118,9 +122,11 @@ async function postLinkedAtomically(
     policies: [runtime.policy],
     requireExistingStockMappings: true,
   };
+  const settlement = await parentSettlement(context, database, actor, sourceCompanyId, plan.request, plan.document);
   const result = await postIntercompanyImportTx(database, ctx);
   const posted = postedContainer(result, plan);
   await verifyPurchase(database, sourceCompanyId, posted, plan);
+  await settlement?.post();
   return { receiptId: `linked-purchase-${result.batchId}` };
 }
 

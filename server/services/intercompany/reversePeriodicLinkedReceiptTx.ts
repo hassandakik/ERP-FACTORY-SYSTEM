@@ -97,7 +97,7 @@ export async function reversePeriodicLinkedReceiptTx(tx: DbTransaction, input: I
   }
   return { state: "reversed" as const, version: held.version, postingDate: null, reversed: true };
 }
-async function verifyReversalTx(tx: DbTransaction, input: Input) {
+export async function verifyReversalTx(tx: DbTransaction, input: Input) {
   const { companyId, receiptId, businessDay } = input;
   const current = await loadLinkedReceiptHoldStateTx(tx, { companyId, receiptId });
   if (

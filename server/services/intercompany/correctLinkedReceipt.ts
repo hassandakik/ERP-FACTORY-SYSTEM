@@ -252,7 +252,7 @@ async function prepareCorrectionTx(
   return { data, proof, journals, plan };
 }
 
-/** Read-only exact effect for the dedicated uncharged permanent-reversal
+/** Read-only exact effect for the dedicated permanent-reversal
  * contract. Caller owns the transaction, verified company-pair scope and
  * committed historical lifecycle capability. */
 export async function planLinkedReceiptReversalTx(
@@ -266,23 +266,20 @@ export async function planLinkedReceiptReversalTx(
     rejectEdit("Only the selected trade's permanent receipt reversal is supported");
   await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK},${trade.sourceCompanyId})`);
   const { data, proof, journals, plan } = await prepareCorrectionTx(tx, trade, input, actor, null);
-  if (money(proof.receipt.localChargeTotal).gt(0) || journals.localJournal || plan.charges)
-    rejectEdit(
-      "The dedicated connector reversal supports pristine receipts without local charges",
-      "IC_RECEIPT_CORRECTION_PAYMENTS"
-    );
+  const charged = money(proof.receipt.localChargeTotal).gt(0);
+  if (
+    charged !== Boolean(journals.localJournal) ||
+    charged !== Boolean(plan.charges) ||
+    charged !== input.confirmedLocalChargeCorrection
+  )
+    rejectEdit("Local charge approval or journals do not match");
   if (proof.receipt.accountingBasis !== "git" || !journals.receiptJournal || !plan.receipt)
     rejectEdit("The dedicated connector reversal requires verified Inventory/GIT accounting");
-  const originalLines = journals.receiptJournal.lines.map((line) => ({
+  const lineEffect = (line: { ledgerAccountId: number; debit: string; credit: string }) => ({
     accountId: line.ledgerAccountId,
     side: money(line.debit).gt(0) ? ("debit" as const) : ("credit" as const),
     amount: money(line.debit).gt(0) ? line.debit : line.credit,
-  }));
-  const reversalLines = plan.receipt.lines.map((line) => ({
-    accountId: line.ledgerAccountId,
-    side: money(line.debit).gt(0) ? ("debit" as const) : ("credit" as const),
-    amount: money(line.debit).gt(0) ? line.debit : line.credit,
-  }));
+  });
   return {
     tradeId: trade.id,
     tradeVersion: data.trade.version,
@@ -296,8 +293,8 @@ export async function planLinkedReceiptReversalTx(
     locationId: proof.receipt.locationId,
     accountingBasis: "git" as const,
     landedCost: money(proof.receipt.landedCost).toFixed(2),
-    localChargeTotal: "0.00" as const,
-    inventoryValue: money(proof.receipt.landedCost).toFixed(2),
+    localChargeTotal: money(proof.receipt.localChargeTotal).toFixed(2),
+    inventoryValue: money(proof.receipt.landedCost).plus(proof.receipt.localChargeTotal).toFixed(2),
     rows: proof.items.map((row) => {
       const image = requirePresent(proof.images.get(row.stockItemId));
       return {
@@ -311,13 +308,37 @@ export async function planLinkedReceiptReversalTx(
         afterValue: image.before.totalValue,
       };
     }),
-    originalVouchers: [{ kind: "receipt" as const, voucherId: journals.receiptJournal.id, lines: originalLines }],
+    originalVouchers: [
+      {
+        kind: "receipt" as const,
+        voucherId: journals.receiptJournal.id,
+        lines: journals.receiptJournal.lines.map(lineEffect),
+      },
+      ...(journals.localJournal
+        ? [
+            {
+              kind: "charges" as const,
+              voucherId: journals.localJournal.id,
+              lines: journals.localJournal.lines.map(lineEffect),
+            },
+          ]
+        : []),
+    ],
     reversalVouchers: [
       {
         kind: "receipt" as const,
         voucherKey: `linked-receipt-reversal-base-${proof.receipt.id}`,
-        lines: reversalLines,
+        lines: plan.receipt.lines.map(lineEffect),
       },
+      ...(plan.charges
+        ? [
+            {
+              kind: "charges" as const,
+              voucherKey: `linked-receipt-reversal-local-${proof.receipt.id}`,
+              lines: plan.charges.lines.map(lineEffect),
+            },
+          ]
+        : []),
     ],
   };
 }

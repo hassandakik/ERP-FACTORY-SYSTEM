@@ -1894,7 +1894,7 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedHost.ts",
-      "blobSha": "61985e0a59461b1902314807c1cbeb939c50faee"
+      "blobSha": "9bec609f396ddc3627a544aab29f35a6c1664ebb"
     },
     {
       "path": "server/services/hmdConnector/isolatedRegistry.ts",
@@ -1902,11 +1902,11 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedPolicy.ts",
-      "blobSha": "cfa7395fd35d398141964c58fd80c96e4f7efc36"
+      "blobSha": "c659078810f2f5688fe746e009d3f3dead8972c5"
     },
     {
       "path": "server/services/hmdConnector/purchaseImportBindings.ts",
-      "blobSha": "765338b8bd4b285277a0c85e78a2cda89f0e47e8"
+      "blobSha": "6924dc698ce7ca0bfdbaffedadfa23d71b6c3a14"
     },
     {
       "path": "server/lib/poChargeAllocation.ts",
@@ -1930,7 +1930,7 @@
     },
     {
       "path": "tests/hmd-connector-purchase-import.database.test.ts",
-      "blobSha": "30d6e690547cbd1d18c4b3aa1c00dade0be3145f"
+      "blobSha": "fab529a0ee251b87dd138515d473f81d95488ea4"
     },
     {
       "path": "server/routes/factory/dispatch-batches/generateDispatchInvoiceTx.ts",
@@ -2038,7 +2038,7 @@
     },
     {
       "path": "server/services/hmdConnector/accountingMutationSupport.ts",
-      "blobSha": "8c4acd90a978604a77522d778ac2cd894e74e96b"
+      "blobSha": "f4bff40972867fb5f0601713166b08d4439f4dff"
     },
     {
       "path": "server/services/hmdConnector/containerOffloadBindingSupport.ts",
@@ -2062,7 +2062,7 @@
     },
     {
       "path": "server/services/hmdConnector/linkedPurchaseBindings.ts",
-      "blobSha": "c519815e8b2a68e1e2fb914c228fcf011abcb11e"
+      "blobSha": "ce9fd43c0cb609e42847b83cab2083150c0b3d2d"
     },
     {
       "path": "server/services/hmdConnector/linkedReceiptBindings.ts",
@@ -2090,7 +2090,7 @@
     },
     {
       "path": "server/services/hmdConnector/purchaseImportValidation.ts",
-      "blobSha": "f759487ed31154447f5392e6c1828b885071ec9a"
+      "blobSha": "600f6af33baccc037b87e7e4373e523356692074"
     },
     {
       "path": "server/services/hmdConnector/accountingLifecycleBindings.ts",
@@ -2114,7 +2114,7 @@
     },
     {
       "path": "server/services/hmdConnector/linkedReceiptReversalBindings.ts",
-      "blobSha": "013e8694e0cbbf4e2df949cb822d9e6a0862097f"
+      "blobSha": "aef8218a779af28f038f00210e8049cc2b2beb70"
     },
     {
       "path": "server/services/hmdConnector/posDraftAuthorization.ts",
@@ -2143,6 +2143,50 @@
     {
       "path": "server/services/hmdConnector/stockTransferPlans.ts",
       "blobSha": "0e2c3c8e6d5c4d75e16706efb8e2d24eac62f73c"
+    },
+    {
+      "path": "server/services/hmdConnector/foreignPosting.ts",
+      "blobSha": "de8f17b17e6327b0cd924062ebd3481a70ec7f98"
+    },
+    {
+      "path": "server/services/hmdConnector/parentSettlement.ts",
+      "blobSha": "f5ae6ab1c734426dca1a11d2eb61cea9a9d10f6e"
+    },
+    {
+      "path": "server/services/hmdConnector/periodicCorrection.ts",
+      "blobSha": "daddd437140d5a5e5414a1f3175aef600a2a530b"
+    },
+    {
+      "path": "server/services/hmdConnector/purchaseExtensions.ts",
+      "blobSha": "5dfeb51cbcee1ed43376a902fa2ceb79b507ae0f"
+    },
+    {
+      "path": "tests/helpers/hmdReversalFixture.ts",
+      "blobSha": "eb750fb7c9dd282aa8972317712092f8e4d6dbaa"
+    },
+    {
+      "path": "tests/hmd-connector-periodic-reversal.database.test.ts",
+      "blobSha": "98f5e3de42eecb2e8db2c936026b265aca72403e"
+    },
+    {
+      "path": "server/services/intercompany/correctLinkedReceipt.ts",
+      "blobSha": "77660aa25c360961547fd29c578625fe04fb1b1c"
+    },
+    {
+      "path": "server/services/intercompany/reversePeriodicLinkedReceiptTx.ts",
+      "blobSha": "374793efbfe528846443e0f4fb98de5e66c5a8f5"
+    },
+    {
+      "path": "tests/hmd-connector-accounting-mutations.database.test.ts",
+      "blobSha": "1f7d93f702e8c087ec964936df912632b48d5c3c"
+    },
+    {
+      "path": "tests/hmd-connector-linked-purchase.database.test.ts",
+      "blobSha": "5e2a7d533b6eb26cf9f1f885ee8ecc9dc71e12f7"
+    },
+    {
+      "path": "tests/hmd-connector-linked-receipt-reversal.database.test.ts",
+      "blobSha": "a4aaea4ee038232a4107a3f190d6322e30862453"
     }
   ]
 }
