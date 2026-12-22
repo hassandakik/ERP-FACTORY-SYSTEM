@@ -18,7 +18,6 @@ import {
   prepareProductionBonusesForPayroll,
 } from "../../../services/payroll/productionBonusPayrollService";
 import {
-  financialOperationErrorStatus,
   financialOperationRequestPayload,
   resolveFinancialOperationKey,
 } from "../../../services/accounting/financialOperationRequest";
@@ -29,7 +28,7 @@ import {
 import { toMoney } from "../../../lib/money";
 import { defined } from "@shared/defined";
 import { lockUnpaidPayrollsTx } from "../../../services/payroll/lockUnpaidPayrollsTx";
-import { PayrollServiceError } from "../../../services/payroll/payrollServiceError";
+import { sendPayrollPaymentError } from "./payrollPaymentErrorResponse";
 
 export async function ensureNoPendingProductionBonuses(companyId: number, payrollIds: number[]) {
   if (payrollIds.length === 0) return { ok: true as const };
@@ -244,14 +243,7 @@ export function registerPayrollDetailAndMarkPaidRoutes(app: Express) {
 
         res.json(operation.value);
       } catch (error: unknown) {
-        if (error instanceof PayrollServiceError)
-          return res.status(error.statusCode).json({ message: error.message, ...error.details });
-        if (getErrorMessage(error) === "Payroll record not found")
-          return res.status(404).json({ message: getErrorMessage(error) });
-        const message = getErrorMessage(error);
-        if (message === "cashAccountId is required for non-zero payroll payment")
-          return res.status(400).json({ message });
-        res.status(financialOperationErrorStatus(error)).json({ message });
+        sendPayrollPaymentError(res, error);
       }
     }
   );

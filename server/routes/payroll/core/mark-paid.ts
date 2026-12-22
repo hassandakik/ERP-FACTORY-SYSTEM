@@ -18,7 +18,6 @@ import { factoryWorkers, factoryPayrolls, factoryDaybookEntries, ledgerAccounts 
 import { findOrCreateLedger, getFactoryCompanyId } from "./_helpers";
 import { allLedgerAccountsOwned } from "../../helpers/companyOwnership";
 import {
-  financialOperationErrorStatus,
   financialOperationRequestPayload,
   resolveFinancialOperationKey,
 } from "../../../services/accounting/financialOperationRequest";
@@ -28,7 +27,7 @@ import {
 } from "../../../services/accounting/durableFinancialOperation";
 import { toMoney } from "../../../lib/money";
 import { lockUnpaidPayrollsTx } from "../../../services/payroll/lockUnpaidPayrollsTx";
-import { PayrollServiceError } from "../../../services/payroll/payrollServiceError";
+import { sendPayrollPaymentError } from "./payrollPaymentErrorResponse";
 import {
   registerPayrollDetailAndMarkPaidRoutes,
   ensureNoPendingProductionBonuses,
@@ -239,13 +238,7 @@ export function registerPayrollMarkPaidRoutes(app: Express) {
 
         res.json(operation.value);
       } catch (error: unknown) {
-        if (error instanceof PayrollServiceError)
-          return res.status(error.statusCode).json({ message: error.message, ...error.details });
-        const message = getErrorMessage(error);
-        if (message === "cashAccountId is required for non-zero payroll payment")
-          return res.status(400).json({ message });
-        if (message === "One or more payroll records were not found") return res.status(404).json({ message });
-        res.status(financialOperationErrorStatus(error)).json({ message });
+        sendPayrollPaymentError(res, error);
       }
     }
   );

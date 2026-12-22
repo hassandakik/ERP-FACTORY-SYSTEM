@@ -26,24 +26,14 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
-import {
-  BANNER_REVALIDATE,
-  createColorInput,
-  decodeBannerDataUrl,
-  labelBannerEtag,
-  labelImageUpload,
-  rowInfo,
-  slugify,
-  uploadBannerInput,
-} from "./labelBannersRoutesHelpers";
+import { labelImageUpload, createColorInput, uploadBannerInput, slugify, rowInfo } from "./labelBannersRoutesHelpers";
+import { sendLabelBannerImage } from "./labelBannerImageResponse";
 
 import {
   companyColor,
   ensureDefaultLabelColor,
   isDefaultLabelColor,
-  labelBannerImageVersion,
   listCompanyLabelColors,
-  readLabelBannerImage,
 } from "../../../services/factory/companyLabelColors";
 
 const requireBannerEditor = () => requireRole("Admin", "Developer");
@@ -71,25 +61,7 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
     if (!companyId || (req.query.c !== undefined && req.query.c !== String(companyId))) return res.status(404).end();
     if (!/^[a-z0-9-]+$/.test(slug)) return res.status(404).end();
     try {
-      const current = labelBannerEtag(companyId, slug, await labelBannerImageVersion(companyId, slug));
-      if (current && req.headers["if-none-match"] === current) {
-        res.setHeader("Cache-Control", BANNER_REVALIDATE);
-        res.setHeader("ETag", current);
-        return res.status(304).end();
-      }
-      const row = await readLabelBannerImage(companyId, slug);
-      const image = decodeBannerDataUrl(row?.imageData);
-      if (image) {
-        // The slug is mutable even when a caller supplies an old timestamp, so
-        // a stored copy is only reused after the server confirms it is current.
-        const etag = labelBannerEtag(companyId, slug, row?.imageUpdatedAt);
-        res.setHeader("Cache-Control", etag ? BANNER_REVALIDATE : "no-store");
-        if (etag) res.setHeader("ETag", etag);
-        res.setHeader("Content-Type", image.mimeType);
-        res.setHeader("X-Content-Type-Options", "nosniff");
-        res.setHeader("Content-Length", image.buffer.length);
-        return res.end(image.buffer);
-      }
+      if (await sendLabelBannerImage(req, res, companyId, slug)) return res;
     } catch (error) {
       logger.warn("[LabelBanners] Unable to read banner image", { error });
       res.setHeader("Cache-Control", "no-store");
