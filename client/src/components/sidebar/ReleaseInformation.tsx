@@ -11,17 +11,15 @@ import { Suspense } from "react";
 import { lazyRetry } from "@/lib/lazyRetry";
 import { defineModuleCatalog, useModuleTranslation } from "@/i18n/moduleCatalog";
 import english from "@/i18n/catalog/release.en.json";
+import { readReleaseBuild } from "@/lib/releaseBuild";
 
 const releaseCatalog = defineModuleCatalog("release", english, {
   ar: () => import("@/i18n/catalog/release.ar.json"),
   fr: () => import("@/i18n/catalog/release.fr.json"),
 });
 
-declare const __DAKZO_RELEASE_BUILD__: { commit: string; builtAt: string };
-
-const build = typeof __DAKZO_RELEASE_BUILD__ === "undefined" ? null : __DAKZO_RELEASE_BUILD__;
-declare const __DAKZO_RELEASE_VERSION__: string;
-const currentVersion = typeof __DAKZO_RELEASE_VERSION__ === "undefined" ? "—" : __DAKZO_RELEASE_VERSION__;
+const build = readReleaseBuild();
+const currentVersion = build.version;
 const ReleaseHistoryList = lazyRetry(() => import("./ReleaseHistoryList"));
 
 export function ReleaseInformation() {
@@ -47,11 +45,11 @@ export function ReleaseInformation() {
           <dl className="space-y-1 rounded-md border p-3 text-xs">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <dt className="text-muted-foreground">{t("release.commit")}</dt>
-              <dd className="font-mono break-all">{build?.commit || t("release.unavailable")}</dd>
+              <dd className="font-mono break-all">{build.commit || t("release.unavailable")}</dd>
             </div>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <dt className="text-muted-foreground">{t("release.buildTime")}</dt>
-              <dd className="font-mono">{build?.builtAt || t("release.unavailable")}</dd>
+              <dd className="font-mono">{build.builtAt || t("release.unavailable")}</dd>
             </div>
           </dl>
           <Suspense fallback={<p role="status">{t("release.loading")}</p>}>

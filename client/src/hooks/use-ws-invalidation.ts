@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { parseRealtimeInvalidationMessage } from "@shared/realtimeInvalidation";
+import { BUILD_INFO_CHECK_MESSAGE_TYPE, parseRealtimeInvalidationMessage } from "@shared/realtimeInvalidation";
 import { parseRealtimeChatEvent, type RealtimeChatEvent } from "@shared/realtimeChat";
 import { getRealtimeClientId } from "@/lib/realtimeClientIdentity";
 import {
@@ -29,6 +29,25 @@ let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let hadSuccessfulConnection = false;
 let firstConnectionDelayed = false;
 let reconnectAttempt = 0;
+
+/** Spread over a few seconds so every tab of a deploy does not ask at once. */
+export const BUILD_INFO_CHECK_MAX_JITTER_MS = 3_000;
+
+export function requestBuildInfoCheck(randomValue = Math.random()): void {
+  if (typeof window === "undefined") return;
+  window.setTimeout(
+    () => window.dispatchEvent(new Event("erp:check-build-info")),
+    Math.floor(randomValue * BUILD_INFO_CHECK_MAX_JITTER_MS)
+  );
+}
+
+function isBuildInfoCheckMessage(payload: unknown): boolean {
+  return (
+    typeof payload === "object" &&
+    payload !== null &&
+    (payload as { type?: unknown }).type === BUILD_INFO_CHECK_MESSAGE_TYPE
+  );
+}
 
 export function isRealtimeReadyMessage(payload: unknown): boolean {
   return (
@@ -84,6 +103,8 @@ function connectSharedSocket(allowOfflineProbe = false): void {
     reconnectAttempt = 0;
     firstConnectionDelayed = false;
     if (shouldCatchUp) runCatchUpInvalidation();
+    // A reconnect usually follows a server restart (a deploy): look for a new build now.
+    if (hadSuccessfulConnection) requestBuildInfoCheck();
     hadSuccessfulConnection = true;
   };
 
@@ -91,6 +112,10 @@ function connectSharedSocket(allowOfflineProbe = false): void {
     if (sharedSocket !== socket || !managerRunning) return;
     try {
       const payload = JSON.parse(event.data as string) as unknown;
+      if (isBuildInfoCheckMessage(payload)) {
+        requestBuildInfoCheck();
+        return;
+      }
       if (isRealtimeReadyMessage(payload)) {
         setRealtimeConnectionStatus("ready");
         return;

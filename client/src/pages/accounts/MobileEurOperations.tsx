@@ -30,7 +30,7 @@ export function MobileEurOperations({
   format: (amount: string) => string;
   opening: string;
 }) {
-  const { recordChanges, selectedIds, toggle, setReverseReason, setReverseId, hideBalances } = state;
+  const { recordChanges, selectedIds, toggle, setReverseId, hideBalances } = state;
   return (
     <div className="space-y-2 md:hidden" data-testid="fx-agent-eur-mobile-rows">
       <div className="rounded-lg border bg-muted/20 p-3 flex items-center justify-between text-sm">
@@ -60,7 +60,6 @@ export function MobileEurOperations({
                 op={op}
                 allowed={recordChanges.allowed}
                 onReverse={() => {
-                  setReverseReason("");
                   setReverseId(op.id);
                 }}
               />

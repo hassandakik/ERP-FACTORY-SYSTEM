@@ -86,11 +86,13 @@ describe("getHadiLinkedRentControl guards", () => {
     expect(await failure(getHadiLinkedRentControl(1, "yesterday"))).toBe("HADI_LINKED_RENT_INVALID_AS_OF_DATE");
   });
 
-  it("refuses when the payable control ledger was renamed, retyped, deactivated or deleted", async () => {
+  it("preserves a renamed payable control and refuses retyping, deactivation, deletion or company changes", async () => {
     await withFactoryWorld(async (fw) => {
       const world = await hadiWorld(fw);
+      const before = await getHadiLinkedRentControl(1, "2026-03-01");
+      await world.q(`UPDATE ledger_accounts SET name = 'Renamed' WHERE id = 1021`);
+      expect(await getHadiLinkedRentControl(1, "2026-03-01")).toEqual(before);
       for (const change of [
-        `UPDATE ledger_accounts SET name = 'Renamed' WHERE id = 1021`,
         `UPDATE ledger_accounts SET name = 'Accrued Rent Payable', account_type = 'Asset' WHERE id = 1021`,
         `UPDATE ledger_accounts SET account_type = 'Liability', opening_balance = 0, active = FALSE WHERE id = 1021`,
         `UPDATE ledger_accounts SET active = TRUE, deleted_at = now() WHERE id = 1021`,

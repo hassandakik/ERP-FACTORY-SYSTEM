@@ -123,7 +123,6 @@ export function useFactoryFxAgentWalletCardState({
     enabled: Boolean(active) && open,
     queryFn: () => fetchWalletConversions(active),
   });
-  const [reversalReason, setReversalReason] = useState("");
   const write = useMutation({
     mutationFn: async ({ path, body }: WalletWrite) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
@@ -132,7 +131,6 @@ export function useFactoryFxAgentWalletCardState({
     onSuccess: () => {
       toast({ title: "FX agent transaction saved" });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
-      setReversalReason("");
       setRebaselineReason("");
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
       void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
@@ -159,7 +157,6 @@ export function useFactoryFxAgentWalletCardState({
     open,
     rebaselineReason,
     reversalHistory,
-    reversalReason,
     scopeAccountId,
     setAccountId,
     setAccountSearch,
@@ -168,7 +165,6 @@ export function useFactoryFxAgentWalletCardState({
     setNotes,
     setOpen,
     setRebaselineReason,
-    setReversalReason,
     setSettleRate,
     setTargetId,
     setTargetKind,

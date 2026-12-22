@@ -56,6 +56,7 @@ describe("linked offload controls", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit Offload Date" }));
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(screen.getByLabelText("New offload date")).toHaveProperty("value", "2026-12-09");
+    expect(screen.queryByLabelText("Reason")).toBeNull();
     expect(page.writes()).toEqual([]);
   });
 });

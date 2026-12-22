@@ -146,7 +146,7 @@ export class ReadMicrocacheStore {
   }
 
   private bypassesCache(req: Request): boolean {
-    if (!isCacheableRead(req)) return true;
+    if (req.customStrictRead || !isCacheableRead(req)) return true;
     if (this.options.cacheEnabled && !this.options.cacheEnabled()) return true;
     return req.headers["x-bypass-request-storm-guard"] !== undefined || req.query?.__refresh === "1";
   }

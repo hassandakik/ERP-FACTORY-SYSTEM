@@ -1,4 +1,4 @@
-import { gcOffloadDescriptionSql } from "./goldenCoastDaybookSql";
+import { gcCancelledOffloadVoucherIdsSql, gcDaybookCtes } from "./goldenCoastDaybookSql";
 // Extracted from ./daybookPaginationRoutes.ts
 import { groupedLinkedOffloadDaybookRows, linkedOffloadDaybookCte } from "./linkedOffloadDaybookSql";
 
@@ -15,12 +15,9 @@ export function daybookBaseCtes(
   retailReceiptCte?: string,
   includeLinkedOffloads = false
 ): string {
-  const description = `COALESCE(${gcOffloadDescriptionSql(hideStockTransferAmountsParam)}, v.description)`;
-  // Only the voucher branch has posted GC journals. Retail CTEs keep their original search.
-  const predicates = voucherConditions.map((condition) =>
-    condition.includes("v.voucher_number ILIKE") ? condition.replaceAll("v.description", description) : condition
-  );
   return `
+        ${gcDaybookCtes(voucherConditions, hideStockTransferAmountsParam)},
+        gc_cancelled_offload_vouchers AS (${gcCancelledOffloadVoucherIdsSql}),
         voucher_rows AS (
           SELECT
             'voucher'::text AS row_type,
@@ -69,7 +66,7 @@ export function daybookBaseCtes(
                     ),
                     v.description
                   )
-                  ELSE ${description}
+                  ELSE v.description
                 END,
               'totalAmount',
                 CASE WHEN v.source_module = 'ERP_POS_CORRECTION' THEN COALESCE((SELECT sum(si.total_sales) FROM sales_items si WHERE si.voucher_id = v.id),0)
@@ -97,7 +94,10 @@ export function daybookBaseCtes(
               'createdAt', v.created_at
             ) AS payload
           FROM vouchers v
-          WHERE ${predicates.join(" AND ")}
+          WHERE ${voucherConditions.join(" AND ")}
+            AND NOT EXISTS (SELECT 1 FROM gc_sources s WHERE s.voucher_id = v.id AND s.company_id = v.company_id)
+            AND NOT EXISTS (SELECT 1 FROM gc_cancelled_offload_vouchers cv
+              WHERE cv.company_id = v.company_id AND v.id IN (cv.original_voucher_id, cv.reversal_voucher_id))
         ),
         offload_rows AS (
           SELECT
@@ -140,6 +140,7 @@ export function daybookBaseCtes(
           SELECT * FROM voucher_rows
           UNION ALL
           SELECT * FROM offload_rows
+          UNION ALL SELECT * FROM gc_rows
           ${includeLinkedOffloads ? "UNION ALL SELECT * FROM linked_offload_rows" : ""}
           ${retailTransferCte ? "UNION ALL SELECT * FROM retail_transfer_rows" : ""}
           ${retailReceiptCte ? "UNION ALL SELECT * FROM retail_receipt_rows" : ""}

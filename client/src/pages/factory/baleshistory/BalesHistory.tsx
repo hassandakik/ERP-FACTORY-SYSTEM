@@ -68,7 +68,6 @@ export default function BalesHistory(props: EmbeddablePageProps) {
     reimportFileRef,
     reimportMutation,
     reimporting,
-    removalReason,
     removeDialogOpen,
     removeMutation,
     saveEditName,
@@ -85,7 +84,6 @@ export default function BalesHistory(props: EmbeddablePageProps) {
     setEditingNameValue,
     setImportingNames,
     setReimporting,
-    setRemovalReason,
     setRemoveDialogOpen,
     setRepackConfirm,
     setReturnToStockBale,
@@ -157,7 +155,6 @@ export default function BalesHistory(props: EmbeddablePageProps) {
             setRemoveDialogOpen={setRemoveDialogOpen}
             setSupervisorUsername={setSupervisorUsername}
             setSupervisorPassword={setSupervisorPassword}
-            setRemovalReason={setRemovalReason}
             setAuthError={setAuthError}
             setSelectedIds={setSelectedIds}
           />
@@ -217,9 +214,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
           </DialogHeader>
           <BalesHistoryRemovalAuthFields
             authError={authError}
-            removalReason={removalReason}
             setAuthError={setAuthError}
-            setRemovalReason={setRemovalReason}
             setSupervisorPassword={setSupervisorPassword}
             setSupervisorUsername={setSupervisorUsername}
             supervisorPassword={supervisorPassword}
@@ -237,7 +232,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
                   ids: selectedInStockIds,
                   supervisorUsername,
                   supervisorPassword,
-                  reason: removalReason,
+                  reason: "Selected in-stock bale removal confirmed by the supervisor",
                 });
               }}
               data-testid="button-confirm-remove"

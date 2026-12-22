@@ -25,10 +25,6 @@ export function OffloadCorrectionFields({ m }: { m: ReturnType<typeof useOffload
         Reverse offload and return to OTW
       </label>
       <label>
-        Correction reason
-        <Input value={m.correctionReason} onChange={(e) => m.setCorrectionReason(e.target.value)} maxLength={1000} />
-      </label>
-      <label>
         Local charge correction evidence
         <Input
           value={m.localChargeEvidence}

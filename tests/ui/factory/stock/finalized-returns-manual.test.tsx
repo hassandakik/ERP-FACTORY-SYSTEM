@@ -148,22 +148,27 @@ describe("Finalized sale returns", () => {
     );
 
     const apply = screen.getByRole("button", { name: "Return selected bales and adjust invoice" });
-    await page.user.type(screen.getByLabelText("Reason"), "Torn");
-    await page.user.click(screen.getByRole("checkbox", { name: /These exact bales were physically returned/ }));
-    expect(apply).toBeDisabled();
-    await page.user.type(screen.getByLabelText("Reason"), " bales");
     await page.user.click(apply);
+    await page.user.click(await screen.findByTestId("button-confirm-cancel"));
+    expect(page.sent("POST", RETURNS + "/apply")).toEqual([]);
+    await page.user.click(apply);
+    await page.user.click(await screen.findByTestId("button-confirm-confirm"));
 
     await waitFor(() =>
       expect(page.sent("POST", RETURNS + "/apply")).toEqual([
-        { orderId: 40, baleIds: [101, 103], reason: "Torn bales", confirmReturn: true, expectedTotal: "9000.00" },
+        {
+          orderId: 40,
+          baleIds: [101, 103],
+          reason: "Selected finalized sale return confirmed by the operator",
+          confirmReturn: true,
+          expectedTotal: "9000.00",
+        },
       ])
     );
     expect(await screen.findByText(/Posted 2 returned bales/)).toHaveTextContent(
       "Posted 2 returned bales · invoice reduced by 2,500.50."
     );
     expect(screen.getByText("Return posted")).toBeInTheDocument();
-    expect(screen.getByLabelText("Reason")).toHaveValue("");
   });
 
   it("unticks a whole article group and shows a stock warning from the server", async () => {
@@ -183,9 +188,8 @@ describe("Finalized sale returns", () => {
     await page.user.click(within(uncoded).getByRole("checkbox"));
     expect(uncoded).toHaveTextContent("0 selected");
     await page.user.click(within(uncoded).getByRole("checkbox"));
-    await page.user.type(screen.getByLabelText("Reason"), "Customer refused");
-    await page.user.click(screen.getByRole("checkbox", { name: /These exact bales were physically returned/ }));
     await page.user.click(screen.getByRole("button", { name: "Return selected bales and adjust invoice" }));
+    await page.user.click(await screen.findByTestId("button-confirm-confirm"));
     expect(await screen.findByText("Snapshot not updated")).toBeInTheDocument();
     expect(page.sent("POST", RETURNS + "/apply")[0]).toMatchObject({ baleIds: [103] });
   });
@@ -218,9 +222,8 @@ describe("Finalized sale returns", () => {
         "checkbox"
       )
     );
-    await page.user.type(screen.getByLabelText("Reason"), "Damaged");
-    await page.user.click(screen.getByRole("checkbox", { name: /These exact bales were physically returned/ }));
     await page.user.click(screen.getByRole("button", { name: "Return selected bales and adjust invoice" }));
+    await page.user.click(await screen.findByTestId("button-confirm-confirm"));
     expect(await screen.findByText("Invoice total changed")).toBeInTheDocument();
     expect(screen.getByText("Return blocked")).toBeInTheDocument();
   });

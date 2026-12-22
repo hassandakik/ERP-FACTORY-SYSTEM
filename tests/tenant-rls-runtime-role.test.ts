@@ -189,7 +189,7 @@ describeDatabase("tenant row security for the erp_app runtime role", () => {
     for (const { table_name: table } of covered.rows) {
       const policy = await client.query(
         `SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = $1
-            AND qual LIKE '%erp_company_scope_matches(%' AND with_check LIKE '%erp_company_scope_matches(%'`,
+            AND qual LIKE '%erp_current_company_id()%' AND with_check LIKE '%erp_current_company_id()%'`,
         [table]
       );
       // PostgreSQL checks the policy before NOT NULL / CHECK constraints, so a

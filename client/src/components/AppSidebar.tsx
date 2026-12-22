@@ -1,3 +1,4 @@
+import { customRouteAllowed } from "@shared/customRoutePages";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Package, Settings, Book, MessageCircle, AlertTriangle, KeyRound, ArrowRight } from "lucide-react";
 import { sessionKeys } from "@/lib/queryKeys";
@@ -67,7 +68,7 @@ export function useErpVisibleSections(user?: SidebarUser): {
 } {
   const { selectedCompany } = useCompany();
 
-  const { data: myErpPages } = useQuery<{ pageKeys: string[]; fullAccess: boolean }>({
+  const { data: myErpPages } = useQuery<{ pageKeys: string[]; fullAccess: boolean; customRoutePaths?: string[] }>({
     ...erpPageAccessQueryOptions(selectedCompany?.id, !!user),
   });
 
@@ -80,6 +81,7 @@ export function useErpVisibleSections(user?: SidebarUser): {
   const role = effectiveErpRole(user);
 
   const isItemVisible = (item: NavItem): boolean =>
+    customRouteAllowed(myErpPages?.customRoutePaths, item.url) &&
     isErpNavigationItemVisible({
       path: item.url,
       role,

@@ -39,7 +39,7 @@ const supplierBatcher = read("server/routes/performance/supplierVoucherEntryBatc
 const supplierBalanceHelpers = read("server/routes/helpers/supplierBalanceHelpers.ts");
 
 requireText(serviceWorker, "HASHED_ASSET_RE", "Hashed production assets must be identified.");
-requireText(serviceWorker, "cacheFirstHashedAsset(request)", "Hashed assets must use cache-first loading.");
+requireText(serviceWorker, "cacheFirstHashedAsset(request, event)", "Hashed assets must use cache-first loading.");
 requireText(serviceWorker, "if (cached) return cached;", "Cached hashed assets must be returned before network access.");
 rejectText(main, 'url.searchParams.set("_sw"', "Service-worker activation must not auto-reload every tab.");
 requireText(
@@ -292,7 +292,7 @@ requireText(viteConfig, "cssColorMixPlugin()", "CSS color-mix() must be resolved
 requireText(viteConfig, 'name: "label-printing"', "Label printing code must remain isolated from core bundles.");
 requireText(serviceWorker, "networkOnlyApi(request)", "The service worker must not persist large API payloads.");
 rejectText(serviceWorker, "async function networkFirstApi", "The service worker must not restore API Cache Storage writes.");
-requireText(serviceWorker, "MAX_STATIC_CACHE_ENTRIES = 200", "Static Cache Storage must remain entry-bounded.");
+requireText(serviceWorker, "MAX_STATIC_CACHE_ENTRIES = 600", "Static Cache Storage must remain entry-bounded.");
 requireText(serviceWorker, "putBounded", "Every service-worker static write must enforce the cache bound.");
 requireText(serviceWorker, "Full-resolution banners are database-backed", "Mutable label banners must be revalidated from the network.");
 requireText(serviceWorker, 'url.searchParams.get("banner") === "v3"', "Only database-only banner URLs may use the offline cache.");

@@ -11,7 +11,7 @@ import type { Account } from "../accounts/accountTypes";
 export function showInIntercompanyAccountsOverview(account: Account, appMode: string): boolean {
   if (appMode === "factory" || account.type !== "ledger") return true;
   const code = account.code.trim().toUpperCase();
-  const name = account.name.toLowerCase();
+  const name = (account.classificationName ?? account.name).toLowerCase();
   return !(
     isGoodsInTransitControlCode(code) ||
     /^IC-(?:SALES|COGS|PURCH|CHARGE|GIT|AP)-/.test(code) ||

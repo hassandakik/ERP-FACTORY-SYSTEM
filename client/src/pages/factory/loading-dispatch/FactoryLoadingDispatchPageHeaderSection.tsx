@@ -3,7 +3,6 @@ import { FileSearch, FileSpreadsheet, Loader2, Plus, RefreshCw, Truck } from "lu
 import { PageHeader } from "@/components/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -111,13 +110,11 @@ export function FactoryLoadingDispatchPageHeaderSection({
 export function FactoryLoadingDispatchDialogSection({
   deleteMutation,
   deleteOpen,
-  deleteReason,
   selectedTrip,
   setDeleteOpen,
-  setDeleteReason,
 }: Pick<
   ReturnType<typeof useFactoryLoadingDispatchState>,
-  "deleteMutation" | "deleteOpen" | "deleteReason" | "selectedTrip" | "setDeleteOpen" | "setDeleteReason"
+  "deleteMutation" | "deleteOpen" | "selectedTrip" | "setDeleteOpen"
 >) {
   return (
     <Dialog
@@ -136,22 +133,14 @@ export function FactoryLoadingDispatchDialogSection({
             accounting are unchanged.
           </DialogDescription>
         </DialogHeader>
-        <Textarea
-          value={deleteReason}
-          rows={3}
-          maxLength={500}
-          placeholder="Required reason for deleting this dispatch"
-          onChange={(event) => setDeleteReason(event.target.value)}
-          data-testid="input-delete-dispatch-reason"
-        />
         <DialogFooter>
           <Button variant="outline" disabled={deleteMutation.isPending} onClick={() => setDeleteOpen(false)}>
             Cancel
           </Button>
           <Button
             variant="destructive"
-            disabled={deleteMutation.isPending || deleteReason.trim().length < 3}
-            onClick={() => deleteMutation.mutate(deleteReason.trim())}
+            disabled={deleteMutation.isPending || !selectedTrip}
+            onClick={() => deleteMutation.mutate("Dispatch deletion confirmed by the operator")}
             data-testid="button-confirm-delete-dispatch"
           >
             {deleteMutation.isPending && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}

@@ -12,6 +12,7 @@ import { vi } from "vitest";
 import type ExcelJS from "exceljs";
 import GroundScan from "@/pages/factory/bale-stock-entry/GroundScan";
 import DailyScan from "@/pages/factory/bale-stock-entry/DailyScan";
+import { formatDisplay, toLocalDateStr } from "@/pages/factory/bale-stock-entry/DailyScanTypes";
 import * as dailyScanPriority from "@/pages/factory/bale-stock-entry/getDailyScanPriority";
 import * as groundScanUtils from "@/pages/factory/groundscan/utils";
 import * as excelHelper from "@/lib/excelHelper";
@@ -99,13 +100,17 @@ describe("Daily Scan keystroke work", () => {
 
   it("records rapid scans, refuses a repeat and updates counts and weights", async () => {
     let nextId = 900;
+    const day = toLocalDateStr(new Date());
     const page = renderPage(<DailyScan />, {
       appMode: "factory",
       api: (fake) => {
-        fake.get(DAY, [dayBale(1), dayBale(2), dayBale(3)]);
+        fake.get(
+          DAY,
+          [1, 2, 3].map((i) => ({ ...dayBale(i), date_bale_produced: day }))
+        );
         fake.post(DAY, ({ body }) => {
           const ref = (body as { referenceNumber: string }).referenceNumber;
-          return respond(201, { id: nextId++, reference_number: ref, scanned_at: "2026-09-23T10:00:00Z" });
+          return respond(201, { id: nextId++, reference_number: ref, scan_date: day, scanned_at: day + "T10:00:00Z" });
         });
       },
     });
@@ -122,7 +127,7 @@ describe("Daily Scan keystroke work", () => {
 
     fireEvent.change(input, { target: { value: "REF-1" } });
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(await screen.findByText("Already scanned today")).toBeInTheDocument();
+    expect(await screen.findByText("Already scanned for " + formatDisplay(day))).toBeInTheDocument();
     expect(page.sent("POST", DAY)).toHaveLength(2);
     expect(screen.getByText(/Unverified — 1 bale remaining/)).toBeInTheDocument();
   });

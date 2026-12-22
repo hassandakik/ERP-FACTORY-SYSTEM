@@ -4,7 +4,7 @@
  * Mount <ConfirmHost /> once (App.tsx). Anywhere in the client:
  *
  *   if (await confirmAction({ title: "Delete this link?", tone: "destructive" })) ...
- *   const reason = await promptText({ title: "Reason", minLength: 5 });
+ *   const reason = await promptText({ title: "Reason", label: "Why?", minLength: 5 });
  *
  * Requests are queued and shown one at a time in the app's own dialog, so they
  * follow the theme, RTL layout and translations, and do not freeze the page.
@@ -92,52 +92,47 @@ export function promptText(options: PromptTextOptions): Promise<string | null> {
 }
 
 export function ConfirmHost() {
-  const [queue, setQueue] = useState<HostRequest[]>([]);
-  const currentQueue = useRef<HostRequest[]>([]);
+  // Update the queue synchronously. A workspace transition can occur before
+  // React renders a newly enqueued request or commits the next dialog.
+  const pending = useRef<HostRequest[]>([]);
+  const [current, setCurrent] = useState<HostRequest>();
   const [answer, setAnswer] = useState("");
-  // ConfirmDialog closes itself after onConfirm, which also fires onOpenChange;
-  // settle each request once so that close does not dismiss the next one.
-  const settled = useRef<HostRequest | null>(null);
 
   useEffect(() => {
-    currentQueue.current = queue;
-  }, [queue]);
-
-  useEffect(() => {
-    const cancelPendingForCompanyChange = () => {
-      // The global host survives company-scoped workspace unmounts. A prompt
-      // opened for Company A must never be approved after Company B activates.
-      settled.current = currentQueue.current[0] ?? null;
-      for (const request of currentQueue.current) {
+    const push = (request: HostRequest) => {
+      if (pending.current.push(request) === 1) setCurrent(request);
+    };
+    const drain = () => {
+      for (const request of pending.current.splice(0)) {
         if (request.kind === "confirm") request.resolve(false);
         else request.resolve(null);
       }
-      currentQueue.current = [];
-      setQueue([]);
     };
-    window.addEventListener(COMPANY_WORKSPACE_TRANSITION_EVENT, cancelPendingForCompanyChange);
-    return () => window.removeEventListener(COMPANY_WORKSPACE_TRANSITION_EVENT, cancelPendingForCompanyChange);
-  }, []);
-
-  useEffect(() => {
-    const push = (request: HostRequest) => setQueue((current) => [...current, request]);
+    const cancelForTransition = () => {
+      drain();
+      setAnswer("");
+      setCurrent(undefined);
+    };
     enqueue = push;
+    window.addEventListener(COMPANY_WORKSPACE_TRANSITION_EVENT, cancelForTransition);
     return () => {
+      window.removeEventListener(COMPANY_WORKSPACE_TRANSITION_EVENT, cancelForTransition);
       if (enqueue === push) enqueue = null;
+      drain();
     };
   }, []);
-
-  const current = queue[0];
-  useEffect(() => setAnswer(""), [current]);
 
   if (!current) return null;
 
   const finish = (confirmed: boolean) => {
-    if (settled.current === current) return;
-    settled.current = current;
+    // A delayed close from a previous dialog must never consume its successor.
+    if (pending.current[0] !== current) return;
+    if (confirmed && current.kind === "prompt" && answer.trim().length < (current.options.minLength ?? 1)) return;
+    pending.current.shift();
     if (current.kind === "confirm") current.resolve(confirmed);
     else current.resolve(confirmed ? answer.trim() : null);
-    setQueue((pending) => pending.slice(1));
+    setAnswer("");
+    setCurrent(pending.current[0]);
   };
 
   if (current.kind === "confirm") {
@@ -158,12 +153,12 @@ export function ConfirmHost() {
       >
         {options.details && options.details.length > 0 ? (
           <dl
-            className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-md border bg-muted/40 p-3 text-sm"
+            className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-md border bg-muted/40 p-3 text-sm"
             data-testid="confirm-action-details"
           >
-            {options.details.map((detail) => (
-              <div key={detail.label} className="contents">
-                <dt className="text-muted-foreground">{detail.label}</dt>
+            {options.details.map((detail, index) => (
+              <div key={`${index}-${detail.label}`} className="contents">
+                <dt className="text-muted-foreground wrap-break-word">{detail.label}</dt>
                 <dd className="font-medium tabular-nums wrap-break-word">{detail.value}</dd>
               </div>
             ))}

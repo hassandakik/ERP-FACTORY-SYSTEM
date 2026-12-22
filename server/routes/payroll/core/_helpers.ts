@@ -3,9 +3,10 @@
  *
  * Extracted verbatim from the former single-file payrollCoreRoutes.ts.
  */
+import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
-import { eq, and, sql, isNull, inArray } from "drizzle-orm";
+import { eq, and, sql, inArray } from "drizzle-orm";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -34,39 +35,11 @@ export async function findOrCreateLedger(
   opts?: { parentId?: number; subType?: string }
 ): Promise<{ id: number }> {
   let accountName = name;
-  let [existing] = await db
-    .select({
-      id: ledgerAccounts.id,
-      accountType: ledgerAccounts.accountType,
-      active: ledgerAccounts.active,
-      isHidden: ledgerAccounts.isHidden,
-    })
-    .from(ledgerAccounts)
-    .where(
-      and(
-        eq(ledgerAccounts.companyId, companyId),
-        eq(ledgerAccounts.name, accountName),
-        isNull(ledgerAccounts.deletedAt)
-      )
-    );
+  let existing = await findLedgerAccountByRoleName(db, companyId, accountName);
 
   if (existing && opts?.parentId && existing.id === opts.parentId) {
     accountName = `${name} (Detail)`;
-    [existing] = await db
-      .select({
-        id: ledgerAccounts.id,
-        accountType: ledgerAccounts.accountType,
-        active: ledgerAccounts.active,
-        isHidden: ledgerAccounts.isHidden,
-      })
-      .from(ledgerAccounts)
-      .where(
-        and(
-          eq(ledgerAccounts.companyId, companyId),
-          eq(ledgerAccounts.name, accountName),
-          isNull(ledgerAccounts.deletedAt)
-        )
-      );
+    existing = await findLedgerAccountByRoleName(db, companyId, accountName);
   }
   if (existing) {
     // Wave 18 B: an existing account is reused as it is. This helper never retypes,
@@ -106,16 +79,7 @@ export async function findOrCreateLedger(
       return created;
     } catch (err: unknown) {
       if ((err as { code?: string }).code === "23505" || getErrorMessage(err)?.includes("unique")) {
-        const [nowFound] = await db
-          .select({ id: ledgerAccounts.id })
-          .from(ledgerAccounts)
-          .where(
-            and(
-              eq(ledgerAccounts.companyId, companyId),
-              eq(ledgerAccounts.name, accountName),
-              isNull(ledgerAccounts.deletedAt)
-            )
-          );
+        const nowFound = await findLedgerAccountByRoleName(db, companyId, accountName);
         if (nowFound) return nowFound;
         continue;
       }

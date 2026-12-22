@@ -53,7 +53,6 @@ export function useBalesHistoryUiState() {
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false);
   const [supervisorUsername, setSupervisorUsername] = useState("");
   const [supervisorPassword, setSupervisorPassword] = useState("");
-  const [removalReason, setRemovalReason] = useState("");
   const [authError, setAuthError] = useState("");
   const [importingNames, setImportingNames] = useState(false);
   const [reimporting, setReimporting] = useState(false);
@@ -156,8 +155,6 @@ export function useBalesHistoryUiState() {
     setSupervisorUsername,
     supervisorPassword,
     setSupervisorPassword,
-    removalReason,
-    setRemovalReason,
     authError,
     setAuthError,
     importingNames,

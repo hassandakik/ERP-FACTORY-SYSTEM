@@ -87,6 +87,8 @@ export interface ExistingStockTransferItem {
 
 export interface ExistingStockTransfer {
   id: number;
+  workflowOrigin?: string;
+  inventoryApplied?: boolean;
   chargeVoucherId?: number | null;
   chargeLifecycleStatus?: "draft" | "posted" | "reversed" | null;
   chargeRevision?: number;

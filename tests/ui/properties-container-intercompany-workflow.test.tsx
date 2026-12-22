@@ -353,7 +353,6 @@ describe("embedded editor and lifecycle", () => {
     act(() => {
       result.current.setLocationId("3");
       result.current.setEvidence("Gate pass 4411 signed");
-      result.current.setReason("Arrived");
       result.current.setArrivalVerified(true);
       result.current.setCostVerified(true);
     });
@@ -363,17 +362,38 @@ describe("embedded editor and lifecycle", () => {
     expect(mocks.apiRequest).toHaveBeenCalledWith(
       "POST",
       `${LIFECYCLE}/11/receive`,
-      expect.objectContaining({ expectedVersion: 2, locationId: 3, inventoryAccountId: 44 })
+      expect.objectContaining({
+        expectedVersion: 2,
+        locationId: 3,
+        inventoryAccountId: 44,
+        arrivalEvidence: "Gate pass 4411 signed",
+        reason: "Receive linked trade into destination inventory",
+        confirmPhysicalArrival: true,
+        confirmNoAdditionalUnpostedCharges: true,
+      })
     );
 
     mocks.apiRequest.mockClear();
     act(() => result.current.setSelectedTradeId(11));
+    act(() => {
+      result.current.setEvidence("Shipment returned at origin");
+      result.current.setGoodsNotReceived(true);
+      result.current.setCashUnchanged(true);
+    });
+    expect(result.current.canCancel).toBe(true);
     act(() => result.current.cancel.mutate());
     await waitFor(() => expect(mocks.apiRequest).toHaveBeenCalled());
     expect(mocks.apiRequest).toHaveBeenCalledWith(
       "POST",
       `${LIFECYCLE}/11/cancel`,
-      expect.objectContaining({ expectedVersion: 2, sharedChargeDecision: "none" })
+      expect.objectContaining({
+        expectedVersion: 2,
+        sharedChargeDecision: "none",
+        reason: "Cancel unreceived linked trade",
+        cancellationEvidence: "Shipment returned at origin",
+        confirmGoodsNotReceived: true,
+        confirmNoRealCashReversal: true,
+      })
     );
   });
 
@@ -398,7 +418,6 @@ describe("embedded editor and lifecycle", () => {
     act(() => {
       result.current.setLocationId("3");
       result.current.setEvidence("Gate pass 4411 signed");
-      result.current.setReason("Arrived");
       result.current.setArrivalVerified(true);
       result.current.setCostVerified(true);
     });

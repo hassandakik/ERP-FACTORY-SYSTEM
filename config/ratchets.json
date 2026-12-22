@@ -21926,7 +21926,7 @@
     },
     "client-api-url-ratchet": {
       "description": "Per-file count of raw API URL strings (string or template literals starting with /api/) in client/src outside client/src/lib/api. Counts may only fall; lower with node scripts/audit-client-api-urls.mjs --update after moving URLs onto the endpoint registry (client/src/lib/api/endpoints.ts).",
-      "total": 3370,
+      "total": 3367,
       "files": {
         "client/src/App.tsx": 1,
         "client/src/api/accountsApi.ts": 2,
@@ -22011,7 +22011,7 @@
         "client/src/contexts/ApplicationLanguageContext.tsx": 1,
         "client/src/contexts/ConnectivityContextHelpers.ts": 1,
         "client/src/contexts/DateFormatContext.tsx": 1,
-        "client/src/contexts/useCompanySelectionState.ts": 4,
+        "client/src/contexts/companySwitchRequest.ts": 1,
         "client/src/contexts/useCurrencyProviderState.ts": 4,
         "client/src/contracts/sessionQueryContracts.ts": 1,
         "client/src/hooks/queryMatchesPendingInvalidation.ts": 128,

@@ -1,9 +1,279 @@
 [
   {
+    "version": "3.31.0",
+    "date": "2026-12-22",
+    "changes": [
+      "Prepare the HMD connector for ERP lookups, approval-based report downloads, scheduled read and alert support, multi-order purchase imports, Factory operations, Retail and POS sales, and Properties rent payments. Sensitive actions require separate approval. Live access remains disabled."
+    ]
+  },
+  {
+    "version": "3.30.5",
+    "date": "2026-12-22",
+    "changes": [
+      "Broader automated checks for offline mode, stock transfers and entries, proformas, factory scanning and permission re-checks, so these areas are better protected against regressions. No change to how the application behaves."
+    ]
+  },
+  {
+    "version": "3.30.4",
+    "date": "2026-12-22",
+    "changes": [
+      "Properties rental cash reconciliation now includes verified historical guarantee transfers to Lubumbashi without changing cash balances or counting the transfers twice."
+    ]
+  },
+  {
+    "version": "3.30.3",
+    "date": "2026-12-22",
+    "changes": [
+      "Show daily production notes as read-only text with a pencil to add or edit, and explicit save and cancel controls."
+    ]
+  },
+  {
+    "version": "3.30.2",
+    "date": "2026-12-22",
+    "changes": [
+      "Show one shared daily note field for linked production workers, preserving existing distinct notes until edited."
+    ]
+  },
+  {
+    "version": "3.30.1",
+    "date": "2026-12-22",
+    "changes": [
+      "Former Tenants history messages in Properties (loading errors, empty history, payment-evidence warnings and the back link) are now translated into Arabic and French."
+    ]
+  },
+  {
+    "version": "3.30.0",
+    "date": "2026-12-22",
+    "changes": [
+      "Add notes beside each person in Daily Production Targets. Each date keeps its own notes, including after production ends."
+    ]
+  },
+  {
+    "version": "3.29.1",
+    "date": "2026-12-22",
+    "changes": [
+      "Correct Ali Jawad New House's verified November and December rent allocations and recognition links without changing any original vouchers.",
+      "Rental summaries and payment allocation now include due periods even when a monthly ledger row has not been created. Start-date changes on leases with accounting history require reconciliation."
+    ]
+  },
+  {
+    "version": "3.29.0",
+    "date": "2026-12-22",
+    "changes": [
+      "Properties Dashboard now shows live rental cash reconciliation, including actual discrepancies, guarantees, cash taken, and cash used, with automatic refresh."
+    ]
+  },
+  {
+    "version": "3.28.5",
+    "date": "2026-12-22",
+    "changes": [
+      "Rental statements and Excel exports now show consecutive full rent receipts in their correct months and omit empty months before the lease starts."
+    ]
+  },
+  {
+    "version": "3.28.4",
+    "date": "2026-12-22",
+    "changes": [
+      "Downloaded and WhatsApp account statements now display amounts correctly when voucher descriptions contain tabs."
+    ]
+  },
+  {
+    "version": "3.28.3",
+    "date": "2026-12-22",
+    "changes": [
+      "The financial equality check used to verify performance changes now works on servers with CSRF protection enabled."
+    ]
+  },
+  {
+    "version": "3.28.2",
+    "date": "2026-12-21",
+    "changes": [
+      "Financial reports, account lists and balances load faster: the database now checks company access once per request instead of once per row, with identical results and the same company isolation.",
+      "New bale reference numbers are calculated much faster.",
+      "Switching company no longer reloads the whole application, and signing in needs one request fewer.",
+      "Switching company no longer makes every colleague in that company reload all of their open screens.",
+      "Deploys no longer change unrelated application files, so browsers keep their cached files and open tabs stop failing to load pages after an update.",
+      "Fewer background requests: permission, build and active-user checks now rely on realtime updates, and slow polling is only a fallback.",
+      "Company selection loads only the reference lists that the company type uses, after the current page has finished loading.",
+      "Factory Accounts and Agent Ledger account lists reuse recent results until a change is saved.",
+      "Release information is read from the loaded version, and API responses can report server timing for performance measurement."
+    ]
+  },
+  {
+    "version": "3.28.1",
+    "date": "2026-12-21",
+    "changes": [
+      "Confirm or cancel routine actions across ERP, Factory, Retail and Properties without retyping phrases or adding unnecessary notes.",
+      "Review the rental unit, end date and any guarantee refund before ending a contract."
+    ]
+  },
+  {
+    "version": "3.28.0",
+    "date": "2026-12-21",
+    "changes": [
+      "Simplify custom user types with presets, duplicate types, bulk selection, permission previews and company-scoped audit history.",
+      "Add verified customer and supplier metadata edits and deletion windows, plus Factory loading-note edits.",
+      "Add reviewed stock master actions and an explicitly opt-in data-read permission pilot.",
+      "Add opt-in individual page route restrictions to custom user types without changing existing assignments.",
+      "Add opt-in independent reviewed page action selection, preserving existing employee permissions.",
+      "Configure deletion windows directly in the reviewed page matrix, with transactional permission rechecks.",
+      "Add opt-in financial field masking for reviewed stock and party records and stock template exports, with cache isolation.",
+      "Add a read-only saved employee access check with company-scoped page and API policy explanations, without impersonating users.",
+      "Prevent strict custom user types from preparing or reauthorizing offline business snapshots.",
+      "Allow reviewed stock query directory access for restricted types without exposing financial item details.",
+      "Allow selected single stock item deletions without revealing costs, while retaining company, age and unused-record safeguards."
+    ]
+  },
+  {
+    "version": "3.27.2",
+    "date": "2026-12-21",
+    "changes": [
+      "Allow Factory owners to correct past Sunday attendance for employees and workers without an Admin password, including in a wider date range."
+    ]
+  },
+  {
+    "version": "3.27.1",
+    "date": "2026-12-21",
+    "changes": [
+      "Move former tenant history into each Properties warehouse and shop, using the normal read-only statement layout and contract-specific exports without changing balances."
+    ]
+  },
+  {
+    "version": "3.27.0",
+    "date": "2026-12-21",
+    "changes": [
+      "Add a read-only Former Tenants tab to Properties Rentals with contract-specific historical statements, rent and guarantee activity, Excel and print/PDF exports, without changing active rental balances."
+    ]
+  },
+  {
+    "version": "3.26.4",
+    "date": "2026-12-21",
+    "changes": [
+      "Keep rental voucher preview name resolution scoped to an authorized company."
+    ]
+  },
+  {
+    "version": "3.26.3",
+    "date": "2026-12-21",
+    "changes": [
+      "Show current warehouse and location names in Properties rent and guarantee vouchers and account statements, including verified historical intercompany journals, while preserving original posted accounting."
+    ]
+  },
+  {
+    "version": "3.26.2",
+    "date": "2026-12-21",
+    "changes": [
+      "Properties Rentals and the all-time Payments total now use the same rental income and guarantee ledger balances. Guarantee receipts are counted once, including in the full-history copy."
+    ]
+  },
+  {
+    "version": "3.26.1",
+    "date": "2026-12-21",
+    "changes": [
+      "Keep verified historical rent, payroll, insurance and guarantee ledger roles linked to their original account IDs when names are edited.",
+      "Keep reviewed Factory worker salary and bonus accounts linked by worker ID; new expense accounts use worker-ID codes.",
+      "Separate Properties guarantee collections from unrelated outgoing historical deposits without modifying any existing vouchers."
+    ]
+  },
+  {
+    "version": "3.26.0",
+    "date": "2026-12-21",
+    "changes": [
+      "Improve custom user type administration, add shared Factory page restrictions, and add opt-in verified business action restrictions with deletion age limits."
+    ]
+  },
+  {
+    "version": "3.25.5",
+    "date": "2026-12-21",
+    "changes": [
+      "Properties Rent + Cash Balances now matches the Rental Income ledger, including rent transferred to other accounts and excluding refundable guarantees. Existing vouchers are unchanged."
+    ]
+  },
+  {
+    "version": "3.25.4",
+    "date": "2026-12-21",
+    "changes": [
+      "Keep legacy purchase-order intercompany accounts connected through company and ledger renames using counterparty IDs, original postings and audited name history.",
+      "Keep account classifications, sales returns, rent controls and Golden Coast cash routing consistent after display-name edits."
+    ]
+  },
+  {
+    "version": "3.25.3",
+    "date": "2026-12-21",
+    "changes": [
+      "Properties payments now include recorded guarantee receipts and display them as Guarantee Received, even when deposit accounts are renamed.",
+      "Rental guarantee and control postings reuse protected account codes to prevent duplicate accounts after renames.",
+      "Legacy ledger-role lookup now follows audited account renames across rental, payroll, insurance, system-account provisioning and accounting reports; reports continue to display the current name."
+    ]
+  },
+  {
+    "version": "3.25.2",
+    "date": "2026-12-21",
+    "changes": [
+      "Daily Scan now records each bale on its production date and confirms the date without changing the day you are viewing."
+    ]
+  },
+  {
+    "version": "3.25.1",
+    "date": "2026-12-21",
+    "changes": [
+      "Removed the Master Bales & REF SACs tab from Bale Explorer. Old links open the first available tab."
+    ]
+  },
+  {
     "version": "3.25.0",
     "date": "2026-12-21",
     "changes": [
-      "Prepare the HMD connector for ERP lookups, approval-based report downloads, scheduled read and alert support, multi-order purchase imports, Factory operations, Retail and POS sales, and Properties rent payments. Sensitive actions require separate approval. Live access remains disabled."
+      "Create shared permission sets in Users & Permissions and assign them to multiple Normal Users in the selected company."
+    ]
+  },
+  {
+    "version": "3.24.14",
+    "date": "2026-12-21",
+    "changes": [
+      "Add the first transportation or other charge when editing a Stock Transfer Order without moving posted bales twice."
+    ]
+  },
+  {
+    "version": "3.24.13",
+    "date": "2026-12-21",
+    "changes": [
+      "Approve all-truck reconciliation with Confirm or Cancel, without manual notes or an extra checkbox."
+    ]
+  },
+  {
+    "version": "3.24.12",
+    "date": "2026-12-21",
+    "changes": [
+      "Return selected unscanned bales to stock from Pending Loading with one confirmation, without typing a reason or checking an extra box."
+    ]
+  },
+  {
+    "version": "3.24.11",
+    "date": "2026-12-21",
+    "changes": [
+      "Post Golden Coast duties, transport and additional charges to their individually selected payment accounts and show the matching accounts in Daybook."
+    ]
+  },
+  {
+    "version": "3.24.10",
+    "date": "2026-12-21",
+    "changes": [
+      "Remove completed Golden Coast offload and reversal journal pairs from Daybook and voucher totals while retaining the accounting audit trail."
+    ]
+  },
+  {
+    "version": "3.24.9",
+    "date": "2026-12-21",
+    "changes": [
+      "Reverse Golden Coast offloads with exact original inventory and charge journal values, return the container to Goods OTW, and offload again with corrected accounts."
+    ]
+  },
+  {
+    "version": "3.24.8",
+    "date": "2026-12-21",
+    "changes": [
+      "Show separate Golden Coast offload and transport, duty and other charge rows in Daybook with ERP stock detail and payment detail views, retaining the original journal."
     ]
   },
   {

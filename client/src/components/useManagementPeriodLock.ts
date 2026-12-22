@@ -38,7 +38,12 @@ export function useManagementPeriodLock(companyId: number) {
       const r = await apiRequest("POST", API.fiscalPeriod.close.path, {
         managementAction: action,
         periodEndDate: date || undefined,
-        notes: reason,
+        notes:
+          action === "lock"
+            ? `Lock management postings through ${date}`
+            : action === "reopen"
+              ? reason.trim()
+              : undefined,
         expectedRevision: action === "lock" ? (preview?.current?.revision ?? 0) : (status.data?.current?.revision ?? 0),
         expectedSnapshotHash: action === "lock" ? preview?.snapshotHash : undefined,
       });

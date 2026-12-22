@@ -13,7 +13,8 @@ export interface NumberFormatOptions extends FormatSettingsOverride {
 
 const formatterCache = new Map<string, Intl.NumberFormat>();
 
-function numberFormatter(locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
+/** One Intl.NumberFormat per locale and options; constructing one costs about 50× a format call. */
+export function numberFormatter(locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
   const key = `${locale}|${JSON.stringify(options)}`;
   let formatter = formatterCache.get(key);
   if (!formatter) {

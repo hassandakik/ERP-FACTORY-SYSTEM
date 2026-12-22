@@ -1,4 +1,6 @@
 // Extracted from ./FactoryProductionTargets.tsx to keep that module under the source-size cap.
+import { DailyProductionNote } from "./DailyProductionNote";
+import { useCompany } from "@/contexts/CompanyContext";
 import { Fragment } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FACTORY_TRACKING_STATUSES } from "@/i18n/factoryStaffTrackingTranslations";
@@ -8,6 +10,9 @@ import { useFactoryProductionTargetsState } from "./useFactoryProductionTargetsS
 
 export function FactoryProductionTargetsSection({
   collapsedGroups,
+  finalized,
+  referenceDate,
+  rows,
   groupedVisibleRows,
   isLoading,
   periodType,
@@ -15,8 +20,11 @@ export function FactoryProductionTargetsSection({
   tr,
 }: Pick<
   ReturnType<typeof useFactoryProductionTargetsState>,
-  "collapsedGroups" | "groupedVisibleRows" | "isLoading" | "periodType" | "setCollapsedGroups" | "tr"
+  "finalized" | "referenceDate" | "rows" | "collapsedGroups" | "groupedVisibleRows" | "isLoading" | "periodType" | "setCollapsedGroups" | "tr"
 >) {
+  const { selectedCompany } = useCompany();
+  const daily = periodType === "daily";
+  const notes = new Map(rows.map((row) => [row.personId, row.notes]));
   return (
     <div className="pt-staff-table">
       <Table mobileLayout="cards">
@@ -25,6 +33,11 @@ export function FactoryProductionTargetsSection({
             <TableHead className="min-w-[240px] border-e border-border/70 text-sm font-semibold">
               {tr("person")}
             </TableHead>
+            {daily && (
+              <TableHead className="min-w-[200px] w-1/4 border-e border-border/70 text-sm font-semibold">
+                Notes
+              </TableHead>
+            )}
             <TableHead className="w-[170px] min-w-[170px] max-w-[170px] border-e border-border/70 text-sm font-semibold">
               {tr("category")}
             </TableHead>
@@ -43,13 +56,13 @@ export function FactoryProductionTargetsSection({
         <TableBody>
           {isLoading ? (
             <TableRow>
-              <TableCell colSpan={6} className="py-12 text-center text-base text-muted-foreground">
+              <TableCell colSpan={daily ? 7 : 6} className="py-12 text-center text-base text-muted-foreground">
                 {tr("loadingStaff")}
               </TableCell>
             </TableRow>
           ) : groupedVisibleRows.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={6} className="py-12 text-center text-base text-muted-foreground">
+              <TableCell colSpan={daily ? 7 : 6} className="py-12 text-center text-base text-muted-foreground">
                 {tr("noMatchingStaff")}
               </TableCell>
             </TableRow>
@@ -57,7 +70,7 @@ export function FactoryProductionTargetsSection({
             groupedVisibleRows.map((group, groupIndex) => (
               <Fragment key={group.label.toLocaleLowerCase() || "__blank-group__"}>
                 <TableRow className={`pt-category-row pt-category-row--${groupIndex % 4}`}>
-                  <TableCell colSpan={6} className="py-2">
+                  <TableCell colSpan={daily ? 7 : 6} className="py-2">
                     <button
                       type="button"
                       className="pt-category-toggle"
@@ -122,6 +135,19 @@ export function FactoryProductionTargetsSection({
                             ))}
                           </div>
                         </TableCell>
+                        {daily && (
+                          <TableCell className="border-e border-border/70">
+                            <DailyProductionNote
+                              key={`${selectedCompany?.id}:${referenceDate}:${members.map((member) => member.personId).sort((a, b) => a - b).join(",")}`}
+                              companyId={selectedCompany?.id}
+                              day={referenceDate}
+                              personIds={members.map((member) => member.personId)}
+                              name={members.map((member) => member.name).join(" / ")}
+                              value={[...new Set(members.map((member) => notes.get(member.personId) ?? "").filter(Boolean))].join("\n")}
+                              locked={finalized}
+                            />
+                          </TableCell>
+                        )}
                         <TableCell className="w-[170px] min-w-[170px] max-w-[170px] border-e border-border/70">
                           <span className="pt-category-pill">{row.category || "—"}</span>
                         </TableCell>

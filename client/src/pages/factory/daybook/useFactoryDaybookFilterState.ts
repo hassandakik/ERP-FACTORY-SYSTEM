@@ -102,10 +102,8 @@ export function useFactoryDaybookFilterState(transactionsActive: boolean) {
   const [editAmountCurrency, setEditAmountCurrency] = useState("");
   const [editAmountUsd, setEditAmountUsd] = useState("");
   const [editTxDate, setEditTxDate] = useState("");
-  const [editReason, setEditReason] = useState("");
   const [costEditEntry, setCostEditEntry] = useState<DaybookEntry | null>(null);
   const [costEditAmount, setCostEditAmount] = useState("");
-  const [costEditReason, setCostEditReason] = useState("");
   const [viewEntry, setViewEntry] = useState<DaybookEntry | null>(null);
   const [voidEntry, setVoidEntry] = useState<DaybookEntry | null>(null);
   const [deleteEntry, setDeleteEntry] = useState<DaybookEntry | null>(null);
@@ -241,14 +239,10 @@ export function useFactoryDaybookFilterState(transactionsActive: boolean) {
     setEditAmountUsd,
     editTxDate,
     setEditTxDate,
-    editReason,
-    setEditReason,
     costEditEntry,
     setCostEditEntry,
     costEditAmount,
     setCostEditAmount,
-    costEditReason,
-    setCostEditReason,
     viewEntry,
     setViewEntry,
     voidEntry,

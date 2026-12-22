@@ -1,3 +1,4 @@
+import { projectStockItemPage } from "../../services/security/customFinancialProjection";
 import { factoryBaleMirrorStockItemIds } from "../../services/accounting/perpetualInventory/factoryValuation";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { isStockItemHeaderField, parseStockItemHeaders } from "@shared/stockItemHeaderFilters";
@@ -76,7 +77,7 @@ export function registerCommonInventoryPerformanceRoutes(app: Express): void {
       ]);
       const total = countRows[0]?.total ?? 0;
 
-      return res.json({ data, page, pageSize, total, totalPages: Math.ceil(total / pageSize) });
+      return res.json(projectStockItemPage(req, data, page, pageSize, total));
     } catch (error: unknown) {
       return res.status(500).json({ message: getErrorMessage(error) });
     }

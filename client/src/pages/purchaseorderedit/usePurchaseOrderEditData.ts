@@ -132,7 +132,7 @@ export function usePurchaseOrderEditData() {
     mutationFn: async (data: PurchaseOrderUpdate) => {
       const linked = po?.linkedEdit;
       if (!linked) return apiRequest("PATCH", `/api/purchase-orders/${poId}`, data);
-      if (!linked.editable || !po || !adjustmentReason.trim())
+      if (!linked.editable || !po || (linked.originKind === "historical-po" && !adjustmentReason.trim()))
         throw new Error("Verified open linked PO and adjustment evidence required");
       const payload = buildLinkedEditPayload(data, po, linked, {
         adjustmentReason,

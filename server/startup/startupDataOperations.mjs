@@ -21,6 +21,7 @@ import pg from "pg";
 
 import { resolveDatabaseSsl } from "../lib/databaseSsl.mjs";
 import { runInventoryValuationWave6RepairOnce } from "./inventoryValuationRepair.mjs";
+import { repairAliJawadRentalAllocation } from "./repairAliJawadRentalAllocation.mjs";
 import { runtimeConsole } from "../runtime/runtimeConsole.mjs";
 
 const RUN_KEY = Symbol.for("erp.startup-data-operations.ran");
@@ -95,8 +96,9 @@ export async function runStartupDataOperations() {
     await client.query("SET LOCAL statement_timeout = '60s'");
     const permissionsGranted = await grantBaselineSecurityPermissions(client);
     const containersUpdated = await keepAutomatedContainerTrackingDisabled(client);
+    const aliJawadAllocationRepaired = await repairAliJawadRentalAllocation(client);
     await client.query("COMMIT");
-    log("INFO", "Startup data operations completed", { permissionsGranted, containersUpdated });
+    log("INFO", "Startup data operations completed", { permissionsGranted, containersUpdated, aliJawadAllocationRepaired });
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     log("ERROR", "Startup data operations failed; aborting startup", {

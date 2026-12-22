@@ -47,6 +47,8 @@ export const API = {
     sessionCompany: resource("/api/auth/session-company"),
   },
   user: {
+    featureOverrides: resource("/api/user-feature-overrides"),
+    rolePermissions: resource("/api/settings/role-permissions"),
     companies: resource("/api/user/companies"),
     myErpPages: resource("/api/my-erp-pages"),
   },
@@ -204,6 +206,12 @@ export const API = {
     parentFreightAccounts: resource("/api/purchase-orders/parent-freight-accounts"),
   },
   sp: {
+    /** Supplier Partner containers; one container is `${path}/:id`. */
+    containers: resource("/api/sp/containers"),
+    payableReport: resource("/api/sp/report/payable"),
+    /** Supplier Partner offloads; one offload's reversal is `${path}/:id/reverse`. */
+    offloads: resource("/api/sp/offloads"),
+    goldenCoastFreshStartImport: resource("/api/sp/golden-coast/phase8/containers/import-excel"),
     stock: resource("/api/sp/stock"),
     profitReport: resource("/api/sp/report/profit"),
     goldenCoastPosReadiness: resource("/api/sp/golden-coast/phase6/pos-sale/readiness"),
@@ -219,6 +227,7 @@ export const API = {
     list: list("/api/stock-groups"),
   },
   stockItems: {
+    gradeCategoryTemplate: resource("/api/stock-items/export-grade-category-template"),
     list: list("/api/stock-items"),
     light: list("/api/stock-items/light"),
   },
@@ -269,6 +278,7 @@ export const API = {
     summary: resource("/api/sales-report/summary"),
   },
   factory: {
+    dailyBaleScans: resource("/api/factory/daily-bale-scans"),
     advanceRepayments: resource("/api/factory/advance-repayments"),
     baleProducts: list("/api/factory/bale-products"),
     bales: resource("/api/factory/bales"),

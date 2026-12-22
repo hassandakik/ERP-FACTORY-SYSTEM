@@ -77,12 +77,13 @@ async function createTransfer(data: ChargeOrderForm, chargeRequest: ReturnType<t
 export async function submitStockTransferOrder(ctx: StockTransferOrderSubmitContext, data: ChargeOrderForm) {
   const { existingTransfer, editVoucherId, charges } = ctx;
   if (ctx.hasDraft) throw new Error(stockTransferChargeText("restoreDraftFirst"));
-  if (existingTransfer && (existingTransfer.chargeLifecycleStatus || existingTransfer.chargeVoucherId)) {
+  const firstCharge = editVoucherId && charges.length > 0;
+  if (existingTransfer && (existingTransfer.chargeLifecycleStatus || existingTransfer.chargeVoucherId || firstCharge)) {
     const body = transferChargeLifecycleRequest(existingTransfer, ctx.existingVoucher, data, charges, ctx.draftKey);
     const response = await apiRequest("POST", API.stockTransferOrder.root.path, body);
     return response.json();
   }
-  if (editVoucherId && charges.length) throw new Error(stockTransferChargeText("newOrderOnly"));
+  if (editVoucherId && !existingTransfer?.id) throw new Error(stockTransferChargeText("readOnly"));
   const chargeRequest = newTransferChargeRequest(charges, data.orderItems, ctx.draftKey);
   if (editVoucherId && existingTransfer?.id) {
     return updateExistingTransfer(editVoucherId, existingTransfer, ctx.existingVoucher, data);

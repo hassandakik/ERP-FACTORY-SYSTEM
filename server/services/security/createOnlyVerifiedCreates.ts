@@ -60,8 +60,9 @@ interface VerifiedCreateGuard {
 async function createOnlyPageDisabled(req: Request, pageKey: string): Promise<boolean> {
   const companyId = Number(req.session?.currentCompanyId);
   if (!Number.isSafeInteger(companyId) || companyId <= 0) return true;
-  const permissions = await loadUserPermissionMap(companyId, "Create Only", req.session?.userId);
-  return !canAccessPage("Create Only", pageKey, permissions);
+  const role = req.customVerifiedCreate ? "Normal User" : "Create Only";
+  const permissions = await loadUserPermissionMap(companyId, role, req.session?.userId);
+  return !canAccessPage(role, pageKey, permissions);
 }
 
 const VERIFIED_CREATE_GUARDS: Record<CreateOnlyVerifiedCreateName, VerifiedCreateGuard> = {

@@ -1,3 +1,5 @@
+import { applyCustomFactoryPageRestriction } from "@shared/customFactoryPages";
+import { assignedType } from "../services/security/customUserTypes";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { and, eq } from "drizzle-orm";
@@ -103,16 +105,18 @@ export async function getFactoryAccessState(req: Request): Promise<FactoryAccess
     // rows stay present so stale data cannot accidentally widen access.
     const pageKeys = normalizePersistedFactoryPageKeysFailClosed(pageRows.map((row) => row.pageKey));
 
+    const assignment = hasRolePermission(role, "company.normal_user")
+      ? await assignedType(db, companyId, userId)
+      : null;
     return {
       userId,
       companyId,
       role,
       privileged: false,
-      fullAccess: pageKeys.length === 0,
+      ...applyCustomFactoryPageRestriction(pageKeys, assignment?.entry.factoryPages),
       hasErpAccess: profile?.hasErpAccess ?? true,
       hasFactoryAccess: profile?.hasFactoryAccess ?? true,
-      explicitFactoryAccess: profile?.hasFactoryAccess === true,
-      pageKeys,
+      explicitFactoryAccess: profile?.hasFactoryAccess === true && pageKeys.length > 0,
       hiddenTabs: resolveFactoryEffectiveHiddenFields(normalizeFactoryHiddenFields(profile?.hiddenCostFields)),
     };
   })();

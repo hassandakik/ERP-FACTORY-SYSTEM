@@ -1,4 +1,5 @@
 // Extracted from ./purchase-orders.ts
+import { findLedgerAccountByRoleName } from "../../services/accounting/ledgerRoleIdentity";
 import { eq, and, isNull } from "drizzle-orm";
 import { type DbTransaction } from "../../db";
 import * as schema from "@shared/schema";
@@ -26,6 +27,10 @@ export async function resolvePurchaseOrderPostingAccounts(tx: DbTransaction, po:
     )
     .limit(1);
 
+  if (!purchasesAccount.length) {
+    const existing = await findLedgerAccountByRoleName(tx, po.companyId, "Purchases");
+    if (existing) purchasesAccount = [existing];
+  }
   if (!purchasesAccount.length) {
     const [newAccount] = await tx
       .insert(schema.ledgerAccounts)

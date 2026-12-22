@@ -69,6 +69,13 @@ describe("company switching authorization", () => {
     expect(sessionCompany.status).toBe(200);
     // The revision lets a tab prove its writes belong to this company session.
     expect(sessionCompany.body).toEqual({ companyId: secondCompanyId, companyRevision: expect.any(String) });
+
+    // The switch response carries the user exactly as /api/auth/me now reports
+    // it, so the client can adopt the new role and flags without a reload.
+    const me = await agent.get("/api/auth/me");
+    expect(me.status).toBe(200);
+    expect(me.body.currentCompanyId).toBe(secondCompanyId);
+    expect(switched.body.user).toEqual(me.body);
   });
 
   it("still rejects switching to an unassigned company", async () => {

@@ -17,8 +17,8 @@ export function PropertyRentalReconciliationNote({
       Historical reconciliation balances:{" "}
       <span className="font-semibold tabular-nums">{ledgerUsdMoney((reconciliation.accountSum ?? 0) / 100)}</span>{" "}
       (historical rent withdrawal through 26 Oct 2026; current ALI cash, Properties cashbox if present, and tenant
-      deposits). The live Rent + Cash Balances card also includes subsequent withdrawals and posted rental receipts in
-      other accounts, net of direct transfers. These are not unique rent receipts.
+      deposits). The live Rent + Cash Balances card matches the posted Rental Income ledger, including rent transferred
+      to other accounts. Guarantees remain separate.
       {reconciliation.guaranteeCashOverlap != null && reconciliation.guaranteeCashOverlap > 0 && (
         <>
           {" "}
