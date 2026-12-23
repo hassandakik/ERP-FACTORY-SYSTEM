@@ -2484,11 +2484,11 @@
     },
     {
       "path": "server/services/hmdConnector/businessWrites.ts",
-      "blobSha": "f55eb268abc6f140f5e7f3d1a1dc41509de5afb3"
+      "blobSha": "e39f1c7166f86c64a034e6422cf02e5f0fbd5895"
     },
     {
       "path": "tests/hmd-business-writes.database.test.ts",
-      "blobSha": "c9371f1bc56b189420cebd4c4cee836a5924fb80"
+      "blobSha": "c40ac7f68463e06a14919e165f196654507d4030"
     },
     {
       "path": "server/routes/ledger/ledgerAccountCreate.ts",
@@ -2625,6 +2625,26 @@
     {
       "path": "server/routes/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesReadSource.ts",
       "blobSha": "ad195f999c0822c39be11f849982085175148208"
+    },
+    {
+      "path": "server/services/hmdConnector/businessStock.ts",
+      "blobSha": "eb5e0a453d98544e26a1c68c2ec4cfaaef77868f"
+    },
+    {
+      "path": "server/storage/inventory/stockItemStorage.ts",
+      "blobSha": "ce0f0b78f0f93ea5de946730ca8b6f523339606b"
+    },
+    {
+      "path": "server/routes/stock/groups-items/items.ts",
+      "blobSha": "011e56667f183d0b6494f858b3c4ed7aaea68c3a"
+    },
+    {
+      "path": "server/routes/stock/transfer-adj/imports.ts",
+      "blobSha": "14bf19fd44245d594508129a52854cc5a876dfd6"
+    },
+    {
+      "path": "server/services/inventory/stockItemDeletion.ts",
+      "blobSha": "13d2e73664aa7524319ddeda979240baf25fd135"
     }
   ]
 }

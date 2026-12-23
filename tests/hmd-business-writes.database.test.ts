@@ -197,25 +197,43 @@ describe("ledger actions", () => {
           ).rows[0].id;
           return { orderId, dispatchId: Number(dispatchId), lines: [{ articleCode: "B", expectedQty: 1 }] };
         }
-        const request: Record<string, Json> = loading
-          ? await loadingInput()
-          : worker
-            ? await workerInput()
-            : pressing
-              ? { day: "2025-01-02", hour: 10, targetKgPerHour: 850 }
-              : remove || changeDate || proforma || action === "approve"
-                ? await orderInput()
-                : party
-                  ? await contact()
-                  : rental
-                    ? await unit()
-                    : action === "reverse" || optional
-                      ? await journal()
-                      : action === "create"
-                        ? { name: "Created", code: "NEWLED", accountType: "Asset" }
-                        : action === "edit"
-                          ? { name: "Renamed", accountId }
-                          : { accountId };
+        const stock = resource === "erp.stock" || resource === "erp.stock.import";
+        async function stockInput(): Promise<Record<string, Json>> {
+          const stockGroupId = (
+            await db.query("insert into stock_groups(company_id,code,name) values($1,'G','Group') returning id", [
+              companyId,
+            ])
+          ).rows[0].id;
+          const item = { stockGroupId, name: "Jacket", code: "J1", uom: "Bale" };
+          if (action === "import") return { items: [item, { ...item, name: "Jeans", code: "J2" }] };
+          if (action === "create") return item;
+          const row = await db.query(
+            "insert into stock_items(company_id,code,name,stock_group_id,uom) values($1,'J1','Jacket',$2,'Bale') returning id",
+            [companyId, stockGroupId]
+          );
+          return { stockItemId: row.rows[0].id };
+        }
+        const request: Record<string, Json> = stock
+          ? await stockInput()
+          : loading
+            ? await loadingInput()
+            : worker
+              ? await workerInput()
+              : pressing
+                ? { day: "2025-01-02", hour: 10, targetKgPerHour: 850 }
+                : remove || changeDate || proforma || action === "approve"
+                  ? await orderInput()
+                  : party
+                    ? await contact()
+                    : rental
+                      ? await unit()
+                      : action === "reverse" || optional
+                        ? await journal()
+                        : action === "create"
+                          ? { name: "Created", code: "NEWLED", accountType: "Asset" }
+                          : action === "edit"
+                            ? { name: "Renamed", accountId }
+                            : { accountId };
         function invocation(suffix: string, input: Json) {
           const op = layer.tools.find((t) => t.operation.id === base + suffix)?.operation;
           if (!op) throw Error(base);
@@ -257,6 +275,16 @@ describe("ledger actions", () => {
           await db.query("rollback to before_write");
         }
         await expect(post.run()).resolves.toHaveProperty("receiptId");
+        if (stock) {
+          const count = async () =>
+            (await db.query("select id from stock_items where company_id=$1 and deleted_at is null", [companyId]))
+              .rowCount;
+          expect(await count()).toBe(action === "delete" ? 0 : action === "import" ? 2 : 1);
+          await expect(post.run()).rejects.toThrow();
+          await db.query("rollback to before_write");
+          expect(await count()).toBe(action === "delete" ? 1 : 0);
+          return;
+        }
         if (loading) {
           const events = await db.query(
             "select event_type from factory_loading_dispatch_events where company_id=$1 and order_id=$2",

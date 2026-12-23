@@ -1,3 +1,4 @@
+import { stockPlan, stockSchemas } from "./businessStock";
 import { dispatchSchemas, dispatchPlan } from "./businessLoading";
 import { workerSchemas, workerPlan } from "./businessWorker";
 import { pressingSchema, pressingPlan, removeOrderPlan } from "./businessFactory";
@@ -25,6 +26,15 @@ const version = "ledger-v1";
 const prefix = "business.";
 type Spec = (typeof entries)[number];
 function adapter({ routeId, resource, action }: Spec) {
+  if ((resource === "erp.stock" || resource === "erp.stock.import") && Object.hasOwn(stockSchemas, action)) {
+    const change = action as keyof typeof stockSchemas;
+    return {
+      action: change,
+      schema: stockSchemas[change],
+      label: change === "delete" ? "retire unused stock item" : change + " zero-opening stock items",
+      plan: (db: PoolClient, u: string, c: number, input: Json) => stockPlan(db, u, c, change, input),
+    };
+  }
   if (resource === "factory.loading" && (action === "create" || action === "edit")) {
     const change: "create" | "edit" = action;
     return {
@@ -215,7 +225,7 @@ export function businessWrites(crypto: SecurityCrypto) {
           risk,
           action: verb,
           financial: commit,
-          bulk: false,
+          bulk: commit && action === "import",
           reviewed: true,
           parseInput: parser.parse,
           async execute(context, actor, intent) {

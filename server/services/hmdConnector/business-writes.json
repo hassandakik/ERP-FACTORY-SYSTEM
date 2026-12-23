@@ -569,5 +569,36 @@
       "mod_factory"
     ],
     "permission": "factory.containers"
+  },
+  {
+    "resource": "erp.stock",
+    "action": "create",
+    "routeId": "POST /api/stock-items#1",
+    "features": [
+      "mod_inventory",
+      "page_stock_items"
+    ],
+    "permission": "erp.stock_items"
+  },
+  {
+    "resource": "erp.stock",
+    "action": "delete",
+    "routeId": "DELETE /api/stock-items/:id#1",
+    "features": [
+      "mod_inventory",
+      "page_stock_items"
+    ],
+    "permission": "erp.stock_items"
+  },
+  {
+    "resource": "erp.stock.import",
+    "action": "import",
+    "routeId": "POST /api/stock-items/import#1",
+    "features": [
+      "mod_inventory",
+      "act_import_data",
+      "page_stock_items"
+    ],
+    "permission": "erp.stock_items"
   }
 ]
