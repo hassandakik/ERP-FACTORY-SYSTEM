@@ -13,12 +13,12 @@ const twoFactorSettingsText = {
     fr: "Après votre mot de passe, la connexion demande aussi un code à 6 chiffres d’une application d’authentification sur votre téléphone : un mot de passe volé ne suffit plus pour ouvrir votre compte.",
   },
   statusOn: {
-    en: "On",
+    en: "Turned on",
     ar: "مفعّل",
     fr: "Activée",
   },
   statusOff: {
-    en: "Off",
+    en: "Turned off",
     ar: "غير مفعّل",
     fr: "Désactivée",
   },

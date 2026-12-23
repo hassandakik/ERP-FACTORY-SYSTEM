@@ -60,7 +60,7 @@ describe("Two-step sign-in card", () => {
     expect(page.sent("POST", "/api/auth/2fa/setup/confirm").at(-1)).toEqual({ code: "123456" });
 
     await page.user.click(screen.getByTestId("button-settings-codes-done"));
-    await waitFor(() => expect(screen.getByTestId("badge-two-factor-status")).toHaveTextContent("On"));
+    await waitFor(() => expect(screen.getByTestId("badge-two-factor-status")).toHaveTextContent("Turned on"));
     expect(screen.getByTestId("text-two-factor-details")).toHaveTextContent("7 of 10 recovery codes left.");
     expect(screen.queryByTestId("list-settings-recovery-codes")).not.toBeInTheDocument();
   });
@@ -88,7 +88,7 @@ describe("Two-step sign-in card", () => {
     await page.user.click(await screen.findByTestId("button-two-factor-remove"));
     await page.user.type(screen.getByTestId("input-two-factor-settings-code"), "aaaaa-11111");
     await page.user.click(screen.getByTestId("button-two-factor-settings-submit"));
-    await waitFor(() => expect(screen.getByTestId("badge-two-factor-status")).toHaveTextContent("Off"));
+    await waitFor(() => expect(screen.getByTestId("badge-two-factor-status")).toHaveTextContent("Turned off"));
     expect(page.sent("DELETE", "/api/auth/2fa")).toEqual([{ recoveryCode: "aaaaa-11111" }]);
   });
 
