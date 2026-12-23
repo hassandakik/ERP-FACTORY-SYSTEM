@@ -44,7 +44,7 @@ function chargeEditorState(model: Model) {
     (!model.editDataLoaded ||
       !transfer ||
       (hasHistory
-        ? !transfer.chargeRevision || lifecycle === "reversed"
+        ? !transfer.chargeRevision
         : transfer.workflowOrigin !== "stock_transfer_order"));
   return {
     lifecycle,
@@ -71,6 +71,11 @@ function ChargeNotices({
     <>
       {model.editVoucherId && model.editDataLoaded && !lifecycle && disabled && !model.hasDraft && !model.isProcessing && (
         <p role="status" className="text-sm text-muted-foreground">{t("readOnly")}</p>
+      )}
+      {lifecycle === "reversed" && !disabled && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Stock was already returned. Add charges and save as Optional, or turn Optional off to transfer the bales again.
+        </p>
       )}
       {mayReverse && (
         <Button

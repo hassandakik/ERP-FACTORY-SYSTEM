@@ -169,8 +169,8 @@ export function useStockTransferOrderQueries() {
         setTransferDate(new Date(existingVoucher.voucherDate));
       }
     }
-    setIsOptional(existingVoucher.optional === true);
-  }, [editVoucherId, existingVoucher, setTransferDate, setIsOptional]);
+    setIsOptional(existingVoucher.optional === true || existingTransfer?.chargeLifecycleStatus === "reversed");
+  }, [editVoucherId, existingTransfer?.chargeLifecycleStatus, existingVoucher, setTransferDate, setIsOptional]);
   return {
     draft,
     ...draft,

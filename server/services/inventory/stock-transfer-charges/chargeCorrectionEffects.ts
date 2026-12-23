@@ -36,6 +36,7 @@ export interface ChargeCorrectionContext {
   locationId: number;
   date: string;
   revision: number;
+  makeOptional?: boolean;
   action: "revise" | "reverse";
 }
 
@@ -94,6 +95,7 @@ interface CorrectionMovement {
 }
 
 async function recordMovement(tx: DbTransaction, ctx: ChargeCorrectionContext, movement: CorrectionMovement) {
+  if (ctx.makeOptional) return;
   const { number, itemId, locationId, quantity, delta } = movement;
   if (quantity.isZero() && delta.isZero()) return;
   await tx.insert(inventoryValueMovements).values({
@@ -261,9 +263,9 @@ async function restoreSourceLineTx(
       occurredAt: new Date().toISOString(),
       allowNegativeStock: true,
       source: {
-        sourceType: "stock-transfer-order-charge-reversal",
+        sourceType: ctx.makeOptional ? "stock-transfer-order-optional" : "stock-transfer-order-charge-reversal",
         sourceId: String(ctx.transferId),
-        idempotencyKey: `sto-charge-reverse:${ctx.transferId}:${line.sourceLocationId}:${line.stockItemId}`,
+        idempotencyKey: `sto-charge-${ctx.makeOptional ? "optional" : "reverse"}:${ctx.transferId}:${ctx.revision}:${line.sourceLocationId}:${line.stockItemId}`,
       },
     },
     canonicalStockMovementAdapter
@@ -278,4 +280,21 @@ export async function reverseChargedTransferInventoryTx(
   const totals = totalsByItem(reversal.items);
   for (const row of reversal.snapshot) await reverseDestinationRowTx(tx, ctx, reversal, row, totals);
   for (const line of reversal.items) await restoreSourceLineTx(tx, ctx, reversal.number, line);
+}
+
+// Historical reports omit Optional lines. Retain the original movement to balance the existing return.
+export async function preserveReturnedTransferHistory(
+  tx: DbTransaction, companyId: number, transferId: number, destination: number,
+  sourceNumber: string, movementDate: string, revision: number, items: ChargedTransferItem[]
+) {
+  const evidence = { companyId, sourceNumber, movementDate,
+    sourceId: `${transferId}:${revision}`, sourceType: "stock-transfer-before-optional" };
+  await tx.insert(inventoryValueMovements).values(items.flatMap(line => {
+    const row = { ...evidence, stockItemId: line.stockItemId };
+    return [
+      { ...row, locationId: destination, quantityDelta: line.quantity, valueDelta: line.valueMoved },
+      { ...row, locationId: line.sourceLocationId, quantityDelta: toMoney(line.quantity).negated().toFixed(3),
+        valueDelta: toMoney(line.valueMoved).negated().toFixed(2) },
+    ];
+  }));
 }
