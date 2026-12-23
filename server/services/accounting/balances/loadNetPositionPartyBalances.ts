@@ -16,7 +16,8 @@ import { db } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { readJnahHistoricalSupplierOpening } from "./readJnahHistoricalSupplierOpening";
 import { loadSalaryAdvanceNetPositionAdjustments } from "../../../helpers/salaryAdvanceNetPosition";
-import { getPartyBalances, loadBalanceRows, type PartyBalance, type PartyBalanceKind } from "./ledgerBalanceEngine";
+import { getPartyBalancesByKind, type PartyBalance } from "./ledgerBalanceEngine";
+import { defined } from "@shared/defined";
 
 import {
   round2,
@@ -31,6 +32,31 @@ import {
 import { erpPayrollBalance } from "./netPositionPayrollBalance";
 import { loadWorkers } from "./loadWorkers";
 
+/** The balances this net position lists, from one read; a kind it does not list is null. */
+async function loadPartyResults(companyId: number, options: NetPositionPartyOptions) {
+  const requested = {
+    customer: true,
+    supplier: options.suppliers,
+    factorySupplier: options.factorySuppliers,
+    employee: options.employees,
+    bank: options.banks,
+  };
+  const kinds = (["customer", "supplier", "factorySupplier", "employee", "bank"] as const).filter((k) => requested[k]);
+  const { results, missingAccountRows } = await getPartyBalancesByKind(
+    db,
+    { companyId, asOf: options.asOf },
+    kinds.map((kind) => ({ kind, memo: kind === "factorySupplier" || (kind === "customer" && options.customers) }))
+  );
+  return {
+    customerResult: defined(results.get("customer"), "customer balances"),
+    supplierResult: results.get("supplier") ?? null,
+    factorySupplierResult: results.get("factorySupplier") ?? null,
+    employeeResult: results.get("employee") ?? null,
+    bankResult: results.get("bank") ?? null,
+    missingRows: options.missingAccounts ? missingAccountRows : null,
+  };
+}
+
 export async function loadNetPositionPartyBalances(companyId: number, options: NetPositionPartyOptions) {
   const { asOf, codes } = options;
   const forUs: NetPositionPartyLine[] = [];
@@ -39,18 +65,8 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
   const customerLedgerIds = new Set<number>();
   let payrollSigned = 0;
 
-  const query = (kind: PartyBalanceKind, withMemo = false) =>
-    getPartyBalances(db, { companyId, kind, asOf, memo: withMemo });
-
-  const [customerResult, supplierResult, factorySupplierResult, employeeResult, bankResult, missingRows] =
-    await Promise.all([
-      query("customer", options.customers),
-      options.suppliers ? query("supplier") : null,
-      options.factorySuppliers ? query("factorySupplier", true) : null,
-      options.employees ? query("employee") : null,
-      options.banks ? query("bank") : null,
-      options.missingAccounts ? loadBalanceRows(db, { companyId, asOf, kind: "missingAccount" }) : null,
-    ]);
+  const { customerResult, supplierResult, factorySupplierResult, employeeResult, bankResult, missingRows } =
+    await loadPartyResults(companyId, options);
 
   addMissingParties(missingRows, forUs, onUs, customerResult, customerLedgerIds);
 

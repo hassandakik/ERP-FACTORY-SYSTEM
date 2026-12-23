@@ -19,11 +19,11 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("../server/services/accounting/balances/ledgerBalanceEngine", () => ({
-  getPartyBalances: async (_db: unknown, input: { kind: string; memo: boolean }) => {
-    h.queries.push(input);
-    return { parties: h.parties[input.kind] ?? [] };
+  getPartyBalancesByKind: async (_db: unknown, scope: object, requests: Array<{ kind: string; memo: boolean }>) => {
+    h.queries.push(...requests.map((request) => ({ ...scope, ...request })));
+    const results = new Map(requests.map(({ kind }) => [kind, { parties: h.parties[kind] ?? [] }]));
+    return { results, missingAccountRows: h.missing };
   },
-  loadBalanceRows: async () => h.missing,
   toPartyBalance: (row: unknown) => row,
 }));
 vi.mock("../server/helpers/salaryAdvanceNetPosition", () => ({

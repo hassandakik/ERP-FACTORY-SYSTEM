@@ -51,9 +51,6 @@ function proformaApi(extra?: (api: FakeApi) => void) {
     api.get("/api/factory/customer-proformas/40", PROFORMA);
     api.get("/api/factory/customer-price-lists/:id", [{ article_code: "Z4", price_per_bale: "12" }]);
     api.put("/api/factory/customer-proformas/40", { id: 40 });
-    api.put("/api/factory/customer-proforma-lines/:id", {});
-    api.delete("/api/factory/customer-proforma-lines/:id", respond(204));
-    api.post("/api/factory/customer-proforma-lines", { id: 499 });
     extra?.(api);
   };
 }
@@ -94,31 +91,31 @@ describe("V5 Edit Proforma page", () => {
     await page.user.type(screen.getByTestId("input-edit-v5-qty-Z4"), "1");
     await page.user.click(screen.getByTestId("button-edit-v5-save"));
 
-    await waitFor(() => expect(page.writes()).toHaveLength(4));
+    await waitFor(() => expect(page.writes()).toHaveLength(1));
+    // One request, so the server saves the header and every line, or none of them.
     expect(page.writes()).toEqual([
       {
         method: "PUT",
         path: "/api/factory/customer-proformas/40",
-        body: { name: "PF Edited", destination: "MALI", isActive: false },
-      },
-      {
-        method: "PUT",
-        path: "/api/factory/customer-proforma-lines/401",
-        body: { quantity: 6, pricePerBale: "40", pricingMode: "per_bale", pricePerKg: null },
-      },
-      { method: "DELETE", path: "/api/factory/customer-proforma-lines/402", body: undefined },
-      {
-        method: "POST",
-        path: "/api/factory/customer-proforma-lines",
         body: {
-          proformaId: 40,
-          articleCode: "Z4",
-          productName: "Zero Item",
-          quantity: 1,
-          pricePerBale: "12",
-          productionPricePerBale: "0",
-          pricingMode: "per_bale",
-          pricePerKg: null,
+          name: "PF Edited",
+          destination: "MALI",
+          isActive: false,
+          lines: {
+            create: [
+              {
+                articleCode: "Z4",
+                productName: "Zero Item",
+                quantity: 1,
+                pricePerBale: "12",
+                productionPricePerBale: "0",
+                pricingMode: "per_bale",
+                pricePerKg: null,
+              },
+            ],
+            update: [{ id: 401, quantity: 6, pricePerBale: "40", pricingMode: "per_bale", pricePerKg: null }],
+            remove: [402],
+          },
         },
       },
     ]);
@@ -131,12 +128,22 @@ describe("V5 Edit Proforma page", () => {
     await page.user.clear(screen.getByTestId("input-edit-v5-kgprice-B2"));
     await page.user.type(screen.getByTestId("input-edit-v5-kgprice-B2"), "1.25");
     await page.user.keyboard("{Control>}s{/Control}");
-    await waitFor(() => expect(page.writes()).toHaveLength(2));
-    expect(page.writes()[1]).toEqual({
-      method: "PUT",
-      path: "/api/factory/customer-proforma-lines/402",
-      body: { quantity: 2, pricePerBale: "0", pricingMode: "per_kg", pricePerKg: "1.25" },
+    await waitFor(() => expect(page.writes()).toHaveLength(1));
+    expect(page.writes()[0].body).toMatchObject({
+      lines: {
+        create: [],
+        update: [{ id: 402, quantity: 2, pricePerBale: "0", pricingMode: "per_kg", pricePerKg: "1.25" }],
+        remove: [],
+      },
     });
+  });
+
+  it("sends no lines when only the name changed", async () => {
+    const page = await openLoaded();
+    await page.user.type(screen.getByLabelText(/Proforma Name/), " B");
+    await page.user.click(screen.getByTestId("button-edit-v5-save"));
+    await waitFor(() => expect(page.writes()).toHaveLength(1));
+    expect(page.writes()[0].body).toEqual({ name: "PF Edit B", destination: "MALI", isActive: true });
   });
 
   it("will not save without a destination or a name", async () => {
