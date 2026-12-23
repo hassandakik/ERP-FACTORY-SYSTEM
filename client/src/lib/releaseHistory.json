@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.41.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Pages open faster: the system checks who is signed in, and Factory access, while the page is still loading.",
+      "After an update the browser downloads only the files that changed, and tabs that are already open keep working without reloading themselves."
+    ]
+  },
+  {
     "version": "3.40.1",
     "date": "2026-12-24",
     "changes": [
