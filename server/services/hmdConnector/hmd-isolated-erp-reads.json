@@ -2512,7 +2512,7 @@
     },
     {
       "path": "server/services/accounting/voucherReversal.ts",
-      "blobSha": "dbe58129fc087e429905258f6af3e5f2fadbd25d"
+      "blobSha": "57cf84158fb17d8afb53194c9f8b4866c06a32c0"
     },
     {
       "path": "server/services/accounting/voucher/voucherEntryReplacement.ts",
