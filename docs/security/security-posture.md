@@ -29,7 +29,7 @@ Related reference docs:
 | Authentication | **Enforced** | Session + bcrypt + WebAuthn; `SESSION_SECRET` required in production |
 | Session cookies | **Enforced** | `httpOnly: true`; `secure` in production / Replit / Capacitor; `sameSite: lax` (or `none` when `CAPACITOR_ENABLED=true`) |
 | Session lifetime | **Enforced** | Server-side 12h idle (2h for Owner/Admin/Developer) and 12h absolute expiry on every authenticated request; password change revokes other sessions |
-| Second factor | **Enforced (production)** | Owner/Admin/Developer enter an authenticator code after the password; passkeys must verify the user. [two-factor-sign-in.md](two-factor-sign-in.md) |
+| Second factor | **Optional by default** | Enrolled users and explicitly required roles enter an authenticator code after the password; passkeys must verify the user. [two-factor-sign-in.md](two-factor-sign-in.md) |
 | Login lockout | **Enforced** | Per-account failure lockout in Postgres, shared by every instance and kept across restarts |
 | CSRF (Origin/Referer) | **Enforced** | Layer 1 in `server/security/originGuard.ts` |
 | CSRF (synchronizer token) | **Enforced by default** | Layer 2; `CSRF_ENFORCE=0` is warn-only and **blocked in production** unless an explicit escape hatch is set |
@@ -55,7 +55,7 @@ Related reference docs:
 | `sameSite` | `"lax"` normally; `"none"` when `CAPACITOR_ENABLED=true` (required for Capacitor WebView) | session middleware |
 | `maxAge` | 24 hours, rolling (cookie only) | session middleware |
 | Idle expiry | 12 hours without an authenticated request; 2 hours for Owner, Admin and Developer | `server/services/security/sessionSecurityPolicy.ts`, `sessionEnforcementAdapter.ts` |
-| Second factor | TOTP after the password for `TWO_FACTOR_REQUIRED_ROLES` (production default Owner, Admin, Developer) and anyone enrolled | `server/routes/auth/twoFactorRoutes.ts` |
+| Second factor | TOTP after the password for `TWO_FACTOR_REQUIRED_ROLES` (default none) and anyone enrolled | `server/routes/auth/twoFactorRoutes.ts` |
 | Passkey management | Adding or removing a passkey needs the password within the last 5 minutes; each WebAuthn challenge is single-use | `server/routes/passkey/` |
 | Absolute expiry | 12 hours after sign-in | same |
 | Credential revocation | Password change bumps the credential version and ends other sessions | `replacePasswordAndRevokeSessions` |
