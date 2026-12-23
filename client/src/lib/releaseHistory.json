@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.38.4",
+    "date": "2026-12-23",
+    "changes": [
+      "Fix deployment of the transfer charge cancellation repair while preserving existing payments and company isolation."
+    ]
+  },
+  {
     "version": "3.38.3",
     "date": "2026-12-23",
     "changes": [
