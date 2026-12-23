@@ -1,3 +1,4 @@
+import { ErrorState } from "@/components/ui/page-state";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -32,7 +33,12 @@ export function PriceGroupsTab() {
     queryKey: [API.locations.list.path],
   });
 
-  const { data: savedGroups = NO_SAVED_GROUPS, isLoading: groupsLoading } = useQuery<PriceGroup[]>({
+  const {
+    data: savedGroups = NO_SAVED_GROUPS,
+    isLoading: groupsLoading,
+    isError: groupsFailed,
+    refetch: refetchGroups,
+  } = useQuery<PriceGroup[]>({
     queryKey: ["/api/location-price-groups"],
   });
 
@@ -107,6 +113,10 @@ export function PriceGroupsTab() {
     );
   }
 
+  // Saving replaces every group, so never offer the editor over groups that failed to load.
+  if (groupsFailed && savedGroups === NO_SAVED_GROUPS)
+    return <ErrorState onAction={() => void refetchGroups()} actionLabel="Try again" />;
+
   return (
     <div className="space-y-6 p-4 max-w-2xl">
       <p className="text-sm text-muted-foreground">
@@ -136,7 +146,11 @@ export function PriceGroupsTab() {
                     value={group.masterLocationId ? String(group.masterLocationId) : ""}
                     onValueChange={(v) => setMaster(idx, parseInt(v))}
                   >
-                    <SelectTrigger data-testid={`select-master-location-${idx}`} className="w-48">
+                    <SelectTrigger
+                      aria-label="Master Location"
+                      data-testid={`select-master-location-${idx}`}
+                      className="w-48"
+                    >
                       <SelectValue placeholder="Select master…" />
                     </SelectTrigger>
                     <SelectContent>
@@ -173,6 +187,7 @@ export function PriceGroupsTab() {
                       return (
                         <button
                           key={l.id}
+                          aria-pressed={selected}
                           data-testid={`toggle-follower-${idx}-${l.id}`}
                           onClick={() => toggleFollower(idx, l.id)}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs border transition-colors hover-elevate"

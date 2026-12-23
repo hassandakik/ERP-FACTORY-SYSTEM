@@ -33,3 +33,10 @@ export async function sheetRows(blob: Blob): Promise<unknown[][]> {
   book.worksheets[0].eachRow((row) => rows.push(Array.isArray(row.values) ? row.values.slice(1) : []));
   return rows;
 }
+
+/** The sheet names of a captured workbook. */
+export async function workbookSheets(blob: Blob): Promise<string[]> {
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(await blob.arrayBuffer());
+  return book.worksheets.map((sheet) => sheet.name);
+}

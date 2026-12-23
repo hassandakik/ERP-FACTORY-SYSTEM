@@ -95,7 +95,7 @@ function DestinationRecipient({
         disabled={!canConfigure}
         onValueChange={setChatId}
       >
-        <SelectTrigger>
+        <SelectTrigger aria-label="Select saved WhatsApp group (optional)">
           <SelectValue placeholder="Select saved WhatsApp group (optional)" />
         </SelectTrigger>
         <SelectContent>
