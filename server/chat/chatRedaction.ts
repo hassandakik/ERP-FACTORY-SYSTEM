@@ -11,14 +11,16 @@
  *   masked.
  */
 
-import { isRecord } from "@shared/typeGuards";
-
 const COST_KEY =
   /(cost(?!_?cent)|profit|margin|cogs|averageRate|avgRate|landed|priceGap|potentialLoss|pricingStatus|pricingIssues|^totalValue$|inventoryValue|stockValue)/i;
 const COST_LABEL =
   /\b(cost|costs|cogs|profit|profits|margin|margins|gross|landed|avg\.? ?rate|average rate|stock value|total value|inventory value|valuation)\b/i;
 
 type Json = unknown;
+
+function isRecord(value: Json): value is Record<string, Json> {
+  return typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof Date);
+}
 
 function redactTable(table: Record<string, Json>): Record<string, Json> {
   const headers = Array.isArray(table.headers) ? table.headers : null;
@@ -49,7 +51,7 @@ function redactObject(value: Record<string, Json>): Record<string, Json> {
 /** A copy of `value` without cost, profit and margin figures. */
 export function redactCostFields<T>(value: T): T {
   if (Array.isArray(value)) return value.map(redactCostFields) as T;
-  if (!isRecord(value) || value instanceof Date) return value;
+  if (!isRecord(value)) return value;
   return redactObject(value) as T;
 }
 
