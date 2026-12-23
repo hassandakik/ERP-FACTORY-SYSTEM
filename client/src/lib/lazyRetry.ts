@@ -1,4 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
+import { isNewerBuildSeen } from "./newerBuild";
 
 type ModuleFactory<T> = () => Promise<{ default: T }>;
 
@@ -43,6 +44,8 @@ export async function importWithRetry<T>(
       return await importWithTimeout(factory);
     } catch (error) {
       lastError = error;
+      // The deploy that replaced this build also removed its files: go straight to the reload.
+      if (isNewerBuildSeen()) break;
       if (attempt < attempts) await wait(BASE_DELAY_MS * attempt);
     }
   }
@@ -62,7 +65,7 @@ export async function importWithRetry<T>(
  *
  * Retrying first keeps a transient failure invisible — the chunk simply loads a
  * moment later. A chunk that is genuinely gone still exhausts its attempts and
- * still reaches the recovery path, so deploys behave exactly as before.
+ * still reaches the recovery path, at once when a newer build is already known.
  */
 type LoadableComponent = ComponentType<Record<string, unknown>>;
 
