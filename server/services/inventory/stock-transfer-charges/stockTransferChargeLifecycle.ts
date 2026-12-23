@@ -142,7 +142,7 @@ async function finalizeChargedDraft(tx: DbTransaction, change: ChargeTransition)
     items: rows,
     allowNegativeInventory: false,
     requireNonnegativeDestination: true,
-    chargeRevision: (previous.suspendedJournalIds || previous.reopenedFromJournalId) ? change.revision : undefined,
+    chargeRevision: previous.suspendedJournalIds || previous.reopenedFromJournalId ? change.revision : undefined,
   });
   await tx.update(vouchers).set({ optional: false }).where(eq(vouchers.id, voucher.id));
   await tx
@@ -160,7 +160,7 @@ async function postFirstCharges(tx: DbTransaction, change: ChargeTransition) {
     companyId: input.companyId,
     transferId: transfer.id,
     transferVoucherNumber: voucher.voucherNumber,
-    revision: (previous.suspendedJournalIds || previous.reopenedFromJournalId) ? revision : undefined,
+    revision: previous.suspendedJournalIds || previous.reopenedFromJournalId ? revision : undefined,
     date: voucher.voucherDate,
     locationId: transfer.destinationLocationId,
     actorUserId: input.userId,
@@ -179,7 +179,8 @@ async function postFirstCharges(tx: DbTransaction, change: ChargeTransition) {
 }
 
 async function clearDraftCharges(tx: DbTransaction, { input, previous }: ChargeTransition) {
-  await tx.update(stockTransferVouchers)
+  await tx
+    .update(stockTransferVouchers)
     .set({ chargeLifecycle: null })
     .where(eq(stockTransferVouchers.id, input.transferId));
   await tx.insert(auditLog).values({
@@ -207,8 +208,13 @@ async function applyDraftTransition(tx: DbTransaction, change: ChargeTransition)
   if (previous.status !== "draft" || voucher.optional !== true || transfer.inventoryApplied)
     throw stockChargeConflict("This order is not a charged draft.");
   if (input.clearDraftCharges) {
-    if (transfer.inventoryApplied !== false || transfer.chargeVoucherId != null ||
-        transfer.chargePosting != null || previous.lastJournalId != null || charges.length) {
+    if (
+      transfer.inventoryApplied !== false ||
+      transfer.chargeVoucherId != null ||
+      transfer.chargePosting != null ||
+      previous.lastJournalId != null ||
+      charges.length
+    ) {
       throw stockChargeConflict("Only unposted draft charges can be removed.");
     }
     return input.action === "finalize" ? finalizeChargedDraft(tx, change) : clearDraftCharges(tx, change);
@@ -221,11 +227,7 @@ async function applyDraftTransition(tx: DbTransaction, change: ChargeTransition)
   return { status: next.status, revision };
 }
 
-async function applyPostedTransition(
-  tx: DbTransaction,
-  change: ChargeTransition,
-  action: "revise"
-) {
+async function applyPostedTransition(tx: DbTransaction, change: ChargeTransition, action: "revise") {
   const {
     input,
     order: { transfer, voucher },
@@ -282,62 +284,133 @@ async function applyPostedTransition(
 }
 
 async function reopenReturnedOrder(tx: DbTransaction, change: ChargeTransition) {
-  const { input, order: { transfer, voucher }, previous, charges, revision, lastRequest } = change;
-  if (previous.status !== "reversed" || !previous.lastJournalId || !transfer.chargeVoucherId ||
-      !transfer.inventoryApplied || voucher.optional !== false || previous.charges.length)
+  const {
+    input,
+    order: { transfer, voucher },
+    previous,
+    charges,
+    revision,
+    lastRequest,
+  } = change;
+  if (
+    previous.status !== "reversed" ||
+    !previous.lastJournalId ||
+    !transfer.chargeVoucherId ||
+    !transfer.inventoryApplied ||
+    voucher.optional !== false ||
+    previous.charges.length
+  )
     throw stockChargeConflict("Refresh the order to verify its completed reversal.");
   if (charges.length) await chargeJournalLines(tx, input.companyId, charges);
-  await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${input.companyId}, ${voucher.voucherDate}::date)`);
+  await tx.execute(
+    sql`SELECT public.erp_assert_accounting_date_open(${input.companyId}, ${voucher.voucherDate}::date)`
+  );
   const items = await readCostedOrderItems(tx, transfer.id);
   await verifyOrderBales(tx, input, items);
-  await preserveReturnedTransferHistory(tx, input.companyId, transfer.id, transfer.destinationLocationId,
-    voucher.voucherNumber, voucher.voucherDate, revision, items);
+  await preserveReturnedTransferHistory(
+    tx,
+    input.companyId,
+    transfer.id,
+    transfer.destinationLocationId,
+    voucher.voucherNumber,
+    voucher.voucherDate,
+    revision,
+    items
+  );
   const state: StockChargeLifecycleState = {
-    status: "draft", revision, charges, lastRequest, reopenedFromJournalId: previous.lastJournalId,
+    status: "draft",
+    revision,
+    charges,
+    lastRequest,
+    reopenedFromJournalId: previous.lastJournalId,
     createFingerprint: (transfer.chargePosting as { fingerprint?: string } | null)?.fingerprint,
   };
-  await tx.update(stockTransferVouchers).set({
-    inventoryApplied: false, chargePosting: null, chargeVoucherId: null,
-    chargeLifecycle: { ...state, status: "finalizing" },
-  }).where(eq(stockTransferVouchers.id, transfer.id));
+  await tx
+    .update(stockTransferVouchers)
+    .set({
+      inventoryApplied: false,
+      chargePosting: null,
+      chargeVoucherId: null,
+      chargeLifecycle: { ...state, status: "finalizing" },
+    })
+    .where(eq(stockTransferVouchers.id, transfer.id));
   await tx.update(vouchers).set({ optional: true }).where(eq(vouchers.id, voucher.id));
   await writeChargeLifecycleState(tx, input, state);
   if (input.action === "reopen") return { status: state.status, revision };
   return finalizeChargedDraft(tx, {
-    ...change, previous: state, input: charges.length ? input : { ...input, clearDraftCharges: true },
+    ...change,
+    previous: state,
+    input: charges.length ? input : { ...input, clearDraftCharges: true },
   });
 }
 
 async function makeOptional(tx: DbTransaction, change: ChargeTransition) {
-  const { input, order: { transfer, voucher }, previous, charges, revision, lastRequest } = change;
-  if (previous.status !== "posted" || voucher.optional !== false || !transfer.inventoryApplied ||
-      !charges.length || !transfer.chargeVoucherId || !previous.charges.length)
+  const {
+    input,
+    order: { transfer, voucher },
+    previous,
+    charges,
+    revision,
+    lastRequest,
+  } = change;
+  if (
+    previous.status !== "posted" ||
+    voucher.optional !== false ||
+    !transfer.inventoryApplied ||
+    !charges.length ||
+    !transfer.chargeVoucherId ||
+    !previous.charges.length
+  )
     throw stockChargeConflict("Only a posted order with charges can return to Optional.");
   await chargeJournalLines(tx, input.companyId, charges);
-  await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${input.companyId}, ${voucher.voucherDate}::date)`);
+  await tx.execute(
+    sql`SELECT public.erp_assert_accounting_date_open(${input.companyId}, ${voucher.voucherDate}::date)`
+  );
   const items = await readCostedOrderItems(tx, transfer.id);
   await lockReversalLocations(tx, transfer.destinationLocationId, items);
-  const snapshot = await readChargeSnapshot(tx, input.companyId, transfer.destinationLocationId,
-    items.map(line => line.stockItemId));
+  const snapshot = await readChargeSnapshot(
+    tx,
+    input.companyId,
+    transfer.destinationLocationId,
+    items.map((line) => line.stockItemId)
+  );
   assertUnchangedChargeSnapshot(previous.snapshot, snapshot);
   const context: ChargeCorrectionContext = {
-    companyId: input.companyId, transferId: transfer.id, userId: input.userId, date: input.date,
-    action: "reverse", makeOptional: true, revision, locationId: transfer.destinationLocationId,
+    companyId: input.companyId,
+    transferId: transfer.id,
+    userId: input.userId,
+    date: input.date,
+    action: "reverse",
+    makeOptional: true,
+    revision,
+    locationId: transfer.destinationLocationId,
     reference: voucher.voucherNumber,
   };
   await reverseChargedTransferInventoryTx(tx, context, {
-    number: voucher.voucherNumber, snapshot, items, charges: allocationByItem(items, previous.charges),
+    number: voucher.voucherNumber,
+    snapshot,
+    items,
+    charges: allocationByItem(items, previous.charges),
   });
   const suspendedJournalIds = await suspendChargeJournals(tx, input.companyId, transfer.id, transfer.chargeVoucherId);
   const state: StockChargeLifecycleState = {
-    status: "draft", revision, charges, lastRequest, suspendedJournalIds,
-    createFingerprint: previous.createFingerprint ??
-      (transfer.chargePosting as { fingerprint?: string } | null)?.fingerprint,
+    status: "draft",
+    revision,
+    charges,
+    lastRequest,
+    suspendedJournalIds,
+    createFingerprint:
+      previous.createFingerprint ?? (transfer.chargePosting as { fingerprint?: string } | null)?.fingerprint,
   };
-  await tx.update(stockTransferVouchers).set({
-    inventoryApplied: false, chargePosting: null, chargeVoucherId: null,
-    chargeLifecycle: { ...state, status: "finalizing" },
-  }).where(eq(stockTransferVouchers.id, transfer.id));
+  await tx
+    .update(stockTransferVouchers)
+    .set({
+      inventoryApplied: false,
+      chargePosting: null,
+      chargeVoucherId: null,
+      chargeLifecycle: { ...state, status: "finalizing" },
+    })
+    .where(eq(stockTransferVouchers.id, transfer.id));
   await tx.update(vouchers).set({ optional: true }).where(eq(vouchers.id, voucher.id));
   await writeChargeLifecycleState(tx, input, state);
   return { status: state.status, revision };
@@ -383,8 +456,10 @@ function nextCharges(input: LifecycleInput, previous: StockChargeLifecycleState)
 }
 
 export async function changeStockTransferChargeLifecycleTx(tx: DbTransaction, input: LifecycleInput) {
-  if (input.clearDraftCharges &&
-      ((input.action !== "save-draft" && input.action !== "finalize") || input.charges?.length !== 0)) {
+  if (
+    input.clearDraftCharges &&
+    ((input.action !== "save-draft" && input.action !== "finalize") || input.charges?.length !== 0)
+  ) {
     throw stockChargeConflict("Confirm removal of all draft charges before continuing.");
   }
   const order = await lockOrder(tx, input);

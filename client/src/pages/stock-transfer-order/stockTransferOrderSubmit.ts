@@ -104,7 +104,8 @@ export function clearSubmittedDraft(draftKey: string | null) {
 
 function savedOrderDescription(result: StockTransferOrderSaveResult, editVoucherId: number | null) {
   if (editVoucherId) {
-    if (result.status === "draft") return "Saved the Optional order with its charges. No stock or charges remain posted.";
+    if (result.status === "draft")
+      return "Saved the Optional order with its charges. No stock or charges remain posted.";
     return result.status === "reversed"
       ? "Reversed stock and charges; cash was not changed."
       : "Successfully updated stock transfer voucher";

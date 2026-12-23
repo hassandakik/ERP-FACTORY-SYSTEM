@@ -112,6 +112,24 @@ describe("Processing a Stock Transfer Order", () => {
     await waitFor(() => expect(screen.getByTestId("button-process-order")).toBeEnabled());
   });
 
+  it("leaves a company switch to the app-wide message and keeps the lines", async () => {
+    const page = openOrder({
+      sources: [YARD.id],
+      api: (api) =>
+        api.post(
+          "/api/stock-transfer-orders",
+          respond(409, { code: "COMPANY_SESSION_CHANGED", message: "You switched company in another tab" })
+        ),
+    });
+    await expandGroup(page, "Clothing");
+    await addFromMatrix(page, JEANS.id, YARD.id, "2");
+    await chooseDestination(page, "Shop");
+    await processOrder(page);
+    expect(await screen.findByText("You switched company in another tab")).toBeInTheDocument();
+    expect(screen.queryByText("Save failed")).toBeNull();
+    expect(orderRows()).toEqual(["JeansFrom: Yard | 2 bale"]);
+  });
+
   it("lets a View Only user build an order but shows the server's refusal", async () => {
     const page = openOrder({
       role: "View Only",

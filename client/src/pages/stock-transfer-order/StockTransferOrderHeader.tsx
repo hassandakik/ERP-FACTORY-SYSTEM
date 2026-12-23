@@ -59,7 +59,6 @@ function SourceLocationOption({
   );
 }
 
-
 function StockTransferExportMenu({ model, onSendWhatsApp }: { model: Model; onSendWhatsApp: () => void }) {
   const { orderItems, handleExportOrder } = model;
   return (
@@ -279,7 +278,9 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
             id="optional-mode"
             checked={isOptional}
             onCheckedChange={setIsOptional}
-            disabled={model.existingTransfer?.chargeLifecycleStatus === "reversed" && !model.existingTransfer.chargeRevision}
+            disabled={
+              model.existingTransfer?.chargeLifecycleStatus === "reversed" && !model.existingTransfer.chargeRevision
+            }
             data-testid="switch-optional"
           />
           <Label htmlFor="optional-mode" className="text-sm cursor-pointer">
