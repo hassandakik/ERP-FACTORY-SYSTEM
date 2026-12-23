@@ -128,7 +128,8 @@ describe("Factory employee detail", () => {
     expect(await screen.findByText("Ledger busy")).toBeInTheDocument();
     answer = { id: 5, newBalance: -12.5 };
     await page.user.click(screen.getByTestId("button-recalculate-balance"));
-    expect(await screen.findByText(/New balance: .*12\.50/)).toBeInTheDocument();
+    const recalculated = await screen.findByText("Balance recalculated");
+    expect(recalculated.parentElement).toHaveTextContent("12.50");
     await waitFor(() =>
       expect(page.api.callsTo("GET", "/api/factory/employees/5/statement").length).toBeGreaterThan(1)
     );
