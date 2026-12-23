@@ -1,3 +1,4 @@
+import { tableViewport } from "@/components/ui/workspace-table-scroll";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
@@ -51,8 +52,8 @@ export function useBoundedTableRows({
     }
 
     const safeRowHeight = Math.max(1, rowHeight);
-    const viewportStart = Math.max(0, scroller.scrollTop);
-    const viewportEnd = viewportStart + Math.max(scroller.clientHeight, safeRowHeight * minimumRows);
+    const { start: viewportStart, height } = tableViewport(scroller);
+    const viewportEnd = viewportStart + Math.max(height, safeRowHeight * minimumRows);
     const requestedStart = Math.max(0, Math.floor(viewportStart / safeRowHeight) - overscan);
     const maxStart = Math.max(0, rowCount - minimumRows);
     const startIndex = Math.min(requestedStart, maxStart);
@@ -70,7 +71,9 @@ export function useBoundedTableRows({
 
   useEffect(() => {
     const scroller = scrollRef.current;
-    if (!scroller) return;
+    if (!scroller || !shouldVirtualize) return;
+    const main = scroller.closest("#main-content");
+    const page = scroller.closest('[data-page-scroll="true"]');
 
     const scheduleMeasure = () => {
       if (frameRef.current !== null) return;
@@ -80,9 +83,15 @@ export function useBoundedTableRows({
       });
     };
 
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(scheduleMeasure);
+    if (page) observer?.observe(page);
+    if (main) observer?.observe(main);
+    main?.addEventListener("scroll", scheduleMeasure, { passive: true });
     scroller.addEventListener("scroll", scheduleMeasure, { passive: true });
     window.addEventListener("resize", scheduleMeasure);
     return () => {
+      observer?.disconnect();
+      main?.removeEventListener("scroll", scheduleMeasure);
       scroller.removeEventListener("scroll", scheduleMeasure);
       window.removeEventListener("resize", scheduleMeasure);
       if (frameRef.current !== null) {
@@ -90,7 +99,7 @@ export function useBoundedTableRows({
         frameRef.current = null;
       }
     };
-  }, [measure]);
+  }, [measure, shouldVirtualize]);
 
   useEffect(() => {
     const beforePrint = () => setPrinting(true);
