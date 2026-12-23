@@ -438,9 +438,7 @@ describe("POST /api/vouchers/with-entries", () => {
     expect(debitEntry.transactionCurrency).toBe("EUR");
     expect(Number(debitEntry.transactionDebitAmount)).toBeCloseTo(100, 2);
     expect(Number(debitEntry.historicalExchangeRate)).toBeCloseTo(1.25, 6);
-    // The ERP convention is TRANSACTION_PER_BASE — the rate is transaction units
-    // per one base unit — so 100 EUR at 1.25 EUR/USD is 80 USD, not 125.
-    // Reading this rate the other way round is the classic FX inversion bug.
+    // At 1.25 EUR per USD, 100 EUR converts to 80 USD.
     expect(debitEntry.rateConvention).toBe("TRANSACTION_PER_BASE");
     expect(Number(debitEntry.baseDebitAmount)).toBeCloseTo(80, 2);
 
@@ -464,10 +462,8 @@ describe("POST /api/vouchers/with-entries", () => {
         currency: "GBP",
         exchangeRate: "1.3",
       },
-      // Both lines carry their GBP amount in transaction_* and the USD base the
-      // caller computed: the normalized shape the currency trigger accepts for
-      // every currency (wave 17 D). A line with no native amount is refused.
-      entries: [
+      // Both GBP legs must retain the supplied USD amounts regardless of query order.
+    entries: [
         {
           ledgerAccountId: ctx.cashAccountId,
           debitAmount: "90.00",
@@ -497,12 +493,16 @@ describe("POST /api/vouchers/with-entries", () => {
 
     expect(response.status).toBe(200);
     const entries = await entriesFor(response.body.voucher.id);
-    const supplied = defined(
-      entries.find((e) => e.transactionCurrency === "GBP"),
-      "supplied"
-    );
-    expect(Number(supplied.baseDebitAmount)).toBeCloseTo(117, 2);
-    expect(Number(supplied.historicalExchangeRate)).toBeCloseTo(1.3, 6);
+    const amounts = entries.map((e) => [
+      e.ledgerAccountId,
+      e.transactionCurrency,
+      Number(e.baseDebitAmount),
+      Number(e.baseCreditAmount),
+      Number(e.historicalExchangeRate),
+    ]);
+    expect(amounts).toHaveLength(2);
+    expect(amounts).toContainEqual([ctx.cashAccountId, "GBP", 117, 0, 1.3]);
+    expect(amounts).toContainEqual([ctx.salesAccountId, "GBP", 0, 117, 1.3]);
   });
 });
 
