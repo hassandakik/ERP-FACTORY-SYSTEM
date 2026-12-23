@@ -8,7 +8,6 @@ import {
   RECONNECT_BASE_DELAY_MS,
   RECONNECT_JITTER_RATIO,
   RECONNECT_MAX_DELAY_MS,
-  resetPendingInvalidation,
   setRealtimeConnectionStatus,
   subscribers,
 } from "./queryMatchesPendingInvalidation";
@@ -19,10 +18,9 @@ import {
   handleInvalidate,
   handleVisibilityChange,
   managerRunning,
+  resetInvalidationDispatch,
   runCatchUpInvalidation,
-  setDebounceTimer,
   setManagerRunning,
-  setMissedWhileHidden,
 } from "./use-ws-invalidationDispatch";
 let sharedSocket: WebSocket | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -191,13 +189,10 @@ function handleOffline(): void {
 export function refreshRealtimeSessionScope(): void {
   if (!managerRunning || subscribers.size === 0) return;
   if (reconnectTimer) clearTimeout(reconnectTimer);
-  if (debounceTimer) clearTimeout(debounceTimer);
   reconnectTimer = null;
-  setDebounceTimer(null);
   reconnectAttempt = 0;
   firstConnectionDelayed = true;
-  setMissedWhileHidden(false);
-  resetPendingInvalidation();
+  resetInvalidationDispatch();
 
   const socket = sharedSocket;
   sharedSocket = null;
@@ -211,9 +206,8 @@ function startManager(): void {
   setManagerRunning(true);
   hadSuccessfulConnection = false;
   firstConnectionDelayed = false;
-  setMissedWhileHidden(false);
   reconnectAttempt = 0;
-  resetPendingInvalidation();
+  resetInvalidationDispatch();
   document.addEventListener("visibilitychange", handleVisibilityChange);
   window.addEventListener("online", handleOnline);
   window.addEventListener("offline", handleOffline);
@@ -227,14 +221,11 @@ function stopManager(): void {
   window.removeEventListener("online", handleOnline);
   window.removeEventListener("offline", handleOffline);
   if (reconnectTimer) clearTimeout(reconnectTimer);
-  if (debounceTimer) clearTimeout(debounceTimer);
   reconnectTimer = null;
-  setDebounceTimer(null);
   reconnectAttempt = 0;
   hadSuccessfulConnection = false;
   firstConnectionDelayed = false;
-  setMissedWhileHidden(false);
-  resetPendingInvalidation();
+  resetInvalidationDispatch();
   setRealtimeConnectionStatus("disconnected");
 
   const socket = sharedSocket;
