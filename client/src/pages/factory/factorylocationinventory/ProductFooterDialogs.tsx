@@ -1,3 +1,4 @@
+import { NO_LABEL_BRANDING } from "@/lib/labelPrintBranding";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -204,8 +205,8 @@ export function FactoryLocationInventoryProductFooterDialogs({
       <Dialog open={reprintDesignPickerOpen} onOpenChange={setReprintDesignPickerOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Choose A4 Label Design</DialogTitle>
-            <DialogDescription>Pick a color design for the A4 label sheet.</DialogDescription>
+            <DialogTitle>Choose Label Design</DialogTitle>
+            <DialogDescription>Pick the branding for the labels.</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-2 py-2">
             {colors.map((option) => (
@@ -227,6 +228,7 @@ export function FactoryLocationInventoryProductFooterDialogs({
             ))}
           </div>
           <DialogFooter>
+            <Button variant="secondary" onClick={() => { setReprintDesignPickerOpen(false); openBrowserReprintLabels(reprintPendingLabels, NO_LABEL_BRANDING); }} data-testid="button-inv-design-none">No Branding</Button>
             <Button
               variant="ghost"
               onClick={() => setReprintDesignPickerOpen(false)}

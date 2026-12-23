@@ -1,3 +1,4 @@
+import { NO_LABEL_BRANDING } from "@/lib/labelPrintBranding";
 import { PageHeader } from "@/components/PageHeader";
 import { Tag, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -137,8 +138,8 @@ export default function FactoryReprintLabels() {
       <Dialog open={designPickerOpen} onOpenChange={setDesignPickerOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Choose A4 Label Design</DialogTitle>
-            <DialogDescription>Pick a color design for the A4 label sheet.</DialogDescription>
+            <DialogTitle>Choose Label Design</DialogTitle>
+            <DialogDescription>Pick the branding for the labels.</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-2 py-2">
             {colors.map((opt) => (
@@ -160,6 +161,7 @@ export default function FactoryReprintLabels() {
             ))}
           </div>
           <DialogFooter>
+            <Button variant="secondary" onClick={() => { setDesignPickerOpen(false); openBrowserPrint(pendingLabels, NO_LABEL_BRANDING); }} data-testid="button-design-none">No Branding</Button>
             <Button variant="ghost" onClick={() => setDesignPickerOpen(false)} data-testid="button-design-cancel">
               Cancel
             </Button>

@@ -120,8 +120,8 @@ export function LabelPrintSettings() {
             </Select>
             <p className="text-xs text-muted-foreground">
               {paperFormat === "A4"
-                ? "Each A4 sheet prints one label: detail block on top half, product name on bottom half."
-                : "Each bale prints 2 A5 portrait pages: page 1 has detail block on top + product name below, page 2 has large product name. Select A5 paper and Portrait in print dialog."}
+                ? "Each A4 sheet prints the logo at the top and bottom, one barcode label at the right, and a separate sticker print job."
+                : "Each bale prints 2 A5 portrait pages, preserving the preprinted space above the first label and the separate name-only page. Select A5, Portrait and 100% scale."}
             </p>
           </div>
 
@@ -139,7 +139,7 @@ export function LabelPrintSettings() {
             <p className="text-xs text-muted-foreground">
               {mode === "BROWSER"
                 ? "Labels print through browser print dialog (works with any printer)."
-                : "Labels sent as raw ZPL directly to Zebra thermal printer via QZ Tray. Requires QZ Tray installed."}
+                : "Unbranded, non-priority labels may print directly through QZ Tray. Branded or priority labels open in the browser because Zebra RAW cannot reproduce color."}
             </p>
           </div>
 

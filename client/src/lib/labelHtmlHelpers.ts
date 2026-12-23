@@ -16,7 +16,7 @@ export type LabelData = {
   productName: string;
   designColor?: A4DesignColor | null;
   customerLogoUrl?: string;
-  /** Company wordmark, supplied by the print entry point rather than the article code. */
+  /** Legacy company routing marker for automatic article-to-banner selection; not printed branding. */
   defaultLogo?: "H&M";
   barcodeDataUrl?: string;
   /** Immutable assigned Priority Scan color; omitted for ordinary labels. */
@@ -97,63 +97,39 @@ export function escapePriorityText(value: string | number | null | undefined): s
 
 /**
  * Show the immutable recorded priority color as a large solid print-safe box.
- * Ordinary labels retain their original HMD logo instead.
+ * No company wordmark is synthesized; ordinary labels use configured artwork.
  */
 export function renderPriorityColorBox(
-  label: Pick<LabelData, "referenceNumber" | "priorityColor" | "defaultLogo">,
+  label: Pick<LabelData, "referenceNumber" | "priorityColor">,
   cssClass = "priority-color-box",
-  showPaperLetter = false,
-  showDefaultWordmark = true
+  showPaperLetter = false
 ): string {
   const color = validatePriorityLabelColor(label as LabelData);
   if (!color) return "";
   // The fixed letter belongs to the exact saved color, not a priority position.
-  // Legacy colors without an M-W assignment retain the company wordmark.
-  const wordmark = escapePriorityText(label.defaultLogo ?? (showDefaultWordmark ? "HMD" : ""));
+  // Legacy colors outside the fixed palette retain a plain color box.
   const letter = showPaperLetter ? getPriorityScanLetter(color) : null;
   const ink = letter ? getPriorityScanLetterInk(color) : "#000000";
   const content = letter
     ? `<span class="priority-color-box-letter" data-priority-letter="${letter}" style="color: ${ink} !important; -webkit-text-fill-color: ${ink} !important;">${letter}</span>`
-    : wordmark
-      ? `<span class="priority-color-box-text">${wordmark}</span>`
-      : "";
-  return `<div class="${cssClass}" style="background-color: ${color} !important; -webkit-print-color-adjust: exact; print-color-adjust: exact;" data-priority-color="${color}" role="img" aria-label="${letter ? `Priority letter ${letter}, color ${color}` : `${wordmark ? `${wordmark} ` : ""}priority color ${color}`}">${content}</div>`;
+    : "";
+  return `<div class="${cssClass}" style="background-color: ${color} !important; -webkit-print-color-adjust: exact; print-color-adjust: exact;" data-priority-color="${color}" role="img" aria-label="${letter ? `Priority letter ${letter}, color ${color}` : `priority color ${color}`}">${content}</div>`;
 }
 
 /**
  * Screen and print share one size per format so the browser preview matches the
- * printed label; the box replaces the small logo without growing past its area.
+ * printed label; the box stays separate from the brand artwork in the detail column.
  */
 export function priorityColorBoxCss(widthMm: number, heightMm: number): string {
   // A4=30pt in 25×14mm, A5=25pt in 22×12mm, smaller legacy boxes scale down.
   const letterPt = heightMm >= 14 ? 30 : heightMm >= 12 ? 25 : 20;
-  return `.priority-color-box { width: ${widthMm}mm; height: ${heightMm}mm; border-radius: 2mm; display: flex !important; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .priority-color-box-text { color: #000000 !important; -webkit-text-fill-color: #000000 !important; font: 900 7pt/1 Arial, sans-serif; letter-spacing: 0.2mm; text-align: center; } .priority-color-box-letter { display: block; max-width: 100%; font: 900 ${letterPt}pt/1 Arial, Helvetica, sans-serif; text-align: center; white-space: nowrap; letter-spacing: 0; }`;
+  return `.priority-color-box { width: ${widthMm}mm; height: ${heightMm}mm; border-radius: 2mm; display: flex !important; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .priority-color-box-letter { display: block; max-width: 100%; font: 900 ${letterPt}pt/1 Arial, Helvetica, sans-serif; text-align: center; white-space: nowrap; letter-spacing: 0; }`;
 }
 
-/** Used by legacy Pressing and Production labels to retain their ordinary HMD logo. */
+/** Legacy adapter: no forced wordmark; existing priority color marking is preserved. */
 export function renderLegacyPriorityLogo(label: Pick<LabelData, "referenceNumber" | "priorityColor">): string {
-  return (
-    renderPriorityColorBox(label) ||
-    '<div class="logo-text">HMD</div><div class="logo-subtitle">INTERNATIONAL GROUP</div>'
-  );
+  return renderPriorityColorBox(label);
 }
-
-export const detailBlockCss = `
-    .code-label { width: 76mm; height: 58.5mm; padding: 2mm 3mm; display: flex; flex-direction: column; justify-content: flex-start; gap: 1mm; background: #fff; overflow: hidden; }
-    .header-banner-img { width: 100%; height: 14mm; object-fit: cover; display: block; flex-shrink: 0; }
-    .info-section-row { font-size: 7.5pt; font-weight: 900; line-height: 1.4; white-space: nowrap; overflow: hidden; text-align: left; }
-    .label-top { display: flex; justify-content: space-between; align-items: center; }
-    .logo-section { flex-shrink: 0; }
-    .logo-img { height: 14mm; width: auto; object-fit: contain; display: block; }
-    ${priorityColorBoxCss(25, 14)}
-    .info-section { text-align: right; font-size: 8pt; line-height: 1.4; }
-    .info-key { font-weight: 900; }
-    .info-val { font-weight: 900; }
-    .barcode-area { text-align: center; margin-top: 1mm; flex: 1; display: flex; flex-direction: column; justify-content: center; }
-    .barcode-img { width: 100%; height: 16mm; object-fit: fill; }
-    .barcode-number { font-size: 13pt; font-weight: 900; font-family: Arial, Helvetica, sans-serif; margin-top: 0.5mm; letter-spacing: 2px; text-transform: uppercase; -webkit-text-stroke: 0.5px #000; }
-    .barcode-subtext { font-size: 8pt; font-weight: 900; margin-top: 0.5mm; text-transform: uppercase; letter-spacing: 1px; line-height: 1.1; word-break: break-word; -webkit-text-stroke: 0.4px #000; }
-    `;
 
 // A4DesignColor is now a plain string (slug) — kept as an alias for
 // backward-compatibility with existing type annotations.
@@ -165,7 +141,7 @@ export const A4_DESIGN_OPTIONS: { value: string; label: string; color: string; p
   { value: "green", label: "Green (#2)", color: "#047857", previewUrl: "" },
   { value: "gold", label: "Gold (#3)", color: "#B8860B", previewUrl: "" },
   { value: "white", label: "White (#4)", color: "#F5F5F5", previewUrl: "" },
-  { value: "red", label: "HMD Intl (#5)", color: "#B91C1C", previewUrl: "" },
+  { value: "red", label: "Red (#5)", color: "#B91C1C", previewUrl: "" },
 ];
 
 // Cache-busting timestamps for custom banner images.
@@ -173,6 +149,9 @@ export const A4_DESIGN_OPTIONS: { value: string; label: string; color: string; p
 // Key = slug (e.g. "purple"), value = imageUpdatedAt ms timestamp.
 export let _bannerTimestamps: Record<string, number | null> = {};
 let missingBanners = new Set<string>();
+export type LabelDesignSlot = { value: string; label: string; color: string };
+let designSlots: Map<string, LabelDesignSlot> | undefined;
+let paletteRequest: { scope: ReturnType<typeof labelBannerCompanyScope>; promise: Promise<void> } | undefined;
 
 // In-memory base64 cache: slug → data URL. Avoids slow image fetch in print window.
 export const _bannerBase64Cache: Record<string, string> = {};
@@ -184,6 +163,8 @@ function resetBannerCacheAfterCompanySwitch() {
   bannerScope = scope;
   _bannerTimestamps = {};
   missingBanners = new Set();
+  designSlots = undefined;
+  paletteRequest = undefined;
   for (const slug of Object.keys(_bannerBase64Cache)) delete _bannerBase64Cache[slug];
 }
 
@@ -229,11 +210,16 @@ export function _prefetchBanner(slug: string): void {
     });
 }
 
-export function setBannerTimestamps(ts: Record<string, number | null>, missingSlugs: string[] = []) {
+export function setBannerTimestamps(
+  ts: Record<string, number | null>,
+  missingSlugs: string[] = [],
+  slots?: LabelDesignSlot[]
+) {
   resetBannerCacheAfterCompanySwitch();
   const previous = _bannerTimestamps;
   _bannerTimestamps = ts;
   missingBanners = new Set(missingSlugs);
+  designSlots = slots ? new Map(slots.map((slot) => [slot.value, slot])) : undefined;
   // Clear stale base64 cache for any slug whose timestamp changed; artwork
   // that is unchanged stays, so a refreshed colour list does not force every
   // banner to be downloaded again before the next print.
@@ -252,6 +238,50 @@ export function prefetchBannersForPrint(): void {
   resetBannerCacheAfterCompanySwitch();
   const allSlugs = new Set([...A4_DESIGN_OPTIONS.map((o) => o.value), ...Object.keys(_bannerTimestamps)]);
   for (const slug of allSlugs) _prefetchBanner(slug);
+}
+
+export function getLabelDesignSlot(slug: string): LabelDesignSlot | undefined {
+  resetBannerCacheAfterCompanySwitch();
+  if (labelBannerCompanyScope().transitioning) return undefined;
+  return designSlots ? designSlots.get(slug) : A4_DESIGN_OPTIONS.find((option) => option.value === slug);
+}
+
+async function refreshLabelDesignSlots(scope: ReturnType<typeof labelBannerCompanyScope>): Promise<void> {
+  const response = await fetch("/api/factory/label-design-colors", { credentials: "include" });
+  if (!response.ok) throw new Error("Could not load label branding. Please retry printing.");
+  const rows: unknown = await response.json();
+  if (!Array.isArray(rows) || scope !== labelBannerCompanyScope()) {
+    throw new Error("Label branding changed while printing. Please retry.");
+  }
+  const slots: LabelDesignSlot[] = [];
+  const timestamps: Record<string, number | null> = {};
+  const missing: string[] = [];
+  for (const row of rows) {
+    if (!row || typeof row.slug !== "string" || typeof row.label !== "string" || typeof row.colorHex !== "string") {
+      throw new Error("Invalid label branding response. Please retry.");
+    }
+    slots.push({ value: row.slug, label: row.label, color: row.colorHex });
+    timestamps[row.slug] = row.hasCustom && typeof row.lastModified === "number" ? row.lastModified : null;
+    if (!row.hasCustom) missing.push(row.slug);
+  }
+  setBannerTimestamps(timestamps, missing, slots);
+}
+
+/** Refresh at print time, sharing one request across simultaneous paper and
+ * sticker windows. Do not reuse stale colors after artwork changes or switches. */
+export async function ensureLabelDesignSlotsForPrint(): Promise<void> {
+  resetBannerCacheAfterCompanySwitch();
+  const scope = labelBannerCompanyScope();
+  if (scope.transitioning) throw new Error("Company is changing. Please print again.");
+  if (!scope.companyId) return;
+  if (paletteRequest?.scope === scope) return paletteRequest.promise;
+  const promise = refreshLabelDesignSlots(scope);
+  paletteRequest = { scope, promise };
+  try {
+    await promise;
+  } finally {
+    if (paletteRequest?.promise === promise) paletteRequest = undefined;
+  }
 }
 
 export function getDesignBannerUrl(design: string): string {
