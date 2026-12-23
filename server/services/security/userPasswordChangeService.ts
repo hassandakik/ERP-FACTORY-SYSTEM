@@ -2,6 +2,7 @@ import type { Session } from "express-session";
 import { eq } from "drizzle-orm";
 import { users } from "@shared/schema";
 import { db, pool } from "../../db";
+import { raisePasswordReplacedAlert } from "./accountSecurityAlerts";
 import { bumpCredentialVersion, revokeUserSessions } from "./credentialVersionService";
 
 type CredentialVersionSession = Session & {
@@ -13,7 +14,8 @@ type CredentialVersionSession = Session & {
 
 /**
  * Replace a user's password and rotate the persisted credential version in one
- * database transaction, then revoke every other server-side session.
+ * database transaction, then revoke every other server-side session. The
+ * account and chosen admins are alerted (accountSecurityAlerts.ts).
  */
 export async function replacePasswordAndRevokeSessions(
   userId: string,
@@ -26,6 +28,7 @@ export async function replacePasswordAndRevokeSessions(
   });
 
   await revokeUserSessions(pool, userId, options.exceptSid);
+  raisePasswordReplacedAlert(userId);
   return credentialVersion;
 }
 

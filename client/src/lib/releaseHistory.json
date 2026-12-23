@@ -1,13 +1,23 @@
 [
   {
-    "version": "3.38.0",
+    "version": "3.39.0",
     "date": "2026-12-23",
     "changes": [
       "The isolated AI connector can read exchange rates recorded directly between two foreign currencies.",
       "Allow independently approved foreign currency journals when the stored rate and both sides balance exactly.",
       "Reverse eligible foreign ledger vouchers at their original rates and honor explicit custom export restrictions.",
       "Verify XOF payments and receipts against the CFA currency code used by ERP.",
-      "Linked POS previews and postings check voucher and cost access in both companies."
+      "Linked POS previews and postings check voucher and cost access in both companies.",
+      "Check the connector's business actions against ERP route permissions before release."
+    ]
+  },
+  {
+    "version": "3.38.0",
+    "date": "2026-12-23",
+    "changes": [
+      "You are now notified when your account is locked after wrong passwords or codes, when a recovery code is used, and when your password, a passkey or your authenticator app changes.",
+      "Admins can choose who else receives these alerts under Notification Settings, Security, Account Security Alert.",
+      "These events are now recorded in the security audit trail and counted in the security anomaly report."
     ]
   },
   {

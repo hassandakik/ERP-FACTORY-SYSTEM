@@ -51,6 +51,24 @@ describe("createLoginFailureLockout", () => {
     expect(lockout.remainingLockMs("carol")).toBe(0);
   });
 
+  it("reports the failure that starts a lock, and only that one", () => {
+    let now = 0;
+    const lockout = createLoginFailureLockout({ ...options, now: () => now });
+    expect([lockout.recordFailure("dave"), lockout.recordFailure("dave"), lockout.recordFailure("dave")]).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    // Failures while locked count towards the next lock, which takes the whole budget again.
+    expect(lockout.recordFailure("dave")).toBe(false);
+    now += 120_000;
+    expect([lockout.recordFailure("dave"), lockout.recordFailure("dave"), lockout.recordFailure("dave")]).toEqual([
+      false,
+      false,
+      true,
+    ]);
+  });
+
   it("stays bounded when many usernames are tried", () => {
     const lockout = createLoginFailureLockout({ ...options, maxTrackedUsernames: 5 });
     for (let index = 0; index < 50; index += 1) lockout.recordFailure(`user-${index}`);
