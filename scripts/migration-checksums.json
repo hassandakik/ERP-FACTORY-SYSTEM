@@ -409,25 +409,29 @@
       "id": "0102_audit_log_lookup_indexes",
       "checksum": "516ccc5c9a565d5c415a0b4a023b5058a90a73b26e2fee79cf4ccc160577c67a"
     },
-      {
-        "id": "0103_factory_intelligence",
-        "checksum": "7f22ca3661f49933c22a939a90d3786f42cc79c173cb14c01675959ef480b724"
-      },
-      {
-        "id": "0104_user_two_factor",
-        "checksum": "a20abbba9a9f8d3b31167e104623073e19d0fff9d8f3452a4a60c4f21c0755b2"
-      },
-      {
-        "id": "0105_optional_transfer_charges",
-        "checksum": "7367632885c137f5497828c2bdb3d44603d86b27d22bef107a9cd9396163ea9a"
-      },
-      {
-        "id": "0106_reopen_reversed_transfer",
-        "checksum": "8fb005084884a61af732fe4397ac9151c09eb15b5325a8c3d2f3e90201b80473"
-      },
-      {
-        "id": "0107_cancel_matched_transfer_charges",
-        "checksum": "deb12e78f5ad81328da46ef67efd240c9f7e1cd5e70037212bffca45f1900b14"
-      }
+    {
+      "id": "0103_factory_intelligence",
+      "checksum": "7f22ca3661f49933c22a939a90d3786f42cc79c173cb14c01675959ef480b724"
+    },
+    {
+      "id": "0104_user_two_factor",
+      "checksum": "a20abbba9a9f8d3b31167e104623073e19d0fff9d8f3452a4a60c4f21c0755b2"
+    },
+    {
+      "id": "0105_optional_transfer_charges",
+      "checksum": "7367632885c137f5497828c2bdb3d44603d86b27d22bef107a9cd9396163ea9a"
+    },
+    {
+      "id": "0106_reopen_reversed_transfer",
+      "checksum": "8fb005084884a61af732fe4397ac9151c09eb15b5325a8c3d2f3e90201b80473"
+    },
+    {
+      "id": "0107_cancel_matched_transfer_charges",
+      "checksum": "deb12e78f5ad81328da46ef67efd240c9f7e1cd5e70037212bffca45f1900b14"
+    },
+    {
+      "id": "0108_factory_read_and_line_lookup_indexes",
+      "checksum": "485a92018911c05599b5612c56a93f347158c8d8941afe1bdb28c9e991b45930"
+    }
   ]
 }
