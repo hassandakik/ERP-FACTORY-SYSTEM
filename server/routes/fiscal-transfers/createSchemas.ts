@@ -42,6 +42,7 @@ export const createStockTransferInput = {
           optional: z.boolean(),
           lines: z.string().min(1).max(500000),
         }).optional(),
+        clearDraftCharges: z.literal(true).optional(),
         keepDraft: z.boolean().optional(),
         requestId: z.string().regex(/^[A-Za-z0-9.:-]{1,120}$/),
         charges: z.array(transferCharge).max(250).optional(),
