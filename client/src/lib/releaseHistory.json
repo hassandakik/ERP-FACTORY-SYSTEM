@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.39.2",
+    "date": "2026-12-23",
+    "changes": [
+      "Long workspace tables now scroll with the page while wide tables still scroll sideways."
+    ]
+  },
+  {
     "version": "3.39.1",
     "date": "2026-12-23",
     "changes": [
