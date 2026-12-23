@@ -1,11 +1,18 @@
 [
   {
-    "version": "3.37.1",
+    "version": "3.37.2",
     "date": "2026-12-23",
     "changes": [
       "A page that fails to load because of a short connection problem now offers a retry instead of reloading the whole app.",
       "After an update, opening a page from a tab on the old version moves to the new version at once, without downloading the whole app again.",
       "An Excel export whose files fail to download tries again, and never reloads a screen with unsaved work."
+    ]
+  },
+  {
+    "version": "3.37.1",
+    "date": "2026-12-23",
+    "changes": [
+      "Add tests for the rules that refuse invalid journals, vouchers and changes to closed periods. Nothing changes on screen."
     ]
   },
   {
