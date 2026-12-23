@@ -96,9 +96,7 @@ export function DispatchHistoryItem({
       >
         {/* The row toggles on click; this button gives keyboard and screen-reader users the same toggle. */}
         <button type="button" className="flex items-center gap-2 text-start" aria-expanded={isOpen}>
-          <ChevronRight
-            className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${isOpen ? "rotate-90" : ""}`}
-          />
+          <ExpandChevron isOpen={isOpen} />
           <span>
             <span className="block text-xs font-semibold">{dispatch.dispatchNumber}</span>
             <span className="block text-xs text-muted-foreground">{dispatch.dispatchDate}</span>
@@ -139,6 +137,12 @@ export function DispatchHistoryItem({
       </div>
       {isOpen && renderHistoryBaleTable()}
     </div>
+  );
+}
+
+function ExpandChevron({ isOpen }: { isOpen: boolean }) {
+  return (
+    <ChevronRight className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${isOpen ? "rotate-90" : ""}`} />
   );
 }
 
