@@ -5,6 +5,7 @@ import {
   checkConnectorContract,
   reconcileRoutes,
   verifyAttendanceDelta,
+  verifySignInDelta,
 } from "../scripts/lib/hmd-connector-contract.mjs";
 
 const sha = "a".repeat(40);
@@ -126,16 +127,56 @@ const review = {
     { path: "config/route-manifest.json", blobSha: "af8fdd2f34420a3594d9462a60f940266135d5b0" },
   ],
 };
-function check(delta, reader = read) {
+const signInReview = {
+  base: "fixture",
+  enabled: false,
+  additions: [
+    "POST /api/auth/2fa/enroll/start#1",
+    "POST /api/auth/2fa/enroll/confirm#1",
+    "POST /api/auth/2fa/verify#1",
+  ],
+  guardChanges: [
+    ["POST /api/auth/passkey/register/options#1", "requireAuth", "requireAuth > requireFreshPasswordProof"],
+    ["POST /api/auth/passkey/register/verify#1", "requireAuth", "requireAuth > requireFreshPasswordProof"],
+    ["POST /api/auth/passkey/authenticate/verify#1", "", "limitPasskeySignIn > "],
+    ["DELETE /api/auth/passkey/:id#1", "requireAuth", "requireAuth > requireFreshPasswordProof"],
+  ].map(([id, before, after]) => ({
+    id,
+    previous: (before ? before + " > " : "") + "validateRequest > <anonymous>",
+    current: (after.endsWith("> ") ? after : after + " > ") + "validateRequest > <anonymous>",
+  })),
+  sources: [
+    { path: "config/route-access-manifest.json", blobSha: "980a6615ad78eef9e1bcea7b76bba2eafdc412e0" },
+    { path: "config/route-manifest.json", blobSha: "6d5dc4de76fed64d7334eda9f2583887c42a1d7d" },
+  ],
+};
+function check(delta, reader = read, signIn = signInReview) {
   const lock = { erpCommit: "fixture", sources: structuredClone(sources) };
   const counts = { sources: structuredClone(sources), baselineRegistrations: 2637, accessRegistrations: 2651 };
-  verifyAttendanceDelta(lock, counts, delta, reader);
-  return counts;
+  const undone = verifySignInDelta(signIn, delta, reader);
+  verifyAttendanceDelta(lock, counts, delta, undone.read);
+  undone.apply(lock, counts);
+  return { counts, lock };
 }
 test("attendance exclusions preserve the original manifests and reject changed scope", () => {
-  assert.equal(check(review).accessRegistrations, 2663);
+  const { counts, lock } = check(review);
+  assert.equal(counts.accessRegistrations, 2666);
+  assert.equal(counts.baselineRegistrations, 2652);
+  assert.deepEqual(lock.sources, signInReview.sources);
   assert.throws(() => check({ ...review, enabled: true }));
   assert.throws(() => check({ ...review, ids: ids.slice(1) }));
   assert.throws(() => check(review, (file) => read(file).replace("limitAttendancePush", "otherGuard")));
   assert.throws(() => check(review, (file) => read(file).replace("validateRequest", "otherGuard")));
+});
+
+test("two-step sign-in exclusions undo exactly the reviewed auth route changes", () => {
+  const changed = (edit) => ({ ...structuredClone(signInReview), ...edit });
+  assert.throws(() => check(review, read, changed({ enabled: true })));
+  assert.throws(() => check(review, read, changed({ additions: signInReview.additions.slice(1) })));
+  assert.throws(() =>
+    check(review, read, changed({ additions: [...signInReview.additions.slice(1), "POST /api/x#1"] }))
+  );
+  assert.throws(() => check(review, read, changed({ guardChanges: signInReview.guardChanges.slice(1) })));
+  assert.throws(() => check(review, (file) => read(file).replace("limitPasskeySignIn", "otherGuard")));
+  assert.throws(() => check(review, (file) => read(file).replace("limitTwoFactorAttempts", "otherGuard")));
 });

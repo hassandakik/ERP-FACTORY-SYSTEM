@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { checkConnectorContract, verifyAttendanceDelta } from "./lib/hmd-connector-contract.mjs";
+import { checkConnectorContract, verifyAttendanceDelta, verifySignInDelta } from "./lib/hmd-connector-contract.mjs";
 
 const [erp, connector] = process.argv.slice(2);
 assert.ok(erp && connector && process.argv.length === 4, "Usage: node scripts/hmd-connector-contract-check.mjs ERP_DIR CONNECTOR_DIR");
@@ -14,7 +14,11 @@ assert.equal(git(erp, "status", "--porcelain", "--untracked-files=no"), "", "ERP
 assert.equal(git(connector, "status", "--porcelain", "--untracked-files=no"), "", "Connector tracked files changed during checkout");
 const sourceLock = read(connector,"audit/source-lock.json");
 const reconciliation = read(connector,"audit/reconciliation.json");
-verifyAttendanceDelta(sourceLock,reconciliation,read(connector,"audit/attendance-exclusions.json"),file=>readFileSync(path.join(erp,file),"utf8"));
+const attendance = read(connector,"audit/attendance-exclusions.json");
+// Each reviewed delta is undone newest first, so the oldest evidence is checked against its own bytes.
+const signIn = verifySignInDelta(read(connector,"audit/sign-in-exclusions.json"),attendance,file=>readFileSync(path.join(erp,file),"utf8"));
+verifyAttendanceDelta(sourceLock,reconciliation,attendance,signIn.read);
+signIn.apply(sourceLock,reconciliation);
 const facts = checkConnectorContract({
   pin,
   sourceLock,

@@ -55,6 +55,75 @@ function checkConnectorContract({pin,sourceLock,navigation,permissionSources,rec
  return {checkedSources:selected.size-1,reviewedRouteAdditions:result.reviewedAdditions,reviewedGuardReplacements:result.reviewedGuardReplacements,connectorCommit:pin.connectorCommit};
 }
 
+// Two-step sign-in (ERP 3.36.0) is a reviewed, non-tool auth exclusion: it
+// adds three public sign-in steps and tightens four passkey guards. Undoing
+// exactly those changes must restore the attendance-era manifest bytes, so any
+// other route change still needs new connector evidence.
+const SIGN_IN_ID=/^(POST \/api\/auth\/(2fa\/(enroll\/start|enroll\/confirm|verify)|passkey\/(register\/options|register\/verify|authenticate\/verify))|DELETE \/api\/auth\/passkey\/:id)#1$/;
+const MANIFESTS=[["config/route-manifest.json",false],["config/route-access-manifest.json",true]];
+
+function sourceBlob(review,file){
+  const source=review.sources.find(entry=>entry.path===file);
+  assert.ok(source,"Missing reviewed source: "+file);
+  return source.blobSha;
+}
+
+function manifestRowKey(value,access){
+  if(!value.endsWith(","))return null;
+  if(access?!value.startsWith('{"id":'):!/^"[A-Z]+ \//.test(value))return null;
+  const row=JSON.parse(value.slice(0,-1));
+  return access?row.id:row.split(" [")[0];
+}
+
+function guardText(id,guards,access){
+  return access?'{"id":"'+id+'","guards":"'+guards+'"':'"'+id.slice(0,-2)+" ["+guards+']"';
+}
+
+function undoSignInDelta(text,access,review){
+  const additions=review.additions.map(id=>access?id:id.slice(0,-2));
+  const removed=[];
+  let prior=text.split("\n").filter(line=>{
+    const key=manifestRowKey(line.trim(),access);
+    if(!additions.includes(key))return true;
+    removed.push(key);
+    return false;
+  }).join("\n");
+  assert.deepEqual(removed,additions);
+  for(const change of review.guardChanges){
+    const current=guardText(change.id,change.current,access);
+    assert.equal(prior.split(current).length,2,"Reviewed guard change not found once: "+change.id);
+    prior=prior.replace(current,guardText(change.id,change.previous,access));
+  }
+  const count=JSON.parse(text).routeCount;
+  return prior.replace('"routeCount": '+count+',','"routeCount": '+(count-additions.length)+',');
+}
+
+export function verifySignInDelta(review,attendance,read){
+  assert.equal(review.enabled,false);
+  assert.equal(review.base,attendance.base);
+  const ids=[...review.additions,...review.guardChanges.map(change=>change.id)];
+  assert.equal(review.additions.length,3);
+  assert.equal(review.guardChanges.length,4);
+  assert.equal(new Set(ids).size,ids.length);
+  for(const id of ids)assert.match(id,SIGN_IN_ID);
+  const prior=new Map();
+  for(const [file,access] of MANIFESTS){
+    const text=read(file);
+    assert.equal(blob(text),sourceBlob(review,file));
+    const restored=undoSignInDelta(text,access,review);
+    assert.equal(blob(restored),sourceBlob(attendance,file));
+    prior.set(file,restored);
+  }
+  return {
+    read:file=>prior.has(file)?prior.get(file):read(file),
+    apply(lock,reconciliation){
+      for(const [file] of MANIFESTS)for(const evidence of [lock,reconciliation])evidence.sources.find(entry=>entry.path===file).blobSha=sourceBlob(review,file);
+      reconciliation.baselineRegistrations+=review.additions.length;
+      reconciliation.accessRegistrations+=review.additions.length;
+    },
+  };
+}
+
 export { reconcileRoutes, checkConnectorContract };
 
 function blob(text) {
