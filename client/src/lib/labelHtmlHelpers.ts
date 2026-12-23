@@ -231,11 +231,15 @@ export function _prefetchBanner(slug: string): void {
 
 export function setBannerTimestamps(ts: Record<string, number | null>, missingSlugs: string[] = []) {
   resetBannerCacheAfterCompanySwitch();
+  const previous = _bannerTimestamps;
   _bannerTimestamps = ts;
   missingBanners = new Set(missingSlugs);
-  // Clear stale base64 cache for any slug whose timestamp changed.
+  // Clear stale base64 cache for any slug whose timestamp changed; artwork
+  // that is unchanged stays, so a refreshed colour list does not force every
+  // banner to be downloaded again before the next print.
   // Do NOT eagerly prefetch here — wait until user explicitly requests print.
-  for (const slug of Object.keys(_bannerBase64Cache)) delete _bannerBase64Cache[slug];
+  for (const slug of Object.keys(_bannerBase64Cache))
+    if (missingBanners.has(slug) || (ts[slug] ?? null) !== (previous[slug] ?? null)) delete _bannerBase64Cache[slug];
 }
 
 /**

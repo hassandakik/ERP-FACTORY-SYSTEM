@@ -183,6 +183,27 @@ describe("PATCH /api/factory/payrolls/:id/mark-paid", () => {
     expect(voucher.voucher_date).toBe("2026-06-05");
   });
 
+  it("refuses to pay an already-paid payroll again, even with another payment date", async () => {
+    const payrollId = await createPayroll("450.00");
+    const first = await agent
+      .patch(`/api/factory/payrolls/${payrollId}/mark-paid`)
+      .send({ cashAccountId: ctx.cashAccountId, paymentDate: "2026-06-05" });
+    expect(first.status).toBe(200);
+    const paid = await payrollRow(payrollId);
+
+    // The voucher identity includes the payment date, so another date would
+    // otherwise post a second cash voucher for the same wages.
+    const second = await agent
+      .patch(`/api/factory/payrolls/${payrollId}/mark-paid`)
+      .send({ cashAccountId: ctx.cashAccountId, paymentDate: "2026-06-09" });
+    expect(second.status).toBe(409);
+    expect(second.body).toMatchObject({ code: "PAYROLL_ALREADY_PAID", payrollIds: [payrollId] });
+
+    expect(await payrollVouchers(payrollId)).toHaveLength(1);
+    expect(await payrollLegs(payrollId)).toHaveLength(2);
+    expect(await payrollRow(payrollId)).toEqual(paid);
+  });
+
   it("refuses to pay a non-zero payroll with no cash account nominated", async () => {
     const payrollId = await createPayroll("400.00");
 
@@ -336,6 +357,25 @@ describe("POST /api/factory/payrolls/mark-paid-bulk", () => {
       const cashLeg = legs.find((leg) => leg.ledger_account_id === ctx.cashAccountId);
       expect(Number(cashLeg?.credit_amount)).toBeCloseTo(amount, 2);
     }
+  });
+
+  it("refuses a batch containing an already-paid payroll, paying none of it", async () => {
+    const paidId = await createPayroll("130.00");
+    const unpaidId = await createPayroll("240.00");
+    const first = await agent
+      .patch(`/api/factory/payrolls/${paidId}/mark-paid`)
+      .send({ cashAccountId: ctx.cashAccountId, paymentDate: "2026-06-05" });
+    expect(first.status).toBe(200);
+
+    const batch = await agent
+      .post("/api/factory/payrolls/mark-paid-bulk")
+      .send({ payrollIds: [paidId, unpaidId], cashAccountId: ctx.cashAccountId, paymentDate: "2026-06-09" });
+    expect(batch.status).toBe(409);
+    expect(batch.body).toMatchObject({ code: "PAYROLL_ALREADY_PAID", payrollIds: [paidId] });
+
+    expect(await payrollVouchers(paidId)).toHaveLength(1);
+    expect(await payrollVouchers(unpaidId)).toHaveLength(0);
+    expect((await payrollRow(unpaidId))?.status).toBe("APPROVED");
   });
 
   it("counts a repeated id once", async () => {
