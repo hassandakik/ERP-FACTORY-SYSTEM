@@ -14529,6 +14529,38 @@
         }
       ],
       "reason": "Generic seeding of one row per company-owned table for the foreign-record read sweep and the privileged-route refusal sweep, inside their rolled-back test transaction. Identifiers come from the test database catalog and values are bound; run only by vitest against the disposable test database (server/db.ts NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "fa4a448f12faa9f861aa",
+      "path": "tests/stock-transfer-order-charges-postgres.test.ts",
+      "kind": "sql.raw",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "repair.replace(\"sum(e.credit_amount)=950\", \"sum(e.credit_amount)=951\")",
+          "source": "repair = readFileSync(\"migrations/0107_cancel_matched_transfer_charges.sql\") with replaceAll/replace of the migration's production literals tests/stock-transfer-order-charges-postgres.test.ts:839-843.",
+          "validation": "Text is the committed migration file; substitutions are test-created values only: voucherNumber (voucher inserted by this test), id and creditor.id (serial ids from INSERT RETURNING in this test), date (test constant). The extra replace changes the guard's expected total so the repair must refuse."
+        }
+      ],
+      "reason": "Replays the committed repair migration 0107 against this test's own fixture rows inside the rolled-back disposable test transaction (the test throws rolledBack). Test file run only by vitest against the disposable test database (server/db.ts NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "42480532c4a741b10148",
+      "path": "tests/stock-transfer-order-charges-postgres.test.ts",
+      "kind": "sql.raw",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "repair",
+          "source": "repair = readFileSync(\"migrations/0107_cancel_matched_transfer_charges.sql\") with replaceAll/replace of the migration's production literals tests/stock-transfer-order-charges-postgres.test.ts:839-843.",
+          "validation": "Text is the committed migration file; substitutions are test-created values only: voucherNumber (voucher inserted by this test), id and creditor.id (serial ids from INSERT RETURNING in this test), date (test constant)."
+        }
+      ],
+      "reason": "Replays the committed repair migration 0107 against this test's own fixture rows inside the rolled-back disposable test transaction (the test throws rolledBack). Test file run only by vitest against the disposable test database (server/db.ts NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     }
   ]
 }
