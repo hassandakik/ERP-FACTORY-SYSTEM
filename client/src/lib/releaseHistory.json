@@ -1,11 +1,18 @@
 [
   {
-    "version": "3.39.2",
+    "version": "3.39.3",
     "date": "2026-12-23",
     "changes": [
       "Forms, reports and export file names now use your company's date. Just after midnight, some showed the day before.",
       "Maintenance: an automatic check now stops new copies of shared code (money, dates, company selection, error messages) from being added.",
       "Maintenance: updated the internal guide to where each module lives."
+    ]
+  },
+  {
+    "version": "3.39.2",
+    "date": "2026-12-23",
+    "changes": [
+      "Long workspace tables now scroll with the page while wide tables still scroll sideways."
     ]
   },
   {
