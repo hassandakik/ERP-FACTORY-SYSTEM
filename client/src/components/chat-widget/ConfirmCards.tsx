@@ -43,33 +43,33 @@ export function StockItemConfirmCard({
       <StockConfirmationHeading {...{ onDismiss, isSubmitting }} />
       <div className="px-3 py-3 space-y-2 text-sm">
         <div className="grid grid-cols-2 gap-2">
-          <div className="space-y-1">
-            <label className="text-xs text-muted-foreground font-medium">Item Name</label>
+          <label className="block space-y-1">
+            <span className="text-xs text-muted-foreground font-medium">Item Name</span>
             <input
               className="w-full rounded-md border bg-background px-2 py-1 text-sm"
               value={name}
               onChange={(e) => setName(e.target.value)}
               data-testid="input-stock-item-name"
             />
-          </div>
-          <div className="space-y-1">
-            <label className="text-xs text-muted-foreground font-medium">Code</label>
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs text-muted-foreground font-medium">Code</span>
             <input
               className="w-full rounded-md border bg-background px-2 py-1 text-sm uppercase"
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               data-testid="input-stock-item-code"
             />
-          </div>
-          <div className="space-y-1">
-            <label className="text-xs text-muted-foreground font-medium">UOM</label>
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs text-muted-foreground font-medium">UOM</span>
             <input
               className="w-full rounded-md border bg-background px-2 py-1 text-sm uppercase"
               value={uom}
               onChange={(e) => setUom(e.target.value.toUpperCase())}
               data-testid="input-stock-item-uom"
             />
-          </div>
+          </label>
           <div className="space-y-1">
             <label className="text-xs text-muted-foreground font-medium">Stock Group</label>
             {draft.groupCandidates.length > 0 ? (
@@ -97,6 +97,7 @@ export function StockItemConfirmCard({
               <input
                 className="w-full rounded-md border bg-background px-2 py-1 text-sm"
                 value={groupName}
+                aria-label="Stock Group"
                 readOnly
                 data-testid="input-stock-item-group"
               />
@@ -239,8 +240,8 @@ export function PriceUpdateConfirmCard({
               <p className="text-sm font-medium">{locationName || "—"}</p>
             )}
           </div>
-          <div className="space-y-1">
-            <label className="text-xs text-muted-foreground font-medium">New Price</label>
+          <label className="block space-y-1">
+            <span className="text-xs text-muted-foreground font-medium">New Price</span>
             <input
               type="number"
               min="0"
@@ -250,7 +251,7 @@ export function PriceUpdateConfirmCard({
               onChange={(e) => setPrice(e.target.value)}
               data-testid="input-new-price"
             />
-          </div>
+          </label>
         </div>
         {locationId && draft.followerCount > 0 && (
           <p className="text-xs text-violet-600 dark:text-violet-400">

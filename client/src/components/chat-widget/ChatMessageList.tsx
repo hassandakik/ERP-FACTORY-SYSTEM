@@ -95,7 +95,7 @@ export function ChatMessageList({
         </p>
         {pendingStockTransferBatch.map((draft, idx) => (
           <StockTransferConfirmCard
-            key={`${draft.sourceLocationId}-${draft.destinationLocationId}-${idx}`}
+            key={`${draft.sourceLocationId}-${draft.destinationLocationId}`}
             draft={draft}
             onConfirm={(resolved) => handleConfirmStockTransferBatchItem(idx, resolved)}
             onDismiss={() => handleDismissStockTransferBatchItem(idx)}
@@ -104,12 +104,14 @@ export function ChatMessageList({
         ))}
       </div>
     );
-  const renderChatEmptyState = () => history.length === 0 && !isPending && (
+  const renderChatEmptyState = () =>
+    history.length === 0 &&
+    !isPending && (
       <ChatEmptyState displaySuggestions={displaySuggestions} handleSuggestionClick={handleSuggestionClick} />
     );
-  const renderAccountQueryResultCard = () => accountQueryResult && !isPending && (
-      <AccountQueryResultCard result={accountQueryResult} onDismiss={() => setAccountQueryResult(null)} />
-    );
+  const renderAccountQueryResultCard = () =>
+    accountQueryResult &&
+    !isPending && <AccountQueryResultCard result={accountQueryResult} onDismiss={() => setAccountQueryResult(null)} />;
   return (
     <ScrollArea ref={scrollAreaRef as React.RefObject<HTMLDivElement>} className="flex-1 px-4 py-3">
       {renderChatEmptyState()}
