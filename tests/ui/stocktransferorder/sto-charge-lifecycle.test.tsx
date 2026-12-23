@@ -28,7 +28,7 @@ async function openChargedOrder(status: "draft" | "posted" | "reversed") {
           ...EXISTING_TRANSFER,
           chargeRevision: 2,
           chargeLifecycleStatus: status,
-          charges: [charge],
+          charges: status === "reversed" ? [] : [charge],
         },
       ]);
       api.post(path, { status: "reversed", transfer: { chargeLifecycleStatus: "posted" } });
@@ -43,18 +43,18 @@ async function showCharges(page: Awaited<ReturnType<typeof openChargedOrder>>) {
   if (toggle.getAttribute("aria-expanded") !== "true") await page.user.click(toggle);
 }
 
-it("sends one revisioned reversal only after confirming, without a voucher write", async () => {
+it("sends one versioned cancellation only after confirming, without a voucher write", async () => {
   const page = await openChargedOrder("posted");
   await showCharges(page);
-  const reverse = screen.getByRole("button", { name: "Reverse charged order" });
+  const reverse = screen.getByRole("button", { name: "Cancel posting" });
   await page.user.click(reverse);
-  const prompt = within(await screen.findByRole("alertdialog", { name: "Reverse this charged transfer?" }));
+  const prompt = within(await screen.findByRole("alertdialog", { name: "Cancel this transfer posting?" }));
   expect(prompt.getByText(/previous payment vouchers stay unchanged/i)).toBeVisible();
-  await page.user.click(prompt.getByRole("button", { name: /cancel/i }));
+  await page.user.click(prompt.getByRole("button", { name: /^cancel$/i }));
   expect(page.sent("POST", path)).toHaveLength(0);
 
   await page.user.click(reverse);
-  await page.user.click(await screen.findByRole("button", { name: "Reverse transfer" }));
+  await page.user.click(await screen.findByRole("button", { name: "Cancel posting and save" }));
   await waitFor(() =>
     expect(page.sent("POST", path)).toEqual([
       {
@@ -71,12 +71,19 @@ it("sends one revisioned reversal only after confirming, without a voucher write
   expect(page.sent("POST", `/api/vouchers/${EDIT_VOUCHER_ID}/finalize`)).toHaveLength(0);
 });
 
-it("keeps an already reversed charged order read-only", async () => {
+it("allows new charges on a returned order and defaults to Optional", async () => {
   const page = await openChargedOrder("reversed");
   await showCharges(page);
-  expect(screen.queryByRole("button", { name: "Reverse charged order" })).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Add Charge" })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Cancel posting" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Add Charge" })).toBeEnabled();
+  expect(screen.getByTestId("switch-optional")).toHaveAttribute("aria-checked", "true");
+  await processOrder(page);
+  const dialog = within(await screen.findByRole("alertdialog", { name: "Reopen as Optional?" }));
   expect(page.sent("POST", path)).toHaveLength(0);
+  await page.user.click(dialog.getByRole("button", { name: "Reopen as Optional" }));
+  await waitFor(() => expect(page.sent("POST", path)).toMatchObject([{ chargeLifecycle: {
+    action: "reopen", expectedRevision: 2, transferId: TRANSFER_ID,
+  } }]));
 });
 
 it("saves an existing charged draft through the revisioned lifecycle route only", async () => {
@@ -123,4 +130,30 @@ it("allows item revisions and sharing when draft charges match the saved order",
   expect(await screen.findByTestId("send-export-no-cost-whatsapp")).not.toHaveAttribute("data-disabled");
   expect(screen.getByTestId("export-order-with-cost")).not.toHaveAttribute("data-disabled");
   expect(page.sent("POST", path)).toHaveLength(0);
+});
+
+it("confirms a posted order's return to Optional and sends its charges once", async () => {
+  const page = await openChargedOrder("posted");
+  await page.user.click(screen.getByTestId("switch-optional"));
+  await processOrder(page);
+  const dialog = within(await screen.findByRole("alertdialog", { name: "Make this transfer Optional?" }));
+  expect(page.sent("POST", path)).toHaveLength(0);
+  await page.user.click(dialog.getByRole("button", { name: "Make Optional" }));
+  await waitFor(() => expect(page.sent("POST", path)).toEqual([{
+    chargeLifecycle: {
+      transferId: TRANSFER_ID,
+      expectedRevision: 2,
+      action: "make-optional",
+      requestId: expect.any(String),
+      charges: [expect.objectContaining({ description: "Transport", creditAccountId: 102 })],
+    },
+  }]));
+});
+
+it("accepts Transportation on a reversed order with zero charges", async () => {
+  const page = await openChargedOrder("reversed");
+  await showCharges(page);
+  await page.user.click(screen.getByRole("button", { name: "Transportation" }));
+  expect(screen.getByLabelText("Charge 1 description")).toHaveValue("Transportation");
+  expect(screen.getByTestId("button-process-order")).toBeEnabled();
 });

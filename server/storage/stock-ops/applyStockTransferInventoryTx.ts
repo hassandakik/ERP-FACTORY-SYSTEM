@@ -202,6 +202,7 @@ export async function applyStockTransferInventoryTx(
     destinationLocationId: number;
     items: TransferMovementItem[];
     allowNegativeInventory: boolean;
+    chargeRevision?: number;
     requireNonnegativeDestination?: boolean;
   }
 ): Promise<void> {
@@ -282,7 +283,7 @@ export async function applyStockTransferInventoryTx(
         source: {
           sourceType: "stock-transfer",
           sourceId: String(input.transferId),
-          idempotencyKey: `stock-transfer:${input.transferId}:${item.stockItemId}:${item.sourceLocationId}:${input.destinationLocationId}`,
+          idempotencyKey: `stock-transfer:${input.transferId}:${item.stockItemId}:${item.sourceLocationId}:${input.destinationLocationId}${input.chargeRevision ? ":" + input.chargeRevision : ""}`,
         },
         allowNegativeStock: true,
       },
