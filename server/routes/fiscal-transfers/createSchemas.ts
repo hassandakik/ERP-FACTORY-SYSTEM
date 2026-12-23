@@ -34,14 +34,17 @@ export const createStockTransferInput = {
     chargeLifecycle: z
       .strictObject({
         transferId: z.number().int().positive(),
-        action: z.enum(["attach", "save-draft", "finalize", "revise", "reverse"]),
+        action: z.enum(["attach", "save-draft", "finalize", "revise", "reverse", "make-optional", "reopen", "repost"]),
         expectedRevision: z.number().int().nonnegative(),
-        expectedOrder: z.strictObject({
-          voucherDate: z.string().date(),
-          destinationLocationId: z.number().int().positive(),
-          optional: z.boolean(),
-          lines: z.string().min(1).max(500000),
-        }).optional(),
+        expectedOrder: z
+          .strictObject({
+            voucherDate: z.string().date(),
+            destinationLocationId: z.number().int().positive(),
+            optional: z.boolean(),
+            lines: z.string().min(1).max(500000),
+          })
+          .optional(),
+        clearDraftCharges: z.literal(true).optional(),
         keepDraft: z.boolean().optional(),
         requestId: z.string().regex(/^[A-Za-z0-9.:-]{1,120}$/),
         charges: z.array(transferCharge).max(250).optional(),

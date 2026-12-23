@@ -29,14 +29,17 @@ Related reference docs:
 | Authentication | **Enforced** | Session + bcrypt + WebAuthn; `SESSION_SECRET` required in production |
 | Session cookies | **Enforced** | `httpOnly: true`; `secure` in production / Replit / Capacitor; `sameSite: lax` (or `none` when `CAPACITOR_ENABLED=true`) |
 | Session lifetime | **Enforced** | Server-side 12h idle (2h for Owner/Admin/Developer) and 12h absolute expiry on every authenticated request; password change revokes other sessions |
-| Second factor | **Optional by default** | Enrolled users and explicitly required roles enter an authenticator code after the password; passkeys must verify the user. [two-factor-sign-in.md](two-factor-sign-in.md) |
+| Second factor | **Disabled by default (owner decision)** | `TWO_FACTOR_ENABLED=1` restores authenticator enforcement for enrolled accounts and explicitly required roles. Passkey verification controls remain separate. [two-factor-sign-in.md](two-factor-sign-in.md) |
 | Login lockout | **Enforced** | Per-account failure lockout in Postgres, shared by every instance and kept across restarts |
+| Account security alerts | **Enforced** | Lockouts, recovery-code sign-ins and password, passkey or authenticator changes notify the account and chosen admins and are audited. [account-security-alerts.md](account-security-alerts.md) |
 | CSRF (Origin/Referer) | **Enforced** | Layer 1 in `server/security/originGuard.ts` |
 | CSRF (synchronizer token) | **Enforced by default** | Layer 2; `CSRF_ENFORCE=0` is warn-only and **blocked in production** unless an explicit escape hatch is set |
 | Security headers / CSP | **Enforced** | Helmet + production CSP (no `unsafe-inline`/`unsafe-eval` for scripts); violations → `/api/csp-report` |
 | API rate limiting | **Enforced** | Per-user when authenticated, per-IP when anonymous; stricter privileged limits |
 | Tenant isolation (app) | **Enforced** | Server-owned active company; request-supplied company IDs are validated targets |
 | Tenant isolation (DB) | **Enforced** | `FORCE ROW LEVEL SECURITY` on highest-risk company tables |
+| Cross-company record reads | **Tested** | `tests/foreign-record-read-sweep.test.ts` asks every ID-taking read route for another company's record and fails on any that returns it |
+| Role refusals | **Tested** | `tests/privileged-route-refusal-sweep.test.ts` calls every route View Only may not use, as View Only with real records, and fails unless each is refused |
 | Privileged maintenance | **Enforced** | Admin + `administration.repair` or Developer break-glass; rate/concurrency/body budgets |
 | Permissions V2 | **Shadow / not activated** | Create Only code path exists; assignment and company activation switches remain off |
 | Dependency / secret gates | **Enforced** | High/critical production advisories and verified secrets block CI |
@@ -55,7 +58,7 @@ Related reference docs:
 | `sameSite` | `"lax"` normally; `"none"` when `CAPACITOR_ENABLED=true` (required for Capacitor WebView) | session middleware |
 | `maxAge` | 24 hours, rolling (cookie only) | session middleware |
 | Idle expiry | 12 hours without an authenticated request; 2 hours for Owner, Admin and Developer | `server/services/security/sessionSecurityPolicy.ts`, `sessionEnforcementAdapter.ts` |
-| Second factor | TOTP after the password for `TWO_FACTOR_REQUIRED_ROLES` (default none) and anyone enrolled | `server/routes/auth/twoFactorRoutes.ts` |
+| Second factor | TOTP disabled unless `TWO_FACTOR_ENABLED=1` or `true`; when enabled, applies to `TWO_FACTOR_REQUIRED_ROLES` and enrolled accounts | `server/routes/auth/twoFactorRoutes.ts` |
 | Passkey management | Adding or removing a passkey needs the password within the last 5 minutes; each WebAuthn challenge is single-use | `server/routes/passkey/` |
 | Absolute expiry | 12 hours after sign-in | same |
 | Credential revocation | Password change bumps the credential version and ends other sessions | `replacePasswordAndRevokeSessions` |

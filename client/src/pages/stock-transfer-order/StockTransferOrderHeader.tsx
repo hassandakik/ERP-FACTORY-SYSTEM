@@ -59,11 +59,6 @@ function SourceLocationOption({
   );
 }
 
-/** A posted or reversed charged order can no longer be switched back to a draft. */
-function chargeLifecycleLocksOptional(status: string | null | undefined) {
-  return status === "posted" || status === "reversed";
-}
-
 function StockTransferExportMenu({ model, onSendWhatsApp }: { model: Model; onSendWhatsApp: () => void }) {
   const { orderItems, handleExportOrder } = model;
   return (
@@ -283,7 +278,9 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
             id="optional-mode"
             checked={isOptional}
             onCheckedChange={setIsOptional}
-            disabled={chargeLifecycleLocksOptional(model.existingTransfer?.chargeLifecycleStatus)}
+            disabled={
+              model.existingTransfer?.chargeLifecycleStatus === "reversed" && !model.existingTransfer.chargeRevision
+            }
             data-testid="switch-optional"
           />
           <Label htmlFor="optional-mode" className="text-sm cursor-pointer">

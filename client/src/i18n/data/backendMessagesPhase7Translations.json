@@ -5924,5 +5924,105 @@
     "en": "Password confirmation required",
     "ar": "يلزم تأكيد كلمة المرور",
     "fr": "Confirmation du mot de passe requise"
+  },
+  {
+    "en": "Account locked",
+    "ar": "تم قفل الحساب",
+    "fr": "Compte verrouillé"
+  },
+  {
+    "en": "Wrong sign-in codes",
+    "ar": "رموز تسجيل دخول خاطئة",
+    "fr": "Codes de connexion incorrects"
+  },
+  {
+    "en": "Recovery code used",
+    "ar": "تم استخدام رمز استرداد",
+    "fr": "Code de récupération utilisé"
+  },
+  {
+    "en": "Authenticator app set up",
+    "ar": "تم إعداد تطبيق المصادقة",
+    "fr": "Application d’authentification configurée"
+  },
+  {
+    "en": "Passkey added",
+    "ar": "تمت إضافة مفتاح مرور",
+    "fr": "Clé d’accès ajoutée"
+  },
+  {
+    "en": "Passkey removed",
+    "ar": "تمت إزالة مفتاح مرور",
+    "fr": "Clé d’accès supprimée"
+  },
+  {
+    "en": "Password reset by an admin",
+    "ar": "أعاد مسؤول تعيين كلمة المرور",
+    "fr": "Mot de passe réinitialisé par un administrateur"
+  },
+  {
+    "en": "Emergency password used",
+    "ar": "تم استخدام كلمة مرور الطوارئ",
+    "fr": "Mot de passe d’urgence utilisé"
+  },
+  {
+    "en": "Too many wrong passwords were entered for ${username}. Sign-in is blocked for 15 minutes.",
+    "ar": "تم إدخال كلمات مرور خاطئة كثيرة للحساب {0}. تم حظر تسجيل الدخول لمدة 15 دقيقة.",
+    "fr": "Trop de mots de passe incorrects ont été saisis pour {0}. La connexion est bloquée pendant 15 minutes."
+  },
+  {
+    "en": "The correct password for ${username} was entered, followed by too many wrong authenticator codes. Sign-in is blocked for 15 minutes. If this was not you, change the password.",
+    "ar": "تم إدخال كلمة المرور الصحيحة للحساب {0}، ثم تلتها رموز مصادقة خاطئة كثيرة. تم حظر تسجيل الدخول لمدة 15 دقيقة. إذا لم تكن أنت، فغيّر كلمة المرور.",
+    "fr": "Le bon mot de passe de {0} a été saisi, suivi de trop de codes d’authentification incorrects. La connexion est bloquée pendant 15 minutes. Si ce n’était pas vous, changez le mot de passe."
+  },
+  {
+    "en": "${username} signed in with a recovery code instead of the authenticator app.",
+    "ar": "سجّل {0} الدخول باستخدام رمز استرداد بدلاً من تطبيق المصادقة.",
+    "fr": "{0} s’est connecté avec un code de récupération au lieu de l’application d’authentification."
+  },
+  {
+    "en": "An authenticator app was set up for two-step sign-in on ${username}.",
+    "ar": "تم إعداد تطبيق مصادقة لتسجيل الدخول بخطوتين للحساب {0}.",
+    "fr": "Une application d’authentification a été configurée pour la connexion en deux étapes de {0}."
+  },
+  {
+    "en": "A new passkey was added to ${username}.",
+    "ar": "تمت إضافة مفتاح مرور جديد إلى {0}.",
+    "fr": "Une nouvelle clé d’accès a été ajoutée à {0}."
+  },
+  {
+    "en": "A passkey was removed from ${username}.",
+    "ar": "تمت إزالة مفتاح مرور من {0}.",
+    "fr": "Une clé d’accès a été supprimée de {0}."
+  },
+  {
+    "en": "The password for ${username} was changed. Other devices were signed out.",
+    "ar": "تم تغيير كلمة المرور للحساب {0}. تم تسجيل الخروج من الأجهزة الأخرى.",
+    "fr": "Le mot de passe de {0} a été modifié. Les autres appareils ont été déconnectés."
+  },
+  {
+    "en": "An admin reset the password for ${username}. All of its devices were signed out.",
+    "ar": "أعاد مسؤول تعيين كلمة المرور للحساب {0}. تم تسجيل الخروج من جميع أجهزته.",
+    "fr": "Un administrateur a réinitialisé le mot de passe de {0}. Tous ses appareils ont été déconnectés."
+  },
+  {
+    "en": "Someone signed in as ${username} with the emergency master password.",
+    "ar": "سجّل شخص ما الدخول باسم {0} باستخدام كلمة مرور الطوارئ الرئيسية.",
+    "fr": "Quelqu’un s’est connecté en tant que {0} avec le mot de passe principal d’urgence."
+  },
+  {
+    "en": "Security",
+    "ar": "الأمان",
+    "fr": "Sécurité"
+  },
+  {
+    "en": "Account Security Alert",
+    "ar": "تنبيه أمان الحساب",
+    "fr": "Alerte de sécurité du compte"
+  },
+  {
+    "en": "An account is locked after wrong passwords or codes, a recovery code is used, a password is changed or reset, or a passkey or authenticator app is added or removed. The account's own user is always told.",
+    "ar": "يُقفل حساب بعد كلمات مرور أو رموز خاطئة، أو يُستخدم رمز استرداد، أو تُغيَّر كلمة مرور أو يُعاد تعيينها، أو يُضاف مفتاح مرور أو تطبيق مصادقة أو يُزال. يتم إبلاغ مستخدم الحساب نفسه دائمًا.",
+    "fr": "Un compte est verrouillé après des mots de passe ou des codes incorrects, un code de récupération est utilisé, un mot de passe est modifié ou réinitialisé, ou une clé d’accès ou une application d’authentification est ajoutée ou supprimée. L’utilisateur du compte est toujours prévenu."
   }
 ]

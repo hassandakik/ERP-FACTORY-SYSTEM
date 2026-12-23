@@ -33,6 +33,7 @@ import {
   getTwoFactorEnrollment,
   saveTwoFactorEnrollment,
 } from "../../services/security/twoFactorStore";
+import { raiseAccountSecurityAlert } from "../../services/security/accountSecurityAlerts";
 import { completePasswordSignIn } from "./coreAuthRoutes";
 import { readPendingTwoFactor, recordPendingFailure, type PendingTwoFactor } from "./twoFactorChallenge";
 
@@ -75,7 +76,9 @@ function signInExpired(res: Response) {
 }
 
 async function refuseCode(req: Request, res: Response, pending: PendingTwoFactor) {
-  await loginFailureLockout.recordFailure(lockoutKey(pending));
+  if (await loginFailureLockout.recordFailure(lockoutKey(pending))) {
+    raiseAccountSecurityAlert(req, { event: "TWO_FACTOR_LOCKED", userId: pending.userId, username: pending.username });
+  }
   const attemptsRemaining = recordPendingFailure(req, pending);
   return res.status(401).json({
     message: "That code is not correct.",
@@ -169,6 +172,11 @@ async function confirmEnrollment(req: Request, res: Response, pending: PendingSi
   });
   if (!saved) return refuseAlreadyEnrolled(res);
   logger.info("[Auth] Two-factor sign-in enrolled.", { userId: pending.userId });
+  raiseAccountSecurityAlert(req, {
+    event: "AUTHENTICATOR_ENROLLED",
+    userId: pending.userId,
+    username: pending.username,
+  });
   await finishSignIn(req, res, pending, { recoveryCodes });
 }
 
@@ -195,6 +203,7 @@ async function signInWithRecoveryCode(req: Request, res: Response, pending: Pend
   }
   const recoveryCodesRemaining = await countUnusedRecoveryCodes(pending.userId);
   logger.warn("[Auth] Two-factor recovery code used.", { userId: pending.userId, recoveryCodesRemaining });
+  raiseAccountSecurityAlert(req, { event: "RECOVERY_CODE_USED", userId: pending.userId, username: pending.username });
   return finishSignIn(req, res, pending, { recoveryCodesRemaining });
 }
 

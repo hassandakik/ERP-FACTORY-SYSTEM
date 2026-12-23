@@ -94,6 +94,7 @@ export function useStockTransferOrderSelection({
     charges,
     draftKey,
     hasDraft,
+    setHasDraft,
     selectedLocationIds,
     destinationLocationId,
     editDataLoaded,

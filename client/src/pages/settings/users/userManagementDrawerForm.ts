@@ -166,7 +166,8 @@ export function userUpdatePayload(user: SettingsUserRow, form: UserDrawerValues,
   };
   if (form.username !== user.username) payload.username = form.username;
   if (form.newPassword) payload.password = form.newPassword;
-  if (!isPrivileged) {
+  // A row without its access profile holds no saved pages or fields to send back.
+  if (!isPrivileged && user.pageAccess) {
     payload.hasErpAccess = form.hasErpAccess;
     payload.hasFactoryAccess = form.hasFactoryAccess;
     payload.pageAccess = Array.from(form.pageAccess);

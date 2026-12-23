@@ -1,6 +1,6 @@
 // Extracted from ./IntercompanyPosTab.tsx
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -64,20 +64,13 @@ export function useIntercompanyPosTabState() {
     }
   }, [config, configLoading, initialized]);
 
-  // Reset dest interco account when dest company changes
-  const prevDestCompanyId = useRef(destCompanyId);
-  const isFirstDestCompanyChange = useRef(true);
-  useEffect(() => {
-    if (isFirstDestCompanyChange.current) {
-      isFirstDestCompanyChange.current = false;
-      prevDestCompanyId.current = destCompanyId;
-      return;
-    }
-    if (destCompanyId !== prevDestCompanyId.current) {
-      setDestIntercoAccountId("");
-      prevDestCompanyId.current = destCompanyId;
-    }
-  }, [destCompanyId]);
+  // Accounts belong to one company, so choosing another company clears the account.
+  // Only a choice does this: loading the saved setup must keep its account.
+  const chooseDestCompany = (companyId: string) => {
+    if (companyId === destCompanyId) return;
+    setDestCompanyId(companyId);
+    setDestIntercoAccountId("");
+  };
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -139,7 +132,7 @@ export function useIntercompanyPosTabState() {
     config,
     srcAccounts,
     destCompanyId,
-    setDestCompanyId,
+    setDestCompanyId: chooseDestCompany,
     sourceIntercoAccountId,
     setSourceIntercoAccountId,
     destIntercoAccountId,

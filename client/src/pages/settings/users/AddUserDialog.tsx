@@ -1,7 +1,7 @@
+import { refreshSettingsUsers } from "./useSettingsUsers";
 import { useMutation } from "@tanstack/react-query";
 import { UserPlus } from "lucide-react";
 import { z } from "zod";
-import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useToast } from "@/hooks/use-toast";
 import { usePasswordConfirmedAction } from "@/hooks/use-password-confirmed-action";
@@ -47,7 +47,7 @@ export function AddUserDialog({ open, onOpenChange }: AddUserDialogProps) {
       return res.json();
     },
     onSuccess: (_result, data) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/users"] });
+      refreshSettingsUsers();
       toast({ title: "User created", description: `${data.username} has been added` });
       onOpenChange(false);
     },

@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { auditLog, ledgerAccounts, stockTransferVouchers } from "@shared/schema";
+import { auditLog, ledgerAccounts, stockTransferVouchers, vouchers } from "@shared/schema";
 import { isSupportedAccountingCurrency, normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
 import { allocateTransferChargeCosts } from "@shared/stockTransferChargeAllocation";
 import type { DbTransaction } from "../../db";
@@ -113,6 +113,7 @@ export async function chargeJournalLines(
 }
 
 interface ChargePosting {
+  revision?: number;
   companyId: number;
   transferId: number;
   transferVoucherNumber: string;
@@ -221,12 +222,16 @@ export async function postStockTransferChargesTx(tx: DbTransaction, input: Charg
     currency: "USD",
     exchangeRate: "1",
     description: stockChargeJournalDescription(input.transferVoucherNumber),
-    sourceModule: "STOCK_TRANSFER_ORDER_CHARGES",
-    source: { type: "stock-transfer-order-charges", id: transferId },
+    source: { type: "stock-transfer-order-charges", id: transferId, revision: input.revision },
     actor: { userId: input.actorUserId, username: input.actorUserId },
     lines,
   });
   if (replayed) throw new HttpError(409, "A charge journal already exists for this transfer.");
+  // Seal after inserting entries, including journals later detached by a return to Optional.
+  await tx
+    .update(vouchers)
+    .set({ sourceModule: "STOCK_TRANSFER_ORDER_CHARGES" })
+    .where(and(eq(vouchers.id, voucher.id), eq(vouchers.companyId, companyId)));
   await capitalizeChargesTx(tx, input, allocation, voucher.voucherNumber);
   return recordChargePostingTx(tx, input, allocation, voucher.id);
 }

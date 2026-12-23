@@ -28,6 +28,7 @@ export const GROUP_COLORS: Record<string, string> = {
   Dispatch: "text-blue-500",
   Attendance: "text-warning-soft-foreground",
   Payroll: "text-success-soft-foreground",
+  Security: "text-destructive",
 };
 
 export function initials(name: string) {

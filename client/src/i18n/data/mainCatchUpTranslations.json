@@ -12763,5 +12763,30 @@
     "en": "Check your connection, then click below to try again.",
     "ar": "تحقق من اتصالك، ثم انقر أدناه للمحاولة مرة أخرى.",
     "fr": "Vérifiez votre connexion, puis cliquez ci-dessous pour réessayer."
+  },
+  {
+    "en": "Not in this company",
+    "ar": "ليس في هذه الشركة",
+    "fr": "Pas dans cette société"
+  },
+  {
+    "en": "Could not load this user's locations",
+    "ar": "تعذر تحميل مواقع هذا المستخدم",
+    "fr": "Impossible de charger les emplacements de cet utilisateur"
+  },
+  {
+    "en": "Close and reopen this role before changing its locations.",
+    "ar": "أغلق هذا الدور ثم افتحه من جديد قبل تغيير مواقعه.",
+    "fr": "Fermez puis rouvrez ce rôle avant de modifier ses emplacements."
+  },
+  {
+    "en": "ERP cost restrictions were not changed",
+    "ar": "لم تتغير قيود تكاليف ERP",
+    "fr": "Les restrictions de coûts ERP n’ont pas été modifiées"
+  },
+  {
+    "en": "They could not be loaded. Close and reopen this user to change them.",
+    "ar": "تعذر تحميلها. أغلق هذا المستخدم ثم افتحه من جديد لتغييرها.",
+    "fr": "Elles n’ont pas pu être chargées. Fermez puis rouvrez cet utilisateur pour les modifier."
   }
 ]

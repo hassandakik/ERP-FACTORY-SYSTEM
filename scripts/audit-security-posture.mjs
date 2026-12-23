@@ -287,19 +287,33 @@ function evaluate() {
     )
   );
 
-  // --- Second factor for privileged accounts (source) ---
+  // --- Second factor for privileged accounts (source + this process's setting) ---
+  // Owner decision: authenticator sign-in is off unless TWO_FACTOR_ENABLED is set,
+  // and then applies to enrolled accounts and TWO_FACTOR_REQUIRED_ROLES. The audit
+  // confirms the mechanism exists and warns until both settings cover privileged roles.
   const coreAuthSource = readText("server/routes/auth/coreAuthRoutes.ts") ?? "";
   const twoFactorPolicySource = readText("server/services/security/twoFactorPolicy.ts") ?? "";
-  const requiresSecondFactor =
-    /beginSecondFactorIfRequired\(/.test(coreAuthSource) &&
-    /"Owner",\s*"Admin",\s*"Developer"/.test(twoFactorPolicySource);
+  const hasSecondFactor =
+    /beginSecondFactorIfRequired\(/.test(coreAuthSource) && /TWO_FACTOR_REQUIRED_ROLES/.test(twoFactorPolicySource);
+  const requiredRoles = new Set(
+    (process.env.TWO_FACTOR_REQUIRED_ROLES ?? "")
+      .split(",")
+      .map((role) => role.trim())
+      .filter(Boolean)
+  );
+  const twoFactorEnabled = ["1", "true"].includes((process.env.TWO_FACTOR_ENABLED ?? "").trim().toLowerCase());
+  const privilegedRequired = ["Owner", "Admin", "Developer"].every((role) => requiredRoles.has(role));
   checks.push(
     check(
       "auth.privilegedSecondFactor",
-      requiresSecondFactor ? "PASS" : "FAIL",
-      requiresSecondFactor
-        ? "Password sign-in asks Owner/Admin/Developer accounts for an authenticator code in production."
-        : "Could not confirm password sign-in requires a second factor for privileged roles.",
+      !hasSecondFactor ? "FAIL" : twoFactorEnabled && privilegedRequired ? "PASS" : "WARN",
+      !hasSecondFactor
+        ? "Could not confirm password sign-in can ask for an authenticator code."
+        : !twoFactorEnabled
+          ? "Authenticator sign-in is off by owner decision; set TWO_FACTOR_ENABLED=1 and TWO_FACTOR_REQUIRED_ROLES=Owner,Admin,Developer to require it for every privileged account."
+          : privilegedRequired
+            ? "Password sign-in asks Owner/Admin/Developer accounts for an authenticator code."
+            : "Enrolled accounts are asked for an authenticator code; set TWO_FACTOR_REQUIRED_ROLES=Owner,Admin,Developer to require it for every privileged account.",
       ["server/routes/auth/coreAuthRoutes.ts", "server/services/security/twoFactorPolicy.ts"]
     )
   );

@@ -40,7 +40,7 @@ function readsFor(appMode: string | undefined) {
 }
 
 describe("Factory restriction settings", () => {
-  it("lists users from the Factory endpoint in Factory mode and the ERP one otherwise", async () => {
+  it("lists company users in Factory mode, and every login with its company access otherwise", async () => {
     const factory = readsFor("factory");
     await waitFor(() => expect(factory).toContain("/api/factory/users"));
     expect(factory).not.toContain("/api/users");
@@ -48,7 +48,8 @@ describe("Factory restriction settings", () => {
 
     const erp = readsFor(undefined);
     await waitFor(() => expect(erp).toContain("/api/users"));
-    expect(erp).not.toContain("/api/factory/users");
+    // The logins alone carry no access profile; saving a user without it would reset their restrictions.
+    expect(erp).toContain("/api/factory/users");
   });
 
   it("shows a tab as checked when visible and checks a hidden tab back to visible", () => {

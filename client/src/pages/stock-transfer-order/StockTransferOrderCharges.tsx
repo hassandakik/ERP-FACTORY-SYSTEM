@@ -1,3 +1,5 @@
+import { savedChargesForEditing } from "./useStockTransferOrderDraftEffects";
+import { matchesSavedDraft } from "./stockTransferChargeGuards";
 import { useStockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
 import { voidAsync } from "@/lib/voidAsync";
 import { useEffect, useState } from "react";
@@ -41,9 +43,7 @@ function chargeEditorState(model: Model) {
     !!model.editVoucherId &&
     (!model.editDataLoaded ||
       !transfer ||
-      (hasHistory
-        ? !transfer.chargeRevision || lifecycle === "reversed"
-        : transfer.workflowOrigin !== "stock_transfer_order"));
+      (hasHistory ? !transfer.chargeRevision : transfer.workflowOrigin !== "stock_transfer_order"));
   return {
     lifecycle,
     mayReverse: lifecycle === "posted" && !!transfer?.chargeRevision,
@@ -67,8 +67,21 @@ function ChargeNotices({
   const { lifecycle, mayReverse, disabled } = chargeEditorState(model);
   return (
     <>
-      {model.editVoucherId && model.editDataLoaded && !lifecycle && disabled && !model.hasDraft && !model.isProcessing && (
-        <p role="status" className="text-sm text-muted-foreground">{t("readOnly")}</p>
+      {model.editVoucherId &&
+        model.editDataLoaded &&
+        !lifecycle &&
+        disabled &&
+        !model.hasDraft &&
+        !model.isProcessing && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {t("readOnly")}
+          </p>
+        )}
+      {lifecycle === "reversed" && !disabled && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Stock was already returned. Add charges and save as Optional, or turn Optional off to transfer the bales
+          again.
+        </p>
       )}
       {mayReverse && (
         <Button
@@ -81,6 +94,20 @@ function ChargeNotices({
           {t("reverseOrder")}
         </Button>
       )}
+      {lifecycle === "draft" &&
+      model.existingTransfer?.charges?.length &&
+      !matchesSavedDraft(model.existingTransfer, model.charges) ? (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={disabled}
+          onClick={() => {
+            if (model.existingTransfer) model.setCharges(savedChargesForEditing(model.existingTransfer));
+          }}
+        >
+          Restore saved charges
+        </Button>
+      ) : null}
       {lifecycle === "draft" && <p className="text-sm text-muted-foreground">{t("draftTiming")}</p>}
       {lifecycle === "posted" && <p className="text-sm text-muted-foreground">{t("deltaOnly")}</p>}
       {accounts.isError && (

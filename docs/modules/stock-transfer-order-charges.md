@@ -34,16 +34,27 @@ only value to destination stock. Optional orders can remain drafts or finalize.
 This interactive ERP-only action is excluded from the connector because it
 requires review of the current order and stock before posting a liability.
 
+To return a posted charged order to **Optional**, keep the date, destination and
+items unchanged, turn on **Optional**, and confirm **Update Voucher**. This
+returns the bales to their sources and removes the linked charge journals from
+the accounts without a reversal voucher. The ERP retains the archived journals
+for audit and leaves payments alone. The same transfer holds the draft charges.
+Turn **Optional** off and save to move the bales and post the charges again.
+This action requires the original periods to be open and the destination stock
+to match the recorded snapshot. It stays in the interactive ERP because the
+operator must review the stock and account effects before confirming.
+
 For posted orders, edit charges on the Stock Transfer Order screen. A
 correction updates destination valuation and posts only the change to Inventory
-and creditors, preserving the original voucher and journal. To cancel the
-whole movement, use **Reverse charged order**. Reversal returns the original
-quantity and value to each source, takes the landed value out of the destination,
-and reverses the full charge journal without reversing any payments. For example,
-after posting $7.00 and paying $2.50, reversal leaves a $2.50 debit balance on
-the creditor account, assuming no other balance. The original $2.50 cash
-outflow stays posted. Recovering or applying that balance requires a separate
-settlement; the reversal does not move cash.
+and creditors, preserving the original voucher and journal. Use **Cancel posting** to return the stock and archive
+the posted charge vouchers without a reversal journal. The order and its saved
+charges remain Optional. A payment already made stays on the account.
+
+Previously reversed orders open with **Optional** selected. Enter the new
+charges and confirm **Reopen as Optional** to save the same voucher without
+moving stock. Turning Optional off and confirming posts the transfer again.
+The previous reversal remains in history. This recovery is available only
+through the interactive ERP after verification of the linked journal.
 
 The workflow refuses stale revisions, closed periods, shortages, and corrections
 when destination stock has changed since the last reviewed posting. In

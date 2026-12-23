@@ -6,8 +6,30 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { MessageSquare, Plus, Trash2, Users, CheckCircle, XCircle } from "lucide-react";
 import { useWhatsAppExportSectionState } from "./useWhatsAppExportSectionState";
+import type { Recipient } from "./WhatsAppExportSectionTypes";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
+
+function RecipientName({ recipient: r }: { recipient: Recipient }) {
+  return (
+    <div className="flex items-center gap-2 min-w-0">
+      {r.isGroup ? (
+        <Users className="h-4 w-4 shrink-0 text-blue-500" />
+      ) : (
+        <MessageSquare className="h-4 w-4 shrink-0 text-success-soft-foreground" />
+      )}
+      <div className="min-w-0">
+        <p className="text-sm font-medium truncate">{r.name}</p>
+        <p className="text-xs text-muted-foreground truncate">{r.chatId}</p>
+      </div>
+      {r.isGroup && (
+        <Badge variant="secondary" className="shrink-0">
+          Group
+        </Badge>
+      )}
+    </div>
+  );
+}
 
 export function WhatsAppExportSectionContent({
   addFromChat,
@@ -153,22 +175,7 @@ export function WhatsAppExportSectionContent({
               className="flex items-center justify-between gap-2 px-3 py-2 rounded-md border bg-card"
               data-testid={`row-wa-recipient-${r.id}`}
             >
-              <div className="flex items-center gap-2 min-w-0">
-                {r.isGroup ? (
-                  <Users className="h-4 w-4 shrink-0 text-blue-500" />
-                ) : (
-                  <MessageSquare className="h-4 w-4 shrink-0 text-success-soft-foreground" />
-                )}
-                <div className="min-w-0">
-                  <p className="text-sm font-medium truncate">{r.name}</p>
-                  <p className="text-xs text-muted-foreground truncate">{r.chatId}</p>
-                </div>
-                {r.isGroup && (
-                  <Badge variant="secondary" className="shrink-0">
-                    Group
-                  </Badge>
-                )}
-              </div>
+              <RecipientName recipient={r} />
               <div className="flex items-center gap-2 shrink-0">
                 {r.active ? (
                   <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
@@ -176,6 +183,7 @@ export function WhatsAppExportSectionContent({
                   <XCircle className="h-4 w-4 text-muted-foreground" />
                 )}
                 <Switch
+                  aria-label={r.name}
                   checked={r.active}
                   onCheckedChange={(v) => toggleActive.mutate({ id: r.id, active: v })}
                   data-testid={`switch-wa-recipient-${r.id}`}

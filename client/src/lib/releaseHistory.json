@@ -1,11 +1,79 @@
 [
   {
-    "version": "3.37.2",
+    "version": "3.38.8",
     "date": "2026-12-23",
     "changes": [
       "A page that fails to load because of a short connection problem now offers a retry instead of reloading the whole app.",
       "After an update, opening a page from a tab on the old version moves to the new version at once, without downloading the whole app again.",
       "An Excel export whose files fail to download tries again, and never reloads a screen with unsaved work."
+    ]
+  },
+  {
+    "version": "3.38.7",
+    "date": "2026-12-23",
+    "changes": [
+      "Editing a user from ERP Settings no longer resets their page restrictions, app access and hidden cost fields.",
+      "Saving a user no longer clears hidden ERP cost fields that failed to load.",
+      "The user list and the unsaved-changes notice update after saving, and the restrictions panel works by keyboard.",
+      "POS Auto-Transfer settings keep the saved destination account when you open them.",
+      "Replacing only the WhatsApp API token no longer clears the saved Instance ID.",
+      "Clearing a time on a scheduled WhatsApp message no longer switches that day off.",
+      "Editing a POS user's role keeps their primary location, and no longer drops locations when the list fails to load.",
+      "Active Sessions names iPhones, iPads and Opera correctly.",
+      "Switches, dates and tables on several settings pages now have names for screen readers."
+    ]
+  },
+  {
+    "version": "3.38.6",
+    "date": "2026-12-23",
+    "changes": [
+      "Added an automatic check that every screen that opens a record by its number only shows records from your own company.",
+      "Added an automatic check that a View Only user is refused on every admin and restricted action, even with every extra permission granted.",
+      "Both checks run on every change, so a gap is caught before release."
+    ]
+  },
+  {
+    "version": "3.38.5",
+    "date": "2026-12-23",
+    "changes": [
+      "Authenticator two-step verification is disabled by default, including for previously enrolled accounts. The owner can re-enable it through deployment configuration."
+    ]
+  },
+  {
+    "version": "3.38.4",
+    "date": "2026-12-23",
+    "changes": [
+      "Fix deployment of the transfer charge cancellation repair while preserving existing payments and company isolation."
+    ]
+  },
+  {
+    "version": "3.38.3",
+    "date": "2026-12-23",
+    "changes": [
+      "Cancel posting now removes transfer charges from active accounts without creating a reversal journal. Existing payments stay unchanged."
+    ]
+  },
+  {
+    "version": "3.38.2",
+    "date": "2026-12-23",
+    "changes": [
+      "Reopen a previously reversed transfer as Optional to add charges without returning stock twice. Turn Optional off to post the same transfer again."
+    ]
+  },
+  {
+    "version": "3.38.1",
+    "date": "2026-12-23",
+    "changes": [
+      "Charged transfer orders can return to Optional under the same voucher number. Bales return to their sources and charges stay on the draft until it is finalized again."
+    ]
+  },
+  {
+    "version": "3.38.0",
+    "date": "2026-12-23",
+    "changes": [
+      "You are now notified when your account is locked after wrong passwords or codes, when a recovery code is used, and when your password, a passkey or your authenticator app changes.",
+      "Admins can choose who else receives these alerts under Notification Settings, Security, Account Security Alert.",
+      "These events are now recorded in the security audit trail and counted in the security anomaly report."
     ]
   },
   {

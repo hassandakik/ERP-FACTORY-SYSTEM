@@ -1,3 +1,4 @@
+import { CheckboxRow } from "./CheckboxRow";
 import { Shield, ChevronDown, ChevronRight, User } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
@@ -44,8 +45,8 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
   return (
     <Card>
       <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
-        <CollapsibleTrigger asChild>
-          <CardHeader className="pb-3 cursor-pointer select-none" data-testid="button-toggle-advanced-restrictions">
+        <CardHeader className="pb-3">
+          <CollapsibleTrigger className="w-full space-y-1 text-start" data-testid="button-toggle-advanced-restrictions">
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
                 <Shield className="h-4 w-4" />
@@ -74,8 +75,8 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
                 emptyContainerGranted={emptyContainerGranted}
               />
             )}
-          </CardHeader>
-        </CollapsibleTrigger>
+          </CollapsibleTrigger>
+        </CardHeader>
         <CollapsibleContent>
           <CardContent className="space-y-5 pt-0">
             {isPrivileged ? (
@@ -171,14 +172,14 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
                   </p>
                   <div className="space-y-1.5 border rounded-md p-3">
                     {FACTORY_COST_FIELDS.map((field) => (
-                      <div key={field.key} className="flex items-center gap-2">
-                        <Checkbox
-                          checked={hiddenCostFields.includes(field.key)}
-                          onCheckedChange={() => toggleCostField(field.key)}
-                          data-testid={`checkbox-cost-${field.key}`}
-                        />
-                        <span className="text-sm">{field.label}</span>
-                      </div>
+                      <CheckboxRow
+                        key={field.key}
+                        checked={hiddenCostFields.includes(field.key)}
+                        onCheckedChange={() => toggleCostField(field.key)}
+                        data-testid={`checkbox-cost-${field.key}`}
+                      >
+                        {field.label}
+                      </CheckboxRow>
                     ))}
                   </div>
                 </div>
@@ -192,22 +193,20 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
                     reports.
                   </p>
                   <div className="space-y-1.5 border rounded-md p-3">
-                    <div className="flex items-center gap-2">
-                      <Checkbox
-                        checked={hiddenCostFields.includes("hide_export_selling_price")}
-                        onCheckedChange={() => toggleCostField("hide_export_selling_price")}
-                        data-testid="checkbox-cost-hide_export_selling_price"
-                      />
-                      <span className="text-sm">Hide Selling Prices in Exports/Prints</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Checkbox
-                        checked={hiddenCostFields.includes("hide_export_cost_price")}
-                        onCheckedChange={() => toggleCostField("hide_export_cost_price")}
-                        data-testid="checkbox-cost-hide_export_cost_price"
-                      />
-                      <span className="text-sm">Hide Cost / Production Prices in Exports/Prints</span>
-                    </div>
+                    <CheckboxRow
+                      checked={hiddenCostFields.includes("hide_export_selling_price")}
+                      onCheckedChange={() => toggleCostField("hide_export_selling_price")}
+                      data-testid="checkbox-cost-hide_export_selling_price"
+                    >
+                      Hide Selling Prices in Exports/Prints
+                    </CheckboxRow>
+                    <CheckboxRow
+                      checked={hiddenCostFields.includes("hide_export_cost_price")}
+                      onCheckedChange={() => toggleCostField("hide_export_cost_price")}
+                      data-testid="checkbox-cost-hide_export_cost_price"
+                    >
+                      Hide Cost / Production Prices in Exports/Prints
+                    </CheckboxRow>
                   </div>
                 </div>
 
@@ -216,14 +215,13 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
                     Daybook Restrictions
                   </p>
                   <div className="border rounded-md p-3">
-                    <div className="flex items-center gap-2">
-                      <Checkbox
-                        checked={hiddenCostFields.includes("daybook_own_only")}
-                        onCheckedChange={() => toggleCostField("daybook_own_only")}
-                        data-testid="checkbox-daybook-own-only"
-                      />
-                      <span className="text-sm">Show only entries they created</span>
-                    </div>
+                    <CheckboxRow
+                      checked={hiddenCostFields.includes("daybook_own_only")}
+                      onCheckedChange={() => toggleCostField("daybook_own_only")}
+                      data-testid="checkbox-daybook-own-only"
+                    >
+                      Show only entries they created
+                    </CheckboxRow>
                   </div>
                 </div>
 
@@ -236,14 +234,14 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
                   </p>
                   <div className="space-y-1.5 border rounded-md p-3">
                     {ERP_COST_FIELDS.map((field) => (
-                      <div key={field.key} className="flex items-center gap-2">
-                        <Checkbox
-                          checked={hiddenErpCostFields.includes(field.key)}
-                          onCheckedChange={() => toggleErpCostField(field.key)}
-                          data-testid={`checkbox-erp-cost-${field.key}`}
-                        />
-                        <span className="text-sm">{field.label}</span>
-                      </div>
+                      <CheckboxRow
+                        key={field.key}
+                        checked={hiddenErpCostFields.includes(field.key)}
+                        onCheckedChange={() => toggleErpCostField(field.key)}
+                        data-testid={`checkbox-erp-cost-${field.key}`}
+                      >
+                        {field.label}
+                      </CheckboxRow>
                     ))}
                   </div>
                 </div>
