@@ -16,13 +16,17 @@ import { rolledBackApp, withFactoryWorld, type FactoryWorld } from "./helpers/ro
 
 const PASSWORD = "rolledback-pass-123";
 const savedRoles = process.env.TWO_FACTOR_REQUIRED_ROLES;
+const savedEnabled = process.env.TWO_FACTOR_ENABLED;
 let ipSeq = 0;
 const freshIp = () => `172.31.${(++ipSeq >> 8) & 255}.${ipSeq & 255}`;
 
 beforeEach(() => {
+  delete process.env.TWO_FACTOR_ENABLED;
   delete process.env.TWO_FACTOR_REQUIRED_ROLES;
 });
 afterEach(() => {
+  if (savedEnabled === undefined) delete process.env.TWO_FACTOR_ENABLED;
+  else process.env.TWO_FACTOR_ENABLED = savedEnabled;
   if (savedRoles === undefined) delete process.env.TWO_FACTOR_REQUIRED_ROLES;
   else process.env.TWO_FACTOR_REQUIRED_ROLES = savedRoles;
 });
@@ -107,6 +111,7 @@ describe("account security alerts", () => {
 
   it("reports authenticator set-up, a recovery-code sign-in and a lock after wrong codes", () =>
     withFactoryWorld(async (w) => {
+      process.env.TWO_FACTOR_ENABLED = "1";
       process.env.TWO_FACTOR_REQUIRED_ROLES = "Admin";
       const enrol = await login(w.username, PASSWORD);
       const start = await enrol.post("/api/auth/2fa/enroll/start");

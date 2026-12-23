@@ -1,11 +1,25 @@
 [
   {
-    "version": "3.38.4",
+    "version": "3.38.6",
     "date": "2026-12-23",
     "changes": [
       "Added an automatic check that every screen that opens a record by its number only shows records from your own company.",
       "Added an automatic check that a View Only user is refused on every admin and restricted action, even with every extra permission granted.",
       "Both checks run on every change, so a gap is caught before release."
+    ]
+  },
+  {
+    "version": "3.38.5",
+    "date": "2026-12-23",
+    "changes": [
+      "Authenticator two-step verification is disabled by default, including for previously enrolled accounts. The owner can re-enable it through deployment configuration."
+    ]
+  },
+  {
+    "version": "3.38.4",
+    "date": "2026-12-23",
+    "changes": [
+      "Fix deployment of the transfer charge cancellation repair while preserving existing payments and company isolation."
     ]
   },
   {
