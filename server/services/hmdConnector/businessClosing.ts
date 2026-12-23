@@ -18,7 +18,7 @@ export const closingSchema = closedObject({
 function reject(): never {
   throw new SecurityFault("approval_conflict");
 }
-export async function closingPlan(db: PoolClient, u: string, companyId: number, input: Json) {
+async function loadClosingInventory(db: PoolClient, u: string, companyId: number, input: Json) {
   const tx = connectorTransaction(db),
     actor = await administrator(tx, companyId, u);
   const { asOfDate, expectedItems } = input as { asOfDate: string; expectedItems: number };
@@ -50,6 +50,11 @@ export async function closingPlan(db: PoolClient, u: string, companyId: number, 
   const stock = await closingInventoryAt(tx, companyId, new Date(asOfDate));
   const ids = new Set(items.map((i) => i.id));
   if (!stock.size || [...stock.keys()].some((id) => !ids.has(id))) reject();
+  return { db, companyId, tx, actor, asOfDate, expectedItems, items, stock };
+}
+export async function closingPlan(db: PoolClient, u: string, companyId: number, input: Json) {
+  const closingInventoryState = await loadClosingInventory(db, u, companyId, input);
+  const { tx, actor, asOfDate, expectedItems, items, stock } = closingInventoryState;
   const changes = items.map((row) => {
     const data = stock.get(row.id);
     const next = {

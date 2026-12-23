@@ -29,7 +29,7 @@ export const containerSchemas = {
 function reject(): never {
   throw new SecurityFault("approval_conflict");
 }
-export async function containerPlan(
+async function lockContainerActor(
   db: PoolClient,
   userId: string,
   companyId: number,
@@ -38,49 +38,64 @@ export async function containerPlan(
 ) {
   const tx = connectorTransaction(db),
     actor = await administrator(tx, companyId, userId);
-  if (action === "delete") {
-    const { containerId: id } = input as { containerId: number };
-    const [row] = (
-      await db.query(
-        "select * from factory_containers where company_id=$1 and id=$2 and deleted_at is null and status='PENDING' for update",
-        [companyId, id]
-      )
-    ).rows;
-    if (!row || row.actual_received_kg != null || row.commission_supplier_id || row.freight_account_id) reject();
-    if (
-      (
-        await db.query(
-          "select 1 from factory_raw_stock where container_id=$1 union all select 1 from factory_container_commissions where container_id=$1 union all select 1 from factory_container_other_charges where container_id=$1 limit 1",
-          [id]
-        )
-      ).rowCount
+  return { db, companyId, action, input, tx, actor };
+}
+async function deletePendingContainer({
+  db,
+  companyId,
+  input,
+  tx,
+  actor,
+}: Awaited<ReturnType<typeof lockContainerActor>>) {
+  const { containerId: id } = input as { containerId: number };
+  const [row] = (
+    await db.query(
+      "select * from factory_containers where company_id=$1 and id=$2 and deleted_at is null and status='PENDING' for update",
+      [companyId, id]
     )
-      reject();
-    const vouchers = (
+  ).rows;
+  if (!row || row.actual_received_kg != null || row.commission_supplier_id || row.freight_account_id) reject();
+  if (
+    (
       await db.query(
-        "select * from vouchers where company_id=$1 and source_module='FACTORY' and voucher_number ilike any($2::text[]) order by id for update",
-        [companyId, ["IMPORT", "COMM", "FREIGHT", "OC"].map((k) => "FACTORY-" + k + "-" + id + "-%")]
+        "select 1 from factory_raw_stock where container_id=$1 union all select 1 from factory_container_commissions where container_id=$1 union all select 1 from factory_container_other_charges where container_id=$1 limit 1",
+        [id]
       )
-    ).rows;
-    if (vouchers.length) reject();
-    async function apply() {
-      if ((await deleteFactoryContainerTx(tx, companyId, id, actor)) !== id) reject();
-      await writeAuditEvent(
-        {
-          ...actor,
-          companyId,
-          action: "delete",
-          tableName: "factory_containers",
-          recordId: id,
-          recordIdentifier: row.container_number,
-          changes: { status: { old: row.status, new: "deleted" } },
-        },
-        tx
-      );
-      return "factory-container-delete-" + companyId + "-" + id;
-    }
-    return { summary: { container: row.container_number, status: row.status }, revision: JSON.stringify(row), apply };
+    ).rowCount
+  )
+    reject();
+  const vouchers = (
+    await db.query(
+      "select * from vouchers where company_id=$1 and source_module='FACTORY' and voucher_number ilike any($2::text[]) order by id for update",
+      [companyId, ["IMPORT", "COMM", "FREIGHT", "OC"].map((k) => "FACTORY-" + k + "-" + id + "-%")]
+    )
+  ).rows;
+  if (vouchers.length) reject();
+  async function apply() {
+    if ((await deleteFactoryContainerTx(tx, companyId, id, actor)) !== id) reject();
+    await writeAuditEvent(
+      {
+        ...actor,
+        companyId,
+        action: "delete",
+        tableName: "factory_containers",
+        recordId: id,
+        recordIdentifier: row.container_number,
+        changes: { status: { old: row.status, new: "deleted" } },
+      },
+      tx
+    );
+    return "factory-container-delete-" + companyId + "-" + id;
   }
+  return { summary: { container: row.container_number, status: row.status }, revision: JSON.stringify(row), apply };
+}
+async function resolveImportAccounts({
+  db,
+  companyId,
+  input,
+  tx,
+  actor,
+}: Awaited<ReturnType<typeof lockContainerActor>>) {
   const { containerNumber, arrivalDate, supplierId, totalKg, ratePerKg, currencyCode } = input as {
     containerNumber: string;
     arrivalDate: string;
@@ -89,7 +104,7 @@ export async function containerPlan(
     ratePerKg: string;
     currencyCode: string;
   };
-  if (
+  const invalidImportTerms = () =>
     !/^[A-Z0-9][A-Z0-9-]{0,99}$/.test(containerNumber) ||
     !/^\d{4}-\d\d-\d\d$/.test(arrivalDate) ||
     new Date(arrivalDate).toISOString().slice(0, 10) !== arrivalDate ||
@@ -97,9 +112,8 @@ export async function containerPlan(
     !/^\d{1,12}(\.\d{1,6})?$/.test(ratePerKg) ||
     !Number(totalKg) ||
     !Number(ratePerKg) ||
-    !/^[A-Z]{3}$/.test(currencyCode)
-  )
-    reject();
+    !/^[A-Z]{3}$/.test(currencyCode);
+  if (invalidImportTerms()) reject();
   const [supplier] = (
     await db.query(
       "select id,name from factory_suppliers where company_id=$1 and id=$2 and is_active and parent_id is null for share",
@@ -123,6 +137,32 @@ export async function containerPlan(
     ).rowCount
   )
     reject();
+  return {
+    companyId,
+    tx,
+    actor,
+    containerNumber,
+    arrivalDate,
+    supplierId,
+    totalKg,
+    ratePerKg,
+    currencyCode,
+    supplier,
+    account,
+  };
+}
+export async function containerPlan(
+  db: PoolClient,
+  userId: string,
+  companyId: number,
+  action: keyof typeof containerSchemas,
+  input: Json
+) {
+  const containerActorState = await lockContainerActor(db, userId, companyId, action, input);
+  if (action === "delete") return deletePendingContainer(containerActorState);
+  const importAccountsState = await resolveImportAccounts(containerActorState);
+  const { tx, actor, containerNumber, arrivalDate, supplierId, totalKg, ratePerKg, currencyCode, supplier, account } =
+    importAccountsState;
   const { rate } = await factoryDocumentRate(tx, companyId, currencyCode, arrivalDate);
   const values = insertFactoryContainerSchema.parse({
     companyId,
@@ -187,7 +227,12 @@ export async function dutyPlan(db: PoolClient, userId: string, companyId: number
     new Date(txDate).toISOString().slice(0, 10) !== txDate
   )
     reject();
-  const plan = await planDutyTx(tx, companyId, containerId, amount, dutyNotes, userId, txDate);
+  const plan = await planDutyTx(tx, companyId, containerId, {
+    newDutyAmount: amount,
+    dutyNotes,
+    userId,
+    today: txDate,
+  });
   const { lockedContainer: row, additionalChargesRows, commissionRows, next } = plan;
   if (row.deletedAt) reject();
   async function apply() {

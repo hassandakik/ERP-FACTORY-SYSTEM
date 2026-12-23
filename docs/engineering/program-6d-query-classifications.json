@@ -2,6 +2,13 @@
   "program": "6D",
   "classifications": [
     {
+      "id": "P6D-2bc627293303",
+      "reviewedAt": "2026-12-23",
+      "rationale": "Suspending a charged transfer checks each distinct accounting day of its locked original and correction journals before retiring any evidence.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "The linked journals must be locked before selecting the dates to validate. Each distinct day invokes the database open-period guard on the same transaction before the lifecycle changes. A refusal rolls back the entire transfer."
+    },
+    {
       "id": "P6D-e5bb8454666a",
       "reviewedAt": "2026-12-22",
       "rationale": "Factory replay checks each distinct pre-existing key against the last replay for that site.",

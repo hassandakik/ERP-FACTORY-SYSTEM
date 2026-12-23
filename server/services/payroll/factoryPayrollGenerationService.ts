@@ -42,10 +42,7 @@ export async function generateFactoryPayrollBatch(
   auditTx?: AuditTxHook<FactoryPayrollGenerationResult>,
   executor: DatabaseOrTransaction = db
 ): Promise<FactoryPayrollGenerationResult> {
-  const companyId = Number(input.companyId);
-  if (!Number.isInteger(companyId) || companyId <= 0) throw new Error("companyId is required");
-  validateFactoryPayrollGenerationDates(input.startDate, input.endDate, input.txDate);
-
+  const companyId = payrollCompany(input);
   return executor.transaction(async (tx) => {
     const finish = finishWithAudit(tx, auditTx);
     // Serialize all payroll generation windows for this company, not merely
@@ -280,4 +277,12 @@ function indexAttendanceAndBales(
     attendanceByWorker.set(row.workerId, statuses);
   }
   return { attendanceByWorker, baleWeightsByWorker };
+}
+
+function payrollCompany(input: FactoryPayrollGenerationInput) {
+  const companyId = Number(input.companyId);
+  if (!Number.isInteger(companyId) || companyId <= 0) throw new Error("companyId is required");
+  validateFactoryPayrollGenerationDates(input.startDate, input.endDate, input.txDate);
+
+  return companyId;
 }

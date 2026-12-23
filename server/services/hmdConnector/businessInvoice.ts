@@ -16,7 +16,7 @@ export const invoiceSchema = closedObject({
 function reject(): never {
   throw new SecurityFault("approval_conflict");
 }
-export async function invoicePlan(
+async function loadInvoiceParties(
   db: PoolClient,
   userId: string,
   companyId: number,
@@ -34,12 +34,11 @@ export async function invoicePlan(
       and(eq(customerOrders.companyId, companyId), eq(customerOrders.id, orderId), isNull(customerOrders.deletedAt))
     )
     .for("update");
-  if (
+  const invalidOrderState = () =>
     !order ||
     order.proformaIdUsed ||
-    (action === "void" ? !["DRAFT", "LOADING"].includes(order.status) : order.status !== "FINALIZED")
-  )
-    reject();
+    (action === "void" ? !["DRAFT", "LOADING"].includes(order.status) : order.status !== "FINALIZED");
+  if (invalidOrderState()) reject();
   await openPeriodRevision(tx, companyId, txDate);
   await openPeriodRevision(tx, companyId, order.orderDate);
   const [customer] = (
@@ -59,6 +58,17 @@ union all select 1 from vouchers where company_id=$2 and source_module='FACTORY'
     ).rowCount
   )
     reject();
+  return { db, companyId, action, tx, actor, orderId, txDate, order, customer };
+}
+export async function invoicePlan(
+  db: PoolClient,
+  userId: string,
+  companyId: number,
+  action: "reverse" | "void",
+  input: Json
+) {
+  const invoicePartiesState = await loadInvoiceParties(db, userId, companyId, action, input);
+  const { tx, actor, orderId, txDate, order, customer } = invoicePartiesState;
   const balances = (
     await db.query(
       "select * from customer_balances where company_id=$1 and reference_type='INVOICE' and reference_id=$2 order by id for update",

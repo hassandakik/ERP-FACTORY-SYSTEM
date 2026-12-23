@@ -35,7 +35,7 @@ function money(s: string) {
   if (!/^\d{1,11}(\.\d{1,2})?$/.test(s)) reject();
   return toMoney(s);
 }
-export async function payrollPlan(
+async function preparePayrollWindow(
   db: PoolClient,
   userId: string,
   companyId: number,
@@ -48,59 +48,65 @@ export async function payrollPlan(
   validateFactoryPayrollGenerationDates(txDate, txDate, txDate);
   await openPeriodRevision(tx, companyId, txDate);
   await db.query("select pg_advisory_xact_lock(hashtext($1)::bigint)", ["factory-payroll-company:" + companyId]);
-  if (action === "edit") {
-    const { payrollId, deductions, overtimePay, expectedNet } = input as {
-      payrollId: number;
-      deductions: string;
-      overtimePay: string;
-      expectedNet: string;
-    };
-    const [p] = await tx
-      .select()
-      .from(factoryPayrolls)
-      .where(and(eq(factoryPayrolls.companyId, companyId), eq(factoryPayrolls.id, payrollId)))
-      .for("update");
-    if (
-      !p ||
-      p.status !== "DRAFT" ||
-      (money(deductions).eq(toMoney(p.deductions)) && money(overtimePay).eq(toMoney(p.overtimePay)))
-    )
+  return { userId, companyId, action, input, tx, actor, txDate };
+}
+async function editDraftPay({ companyId, input, tx, actor, txDate }: Awaited<ReturnType<typeof preparePayrollWindow>>) {
+  const { payrollId, deductions, overtimePay, expectedNet } = input as {
+    payrollId: number;
+    deductions: string;
+    overtimePay: string;
+    expectedNet: string;
+  };
+  const [p] = await tx
+    .select()
+    .from(factoryPayrolls)
+    .where(and(eq(factoryPayrolls.companyId, companyId), eq(factoryPayrolls.id, payrollId)))
+    .for("update");
+  if (
+    !p ||
+    p.status !== "DRAFT" ||
+    (money(deductions).eq(toMoney(p.deductions)) && money(overtimePay).eq(toMoney(p.overtimePay)))
+  )
+    reject();
+  const net = toMoney(p.netSalary)
+    .plus(toMoney(p.deductions))
+    .minus(money(deductions))
+    .minus(toMoney(p.overtimePay))
+    .plus(money(overtimePay));
+  if (!net.eq(money(expectedNet))) reject();
+  await openPeriodRevision(tx, companyId, p.periodEnd);
+  const [worker] = await tx
+    .select({ id: factoryWorkers.id })
+    .from(factoryWorkers)
+    .where(and(eq(factoryWorkers.companyId, companyId), eq(factoryWorkers.id, p.workerId)))
+    .for("share");
+  if (!worker) reject();
+  async function apply() {
+    const saved = await updateFactoryPayroll(tx, {
+      companyId,
+      id: payrollId,
+      changes: { deductions, overtimePay },
+      clientDate: txDate,
+      actor,
+    });
+    if (!net.eq(toMoney(saved.netSalary)) || saved.status !== "DRAFT" || !toMoney(saved.bonuses).eq(toMoney(p.bonuses)))
       reject();
-    const net = toMoney(p.netSalary)
-      .plus(toMoney(p.deductions))
-      .minus(money(deductions))
-      .minus(toMoney(p.overtimePay))
-      .plus(money(overtimePay));
-    if (!net.eq(money(expectedNet))) reject();
-    await openPeriodRevision(tx, companyId, p.periodEnd);
-    const [worker] = await tx
-      .select({ id: factoryWorkers.id })
-      .from(factoryWorkers)
-      .where(and(eq(factoryWorkers.companyId, companyId), eq(factoryWorkers.id, p.workerId)))
-      .for("share");
-    if (!worker) reject();
-    async function apply() {
-      const saved = await updateFactoryPayroll(tx, {
-        companyId,
-        id: payrollId,
-        changes: { deductions, overtimePay },
-        clientDate: txDate,
-        actor,
-      });
-      if (
-        !net.eq(toMoney(saved.netSalary)) ||
-        saved.status !== "DRAFT" ||
-        !toMoney(saved.bonuses).eq(toMoney(p.bonuses))
-      )
-        reject();
-      return "payroll-edit-" + companyId + "-" + payrollId;
-    }
-    return {
-      summary: { worker: p.workerId, periodEnd: p.periodEnd, from: p.netSalary, to: expectedNet },
-      revision: JSON.stringify(p),
-      apply,
-    };
+    return "payroll-edit-" + companyId + "-" + payrollId;
   }
+  return {
+    summary: { worker: p.workerId, periodEnd: p.periodEnd, from: p.netSalary, to: expectedNet },
+    revision: JSON.stringify(p),
+    apply,
+  };
+}
+async function lockPayrollWorkers({
+  companyId,
+  input,
+  tx,
+  txDate,
+  userId,
+  actor,
+}: Awaited<ReturnType<typeof preparePayrollWindow>>) {
   const { startDate, endDate, expected } = input as {
     startDate: string;
     endDate: string;
@@ -141,6 +147,19 @@ export async function payrollPlan(
     ).length
   )
     reject();
+  return { userId, companyId, tx, actor, txDate, startDate, endDate, expected, workers, byId };
+}
+export async function payrollPlan(
+  db: PoolClient,
+  userId: string,
+  companyId: number,
+  action: keyof typeof payrollSchemas,
+  input: Json
+) {
+  const payrollWindowState = await preparePayrollWindow(db, userId, companyId, action, input);
+  if (action === "edit") return editDraftPay(payrollWindowState);
+  const payrollWorkersState = await lockPayrollWorkers(payrollWindowState);
+  const { tx, actor, txDate, startDate, endDate, expected, workers, byId } = payrollWorkersState;
   const total = expected.reduce((sum, e) => sum.plus(money(e.netSalary)), toMoney(0));
   async function apply() {
     const result = await generateFactoryPayrollBatch(

@@ -70,7 +70,7 @@ function formatDispatchLabel(label: Raw) {
   };
 }
 
-export async function closeDispatchTx(
+async function reviewDispatchClosure(
   tx: DbTransaction,
   scope: RequestScope,
   fingerprint: string,
@@ -127,7 +127,19 @@ export async function closeDispatchTx(
     );
   }
   validateApprovalReason();
+  return { lockedTrip, evaluation };
+  function validateApprovalReason() {
+    if (evaluation.needsApproval && !approvalReason) {
+      refusal(400, "REASON_REQUIRED", "Describe the discrepancy approval in at least 10 characters (maximum 1,000)");
+    }
+  }
+}
 
+async function closeAndSnapshot(
+  tx: DbTransaction,
+  scope: RequestScope,
+  { lockedTrip }: Awaited<ReturnType<typeof reviewDispatchClosure>>
+) {
   const revisionRows = rows(
     await tx.execute(sql`
           SELECT COALESCE(MAX(revision), 0) + 1 AS "nextRevision"
@@ -194,6 +206,17 @@ export async function closeDispatchTx(
     createdAt: lockedTrip.createdAt,
     loadingMetadata: formatDispatchLabel(label),
   };
+  return { revision, closed, manifest, truckAtClosure };
+}
+export async function closeDispatchTx(
+  tx: DbTransaction,
+  scope: RequestScope,
+  fingerprint: string,
+  approvalReason: string | null
+) {
+  const review = await reviewDispatchClosure(tx, scope, fingerprint, approvalReason);
+  const { evaluation } = review;
+  const { revision, closed, manifest, truckAtClosure } = await closeAndSnapshot(tx, scope, review);
   const summaryJson = JSON.stringify(evaluation.summary);
   const comparisonJson = JSON.stringify(evaluation.comparison);
   const issuesJson = JSON.stringify(evaluation.issues);
@@ -247,10 +270,4 @@ export async function closeDispatchTx(
     issues: evaluation.issues,
     approvedWithDiscrepancies: evaluation.needsApproval,
   };
-
-  function validateApprovalReason() {
-    if (evaluation.needsApproval && !approvalReason) {
-      refusal(400, "REASON_REQUIRED", "Describe the discrepancy approval in at least 10 characters (maximum 1,000)");
-    }
-  }
 }

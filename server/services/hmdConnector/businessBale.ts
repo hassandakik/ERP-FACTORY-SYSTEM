@@ -58,7 +58,10 @@ export async function balePlan(
   };
   async function apply() {
     if (action === "delete") {
-      const removed = await deletePreStockBalesAsActorTx(tx, companyId, [baleId], reason, actor.userId, actor.username);
+      const removed = await deletePreStockBalesAsActorTx(tx, companyId, [baleId], reason, {
+        userId: actor.userId,
+        actorName: actor.username,
+      });
       if (removed.length !== 1) reject();
     } else {
       const result = await correctBaleWeightTx(tx, companyId, baleId, weightKg, actor);

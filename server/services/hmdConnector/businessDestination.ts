@@ -13,7 +13,7 @@ export const destinationSchema = closedObject({ locationId: id, transferId: id, 
 function reject(): never {
   throw new SecurityFault("approval_conflict");
 }
-export async function destinationPlan(db: PoolClient, u: string, companyId: number, input: Json) {
+async function requireAssignedTerminal(db: PoolClient, u: string, companyId: number, input: Json) {
   const { locationId, transferId, revisionId } = input as {
     locationId: number;
     transferId: number;
@@ -28,30 +28,21 @@ export async function destinationPlan(db: PoolClient, u: string, companyId: numb
   if (!(await authorizePosDraft(db, { employeeId: u }, companyId, locationId, "approve"))) reject();
   const actor = actors.rows[0];
   if (!actor.chat_id?.trim()) reject();
+  return { db, u, companyId, locationId, transferId, revisionId, tx, actor };
+}
+export async function destinationPlan(db: PoolClient, u: string, companyId: number, input: Json) {
+  const assignedTerminalState = await requireAssignedTerminal(db, u, companyId, input);
+  const { locationId, transferId, revisionId, tx, actor } = assignedTerminalState;
   const records = await db.query(
     `select t.*,r.id as revision_id,r.revision_number,r.created_by,v.voucher_number,v.voucher_date::text as approved_date,d.name from stock_transfer_vouchers t join stock_transfer_revisions r on r.transfer_id=t.id and r.status='pending' join vouchers v on v.id=t.voucher_id join locations d on d.id=t.destination_location_id and d.company_id=v.company_id and d.deleted_at is null and d.active join locations src on src.id=t.source_location_id and src.company_id=v.company_id and src.deleted_at is null and src.active where t.id=$1 and d.id=$2 and v.company_id=$3 and v.deleted_at is null and v.voucher_type='Stock Transfer' for update`,
     [transferId, locationId, companyId]
   );
   const row = records.rows[0];
-  if (records.rowCount !== 1 || row.revision_id !== revisionId || !row.created_by || row.created_by === u) reject();
+  const staleRevision = () =>
+    records.rowCount !== 1 || row.revision_id !== revisionId || !row.created_by || row.created_by === u;
+  if (staleRevision()) reject();
   await openPeriodRevision(tx, companyId, row.approved_date);
-  const items = (
-    await db.query("select * from stock_transfer_revision_items where revision_id=$1 order by id for update", [
-      revisionId,
-    ])
-  ).rows;
-  if (!items.length || items.length > 12) reject();
-  for (const item of items)
-    if (
-      (item.source_location_id ?? row.source_location_id) !== row.source_location_id ||
-      !(
-        await db.query(
-          "select id from stock_items where id=$1 and company_id=$2 and deleted_at is null and active for share",
-          [item.stock_item_id, companyId]
-        )
-      ).rowCount
-    )
-      reject();
+  const items = await revisionItems(db, companyId, revisionId, row.source_location_id);
   const summary = {
     locationId,
     transferId,
@@ -99,4 +90,25 @@ export async function destinationPlan(db: PoolClient, u: string, companyId: numb
       return "pos-approved-no-send-" + companyId + "-" + revisionId;
     },
   };
+}
+
+async function revisionItems(db: PoolClient, companyId: number, revisionId: number, sourceLocation: number) {
+  const items = (
+    await db.query("select * from stock_transfer_revision_items where revision_id=$1 order by id for update", [
+      revisionId,
+    ])
+  ).rows;
+  if (!items.length || items.length > 12) reject();
+  for (const item of items)
+    if (
+      (item.source_location_id ?? sourceLocation) !== sourceLocation ||
+      !(
+        await db.query(
+          "select id from stock_items where id=$1 and company_id=$2 and deleted_at is null and active for share",
+          [item.stock_item_id, companyId]
+        )
+      ).rowCount
+    )
+      reject();
+  return items;
 }

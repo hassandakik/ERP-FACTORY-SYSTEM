@@ -15,7 +15,7 @@ export const contractSchema = closedObject({
   startDate: { type: "string", minLength: 10, maxLength: 10 },
   rentalAmount: { type: "string", minLength: 1, maxLength: 14 },
 });
-export async function contractPlan(db: PoolClient, u: string, companyId: number, input: Json) {
+async function checkLeaseTerms(db: PoolClient, u: string, companyId: number, input: Json) {
   const tx = connectorTransaction(db),
     actor = await administrator(tx, companyId, u);
   const { unitId, tenantName, startDate, rentalAmount } = input as {
@@ -49,6 +49,11 @@ export async function contractPlan(db: PoolClient, u: string, companyId: number,
     ).rowCount
   )
     throw new SecurityFault("approval_conflict");
+  return { companyId, tx, actor, unitId, tenantName, startDate, rentalAmount, today, company, unit };
+}
+export async function contractPlan(db: PoolClient, u: string, companyId: number, input: Json) {
+  const leaseTermsState = await checkLeaseTerms(db, u, companyId, input);
+  const { tx, actor, unitId, tenantName, startDate, rentalAmount, today, company, unit } = leaseTermsState;
   const data = insertPropertyContractSchema.parse({
     companyId,
     unitId,

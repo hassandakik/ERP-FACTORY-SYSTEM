@@ -16,12 +16,11 @@ export const rentalSchemas = {
 function conflict(): never {
   throw new SecurityFault("approval_conflict");
 }
-export async function rentalPlan(
+async function lockRentalUnit(
   db: PoolClient,
   employeeId: string,
   companyId: number,
-  resource: string,
-  action: Change,
+  { resource, action }: { resource: string; action: Change },
   input: Json
 ) {
   const tx = connectorTransaction(db),
@@ -37,10 +36,23 @@ export async function rentalPlan(
       and(scope, create ? eq(propertyUnits.unitNumber, create.unitNumber) : eq(propertyUnits.id, Number(data.unitId)))
     )
     .for("update");
-  if (create ? existing || !create.unitNumber.trim() || !create.locationGroup.trim() : !existing?.active) conflict();
+  const conflictingUnit = () =>
+    create ? existing || !create.unitNumber.trim() || !create.locationGroup.trim() : !existing?.active;
+  if (conflictingUnit()) conflict();
   const unit = create ?? existing;
   const notes = String(data.notes ?? "");
   if (action === "edit" && notes === (existing.notes ?? "")) conflict();
+  return { companyId, action, tx, actor, module, scope, create, existing, unit, notes };
+}
+export async function rentalPlan(
+  db: PoolClient,
+  employeeId: string,
+  companyId: number,
+  { resource, action }: { resource: string; action: Change },
+  input: Json
+) {
+  const rentalUnitState = await lockRentalUnit(db, employeeId, companyId, { resource, action }, input);
+  const { tx, actor, module, scope, create, existing, unit, notes } = rentalUnitState;
   if (action === "delete") {
     const contracts = await tx
       .select({ id: propertyContracts.id })
@@ -73,15 +85,14 @@ export async function rentalPlan(
           .set(action === "delete" ? { active: false } : { notes })
           .where(and(scope, eq(propertyUnits.id, existing.id), eq(propertyUnits.active, true)))
           .returning();
-    if (
+    const unexpectedUnitState = () =>
       !row ||
       row.companyId !== companyId ||
       row.module !== module ||
       row.unitNumber !== unit.unitNumber ||
       row.active === (action === "delete") ||
-      (action === "edit" && row.notes !== notes)
-    )
-      conflict();
+      (action === "edit" && row.notes !== notes);
+    if (unexpectedUnitState()) conflict();
     const changes: AuditChanges = create
       ? { unitNumber: { old: null, new: row.unitNumber } }
       : action === "edit"

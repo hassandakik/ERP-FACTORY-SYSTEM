@@ -23,7 +23,7 @@ export const dispatchSchemas = {
 function reject(): never {
   throw new SecurityFault("approval_conflict");
 }
-export async function dispatchPlan(
+async function loadDispatchOrder(
   db: PoolClient,
   userId: string,
   companyId: number,
@@ -55,6 +55,32 @@ export async function dispatchPlan(
       [...params, trip, kind, userId, actor.username, JSON.stringify(data)]
     );
   }
+  return {
+    db,
+    userId,
+    companyId,
+    action,
+    tx,
+    actor,
+    orderId,
+    tripNumber,
+    notes,
+    dispatchId,
+    lines,
+    params,
+    order,
+    event,
+  };
+}
+export async function dispatchPlan(
+  db: PoolClient,
+  userId: string,
+  companyId: number,
+  action: "create" | "edit",
+  input: Json
+) {
+  const dispatchOrderState = await loadDispatchOrder(db, userId, companyId, action, input);
+  const { tx, actor, orderId, tripNumber, notes, dispatchId, lines, params, order, event } = dispatchOrderState;
   if (action === "create") {
     const duplicate = await db.query(
       "select 1 from factory_loading_dispatches where company_id=$1 and order_id=$2 and dispatch_number=$3",

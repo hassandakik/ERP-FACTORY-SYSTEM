@@ -294,7 +294,10 @@ export async function assertExactReversalAllowedTx(
     .limit(1);
   if (original) {
     await assertNoClosedPosCorrectionTx(tx, companyId, voucherId, original);
-    if (original.sourceModule === "STOCK_TRANSFER_ORDER_CHARGE_CORRECTION" || original.sourceModule === "STOCK_TRANSFER_ORDER_CHARGES") {
+    if (
+      original.sourceModule === "STOCK_TRANSFER_ORDER_CHARGE_CORRECTION" ||
+      original.sourceModule === "STOCK_TRANSFER_ORDER_CHARGES"
+    ) {
       throw new PostingValidationError(
         "STOCK_TRANSFER_CHARGES_LOCKED",
         "Reverse the charged order and its journal together."

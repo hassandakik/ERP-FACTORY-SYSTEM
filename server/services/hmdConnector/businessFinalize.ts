@@ -26,12 +26,11 @@ export const descriptionSchema = closedObject({
 function reject(): never {
   throw new SecurityFault("approval_conflict");
 }
-export async function finalizePlan(
+async function lockOptionalJournal(
   db: PoolClient,
   employeeId: string,
   companyId: number,
-  resource: string,
-  action: "edit" | "delete" | "finalize",
+  { resource, action }: { resource: string; action: "edit" | "delete" | "finalize" },
   input: Json
 ) {
   const tx = connectorTransaction(db),
@@ -40,7 +39,7 @@ export async function finalizePlan(
   const current = and(eq(vouchers.companyId, companyId), eq(vouchers.id, voucherId), isNull(vouchers.deletedAt));
   const [v] = await tx.select().from(vouchers).where(current).for("update");
   const module = resource.startsWith("factory.") ? "FACTORY" : "ERP";
-  if (
+  const ineligibleJournal = () =>
     !v ||
     !v.optional ||
     v.voucherType !== "Journal" ||
@@ -50,17 +49,31 @@ export async function finalizePlan(
     v.shiftId ||
     v.clientSaleId ||
     isPhase9LanPrimary() ||
-    voucherMutationBlockReason(v)
-  )
-    reject();
+    voucherMutationBlockReason(v);
+  if (ineligibleJournal()) reject();
+  return { db, companyId, action, tx, actor, voucherId, description, current, v };
+}
+async function loadJournalLines({
+  db,
+  companyId,
+  action,
+  tx,
+  voucherId,
+  description,
+  v,
+  actor,
+  current,
+}: Awaited<ReturnType<typeof lockOptionalJournal>>) {
   await requireStandaloneJournal(db, voucherId);
-  if (action === "edit" && (!description?.trim() || v.description === description)) reject();
+  const unchangedDescription = () => action === "edit" && (!description?.trim() || v.description === description);
+  if (unchangedDescription()) reject();
   const edit = await assertVoucherEditableTx(tx, voucherId, {
     companyId,
     ...(action === "delete" ? { purpose: "delete" as const } : {}),
   });
   await openPeriodRevision(tx, companyId, v.voucherDate);
-  if (v.effectiveDate && v.effectiveDate !== v.voucherDate) await openPeriodRevision(tx, companyId, v.effectiveDate);
+  const distinctEffectiveDate = () => v.effectiveDate && v.effectiveDate !== v.voucherDate;
+  if (v.effectiveDate && distinctEffectiveDate()) await openPeriodRevision(tx, companyId, v.effectiveDate);
   const read = () =>
     tx
       .select()
@@ -74,7 +87,8 @@ export async function finalizePlan(
   await assertStoredVoucherLinesValidTx(tx, { ...v, optional: false });
   const lines = entries.map(line);
   const amount = lines.reduce((sum, l) => sum.plus(l.debit), new Decimal(0));
-  if (!amount.isPositive() || !amount.equals(v.totalAmount)) reject();
+  const unbalancedTotal = () => !amount.isPositive() || !amount.equals(v.totalAmount);
+  if (unbalancedTotal()) reject();
   const ids = [...new Set(lines.map((l) => l.accountId))];
   const eligible = await db.query(
     "select id from ledger_accounts where company_id=$1 and id=any($2::int[]) and active and not is_hidden and deleted_at is null for share",
@@ -82,15 +96,19 @@ export async function finalizePlan(
   );
   if (eligible.rowCount !== ids.length) reject();
   await assertPostingLedgerLeavesTx(tx, companyId, ids);
-  const summary = {
-    previousDescription: v.description,
-    number: v.voucherNumber,
-    date: v.voucherDate,
-    effectiveDate: v.effectiveDate,
-    currency: v.currency,
-    total: v.totalAmount,
-    lines,
-  };
+  return { companyId, action, tx, actor, voucherId, description, current, v, edit, read, entries, lines };
+}
+export async function finalizePlan(
+  db: PoolClient,
+  employeeId: string,
+  companyId: number,
+  { resource, action }: { resource: string; action: "edit" | "delete" | "finalize" },
+  input: Json
+) {
+  const optionalJournalState = await lockOptionalJournal(db, employeeId, companyId, { resource, action }, input);
+  const journalLinesState = await loadJournalLines(optionalJournalState);
+  const { tx, actor, voucherId, description, current, v, edit, read, entries } = journalLinesState;
+  const summary = optionalSummary(journalLinesState);
   async function apply() {
     if (action === "delete") {
       await deleteVoucherTx(tx, {
@@ -129,7 +147,9 @@ export async function finalizePlan(
       .set({ optional: false })
       .where(and(current, eq(vouchers.optional, true)))
       .returning();
-    if (!saved || saved.optional || JSON.stringify(await read()) !== JSON.stringify(entries)) reject();
+    const finalizationMismatch = async () =>
+      !saved || saved.optional || JSON.stringify(await read()) !== JSON.stringify(entries);
+    if (await finalizationMismatch()) reject();
     await writeAuditEvent(
       {
         ...actor,
@@ -145,4 +165,17 @@ export async function finalizePlan(
     return "finalize-" + companyId + "-" + voucherId;
   }
   return { summary, revision: JSON.stringify([v, entries]), apply };
+}
+
+function optionalSummary({ v, lines }: Awaited<ReturnType<typeof loadJournalLines>>) {
+  const summary = {
+    previousDescription: v.description,
+    number: v.voucherNumber,
+    date: v.voucherDate,
+    effectiveDate: v.effectiveDate,
+    currency: v.currency,
+    total: v.totalAmount,
+    lines,
+  };
+  return summary;
 }

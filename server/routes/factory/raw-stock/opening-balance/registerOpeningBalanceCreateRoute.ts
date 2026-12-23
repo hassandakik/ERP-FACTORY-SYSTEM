@@ -186,7 +186,24 @@ function openingAmounts(supplierName: unknown, receivedKg: unknown, costPerKg: u
   return { kgInput, rateInput };
 }
 
-export async function createOpeningStockTx(
+type OpeningRequest = {
+  companyId: number;
+  existingSupplier: { id: number; name: string };
+  kgVal: number;
+  rateVal: number;
+  costPerKgUsd: number;
+  currencyCode: string;
+  fxRate: number;
+  totalPayable: ReturnType<typeof toMoney>;
+  totalPayableUsd: ReturnType<typeof toMoney>;
+  notes: string;
+  commAmountInput: ReturnType<typeof toMoney>;
+  hasCommissionReq: boolean;
+  commCurrencyCode: string;
+  commFxRateResolved: number;
+  today: string;
+};
+async function createOpeningContainer(
   tx: DbTransaction,
   {
     companyId,
@@ -199,28 +216,7 @@ export async function createOpeningStockTx(
     totalPayable,
     totalPayableUsd,
     notes,
-    commAmountInput,
-    hasCommissionReq,
-    commCurrencyCode,
-    commFxRateResolved,
-    today,
-  }: {
-    companyId: number;
-    existingSupplier: { id: number; name: string };
-    kgVal: number;
-    rateVal: number;
-    costPerKgUsd: number;
-    currencyCode: string;
-    fxRate: number;
-    totalPayable: ReturnType<typeof toMoney>;
-    totalPayableUsd: ReturnType<typeof toMoney>;
-    notes: string;
-    commAmountInput: ReturnType<typeof toMoney>;
-    hasCommissionReq: boolean;
-    commCurrencyCode: string;
-    commFxRateResolved: number;
-    today: string;
-  }
+  }: OpeningRequest
 ) {
   const year = new Date().getFullYear();
   const existingOBs = await tx
@@ -263,6 +259,19 @@ export async function createOpeningStockTx(
       status: "OPENING_BALANCE",
     })
     .returning();
+  return { container, containerNumber };
+}
+async function openingCommission(
+  tx: DbTransaction,
+  {
+    companyId,
+    existingSupplier,
+    commAmountInput,
+    hasCommissionReq,
+    commCurrencyCode,
+    commFxRateResolved,
+  }: OpeningRequest
+) {
   // Commission processing — auto-create/reuse "[SupplierName] Commission" sub-account
   const hasCommission = hasCommissionReq;
   const commCurrency = commCurrencyCode;
@@ -295,6 +304,14 @@ export async function createOpeningStockTx(
     }
   }
 
+  return { commissionSupplierId, hasCommission, commCurrency, commFxRate, commAmount, commAmountUsd };
+}
+export async function createOpeningStockTx(tx: DbTransaction, input: OpeningRequest) {
+  const { companyId, existingSupplier, kgVal, rateVal, costPerKgUsd, currencyCode, fxRate, totalPayable, today } =
+    input;
+  const { container, containerNumber } = await createOpeningContainer(tx, input);
+  const { commissionSupplierId, hasCommission, commCurrency, commFxRate, commAmount, commAmountUsd } =
+    await openingCommission(tx, input);
   // Opening balance is an actual receipt of stock, so it establishes/updates the
   // supplier's locked raw-material rate via the same moving-average formula as a
   // real container offload — must run BEFORE the raw-stock insert so "remaining

@@ -32,7 +32,7 @@ export const mixSchemas = {
 function reject(): never {
   throw new SecurityFault("approval_conflict");
 }
-export async function mixPlan(
+async function validateMixRequest(
   db: PoolClient,
   userId: string,
   companyId: number,
@@ -49,36 +49,54 @@ export async function mixPlan(
     supplierSources: { supplierId: number; weightKg: string }[];
   };
   if (!name.trim() || name !== name.trim() || notes.trim() !== notes) reject();
-  if (action === "edit") {
-    const [batch] = await tx
-      .select()
-      .from(factoryMixBatches)
-      .where(
-        and(
-          eq(factoryMixBatches.companyId, companyId),
-          eq(factoryMixBatches.id, batchId),
-          isNull(factoryMixBatches.deletedAt)
-        )
+  return { db, companyId, action, tx, actor, name, notes, batchId, batchDate, supplierSources };
+}
+async function editBatchDetails({
+  companyId,
+  tx,
+  actor,
+  name,
+  notes,
+  batchId,
+}: Awaited<ReturnType<typeof validateMixRequest>>) {
+  const [batch] = await tx
+    .select()
+    .from(factoryMixBatches)
+    .where(
+      and(
+        eq(factoryMixBatches.companyId, companyId),
+        eq(factoryMixBatches.id, batchId),
+        isNull(factoryMixBatches.deletedAt)
       )
-      .for("update");
-    if (!batch || (batch.name === name && (batch.notes ?? "") === notes)) reject();
-    async function apply() {
-      const saved = await updateMixMetadataTx(tx, batch, mixMetadataPatch(name, notes, undefined), actor);
-      if (saved.name !== name || saved.totalCost !== batch.totalCost) reject();
-      return "mix-edit-" + companyId + "-" + batchId;
-    }
-    return {
-      summary: { code: batch.batchCode, previousName: batch.name, previousNotes: batch.notes },
-      revision: JSON.stringify(batch),
-      apply,
-    };
+    )
+    .for("update");
+  if (!batch || (batch.name === name && (batch.notes ?? "") === notes)) reject();
+  async function apply() {
+    const saved = await updateMixMetadataTx(tx, batch, mixMetadataPatch(name, notes, undefined), actor);
+    if (saved.name !== name || saved.totalCost !== batch.totalCost) reject();
+    return "mix-edit-" + companyId + "-" + batchId;
   }
-  if (
+  return {
+    summary: { code: batch.batchCode, previousName: batch.name, previousNotes: batch.notes },
+    revision: JSON.stringify(batch),
+    apply,
+  };
+}
+export async function mixPlan(
+  db: PoolClient,
+  userId: string,
+  companyId: number,
+  action: keyof typeof mixSchemas,
+  input: Json
+) {
+  const mixRequestState = await validateMixRequest(db, userId, companyId, action, input);
+  if (action === "edit") return editBatchDetails(mixRequestState);
+  const { tx, actor, name, notes, batchDate, supplierSources } = mixRequestState;
+  const invalidMixSources = () =>
     !/^\d{4}-\d\d-\d\d$/.test(batchDate) ||
     new Date(batchDate).toISOString().slice(0, 10) !== batchDate ||
-    new Set(supplierSources.map((s) => s.supplierId)).size !== supplierSources.length
-  )
-    reject();
+    new Set(supplierSources.map((s) => s.supplierId)).size !== supplierSources.length;
+  if (invalidMixSources()) reject();
   await openPeriodRevision(tx, companyId, batchDate);
   await db.query("select pg_advisory_xact_lock(hashtext('factory_mix_batch_sequence'),$1)", [companyId]);
   if (

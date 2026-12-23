@@ -108,15 +108,14 @@ export async function deletePreStockBalesTx(
 ): Promise<(typeof factoryBales.$inferSelect)[]> {
   const userId = req.session.userId == null ? null : String(req.session.userId);
   const actorName = String(req.session.username || req.session.userId || "unknown");
-  return deletePreStockBalesAsActorTx(tx, companyId, baleIds, reason, userId, actorName);
+  return deletePreStockBalesAsActorTx(tx, companyId, baleIds, reason, { userId, actorName });
 }
 export async function deletePreStockBalesAsActorTx(
   tx: DbTransaction,
   companyId: number,
   baleIds: number[],
   reason: string,
-  userId: string | null,
-  actorName: string
+  { userId, actorName }: { userId: string | null; actorName: string }
 ) {
   const bales = await tx
     .select()

@@ -40,14 +40,13 @@ export async function trackingPlan(db: PoolClient, u: string, companyId: number,
     reject();
   const fields: Record<string, unknown> = {};
   applyTransportFields({ trackingLocation, transporter }, fields);
-  if (
+  const invalidTrackingFields = () =>
     !fields.trackingLocation ||
     !fields.transporter ||
     fields.trackingLocation !== trackingLocation ||
     fields.transporter !== transporter ||
-    (row.tracking_location === trackingLocation && row.transporter === transporter)
-  )
-    reject();
+    (row.tracking_location === trackingLocation && row.transporter === transporter);
+  if (invalidTrackingFields()) reject();
   const changes = {
     trackingLocation: { old: row.tracking_location ?? null, new: trackingLocation },
     transporter: { old: row.transporter ?? null, new: transporter },

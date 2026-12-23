@@ -16,23 +16,28 @@ export const businessRules = business.map((b) => ({
   risk: "read",
   features: b.features,
 }));
+function enrolled(a: Access, intent: Intent) {
+  return (
+    intent.risk === "read" &&
+    a.grant.employeeId === a.employeeId &&
+    a.grant.companyId === a.companyId &&
+    a.companyId === intent.companyId &&
+    a.grant.operations.includes(intent.operationId) &&
+    !a.customType &&
+    !a.viewOnly &&
+    a.locationId === null &&
+    !a.hidden.length
+  );
+}
+function readRole(a: Access, b: (typeof business)[number]) {
+  return (
+    ["Admin", "Developer"].includes(a.role) ||
+    (a.role === "Owner" && b.action === "view" && ownerFactoryViews.has(b.pageId))
+  );
+}
 export async function allowBusinessRead(client: PoolClient, a: Access, intent: Intent) {
   const b = catalog.get(intent.operationId);
-  if (
-    !b ||
-    intent.risk !== "read" ||
-    a.grant.employeeId !== a.employeeId ||
-    a.grant.companyId !== a.companyId ||
-    a.companyId !== intent.companyId ||
-    !a.grant.operations.includes(intent.operationId) ||
-    a.customType ||
-    a.viewOnly ||
-    a.locationId !== null ||
-    a.hidden.length ||
-    (!["Admin", "Developer"].includes(a.role) &&
-      !(a.role === "Owner" && b.action === "view" && ownerFactoryViews.has(b.pageId)))
-  )
-    return false;
+  if (!b || !enrolled(a, intent) || !readRole(a, b)) return false;
   if (
     b.action !== intent.action ||
     b.resource !== intent.resource ||

@@ -97,7 +97,7 @@ async function target(db: PoolClient, companyId: number, id: number, remove: boo
   }
   return row;
 }
-export async function ledgerPlan(db: PoolClient, employeeId: string, companyId: number, action: Change, request: Json) {
+async function loadAccountChange(db: PoolClient, employeeId: string, companyId: number, action: Change, request: Json) {
   const tx = connectorTransaction(db),
     actor = await administrator(tx, companyId, employeeId);
   const data = request as Record<string, string | number>;
@@ -105,8 +105,13 @@ export async function ledgerPlan(db: PoolClient, employeeId: string, companyId: 
   const next = before ? null : parseLedgerAccountInput({ ...data, companyId });
   const code = before?.code ?? next?.code;
   const title = action === "delete" ? before?.name : String(data.name);
-  if (!title || !code || title.trim() !== title || code.trim() !== code || isSystemResolvedAccountCode(code))
-    conflict();
+  const invalidAccountIdentity = () =>
+    !title || !code || title.trim() !== title || code.trim() !== code || isSystemResolvedAccountCode(code);
+  if (!code || !title || invalidAccountIdentity()) conflict();
+  return { tx, actor, before, next, code, title };
+}
+export async function ledgerPlan(db: PoolClient, employeeId: string, companyId: number, action: Change, request: Json) {
+  const { tx, actor, before, next, code, title } = await loadAccountChange(db, employeeId, companyId, action, request);
   if (action !== "delete") {
     const duplicate = await db.query(
       "select 1 from ledger_accounts where company_id=$1 and deleted_at is null and (name=$2 or code=$3) and id<>$4 limit 1",

@@ -58,7 +58,7 @@ async function available(db: PoolClient, c: number, l: number, s: number, q: str
   if (!row) reject();
   return row;
 }
-export async function importSalePlan(db: PoolClient, u: string, companyId: number, input: Json) {
+async function loadImportAccounts(db: PoolClient, u: string, companyId: number, input: Json) {
   const tx = connectorTransaction(db),
     actor = await administrator(tx, companyId, u);
   const { saleDate, locationId, cashAccountId, reference, items } = input as {
@@ -96,6 +96,25 @@ export async function importSalePlan(db: PoolClient, u: string, companyId: numbe
     .where(and(scope, eq(ledgerAccounts.code, "SALES_REV"), eq(ledgerAccounts.accountType, "Income")))
     .for("share");
   if (!cash || !salesRevenueAccount) reject();
+  return {
+    db,
+    companyId,
+    tx,
+    actor,
+    saleDate,
+    locationId,
+    cashAccountId,
+    reference,
+    items,
+    location,
+    cash,
+    salesRevenueAccount,
+  };
+}
+export async function importSalePlan(db: PoolClient, u: string, companyId: number, input: Json) {
+  const importAccountsState = await loadImportAccounts(db, u, companyId, input);
+  const { tx, actor, saleDate, locationId, cashAccountId, reference, items, location, cash, salesRevenueAccount } =
+    importAccountsState;
   const inventory = [];
   for (const item of items) {
     priceCheck(item.rate);
@@ -142,7 +161,7 @@ export async function importSalePlan(db: PoolClient, u: string, companyId: numbe
   };
 }
 
-export async function salePlan(db: PoolClient, u: string, companyId: number, input: Json) {
+async function lockCashSale(db: PoolClient, u: string, companyId: number, input: Json) {
   const tx = connectorTransaction(db),
     actor = await administrator(tx, companyId, u);
   const { voucherId, saleItemId, replacementStockItemId, price } = input as {
@@ -166,9 +185,23 @@ export async function salePlan(db: PoolClient, u: string, companyId: number, inp
     v.voucherDate > (await companyBusinessDate(companyId, tx))
   )
     reject();
+  return { db, companyId, tx, actor, voucherId, saleItemId, replacementStockItemId, price, v };
+}
+async function loadSingleSaleLine({
+  db,
+  companyId,
+  tx,
+  voucherId,
+  saleItemId,
+  v,
+  actor,
+  replacementStockItemId,
+  price,
+}: Awaited<ReturnType<typeof lockCashSale>>) {
   await requireStandaloneJournal(db, voucherId);
   await openPeriodRevision(tx, companyId, v.voucherDate);
   if (v.effectiveDate && v.effectiveDate !== v.voucherDate) reject();
+  if (!v.locationId) reject();
   const location = await locationFor(tx, companyId, v.locationId);
   const entries = (
     await db.query(
@@ -183,14 +216,29 @@ export async function salePlan(db: PoolClient, u: string, companyId: number, inp
     reject();
   const lines = await tx.select().from(salesItems).where(eq(salesItems.voucherId, voucherId)).for("update");
   const line = lines[0];
-  if (
+  const invalidSaleLine = () =>
     lines.length !== 1 ||
     line.id !== saleItemId ||
     !line.stockItemId ||
     !new Decimal(line.totalSales).eq(v.totalAmount ?? 0) ||
-    !new Decimal(line.quantity).gt(0)
-  )
-    reject();
+    !new Decimal(line.quantity).gt(0);
+  if (invalidSaleLine()) reject();
+  return { db, companyId, tx, actor, voucherId, saleItemId, replacementStockItemId, price, v, location, entries, line };
+}
+async function buildSaleCorrection({
+  db,
+  companyId,
+  voucherId,
+  saleItemId,
+  replacementStockItemId,
+  price,
+  location,
+  line,
+  tx,
+  actor,
+  v,
+  entries,
+}: Awaited<ReturnType<typeof loadSingleSaleLine>>) {
   const before = await available(db, companyId, location.id, line.stockItemId, "0");
   const after = replacementStockItemId
     ? await available(db, companyId, location.id, replacementStockItemId, line.quantity)
@@ -217,6 +265,14 @@ export async function salePlan(db: PoolClient, u: string, companyId: number, inp
     previous: line.totalSales,
     total,
   };
+  return { db, companyId, tx, actor, voucherId, v, location, entries, line, before, after, items, total, summary };
+}
+export async function salePlan(db: PoolClient, u: string, companyId: number, input: Json) {
+  const cashSaleState = await lockCashSale(db, u, companyId, input);
+  const singleSaleLineState = await loadSingleSaleLine(cashSaleState);
+  const saleCorrectionState = await buildSaleCorrection(singleSaleLineState);
+  const { tx, actor, voucherId, v, location, entries, line, before, after, items, total, summary } =
+    saleCorrectionState;
   return {
     summary,
     revision: JSON.stringify([v, line, entries, before, after]),

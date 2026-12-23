@@ -22,8 +22,7 @@ export async function partyPlan(
   db: PoolClient,
   userId: string,
   companyId: number,
-  resource: string,
-  action: "create" | "edit",
+  { resource, action }: { resource: string; action: "create" | "edit" },
   input: Json
 ) {
   const tx = connectorTransaction(db),
@@ -32,7 +31,8 @@ export async function partyPlan(
   const { partyId, legalName, phone } = input as { partyId: number; legalName: string; phone: string };
   if (!/^[+0-9() .-]+$/.test(phone) || !/[0-9]/.test(phone)) conflict();
   if (action === "create") {
-    if (supplier || !legalName.trim() || legalName !== legalName.trim()) conflict();
+    const invalidCustomerName = () => supplier || !legalName.trim() || legalName !== legalName.trim();
+    if (invalidCustomerName()) conflict();
     await db.query("select pg_advisory_xact_lock(hashtext('phase9-customer-create'), $1::integer)", [companyId]);
     const duplicate = await tx
       .select({ id: customers.id })

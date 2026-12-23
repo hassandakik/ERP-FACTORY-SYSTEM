@@ -20,7 +20,7 @@ export const orderSchemas = {
 function reject(): never {
   throw new SecurityFault("approval_conflict");
 }
-export async function proformaPlan(
+async function loadProformaSupplier(
   db: PoolClient,
   userId: string,
   companyId: number,
@@ -50,6 +50,17 @@ export async function proformaPlan(
   if (!supplier || !notes.trim() || (action === "create" && !reference.trim())) reject();
   const p = supplierProformas;
   const scope = and(eq(p.companyId, companyId), eq(p.supplierId, supplierId));
+  return { companyId, action, tx, actor, supplierId, reference, notes, proformaId, supplier, p, scope };
+}
+export async function proformaPlan(
+  db: PoolClient,
+  userId: string,
+  companyId: number,
+  action: "create" | "edit",
+  input: Json
+) {
+  const proformaSupplierState = await loadProformaSupplier(db, userId, companyId, action, input);
+  const { tx, actor, supplierId, reference, notes, proformaId, supplier, p, scope } = proformaSupplierState;
   const [before] = await tx
     .select()
     .from(p)
@@ -103,7 +114,7 @@ export async function proformaPlan(
   }
   return { summary, revision: JSON.stringify(before ?? null), apply };
 }
-export async function verifyPlan(db: PoolClient, userId: string, companyId: number, input: Json) {
+async function loadVerificationOrder(db: PoolClient, userId: string, companyId: number, input: Json) {
   const tx = connectorTransaction(db),
     actor = await administrator(tx, companyId, userId);
   const { orderId } = input as { orderId: number };
@@ -130,6 +141,11 @@ export async function verifyPlan(db: PoolClient, userId: string, companyId: numb
     )
     .for("share");
   if (!customer) reject();
+  return { userId, companyId, tx, actor, orderId, o, scope, order, customer };
+}
+export async function verifyPlan(db: PoolClient, userId: string, companyId: number, input: Json) {
+  const verificationOrderState = await loadVerificationOrder(db, userId, companyId, input);
+  const { tx, actor, orderId, o, scope, order, customer } = verificationOrderState;
   const day = await companyBusinessDate(companyId, tx);
   await openPeriodRevision(tx, companyId, day);
   const value = toMoney(order.grandTotal).toNumber();
@@ -166,7 +182,7 @@ export async function verifyPlan(db: PoolClient, userId: string, companyId: numb
       txType: "ORDER_VERIFIED",
       referenceId: orderId,
       referenceTable: "customer_orders",
-      description: "Order verified for customer: " + customer.name,
+      description: customer.name,
       amountCurrency: value,
       amountUsd: value,
       createdBy: userId,

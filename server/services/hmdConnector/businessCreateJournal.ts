@@ -29,7 +29,7 @@ function reject(): never {
   throw new SecurityFault("approval_conflict");
 }
 type Row = { accountId: number; side: string; amount: string };
-export async function createJournalPlan(
+async function loadJournalAccounts(
   db: PoolClient,
   employeeId: string,
   companyId: number,
@@ -65,6 +65,17 @@ export async function createJournalPlan(
   )
     reject();
   await assertPostingLedgerLeavesTx(tx, companyId, ids);
+  return { companyId, resource, tx, actor, date, reference, description, lines, accounts };
+}
+export async function createJournalPlan(
+  db: PoolClient,
+  employeeId: string,
+  companyId: number,
+  resource: string,
+  input: Json
+) {
+  const journalAccountsState = await loadJournalAccounts(db, employeeId, companyId, resource, input);
+  const { tx, actor, date, reference, description, lines, accounts } = journalAccountsState;
   const entries = lines.map((l) => {
     if (!/^(0|[1-9]\d{0,11})(\.\d{1,2})?$/.test(l.amount)) reject();
     return {

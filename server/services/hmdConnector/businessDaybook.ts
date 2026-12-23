@@ -15,7 +15,7 @@ export const daybookSchemas = {
 function reject(): never {
   throw new SecurityFault("approval_conflict");
 }
-export async function daybookPlan(
+async function lockDocumentEntry(
   db: PoolClient,
   userId: string,
   companyId: number,
@@ -27,7 +27,7 @@ export async function daybookPlan(
   const { entryId: id, reason, description } = input as { entryId: number; reason: string; description?: string };
   const scope = and(eq(entries.id, id), eq(entries.companyId, companyId));
   const [row] = await tx.select().from(entries).where(scope).for("update");
-  if (
+  const invalidDocumentChange = () =>
     !row ||
     !reason.trim() ||
     !["DOC_UPLOAD", "DOC_DELETE"].includes(row.txType) ||
@@ -35,28 +35,36 @@ export async function daybookPlan(
     !row.referenceId ||
     Number(row.amountUsd) !== 0 ||
     Number(row.amountCurrency) !== 0 ||
-    (action === "edit" && (!description?.trim() || description === row.description))
-  )
-    reject();
+    (action === "edit" && (!description?.trim() || description === row.description));
+  if (!row.referenceId || invalidDocumentChange()) reject();
+  return { userId, companyId, action, tx, actor, id, reason, description, scope, row, containerId: row.referenceId };
+}
+export async function daybookPlan(
+  db: PoolClient,
+  userId: string,
+  companyId: number,
+  action: keyof typeof daybookSchemas,
+  input: Json
+) {
+  const documentEntryState = await lockDocumentEntry(db, userId, companyId, action, input);
+  const { tx, actor, id, reason, description, scope, row, containerId } = documentEntryState;
   const [container] = await tx
     .select({ number: containers.containerNumber })
     .from(containers)
-    .where(and(eq(containers.id, row.referenceId), eq(containers.companyId, companyId)))
+    .where(and(eq(containers.id, containerId), eq(containers.companyId, companyId)))
     .for("share");
   if (!container) reject();
   async function apply() {
     if (action === "edit") {
       const [saved] = await tx.update(entries).set({ description }).where(scope).returning();
       if (!saved || saved.description !== description) reject();
-      await tx
-        .insert(factoryDaybookEntryEdits)
-        .values({
-          daybookEntryId: id,
-          editedBy: userId,
-          beforeJson: JSON.stringify(row),
-          afterJson: JSON.stringify(saved),
-          reason: reason.trim(),
-        });
+      await tx.insert(factoryDaybookEntryEdits).values({
+        daybookEntryId: id,
+        editedBy: userId,
+        beforeJson: JSON.stringify(row),
+        afterJson: JSON.stringify(saved),
+        reason: reason.trim(),
+      });
     } else if (!(await tx.delete(entries).where(scope).returning()).length) reject();
     await writeAuditEvent(
       {

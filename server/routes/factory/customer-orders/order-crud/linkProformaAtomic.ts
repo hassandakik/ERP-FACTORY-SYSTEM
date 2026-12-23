@@ -38,7 +38,7 @@ export interface LinkOrderProformaInput {
 export async function linkOrderProformaAtomically(input: LinkOrderProformaInput) {
   return db.transaction((tx) => linkOrderProformaTx(tx, input));
 }
-export async function linkOrderProformaTx(tx: DbTransaction, input: LinkOrderProformaInput) {
+async function lockProformaOrder(tx: DbTransaction, input: LinkOrderProformaInput) {
   if (input.proformaId) {
     await acquireProformaCapacityTransactionLock(tx, {
       companyId: input.companyId,
@@ -79,6 +79,10 @@ export async function linkOrderProformaTx(tx: DbTransaction, input: LinkOrderPro
     }
   }
 
+  return order;
+}
+export async function linkOrderProformaTx(tx: DbTransaction, input: LinkOrderProformaInput) {
+  const order = await lockProformaOrder(tx, input);
   if (!input.proformaId) {
     await tx.execute(sql`DELETE FROM customer_order_expected_lines WHERE order_id = ${input.orderId}`);
     await tx.update(customerOrders).set({ proformaIdUsed: null }).where(eq(customerOrders.id, input.orderId));

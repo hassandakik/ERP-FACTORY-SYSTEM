@@ -62,7 +62,7 @@ export async function postPosImport(
   actor: PosImportActor,
   externalTx?: DbTransaction
 ) {
-  let totalSales = toInventoryDecimal(0);
+  const totalSales = importedSalesTotal(items);
 
   // Taking the transaction's return value rather than assigning an outer
   // `let` keeps the voucher's type: TypeScript cannot see that a callback ran.
@@ -70,12 +70,6 @@ export async function postPosImport(
     // Phase 22 (B): the sale posts through the central engine first (number
     // allocated there): its lines are the sale value, known from the items;
     // the stock issues and sale items below then reference the voucher.
-    for (const item of items) {
-      totalSales = addInventoryValues(
-        totalSales,
-        multiplyInventoryValues(toInventoryDecimal(item.quantity), toInventoryDecimal(item.rate))
-      );
-    }
     // A CFA sheet that carries its typed CFA prices posts their exact sum.
     const exactCfa = lockedPosCurrency.currency === "CFA" ? exactCfaSaleAmounts(items, nativeRate?.toFixed()) : null;
     const totalSalesAmount = exactCfa ? inventoryMoney(exactCfa.usdTotal) : inventoryMoney(totalSales);
@@ -159,18 +153,7 @@ async function issuePosImportItemTx(
   exactCode = false
 ) {
   const voucherNumber = voucher.voucherNumber;
-  const stockItem = exactCode
-    ? (
-        await tx
-          .select()
-          .from(stockItems)
-          .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, item.barcode)))
-          .limit(1)
-      )[0]
-    : await storage.getStockItemByCodeOrAlias(item.barcode, companyId);
-  if (!stockItem) {
-    throw new HttpError(400, `Stock item not found for barcode: ${item.barcode}`);
-  }
+  const stockItem = await resolveImportProduct(tx, companyId, item, exactCode);
   // Wave 11: a factory bale-mirror item is sold in the factory after the cut-over.
   await assertNoBaleMirrorMovementTx(tx, companyId, [stockItem.id], "pos-import");
 
@@ -239,4 +222,35 @@ async function issuePosImportItemTx(
     canonicalStockMovementAdapter
   );
   return relievedValue(issued);
+}
+
+function importedSalesTotal(items: PreparedPosImport["items"]) {
+  let totalSales = toInventoryDecimal(0);
+  for (const item of items) {
+    totalSales = addInventoryValues(
+      totalSales,
+      multiplyInventoryValues(toInventoryDecimal(item.quantity), toInventoryDecimal(item.rate))
+    );
+  }
+  return totalSales;
+}
+async function resolveImportProduct(
+  tx: DbTransaction,
+  companyId: number,
+  item: PreparedPosImport["items"][number],
+  exactCode: boolean
+) {
+  const stockItem = exactCode
+    ? (
+        await tx
+          .select()
+          .from(stockItems)
+          .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, item.barcode)))
+          .limit(1)
+      )[0]
+    : await storage.getStockItemByCodeOrAlias(item.barcode, companyId);
+  if (!stockItem) {
+    throw new HttpError(400, `Stock item not found for barcode: ${item.barcode}`);
+  }
+  return stockItem;
 }

@@ -19,7 +19,7 @@ export const stockSchemas = {
 function reject(): never {
   throw new SecurityFault("approval_conflict");
 }
-export async function stockPlan(
+async function authorizeStock(
   db: PoolClient,
   userId: string,
   companyId: number,
@@ -29,43 +29,52 @@ export async function stockPlan(
   if (isPhase9LanPrimary()) reject();
   const tx = connectorTransaction(db),
     actor = await administrator(tx, companyId, userId);
-  if (action === "delete") {
-    const { stockItemId } = input as { stockItemId: number };
-    const scope = and(eq(stockItems.companyId, companyId), eq(stockItems.id, stockItemId));
-    const [row] = await tx.select().from(stockItems).where(scope).for("update");
-    if (!row || row.deletedAt || !row.active || Number(row.openingQty) !== 0 || Number(row.openingValue) !== 0)
-      reject();
-    const used = await db.query(
-      "select 1 from inventory where stock_item_id=$1 union all select 1 from canonical_stock_movements where stock_item_id=$1 union all select 1 from stock_item_code_aliases where stock_item_id=$1 limit 1",
-      [stockItemId]
-    );
-    if (used.rowCount) reject();
-    const summary = { name: row.name, code: row.code, uom: row.uom };
-    async function apply() {
-      await deleteStockItem(stockItemId, tx);
-      const [saved] = await tx.select().from(stockItems).where(scope);
-      if (!saved?.deletedAt) reject();
-      await writeAuditEvent(
-        {
-          ...actor,
-          companyId,
-          action: "delete",
-          tableName: "stock_items",
-          recordId: row.id,
-          recordIdentifier: row.name,
-          changes: {
-            code: { old: row.code },
-            name: { old: row.name },
-            uom: { old: row.uom },
-            sellingPrice: { old: row.sellingPrice },
-          },
+  return { db, companyId, action, input, tx, actor };
+}
+async function removeStockItem({ db, companyId, input, tx, actor }: Awaited<ReturnType<typeof authorizeStock>>) {
+  const { stockItemId } = input as { stockItemId: number };
+  const scope = and(eq(stockItems.companyId, companyId), eq(stockItems.id, stockItemId));
+  const [row] = await tx.select().from(stockItems).where(scope).for("update");
+  if (!row || row.deletedAt || !row.active || Number(row.openingQty) !== 0 || Number(row.openingValue) !== 0) reject();
+  const used = await db.query(
+    "select 1 from inventory where stock_item_id=$1 union all select 1 from canonical_stock_movements where stock_item_id=$1 union all select 1 from stock_item_code_aliases where stock_item_id=$1 limit 1",
+    [stockItemId]
+  );
+  if (used.rowCount) reject();
+  const summary = { name: row.name, code: row.code, uom: row.uom };
+  async function apply() {
+    await deleteStockItem(stockItemId, tx);
+    const [saved] = await tx.select().from(stockItems).where(scope);
+    if (!saved?.deletedAt) reject();
+    await writeAuditEvent(
+      {
+        ...actor,
+        companyId,
+        action: "delete",
+        tableName: "stock_items",
+        recordId: row.id,
+        recordIdentifier: row.name,
+        changes: {
+          code: { old: row.code },
+          name: { old: row.name },
+          uom: { old: row.uom },
+          sellingPrice: { old: row.sellingPrice },
         },
-        tx
-      );
-      return "stock-delete-" + companyId + "-" + row.id;
-    }
-    return { summary, revision: JSON.stringify(row), apply };
+      },
+      tx
+    );
+    return "stock-delete-" + companyId + "-" + row.id;
   }
+  return { summary, revision: JSON.stringify(row), apply };
+}
+async function loadStockGroups({
+  companyId,
+  action,
+  input,
+  tx,
+  db,
+  actor,
+}: Awaited<ReturnType<typeof authorizeStock>>) {
   const records =
     action === "import" ? (input as { items: Record<string, Json>[] }).items : [input as Record<string, Json>];
   const items = records.map((r) => insertStockItemSchema.parse({ ...r, companyId }));
@@ -90,6 +99,19 @@ export async function stockPlan(
     .orderBy(stockGroups.id)
     .for("share");
   if (groups.length !== ids.length) reject();
+  return { db, companyId, action, tx, actor, items, codes, groups };
+}
+export async function stockPlan(
+  db: PoolClient,
+  userId: string,
+  companyId: number,
+  action: keyof typeof stockSchemas,
+  input: Json
+) {
+  const stockState = await authorizeStock(db, userId, companyId, action, input);
+  if (action === "delete") return removeStockItem(stockState);
+  const stockGroupsState = await loadStockGroups(stockState);
+  const { tx, actor, items, codes, groups } = stockGroupsState;
   const existing = await db.query(
     "select 1 from stock_items where company_id=$1 and code=any($2::text[]) union all select 1 from stock_item_code_aliases where company_id=$1 and alias_code=any($2::text[]) limit 1",
     [companyId, codes]

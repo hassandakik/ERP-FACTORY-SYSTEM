@@ -113,15 +113,12 @@ export function registerContainerDutyConfirmRoute(app: Express) {
         // financials, cascade, daybook) are inside one transaction — a partial failure
         // rolls everything back.
         const resultCostPerKg = await db.transaction(async (tx) => {
-          const plan = await planDutyTx(
-            tx,
-            companyId,
-            containerId,
+          const plan = await planDutyTx(tx, companyId, containerId, {
             newDutyAmount,
             dutyNotes,
             userId,
-            req.body.txDate || getClientDate(req)
-          );
+            today: req.body.txDate || getClientDate(req),
+          });
           await plan.apply();
           return plan.next.costPerKg;
         });
@@ -139,10 +136,12 @@ export async function planDutyTx(
   tx: DbTransaction,
   companyId: number,
   containerId: number,
-  newDutyAmount: Decimal,
-  dutyNotes: string | undefined,
-  userId: string,
-  today: string
+  {
+    newDutyAmount,
+    dutyNotes,
+    userId,
+    today,
+  }: { newDutyAmount: Decimal; dutyNotes: string | undefined; userId: string; today: string }
 ) {
   // 1. Lock container FOR UPDATE — authoritative source for all reads below.
   const [lockedContainer] = await tx

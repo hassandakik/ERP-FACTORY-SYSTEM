@@ -30,7 +30,7 @@ function reject(): never {
   throw new SecurityFault("approval_conflict");
 }
 export function line(e: LockedVoucherEntryRow) {
-  if (
+  const nonLedgerLine = () =>
     !e.ledgerAccountId ||
     e.customerId ||
     e.supplierId ||
@@ -38,9 +38,8 @@ export function line(e: LockedVoucherEntryRow) {
     e.fixedAssetId ||
     e.bankAccountId ||
     e.factorySupplierId ||
-    (e.transactionCurrency && e.transactionCurrency !== "USD")
-  )
-    reject();
+    (e.transactionCurrency && e.transactionCurrency !== "USD");
+  if (!e.ledgerAccountId || nonLedgerLine()) reject();
   return {
     accountId: e.ledgerAccountId,
     debit: new Decimal(e.debitAmount ?? 0).toString(),
@@ -59,15 +58,14 @@ export async function reversalPlan(db: PoolClient, employeeId: string, companyId
     reject();
   await openPeriodRevision(tx, companyId, reversalDate);
   const original = await loader.loadOriginalForUpdate({ tx, companyId, voucherId });
-  if (
+  const invalidOriginal = () =>
     !original ||
     original.voucher.sourceModule !== "FACTORY" ||
     original.voucher.voucherType !== "Journal" ||
     original.voucher.optional ||
     original.voucher.currency !== "USD" ||
-    original.entries.length > 20
-  )
-    reject();
+    original.entries.length > 20;
+  if (!original || invalidOriginal()) reject();
   await requireStandaloneJournal(db, voucherId);
   await assertExactReversalAllowedTx(tx, companyId, voucherId);
   const request = {

@@ -12,7 +12,7 @@ export const scanSchemas = {
 function reject(): never {
   throw new SecurityFault("approval_conflict");
 }
-export async function scanPlan(
+async function loadScanDispatch(
   db: PoolClient,
   userId: string,
   companyId: number,
@@ -39,6 +39,13 @@ export async function scanPlan(
   if (!order.rowCount || !dispatch.rowCount) reject();
   const create = action === "create";
   if (create ? !scanCode?.trim() : !reason || reason.trim().length < 3) reject();
+  return { db, userId, companyId, action, username, orderId, scanId, scanCode, reason, scope, order, dispatch, create };
+}
+async function lookupScanBale(
+  db: PoolClient,
+  companyId: number,
+  { create, orderId, scanCode, scanId, scope }: Awaited<ReturnType<typeof loadScanDispatch>>
+) {
   const found = create
     ? await db.query(
         `
@@ -66,6 +73,18 @@ where company_id=$1 and order_id=$2 and dispatch_id=$3 and id=$4 and removed_at 
     ).rowCount
   )
     reject();
+  return bale;
+}
+export async function scanPlan(
+  db: PoolClient,
+  userId: string,
+  companyId: number,
+  action: keyof typeof scanSchemas,
+  input: Json
+) {
+  const scanDispatchState = await loadScanDispatch(db, userId, companyId, action, input);
+  const { username, scanId, reason, scope, order, dispatch, create } = scanDispatchState;
+  const bale = await lookupScanBale(db, companyId, scanDispatchState);
   async function apply() {
     const result = create
       ? await db.query(

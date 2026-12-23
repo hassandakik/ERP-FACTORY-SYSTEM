@@ -70,8 +70,9 @@ export async function workerPlan(
     create ? or(eq(w.fullName, fullName), eq(w.employeeCode, employeeCode)) : eq(w.id, workerId)
   );
   const [before] = await tx.select().from(w).where(scope).for("update");
-  if (create ? before || !fullName.trim() || !employeeCode.trim() : !before?.active || before.dateJoined !== day)
-    reject();
+  const invalidWorkerState = () =>
+    create ? before || !fullName.trim() || !employeeCode.trim() : !before?.active || before.dateJoined !== day;
+  if (invalidWorkerState()) reject();
   if (!create) await unused(db, before);
   const summary = {
     employeeCode: create?.employeeCode ?? before.employeeCode,
@@ -89,7 +90,7 @@ export async function workerPlan(
         txType: "WORKER_CREATED",
         referenceId: row.id,
         referenceTable: "factory_workers",
-        description: "New worker created: " + row.fullName + " (" + row.employeeCode + ")",
+        description: row.fullName + " (" + row.employeeCode + ")",
         createdBy: userId,
       });
     await writeAuditEvent(

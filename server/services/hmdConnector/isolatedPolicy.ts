@@ -66,33 +66,31 @@ function permitsRemaining({ companyType, locationId }: Access, rule: Rule) {
   if (rule.resource.startsWith("properties.")) return companyType === "properties";
   return true;
 }
-function permitsCompany(access: Access, rule: Rule, approval: boolean) {
-  if (rule.id.startsWith("business.")) {
-    if (destinationRule(rule))
-      return (
-        access.companyType === "erp" &&
-        !access.customType &&
-        !access.viewOnly &&
-        access.can(rule.permission, "view") &&
-        (approval
-          ? access.role === "Admin" && access.locationId === null
-          : access.role === "POS" && access.locationId !== null)
-      );
-    const group = rule.resource.split(".")[0];
+function permitsBusinessCompany(access: Access, rule: Rule, approval: boolean) {
+  if (access.customType || access.viewOnly || !access.can(rule.permission, "view")) return false;
+  if (destinationRule(rule))
     return (
-      (access.role === "Admin" ||
-        (!approval &&
-          access.role === "Owner" &&
-          rule.resource === "factory.bales" &&
-          rule.permission === "factory.bales" &&
-          rule.requires === "delete" &&
-          ["business.factory.bales.delete.preview", "business.factory.bales.delete.post"].includes(rule.id))) &&
-      !access.customType &&
-      !access.viewOnly &&
-      access.can(rule.permission, "view") &&
-      (group === "factory" ? ["factory", "factory_v2"].includes(access.companyType) : group === access.companyType)
+      access.companyType === "erp" &&
+      (approval
+        ? access.role === "Admin" && access.locationId === null
+        : access.role === "POS" && access.locationId !== null)
     );
-  }
+  return ordinaryBusinessScope(access, rule, approval);
+}
+function ordinaryBusinessScope(access: Access, rule: Rule, approval: boolean) {
+  const ownerRemoval =
+    !approval &&
+    access.role === "Owner" &&
+    rule.resource === "factory.bales" &&
+    rule.permission === "factory.bales" &&
+    rule.requires === "delete" &&
+    ["business.factory.bales.delete.preview", "business.factory.bales.delete.post"].includes(rule.id);
+  if (access.role !== "Admin" && !ownerRemoval) return false;
+  const group = rule.resource.split(".")[0];
+  return group === "factory" ? ["factory", "factory_v2"].includes(access.companyType) : group === access.companyType;
+}
+function permitsCompany(access: Access, rule: Rule, approval: boolean) {
+  if (rule.id.startsWith("business.")) return permitsBusinessCompany(access, rule, approval);
   if (rule.id.startsWith("phase11.")) {
     const group = rule.permission.split(".")[0];
     if (group === "factory" ? !["factory", "factory_v2"].includes(access.companyType) : group !== access.companyType)
@@ -103,12 +101,7 @@ function permitsCompany(access: Access, rule: Rule, approval: boolean) {
 }
 function permitsAction(access: Access, rule: Rule) {
   const { grant, can, role } = access;
-  if (rule.resource === "erp.containers.git" && !can("erp.containers", "edit")) return false;
-  if (
-    rule.id.startsWith("business.erp.sales.tools.approve.") &&
-    (!can("erp.stock_transfers", "view") || !can("erp.stock_transfers", "approve"))
-  )
-    return false;
+  if (!extraRights(can, rule)) return false;
   if (!grant.operations.includes(rule.id) || !can(rule.permission, rule.action) || !can(rule.permission, rule.requires))
     return false;
   if (
@@ -386,4 +379,14 @@ export function canPostMirror(member: Pick<Access, "can">, approval: boolean) {
     member.can("erp.vouchers", "create") &&
     (!approval || member.can("erp.vouchers", "approve"))
   );
+}
+
+function extraRights(can: Access["can"], rule: Rule) {
+  if (rule.resource === "erp.containers.git" && !can("erp.containers", "edit")) return false;
+  if (
+    rule.id.startsWith("business.erp.sales.tools.approve.") &&
+    (!can("erp.stock_transfers", "view") || !can("erp.stock_transfers", "approve"))
+  )
+    return false;
+  return true;
 }

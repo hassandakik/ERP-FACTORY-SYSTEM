@@ -14503,6 +14503,171 @@
         }
       ],
       "reason": "Only a column id written in detailRows.ts can become the ORDER BY identifier; page and size are bound parameters."
+    },
+    {
+      "id": "299ce1b912d470a2ef86",
+      "path": "server/services/hmdConnector/businessReadQueries.ts",
+      "kind": "query-text",
+      "context": "businessRows",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "businessReadQueries.ts module-private queries map of constant statements",
+          "validation": "businessRows rejects an unknown operation key and binds the company, limit, offset and any parent identifier through pg parameters."
+        }
+      ],
+      "reason": "Only the fixed ordering and pagination suffix is concatenated to a selected application statement. No caller text becomes a SQL fragment."
+    },
+    {
+      "id": "42480532c4a741b10148",
+      "path": "tests/stock-transfer-order-charges-postgres.test.ts",
+      "kind": "sql.raw",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "repair",
+          "source": "Migration 0107 read from the repository by the historical charge pair test",
+          "validation": "The test creates its own transfer and creditor, replaces exact literal identifiers with their generated fixture values and fixes the date to the local scenario."
+        }
+      ],
+      "reason": "The positive repair fixture checks the original amount against synthetic journal history in the same rolled-back database transaction. No request or uploaded SQL is used."
+    },
+    {
+      "id": "b5d45071444716141709",
+      "path": "tests/hmd-business-reads.database.test.ts",
+      "kind": "indirect-query-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "client",
+          "source": "PostgreSQL test client passed to the isolated operation for each registered business read",
+          "validation": "The operation execute method takes a transaction context, an actor and a validated intent. Its first argument is a database connection."
+        }
+      ],
+      "reason": "The empty-company projection assertion calls the MCP handler and supplies no SQL text to an execute method."
+    },
+    {
+      "id": "c9e92b5921241484f21f",
+      "path": "tests/hmd-business-reads.database.test.ts",
+      "kind": "indirect-query-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "client",
+          "source": "PostgreSQL test client used in the retail list pagination fixture",
+          "validation": "The retail read handler accepts a connection as its context, followed by the actor and validated intent."
+        }
+      ],
+      "reason": "The operation invocation tests tenant filtering and projected columns. Its client argument is a connection object, never a statement."
+    },
+    {
+      "id": "fa4a448f12faa9f861aa",
+      "path": "tests/stock-transfer-order-charges-postgres.test.ts",
+      "kind": "sql.raw",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "repair.replace(\"sum(e.credit_amount)=950\", \"sum(e.credit_amount)=951\")",
+          "source": "Migration 0107 fixture with the test transaction's generated transfer number, voucher and ledger IDs and fixed date",
+          "validation": "Only disposable fixture identifiers replace the production match criteria. The literal comparison changes from 950 to 951 to test non-matching evidence."
+        }
+      ],
+      "reason": "The negative fixture executes a checked-in repair script inside a rolled-back test transaction using generated identifiers and a deliberately different constant amount."
+    },
+    {
+      "id": "075e4ce528ae91c4c959",
+      "path": "tests/db/transfer-charge-migration-scope.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "dbName",
+          "source": "sto_scope_ prefix with process ID and a locally generated base-36 suffix",
+          "validation": "The fixed prefix, decimal PID, underscore and base-36 digits contain no quote, space or SQL delimiter."
+        }
+      ],
+      "reason": "Create a disposable database with a test-generated name for the migration isolation check."
+    },
+    {
+      "id": "7b7a3393cfd77411de5a",
+      "path": "tests/db/transfer-charge-migration-scope.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "role",
+          "source": "sto_owner_ prefix with process ID and a locally generated base-36 suffix",
+          "validation": "The fixed prefix, decimal PID, underscore and base-36 digits contain no quote, space or SQL delimiter."
+        },
+        {
+          "expression": "password",
+          "source": "fixture_ prefix with process ID and a locally generated base-36 suffix",
+          "validation": "The fixed prefix, decimal PID, underscore and base-36 digits contain no quote, space or SQL delimiter."
+        }
+      ],
+      "reason": "Create a restricted fixture role with a local test password, no superuser privilege and no RLS bypass."
+    },
+    {
+      "id": "95ddd1e2c1ecebe113ce",
+      "path": "tests/db/transfer-charge-migration-scope.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "role",
+          "source": "sto_owner_ prefix with process ID and a locally generated base-36 suffix",
+          "validation": "The fixed prefix, decimal PID, underscore and base-36 digits contain no quote, space or SQL delimiter."
+        }
+      ],
+      "reason": "Grant access and function ownership in the disposable database only to the generated migration test role."
+    },
+    {
+      "id": "355a9ac2f7f67e85970b",
+      "path": "tests/db/transfer-charge-migration-scope.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "dbName",
+          "source": "sto_scope_ prefix with process ID and a locally generated base-36 suffix",
+          "validation": "The fixed prefix, decimal PID, underscore and base-36 digits contain no quote, space or SQL delimiter."
+        }
+      ],
+      "reason": "Clean up the same test-generated database after the migration assertions, including any leftover fixture connections."
+    },
+    {
+      "id": "b1681f3f20746fc435b9",
+      "path": "tests/db/transfer-charge-migration-scope.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "role",
+          "source": "sto_owner_ prefix with process ID and a locally generated base-36 suffix",
+          "validation": "The fixed prefix, decimal PID, underscore and base-36 digits contain no quote, space or SQL delimiter."
+        }
+      ],
+      "reason": "Remove the generated test login after its disposable database is dropped."
     }
   ]
 }

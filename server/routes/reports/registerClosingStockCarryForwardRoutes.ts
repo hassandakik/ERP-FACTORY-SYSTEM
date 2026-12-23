@@ -119,7 +119,7 @@ export function registerClosingStockCarryForwardRoutes(app: Express) {
   );
 }
 
-export async function closingInventoryAt(
+async function reverseLaterSales(
   executor: import("../../db").DatabaseOrTransaction,
   companyId: number,
   targetDate: Date
@@ -153,6 +153,15 @@ export async function closingInventoryAt(
 
   // Get stock adjustments AFTER the target date and reverse them
   // Production (positive qty) reduces historical inventory (subtract)
+  return aggregatedInventory;
+}
+export async function closingInventoryAt(
+  executor: import("../../db").DatabaseOrTransaction,
+  companyId: number,
+  targetDate: Date
+) {
+  const targetDateStr = targetDate.toISOString().slice(0, 10);
+  const aggregatedInventory = await reverseLaterSales(executor, companyId, targetDate);
   // Consumption (negative qty) increases historical inventory (add back the consumed amount)
   const adjustmentsAfterDate = await executor
     .select({

@@ -31,7 +31,7 @@ export const loadedSchema = closedObject({
 function reject(): never {
   throw new SecurityFault("approval_conflict");
 }
-export async function transferPlan(db: PoolClient, userId: string, companyId: number, input: Json) {
+async function lockPendingTransfer(db: PoolClient, userId: string, companyId: number, input: Json) {
   if (isPhase9LanPrimary()) reject();
   const tx = connectorTransaction(db),
     actor = await administrator(tx, companyId, userId);
@@ -44,7 +44,7 @@ export async function transferPlan(db: PoolClient, userId: string, companyId: nu
     .for("update");
   if (!header) reject();
   const { transfer: t, voucher: v } = header;
-  if (
+  const ineligibleTransfer = () =>
     !v.optional ||
     v.voucherType !== "Stock Transfer" ||
     voucherMutationBlockReason(v) ||
@@ -52,9 +52,13 @@ export async function transferPlan(db: PoolClient, userId: string, companyId: nu
     t.chargeVoucherId ||
     t.chargePosting ||
     t.chargeLifecycle ||
-    t.workflowOrigin !== "stock_transfer"
-  )
-    reject();
+    t.workflowOrigin !== "stock_transfer";
+  if (ineligibleTransfer()) reject();
+  return { db, companyId, tx, actor, transferId, header, t, v };
+}
+export async function transferPlan(db: PoolClient, userId: string, companyId: number, input: Json) {
+  const pendingTransferState = await lockPendingTransfer(db, userId, companyId, input);
+  const { tx, actor, transferId, header, t, v } = pendingTransferState;
   await openPeriodRevision(tx, companyId, v.voucherDate);
   if (v.effectiveDate && v.effectiveDate !== v.voucherDate) await openPeriodRevision(tx, companyId, v.effectiveDate);
   const items = await tx

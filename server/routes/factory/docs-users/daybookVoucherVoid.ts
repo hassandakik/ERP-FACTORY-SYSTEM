@@ -273,13 +273,13 @@ export async function voidDaybookVoucherTx(tx: DbTransaction, context: DaybookVo
 
   await cascadeVoidByVoucherNumber(tx, companyId, vNum);
 
-  if (
+  const hasEmployeeImpact = () =>
     empEntries.length > 0 &&
     (Boolean(employeeCashPosting) ||
       vNum.startsWith("EMP-DEP-") ||
       vNum.startsWith("EMP-WD-") ||
-      vNum.startsWith("EMP-PAY-"))
-  ) {
+      vNum.startsWith("EMP-PAY-"));
+  if (hasEmployeeImpact()) {
     await reverseEmployeeCashBalances(tx, companyId, empEntries);
   }
 
