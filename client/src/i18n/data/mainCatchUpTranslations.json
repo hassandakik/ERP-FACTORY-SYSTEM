@@ -12783,5 +12783,125 @@
     "en": "Row ${rowNumber}: Value must be a number",
     "ar": "الصف {{0}}: يجب أن تكون القيمة رقماً",
     "fr": "Ligne {{0}} : la valeur doit être un nombre"
+  },
+  {
+    "en": "AI Provider",
+    "ar": "مزود الذكاء الاصطناعي",
+    "fr": "Fournisseur d’IA"
+  },
+  {
+    "en": "Account name",
+    "ar": "اسم الحساب",
+    "fr": "Nom du compte"
+  },
+  {
+    "en": "Amount ($)",
+    "ar": "المبلغ ($)",
+    "fr": "Montant ($)"
+  },
+  {
+    "en": "Banner Image",
+    "ar": "صورة الشريط",
+    "fr": "Image de la bannière"
+  },
+  {
+    "en": "Search article codes",
+    "ar": "البحث في رموز الأصناف",
+    "fr": "Rechercher des codes article"
+  },
+  {
+    "en": "Clear article code search",
+    "ar": "مسح البحث في رموز الأصناف",
+    "fr": "Effacer la recherche de codes article"
+  },
+  {
+    "en": "Color name",
+    "ar": "اسم اللون",
+    "fr": "Nom de la couleur"
+  },
+  {
+    "en": "Conversions could not be loaded.",
+    "ar": "تعذر تحميل التحويلات.",
+    "fr": "Les conversions n’ont pas pu être chargées."
+  },
+  {
+    "en": "Could not load factory settings",
+    "ar": "تعذر تحميل إعدادات المصنع",
+    "fr": "Impossible de charger les paramètres de l’usine"
+  },
+  {
+    "en": "Failed to save commission",
+    "ar": "فشل حفظ العمولة",
+    "fr": "Échec de l’enregistrement de la commission"
+  },
+  {
+    "en": "Invoice Currency",
+    "ar": "عملة الفاتورة",
+    "fr": "Devise de la facture"
+  },
+  {
+    "en": "Part of the snapshot could not be loaded",
+    "ar": "تعذر تحميل جزء من اللقطة المالية",
+    "fr": "Une partie de l’aperçu n’a pas pu être chargée"
+  },
+  {
+    "en": "The figures below may be missing or out of date.",
+    "ar": "قد تكون الأرقام أدناه ناقصة أو غير محدثة.",
+    "fr": "Les chiffres ci-dessous peuvent être incomplets ou obsolètes."
+  },
+  {
+    "en": "Prepared company",
+    "ar": "الشركة المجهزة",
+    "fr": "Société préparée"
+  },
+  {
+    "en": "Saved records",
+    "ar": "السجلات المحفوظة",
+    "fr": "Enregistrements sauvegardés"
+  },
+  {
+    "en": "Production WhatsApp Group",
+    "ar": "مجموعة واتساب للإنتاج",
+    "fr": "Groupe WhatsApp de production"
+  },
+  {
+    "en": "Attendance WhatsApp Group",
+    "ar": "مجموعة واتساب للحضور",
+    "fr": "Groupe WhatsApp de présence"
+  },
+  {
+    "en": "Weekly Report WhatsApp Group",
+    "ar": "مجموعة واتساب للتقرير الأسبوعي",
+    "fr": "Groupe WhatsApp du rapport hebdomadaire"
+  },
+  {
+    "en": "Suppliers could not be loaded",
+    "ar": "تعذر تحميل الموردين",
+    "fr": "Les fournisseurs n’ont pas pu être chargés"
+  },
+  {
+    "en": "The report can still be made for all suppliers.",
+    "ar": "لا يزال بالإمكان إعداد التقرير لجميع الموردين.",
+    "fr": "Le rapport peut toujours être établi pour tous les fournisseurs."
+  },
+  {
+    "en": "Upload Photo",
+    "ar": "رفع صورة",
+    "fr": "Téléverser une photo"
+  },
+  {
+    "en": "Workbook",
+    "ar": "ملف العمل",
+    "fr": "Classeur"
+  },
+  {
+    "en": "No bales match the filter.",
+    "ar": "لا توجد بالات تطابق عامل التصفية.",
+    "fr": "Aucune balle ne correspond au filtre."
+  },
+  {
+    "en": "Correct the raw stock or batch quantities first; these suppliers cannot be replayed until then.",
+    "ar": "صحّح كميات المخزون الخام أو الدفعات أولاً؛ لا يمكن إعادة احتساب هؤلاء الموردين قبل ذلك.",
+    "fr": "Corrigez d’abord les quantités de stock brut ou de lots ; ces fournisseurs ne peuvent pas être recalculés avant cela."
   }
 ]

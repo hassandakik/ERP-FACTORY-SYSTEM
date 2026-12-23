@@ -52,7 +52,7 @@ export function useFactoryEmployeeDetailState() {
     },
     onSuccess: (data) => {
       invalidateFactoryEmployeeWithStatement(selectedCompany?.id, employeeId);
-      toast({ title: "Balance recalculated", description: `New balance: ${formatUsd(data.newBalance, 2)}` });
+      toast({ title: "Balance recalculated", description: formatUsd(data.newBalance, 2) });
     },
     onError: (e: ClientErrorLike) => {
       if (e?._handledGlobally) return;
