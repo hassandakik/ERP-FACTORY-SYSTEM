@@ -177,6 +177,38 @@ function AppAccessSwitches(props: {
   );
 }
 
+function AccountField({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  children,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label className="text-xs" htmlFor={`drawer-${id}`}>
+        {label}
+      </Label>
+      <Input
+        id={`drawer-${id}`}
+        data-testid={`input-drawer-${id}`}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+      />
+      {children}
+    </div>
+  );
+}
+
 function UserAccountCard({
   user,
   username,
@@ -209,30 +241,16 @@ function UserAccountCard({
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor="drawer-username">
-              Username
-            </Label>
-            <Input
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              id="drawer-username"
-              data-testid="input-drawer-username"
-            />
+          <AccountField id="username" label="Username" value={username} onChange={setUsername}>
             {username !== user.username && <p className="text-xs text-muted-foreground">Will change on save</p>}
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor="drawer-display-name">
-              Display Name
-            </Label>
-            <Input
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="Optional friendly name"
-              id="drawer-display-name"
-              data-testid="input-drawer-display-name"
-            />
-          </div>
+          </AccountField>
+          <AccountField
+            id="display-name"
+            label="Display Name"
+            value={displayName}
+            onChange={setDisplayName}
+            placeholder="Optional friendly name"
+          />
         </div>
 
         <UserPasswordReset newPassword={newPassword} setNewPassword={setNewPassword} />
