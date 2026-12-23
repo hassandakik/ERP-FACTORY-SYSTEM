@@ -191,6 +191,7 @@ Roles, the access manifest, Permissions V2 and the security posture.
 | [scorecard-review-and-exceptions.md](security/scorecard-review-and-exceptions.md) | Security scorecard review and documented exceptions |
 | [security-posture.md](security/security-posture.md) | Current security controls, residual risks and how the posture is measured |
 | [security-privacy.md](security/security-privacy.md) | Authentication, sessions, data handling |
+| [two-factor-sign-in.md](security/two-factor-sign-in.md) | Two-step verification for Owner, Admin and Developer accounts: enrolment, recovery codes, resets and keys |
 
 ## Engineering — [`engineering/`](engineering/)
 

@@ -24,6 +24,9 @@ export const OFFLINE_API = {
   },
   auth: {
     login: "/api/auth/login",
+    twoFactorEnrollStart: API.auth.twoFactorEnrollStart.path,
+    twoFactorEnrollConfirm: API.auth.twoFactorEnrollConfirm.path,
+    twoFactorVerify: API.auth.twoFactorVerify.path,
     logout: "/api/auth/logout",
     csrfToken: "/api/csrf-token",
   },

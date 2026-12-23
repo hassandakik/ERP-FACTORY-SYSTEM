@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   LAST_SEEN_WRITE_INTERVAL_MS,
+  PRIVILEGED_IDLE_TIMEOUT_MS,
   enforceRuntimeSession,
+  idleTimeoutForRole,
 } from "../server/services/security/sessionEnforcementAdapter";
 
 function session(overrides: Record<string, unknown> = {}) {
@@ -106,5 +108,30 @@ describe("session enforcement adapter", () => {
       now: 2_000,
     });
     expect(denied).toMatchObject({ valid: false, code: "SESSION_PASSWORD_CONFIRMATION_REQUIRED", status: 403 });
+  });
+
+  it("gives Owner, Admin and Developer sessions a two-hour idle limit", () => {
+    const hours = 60 * 60 * 1000;
+    const base = { createdAt: 1, lastSeenAt: 1, absoluteExpiresAt: 12 * hours };
+    for (const role of ["Owner", "Admin", "Developer"]) {
+      expect(idleTimeoutForRole(role)).toBe(PRIVILEGED_IDLE_TIMEOUT_MS);
+      const justInside = enforceRuntimeSession(session({ ...base, currentRole: role }), {
+        requireCompanyContext: true,
+        now: 1 + PRIVILEGED_IDLE_TIMEOUT_MS,
+      });
+      expect(justInside.valid, role).toBe(true);
+      const expired = enforceRuntimeSession(session({ ...base, currentRole: role }), {
+        requireCompanyContext: true,
+        now: 2 + PRIVILEGED_IDLE_TIMEOUT_MS,
+      });
+      expect(expired.code, role).toBe("SESSION_IDLE_EXPIRED");
+    }
+    for (const role of ["Manager", "Cashier", undefined]) {
+      const ordinary = enforceRuntimeSession(session({ ...base, currentRole: role }), {
+        requireCompanyContext: true,
+        now: 3 * hours,
+      });
+      expect(ordinary.valid, String(role)).toBe(true);
+    }
   });
 });

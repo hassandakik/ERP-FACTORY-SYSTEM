@@ -23,6 +23,21 @@ declare module "express-session" {
     email?: string;
     passkeyChallenge?: string;
     /**
+     * A sign-in whose password was right but which still owes a second factor
+     * (server/routes/auth/twoFactorRoutes.ts). Holds no authenticated state:
+     * userId is set only once the second factor is accepted.
+     */
+    pendingTwoFactor?: {
+      userId: string;
+      username: string;
+      personal: boolean;
+      startedAt: number;
+      attempts: number;
+      enrolled: boolean;
+      /** Sealed secret offered for enrolment, until the first code confirms it. */
+      enrollmentSecret?: string;
+    };
+    /**
      * Named security permissions cached on the session by
      * hydrateSessionNamedPermissions, together with the company they were
      * loaded for. Both are written by that function and read by every named

@@ -5,9 +5,14 @@
  *
  * Unknown usernames are counted exactly like real ones so the lock itself
  * does not reveal which usernames exist. A successful sign-in clears the
- * count. State is per process: a restart or a second instance starts fresh,
- * which still caps a guesser at a few attempts per window per instance.
+ * count. In production the count lives in Postgres (rate_limit_counters), so
+ * it is shared by every instance and survives restarts; the in-memory counter
+ * below is used in tests and as the fallback when the database cannot answer.
  */
+import { createHash } from "node:crypto";
+import type { Pool } from "pg";
+import { logger } from "../lib/logger";
+
 export interface LoginFailureLockoutOptions {
   maxFailures: number;
   windowMs: number;
@@ -83,8 +88,148 @@ export function createLoginFailureLockout(options: LoginFailureLockoutOptions): 
   };
 }
 
-export const loginFailureLockout = createLoginFailureLockout({
+/** The lockout as the login route uses it: the shared store answers asynchronously. */
+export interface SharedLoginFailureLockout {
+  remainingLockMs(username: string): Promise<number>;
+  recordFailure(username: string): Promise<void>;
+  recordSuccess(username: string): Promise<void>;
+}
+
+type LockoutPool = Pick<Pool, "query">;
+
+/** Counter keys hold a hash, never the typed username, and stay a fixed length. */
+function lockoutKey(kind: "fail" | "lock", username: string): string {
+  const digest = createHash("sha256").update(normalizeUsername(username)).digest("hex");
+  return `login-lockout:${kind}:${digest}`;
+}
+
+/**
+ * The same lockout kept in rate_limit_counters (migration 0071), so every app
+ * instance sees one count and a restart or deploy does not wipe it. A failure
+ * counter row lives for the window; reaching the budget writes a lock row whose
+ * reset_at is the end of the lock. Times come from the database clock.
+ */
+export function createPostgresLoginFailureLockout(
+  options: Omit<LoginFailureLockoutOptions, "now" | "maxTrackedUsernames"> & { pool?: LockoutPool }
+): SharedLoginFailureLockout {
+  const pool = async (): Promise<LockoutPool> => {
+    if (options.pool) return options.pool;
+    const { pool: appPool } = await import("../db");
+    return appPool;
+  };
+
+  return {
+    async remainingLockMs(username) {
+      const { rows } = await (
+        await pool()
+      ).query<{ remaining_ms: string | number }>(
+        `SELECT GREATEST(0, CEIL(EXTRACT(EPOCH FROM (reset_at - now())) * 1000)) AS remaining_ms
+           FROM rate_limit_counters WHERE key = $1 AND reset_at > now()`,
+        [lockoutKey("lock", username)]
+      );
+      return rows[0] ? Number(rows[0].remaining_ms) : 0;
+    },
+    async recordFailure(username) {
+      const db = await pool();
+      const failKey = lockoutKey("fail", username);
+      const { rows } = await db.query<{ hits: number }>(
+        `INSERT INTO rate_limit_counters AS c (key, hits, reset_at)
+         VALUES ($1, 1, now() + make_interval(secs => $2::double precision / 1000))
+         ON CONFLICT (key) DO UPDATE
+            SET hits = CASE WHEN c.reset_at <= now() THEN 1 ELSE c.hits + 1 END,
+                reset_at = CASE WHEN c.reset_at <= now() THEN EXCLUDED.reset_at ELSE c.reset_at END
+         RETURNING hits`,
+        [failKey, options.windowMs]
+      );
+      if (Number(rows[0]?.hits ?? 0) < options.maxFailures) return;
+      await db.query(
+        `INSERT INTO rate_limit_counters (key, hits, reset_at)
+         VALUES ($1, 1, now() + make_interval(secs => $2::double precision / 1000))
+         ON CONFLICT (key) DO UPDATE SET hits = 1, reset_at = EXCLUDED.reset_at`,
+        [lockoutKey("lock", username), options.lockMs]
+      );
+      await db.query(`DELETE FROM rate_limit_counters WHERE key = $1`, [failKey]);
+    },
+    async recordSuccess(username) {
+      await (
+        await pool()
+      ).query(`DELETE FROM rate_limit_counters WHERE key = ANY($1::text[])`, [
+        [lockoutKey("fail", username), lockoutKey("lock", username)],
+      ]);
+    },
+  };
+}
+
+/**
+ * Wraps the in-memory lockout so the route has one interface whichever store
+ * backs it.
+ */
+function asShared(lockout: LoginFailureLockout): SharedLoginFailureLockout {
+  return {
+    remainingLockMs: async (username) => lockout.remainingLockMs(username),
+    recordFailure: async (username) => lockout.recordFailure(username),
+    recordSuccess: async (username) => lockout.recordSuccess(username),
+  };
+}
+
+/**
+ * The shared store, with the in-memory lockout as its fallback: if the
+ * database cannot answer, failures are still counted in this process rather
+ * than not at all, and a lock either store holds is honoured.
+ */
+export function withMemoryFallback(
+  shared: SharedLoginFailureLockout,
+  memory: LoginFailureLockout,
+  onError: (error: unknown) => void = () => undefined
+): SharedLoginFailureLockout {
+  return {
+    async remainingLockMs(username) {
+      const local = memory.remainingLockMs(username);
+      try {
+        return Math.max(local, await shared.remainingLockMs(username));
+      } catch (error) {
+        onError(error);
+        return local;
+      }
+    },
+    async recordFailure(username) {
+      memory.recordFailure(username);
+      try {
+        await shared.recordFailure(username);
+      } catch (error) {
+        onError(error);
+      }
+    },
+    async recordSuccess(username) {
+      memory.recordSuccess(username);
+      try {
+        await shared.recordSuccess(username);
+      } catch (error) {
+        onError(error);
+      }
+    },
+  };
+}
+
+const LOCKOUT_OPTIONS = {
   maxFailures: LOGIN_LOCKOUT_MAX_FAILURES,
   windowMs: LOGIN_LOCKOUT_WINDOW_MS,
   lockMs: LOGIN_LOCKOUT_DURATION_MS,
-});
+};
+
+/**
+ * Same store rule as sharedRateLimitStore: Postgres unless RATE_LIMIT_STORE=memory,
+ * or under NODE_ENV=test without RATE_LIMIT_STORE.
+ */
+export function buildLoginFailureLockout(env: NodeJS.ProcessEnv = process.env): SharedLoginFailureLockout {
+  const memory = createLoginFailureLockout(LOCKOUT_OPTIONS);
+  const configured = env.RATE_LIMIT_STORE;
+  if (configured === "memory" || (!configured && env.NODE_ENV === "test")) return asShared(memory);
+  return withMemoryFallback(createPostgresLoginFailureLockout(LOCKOUT_OPTIONS), memory, (error) =>
+    logger.warn("[Auth] Shared login lockout unavailable; counting in this process only.", {
+      error: error instanceof Error ? error.message : String(error),
+    })
+  );
+}
+
+export const loginFailureLockout = buildLoginFailureLockout();
