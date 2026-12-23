@@ -287,19 +287,30 @@ function evaluate() {
     )
   );
 
-  // --- Second factor for privileged accounts (source) ---
+  // --- Second factor for privileged accounts (source + this process's setting) ---
+  // The owner made authenticator setup opt-in (TWO_FACTOR_REQUIRED_ROLES); by
+  // default only enrolled accounts are asked for a code. The audit confirms the
+  // mechanism exists and warns until the privileged roles are opted in.
   const coreAuthSource = readText("server/routes/auth/coreAuthRoutes.ts") ?? "";
   const twoFactorPolicySource = readText("server/services/security/twoFactorPolicy.ts") ?? "";
-  const requiresSecondFactor =
-    /beginSecondFactorIfRequired\(/.test(coreAuthSource) &&
-    /"Owner",\s*"Admin",\s*"Developer"/.test(twoFactorPolicySource);
+  const hasSecondFactor =
+    /beginSecondFactorIfRequired\(/.test(coreAuthSource) && /TWO_FACTOR_REQUIRED_ROLES/.test(twoFactorPolicySource);
+  const requiredRoles = new Set(
+    (process.env.TWO_FACTOR_REQUIRED_ROLES ?? "")
+      .split(",")
+      .map((role) => role.trim())
+      .filter(Boolean)
+  );
+  const privilegedRequired = ["Owner", "Admin", "Developer"].every((role) => requiredRoles.has(role));
   checks.push(
     check(
       "auth.privilegedSecondFactor",
-      requiresSecondFactor ? "PASS" : "FAIL",
-      requiresSecondFactor
-        ? "Password sign-in asks Owner/Admin/Developer accounts for an authenticator code in production."
-        : "Could not confirm password sign-in requires a second factor for privileged roles.",
+      !hasSecondFactor ? "FAIL" : privilegedRequired ? "PASS" : "WARN",
+      !hasSecondFactor
+        ? "Could not confirm password sign-in can ask for an authenticator code."
+        : privilegedRequired
+          ? "Password sign-in asks Owner/Admin/Developer accounts for an authenticator code."
+          : "Enrolled accounts are asked for an authenticator code; set TWO_FACTOR_REQUIRED_ROLES=Owner,Admin,Developer to require it for every privileged account.",
       ["server/routes/auth/coreAuthRoutes.ts", "server/services/security/twoFactorPolicy.ts"]
     )
   );
