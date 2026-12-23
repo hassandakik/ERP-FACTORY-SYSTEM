@@ -69,7 +69,7 @@ that works there.
 |---|---|
 | TOTP (RFC 6238) | `server/security/totp.ts` |
 | Encryption and recovery codes | `server/security/twoFactorSecretBox.ts` |
-| Storage (migration 0102) | `server/services/security/twoFactorStore.ts` |
+| Storage (migration 0103) | `server/services/security/twoFactorStore.ts` |
 | Pending step after the password | `server/routes/auth/twoFactorChallenge.ts` |
 | `POST /api/auth/2fa/enroll/start`, `/enroll/confirm`, `/verify` | `server/routes/auth/twoFactorRoutes.ts` |
 | Sign-in dialog | `client/src/pages/LoginTwoFactorDialog.tsx` |

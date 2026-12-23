@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 9699,
+    "scannedFiles": 9715,
     "perRoot": {
-      "server": 5176,
+      "server": 5181,
       "shared": 354,
-      "scripts": 397,
-      "migrations": 199,
-      "tests": 3570
+      "scripts": 398,
+      "migrations": 200,
+      "tests": 3579
     },
     "totalSites": 1562,
     "byCategory": {
@@ -17693,7 +17693,7 @@
       "findingId": "RSQL-0797",
       "id": "9bb6f2f17fbf99c7ee7b",
       "path": "server/services/hmdConnector/moduleProperties.ts",
-      "line": 30,
+      "line": 32,
       "category": "query-text",
       "sink": "db.query",
       "context": "contract",

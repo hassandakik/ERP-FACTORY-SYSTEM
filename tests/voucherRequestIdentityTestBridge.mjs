@@ -1,6 +1,7 @@
 import supertest from "supertest";
 import { afterEach } from "vitest";
 import { pool } from "../server/db";
+import { targetsDisposableTestDatabase } from "./helpers/disposableTestDatabase.mjs";
 
 const STATE_CHANGING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const GENERATED_KEY = Symbol("generatedVoucherRequestIdentity");
@@ -44,7 +45,7 @@ async function cleanupGeneratedRequestIdentity(request) {
   // cleanup query. Explicit idempotency keys are never stored here and are
   // intentionally preserved for replay assertions within the current test.
   request[GENERATED_KEY] = null;
-  if (!process.env.DATABASE_URL && !process.env.PGHOST) return;
+  if (!targetsDisposableTestDatabase()) return;
   try {
     await pool.query("DELETE FROM accounting_posting_requests WHERE idempotency_key = $1", [generatedKey]);
   } catch {
@@ -60,7 +61,7 @@ async function cleanupGeneratedRequestIdentity(request) {
 // dedicated Phase 2 and Phase 3 identity proofs deliberately carry markers
 // across test cases and remain excluded explicitly.
 afterEach(async () => {
-  if (!process.env.DATABASE_URL && !process.env.PGHOST) return;
+  if (!targetsDisposableTestDatabase()) return;
   try {
     await pool.query(
       "DELETE FROM accounting_posting_requests WHERE source_type IS DISTINCT FROM $1 AND source_type IS DISTINCT FROM $2",

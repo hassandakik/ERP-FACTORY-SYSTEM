@@ -406,7 +406,11 @@
       "checksum": "9187940ee9989cb4804aedb246de9f9c6e009747adf7cdf4a1e87663787fb086"
     },
     {
-      "id": "0102_user_two_factor",
+      "id": "0102_audit_log_lookup_indexes",
+      "checksum": "516ccc5c9a565d5c415a0b4a023b5058a90a73b26e2fee79cf4ccc160577c67a"
+    },
+    {
+      "id": "0103_user_two_factor",
       "checksum": "a20abbba9a9f8d3b31167e104623073e19d0fff9d8f3452a4a60c4f21c0755b2"
     }
   ]
