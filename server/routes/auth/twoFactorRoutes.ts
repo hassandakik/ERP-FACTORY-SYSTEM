@@ -135,10 +135,12 @@ function forPendingSignIn(action: string, handler: PendingHandler) {
   };
 }
 
+function refuseAlreadyEnrolled(res: Response) {
+  return res.status(409).json({ message: "An authenticator app is already set up.", code: "TWO_FACTOR_ENROLLED" });
+}
+
 async function startEnrollment(_req: Request, res: Response, pending: PendingSignIn) {
-  if (pending.enrolled || (await getTwoFactorEnrollment(pending.userId))) {
-    return res.status(409).json({ message: "An authenticator app is already set up.", code: "TWO_FACTOR_ENROLLED" });
-  }
+  if (pending.enrolled || (await getTwoFactorEnrollment(pending.userId))) return refuseAlreadyEnrolled(res);
   const secret = generateTotpSecret();
   pending.enrollmentSecret = sealTwoFactorSecret(secret);
   res.json({
@@ -159,12 +161,13 @@ async function confirmEnrollment(req: Request, res: Response, pending: PendingSi
   if (step === null) return refuseCode(req, res, pending);
 
   const recoveryCodes = generateRecoveryCodes();
-  await saveTwoFactorEnrollment({
+  const saved = await saveTwoFactorEnrollment({
     userId: pending.userId,
     secretCiphertext: pending.enrollmentSecret,
     confirmedStep: step,
     recoveryCodeHashes: recoveryCodes.map(hashRecoveryCode),
   });
+  if (!saved) return refuseAlreadyEnrolled(res);
   logger.info("[Auth] Two-factor sign-in enrolled.", { userId: pending.userId });
   await finishSignIn(req, res, pending, { recoveryCodes });
 }

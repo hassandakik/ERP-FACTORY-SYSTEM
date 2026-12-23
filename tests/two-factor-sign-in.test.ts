@@ -96,6 +96,35 @@ describe("two-factor sign-in", () => {
       expect(codes.map((row) => row.code_hash)).not.toContain(confirm.body.recoveryCodes[0]);
     }));
 
+  it("keeps the first authenticator when two browsers set one up at the same time", () =>
+    withFactoryWorld(async (w) => {
+      requireFor("Admin");
+      const first = await passwordStep(w.username);
+      const second = await passwordStep(w.username);
+      const firstStart = await first.post("/api/auth/2fa/enroll/start");
+      const secondStart = await second.post("/api/auth/2fa/enroll/start");
+      expect([firstStart.status, secondStart.status]).toEqual([200, 200]);
+
+      const firstConfirm = await first.post("/api/auth/2fa/enroll/confirm", {
+        code: currentCode(firstStart.body.secret),
+      });
+      expect(firstConfirm.status).toBe(200);
+      const [saved] = await w.q<{ secret_ciphertext: string }>(
+        `SELECT secret_ciphertext FROM user_two_factor WHERE user_id = $1`,
+        [w.userId]
+      );
+
+      const late = await second.post("/api/auth/2fa/enroll/confirm", { code: currentCode(secondStart.body.secret) });
+      expect(late.status).toBe(409);
+      expect(late.body.code).toBe("TWO_FACTOR_ENROLLED");
+      expect((await second.me()).status).toBe(401);
+      expect(await w.q(`SELECT secret_ciphertext FROM user_two_factor WHERE user_id = $1`, [w.userId])).toEqual([
+        saved,
+      ]);
+      const codes = await w.q(`SELECT 1 FROM user_two_factor_recovery_codes WHERE user_id = $1`, [w.userId]);
+      expect(codes).toHaveLength(10);
+    }));
+
   it("signs an enrolled user in with a code once, and refuses the same code again", () =>
     withFactoryWorld(async (w) => {
       requireFor("Admin");

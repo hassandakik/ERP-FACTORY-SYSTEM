@@ -22,6 +22,8 @@ import { recoverDeploymentRead } from "./deploymentReadRecovery";
 /** Session writes a read-only cold-start viewer may still make (sign in / out). */
 const COLD_START_ALLOWED_WRITES = new Set([
   "/api/auth/login",
+  API.auth.twoFactorEnrollStart.path,
+  API.auth.twoFactorEnrollConfirm.path,
   API.auth.twoFactorVerify.path,
   "/api/auth/logout",
   "/api/csrf-token",

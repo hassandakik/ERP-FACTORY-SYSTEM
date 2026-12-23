@@ -28,23 +28,29 @@ export async function getTwoFactorEnrollment(userId: string, pool?: StorePool): 
   return rows[0] ? { secretCiphertext: rows[0].secret_ciphertext, lastUsedStep: Number(rows[0].last_used_step) } : null;
 }
 
-/** Saves a confirmed enrolment and replaces any recovery codes, in one transaction. */
+/**
+ * Saves a first confirmed enrolment and its recovery codes, in one transaction.
+ * False when the account already has one: a second sign-in that started
+ * setting up at the same time must not replace the authenticator (and the
+ * recovery codes) the first one just saved. Resetting is the admin script.
+ */
 export async function saveTwoFactorEnrollment(
   input: { userId: string; secretCiphertext: string; confirmedStep: number; recoveryCodeHashes: string[] },
   pool?: StorePool
-): Promise<void> {
+): Promise<boolean> {
   const client = await (pool ?? (await appPool())).connect();
   try {
     await client.query("BEGIN");
-    await client.query(
+    const inserted = await client.query(
       `INSERT INTO user_two_factor (user_id, secret_ciphertext, enabled_at, last_used_step)
        VALUES ($1, $2, now(), $3)
-       ON CONFLICT (user_id) DO UPDATE
-          SET secret_ciphertext = EXCLUDED.secret_ciphertext,
-              enabled_at = EXCLUDED.enabled_at,
-              last_used_step = EXCLUDED.last_used_step`,
+       ON CONFLICT (user_id) DO NOTHING`,
       [input.userId, input.secretCiphertext, input.confirmedStep]
     );
+    if ((inserted.rowCount ?? 0) !== 1) {
+      await client.query("ROLLBACK");
+      return false;
+    }
     await client.query(`DELETE FROM user_two_factor_recovery_codes WHERE user_id = $1`, [input.userId]);
     for (const hash of input.recoveryCodeHashes) {
       await client.query(`INSERT INTO user_two_factor_recovery_codes (user_id, code_hash) VALUES ($1, $2)`, [
@@ -53,6 +59,7 @@ export async function saveTwoFactorEnrollment(
       ]);
     }
     await client.query("COMMIT");
+    return true;
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);
     throw error;
