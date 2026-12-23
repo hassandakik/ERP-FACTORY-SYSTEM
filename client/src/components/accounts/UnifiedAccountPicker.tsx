@@ -118,7 +118,11 @@ export function UnifiedAccountPicker(props: UnifiedAccountPickerProps) {
           <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden="true" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className={cn("w-[min(420px,calc(100vw-2rem))] p-0", props.contentClassName)}>
+      <PopoverContent
+        align="start"
+        aria-label={props.ariaLabel ?? placeholder}
+        className={cn("w-[min(420px,calc(100vw-2rem))] p-0", props.contentClassName)}
+      >
         <Command shouldFilter={false}>
           <CommandInput
             value={query}
@@ -128,11 +132,7 @@ export function UnifiedAccountPicker(props: UnifiedAccountPickerProps) {
             data-testid={props.searchTestId ?? (props.testId ? `${props.testId}-search` : undefined)}
           />
           <CommandList className="max-h-64">
-            {filtered.length === 0 ? (
-              <p className="px-3 py-6 text-center text-sm text-muted-foreground">
-                {props.emptyMessage ?? "No matching accounts."}
-              </p>
-            ) : (
+            {filtered.length > 0 && (
               <CommandGroup>
                 {filtered.map((option) => (
                   <CommandItem
@@ -151,12 +151,18 @@ export function UnifiedAccountPicker(props: UnifiedAccountPickerProps) {
                 ))}
               </CommandGroup>
             )}
-            {filtered.length >= (props.maxResults ?? 250) ? (
-              <p className="px-3 pb-2 text-xs text-muted-foreground">
-                Showing first {props.maxResults ?? 250} matches. Refine your search.
-              </p>
-            ) : null}
           </CommandList>
+          {/* Outside the list: a listbox may only hold options. */}
+          {filtered.length === 0 ? (
+            <p className="px-3 py-6 text-center text-sm text-muted-foreground">
+              {props.emptyMessage ?? "No matching accounts."}
+            </p>
+          ) : null}
+          {filtered.length >= (props.maxResults ?? 250) ? (
+            <p className="px-3 pb-2 text-xs text-muted-foreground">
+              Showing first {props.maxResults ?? 250} matches. Refine your search.
+            </p>
+          ) : null}
           {(props.mode === "multiple" ? values.length > 0 : props.allowClear && Boolean(props.value)) && (
             <div className="border-t p-2 text-end">
               <Button type="button" size="sm" variant="ghost" onClick={handleClear}>

@@ -25,6 +25,7 @@ export function FactoryPosToolbar({ model }: { model: FactoryPosModel }) {
         <Select value={model.locationId} onValueChange={model.setLocationId}>
           <SelectTrigger
             className="h-10 w-full rounded-xl border-border/70 bg-background/60 sm:w-48"
+            aria-label="Location"
             data-testid="select-location"
           >
             <SelectValue placeholder="Select location" />
@@ -46,6 +47,7 @@ export function FactoryPosToolbar({ model }: { model: FactoryPosModel }) {
           value={model.txDate}
           onChange={(e) => model.setTxDate(e.target.value)}
           className="h-10 w-full rounded-xl border-border/70 bg-background/60 sm:w-36"
+          aria-label="Date"
           data-testid="input-sale-date"
         />
       </div>
@@ -55,6 +57,7 @@ export function FactoryPosToolbar({ model }: { model: FactoryPosModel }) {
         <Select value={model.currencyCode} onValueChange={model.setCurrencyCode}>
           <SelectTrigger
             className="h-10 w-24 rounded-xl border-border/70 bg-background/60 sm:w-28"
+            aria-label="Currency"
             data-testid="select-currency"
           >
             <SelectValue />
@@ -141,6 +144,7 @@ export function FactoryPosToolbar({ model }: { model: FactoryPosModel }) {
           >
             <SelectTrigger
               className="h-10 w-full rounded-xl border-border/70 bg-background/60 sm:w-48"
+              aria-label="Customer"
               data-testid="select-credit-customer"
             >
               <SelectValue placeholder="Select customer *" />

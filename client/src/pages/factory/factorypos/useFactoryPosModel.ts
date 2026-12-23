@@ -27,7 +27,6 @@ export function useFactoryPosModel() {
     setMobileBrowseOpen: model.setMobileBrowseOpen,
     setMobileRowEditIdx: model.setMobileRowEditIdx,
     setMobileRowEditOpen: model.setMobileRowEditOpen,
-    setMobileRowTarget: model.setMobileRowTarget,
     setNotes: model.setNotes,
     setPaymentType: model.setPaymentType,
     setRows: model.setRows,

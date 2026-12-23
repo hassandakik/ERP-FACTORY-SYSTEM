@@ -63,7 +63,11 @@ function ExpenseDeductions({ model }: { model: FactoryPosModel }) {
       {model.expenseRows.map((exp, idx) => (
         <div key={exp.id} className="flex gap-2 items-center">
           <Select value={exp.accountId} onValueChange={(v) => model.updateExpenseRow(idx, "accountId", v)}>
-            <SelectTrigger className="flex-1 min-w-0" data-testid={`select-expense-account-${idx}`}>
+            <SelectTrigger
+              className="flex-1 min-w-0"
+              aria-label="Expense account"
+              data-testid={`select-expense-account-${idx}`}
+            >
               <SelectValue placeholder="Expense account" />
             </SelectTrigger>
             <SelectContent>
@@ -172,6 +176,7 @@ function CartRows({ model }: { model: FactoryPosModel }) {
                     model.inputRefs.current[`${idx}-${col.key}`] = el;
                   }}
                   type="number"
+                  aria-label={col.label}
                   inputMode="decimal"
                   value={cartInputValue(row, col.key)}
                   onChange={(e) =>
@@ -280,9 +285,7 @@ function CartProductName({ row }: { row: FactoryPosModel["rows"][number] }) {
       {row.productId ? (
         <div className="min-w-0">
           <div className="truncate">{row.productName}</div>
-          {row.articleCode && (
-            <div className="text-xs text-muted-foreground truncate">{row.articleCode}</div>
-          )}
+          {row.articleCode && <div className="text-xs text-muted-foreground truncate">{row.articleCode}</div>}
         </div>
       ) : (
         <span className="text-muted-foreground/50 text-xs">Click a product →</span>

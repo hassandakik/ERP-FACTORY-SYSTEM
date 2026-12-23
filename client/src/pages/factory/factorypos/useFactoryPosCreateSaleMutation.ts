@@ -54,7 +54,7 @@ function resetSaleForm(params: FactoryPosSaleMutationParams) {
 }
 
 export function useFactoryPosCreateSaleMutation(params: FactoryPosSaleMutationParams) {
-  const { ccPrefix, locationId, refSacCheckoutGate, toast, total } = params;
+  const { ccPrefix, refSacCheckoutGate, toast, total } = params;
   return useMutation({
     onSettled: () => refSacCheckoutGate.finishCheckout(),
     mutationFn: (data: unknown) => apiRequest("POST", "/api/factory/pos/sale", data),
@@ -65,7 +65,7 @@ export function useFactoryPosCreateSaleMutation(params: FactoryPosSaleMutationPa
         void invalidateRefSacReports();
       }
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory", locationId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"] });
       storeSavedSale(params, data);
       resetSaleForm(params);
       void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
