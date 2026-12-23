@@ -36,6 +36,14 @@ function permitsApproval({ grant, can, role, locationId }: Access, rule: Rule, a
     return false;
   return true;
 }
+function destinationRule(rule: Rule) {
+  return (
+    rule.resource === "pos.role-workspace" &&
+    rule.permission === "retail.pos" &&
+    rule.requires === "approve" &&
+    ["business.pos.role-workspace.approve.preview", "business.pos.role-workspace.approve.post"].includes(rule.id)
+  );
+}
 function permitsModule({ can, role, locationId }: Access, rule: Rule) {
   if (/^phase(9|10|11)\./.test(rule.id) && !can(rule.permission, "view")) return false;
   if (
@@ -44,7 +52,7 @@ function permitsModule({ can, role, locationId }: Access, rule: Rule) {
     (!["Admin", "Developer"].includes(role) || locationId !== null)
   )
     return false;
-  if (locationId !== null && !rule.id.startsWith("phase10.remaining.")) return false;
+  if (locationId !== null && !destinationRule(rule) && !rule.id.startsWith("phase10.remaining.")) return false;
   return true;
 }
 function permitsRemaining({ companyType, locationId }: Access, rule: Rule) {
@@ -60,6 +68,16 @@ function permitsRemaining({ companyType, locationId }: Access, rule: Rule) {
 }
 function permitsCompany(access: Access, rule: Rule, approval: boolean) {
   if (rule.id.startsWith("business.")) {
+    if (destinationRule(rule))
+      return (
+        access.companyType === "erp" &&
+        !access.customType &&
+        !access.viewOnly &&
+        access.can(rule.permission, "view") &&
+        (approval
+          ? access.role === "Admin" && access.locationId === null
+          : access.role === "POS" && access.locationId !== null)
+      );
     const group = rule.resource.split(".")[0];
     return (
       (access.role === "Admin" ||

@@ -952,5 +952,61 @@
       "fld_cost_price"
     ],
     "permission": "erp.inventory"
+  },
+  {
+    "resource": "erp.sales.pos-edit",
+    "action": "edit",
+    "routeId": "PUT /api/vouchers/:id/sales#1",
+    "features": [
+      "mod_accounting",
+      "mod_pos",
+      "mod_inventory",
+      "fld_cost_price"
+    ],
+    "permission": "erp.sales"
+  },
+  {
+    "resource": "erp.sales.item-replacement",
+    "action": "edit",
+    "routeId": "POST /api/pos/item-replacements#1",
+    "features": [
+      "mod_pos",
+      "mod_accounting",
+      "mod_inventory",
+      "fld_cost_price"
+    ],
+    "permission": "erp.sales"
+  },
+  {
+    "resource": "erp.sales.pos-import",
+    "action": "import",
+    "routeId": "POST /api/pos-import/import#1",
+    "features": [
+      "act_import_data",
+      "mod_pos",
+      "mod_accounting",
+      "mod_inventory",
+      "fld_cost_price"
+    ],
+    "permission": "erp.sales"
+  },
+  {
+    "resource": "erp.sales.tools",
+    "action": "edit",
+    "routeId": "PUT /api/vouchers/:id/sales#1",
+    "features": [
+      "mod_accounting",
+      "mod_pos",
+      "mod_inventory",
+      "fld_cost_price"
+    ],
+    "permission": "erp.sales"
+  },
+  {
+    "resource": "pos.role-workspace",
+    "action": "approve",
+    "routeId": "POST /api/pos-transfer-approval/destination/:destinationId/approve-send#1",
+    "features": [],
+    "permission": "retail.pos"
   }
 ]

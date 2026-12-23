@@ -2056,7 +2056,7 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedPolicy.ts",
-      "blobSha": "787fae38f1b20abc4f174acfd239247fe419a515"
+      "blobSha": "587db166b3c3cc2c10a5fd8e3500e8c6e72ede76"
     },
     {
       "path": "server/services/hmdConnector/purchaseImportBindings.ts",
@@ -2272,7 +2272,7 @@
     },
     {
       "path": "server/services/hmdConnector/posDraftAuthorization.ts",
-      "blobSha": "ea88dcc3c403e656dd0d1f309ddae1e757667705"
+      "blobSha": "32400efd76da9fc93e3a59b032591a0722e6af36"
     },
     {
       "path": "server/services/hmdConnector/posDraftBindings.ts",
@@ -2484,11 +2484,11 @@
     },
     {
       "path": "server/services/hmdConnector/businessWrites.ts",
-      "blobSha": "b6e563d53fc65d0a148d020a1609056090f8d5c6"
+      "blobSha": "a4b05e51d9674d137f160d5e6fa7a2c8efc00833"
     },
     {
       "path": "tests/hmd-business-writes.database.test.ts",
-      "blobSha": "98727fb9c9b2c6e213bc311d689d613af4e5110b"
+      "blobSha": "029f72f66b6576d2a24ccdd01bf98af5db470f72"
     },
     {
       "path": "server/routes/ledger/ledgerAccountCreate.ts",
@@ -2720,7 +2720,7 @@
     },
     {
       "path": "tests/hmd-erp-inventory-fixtures.ts",
-      "blobSha": "5813bf086ca59d78d0ce5e1ddc5874388137db19"
+      "blobSha": "3f5ec5c1d50490af7283bd07598ef8c5631f7205"
     },
     {
       "path": "server/routes/helpers/proformaBarcodeHelpers.ts",
@@ -2861,6 +2861,22 @@
     {
       "path": "server/routes/reports/registerClosingStockSummaryRoutes.ts",
       "blobSha": "69b2e4025ceaee4dadbd7686a47f63ca0e57d2c7"
+    },
+    {
+      "path": "server/services/hmdConnector/businessAdapters.ts",
+      "blobSha": "6a26c0124d6b4f817ec687a7a42d020e8fdd6a0e"
+    },
+    {
+      "path": "server/services/hmdConnector/businessDestination.ts",
+      "blobSha": "4b493dd069e21723969d2ecae3fb4667670f4bab"
+    },
+    {
+      "path": "server/services/hmdConnector/businessSale.ts",
+      "blobSha": "44cb99b06516e21b2a9dc30720a70d6a4ad3ecd0"
+    },
+    {
+      "path": "server/services/pos/posImport/postPosImport.ts",
+      "blobSha": "1bdd5abc46fe58593f764f59b848843f64c15b0e"
     }
   ]
 }

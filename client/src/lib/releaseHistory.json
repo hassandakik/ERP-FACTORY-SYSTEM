@@ -3,6 +3,7 @@
     "version": "3.39.0",
     "date": "2026-12-23",
     "changes": [
+      "Bind POS sale corrections, replacements, structured USD imports and assigned POS transfer approvals in isolation with no outbound delivery.",
       "Add approved own-container tracking imports, empty purchase order renumbering and pre-cutover opening stock carry-forward with cost permissions.",
       "Add isolated retail product creation, standalone Factory daybook journal voids and independent Properties leases with monthly billing rows.",
       "Review matched payroll totals, draft adjustments, label replacements and unused offload reversals.",

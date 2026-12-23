@@ -1,3 +1,5 @@
+import { isolatedIdentity } from "../server/services/hmdConnector/isolatedIdentity";
+import { saleFixture, destinationFixture } from "./hmd-erp-inventory-fixtures";
 import { inventoryFixture, verifyInventory, purchasingFixture, verifyPurchasing } from "./hmd-erp-inventory-fixtures";
 import { workerPlan } from "../server/services/hmdConnector/businessWorker";
 import { describe, it, expect, afterAll } from "vitest";
@@ -17,14 +19,16 @@ describe("ledger actions", () => {
   it.each(entries)(
     "scopes $resource $action, rejects altered and stale plans and rolls back",
     async ({ resource, action, permission, routeId }) => {
-      const optional = routeId.includes("/api/vouchers/") && action !== "reverse";
+      const sale = resource.startsWith("erp.sales.") && ["edit", "import"].includes(action);
+      const optional = !sale && routeId.includes("/api/vouchers/") && action !== "reverse";
       const url = new URL(process.env.DATABASE_URL ?? "postgresql://invalid");
       if (process.env.NODE_ENV !== "test" || !["127.0.0.1", "localhost"].includes(url.hostname))
         throw Error("Local test only");
       const db = await pool.connect();
       try {
         await db.query("begin");
-        const companyType = resource.split(".")[0];
+        const destination = resource === "pos.role-workspace";
+        const companyType = destination ? "erp" : resource.split(".")[0];
         const companyId = Number(
           (
             await db.query(
@@ -68,7 +72,13 @@ describe("ledger actions", () => {
         };
         expect(rule.permission).toBe(permission);
         expect(permits({ ...access, grant: { ...grant, approve: true } }, rule, true)).toBe(true);
-        expect(permits(access, rule, false)).toBe(true);
+        expect(permits(access, rule, false)).toBe(!destination);
+        if (destination) {
+          const terminal = { ...access, role: "POS", locationId: 1 };
+          expect(permits(terminal, rule, false)).toBe(true);
+          expect(permits({ ...terminal, viewOnly: true }, rule, false)).toBe(false);
+          expect(permits({ ...terminal, locationId: null }, rule, false)).toBe(false);
+        }
         const ownerRemoval = resource === "factory.bales" && action === "delete";
         const owner = { ...access, role: "Owner" };
         expect(permits(owner, rule, false)).toBe(ownerRemoval);
@@ -464,60 +474,69 @@ describe("ledger actions", () => {
           ).rows[0].id;
           return { purchaseOrderId, poNumber: "PO2" };
         }
-        const request: Record<string, Json> =
-          resource === "erp.stock.closing-summary"
-            ? await (async () => {
-                await inventoryFixture(db, companyId, false);
-                return { asOfDate: "2025-01-31", expectedItems: 1 };
-              })()
-            : tracking || renumber
-              ? await transitFixture()
-              : voidJournal
-                ? { voucherId: (await journal()).voucherId }
-                : resource === "retail.products"
-                  ? {
-                      name: "Coat",
-                      brandName: "Winter",
-                      code: "WT",
-                      variants: [{ size: "M", color: "blue", cost: "10", sellingPrice: "18" }],
-                    }
-                  : payroll
-                    ? await payrollFixture()
-                    : invoice
-                      ? await invoiceFixture()
-                      : mix
-                        ? await mixFixture()
-                        : raw
-                          ? await rawFixture()
-                          : purchasing
-                            ? await purchasingFixture(db, companyId, kind)
-                            : inventory
-                              ? await inventoryFixture(db, companyId, loaded)
-                              : factoryContainer
-                                ? await factoryContainerInput()
-                                : documentEntry
-                                  ? await daybookInput()
-                                  : stock
-                                    ? await stockInput()
-                                    : loading
-                                      ? await loadingInput()
-                                      : worker
-                                        ? await workerInput()
-                                        : pressing
-                                          ? { day: "2025-01-02", hour: 10, targetKgPerHour: 850 }
-                                          : remove || changeDate || proforma || action === "approve"
-                                            ? await orderInput()
-                                            : party
-                                              ? await contact()
-                                              : rental
-                                                ? await unit()
-                                                : action === "reverse" || optional
-                                                  ? await journal()
-                                                  : action === "create"
-                                                    ? { name: "Created", code: "NEWLED", accountType: "Asset" }
-                                                    : action === "edit"
-                                                      ? { name: "Renamed", accountId }
-                                                      : { accountId };
+        const request: Record<string, Json> = destination
+          ? await destinationFixture(db, companyId, employeeId)
+          : sale
+            ? await saleFixture(db, companyId, accountId, resource)
+            : resource === "erp.stock.closing-summary"
+              ? await (async () => {
+                  await inventoryFixture(db, companyId, false);
+                  return { asOfDate: "2025-01-31", expectedItems: 1 };
+                })()
+              : tracking || renumber
+                ? await transitFixture()
+                : voidJournal
+                  ? { voucherId: (await journal()).voucherId }
+                  : resource === "retail.products"
+                    ? {
+                        name: "Coat",
+                        brandName: "Winter",
+                        code: "WT",
+                        variants: [{ size: "M", color: "blue", cost: "10", sellingPrice: "18" }],
+                      }
+                    : payroll
+                      ? await payrollFixture()
+                      : invoice
+                        ? await invoiceFixture()
+                        : mix
+                          ? await mixFixture()
+                          : raw
+                            ? await rawFixture()
+                            : purchasing
+                              ? await purchasingFixture(db, companyId, kind)
+                              : inventory
+                                ? await inventoryFixture(db, companyId, loaded)
+                                : factoryContainer
+                                  ? await factoryContainerInput()
+                                  : documentEntry
+                                    ? await daybookInput()
+                                    : stock
+                                      ? await stockInput()
+                                      : loading
+                                        ? await loadingInput()
+                                        : worker
+                                          ? await workerInput()
+                                          : pressing
+                                            ? { day: "2025-01-02", hour: 10, targetKgPerHour: 850 }
+                                            : remove || changeDate || proforma || action === "approve"
+                                              ? await orderInput()
+                                              : party
+                                                ? await contact()
+                                                : rental
+                                                  ? await unit()
+                                                  : action === "reverse" || optional
+                                                    ? await journal()
+                                                    : action === "create"
+                                                      ? { name: "Created", code: "NEWLED", accountType: "Asset" }
+                                                      : action === "edit"
+                                                        ? { name: "Renamed", accountId }
+                                                        : { accountId };
+        const identity = isolatedIdentity([grant], () => true);
+        const live = await identity.resolve(db, employeeId, companyId);
+        if (!live) throw Error(base);
+        expect(permits(live, rule, false), base + " live membership").toBe(true);
+        expect(permits({ ...live, grant: { ...grant, operations: [] } }, rule, false)).toBe(false);
+        expect(permits({ ...live, viewOnly: true }, rule, false)).toBe(false);
         function invocation(suffix: string, input: Json) {
           const op = layer.tools.find((t) => t.operation.id === base + suffix)?.operation;
           if (!op) throw Error(base);
@@ -583,6 +602,27 @@ describe("ledger actions", () => {
             (await db.query("select barcode from retail_product_variants where company_id=$1", [companyId])).rows[0]
               .barcode
           ).toBeTruthy();
+          await expect(post.run()).rejects.toThrow();
+          return;
+        }
+        if (destination) {
+          expect(
+            (await db.query("select status from stock_transfer_revisions where id=$1", [request.revisionId])).rows[0]
+              .status
+          ).toBe("approved");
+          await expect(post.run()).rejects.toThrow();
+          return;
+        }
+        if (sale) {
+          const rows = (
+            await db.query(
+              "select s.*,i.quantity as remaining from sales_items s join vouchers v on v.id=s.voucher_id join inventory i on i.location_id=v.location_id and i.stock_item_id=s.stock_item_id where v.company_id=$1",
+              [companyId]
+            )
+          ).rows;
+          expect(rows.length).toBe(1);
+          expect(Number(rows[0].total_sales)).toBe(request.price ? 32 : 30);
+          expect(Number(rows[0].remaining)).toBe(request.price ? 5 : 4);
           await expect(post.run()).rejects.toThrow();
           return;
         }

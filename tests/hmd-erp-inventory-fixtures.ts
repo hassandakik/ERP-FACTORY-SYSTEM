@@ -115,3 +115,83 @@ export async function verifyPurchasing(db: PoolClient, companyId: number, kind: 
       ).rows.map((r) => Number(r.total_amount))
     ).toEqual([350.18]);
 }
+export async function saleFixture(
+  db: PoolClient,
+  c: number,
+  cash: number,
+  resource: string
+): Promise<Record<string, Json>> {
+  await inventoryFixture(db, c, false);
+  const { location_id: locationId, stock_item_id: item } = (
+    await db.query("select location_id,stock_item_id from inventory where company_id=$1", [c])
+  ).rows[0];
+  const rev = (
+    await db.query(
+      "insert into ledger_accounts(company_id,code,name,account_type) values($1,'SALES_REV','Sales Revenue','Income') returning id",
+      [c]
+    )
+  ).rows[0].id;
+  if (resource === "erp.sales.pos-import")
+    return {
+      saleDate: "2025-01-01",
+      locationId,
+      cashAccountId: cash,
+      reference: "TEST",
+      items: [{ quantity: 1, barcode: "TEES", rate: "30" }],
+    };
+  const voucherId = (
+    await db.query(
+      "insert into vouchers(company_id,voucher_number,voucher_type,voucher_date,effective_date,total_amount,currency,location_id,description,is_credit_sale,source_module) values($1,'TESTSALE','Sales','2025-01-01','2025-01-01',30,'USD',$2,'Test',false,'ERP') returning id",
+      [c, locationId]
+    )
+  ).rows[0].id;
+  await db.query(
+    "insert into voucher_entries(company_id,voucher_id,ledger_account_id,debit_amount,credit_amount) values ($1,$2,$3,30,0),($1,$2,$4,0,30)",
+    [c, voucherId, cash, rev]
+  );
+  const saleItemId = (
+    await db.query(
+      "insert into sales_items(voucher_id,stock_item_id,quantity,selling_price,cost_price,total_sales,total_cost,profit) values($1,$2,1,30,20,30,20,10) returning id",
+      [voucherId, item]
+    )
+  ).rows[0].id;
+  if (resource !== "erp.sales.item-replacement") return { voucherId, saleItemId, price: "32" };
+  const replacementStockItemId = (
+    await db.query("insert into stock_items(company_id,code,name,uom) values($1,'NEW','New','Bale') returning id", [c])
+  ).rows[0].id;
+  await db.query(
+    "insert into inventory(company_id,location_id,stock_item_id,quantity,average_rate,total_value) values($1,$2,$3,5,20,100)",
+    [c, locationId, replacementStockItemId]
+  );
+  return { voucherId, saleItemId, replacementStockItemId };
+}
+
+export async function destinationFixture(db: PoolClient, c: number, u: string): Promise<Record<string, Json>> {
+  const { transferId } = await inventoryFixture(db, c, false);
+  const { destination_location_id: locationId, source_location_id: source } = (
+    await db.query("select * from stock_transfer_vouchers where id=$1", [transferId])
+  ).rows[0];
+  await db.query(
+    "update user_company_roles set role='POS',assigned_location_id=$3 where company_id=$1 and user_id=$2",
+    [c, u, locationId]
+  );
+  await db.query("insert into user_locations(company_id,user_id,location_id) values($1,$2,$3)", [c, u, locationId]);
+  const g = (
+    await db.query(
+      "insert into stock_transfer_export_wa_groups(company_id,name,chat_id) values($1,'Test','invalid-test') returning id",
+      [c]
+    )
+  ).rows[0].id;
+  await db.query("insert into pos_transfer_approval_settings(company_id,user_id,group_id) values($1,$2,$3)", [c, u, g]);
+  const revisionId = (
+    await db.query(
+      "insert into stock_transfer_revisions(transfer_id,revision_number,created_by,optional) values($1,1,'other',true) returning id",
+      [transferId]
+    )
+  ).rows[0].id;
+  await db.query(
+    "insert into stock_transfer_revision_items(revision_id,stock_item_id,stock_item_name,source_location_id,original_quantity,new_quantity,delta) select $1,stock_item_id,'Shirts',$2,2,3,1 from stock_transfer_items where transfer_id=$3",
+    [revisionId, source, transferId]
+  );
+  return { transferId, locationId, revisionId };
+}

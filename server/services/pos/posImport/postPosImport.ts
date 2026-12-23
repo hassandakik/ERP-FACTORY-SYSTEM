@@ -15,7 +15,7 @@ import { db, type DbTransaction } from "../../../db";
 import { storage } from "../../../storage";
 import { adjustInventory } from "../../../inventoryHelper";
 import { postStockMovementTx } from "../../inventory/stockMovementIntegrityService";
-import { inventory, salesItems, stockItemLocationPrices, type Voucher } from "@shared/schema";
+import { stockItems, inventory, salesItems, stockItemLocationPrices, type Voucher } from "@shared/schema";
 import { MoneyDecimal } from "../../../lib/money";
 import { postErpVoucherTx, type sessionPostingActor } from "../../accounting/erp-voucher-posting/erpVoucherPosting";
 import { postSaleCogsTx, relievedValue } from "../../accounting/perpetualInventory/saleCogs";
@@ -59,13 +59,14 @@ export async function postPosImport(
     | "salesRevenueAccount"
     | "location"
   >,
-  actor: PosImportActor
+  actor: PosImportActor,
+  externalTx?: DbTransaction
 ) {
   let totalSales = toInventoryDecimal(0);
 
   // Taking the transaction's return value rather than assigning an outer
   // `let` keeps the voucher's type: TypeScript cannot see that a callback ran.
-  const createdVoucher = await db.transaction(async (tx): Promise<Voucher> => {
+  const post = async (tx: DbTransaction): Promise<Voucher> => {
     // Phase 22 (B): the sale posts through the central engine first (number
     // allocated there): its lines are the sale value, known from the items;
     // the stock issues and sale items below then reference the voucher.
@@ -83,7 +84,7 @@ export async function postPosImport(
         ? { currency: "CFA", amount: exactCfa.nativeTotal, rate: nativeRate.toFixed() }
         : usdTimesRate(total);
     let relieved = new MoneyDecimal(0);
-    const { voucher } = await postErpVoucherTx(tx, {
+    const { voucher, replayed } = await postErpVoucherTx(tx, {
       companyId: companyId,
       locationId,
       voucherType: "Sales",
@@ -109,11 +110,12 @@ export async function postPosImport(
       actor: actor.postingActor,
       metadata: { locationName: location.name },
     });
+    if (externalTx && replayed) throw new HttpError(409, "Duplicate POS import");
     const voucherNumber = voucher.voucherNumber;
 
     for (const item of items) {
       relieved = relieved.plus(
-        await issuePosImportItemTx(tx, { companyId, locationId, saleDate, voucher, actor }, item)
+        await issuePosImportItemTx(tx, { companyId, locationId, saleDate, voucher, actor }, item, Boolean(externalTx))
       );
     }
 
@@ -127,7 +129,8 @@ export async function postPosImport(
       relieved,
     });
     return voucher;
-  });
+  };
+  const createdVoucher = externalTx ? await post(externalTx) : await db.transaction(post);
 
   return {
     createdVoucher,
@@ -152,10 +155,19 @@ interface PosImportIssueContext {
 async function issuePosImportItemTx(
   tx: DbTransaction,
   { companyId, locationId, saleDate, voucher, actor }: PosImportIssueContext,
-  item: PreparedPosImport["items"][number]
+  item: PreparedPosImport["items"][number],
+  exactCode = false
 ) {
   const voucherNumber = voucher.voucherNumber;
-  const stockItem = await storage.getStockItemByCodeOrAlias(item.barcode, companyId);
+  const stockItem = exactCode
+    ? (
+        await tx
+          .select()
+          .from(stockItems)
+          .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, item.barcode)))
+          .limit(1)
+      )[0]
+    : await storage.getStockItemByCodeOrAlias(item.barcode, companyId);
   if (!stockItem) {
     throw new HttpError(400, `Stock item not found for barcode: ${item.barcode}`);
   }
