@@ -51,7 +51,10 @@ export function ruleApplies(rule, file) {
 /** Every match of `rule` in `source`: its line number and the whitespace-normalised line(s) it is on. */
 export function findMatches(rule, source) {
   const code = blankComments(source);
-  return [...code.matchAll(rule.pattern)].map((match) => {
+  const matches = [...code.matchAll(rule.pattern)].filter(
+    (match) => !rule.names || rule.names.test(match[1] ?? match[2])
+  );
+  return matches.map((match) => {
     const start = code.lastIndexOf("\n", match.index) + 1;
     const matchEnd = match.index + match[0].length;
     const newline = code.indexOf("\n", matchEnd);
