@@ -14,6 +14,22 @@ import {
 import { isDate, usd } from "./ProductionBonusCheckoutPanelSummarizeByWorker";
 import { useProductionBonusCheckoutPanelState } from "./useProductionBonusCheckoutPanelState";
 
+type PanelState = ReturnType<typeof useProductionBonusCheckoutPanelState>;
+
+function ChosenDay({ row, t }: { row: PanelState["chosen"][number]; t: PanelState["t"] }) {
+  return (
+    <div className="flex justify-between gap-2 border-b px-3 py-2 text-sm">
+      <div>
+        <div className="font-medium">{row.workerName}</div>
+        <div className="text-xs text-muted-foreground">
+          {row.date} · {row.extra} {t("extraBales")}
+        </div>
+      </div>
+      <strong className="tabular-nums">{usd(row.amount)}</strong>
+    </div>
+  );
+}
+
 export function ProductionBonusCheckoutPanelDialogSection({
   accountId,
   cashAccounts,
@@ -28,7 +44,7 @@ export function ProductionBonusCheckoutPanelDialogSection({
   tooMany,
   total,
 }: Pick<
-  ReturnType<typeof useProductionBonusCheckoutPanelState>,
+  PanelState,
   | "accountId"
   | "cashAccounts"
   | "chosen"
@@ -72,15 +88,7 @@ export function ProductionBonusCheckoutPanelDialogSection({
         </div>
         <div className="max-h-[250px] overflow-y-auto rounded-lg border max-sm:max-h-none max-sm:overflow-visible">
           {chosen.map((row) => (
-            <div key={row.date + ":" + row.workerId} className="flex justify-between gap-2 border-b px-3 py-2 text-sm">
-              <div>
-                <div className="font-medium">{row.workerName}</div>
-                <div className="text-xs text-muted-foreground">
-                  {row.date} · {row.extra} {t("extraBales")}
-                </div>
-              </div>
-              <strong className="tabular-nums">{usd(row.amount)}</strong>
-            </div>
+            <ChosenDay key={row.date + ":" + row.workerId} row={row} t={t} />
           ))}
         </div>
         <div className="flex justify-between text-base font-bold">
