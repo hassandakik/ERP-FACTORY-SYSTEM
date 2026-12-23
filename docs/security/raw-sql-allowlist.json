@@ -14503,6 +14503,38 @@
         }
       ],
       "reason": "Only a column id written in detailRows.ts can become the ORDER BY identifier; page and size are bound parameters."
+    },
+    {
+      "id": "fa4a448f12faa9f861aa",
+      "path": "tests/stock-transfer-order-charges-postgres.test.ts",
+      "kind": "sql.raw",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "repair.replace(\"sum(e.credit_amount)=950\", \"sum(e.credit_amount)=951\")",
+          "source": "readFileSync of the hard-coded migrations/0107_cancel_matched_transfer_charges.sql, with its literal voucher number, transfer id, ledger account id and date replaced by those of rows this test created (:757-761). One literal amount is changed so the migration must match nothing.",
+          "validation": "Voucher number and ids come from rows inserted by the test itself in the same transaction; the date is a constant of the test file. Nothing external is interpolated."
+        }
+      ],
+      "reason": "Runs the version-controlled migration under test against the disposable test database inside a transaction that is always rolled back; no request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "42480532c4a741b10148",
+      "path": "tests/stock-transfer-order-charges-postgres.test.ts",
+      "kind": "sql.raw",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "repair",
+          "source": "readFileSync of the hard-coded migrations/0107_cancel_matched_transfer_charges.sql, with its literal voucher number, transfer id, ledger account id and date replaced by those of rows this test created (:757-761).",
+          "validation": "Voucher number and ids come from rows inserted by the test itself in the same transaction; the date is a constant of the test file. Nothing external is interpolated."
+        }
+      ],
+      "reason": "Runs the version-controlled migration under test against the disposable test database inside a transaction that is always rolled back; no request, cookie, import file or external data reaches this text."
     }
   ]
 }
