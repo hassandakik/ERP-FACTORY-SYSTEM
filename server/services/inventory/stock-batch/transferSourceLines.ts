@@ -1,5 +1,5 @@
 /** What a transfer attached to an existing voucher reads for its lines, once per request rather than per line. */
-import { inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { inventory, locations } from "@shared/schema";
 import { db } from "../../../db";
 import { parseMoneyInput } from "../../../lib/money";
@@ -23,7 +23,8 @@ const isUnpriced = (line: SourcedLine) => !line.rate || (parseMoneyInput(line.ra
 
 /** Costs a line sent without a rate from its source row (a POS user does not see cost); "0" when there is none. */
 export async function withSourceRates<TLine extends SourcedLine>(
-  lines: readonly TLine[]
+  lines: readonly TLine[],
+  companyId: number
 ): Promise<Array<TLine & { rate: string }>> {
   const keys = lines
     .filter(isUnpriced)
@@ -36,7 +37,12 @@ export async function withSourceRates<TLine extends SourcedLine>(
           averageRate: inventory.averageRate,
         })
         .from(inventory)
-        .where(stockRowKeyCondition(inventory.locationId, inventory.stockItemId, keys))
+        .where(
+          and(
+            eq(inventory.companyId, companyId),
+            stockRowKeyCondition(inventory.locationId, inventory.stockItemId, keys)
+          )
+        )
     : [];
   const rates = new Map(rows.map((row) => [stockRowKey(row.locationId, row.stockItemId), row.averageRate]));
   return lines.map((line) => ({

@@ -58,7 +58,7 @@ export function useGroupConsolidationAccountingState() {
   const ready = chosen.length > 0 && companies.isSuccess;
   const reportQuery = {
     queryKey: [REPORT_URL, reportScope, from, asOf],
-    queryFn: () => read<Consolidation>(REPORT_URL + "?" + query.toString()),
+    queryFn: (): Promise<Consolidation> => read(REPORT_URL + "?" + query.toString()),
   };
   useParallelPrefetch([reportQuery], untouched && companies.isPending);
   const report = useQuery<Consolidation>({

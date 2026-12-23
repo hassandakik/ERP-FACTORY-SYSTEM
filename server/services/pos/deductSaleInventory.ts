@@ -65,9 +65,9 @@ export async function lockAndDeductInventoryForSaleItems(
     const requestedQuantity = toInventoryDecimal(saleQty);
 
     if (lockedQuantity.lessThan(requestedQuantity) && !sale.canSellNegativeStock) {
-      const lockedName = locked ? itemNames.get(item.stockItemId) : null;
+      const lockedRow = locked && { item_name: itemNames.get(item.stockItemId) };
       throw new Error(
-        `Not enough stock for "${lockedName || inventoryRecord?.itemName || item.stockItemId}". Available: ${lockedQuantity.toString()}, requested: ${requestedQuantity.toString()}.`
+        `Not enough stock for "${lockedRow?.item_name || inventoryRecord?.itemName || item.stockItemId}". Available: ${lockedQuantity.toString()}, requested: ${requestedQuantity.toString()}.`
       );
     }
 

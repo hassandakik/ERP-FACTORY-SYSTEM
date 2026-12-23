@@ -59,9 +59,9 @@ export class StockMovementBatch {
   /** Validates one movement and queues it; returns its value. */
   stage(request: StockMovementRequest): { value: string } {
     const validated = validateStockMovementRequest(request);
-    if (request.companyId !== this.companyId) throw new Error("A stock movement batch belongs to one company");
+    if (request.companyId !== this.companyId) throw new Error("stock-movement-batch-foreign-company");
     if (!request.allowNegativeStock && request.kind !== "receipt") {
-      throw new Error("A batched stock movement cannot check the available balance");
+      throw new Error("stock-movement-batch-needs-balance-check");
     }
     const key = request.source.idempotencyKey;
     if (this.staged.has(key)) return { value: validated.value };

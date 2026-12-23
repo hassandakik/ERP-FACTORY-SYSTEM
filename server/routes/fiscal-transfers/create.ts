@@ -204,10 +204,10 @@ export function registerStockTransferCreateRoutes(app: Express) {
       const firstRefused = items.findIndex((item) => transferItemRefusal(item, destinationLocationId));
       const wellFormed = firstRefused === -1 ? items : items.slice(0, firstRefused);
       const knownSources = await existingSourceLocationIds(wellFormed);
-      const unknownSource = wellFormed.find((item) => !knownSources.has(Number(item.sourceLocationId)));
-      if (unknownSource) {
+      const item = wellFormed.find((line) => !knownSources.has(Number(line.sourceLocationId)));
+      if (item) {
         return res.status(404).json({
-          message: `Source location with ID ${unknownSource.sourceLocationId} not found`,
+          message: `Source location with ID ${item.sourceLocationId} not found`,
         });
       }
       if (firstRefused !== -1) {
@@ -221,7 +221,7 @@ export function registerStockTransferCreateRoutes(app: Express) {
       });
 
       // Auto-fill rate from inventory for items with no rate (e.g. POS users who don't see cost)
-      const itemsWithRate = await withSourceRates(items);
+      const itemsWithRate = await withSourceRates(items, companyId);
 
       const transfer = await storage.createStockTransfer(voucherId, destinationLocationId, notes || "", itemsWithRate, {
         allowNegativeInventory: allowNegativeInventory !== false,

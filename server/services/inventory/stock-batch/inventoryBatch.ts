@@ -22,6 +22,7 @@ import type { DbTransaction } from "../../../db";
 import { QTY_DP, provisionalLayerRate, type AdjustInventoryResult } from "../../../inventoryHelperCreateNegativeLayer";
 import { consumeNegativeLayers } from "../../../inventoryHelperReceiptOutcome";
 import { logger } from "../../../lib/logger";
+import { resultRows } from "../../../lib/queryResult";
 import type { LockedInventoryRow } from "../../../storage/inventoryRowLock";
 import { leavesNoShortage, warnResolvedLayers } from "../clearResolvedNegativeLayers";
 import {
@@ -80,7 +81,7 @@ export class InventoryBatch {
   adjust(movement: InventoryAdjustment & MovementSource): AdjustInventoryResult {
     const key: StockRowKey = { locationId: movement.locationId, stockItemId: movement.stockItemId };
     const row = this.rows.get(stockRowKey(key.locationId, key.stockItemId));
-    if (!row) throw new Error(`Inventory batch does not hold location ${key.locationId} item ${key.stockItemId}`);
+    if (!row) throw new Error("inventory-batch-row-not-held");
     const plan = planInventoryAdjustment(row.existed ? row : null, movement);
     if (plan.settlement) this.settle(key, plan.settlement);
     store(row, plan.write);
@@ -126,7 +127,7 @@ export class InventoryBatch {
     const moved = [...this.rows.values()].filter((row) => row.moved);
     // A placeholder is only made for a row the document moves; leaving one would add an empty stock row.
     if ([...this.rows.values()].some((row) => !row.existed)) {
-      throw new Error("Inventory batch opened a new stock row that no line moved");
+      throw new Error("inventory-batch-unmoved-placeholder");
     }
     if (moved.length === 0) return;
     const balances = moved.map(({ id, quantity, average_rate, total_value }) => ({
@@ -135,7 +136,7 @@ export class InventoryBatch {
       average_rate,
       total_value,
     }));
-    await this.tx.execute(sql`
+    const written = await this.tx.execute(sql`
       UPDATE inventory AS i
       SET quantity     = b.quantity,
           average_rate = b.average_rate,
@@ -143,8 +144,12 @@ export class InventoryBatch {
           last_updated = NOW()
       FROM jsonb_to_recordset(${JSON.stringify(balances)}::jsonb)
         AS b(id int, quantity numeric, average_rate numeric, total_value numeric)
-      WHERE i.id = b.id
+      WHERE i.id = b.id AND i.company_id = ${this.companyId}
+      RETURNING i.id
     `);
+    if (resultRows(written).length !== moved.length) {
+      throw new Error("inventory-batch-row-not-written");
+    }
   }
 
   private layersOf(key: StockRowKey): BatchLayer[] {
