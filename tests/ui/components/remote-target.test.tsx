@@ -49,6 +49,8 @@ async function controlledTab(capabilities: { mouse?: boolean; keyboard?: boolean
     }
   );
   await screen.findByTestId("remote-support-active-indicator");
+  // The command channel opens just after the indicator appears; anything sent before that is lost.
+  if (targetTabId === "tab-me") await waitFor(() => expect(FakeSocket.current?.readyState).toBe(FakeSocket.OPEN));
   return page;
 }
 
