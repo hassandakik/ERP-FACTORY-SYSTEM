@@ -1,3 +1,4 @@
+import { inventoryFixture, verifyInventory, purchasingFixture, verifyPurchasing } from "./hmd-erp-inventory-fixtures";
 import { workerPlan } from "../server/services/hmdConnector/businessWorker";
 import { describe, it, expect, afterAll } from "vitest";
 import { Pool } from "pg";
@@ -319,31 +320,44 @@ describe("ledger actions", () => {
             arrivalDate: "2025-01-01",
           };
         }
-        const request: Record<string, Json> = factoryContainer
-          ? await factoryContainerInput()
-          : documentEntry
-            ? await daybookInput()
-            : stock
-              ? await stockInput()
-              : loading
-                ? await loadingInput()
-                : worker
-                  ? await workerInput()
-                  : pressing
-                    ? { day: "2025-01-02", hour: 10, targetKgPerHour: 850 }
-                    : remove || changeDate || proforma || action === "approve"
-                      ? await orderInput()
-                      : party
-                        ? await contact()
-                        : rental
-                          ? await unit()
-                          : action === "reverse" || optional
-                            ? await journal()
-                            : action === "create"
-                              ? { name: "Created", code: "NEWLED", accountType: "Asset" }
-                              : action === "edit"
-                                ? { name: "Renamed", accountId }
-                                : { accountId };
+        const loaded = resource === "erp.containers.detail" && action === "create";
+        const inventory = loaded || routeId === "POST /api/stock-transfers/:id/approve#1";
+        if (resource === "erp.sales.tools" && action === "approve")
+          expect(permits({ ...access, can: (key) => key !== "erp.stock_transfers" }, rule, false)).toBe(false);
+        const purchasing =
+          resource === "erp.containers" ||
+          (resource === "erp.containers.detail" && action === "delete") ||
+          (resource === "erp.purchase-orders.edit" && action === "delete");
+        const kind = resource === "erp.purchase-orders.edit" ? "po" : action;
+        const request: Record<string, Json> = purchasing
+          ? await purchasingFixture(db, companyId, kind)
+          : inventory
+            ? await inventoryFixture(db, companyId, loaded)
+            : factoryContainer
+              ? await factoryContainerInput()
+              : documentEntry
+                ? await daybookInput()
+                : stock
+                  ? await stockInput()
+                  : loading
+                    ? await loadingInput()
+                    : worker
+                      ? await workerInput()
+                      : pressing
+                        ? { day: "2025-01-02", hour: 10, targetKgPerHour: 850 }
+                        : remove || changeDate || proforma || action === "approve"
+                          ? await orderInput()
+                          : party
+                            ? await contact()
+                            : rental
+                              ? await unit()
+                              : action === "reverse" || optional
+                                ? await journal()
+                                : action === "create"
+                                  ? { name: "Created", code: "NEWLED", accountType: "Asset" }
+                                  : action === "edit"
+                                    ? { name: "Renamed", accountId }
+                                    : { accountId };
         function invocation(suffix: string, input: Json) {
           const op = layer.tools.find((t) => t.operation.id === base + suffix)?.operation;
           if (!op) throw Error(base);
@@ -402,6 +416,16 @@ describe("ledger actions", () => {
           await expect(post.run()).rejects.toThrow();
           await db.query("rollback to before_write");
           expect(await count()).toBe(action === "delete" ? 1 : 0);
+          return;
+        }
+        if (purchasing) {
+          await verifyPurchasing(db, companyId, kind);
+          await expect(post.run()).rejects.toThrow();
+          return;
+        }
+        if (inventory) {
+          await verifyInventory(db, companyId, request);
+          await expect(post.run()).rejects.toThrow();
           return;
         }
         if (factoryContainer) {

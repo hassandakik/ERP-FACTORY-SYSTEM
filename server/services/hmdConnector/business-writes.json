@@ -730,5 +730,70 @@
       "mod_factory"
     ],
     "permission": "factory.containers"
+  },
+  {
+    "resource": "erp.sales.tools",
+    "action": "approve",
+    "routeId": "POST /api/stock-transfers/:id/approve#1",
+    "features": [
+      "mod_inventory",
+      "act_transfer_stock"
+    ],
+    "permission": "erp.sales"
+  },
+  {
+    "resource": "erp.stock-transfers.create",
+    "action": "approve",
+    "routeId": "POST /api/stock-transfers/:id/approve#1",
+    "features": [
+      "mod_inventory",
+      "act_transfer_stock"
+    ],
+    "permission": "erp.stock_transfers"
+  },
+  {
+    "resource": "erp.containers.detail",
+    "action": "create",
+    "routeId": "POST /api/containers/:containerId/loaded-items#1",
+    "features": [
+      "mod_inventory"
+    ],
+    "permission": "erp.containers"
+  },
+  {
+    "resource": "erp.purchase-orders.edit",
+    "action": "delete",
+    "routeId": "DELETE /api/purchase-orders/:id#1",
+    "features": [
+      "mod_erp"
+    ],
+    "permission": "erp.purchase_orders"
+  },
+  {
+    "resource": "erp.containers",
+    "action": "create",
+    "routeId": "POST /api/containers#1",
+    "features": [
+      "mod_inventory"
+    ],
+    "permission": "erp.containers"
+  },
+  {
+    "resource": "erp.containers",
+    "action": "delete",
+    "routeId": "DELETE /api/containers/:id#1",
+    "features": [
+      "mod_inventory"
+    ],
+    "permission": "erp.containers"
+  },
+  {
+    "resource": "erp.containers.detail",
+    "action": "delete",
+    "routeId": "DELETE /api/containers/:id#1",
+    "features": [
+      "mod_inventory"
+    ],
+    "permission": "erp.containers"
   }
 ]

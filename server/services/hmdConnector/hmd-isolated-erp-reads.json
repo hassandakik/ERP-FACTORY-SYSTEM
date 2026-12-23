@@ -2056,7 +2056,7 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedPolicy.ts",
-      "blobSha": "82620cb9c2a506c7736e358da7dd28657c586f63"
+      "blobSha": "d473fa69f34f680e6203e87b5ca5bf751af00b86"
     },
     {
       "path": "server/services/hmdConnector/purchaseImportBindings.ts",
@@ -2484,11 +2484,11 @@
     },
     {
       "path": "server/services/hmdConnector/businessWrites.ts",
-      "blobSha": "56d2b1095248f070ea8048e2750aa322f6196985"
+      "blobSha": "4f84097b6849e144166d085c9e688a2d21f2147a"
     },
     {
       "path": "tests/hmd-business-writes.database.test.ts",
-      "blobSha": "4125d644a1c92a3283aa5b1f99fe442874b21e72"
+      "blobSha": "9480705ddabdbb50c5dc3e1647ff14a49420ebfb"
     },
     {
       "path": "server/routes/ledger/ledgerAccountCreate.ts",
@@ -2713,6 +2713,34 @@
     {
       "path": "server/routes/factory/raw-stock/registerContainerDutyConfirmRoute.ts",
       "blobSha": "a4e7137aad7c60021f922646b3968ce5c8021efe"
+    },
+    {
+      "path": "server/services/hmdConnector/businessInventory.ts",
+      "blobSha": "feb92b785c995ae2034a5db730a6408fb7e5ed82"
+    },
+    {
+      "path": "tests/hmd-erp-inventory-fixtures.ts",
+      "blobSha": "5813bf086ca59d78d0ce5e1ddc5874388137db19"
+    },
+    {
+      "path": "server/routes/helpers/proformaBarcodeHelpers.ts",
+      "blobSha": "c7dab535c2d6567079558cb4d35d46a512b4a9f9"
+    },
+    {
+      "path": "server/services/hmdConnector/businessPurchasing.ts",
+      "blobSha": "ff8a9f5bdac7c06927db1c44c80d11eadd64af1c"
+    },
+    {
+      "path": "server/routes/containers/registerContainerListCreateRoutes.ts",
+      "blobSha": "1d492ff093389c0202add1d89ab87d30089a2cdc"
+    },
+    {
+      "path": "server/storage/containers-store/container-delete.ts",
+      "blobSha": "e6646a82a4ffc832d20402351d5903cea92d1325"
+    },
+    {
+      "path": "server/storage/containers-store/purchase-orders.ts",
+      "blobSha": "6dabdf271a4c6fd1cbf4c99f98be79fcefd0f72e"
     }
   ]
 }

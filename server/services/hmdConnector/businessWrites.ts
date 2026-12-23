@@ -1,3 +1,5 @@
+import { purchasingPlan, purchasingSchemas } from "./businessPurchasing";
+import { transferPlan, transferSchema, loadedPlan, loadedSchema } from "./businessInventory";
 import { detailsPlan, detailsSchema, dutySchema, dutyPlan, containerSchemas, containerPlan } from "./businessContainer";
 import { balePlan, baleSchemas, headerSchema, headerPlan } from "./businessBale";
 import { linkPlan, linkSchema, closePlan, closeSchema } from "./businessTrip";
@@ -31,6 +33,36 @@ const version = "ledger-v1";
 const prefix = "business.";
 type Spec = (typeof entries)[number];
 function adapter({ routeId, resource, action }: Spec) {
+  if (
+    ["POST /api/containers#1", "DELETE /api/containers/:id#1", "DELETE /api/purchase-orders/:id#1"].includes(routeId)
+  ) {
+    const kind = resource === "erp.purchase-orders.edit" ? "po" : action === "create" ? "create" : "remove";
+    return {
+      action: kind === "create" ? ("create" as const) : ("delete" as const),
+      schema: purchasingSchemas[kind],
+      label:
+        kind === "create"
+          ? "post manual container purchase"
+          : kind === "po"
+            ? "remove empty purchase order"
+            : "remove empty OTW container",
+      plan: (db: PoolClient, u: string, c: number, input: Json) => purchasingPlan(db, u, c, kind, input),
+    };
+  }
+  if (routeId === "POST /api/stock-transfers/:id/approve#1" && action === "approve")
+    return {
+      action: "approve" as const,
+      schema: transferSchema,
+      label: "finalize an optional stock transfer and move inventory",
+      plan: transferPlan,
+    };
+  if (resource === "erp.containers.detail" && action === "create")
+    return {
+      action: "create" as const,
+      schema: loadedSchema,
+      label: "add a loaded item to an OTW container",
+      plan: loadedPlan,
+    };
   if (resource === "factory.containers" && action === "edit")
     return {
       action: "edit" as const,

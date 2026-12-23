@@ -85,6 +85,11 @@ function permitsCompany(access: Access, rule: Rule, approval: boolean) {
 }
 function permitsAction(access: Access, rule: Rule) {
   const { grant, can, role } = access;
+  if (
+    rule.id.startsWith("business.erp.sales.tools.approve.") &&
+    (!can("erp.stock_transfers", "view") || !can("erp.stock_transfers", "approve"))
+  )
+    return false;
   if (!grant.operations.includes(rule.id) || !can(rule.permission, rule.action) || !can(rule.permission, rule.requires))
     return false;
   if (
