@@ -153,7 +153,6 @@ describe("Location Inventory – locations and stock groups", () => {
   it("compares opening and closing stock when a movement period is set", async () => {
     const page = openLocationInventory();
     await openWarehouseGroups(page);
-    // Set whole, like the native picker: a typed "-" steps the period.
     fireEvent.change(screen.getByLabelText("Movement from"), { target: { value: "2026-11-01" } });
     fireEvent.change(screen.getByLabelText("Movement to"), { target: { value: "2026-11-30" } });
 

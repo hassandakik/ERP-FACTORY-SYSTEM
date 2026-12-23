@@ -230,7 +230,31 @@ export async function getPartyBalances(
   query: PartyBalanceQuery
 ): Promise<PartyBalanceResult> {
   assertPartyBalancePeriod(query);
-  const rows = await loadBalanceRows(executor, query);
+  return partyBalanceResult(executor, query, await loadBalanceRows(executor, query));
+}
+
+/** getPartyBalances for several kinds, plus the missingAccount rows, from one pass over the voucher lines. */
+export async function getPartyBalancesByKind<Kind extends PartyBalanceQuery["kind"]>(
+  executor: DatabaseOrTransaction,
+  scope: Pick<PartyBalanceQuery, "companyId" | "asOf">,
+  requests: readonly { kind: Kind; memo: boolean }[]
+): Promise<{ results: Map<Kind, PartyBalanceResult>; missingAccountRows: BalanceRow[] }> {
+  const rows = await loadBalanceRows(executor, { ...scope, kinds: [...requests.map((r) => r.kind), "missingAccount"] });
+  const rowsOf = (kind: BalanceRowKind) => rows.filter((row) => row.kind === kind);
+  const results = await Promise.all(
+    requests.map(async (request): Promise<[Kind, PartyBalanceResult]> => [
+      request.kind,
+      await partyBalanceResult(executor, { ...scope, ...request }, rowsOf(request.kind)),
+    ])
+  );
+  return { results: new Map(results), missingAccountRows: rowsOf("missingAccount") };
+}
+
+async function partyBalanceResult(
+  executor: DatabaseOrTransaction,
+  query: PartyBalanceQuery,
+  rows: readonly BalanceRow[]
+): Promise<PartyBalanceResult> {
   const parties = rows
     .map(toPartyBalance)
     .sort((a, b) => (a.code ?? a.name).localeCompare(b.code ?? b.name) || (a.id ?? 0) - (b.id ?? 0));

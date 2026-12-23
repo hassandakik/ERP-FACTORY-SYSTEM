@@ -44,7 +44,13 @@ export async function applyFactoryContainerUpdateTx({
     .returning();
   if (!updated) return null;
 
-  if (goodsNeedsSync) await syncGoods(tx, req, updated, plan);
+  if (goodsNeedsSync)
+    await syncGoods(
+      tx,
+      { actor: { userId: req.session.userId, username: req.session.username }, voucherDate: () => getClientDate(req) },
+      updated,
+      plan
+    );
   await syncFreight(tx, req, updated, input, plan);
   if (commissionNeedsSync) await syncContainerCommissionJournalTx(tx, companyId, id);
   return updated;

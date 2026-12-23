@@ -1,5 +1,5 @@
 // Extracted from ./ProductionTabPanelSection.tsx
-import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PackageCheck } from "lucide-react";
 import { fmtKg } from "../utils";
@@ -46,7 +46,7 @@ export function BalesProducedCard({
       data-testid="card-bales-produced"
     >
       <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-        <CardTitle className="text-xs font-bold uppercase tracking-wide text-primary flex items-center gap-1.5">
+        <CardTitle className="text-xs font-bold uppercase tracking-wide text-info-soft-foreground flex items-center gap-1.5">
           <PackageCheck className="h-3.5 w-3.5" />
           Bales Produced
         </CardTitle>

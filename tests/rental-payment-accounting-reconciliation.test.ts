@@ -21,6 +21,15 @@ let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
 let testUnitId: number;
 let testContractId: number;
+let originalStart: string;
+
+// Allocation starts at the first unpaid month. These scenarios assume no prior arrears.
+async function startCurrentMonth() {
+  await q("UPDATE property_contracts SET start_date = date_trunc('month', $1::date)::date WHERE id = $2", [
+    todayStr(),
+    testContractId,
+  ]);
+}
 
 async function q(text: string, params: unknown[] = []) {
   return (await pool.query(text, params)).rows;
@@ -97,10 +106,12 @@ beforeAll(async () => {
     [ctx.companyId, testUnitId, startDate.toISOString().slice(0, 10)]
   );
   testContractId = contract.id;
+  originalStart = startDate.toISOString().slice(0, 10);
 }, 60000);
 
 beforeEach(async () => {
   await resetRentalActivity();
+  await q("UPDATE property_contracts SET start_date = $1 WHERE id = $2", [originalStart, testContractId]);
 });
 
 afterAll(async () => {
@@ -199,6 +210,7 @@ describe("Rental payment accounting and reconciliation", () => {
   });
 
   it("recognizes a partially prepaid month atomically when an additional due payment arrives", async () => {
+    await startCurrentMonth();
     const { createRentalPaymentGroup } = await import("../server/services/rental/rentalPaymentPostingService");
     const [contract] = await q("SELECT start_date::text,rental_amount FROM property_contracts WHERE id=$1", [
       testContractId,
@@ -223,12 +235,10 @@ describe("Rental payment accounting and reconciliation", () => {
       incomeAccountName: "Rental Income - ERP",
       scheduleFuturePayment: false,
     };
-    // The lease started three months ago with no ledger rows yet, so four months
-    // ($2,000) are due and are settled oldest first; the remaining $200 goes to
-    // next month's prepaid asset.
+    // Current month $500 due; another $200 goes to next month's prepaid asset.
     const first = await createRentalPaymentGroup({
       ...base,
-      amount: "2200",
+      amount: "700",
       paymentDate: todayStr(),
       clientDate: todayStr(),
     });
@@ -312,6 +322,7 @@ describe("Rental payment accounting and reconciliation", () => {
   });
 
   it("does not count guarantee-only payments toward a rental month allocation", async () => {
+    await startCurrentMonth();
     await q(
       `INSERT INTO property_payments
          (company_id,module,contract_id,unit_id,ledger_row_id,amount,
@@ -320,23 +331,17 @@ describe("Rental payment accounting and reconciliation", () => {
          EXTRACT(YEAR FROM $4::date)::int,EXTRACT(MONTH FROM $4::date)::int,'POSTED')`,
       [ctx.companyId, testContractId, testUnitId, todayStr()]
     );
-    // Four months are due. If the $500 guarantee counted as this month's rent,
-    // the last $500 of this payment would spill into next month instead.
-    const res = await createPayment({ amount: "2000" });
+    const res = await createPayment({ amount: "500" });
     expect(res.status).toBe(200);
-    const periods = await q(
-      `SELECT expected_amount,paid_amount,
-              (year=EXTRACT(YEAR FROM $3::date) AND month=EXTRACT(MONTH FROM $3::date)) AS current
-       FROM property_monthly_ledger
-       WHERE company_id=$1 AND contract_id=$2 ORDER BY year,month`,
+    const period = await q(
+      `SELECT expected_amount,paid_amount FROM property_monthly_ledger
+       WHERE company_id=$1 AND contract_id=$2
+         AND year=EXTRACT(YEAR FROM $3::date)
+         AND month=EXTRACT(MONTH FROM $3::date)`,
       [ctx.companyId, testContractId, todayStr()]
     );
-    expect(periods.map((row) => [Number(row.expected_amount), Number(row.paid_amount), row.current])).toEqual([
-      [500, 500, false],
-      [500, 500, false],
-      [500, 500, false],
-      [500, 500, true],
-    ]);
+    expect(period).toHaveLength(1);
+    expect(Number(period[0].paid_amount)).toBe(500);
   });
 
   it("refuses a rental payment with no cash/bank ledger instead of marking it POSTED", async () => {

@@ -2,7 +2,7 @@
 
 ## Authentication
 - Session-based authentication using server-side sessions stored in PostgreSQL.
-- Sessions expire on logout or server restart (configurable via session settings).
+- Sessions end on logout, after 12 hours without activity, or 12 hours after sign-in, whichever comes first. Changing a password signs that user out of every other session.
 - Passwords are hashed using bcrypt before storage — plain-text passwords are never saved.
 
 ---
@@ -57,10 +57,9 @@
 
 ## Known Accepted Risks
 
-### `xlsx` (SheetJS) — prototype pollution / ReDoS
-- **Advisories:** GHSA-4r6h-8v6p-xvw6 (prototype pollution), GHSA-5pgg-2g8v-p4x9 (ReDoS). No npm fix is published — SheetJS ships fixes only via its own CDN.
-- **Exposure:** these are only reachable when *parsing* a malicious `.xlsx` file. In this app that requires an **authenticated user uploading a crafted spreadsheet** (factory/payroll/git import flows) — there is no unauthenticated or remote vector.
-- **Decision:** accepted for now. Removing the dependency means migrating Excel parse/export logic off `xlsx` (used across several import/export routes) to `exceljs`, which cannot be validated without exercising each export/import against real data. Tracked as a follow-up; all other production `npm audit` criticals/highs have been resolved.
+### Spreadsheet parsing (former `xlsx` risk — closed)
+- The app no longer depends on `xlsx` (SheetJS), whose prototype-pollution and ReDoS advisories had no npm fix. Excel import and export use `exceljs`.
+- `npm run audit:security-posture` fails the `deps.noXlsx` check if `xlsx` is added back as a dependency.
 
 ### Runtime log privacy
 - Authorization and scope-denial logs correlate events with user IDs, roles, companies, routes, and request methods; they do not include usernames or raw client IP addresses.

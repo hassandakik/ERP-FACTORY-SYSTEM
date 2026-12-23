@@ -101,7 +101,7 @@ export function renderErpNotice(
   units: Unit[]
 ) {
   return (
-    apiBase === API.erpRental.root.path &&
+    apiBase === API.erpRental.path &&
     selectedCompany?.id === 1 &&
     unitType === "SHOP" &&
     hasRolePermission(currentRole, "system.admin") &&

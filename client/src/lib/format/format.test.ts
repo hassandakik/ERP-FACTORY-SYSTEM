@@ -12,13 +12,11 @@ import {
   formatDate,
   formatDatePattern,
   formatDateTime,
-  formatDateTimeInZone,
   formatMoney,
   formatNumber,
   formatPercent,
   formatShortDate,
   formatTime,
-  formatTimeInZone,
   resetFormatSettings,
   setFormatSettings,
   toIsoLocalDate,
@@ -105,24 +103,6 @@ describe("date formatters", () => {
     for (const date of [DECEMBER_9, new Date(2026, 0, 1, 0, 0), new Date(2024, 1, 29, 23, 59), new Date(Number.NaN)]) {
       expect(toIsoLocalDate(date)).toBe(date.toLocaleDateString("en-CA"));
     }
-  });
-});
-
-describe("fixed time zone formats", () => {
-  it("shows the workplace's clock whatever the viewer's language and date format", () => {
-    const instant = "2026-12-09T22:05:09Z";
-    for (const language of ["en", "fr", "ar"] as const) {
-      setFormatSettings({ language, dateFormat: "MM/DD/YYYY" });
-      expect(formatTimeInZone(instant, "Asia/Beirut")).toBe("00:05:09");
-      expect(formatDateTimeInZone(instant, "Asia/Beirut")).toBe("10/12/2026, 00:05:09");
-      expect(formatDateTimeInZone(instant, "UTC")).toBe("09/12/2026, 22:05:09");
-    }
-  });
-
-  it("shows the placeholder for a blank or invalid time", () => {
-    expect(formatTimeInZone(null, "Asia/Beirut", { placeholder: "—" })).toBe("—");
-    expect(formatDateTimeInZone("not a date", "Asia/Beirut", { placeholder: "—" })).toBe("—");
-    expect(formatTimeInZone("", "UTC")).toBe("");
   });
 });
 

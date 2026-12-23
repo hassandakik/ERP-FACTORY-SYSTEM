@@ -108,15 +108,14 @@ describe("rental units read", () => {
       await payment(w, c, "900", { ledgerRowId: jan, date: "2026-04-01" }); // future posted: excluded as of March
       await payment(w, c, "100", { ledgerRowId: jan, status: "SCHEDULED", date: "2026-04-01" });
 
-      const res = await units(w, "/api/factory/rental", "WAREHOUSE");
+      const res = await units(w, "/api/factory/rental", "WAREHOUSE", "2026-03-04");
       expect(res.status, JSON.stringify(res.body)).toBe(200);
       const byId = new Map(res.body.map((u: { id: number }) => [u.id, u]));
       expect(byId.get(vacant)).toMatchObject({ contract: null, outstanding: null, guaranteeRemaining: null });
       expect(byId.get(unitId)).toMatchObject({
-        // January, February and March are due; March has no ledger row yet and still counts.
-        expectedAsOf: 300,
+        expectedAsOf: 200,
         paidAsOf: 170,
-        outstanding: 130,
+        outstanding: 30,
         prepaidCredit: null,
         scheduledAmount: 100,
         guaranteeRemaining: 250,
@@ -124,8 +123,15 @@ describe("rental units read", () => {
         isShared: false,
       });
 
-      await payment(w, c, "200", { ledgerRowId: jan });
-      const credit = await units(w, "/api/factory/rental", "WAREHOUSE");
+      // The March anniversary creates a due period even before the posting job inserts its ledger row.
+      const anniversary = await units(w, "/api/factory/rental", "WAREHOUSE", "2026-03-05");
+      expect(anniversary.body.find((u: { id: number }) => u.id === unitId)).toMatchObject({
+        expectedAsOf: 300,
+        paidAsOf: 170,
+        outstanding: 130,
+      });
+      await payment(w, c, "100", { ledgerRowId: jan });
+      const credit = await units(w, "/api/factory/rental", "WAREHOUSE", "2026-03-04");
       const row = credit.body.find((u: { id: number }) => u.id === unitId);
       expect(row).toMatchObject({ outstanding: 0, prepaidCredit: 70 });
     });
@@ -152,7 +158,7 @@ describe("rental units read", () => {
       await payment(w, sc, "30", { ledgerRowId: row, notes: "[Guarantee applied]" });
       await payment(w, sc, "40", { ledgerRowId: row, status: "SCHEDULED", date: "2026-05-01" });
 
-      const res = await units(w, "/api/factory/rental", "SHOP");
+      const res = await units(w, "/api/factory/rental", "SHOP", "2026-02-04");
       expect(res.status).toBe(200);
       const ids = res.body.map((u: { id: number }) => u.id);
       expect(ids).toEqual([shop, internalWarehouse, sharedUnit]);
@@ -161,11 +167,10 @@ describe("rental units read", () => {
         isInternalLeaseProjection: false,
         sourceModule: null,
         ownerCompanyName: `${w.tag}OWN`,
-        // Three months are due although the owner has only January's ledger row.
-        expectedAsOf: 300,
+        expectedAsOf: 100,
         paidAsOf: 180,
-        outstanding: 120,
-        prepaidCredit: null,
+        outstanding: 0,
+        prepaidCredit: 80,
         scheduledAmount: 40,
         guaranteeRemaining: 50,
       });
@@ -195,8 +200,8 @@ describe("rental units read", () => {
         isInternalLeaseProjection: true,
         sourceModule: "FACTORY",
         sourceCompanyId: source,
-        // No ledger rows at all: the contract rent for the three due months is still expected.
         expectedAsOf: 300,
+        outstanding: 300,
         prepaidCredit: null,
       });
       expect(warehouses.body[0].contract.id).toBe(factoryLease);

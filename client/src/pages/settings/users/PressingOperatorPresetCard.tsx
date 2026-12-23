@@ -4,20 +4,6 @@ import type { useAdvancedRestrictionsState } from "./useAdvancedRestrictionsStat
 
 type RestrictionsState = ReturnType<typeof useAdvancedRestrictionsState>;
 
-/** The only Factory page a Pressing Operator may open. */
-export const PRESSING_OPERATOR_PAGES = ["factory/stock-entry"];
-
-/** Shows only Pressing Scan and Production Targets inside Stock Entry; unrelated hidden fields are kept. */
-export function withPressingOperatorTabs(hiddenCostFields: Iterable<string>): string[] {
-  const next = new Set(hiddenCostFields);
-  next.delete("hide_tab_stockentry_entry");
-  next.delete("hide_tab_stockentry_production_targets");
-  next.add("hide_tab_stockentry_history");
-  next.add("hide_tab_stockentry_ground_scan");
-  next.add("hide_tab_stockentry_daily_scan");
-  return [...next];
-}
-
 /** One-click Pressing Operator preset: Factory-only Pressing Scan and Production Targets. */
 export function PressingOperatorPresetCard({
   setHasErpAccess,
@@ -51,4 +37,15 @@ export function PressingOperatorPresetCard({
       </Button>
     </div>
   );
+}
+
+export const PRESSING_OPERATOR_PAGES = Object.freeze(["factory/stock-entry"]);
+export function withPressingOperatorTabs(prev: string[]) {
+  const next = new Set(prev);
+  next.delete("hide_tab_stockentry_entry");
+  next.delete("hide_tab_stockentry_production_targets");
+  next.add("hide_tab_stockentry_history");
+  next.add("hide_tab_stockentry_ground_scan");
+  next.add("hide_tab_stockentry_daily_scan");
+  return [...next];
 }

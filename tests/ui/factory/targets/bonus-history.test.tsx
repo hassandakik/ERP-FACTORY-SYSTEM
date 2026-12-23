@@ -167,3 +167,14 @@ describe("Production bonus history", () => {
     expect(await screen.findByText("Production bonus history exported")).toBeInTheDocument();
   });
 });
+
+it("moves both bonus report dates together", async () => {
+  mount();
+  await screen.findByText("Accepted · USD");
+  fireEvent.click(screen.getByTestId("button-prev-day"));
+  expect(screen.getByTestId("bonus-report-from")).not.toHaveValue("2026-10-20");
+  expect(screen.getByTestId("bonus-report-to")).not.toHaveValue("2026-11-18");
+  fireEvent.click(screen.getByTestId("button-next-day"));
+  expect(screen.getByTestId("bonus-report-from")).toHaveValue("2026-10-20");
+  expect(screen.getByTestId("bonus-report-to")).toHaveValue("2026-11-18");
+});

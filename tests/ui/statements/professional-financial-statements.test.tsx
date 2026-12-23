@@ -73,7 +73,6 @@ describe("Professional Financial Statements", () => {
   it("requests the chosen period and can drop the comparison", async () => {
     const page = open();
     await screen.findByText("From 2026-01-01 through 2026-11-30 · USD");
-    // Set whole, like the native picker: a typed "-" steps the period.
     fireEvent.change(screen.getByLabelText("Period start"), { target: { value: "2026-07-01" } });
     fireEvent.change(screen.getByLabelText("As-of date"), { target: { value: "2026-09-30" } });
     await page.user.click(screen.getByLabelText(/Compare with the immediately preceding period/));

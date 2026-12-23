@@ -144,8 +144,8 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
   const factoryTripReceiptId = tripIdentity ? await reserveTripReceipt(tripIdentity) : null;
   let container: Container;
   if (existingContainerCheck) {
-    const blocked = await rejectOccupiedContainer(existingContainerCheck, companyId, containerNumber, res);
-    if (blocked) return blocked;
+    const blocked = await rejectOccupiedContainer(existingContainerCheck, companyId, containerNumber);
+    if (blocked) return { done: true as const, value: res.status(400).json(blocked) };
     // Merge into the existing placeholder container, preserving its tracking fields
     // (shopName, eta, transporter, etc.) that may have been filled in manually.
     container = await storage.updateContainer(existingContainerCheck.id, {

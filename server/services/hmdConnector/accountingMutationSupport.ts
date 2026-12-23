@@ -1,3 +1,5 @@
+import { approvedRate } from "./purchaseExtensions";
+import { verifyForeignPosting } from "./foreignPosting";
 import { sameEffect } from "./effectRevision";
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
@@ -39,7 +41,8 @@ export type JournalRequest = {
 };
 export type CashRequest = {
   businessDate: string;
-  currency: "USD";
+  currency: string;
+  exchangeRate?: string;
   clientReference: string;
   reason: string;
   cashAccountKind: "ledger" | "bank";
@@ -55,7 +58,9 @@ export type PostingEffect = {
   periodRevision: string;
   businessDate: string;
   effectiveDate: string;
-  currency: "USD";
+  currency: string;
+  exchangeRate?: string;
+  baseTotal?: string;
   voucherType: "Journal" | "Receipt" | "Payment";
   sourceModule: "ERP";
   sourceKey: string;
@@ -219,8 +224,8 @@ async function buildCanonicalPosting(
     voucherType: key === "receipt_post" ? "Receipt" : "Payment",
     voucherDate: cash.businessDate,
     effectiveDate: cash.businessDate,
-    currency: "USD",
-    exchangeRate: null,
+    currency: cash.currency,
+    exchangeRate: cash.exchangeRate ?? null,
     clientRequestId: source,
     paymentAccountType: cash.cashAccountKind,
     paymentAccountId: cash.cashAccountId,
@@ -272,6 +277,9 @@ export async function planPostingDetailed(
   const tx = asTransaction(context);
   try {
     const periodRevision = await openPeriodRevision(tx, companyId, request.businessDate);
+    const rate = "exchangeRate" in request ? request.exchangeRate : undefined;
+    if (!(await approvedRate(tx, companyId, request.businessDate, request.currency, rate)))
+      return { status: "blocked" as const, code: "unsupported_currency" as const };
     const canonical = await buildCanonicalPosting(tx, actor, companyId, key, request);
     await databasePostingDependencies.ownership.validateVoucherOwnership({
       tx,
@@ -289,7 +297,8 @@ export async function planPostingDetailed(
       periodRevision,
       businessDate: request.businessDate,
       effectiveDate: request.businessDate,
-      currency: "USD" as const,
+      currency: request.currency,
+      ...(rate ? { exchangeRate: rate, baseTotal: new Decimal(String(canonical.voucher.totalAmount)).toFixed(6) } : {}),
       voucherType: (key === "journal_post" ? "Journal" : key === "receipt_post" ? "Receipt" : "Payment") as
         "Journal" | "Receipt" | "Payment",
       sourceModule: "ERP" as const,
@@ -311,7 +320,8 @@ export async function applyPosting(
     key,
     plan,
     idempotencyKey,
-  }: { key: PostingKey; plan: { request: PostingRequest; effect: PostingEffect }; idempotencyKey: string }
+  }: { key: PostingKey; plan: { request: PostingRequest; effect: PostingEffect }; idempotencyKey: string },
+  requireNew = false
 ) {
   if (!(await authorizeAccountingMutation(context, actor, companyId))) throw new Error("HMD accounting access revoked");
   const locked = await planPostingDetailed(context, actor, companyId, key, plan.request);
@@ -319,7 +329,11 @@ export async function applyPosting(
     throw new Error("HMD approved plan changed");
   const tx = asTransaction(context);
   const posted = await postBalancedVoucherTx(tx, locked.canonical, databasePostingDependencies);
-  const actual = await readConnectorVoucher(tx, companyId, Number(posted.voucher.id));
+  if (requireNew && posted.replayed) throw new Error("Linked payment already posted");
+  const actual =
+    plan.effect.currency === "USD"
+      ? await readConnectorVoucher(tx, companyId, Number(posted.voucher.id))
+      : await verifyForeignPosting(tx, companyId, Number(posted.voucher.id), plan.effect);
   const readBack: PostingEffect = {
     ...plan.effect,
     companyId: actual.companyId,

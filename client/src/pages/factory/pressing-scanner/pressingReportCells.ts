@@ -1,11 +1,14 @@
-import { formatDateTimeInZone } from "@/lib/format";
+import { formatScanClock } from "@/lib/format/dates";
 import type { PressingCondensedRow } from "./pressingReportClient";
 import type { PressingDetailRow } from "./PressingDetailRow";
 import type { PressingReportColumn } from "@shared/pressingReportContracts";
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
 export function pressingDisplayDateTime(time: string | null | undefined, _recordedTimeZone?: string) {
+  if (!time) return "—";
+  const date = new Date(time);
+  if (!Number.isFinite(date.getTime())) return "—";
   // Even older confirmations recorded as UTC must display in Beirut.
-  return formatDateTimeInZone(time, PRESSING_TIME_ZONE, { placeholder: "—" });
+  return formatScanClock(date, PRESSING_TIME_ZONE, true);
 }
 type ReportRow = PressingDetailRow | PressingCondensedRow;
 const cellFormatters: Record<PressingReportColumn, (row: ReportRow) => string | number> = {

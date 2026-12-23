@@ -1117,7 +1117,7 @@
     },
     "ui-unification-ratchet": {
       "version": 1,
-      "description": "One-way ratchet for the UI unification program (docs/ui-unification/plan.md, phase 10), enforced by scripts/audit-ui-unification-ratchet.mjs (npm run audit:ui-unification). baseline holds the exact per-file count of each legacy pattern on the day the gate landed. A count may only fall: lower it (or remove the entry) in the same change that removes hits. A file missing from a check's baseline is allowed zero hits. Three counts moved unchanged with their markup when #4021 split AgentStatementPanelView, VoucherDetail and FactoryTransporters.",
+      "description": "One-way ratchet for the UI unification program (docs/ui-unification/plan.md, phase 10), enforced by scripts/audit-ui-unification-ratchet.mjs (npm run audit:ui-unification). baseline holds the exact per-file count of each legacy pattern on the day the gate landed. A count may only fall: lower it (or remove the entry) in the same change that removes hits. A file missing from a check's baseline is allowed zero hits.",
       "scan": {
         "root": "client/src",
         "pagesRoot": "client/src/pages/",
@@ -1177,7 +1177,7 @@
           "client/src/pages/settings/datatoolstab/useSilentAdjustmentImport.ts": 1
         },
         "bare-page-title": {
-          "client/src/pages/agents/AgentStatementPrintHeader.tsx": 1,
+          "client/src/pages/agents/AgentStatementPanelView.tsx": 1,
           "client/src/pages/factory/bale-stock-entry/BaleStockEntry.tsx": 1,
           "client/src/pages/factory/factoryattendance/utils.tsx": 3,
           "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchReport.tsx": 1,
@@ -1529,8 +1529,7 @@
           "client/src/pages/group-consolidation/useGroupConsolidationAccountingState.tsx": 1,
           "client/src/pages/useStockItemDetailState.tsx": 1,
           "client/src/pages/unified-accounting-dashboard/useUnifiedAccountingDashboardState.tsx": 1,
-          "client/src/pages/voucher-detail/VoucherDetail.tsx": 1,
-          "client/src/pages/voucher-detail/voucherDetailRows.tsx": 1,
+          "client/src/pages/voucher-detail/VoucherDetail.tsx": 2,
           "client/src/pages/vouchers/journalform/JournalEntriesEditorSection.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/dialogs/ImportTransferPreviewTable.tsx": 1
         },
@@ -1643,7 +1642,7 @@
           "client/src/pages/factory/factorystatusbuilder/components/LinkDialog.tsx": 1,
           "client/src/pages/factory/factorystockallocationv5/components/FactoryStockAllocationV5Dialog1.tsx": 1,
           "client/src/pages/factory/factorystockallocationv5/components/FactoryStockAllocationV5Dialog2.tsx": 1,
-          "client/src/pages/factory/transporters/AddTransporterDialog.tsx": 1,
+          "client/src/pages/factory/transporters/FactoryTransporters.tsx": 1,
           "client/src/pages/factory/transporters/FactoryTransportersPaymentDialog.tsx": 1,
           "client/src/pages/factory/waste/FactoryWaste.tsx": 1,
           "client/src/pages/factory/workers-hub/FactoryWorkerBonusesTab.tsx": 1,
@@ -2013,7 +2012,7 @@
           "client/src/pages/accounts/fxEurStatementUrl.tsx": 1,
           "client/src/pages/accounts/useDisplayAccountGroupsState.ts": 2,
           "client/src/pages/accounts/usePropertiesWhatsAppStatementState.ts": 1,
-          "client/src/pages/agents/useSelectedAgentWallet.ts": 1,
+          "client/src/pages/agents/Agents.tsx": 1,
           "client/src/pages/agents/useAgentLedger.ts": 3,
           "client/src/pages/ai-validation-page/useAiValidationPageState.tsx": 2,
           "client/src/pages/analyticslegacy/components/PosCustomerSalesDialog.tsx": 2,
@@ -2204,7 +2203,7 @@
           "client/src/pages/payroll/useAdvancesTabData.ts": 1,
           "client/src/pages/poimport/PropertiesIntercompanyPOImportTypes.ts": 1,
           "client/src/pages/poimport/SpPOImportSpPost.ts": 1,
-          "client/src/pages/poimport/useImportReferenceData.ts": 1,
+          "client/src/pages/poimport/useErpPOImportData.ts": 1,
           "client/src/pages/poimport/useErpPOImportParsing.ts": 1,
           "client/src/pages/poimport/usePropertiesIntercompanyPOImportState.ts": 1,
           "client/src/pages/poimport/useSpPOImportData.ts": 1,
@@ -23620,7 +23619,7 @@
     },
     "balance-recompute-ratchet": {
       "version": 1,
-      "description": "Per-file counts of SQL SUMs over voucher debit/credit amounts or stock total_value outside the balance engine (server/services/accounting/balances), the stock engine (server/services/inventory/stock-valuation/stockValuation*) and the integrity diagnostics, enforced by scripts/audit-balance-recompute.mjs (npm run audit:balance-recompute). Audit 3.8: reports read balances and stock from the engines; a file may not gain a sum and a new file may have none. Lower with --update after moving a report onto the engines. The container-offload total_value sum moved unchanged from globalDaybookFeed.ts (3 to 2) to allDaybookCte.ts (1) when the All Daybook CTE was extracted on main (#3922), so the count is the same. The global journal debit and credit totals moved unchanged to journalFeedQuery.ts (2) when #4021 split the journal feed, so the count is the same.",
+      "description": "Per-file counts of SQL SUMs over voucher debit/credit amounts or stock total_value outside the balance engine (server/services/accounting/balances), the stock engine (server/services/inventory/stock-valuation/stockValuation*) and the integrity diagnostics, enforced by scripts/audit-balance-recompute.mjs (npm run audit:balance-recompute). Audit 3.8: reports read balances and stock from the engines; a file may not gain a sum and a new file may have none. Lower with --update after moving a report onto the engines. The container-offload total_value sum moved unchanged from globalDaybookFeed.ts (3 to 2) to allDaybookCte.ts (1) when the All Daybook CTE was extracted on main (#3922), so the count is the same.",
       "total": 280,
       "fileCount": 101,
       "files": {
@@ -23652,8 +23651,8 @@
         "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTx.ts": 2,
         "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData.ts": 2,
         "server/routes/factory/staff-tracking/productionTargetBonusWeeklyReconciliationRoutes.ts": 12,
-        "server/routes/global/globalDaybookFeed.ts": 1,
-        "server/routes/global/journalFeedQuery.ts": 2,
+        "server/routes/global/allDaybookCte.ts": 1,
+        "server/routes/global/globalDaybookFeed.ts": 2,
         "server/routes/ledger/accountCurrencyRoutesHelpers.ts": 3,
         "server/routes/ledger/initializeBalancesStep.ts": 2,
         "server/routes/reports/registerLedgerMonthlySummaryRoutes.ts": 2,

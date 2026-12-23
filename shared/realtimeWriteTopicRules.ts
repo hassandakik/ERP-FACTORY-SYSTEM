@@ -67,6 +67,14 @@ export const REALTIME_WRITE_RULES: readonly RealtimeWriteRule[] = [
     silent: READ_ONLY,
   },
   { match: /^\/api\/(?:credit-sales-import|po-import)\/(?:parse|validate)$/, silent: READ_ONLY },
+  // The Factory payroll tab fetches its projection with this POST as a query.
+  // Broadcasting it as a write refreshed every Factory screen of the company,
+  // including the projection itself, which then posted again in a loop.
+  { match: /^\/api\/factory\/payrolls\/preview(?:-excel)?$/, silent: READ_ONLY },
+  // A POS draft belongs to one cashier, holds no stock and posts nothing, and
+  // the saving tab patches its own draft list. Broadcasting each autosave made
+  // every open screen of the company refetch its POS, stock and accounting data.
+  { match: "/api/pos/drafts", silent: "per-user POS draft: the writing tab updates its own list" },
   { match: "/api/admin/repair/historical-sales-cost/dry-run", silent: READ_ONLY },
   { match: "/api/retail/supplier-import/catalog-preview", silent: READ_ONLY },
   { match: /^\/api\/supplier-profit-check\/(?:analyze|export-internal)$/, silent: READ_ONLY },

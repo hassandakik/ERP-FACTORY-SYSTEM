@@ -1,7 +1,6 @@
 import { confirmAction } from "@/components/ConfirmHost";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { voidAsync } from "@shared/voidAsync";
 import type { AttendanceDeviceRow, AttendanceDeviceView } from "@shared/factoryAttendanceDeviceContract";
 import type { FactoryMessageKey } from "@/i18n/catalog/factory";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -25,6 +24,18 @@ type Props = {
 export function AttendanceDeviceDetails({ companyId, current, data, devices }: Props) {
   const { t } = useModuleTranslation(factoryCatalog);
   const { deviceId, disabled, submit } = devices;
+  async function rotateCredential() {
+    if (
+      await confirmAction({
+        title: t("factory.attendanceDevices.rotateTitle"),
+        description: t("factory.attendanceDevices.rotateDescription"),
+        tone: "destructive",
+      })
+    ) {
+      void submit({ action: "rotate", companyId, deviceId });
+    }
+  }
+
   return (
     <div className="space-y-4 rounded-lg border p-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -56,21 +67,7 @@ export function AttendanceDeviceDetails({ companyId, current, data, devices }: P
         >
           {current.enabled ? t("factory.attendanceDevices.disable") : t("factory.attendanceDevices.enableForPilot")}
         </Button>
-        <Button
-          variant="outline"
-          disabled={disabled}
-          onClick={voidAsync(async () => {
-            if (
-              await confirmAction({
-                title: t("factory.attendanceDevices.rotateTitle"),
-                description: t("factory.attendanceDevices.rotateDescription"),
-                tone: "destructive",
-              })
-            ) {
-              await submit({ action: "rotate", companyId, deviceId });
-            }
-          })}
-        >
+        <Button variant="outline" disabled={disabled} onClick={() => void rotateCredential()}>
           {t("factory.factoryAttendanceDevicesCard.rotateCredential")}
         </Button>
       </div>

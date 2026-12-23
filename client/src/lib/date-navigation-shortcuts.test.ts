@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { defined } from "@shared/defined";
 import { registerEditCheck } from "./escape-guards";
 import { registerDateNavigation } from "./date-navigation-shortcuts";
 
@@ -69,7 +68,8 @@ describe("scoped date shortcuts", () => {
       "<div data-date-navigation-ignore><span></span></div>",
     ]) {
       a.element.innerHTML = html;
-      const element = defined(a.element.querySelector("span") ?? a.element.firstElementChild, html);
+      const element = a.element.querySelector("span") ?? a.element.firstElementChild;
+      if (!element) throw new Error("Missing keyboard test target");
       expect(key("-", {}, element).defaultPrevented).toBe(false);
       expect(key("F2", {}, element).defaultPrevented).toBe(false);
     }

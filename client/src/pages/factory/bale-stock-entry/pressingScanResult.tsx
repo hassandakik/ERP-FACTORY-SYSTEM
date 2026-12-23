@@ -1,10 +1,12 @@
-import { formatTimeInZone } from "@/lib/format";
+import { formatScanClock } from "@/lib/format/dates";
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
 import { factoryLocalDateFromInstant } from "@shared/factoryLocalDate";
 import type { useContinuousPressingScannerState } from "./useContinuousPressingScannerState";
 type ScannerState = ReturnType<typeof useContinuousPressingScannerState>;
 function capturedTime(iso: string): string {
-  return formatTimeInZone(iso, PRESSING_TIME_ZONE, { placeholder: "—" });
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return "—";
+  return formatScanClock(date, PRESSING_TIME_ZONE);
 }
 function capturedDate(iso: string): string {
   return factoryLocalDateFromInstant(iso) ?? "—";

@@ -44,9 +44,9 @@ export function renderStockActions({
             onClick={() => setEditItem(item)}
             title="Edit"
             aria-label={`Edit ${item.name}`}
-            className="h-8 w-8 rounded-lg hover:bg-info-soft"
+            className="h-8 w-8 rounded-lg hover:bg-primary/10"
           >
-            <Pencil className="h-4 w-4 text-info-soft-foreground" />
+            <Pencil className="h-4 w-4 text-primary" />
           </Button>
           <Button
             size="icon"

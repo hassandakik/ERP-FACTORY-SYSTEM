@@ -10,6 +10,7 @@ import {
   mergePendingInvalidation,
   pendingInvalidation,
   queryMatchesPendingInvalidation,
+  replacePendingInvalidation,
   resetPendingInvalidation,
   subscribers,
   type PendingInvalidation,
@@ -18,19 +19,50 @@ import {
 export const chatEventSubscribers = new Set<(event: RealtimeChatEvent) => void>();
 export let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 export let managerRunning = false;
-export let missedWhileHidden = false;
 let pendingSince: number | null = null;
 
-export function setDebounceTimer(value: ReturnType<typeof setTimeout> | null): void {
-  debounceTimer = value;
+/**
+ * The Factory topic covers every Factory screen, and bale scanning announces it
+ * several times a minute from many devices. Other tabs repeat a Factory refresh
+ * at most this often; the first change after a quiet moment is still shown at once.
+ */
+export const FACTORY_REFRESH_MIN_INTERVAL_MS = 5_000;
+let lastFactoryRefreshAt: number | null = null;
+
+// What a hidden tab still owes on return, besides the topics kept in pendingInvalidation.
+let catchUpDeferred = false;
+let chatMissedWhileHidden = false;
+
+function isTabHidden(): boolean {
+  return typeof document !== "undefined" && document.visibilityState === "hidden";
 }
 
 export function setManagerRunning(value: boolean): void {
   managerRunning = value;
 }
 
-export function setMissedWhileHidden(value: boolean): void {
-  missedWhileHidden = value;
+function clearPendingRound(): void {
+  if (debounceTimer) clearTimeout(debounceTimer);
+  debounceTimer = null;
+  pendingSince = null;
+}
+
+/** Forget everything waiting to be refreshed (manager start/stop, company switch). */
+export function resetInvalidationDispatch(): void {
+  clearPendingRound();
+  resetPendingInvalidation();
+  lastFactoryRefreshAt = null;
+  catchUpDeferred = false;
+  chatMissedWhileHidden = false;
+}
+
+function scheduleFlush(delayMs: number): void {
+  if (debounceTimer) clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => {
+    clearPendingRound();
+    // The tab was hidden meanwhile: keep the topics for the way back.
+    if (!isTabHidden()) flushPendingInvalidation(false);
+  }, delayMs);
 }
 
 function invalidateActiveQueries(invalidation: PendingInvalidation): void {
@@ -56,8 +88,8 @@ function invalidateActiveQueries(invalidation: PendingInvalidation): void {
 
 function invalidateChatMetadata(): void {
   if (!managerRunning) return;
-  if (typeof document !== "undefined" && document.visibilityState === "hidden") {
-    missedWhileHidden = true;
+  if (isTabHidden()) {
+    chatMissedWhileHidden = true;
     return;
   }
 
@@ -79,49 +111,53 @@ function invalidateChatMetadata(): void {
   }
 }
 
-function flushPendingInvalidation(): void {
-  pendingSince = null;
-  if (!pendingInvalidation.blanket && pendingInvalidation.topics.size === 0) return;
+/** Holds the Factory part of a round back when Factory was refreshed moments ago; the rest goes out now. */
+function holdBackRecentFactoryRefresh(invalidation: PendingInvalidation): void {
+  if (invalidation.blanket || !invalidation.topics.has("factory") || lastFactoryRefreshAt === null) return;
+  const waitMs = lastFactoryRefreshAt + FACTORY_REFRESH_MIN_INTERVAL_MS - Date.now();
+  if (waitMs <= 0) return;
+
+  invalidation.topics.delete("factory");
+  const held = createPendingInvalidation();
+  held.topics.add("factory");
+  held.hasUnscopedLocation = true;
+  replacePendingInvalidation(held);
+  scheduleFlush(waitMs);
+}
+
+function flushPendingInvalidation(includeRecentFactory: boolean): void {
   const invalidation = pendingInvalidation;
   resetPendingInvalidation();
+  if (!includeRecentFactory) holdBackRecentFactoryRefresh(invalidation);
+  if (!invalidation.blanket && invalidation.topics.size === 0) return;
+  if (invalidation.blanket || invalidation.topics.has("factory")) lastFactoryRefreshAt = Date.now();
   invalidateActiveQueries(invalidation);
 }
 
 export function runCatchUpInvalidation(): void {
-  if (typeof document !== "undefined" && document.visibilityState === "hidden") {
-    missedWhileHidden = true;
+  if (isTabHidden()) {
+    catchUpDeferred = true;
     return;
   }
 
-  if (debounceTimer) clearTimeout(debounceTimer);
-  debounceTimer = null;
-  pendingSince = null;
-  resetPendingInvalidation();
-
+  clearPendingRound();
   const blanket = createPendingInvalidation();
   blanket.blanket = true;
-  invalidateActiveQueries(blanket);
+  replacePendingInvalidation(blanket);
+  flushPendingInvalidation(true);
 }
 
 export function handleInvalidate(message: RealtimeInvalidationMessage): void {
+  mergePendingInvalidation(message);
   // Nobody is reading a hidden tab, and people leave several open. Refetching
   // there spends a request per query on screen for a screen nobody is looking
-  // at. Remember that something changed and refresh once on the way back.
-  if (typeof document !== "undefined" && document.visibilityState === "hidden") {
-    missedWhileHidden = true;
-    return;
-  }
+  // at. Remember what changed and refresh just that, once, on the way back.
+  if (isTabHidden()) return;
 
-  mergePendingInvalidation(message);
   const now = Date.now();
   // No timer means no folded round is waiting (every reset path clears it).
   if (!debounceTimer || pendingSince === null) pendingSince = now;
-  const delayMs = Math.max(0, Math.min(INVALIDATE_DEBOUNCE_MS, pendingSince + INVALIDATE_MAX_WAIT_MS - now));
-  if (debounceTimer) clearTimeout(debounceTimer);
-  debounceTimer = setTimeout(() => {
-    debounceTimer = null;
-    flushPendingInvalidation();
-  }, delayMs);
+  scheduleFlush(Math.max(0, Math.min(INVALIDATE_DEBOUNCE_MS, pendingSince + INVALIDATE_MAX_WAIT_MS - now)));
 }
 
 export function dispatchChatEvent(event: RealtimeChatEvent): void {
@@ -130,7 +166,18 @@ export function dispatchChatEvent(event: RealtimeChatEvent): void {
 }
 
 export function handleVisibilityChange(): void {
-  if (document.visibilityState !== "visible" || !missedWhileHidden) return;
-  missedWhileHidden = false;
-  runCatchUpInvalidation();
+  if (isTabHidden()) return;
+  const catchUp = catchUpDeferred;
+  const chatMissed = chatMissedWhileHidden;
+  catchUpDeferred = false;
+  chatMissedWhileHidden = false;
+
+  // A reconnect while hidden may have lost messages, so only a full refresh is safe.
+  if (catchUp) {
+    runCatchUpInvalidation();
+    return;
+  }
+  clearPendingRound();
+  flushPendingInvalidation(true);
+  if (chatMissed) invalidateChatMetadata();
 }

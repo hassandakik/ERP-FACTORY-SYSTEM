@@ -2,6 +2,84 @@
   "program": "6D",
   "classifications": [
     {
+      "id": "P6D-e5bb8454666a",
+      "reviewedAt": "2026-12-22",
+      "rationale": "Factory replay checks each distinct pre-existing key against the last replay for that site.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "Translate local IDs and lock the current cloud row before reading the site, table and key digest. Comparing a digest fetched before the lock could compare different replay states."
+    },
+    {
+      "id": "P6D-084498113e50",
+      "reviewedAt": "2026-12-22",
+      "rationale": "Each active assigned recipient has a separate idempotency identity and delivery transaction.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "Acquire the recipient and event advisory lock inside db.transaction before checking for an existing delivery and inserting the notification. A recipient list query cannot establish delivery uniqueness."
+    },
+    {
+      "id": "P6D-ac02e6b46ef2",
+      "reviewedAt": "2026-12-22",
+      "rationale": "Balance repair restores missing entries only once for each voucher in seenVouchers.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "The voucher may first be restored from soft deletion. Count its entries in the same transaction before deciding whether to reinsert a cash entry."
+    },
+    {
+      "id": "P6D-1b9ebeff078c",
+      "reviewedAt": "2026-12-22",
+      "rationale": "Bulk rental receipts post independently and return a success or error per item. A unit is resolved only after its company and module contract check.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "Process the request in order. Resolve the current contract and its unit before each createRentalPaymentGroup call and finish that group or record its error before the next item. Repeated contracts can have earlier allocations in this batch."
+    },
+    {
+      "id": "P6D-5a068195947f",
+      "reviewedAt": "2026-12-22",
+      "rationale": "Golden Coast reversal restores the amount used for each prepaid charge under the offload lock.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "Lock the company prepaid row FOR UPDATE, validate the remaining used balance and update it before another charge referencing the same prepayment can be evaluated."
+    },
+    {
+      "id": "P6D-023bb51d634e",
+      "reviewedAt": "2026-12-22",
+      "rationale": "Both sides of a locked linked voucher must be checked against the active company before any replacement.",
+      "status": "intentional-full-read",
+      "maximumRows": 2,
+      "boundingEvidence": "changes filters a literal pair of cash and contra lines. Each primary key lookup applies limit(1), so at most two account rows can be returned across the loop."
+    },
+    {
+      "id": "P6D-d223655ddadc",
+      "reviewedAt": "2026-12-22",
+      "rationale": "A sale leaving optional status requires an inventory availability check under lock for each distinct item.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "Aggregate the required quantities and take FOR UPDATE locks in sorted stock item order for this company and location. Validate the locked quantity before applying the toggle."
+    },
+    {
+      "id": "P6D-f80ef7ad3d61",
+      "reviewedAt": "2026-12-22",
+      "rationale": "Transfer revision approval must verify available quantity at the location losing stock for each delta.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "Positive deltas lock the source and negative deltas lock the destination. Keep the respective FOR UPDATE lock from availability validation through the revision transaction."
+    },
+    {
+      "id": "P6D-73103ce804ad",
+      "reviewedAt": "2026-12-22",
+      "rationale": "A receipt date correction requires both the previous and proposed accounting periods to be open.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "The two dates are sorted before invoking erp_assert_accounting_date_open in the receipt transaction. Both checks precede the linked charge and receipt changes."
+    },
+    {
+      "id": "P6D-fc723cf0429e",
+      "reviewedAt": "2026-12-22",
+      "rationale": "Due rent processing handles each payment group separately, including closed-period skips and linked contracts.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "Re-read still-scheduled rows in payment date order, validate the first row's contract against the owner or linked company, then resolve its unit before postScheduledGroup. Each posting or failure is handled before processing the next group."
+    },
+    {
+      "id": "P6D-66995b9e60d8",
+      "reviewedAt": "2026-12-22",
+      "rationale": "Company deletion inspects restrictive foreign keys across heterogeneous child tables before destroying any records.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "Nullable references can be cleared during this transaction. For non-null references check the current outside-scope predicate for that child table after preceding changes and abort on the first blocker before deleting parent rows."
+    },
+    {
       "id": "P6D-492f71b44288",
       "reviewedAt": "2026-12-18",
       "status": "intentional-full-read",

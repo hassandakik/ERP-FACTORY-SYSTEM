@@ -25,7 +25,7 @@ function PeriodRangeInputs(props: {
 }) {
   const { title, range, onChange } = props;
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" role="group" aria-label={title}>
       <p className="text-sm font-semibold">{title}</p>
       <div className="flex flex-wrap items-center gap-2">
         <BrowseRangeNavigation
@@ -34,7 +34,7 @@ function PeriodRangeInputs(props: {
           onChange={(from, to) => onChange([from, to])}
           scopeKey={`production-comparison:${title}`}
           primary={title === "Period A"}
-          navigationLabel={title}
+          navigationLabel={`${title} navigation`}
           showKeyboardDefault
         >
           <div className="flex min-w-0 flex-wrap items-end gap-2">
@@ -90,30 +90,6 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
       : "";
   const profitDeltaColor = () =>
     m.profitDiff != null ? (m.profitDiff > 0 ? "green" : m.profitDiff < 0 ? "red" : "neutral") : "neutral";
-  const renderSecondProfit = () =>
-    m.profitB != null
-      ? m.profitB > 0
-        ? "text-success-soft-foreground"
-        : m.profitB < 0
-          ? "text-destructive-soft-foreground"
-          : ""
-      : "";
-  const renderFirstProfit = () =>
-    m.profitA != null
-      ? m.profitA > 0
-        ? "text-success-soft-foreground"
-        : m.profitA < 0
-          ? "text-destructive-soft-foreground"
-          : ""
-      : "";
-  const renderProfitDifference = () =>
-    m.profitDiff != null
-      ? m.profitDiff > 0
-        ? "text-success-soft-foreground"
-        : m.profitDiff < 0
-          ? "text-destructive-soft-foreground"
-          : ""
-      : "";
   const renderTrendingUp = () =>
     !m.costsHidden &&
     (m.profitA != null || m.profitB != null) && (
@@ -124,7 +100,7 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
           sub={fmtDateRange(m.rangeA[0], m.rangeA[1])}
           tone="amber"
           accent={firstProfitColor()}
-          valueClass={renderFirstProfit()}
+          valueClass={profitClass(m.profitA)}
           icon={<Coins className="h-5 w-5" />}
         />
         <StatCard
@@ -133,7 +109,7 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
           sub={fmtDateRange(m.rangeB[0], m.rangeB[1])}
           tone="violet"
           accent={secondProfitColor()}
-          valueClass={renderSecondProfit()}
+          valueClass={profitClass(m.profitB)}
           icon={<Coins className="h-5 w-5" />}
         />
         <StatCard
@@ -142,7 +118,7 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
           sub={m.labelA + " vs " + m.labelB + compareProfits()}
           tone="teal"
           accent={profitDeltaColor()}
-          valueClass={renderProfitDifference()}
+          valueClass={profitClass(m.profitDiff)}
           icon={<TrendingUp className="h-5 w-5" />}
         />
       </>
@@ -295,4 +271,9 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
       )}
     </div>
   );
+}
+
+function profitClass(amount: number | null | undefined) {
+  if (amount == null || amount === 0) return "";
+  return amount > 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground";
 }

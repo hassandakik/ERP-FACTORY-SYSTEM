@@ -1,3 +1,6 @@
+import { checkedPayments, allocation, type Tender } from "./retailTenders";
+import { loadRetailSettings } from "../retail/retailSettings";
+import { listActiveRetailPromotions } from "../retail/retail-promotions/retailPromotions";
 import { authorizeRetailSaleRead } from "./retailSaleAuthorization";
 import Decimal from "decimal.js";
 import type { PoolClient } from "pg";
@@ -21,7 +24,10 @@ import { stable } from "./posDraftValues";
 
 type Shift = { locationId: number; shiftId: number; clientReference: string };
 type Sale = Shift & {
-  paymentAccountKind: string;
+  reason: string;
+  overrides?: { variantId: number; unitPrice: string }[];
+  payments?: Tender[];
+  paymentAccountKind: "ledger" | "bank";
   paymentAccountId: number;
   items: { variantId: number; quantity: string }[];
 };
@@ -44,8 +50,7 @@ async function checkout(db: PoolClient, c: number, userId: string, r: Shift) {
  join pos_shifts s on s.location_id=l.id and s.company_id=l.company_id and s.id=$3 and s.status='open' and s.cash_account_id=$4
  join ledger_accounts cash on cash.company_id=a.company_id and cash.id=$4 and cash.account_type='Cash' and cash.active and cash.deleted_at is null and coalesce(cash.opening_balance_currency,'USD')='USD'
  where a.company_id=$1 and a.location_id=$2 and exists(select from retail_inventory_openings where company_id=$1)
- and not exists(select from retail_pos_settings where company_id=$1 and tax_enabled)
- and not exists(select from retail_promotions where company_id=$1 and active) for update of s,a`,
+ for update of s,a`,
     [c, r.locationId, r.shiftId, accountId]
   );
   if (new Set([accountId, ...Object.values(accounts)]).size !== 4 || Object.values(accounts).some((id) => !id))
@@ -64,20 +69,31 @@ async function checkout(db: PoolClient, c: number, userId: string, r: Shift) {
     periodRevision,
     ...accounts,
   };
-  function journals(voucherKey: string, total: string, cost: string, refund = false) {
-    const line = (id: number, debit: boolean, amount: string) => ({
+  async function journals(
+    voucherKey: string,
+    parts: Tender[],
+    { total, cost, tax, refund = false }: { total: string; cost: string; tax: string; refund?: boolean }
+  ) {
+    const line = (id: number, debit: boolean, amount: string, accountKind = "ledger") => ({
       voucherKey,
-      accountKind: "ledger",
+      accountKind,
       accountId: id,
       side: debit !== refund ? "debit" : "credit",
       amount,
     });
-    return [
-      line(accountId, true, total),
-      line(accounts.revenueAccountId, false, total),
+    const entries = [
+      ...parts.map((t) => line(t.accountId, true, t.amount, t.accountKind)),
+      line(accounts.revenueAccountId, false, new Decimal(total).minus(tax).toFixed(2)),
       line(accounts.cogsAccountId, true, cost),
       line(accounts.inventoryAccountId, false, cost),
     ];
+    if (new Decimal(tax).isZero()) return { journals: entries };
+    const { id } = await one<{ id: number }>(
+      db,
+      "select tax_payable_ledger_account_id id from retail_accounting_settings where company_id=$1 and location_id=$2 and tax_payable_ledger_account_id is not null",
+      [c, r.locationId]
+    );
+    return { journals: [...entries, line(id, false, tax)], taxAccountId: id };
   }
   return { input, tx, base, accountId, journals };
 }
@@ -90,7 +106,7 @@ async function stock(db: PoolClient, c: number, locationId: number, variantId: n
     [c, locationId, variantId]
   );
 }
-type Journal = ReturnType<Awaited<ReturnType<typeof checkout>>["journals"]>;
+type Journal = Awaited<ReturnType<Awaited<ReturnType<typeof checkout>>["journals"]>>["journals"];
 async function verify(
   db: PoolClient,
   c: number,
@@ -99,17 +115,22 @@ async function verify(
   id: number | null
 ) {
   if (!id) throw Error("Missing posted voucher");
-  const entries = await db.query<{ ledger_account_id: number; debit_amount: string; credit_amount: string }>(
-    `select ledger_account_id,coalesce(debit_amount,0) debit_amount,coalesce(credit_amount,0) credit_amount from voucher_entries e join vouchers v on v.id=e.voucher_id and v.company_id=e.company_id where e.company_id=$1 and e.voucher_id=$2 and v.deleted_at is null and v.currency='USD'`,
+  const entries = await db.query<{
+    bank_account_id: number | null;
+    ledger_account_id: number | null;
+    debit_amount: string;
+    credit_amount: string;
+  }>(
+    `select bank_account_id,ledger_account_id,coalesce(debit_amount,0) debit_amount,coalesce(credit_amount,0) credit_amount from voucher_entries e join vouchers v on v.id=e.voucher_id and v.company_id=e.company_id where e.company_id=$1 and e.voucher_id=$2 and v.deleted_at is null and v.currency='USD'`,
     [c, id]
   );
   if (
-    entries.rows.length !== 4 ||
+    entries.rows.length !== journals.length ||
     journals.some(
       (j) =>
         !entries.rows.some(
           (row) =>
-            row.ledger_account_id === j.accountId &&
+            (j.accountKind === "bank" ? row.bank_account_id : row.ledger_account_id) === j.accountId &&
             exact(row.debit_amount) === (j.side === "debit" ? j.amount : "0.00") &&
             exact(row.credit_amount) === (j.side === "credit" ? j.amount : "0.00")
         )
@@ -125,68 +146,81 @@ function units(q: string) {
   if (!value.isInteger() || value.lte(0) || value.gt(1000000)) throw Error("Whole units required");
   return value.toNumber();
 }
+function saleItems(r: Sale) {
+  return r.items.map((i) => {
+    const override = r.overrides?.find((o) => o.variantId === i.variantId);
+    return {
+      variantId: i.variantId,
+      quantity: units(i.quantity),
+      ...(override ? { priceOverride: Number(override.unitPrice), discountReason: r.reason } : {}),
+    };
+  });
+}
+function saleTenders(r: Sale, total: string): Tender[] {
+  return (
+    r.payments ?? [
+      {
+        accountKind: r.paymentAccountKind,
+        accountId: r.paymentAccountId,
+        paymentKind: r.paymentAccountKind === "bank" ? "bank" : "cash",
+        amount: total,
+      },
+    ]
+  );
+}
 const sale = mutation("retail_sale_post", cashier, async (db, c, r: Sale, actor) => {
   const { input, tx, base, accountId, journals } = await checkout(db, c, actor.employeeId, r);
-  if (r.paymentAccountKind !== "ledger" || r.paymentAccountId !== accountId) return null;
   const sourceKey = "retail_sale_post:" + c + ":" + r.clientReference;
-  const items = r.items.map((i) => ({ variantId: i.variantId, quantity: units(i.quantity) }));
-  const lines = [];
-  for (const { variantId, quantity } of items) {
-    const row = await stock(db, c, r.locationId, variantId);
-    const beforeQuantity = exact(row.quantity, 3),
-      after = new Decimal(beforeQuantity).minus(quantity);
-    if (after.isNegative()) return null;
-    const unitPrice = exact(row.selling_price),
-      gross = new Decimal(unitPrice).times(quantity).toFixed(2);
-    lines.push({
-      variantId,
-      quantity: quantity.toFixed(3),
-      beforeQuantity,
-      afterQuantity: after.toFixed(3),
-      unitPrice,
-      gross,
-      discount: "0.00",
-      net: gross,
-      cost: exact(new Decimal(row.average_cost).times(quantity).toString()),
-    });
-  }
-  const { priced } = await prepareRetailSalePricing(tx, { companyId: c, items });
-  const total = Decimal.sum(...lines.map((l) => l.net)).toFixed(2),
-    totalCost = Decimal.sum(...lines.map((l) => l.cost)).toFixed(2);
-  if (priced.taxAmount || priced.discountTotal || new Decimal(priced.totalAmount).toFixed(2) !== total) return null;
-  const tender = { accountKind: "ledger", accountId, paymentKind: "cash", amount: total };
+  const quote = await priceSale(db, c, r, tx);
+  if (!quote) return null;
+  const { items, settings, promotions, priced, pricing, lines } = quote;
+  const total = new Decimal(priced.totalAmount).toFixed(2),
+    totalCost = Decimal.sum(...lines.map((l) => l.cost)).toFixed(2),
+    tax = new Decimal(priced.taxAmount).toFixed(2);
+  const parts = saleTenders(r, total);
+  const payments = await checkedPayments(db, c, accountId, parts, total);
   const effect = {
     ...base,
-    revision: digest([base, lines, tender]),
+    revision: digest([base, lines, parts, pricing, settings]),
     sourceKey,
     lines,
-    subtotal: total,
+    pricing,
+    subtotal: Decimal.sum(...lines.map((x) => x.gross)).toFixed(2),
+    discount: Decimal.sum(...lines.map((x) => x.discount)).toFixed(2),
     total,
     totalCost,
-    tender,
-    tax: "0.00",
-    discount: "0.00",
+    tax,
+    tender: parts[0],
+    ...(r.payments ? { tenders: parts } : {}),
     stockOverride: false,
-    journals: journals(sourceKey, total, totalCost),
+    ...(await journals(sourceKey, parts, { total, cost: totalCost, tax })),
   };
   return {
     table: "retail_pos_sales",
     effect,
     async save() {
-      const posted = await createRetailSaleInTx(tx, {
-        ...input,
-        items,
-        idempotencyKey: sourceKey,
-        canSellNegativeStock: false,
-        payments: [{ method: "cash", ledgerAccountId: accountId, amount: total }],
-      });
+      const posted = await createRetailSaleInTx(
+        tx,
+        {
+          ...input,
+          items,
+          idempotencyKey: sourceKey,
+          canSellNegativeStock: false,
+          payments,
+          settings,
+          promotions,
+        },
+        async (_id, actual) => {
+          if (digest(actual) !== digest(priced)) throw Error("Price changed");
+        }
+      );
       if (posted.replayed) throw Error("Existing sale");
       const header = await one<{ voucher: number }>(
         db,
-        `select s.accounting_voucher_id voucher from retail_pos_sales s join retail_pos_payments p on p.sale_id=s.id and p.company_id=s.company_id
- where s.company_id=$1 and s.id=$2 and s.total_amount=$3 and s.status='completed' and p.amount=$3 and p.ledger_account_id=$4 and p.method='cash' and p.shift_id=$5`,
-        [c, posted.saleId, total, accountId, r.shiftId]
+        `select s.accounting_voucher_id voucher from retail_pos_sales s where s.company_id=$1 and s.id=$2 and s.total_amount=$3 and s.status='completed' and s.tax_amount=$4 and s.shift_id=$5`,
+        [c, posted.saleId, total, tax, r.shiftId]
       );
+      await verifyPayments(db, c, posted.saleId, r.shiftId, parts);
       await verify(db, c, r.locationId, effect, header.voucher);
       return posted.saleId;
     },
@@ -194,13 +228,13 @@ const sale = mutation("retail_sale_post", cashier, async (db, c, r: Sale, actor)
 });
 const refund = mutation("retail_return", cashier, async (db, c, r: Refund, actor) => {
   const { input, tx, base, accountId, journals } = await checkout(db, c, actor.employeeId, r);
-  const result = await planRefundLines(db, c, r, accountId);
+  const result = await planRefundLines(db, c, r);
   if (!result) return null;
-  const { lines, items, history } = result;
+  const { lines, items, history, taxRefund } = result;
   const sourceKey = "retail-return:" + c + ":" + r.saleId + ":" + r.clientReference;
   const totalRefund = Decimal.sum(...lines.map((l) => l.refundAmount)).toFixed(2),
     totalRestoredCost = Decimal.sum(...lines.map((l) => l.restoredCost)).toFixed(2);
-  const tender = { accountKind: "ledger", accountId, paymentKind: "cash", amount: totalRefund };
+  const { tenders, originalTenders } = await allocation(db, c, r, { cash: accountId, history, total: totalRefund });
   const effect = {
     ...base,
     revision: stable(history),
@@ -209,11 +243,18 @@ const refund = mutation("retail_return", cashier, async (db, c, r: Refund, actor
     lines,
     totalRefund,
     totalRestoredCost,
-    taxRefund: "0.00",
-    tender,
-    originalTender: { ...tender, amount: history.total },
+    taxRefund,
+    tender: tenders[0],
+    tenders,
+    originalTenders,
+    originalTender: originalTenders[0],
     previousTenderRefunded: history.refunded,
-    journals: journals(sourceKey, totalRefund, totalRestoredCost, true),
+    ...(await journals(sourceKey, tenders, {
+      total: totalRefund,
+      cost: totalRestoredCost,
+      tax: taxRefund,
+      refund: true,
+    })),
   };
   return {
     table: "retail_pos_returns",
@@ -225,19 +266,18 @@ const refund = mutation("retail_return", cashier, async (db, c, r: Refund, actor
         result.replayed ||
         !result.refundAmount.eq(totalRefund) ||
         !result.costValue.eq(totalRestoredCost) ||
-        !result.refundTaxAmount.isZero()
+        !result.refundTaxAmount.eq(taxRefund)
       )
         throw Error("Return changed");
       const refunds = await refundRetailPaymentsTx(tx, { ...data, refundAmount: totalRefund, destination: "original" });
-      if (refunds.length !== 1 || refunds[0]?.ledgerAccountId !== accountId || !refunds[0].amount.eq(totalRefund))
-        throw Error("Tender changed");
+      verifyRefundTenders(refunds, tenders);
       const posted = await postRetailRefundAccountingTx(tx, {
         ...data,
         sourceType: "retail-pos-return",
         sourceId: String(result.returnId),
         idempotencyKey: "retail-pos-return:" + result.returnId,
         refundAmount: totalRefund,
-        refundTaxAmount: 0,
+        refundTaxAmount: taxRefund,
         restoredCost: totalRestoredCost,
         refunds,
       });
@@ -256,39 +296,137 @@ const refund = mutation("retail_return", cashier, async (db, c, r: Refund, actor
 });
 export const retailModules: RemainingBinding<unknown>[] = [sale, refund];
 
-async function planRefundLines(db: PoolClient, c: number, r: Refund, accountId: number) {
+async function planRefundLines(db: PoolClient, c: number, r: Refund) {
   const original = await one<{ amount: string }>(
     db,
-    `select p.amount from retail_pos_sales s join retail_pos_payments p on p.company_id=s.company_id and p.sale_id=s.id
- join vouchers v on v.company_id=s.company_id and v.id=s.accounting_voucher_id and v.deleted_at is null
- where s.company_id=$1 and s.id=$2 and s.location_id=$3 and s.shift_id=$4 and s.status='completed' and s.tax_amount=0 and s.discount_total=0 and p.amount=s.total_amount and p.ledger_account_id=$5 and p.method='cash' and p.payment_type='payment'
- and not exists(select from retail_pos_returns where company_id=$1 and sale_id=$2) for update of s,p`,
-    [c, r.saleId, r.locationId, r.shiftId, accountId]
+    `select s.total_amount amount from retail_pos_sales s join vouchers v on v.company_id=s.company_id and v.id=s.accounting_voucher_id and v.deleted_at is null where s.company_id=$1 and s.id=$2 and s.location_id=$3 and s.shift_id=$4 and s.status='completed' for update of s`,
+    [c, r.saleId, r.locationId, r.shiftId]
   );
   const history = await loadRetailSaleHistory(c, r.saleId);
-  if (!history || history.currency !== "USD" || history.refunded !== "0.00" || history.total !== exact(original.amount))
-    return null;
+  if (!history || history.currency !== "USD" || history.total !== exact(original.amount)) return null;
+  let tax = new Decimal(0);
   const items = r.items.map((i) => ({ saleItemId: i.saleItemId, quantity: units(i.quantity), restock: true }));
   const lines = [];
   for (const { saleItemId, quantity } of items) {
     const line = history.lines.find((l) => l.saleItemId === saleItemId);
-    if (!line || !new Decimal(line.soldQuantity).eq(quantity) || line.returnedQuantity !== "0.000") return null;
+    if (!line || new Decimal(line.returnedQuantity).plus(quantity).gt(line.soldQuantity)) return null;
+    const originalLine = await one<{ tax_amount: string }>(
+      db,
+      "select tax_amount from retail_pos_sale_items where company_id=$1 and sale_id=$2 and id=$3 for update",
+      [c, r.saleId, saleItemId]
+    );
+    tax = tax.plus(new Decimal(originalLine.tax_amount).times(quantity).div(line.soldQuantity));
+    const portion = (amount: string, prior: string) =>
+      new Decimal(amount)
+        .times(new Decimal(line.returnedQuantity).plus(quantity))
+        .div(line.soldQuantity)
+        .toDecimalPlaces(2)
+        .minus(prior)
+        .toFixed(2);
     const beforeQuantity = exact((await stock(db, c, r.locationId, line.variantId)).quantity, 3);
     lines.push({
       saleItemId,
       variantId: line.variantId,
-      quantity: line.soldQuantity,
+      quantity: quantity.toFixed(3),
       soldQuantity: line.soldQuantity,
       previouslyReturned: line.returnedQuantity,
       originalPaid: line.paidAmount,
       previouslyRefunded: line.refundedAmount,
       originalCost: line.cost,
       previouslyReturnedCost: line.returnedCost,
-      refundAmount: line.paidAmount,
-      restoredCost: line.cost,
+      refundAmount: portion(line.paidAmount, line.refundedAmount),
+      restoredCost: portion(line.cost, line.returnedCost),
       beforeQuantity,
       afterQuantity: new Decimal(beforeQuantity).plus(quantity).toFixed(3),
     });
   }
-  return { lines, items, history };
+  return { lines, items, history, taxRefund: exact(tax.toString()) };
+}
+
+async function priceSale(db: PoolClient, c: number, r: Sale, tx: ReturnType<typeof connectorTransaction>) {
+  const items = saleItems(r);
+  const settings = await loadRetailSettings(c, tx),
+    promotions = await listActiveRetailPromotions(c, new Date(), tx);
+  const { priced } = await prepareRetailSalePricing(tx, { companyId: c, items, settings, promotions });
+  const pricing = [];
+  const lines = [];
+  for (const { variantId, quantity } of items) {
+    const row = await stock(db, c, r.locationId, variantId);
+    const beforeQuantity = exact(row.quantity, 3),
+      after = new Decimal(beforeQuantity).minus(quantity);
+    if (after.isNegative()) return null;
+    const pricedLine = priced.lines.find((x) => x.variantId === variantId);
+    if (!pricedLine || !new Decimal(pricedLine.originalUnitPrice).eq(row.selling_price)) return null;
+    const unitPrice = exact(row.selling_price),
+      gross = new Decimal(unitPrice).times(quantity).toFixed(2),
+      net = new Decimal(pricedLine.netLineTotal).toFixed(2),
+      discount = new Decimal(gross)
+        .minus(net)
+        .minus(settings.taxInclusive ? pricedLine.taxAmount : 0)
+        .toFixed(2);
+    const o = r.overrides?.find((x) => x.variantId === variantId);
+    if (o && !matchesOverride(o.unitPrice, quantity, pricedLine, settings.taxInclusive)) return null;
+    pricing.push({
+      variantId,
+      listPrice: unitPrice,
+      taxInclusive: settings.taxInclusive,
+      discount,
+      tax: new Decimal(pricedLine.taxAmount).toFixed(2),
+      ...(pricedLine.promotionId ? { promotionId: pricedLine.promotionId } : {}),
+      ...(o ? { override: o.unitPrice } : {}),
+    });
+    lines.push({
+      variantId,
+      quantity: quantity.toFixed(3),
+      beforeQuantity,
+      afterQuantity: after.toFixed(3),
+      unitPrice,
+      gross,
+      discount,
+      net,
+      cost: exact(new Decimal(row.average_cost).times(quantity).toString()),
+    });
+  }
+
+  return { items, settings, promotions, priced, pricing, lines };
+}
+
+async function verifyPayments(db: PoolClient, c: number, saleId: number, shiftId: number, parts: Tender[]) {
+  const saved = await db.query(
+    "select ledger_account_id,bank_account_id,method,amount from retail_pos_payments where company_id=$1 and sale_id=$2 and shift_id=$3 and payment_type='payment' order by id",
+    [c, saleId, shiftId]
+  );
+  if (
+    saved.rows.length !== parts.length ||
+    saved.rows.some(
+      (row, i) =>
+        row.method !== parts[i].paymentKind ||
+        (row.bank_account_id ?? row.ledger_account_id) !== parts[i].accountId ||
+        !new Decimal(row.amount).eq(parts[i].amount)
+    )
+  )
+    throw Error("Payment changed");
+}
+function matchesOverride(
+  price: Decimal.Value,
+  qty: Decimal.Value,
+  line: Awaited<ReturnType<typeof prepareRetailSalePricing>>["priced"]["lines"][number],
+  inclusive: boolean
+) {
+  return (
+    Boolean(line.priceOverride) && new Decimal(price).times(qty).eq(inclusive ? line.lineTotal : line.netLineTotal)
+  );
+}
+
+function verifyRefundTenders(refunds: Awaited<ReturnType<typeof refundRetailPaymentsTx>>, tenders: Tender[]) {
+  if (
+    refunds.length !== tenders.length ||
+    refunds.some(
+      (x, i) =>
+        (x.bankAccountId ?? x.ledgerAccountId) !== tenders[i].accountId ||
+        x.method !== tenders[i].paymentKind ||
+        !x.amount.eq(tenders[i].amount)
+    )
+  )
+    throw Error("Tender changed");
 }

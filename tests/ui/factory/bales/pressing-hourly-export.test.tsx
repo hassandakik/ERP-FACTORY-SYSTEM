@@ -65,7 +65,6 @@ describe("Pressing hourly targets — header and export", () => {
     const date = await screen.findByLabelText("Hourly target date");
     expect(date).toHaveAttribute("max", "2026-11-09");
     await waitFor(() => expect(date).toHaveValue("2026-11-09"));
-    // Set whole, like the native picker: a typed "-" steps the day.
     fireEvent.change(date, { target: { value: "2026-11-07" } });
     await waitFor(() =>
       expect(page.api.callsTo("GET", ENDPOINT).some((c) => c.query.get("day") === "2026-11-07")).toBe(true)

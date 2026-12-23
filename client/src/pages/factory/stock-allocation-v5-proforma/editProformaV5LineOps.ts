@@ -1,9 +1,5 @@
-import { API } from "@/lib/api/endpoints";
-import { apiRequest } from "@/lib/queryClient";
 import { normalizeFactoryPriceCode, resolveFactoryBalePrice } from "@shared/factoryPriceFallback";
 import type { ArticleRow, ExistingLine, AgreedPriceRow, BaleProduct } from "./useEditProformaV5DrawerStateTypes";
-
-const PROFORMA_LINES_PATH = API.factory.customerProformaLines.path;
 
 type PricingMode = "per_bale" | "per_kg";
 
@@ -64,8 +60,7 @@ export function computeSuggestedPrices({
   return { suggestions, previous };
 }
 
-export interface LineOpContext {
-  proformaId: number;
+export interface LineChangeContext {
   quantities: Record<string, string>;
   prices: Record<string, string>;
   pricingModes: Record<string, PricingMode>;
@@ -80,7 +75,7 @@ interface LineValues {
   effectivePrice: string;
 }
 
-function readLineValues(row: ArticleRow, ctx: LineOpContext): LineValues {
+function readLineValues(row: ArticleRow, ctx: LineChangeContext): LineValues {
   const rawQty = ctx.quantities[row.articleCode] ?? "";
   const qty = parseInt(rawQty);
   const validQty = !isNaN(qty) && qty > 0 ? qty : 0;
@@ -102,35 +97,51 @@ function existingLineChanged(existing: ExistingLine, v: LineValues) {
   );
 }
 
-function existingLineOp(existing: ExistingLine, v: LineValues): Promise<unknown> | null {
-  if (v.validQty === 0) {
-    return apiRequest("DELETE", `${PROFORMA_LINES_PATH}/${existing.id}`, undefined);
-  }
-  if (!existingLineChanged(existing, v)) return null;
-  return apiRequest("PUT", `${PROFORMA_LINES_PATH}/${existing.id}`, {
-    quantity: v.validQty,
-    pricePerBale: v.effectivePrice,
-    pricingMode: v.mode,
-    pricePerKg: v.mode === "per_kg" ? v.kgPrice : null,
-  });
+type LinePrice = Pick<LineValues, "effectivePrice" | "mode" | "kgPrice">;
+
+function linePriceFields({ effectivePrice, mode, kgPrice }: LinePrice) {
+  return {
+    pricePerBale: effectivePrice,
+    pricingMode: mode,
+    pricePerKg: mode === "per_kg" ? kgPrice : null,
+  };
 }
 
-/** Builds the save request for one article row, or null when nothing changes. */
-export function buildLineOp(row: ArticleRow, ctx: LineOpContext): Promise<unknown> | null {
-  const v = readLineValues(row, ctx);
-  const existing = ctx.lineMap.get(row.articleCode);
-  if (existing) return existingLineOp(existing, v);
-  if (v.validQty <= 0) return null;
-  return apiRequest("POST", PROFORMA_LINES_PATH, {
-    proformaId: ctx.proformaId,
-    articleCode: row.articleCode,
-    productName: row.productName,
-    quantity: v.validQty,
-    pricePerBale: v.effectivePrice || "0",
-    productionPricePerBale: "0",
-    pricingMode: v.mode,
-    pricePerKg: v.mode === "per_kg" ? v.kgPrice : null,
-  });
+type LinePriceFields = ReturnType<typeof linePriceFields>;
+
+/** Everything one save changes on the proforma's lines; the server applies all of it or nothing. */
+export interface ProformaLineChanges {
+  create: (LinePriceFields & {
+    articleCode: string;
+    productName: string;
+    quantity: number;
+    productionPricePerBale: string;
+  })[];
+  update: (LinePriceFields & { id: number; quantity: number })[];
+  remove: number[];
+}
+
+/** The line changes the editor holds, or null when no line changed. */
+export function collectLineChanges(articleRows: ArticleRow[], ctx: LineChangeContext): ProformaLineChanges | null {
+  const changes: ProformaLineChanges = { create: [], update: [], remove: [] };
+  for (const row of articleRows) {
+    const v = readLineValues(row, ctx);
+    const existing = ctx.lineMap.get(row.articleCode);
+    if (existing && v.validQty === 0) {
+      changes.remove.push(existing.id);
+    } else if (existing && existingLineChanged(existing, v)) {
+      changes.update.push({ id: existing.id, quantity: v.validQty, ...linePriceFields(v) });
+    } else if (!existing && v.validQty > 0) {
+      changes.create.push({
+        articleCode: row.articleCode,
+        productName: row.productName,
+        quantity: v.validQty,
+        productionPricePerBale: "0",
+        ...linePriceFields({ ...v, effectivePrice: v.effectivePrice || "0" }),
+      });
+    }
+  }
+  return changes.create.length + changes.update.length + changes.remove.length > 0 ? changes : null;
 }
 
 export function catalogPrices(

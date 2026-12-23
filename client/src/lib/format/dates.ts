@@ -80,37 +80,6 @@ export function formatDateTime(value: DateInput, options: DateFormatOptions = {}
   return `${formatDate(date, options)}, ${formatTime(date, options)}`;
 }
 
-/** One fixed-pattern formatter per time zone, for records shown in the workplace's own clock. */
-const zonedFormatters = new Map<string, Intl.DateTimeFormat>();
-function formatInZone(value: DateInput, timeZone: string, withDate: boolean, options: DateFormatOptions): string {
-  const date = parseDateValue(value);
-  if (!date) return options.placeholder ?? "";
-  const key = `${timeZone}|${withDate}`;
-  let formatter = zonedFormatters.get(key);
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat("en-GB", {
-      ...(withDate ? { day: "2-digit", month: "2-digit", year: "numeric" } : {}),
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hourCycle: "h23",
-      timeZone,
-    });
-    zonedFormatters.set(key, formatter);
-  }
-  return formatter.format(date);
-}
-
-/** 24-hour time with seconds in a fixed time zone, whatever the viewer's language or device: "14:05:09". */
-export function formatTimeInZone(value: DateInput, timeZone: string, options: DateFormatOptions = {}): string {
-  return formatInZone(value, timeZone, false, options);
-}
-
-/** Day, month, year and 24-hour time in a fixed time zone: "09/12/2026, 14:05:09". */
-export function formatDateTimeInZone(value: DateInput, timeZone: string, options: DateFormatOptions = {}): string {
-  return formatInZone(value, timeZone, true, options);
-}
-
 /**
  * The local calendar day as YYYY-MM-DD, for API parameters and file names (not
  * for display). Same text as `date.toLocaleDateString("en-CA")`, including
@@ -138,5 +107,17 @@ export function formatZonedClock(value: DateInput, timeZone: string, placeholder
     day: "2-digit",
     month: "2-digit",
     hourCycle: "h23",
+  }).format(date);
+}
+
+/** Factory scan evidence uses the recording site's clock, including seconds. */
+export function formatScanClock(date: Date, timeZone: string, includeDate = false): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    ...(includeDate ? { day: "2-digit" as const, month: "2-digit" as const, year: "numeric" as const } : {}),
+    timeZone,
+    hourCycle: "h23",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
   }).format(date);
 }

@@ -58,6 +58,7 @@ interface CallResponse {
   setHeader(name: string, value: number | string | readonly string[]): CallResponse;
   status(code: number): CallResponse;
   json(body: unknown): CallResponse;
+  setHeader(name: string, value: string): CallResponse;
 }
 
 async function call<TBody = unknown>(path: string, companyId: number, query: Record<string, string>) {

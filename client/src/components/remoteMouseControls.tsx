@@ -46,13 +46,15 @@ export function renderCommandForm(
 ) {
   return (
     <form
-      className="space-y-2 border-t border-white/15 pt-3"
+      className="space-y-2 border-t border-border pt-3"
       onSubmit={(event) => {
         event.preventDefault();
         void confirmPasswordAndAuthorizeCombined();
       }}
     >
-      <p className="text-xs text-white/90">{t("Confirm your password to enable mouse control for up to 5 minutes.")}</p>
+      <p className="text-xs text-foreground">
+        {t("Confirm your password to enable mouse control for up to 5 minutes.")}
+      </p>
       <div className="flex gap-2">
         <Input
           autoFocus
@@ -61,7 +63,7 @@ export function renderCommandForm(
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           placeholder={t("Password")}
-          className="h-9 border-white/25 bg-black/60 text-white"
+          className="h-9 border-border bg-background text-foreground"
           data-testid="input-remote-mouse-password"
         />
         <Button type="submit" size="sm" className="h-9" disabled={!password || busy}>

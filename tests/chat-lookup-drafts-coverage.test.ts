@@ -290,17 +290,14 @@ describe("buildLookupDrafts", () => {
         s.companyId,
         JSON.stringify({ queryType: "balance_history", accountId: s.accountId, targetBalance: 300 })
       );
-      expect(hit.accountQueryResult).toMatchObject({
-        queryType: "balance_history",
-        targetBalance: 300,
-        matches: [{ balanceAfter: 300 }],
-      });
+      expect(hit.accountQueryResult).toMatchObject({ queryType: "balance_history", targetBalance: 300 });
+      expect(hit.accountQueryResult).toMatchObject({ matches: [expect.objectContaining({ balanceAfter: 300 })] });
       const cr = await run(
         "when was the balance -250 on bank account",
         s.companyId,
         JSON.stringify({ queryType: "balance_history", accountId: s.crAccountId, targetBalance: -250 })
       );
-      expect(cr.accountQueryResult).toMatchObject({ matches: [expect.anything()] });
+      expect(cr.accountQueryResult).toHaveProperty("matches.length", 1);
       const noTarget = await run(
         "when was the balance on rent account",
         s.companyId,

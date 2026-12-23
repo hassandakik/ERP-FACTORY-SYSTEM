@@ -42,7 +42,7 @@ describe("Production overview period", () => {
     await waitFor(() => expect(lastReportQuery(page)).toMatchObject({ from: "2026-10-31", to: "2026-11-29" }));
   });
 
-  it("steps the day with the - and = keys and from its date fields, but not while typing", async () => {
+  it("steps the day with the - and = keys, but not while typing", async () => {
     const page = openOverview();
     await screen.findByTestId("text-production-value");
     fireEvent.keyDown(window, { key: "-" });
@@ -52,18 +52,19 @@ describe("Production overview period", () => {
     fireEvent.keyDown(window, { key: "=" });
     fireEvent.keyDown(window, { key: "+", shiftKey: true });
     await waitFor(() => expect(lastReportQuery(page)).toMatchObject({ from: shift(today(), 1) }));
-    // The period's own date fields hand the keys to the stepper ...
-    fireEvent.keyDown(screen.getByLabelText("From"), { key: "-" });
-    await waitFor(() => expect(lastReportQuery(page)).toMatchObject({ from: today(), to: today() }));
-    // ... while a "-" typed anywhere else is only text.
-    const typing = document.body.appendChild(document.createElement("input"));
+    // A complete browse date accepts shortcuts, while text editing must keep the keystroke.
+    const from = screen.getByLabelText("From");
+    fireEvent.keyDown(from, { key: "=" });
+    await waitFor(() => expect(lastReportQuery(page)).toMatchObject({ from: shift(today(), 2) }));
+    const calls = page.api.callsTo("GET", "/api/factory/production-value-report").length;
+    const text = document.createElement("input");
+    document.body.append(text);
     try {
-      const calls = page.api.callsTo("GET", "/api/factory/production-value-report").length;
-      fireEvent.keyDown(typing, { key: "-" });
-      expect(screen.getByLabelText("From")).toHaveValue(today());
+      text.focus();
+      expect(fireEvent.keyDown(text, { key: "-" })).toBe(true);
       expect(page.api.callsTo("GET", "/api/factory/production-value-report")).toHaveLength(calls);
     } finally {
-      typing.remove();
+      text.remove();
     }
   });
 

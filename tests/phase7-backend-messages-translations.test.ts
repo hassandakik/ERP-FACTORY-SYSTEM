@@ -34,15 +34,23 @@ describe("Phase 7 backend-message translations", () => {
     // Refusing active-content uploads (HTML, SVG, XML, scripts) adds 1: 863.
     // The 12 automatic monthly payroll guards, account refusals and narration: 875.
     // The connector adds 247 backend messages covering validation, permissions and posting.
-    expect(backendMessagesPhase7Translations).toHaveLength(1122);
+    // Another 53 cover isolated workflows, payment checks and report approvals.
+    expect(backendMessagesPhase7Translations).toHaveLength(1175);
     expect(isPhase7BackendMessageText("HMD access revoked")).toBe(true);
-    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(1122);
+    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(1175);
 
     for (const entry of backendMessagesPhase7Translations) {
       expect(entry.en.trim()).not.toBe("");
       expect(entry.ar.trim()).not.toBe("");
       expect(entry.fr.trim()).not.toBe("");
     }
+  });
+
+  it("translates connector posting and report errors in both supported languages", () => {
+    expect(translatePhase7BackendMessageText("Foreign voucher amount mismatch", "ar")).toBe(
+      "مبلغ سند العملة الأجنبية غير مطابق"
+    );
+    expect(translatePhase7BackendMessageText("Report source unavailable", "fr")).toBe("Source du rapport indisponible");
   });
 
   it("translates the Priority Scan fixed-palette guards", () => {

@@ -1,10 +1,10 @@
 import { findLegacyVoucher, findParentVoucher } from "./parentVoucherLookup";
 // Extracted from ./containerHelpers.ts: a stage of containerHelpers.
-import { findLegacyPoAccount } from "../../services/intercompany/legacyPoAccountIdentity";
+import { unnamedParentJournals } from "../../services/containers/parentVoucherLookup";
 import { storage } from "../../storage";
 import { assertLegacyPurchasingRepairAllowed } from "../../services/intercompany/propertiesPurchasingPolicy";
-import { vouchers, voucherEntries, ledgerAccounts, companies, purchaseOrders } from "@shared/schema";
-import { eq, and, or, like, isNull, ne } from "drizzle-orm";
+import { vouchers, voucherEntries, companies, purchaseOrders } from "@shared/schema";
+import { eq, and, isNull, ne } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
 import type { DatabaseOrTransaction } from "../../db";
 import type { LegacyPoJournalMatch } from "./containerHelpers";
@@ -81,42 +81,29 @@ export async function containerHelpersStep({
           .limit(1);
         const validateSameSiblings = () => {
           if (sameValueSiblings.length) {
-          throw new Error(
-            `Ambiguous unnamed parent journal for PO ${nums[0]}: another PO has the same supplier, date and amount.`
-          );
-        }
+            throw new Error(
+              `Ambiguous unnamed parent journal for PO ${nums[0]}: another PO has the same supplier, date and amount.`
+            );
+          }
         };
         validateSameSiblings();
 
-        const account = await findLegacyPoAccount(tx, verifiedParentCompanyId, verifiedSubsidiaryCompanyId, "receivable");
-        const candidates = account ? await tx
-          .select({
-            id: vouchers.id,
-            totalAmount: vouchers.totalAmount,
-            receivableAccountId: ledgerAccounts.id,
-          })
-          .from(vouchers)
-          .innerJoin(voucherEntries, eq(voucherEntries.voucherId, vouchers.id))
-          .innerJoin(ledgerAccounts, eq(ledgerAccounts.id, voucherEntries.ledgerAccountId))
-          .where(
-            and(
-              eq(vouchers.companyId, verifiedParentCompanyId),
-              isNull(vouchers.deletedAt),
-              like(vouchers.voucherNumber, "JOURNAL-%"),
-              or(isNull(vouchers.description), eq(vouchers.description, "")),
-              eq(vouchers.voucherDate, legacyPoMatch.originalVoucherDate),
-              eq(vouchers.totalAmount, originalAmount),
-              eq(ledgerAccounts.companyId, verifiedParentCompanyId),
-              eq(ledgerAccounts.id, account.id),
-              eq(voucherEntries.debitAmount, originalAmount),
-              eq(voucherEntries.creditAmount, "0")
-            )
-          )
-          .limit(20) : [];
+        const candidates = await unnamedParentJournals(
+          tx,
+          verifiedParentCompanyId,
+          verifiedSubsidiaryCompanyId,
+          legacyPoMatch.originalVoucherDate,
+          originalAmount
+        );
         const verified = [] as typeof candidates;
         const verifyJournalCandidates = async () => {
           for (const candidate of candidates) {
-            const lines = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, candidate.id));
+            // Two lines are required. A third proves ambiguity, regardless of any further entries.
+            const lines = await tx
+              .select()
+              .from(voucherEntries)
+              .where(eq(voucherEntries.voucherId, candidate.id))
+              .limit(3);
             if (matchesJournal(lines, candidate.receivableAccountId, legacyPoMatch.supplierId, original)) {
               verified.push(candidate);
             }
@@ -125,8 +112,8 @@ export async function containerHelpersStep({
         await verifyJournalCandidates();
         const validateCandidates20Verified = () => {
           if (candidates.length >= 20 || verified.length > 1) {
-          throw new Error(`Ambiguous unnamed parent journals for PO ${nums[0]}; manual reconciliation required.`);
-        }
+            throw new Error(`Ambiguous unnamed parent journals for PO ${nums[0]}; manual reconciliation required.`);
+          }
         };
         validateCandidates20Verified();
         const applyVerified = () => {

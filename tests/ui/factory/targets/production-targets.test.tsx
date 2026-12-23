@@ -39,7 +39,6 @@ describe("Production Targets — the day", () => {
     await ready();
     expect(tableRows()).toEqual([
       ["Blouse1"],
-      // The second cell is the worker's daily note, empty here.
       ["Eve", "", "Blouse", "—", "3", "—", "Present"],
       ["Jeans1"],
       // The team's target is both members'; their shared production counts once.

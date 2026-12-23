@@ -1,54 +1,53 @@
 import React from "react";
-import { render } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { FactorySupplierStatementBranch } from "@/pages/factory/factory-suppliers/FactorySupplierStatementBranch";
-import type {
-  FxTransfer,
-  ObCommission,
-  StatementEntry,
-  StatementResponse,
-} from "@/pages/factory/factory-suppliers/factorySupplierTypes";
-import type { Contract, Unit } from "@/pages/properties/property-rental/types";
 import { RentalUnitCards } from "@/pages/properties/property-rental/components/RentalUnitCards";
 
-vi.mock("@/contexts/ApplicationLanguageContext", () => ({
-  useApplicationLanguage: () => ({ t: (key: string) => key }),
-}));
-const statement = vi.hoisted(() => vi.fn(() => null));
-vi.mock("@/pages/factory/factory-suppliers/SupplierStatement", () => ({ SupplierStatement: statement }));
-vi.mock("@/pages/factory/factory-suppliers/FactorySuppliersMoveContainerDialog", () => ({
-  FactorySuppliersMoveContainerDialog: () => null,
-}));
-vi.mock("@/pages/factory/factory-suppliers/useSupplierSystemRates", () => ({
-  useSupplierSystemRates: () => new Map([["EUR", 1.2]]),
-}));
-vi.mock("@/pages/properties/property-rental/rentalDisplayCurrency", () => ({
-  useRentalDisplayMoney: () => (amount: number, currency: string) => currency + " " + amount,
-}));
-vi.mock("@/hooks/useExistingRecordChangeAccess", () => ({
-  useExistingRecordChangeAccess: () => ({ reason: "Read only" }),
-}));
-vi.mock("@/pages/properties/property-rental/components/NoteCell", () => ({ NoteCell: () => null }));
+import { renderPage } from "./pageHarness";
+import * as supplierView from "@/pages/factory/factory-suppliers/SupplierStatement";
+import * as rates from "@/pages/factory/factory-suppliers/useSupplierSystemRates";
+import * as display from "@/pages/properties/property-rental/rentalDisplayCurrency";
+import { useFactorySuppliersModel } from "@/pages/factory/factory-suppliers/useFactorySuppliersModel";
+import { afterEach } from "vitest";
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+function StatementFixture() {
+  const model = useFactorySuppliersModel();
+  const { setStatementSupplierId } = model;
+  React.useEffect(() => {
+    setStatementSupplierId(1);
+  }, [setStatementSupplierId]);
+  if (!model.statementData) return null;
+  return (
+    <FactorySupplierStatementBranch
+      model={{ ...model, today: "2026-12-05", statDateFilter: "all", canChangeExistingRecords: false }}
+    />
+  );
+}
 
-it("uses posted USD values for running balances and keeps optional payments out of totals", () => {
-  const model = {
-    statementSupplierId: 1,
-    today: "2026-12-05",
-    statDateFilter: "all",
-    formatNum: (value: string) => value,
-    canChangeExistingRecords: false,
-    statementData: {
-      supplier: { companyId: 1 } as StatementResponse["supplier"],
-      statement: [{ id: 1, date: "2026-12-01", value: "100" } as StatementEntry],
-      obCommissions: [{ rawStockId: 2, date: "2026-12-02", amount: "8", amountUsd: "10" } as ObCommission],
-      voucherPayments: [
-        { id: 3, voucherDate: "2026-12-03", voucherNumber: "A", currency: "EUR", debitAmount: 20, exchangeRate: 1.1 },
-        { id: 4, voucherDate: "2026-12-04", voucherNumber: "B", optional: true, debitAmount: 60 },
-      ],
-      fxTransfers: [{ id: 5, date: "2026-12-05", toAmountUsd: "5" } as FxTransfer],
-    } as StatementResponse,
-  } as React.ComponentProps<typeof FactorySupplierStatementBranch>["model"];
-  render(<FactorySupplierStatementBranch model={model} />);
+it("uses posted USD values for running balances and keeps optional payments out of totals", async () => {
+  const statement = vi.spyOn(supplierView, "SupplierStatement").mockImplementation(() => <></>);
+  vi.spyOn(rates, "useSupplierSystemRates").mockReturnValue(new Map([["EUR", 1.2]]));
+  const data = {
+    supplier: { companyId: 1 },
+    statement: [{ id: 1, date: "2026-12-01", value: "100" }],
+    obCommissions: [{ rawStockId: 2, date: "2026-12-02", amount: "8", amountUsd: "10" }],
+    voucherPayments: [
+      { id: 3, voucherDate: "2026-12-03", voucherNumber: "A", currency: "EUR", debitAmount: 20, exchangeRate: 1.1 },
+      { id: 4, voucherDate: "2026-12-04", voucherNumber: "B", optional: true, debitAmount: 60 },
+    ],
+    fxTransfers: [{ id: 5, date: "2026-12-05", toAmountUsd: "5" }],
+  };
+  renderPage(<StatementFixture />, {
+    appMode: "factory",
+    api(api) {
+      api.get("/api/factory/suppliers/1/statement", data);
+      api.get("/api/factory/suppliers/with-balances", []);
+    },
+  });
+  await waitFor(() => expect(statement).toHaveBeenCalled());
   expect(statement.mock.calls[0]).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
@@ -73,12 +72,23 @@ it("distinguishes tenant payments from landlord credit and held guarantees", () 
   const unit = {
     id: 1,
     unitNumber: "1A",
+    unitType: "Shop",
+    locationGroup: "North",
+    size: null,
+    dimensions: null,
+    notes: null,
     outstanding: 0,
     totalPaid: 100,
     prepaidCredit: 20,
     guaranteeRemaining: 50,
     contract: {
       id: 1,
+      unitId: 1,
+      guaranteePeriod: null,
+      status: "ACTIVE",
+      notes: null,
+      statementNote: null,
+      isInternal: false,
       startDate: "2026-01-01",
       rentalAmount: "100",
       currency: "USD",
@@ -86,16 +96,17 @@ it("distinguishes tenant payments from landlord credit and held guarantees", () 
       guaranteePostedToStatement: true,
       guaranteePostedAmount: "50",
       guaranteeAmount: "50",
-    } as Contract,
-  } as Unit;
-  const props: React.ComponentProps<typeof RentalUnitCards> = {
+    },
+  };
+  const props = {
     grouped: [["North", [unit]]],
     selectedContractIds: new Set<number>(),
     onToggleSelect: vi.fn(),
     onOpenUnit: vi.fn(),
     onDeleteUnit: vi.fn(),
-  };
-  const view = render(<RentalUnitCards {...props} />);
+  } satisfies React.ComponentProps<typeof RentalUnitCards>;
+  vi.spyOn(display, "useRentalDisplayMoney").mockReturnValue((amount, currency) => currency + " " + amount);
+  const view = renderPage(<RentalUnitCards {...props} />);
   expect(view.getByText("Paid")).toBeTruthy();
   expect(view.getByText("Paid · USD 50")).toBeTruthy();
   view.rerender(<RentalUnitCards {...props} landlordView />);

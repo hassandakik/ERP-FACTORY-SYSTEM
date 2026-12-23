@@ -5,13 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { normalizeFactoryPriceCode, applyFactoryPriceSuggestions } from "@shared/factoryPriceFallback";
-import {
-  buildLineOp,
-  catalogPrices,
-  computeSuggestedPrices,
-  linesToEditorState,
-  type LineOpContext,
-} from "./editProformaV5LineOps";
+import { catalogPrices, collectLineChanges, computeSuggestedPrices, linesToEditorState } from "./editProformaV5LineOps";
 import type {
   ExistingLine,
   ProformaData,
@@ -193,21 +187,14 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
       const lineMap = new Map<string, ExistingLine>();
       for (const l of pf.lines) lineMap.set(l.articleCode, l);
 
-      // 1. Update proforma header
+      // The header and every changed line go in one request, so the proforma is never half saved.
+      const lines = collectLineChanges(articleRows, { quantities, prices, pricingModes, kgPrices, lineMap });
       await apiRequest("PUT", `/api/factory/customer-proformas/${proformaId}`, {
         name: proformaName.trim(),
         destination: destination.trim(),
         isActive,
+        ...(lines ? { lines } : {}),
       });
-
-      // 2. Process each article row
-      const ctx: LineOpContext = { proformaId, quantities, prices, pricingModes, kgPrices, lineMap };
-      const ops: Promise<unknown>[] = [];
-      for (const row of articleRows) {
-        const op = buildLineOp(row, ctx);
-        if (op) ops.push(op);
-      }
-      await Promise.all(ops);
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"], refetchType: "active" });
