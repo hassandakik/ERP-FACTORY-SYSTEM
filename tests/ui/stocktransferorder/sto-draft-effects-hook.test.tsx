@@ -64,7 +64,7 @@ function input(overrides: Partial<Input> = {}): Input {
     stockItems: [],
     transferDate: DATE,
     ...overrides,
-  } as unknown as Input;
+  };
 }
 
 function cache(value: Input) {
