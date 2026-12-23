@@ -288,6 +288,8 @@ describe("figures", () => {
       `/stock-aging/details?${MARCH}&item=A1&bucket=${encodeURIComponent("16–30")}`
     );
     expect(group.body.total).toBe(16);
+    const [bale] = group.body.rows;
+    expect(bale.history_link).toBe(`/factory/barcode-lookup?ref=${encodeURIComponent(String(bale.reference))}`);
   });
 
   it("classifies dead stock with a reason and lets an owner confirm it", async () => {

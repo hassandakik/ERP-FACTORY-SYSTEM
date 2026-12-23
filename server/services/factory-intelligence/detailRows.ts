@@ -101,7 +101,10 @@ function producedBales(context: ReportContext, request: DetailRequest) {
   return pageOf(columns, source, request, "day");
 }
 
-function stockBales(context: ReportContext, request: DetailRequest) {
+const baleHistoryLink = (reference: unknown) =>
+  typeof reference === "string" ? `/factory/barcode-lookup?ref=${encodeURIComponent(reference)}` : null;
+
+async function stockBales(context: ReportContext, request: DetailRequest): Promise<DetailPage> {
   const labels = bucketLabels(context.config.aging.bucketEnds);
   const where: SQL[] = [sql`TRUE`];
   for (const name of ["item", "category", "grade", "location"] as const)
@@ -139,10 +142,13 @@ function stockBales(context: ReportContext, request: DetailRequest) {
            location, 1 AS quantity, kg, (${context.to}::date - made_on) AS age, ${label} AS aging, cost, price, status,
            GREATEST(entered_on, (SELECT MAX(t.transfer_date) FROM bale_transfer_items i JOIN bale_transfers t ON t.id = i.transfer_id
               AND t.company_id = ${context.companyId} WHERE i.production_bale_id = stock.id AND t.transfer_date <= ${context.to}::date))::text AS moved,
-           'Open history' AS history, '/factory/bale-tracking?reference=' || COALESCE(reference_number, '') AS history_link
+           CASE WHEN reference_number IS NOT NULL THEN 'Open history' END AS history
       FROM stock WHERE ${sql.join(where, sql` AND `)}
   )`;
-  return pageOf(columns, source, request, "age");
+  const found = await pageOf(columns, source, request, "age");
+  // A typed reference may hold characters that would end the query string.
+  const rows = found.rows.map((row) => ({ ...row, history_link: baleHistoryLink(row.reference) }));
+  return { ...found, rows };
 }
 
 async function checkRows(context: ReportContext, request: DetailRequest): Promise<DetailPage> {
