@@ -6,8 +6,10 @@
  */
 import { FACTORY_PRIMARY_PAGES } from "./factoryAccessPagesPrimary";
 import { FACTORY_FINANCE_OTHER_PAGES } from "./factoryAccessPagesFinanceOther";
+import { FACTORY_INTELLIGENCE_PAGES } from "./factoryAccessPagesIntelligence";
 
-export type FactoryAccessLevel = "user" | "admin" | "developer";
+/** "owner" pages open for Admin, Owner and Developer. */
+export type FactoryAccessLevel = "user" | "owner" | "admin" | "developer";
 
 export interface FactoryPageDefinition {
   key: string;
@@ -23,11 +25,16 @@ export interface FactoryPageDefinition {
   featureFlag?: string;
   featureFlagDefaultOn?: boolean;
   hideKey?: string;
+  /** Admins need this setting too; owners and developers do not. */
+  adminFeatureFlag?: string;
+  /** "All Factory pages" does not include this page: a non-privileged user needs it granted by name. */
+  explicitGrantOnly?: boolean;
 }
 
 export const FACTORY_ACCESS_REGISTRY: readonly FactoryPageDefinition[] = [
   ...FACTORY_PRIMARY_PAGES,
   ...FACTORY_FINANCE_OTHER_PAGES,
+  ...FACTORY_INTELLIGENCE_PAGES,
 ] as const;
 
 export const FACTORY_SETTINGS_PAGES = FACTORY_ACCESS_REGISTRY.filter(
@@ -80,6 +87,7 @@ export function factoryPageAllowsRole(page: FactoryPageDefinition, role?: string
   if (page.key === "factory/intelligence/mhd-view") return ["Admin", "Owner", "Developer"].includes(role ?? "");
   const level = page.accessLevel ?? "user";
   if (level === "developer") return role === "Developer";
+  if (level === "owner") return ["Admin", "Owner", "Developer"].includes(role ?? "");
   // Account Groups and Daybook are also accessible to Owners in FactoryRoutes;
   // keep the exceptions local instead of widening other admin-only pages.
   if (level === "admin") {
@@ -90,6 +98,25 @@ export function factoryPageAllowsRole(page: FactoryPageDefinition, role?: string
     );
   }
   return true;
+}
+
+/** Whether the page's own switch (and, for an Admin, the extra owner consent) allows it. */
+export function factoryPageFeatureEnabled(
+  page: FactoryPageDefinition,
+  settings: Record<string, unknown> | undefined,
+  role?: string | null
+): boolean {
+  if (page.adminFeatureFlag && role === "Admin" && settings?.[page.adminFeatureFlag] !== true) return false;
+  if (!page.featureFlag) return true;
+  return page.featureFlagDefaultOn ? settings?.[page.featureFlag] !== false : settings?.[page.featureFlag] === true;
+}
+
+/** The per-user page grant of a non-privileged user. */
+export function hasFactoryPageGrant(
+  page: FactoryPageDefinition,
+  access: { fullAccess: boolean; pageKeys: readonly string[] }
+): boolean {
+  return (access.fullAccess && !page.explicitGrantOnly) || hasFactoryPageKey(page, access.pageKeys);
 }
 
 export function hasFactoryPageKey(page: FactoryPageDefinition, pageKeys: readonly string[]): boolean {

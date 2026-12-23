@@ -1,0 +1,119 @@
+/** Working-day and working-hour arithmetic on calendar dates (YYYY-MM-DD), independent of the server timezone. */
+import type { IntelligenceConfig } from "./config";
+
+type Schedule = IntelligenceConfig["schedule"];
+const DAY_MS = 86_400_000;
+const noon = (day: string) => Date.parse(`${day}T12:00:00Z`);
+
+export function addDays(day: string, count: number): string {
+  return new Date(noon(day) + count * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** Whole days from `from` to `to`; negative when `to` is earlier. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((noon(to) - noon(from)) / DAY_MS);
+}
+
+export function weekdayOf(day: string): number {
+  return new Date(noon(day)).getUTCDay();
+}
+
+export function monthOf(day: string): string {
+  return day.slice(0, 7);
+}
+
+export function monthStart(day: string): string {
+  return `${monthOf(day)}-01`;
+}
+
+export function monthEnd(day: string): string {
+  const [year, month] = day.split("-").map(Number);
+  return new Date(Date.UTC(year, month, 0, 12)).toISOString().slice(0, 10);
+}
+
+/** Monday of the week the day belongs to. */
+export function weekStart(day: string): string {
+  return addDays(day, -((weekdayOf(day) + 6) % 7));
+}
+
+export function isWorkday(day: string, schedule: Schedule): boolean {
+  return schedule.workdays.includes(weekdayOf(day)) && !schedule.holidays.includes(day);
+}
+
+export function countWorkdays(from: string, to: string, schedule: Schedule): number {
+  let count = 0;
+  for (let day = from; day <= to; day = addDays(day, 1)) if (isWorkday(day, schedule)) count += 1;
+  return count;
+}
+
+export function eachDay(from: string, to: string): string[] {
+  const days: string[] = [];
+  for (let day = from; day <= to; day = addDays(day, 1)) days.push(day);
+  return days;
+}
+
+export const NAMED_PERIODS = [
+  "today",
+  "yesterday",
+  "this_week",
+  "last_week",
+  "this_month",
+  "last_month",
+  "this_year",
+  "last_year",
+] as const;
+export type NamedPeriod = (typeof NAMED_PERIODS)[number];
+
+/** A named period in the factory's own calendar: running periods end today, past ones are complete. */
+export function namedPeriod(name: NamedPeriod, today: string): { from: string; to: string } {
+  const year = Number(today.slice(0, 4));
+  switch (name) {
+    case "today":
+      return { from: today, to: today };
+    case "yesterday":
+      return { from: addDays(today, -1), to: addDays(today, -1) };
+    case "this_week":
+      return { from: weekStart(today), to: today };
+    case "last_week":
+      return { from: addDays(weekStart(today), -7), to: addDays(weekStart(today), -1) };
+    case "this_month":
+      return { from: monthStart(today), to: today };
+    case "last_month": {
+      const end = addDays(monthStart(today), -1);
+      return { from: monthStart(end), to: end };
+    }
+    case "this_year":
+      return { from: `${year}-01-01`, to: today };
+    case "last_year":
+      return { from: `${year - 1}-01-01`, to: `${year - 1}-12-31` };
+  }
+}
+
+/** The period of the same length that ends the day before `from`. */
+export function previousPeriod(from: string, to: string): { from: string; to: string } {
+  return { from: addDays(from, -(daysBetween(from, to) + 1)), to: addDays(from, -1) };
+}
+
+/** Productive minutes in a full day. */
+export function scheduledMinutes(schedule: Schedule): number {
+  return schedule.endMinute - schedule.startMinute - schedule.breakMinutes;
+}
+
+/** Productive minutes elapsed at `minuteNow`; breaks are spread evenly because their time is not recorded. */
+export function elapsedMinutes(schedule: Schedule, minuteNow: number): number {
+  const span = schedule.endMinute - schedule.startMinute;
+  const clock = Math.min(Math.max(minuteNow - schedule.startMinute, 0), span);
+  return (clock * scheduledMinutes(schedule)) / span;
+}
+
+/** Clock minute at which `productive` minutes of the day have passed, or null after the day ends. */
+export function clockMinuteFor(schedule: Schedule, productive: number): number | null {
+  const total = scheduledMinutes(schedule);
+  if (productive > total) return null;
+  return schedule.startMinute + (productive * (schedule.endMinute - schedule.startMinute)) / total;
+}
+
+export function formatMinute(minute: number): string {
+  const rounded = Math.ceil(minute);
+  return `${String(Math.floor(rounded / 60)).padStart(2, "0")}:${String(rounded % 60).padStart(2, "0")}`;
+}

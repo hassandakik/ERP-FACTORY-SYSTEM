@@ -11,6 +11,8 @@ import { logger } from "../../lib/logger";
 import { cache } from "../../lib/simpleCache";
 import { eq, sql } from "drizzle-orm";
 import { factorySettings } from "@shared/schema";
+import { INTELLIGENCE_FLAGS } from "@shared/factoryIntelligence/features";
+import { loadIntelligenceFlags } from "../../services/factory-intelligence/settingsStore";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { registerFactoryPriorityRoutes, INITIAL_FACTORY_FEATURES } from "./registerFactoryPriorityRoutes";
@@ -59,7 +61,8 @@ export function registerFactorySettingsRoutes(app: Express, requireAuth: AuthMid
         return { ...settings, ...extra };
       });
 
-      res.json(result);
+      // Never cached here, so a switch change is live on the next read.
+      res.json({ ...result, ...(await loadIntelligenceFlags(companyId)) });
     } catch (error: unknown) {
       logger.error("Error fetching factory settings:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });
@@ -113,7 +116,13 @@ export function registerFactorySettingsRoutes(app: Express, requireAuth: AuthMid
 
         // Collect any extra boolean/string settings into extraSettings JSONB
         const extraKeys = Object.keys(req.body).filter(
-          (k) => !KNOWN_SETTINGS_COLUMNS.has(k) && k !== "id" && k !== "updatedAt" && k !== "extraSettings"
+          (k) =>
+            !KNOWN_SETTINGS_COLUMNS.has(k) &&
+            k !== "id" &&
+            k !== "updatedAt" &&
+            k !== "extraSettings" &&
+            // Read-only here: only the audited Factory Intelligence save changes these switches.
+            !INTELLIGENCE_FLAGS.has(k)
         );
         if (extraKeys.length > 0) {
           // Build the patch from own entries (never bracket writes keyed by user
@@ -145,7 +154,7 @@ export function registerFactorySettingsRoutes(app: Express, requireAuth: AuthMid
 
         const resultExtra = result.extraSettings ?? {};
         cache.del(`factory_settings:${companyId}`);
-        res.json({ ...result, ...resultExtra });
+        res.json({ ...result, ...resultExtra, ...(await loadIntelligenceFlags(companyId)) });
       } catch (error: unknown) {
         logger.error("Error updating factory settings:", { error: error });
         res.status(500).json({ message: getErrorMessage(error) });
