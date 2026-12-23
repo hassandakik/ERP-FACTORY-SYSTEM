@@ -17,6 +17,7 @@ import { tableFieldIssues, filterMatchesType } from "@shared/reportBuilder/layou
 import { operationalColumns } from "@shared/reportBuilder/operationalConfig";
 import { STATEMENT_DERIVED_COLUMNS } from "@shared/reportBuilder/statementConfig";
 import type { AccountPickerCompany, AccountPickerRow } from "@shared/reportBuilder/accountGroups";
+import { parseOrExplain } from "./editorModel";
 
 export interface MappingCatalog {
   companies: readonly AccountPickerCompany[];
@@ -39,7 +40,7 @@ export function checkedMembers(
   items: readonly ReportAccountIdentity[],
   catalog: MappingCatalog
 ): ReportAccountIdentity[] {
-  const members = accountSelectionSchema.parse(sortAccountIdentities(items));
+  const members = parseOrExplain(accountSelectionSchema, sortAccountIdentities(items));
   const allowed = new Set(catalog.companies.map((c) => c.companyId));
   if (members.some((m) => !allowed.has(m.companyId))) throw Error("Selection includes unavailable company");
   return members;
@@ -58,7 +59,8 @@ export function toggleMember(
     : checkedMembers([...items, item], catalog);
 }
 export function checkedBinding(input: unknown, catalog: MappingCatalog): TemplateBinding {
-  const binding = templateDefinitionSchema.parse({ ...blankTemplateDefinition(), bindings: [input] }).bindings[0];
+  const binding = parseOrExplain(templateDefinitionSchema, { ...blankTemplateDefinition(), bindings: [input] })
+    .bindings[0];
   if (
     !catalog.sources.some((s) => s.id === binding.source) ||
     binding.companyIds.some((id) => !catalog.companies.some((c) => c.companyId === id))

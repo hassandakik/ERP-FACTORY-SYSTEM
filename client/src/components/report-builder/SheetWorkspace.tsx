@@ -74,7 +74,7 @@ export function SheetWorkspace({ doc, selection, sheet, mappingCatalog }: Props)
         )}
         {definition.origin === "imported" && (
           <ImportedMappingReview
-            key={JSON.stringify([sheet.key, section?.key, sheet.formatting])}
+            key={JSON.stringify(["import-review", sheet.key, section?.key, sheet.formatting])}
             definition={definition}
             sheet={sheet}
             sectionKey={section?.key ?? null}
@@ -83,7 +83,7 @@ export function SheetWorkspace({ doc, selection, sheet, mappingCatalog }: Props)
           />
         )}
         <FormattingEditor
-          key={JSON.stringify([sheet.key, sheet.formatting, section?.key])}
+          key={JSON.stringify(["formatting", sheet.key, sheet.formatting, section?.key])}
           sheet={sheet}
           sectionKey={section?.kind === "pending" ? null : (section?.key ?? null)}
           disabled={disabled}
