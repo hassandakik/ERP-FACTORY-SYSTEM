@@ -52,8 +52,17 @@ export async function getConversationHistory(
     .reverse();
 }
 
+/**
+ * The recent turns of one user's conversation in one company, oldest first,
+ * for the assistant's context. The session ID comes from the browser and is
+ * shared by everyone who signs in there, so it never selects messages alone:
+ * another user's turns, or the same user's turns in another company, must not
+ * reach the assistant (and through it the reply).
+ */
 export async function getConversationHistoryForAI(
   sessionId: string,
+  userId: string,
+  companyId: number,
   limit: number = 10
 ): Promise<{ role: string; content: string }[]> {
   const messages = await db
@@ -62,7 +71,13 @@ export async function getConversationHistoryForAI(
       content: schema.chatMessages.content,
     })
     .from(schema.chatMessages)
-    .where(eq(schema.chatMessages.sessionId, sessionId))
+    .where(
+      and(
+        eq(schema.chatMessages.sessionId, sessionId),
+        eq(schema.chatMessages.userId, userId),
+        eq(schema.chatMessages.companyId, companyId)
+      )
+    )
     .orderBy(desc(schema.chatMessages.createdAt))
     .limit(limit);
 
