@@ -2,6 +2,7 @@
 import { defined } from "@shared/defined";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Dispatch, SetStateAction } from "react";
+import { toast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { Location, UserCompanyRole } from "@shared/schema";
 
@@ -21,38 +22,39 @@ export interface RoleFormSetters {
   setCanDeleteRecords: Setter<boolean>;
 }
 
-/** A POS role's assigned locations and per-location cash accounts, loaded into the form. */
-function loadPosLocationAssignments(editingRole: UserCompanyRole, setters: RoleFormSetters) {
-  const { setSelectedLocationIds, setLocationCashAccounts } = setters;
-  fetch(`/api/user-locations/${editingRole.userId}/${editingRole.companyId}`, { credentials: "include" })
-    .then((r) => r.json())
-    .then((locs) => {
-      if (Array.isArray(locs) && locs.length > 0) {
-        setSelectedLocationIds(locs.map((l) => l.locationId));
-      } else {
-        setSelectedLocationIds(editingRole.assignedLocationId ? [editingRole.assignedLocationId] : []);
-      }
-    })
-    .catch(() => {
-      setSelectedLocationIds(editingRole.assignedLocationId ? [editingRole.assignedLocationId] : []);
-    });
+async function loadRoleList<T>(path: string): Promise<T[]> {
+  const res = await fetch(path, { credentials: "include" });
+  if (!res.ok) throw new Error("Failed to load " + path);
+  const rows: unknown = await res.json();
+  return Array.isArray(rows) ? rows : [];
+}
 
-  fetch(`/api/user-location-cash-accounts/${editingRole.userId}/${editingRole.companyId}`, {
-    credentials: "include",
-  })
-    .then((r) => r.json())
-    .then((mappings) => {
-      if (Array.isArray(mappings)) {
-        const record: Record<number, number> = {};
-        mappings.forEach((m) => {
-          record[m.locationId] = m.cashAccountId;
-        });
-        setLocationCashAccounts(record);
-      }
-    })
-    .catch(() => {
-      // Mappings are optional; on failure the editor starts with none selected.
+/** A POS role's assigned locations and per-location cash accounts, loaded into the form. */
+async function loadPosLocationAssignments(editingRole: UserCompanyRole, setters: RoleFormSetters) {
+  const { userId, companyId, assignedLocationId } = editingRole;
+  try {
+    const [locations, mappings] = await Promise.all([
+      loadRoleList<{ locationId: number }>(`/api/user-locations/${userId}/${companyId}`),
+      loadRoleList<{ locationId: number; cashAccountId: number }>(
+        `/api/user-location-cash-accounts/${userId}/${companyId}`
+      ),
+    ]);
+    // The first selected location is the primary one; the server lists them in no particular order.
+    const ids = locations.map((l) => l.locationId);
+    const isPrimary = (id: number) => id === assignedLocationId;
+    const primaryFirst = [...ids.filter(isPrimary), ...ids.filter((id) => !isPrimary(id))];
+    setters.setSelectedLocationIds(ids.length === 0 && assignedLocationId ? [assignedLocationId] : primaryFirst);
+    setters.setLocationCashAccounts(Object.fromEntries(mappings.map((m) => [m.locationId, m.cashAccountId])));
+  } catch {
+    // Saving a partial list would remove the user's other locations, so nothing is preselected.
+    setters.setSelectedLocationIds([]);
+    setters.setLocationCashAccounts({});
+    toast({
+      title: "Could not load this user's locations",
+      description: "Close and reopen this role before changing its locations.",
+      variant: "destructive",
     });
+  }
 }
 
 export function applyEditingRole(editingRole: UserCompanyRole, setters: RoleFormSetters) {
@@ -67,7 +69,7 @@ export function applyEditingRole(editingRole: UserCompanyRole, setters: RoleForm
   setters.setCanDeleteRecords(editingRole.canDeleteRecords ?? false);
 
   if (hasRolePermission(editingRole.role, "pos.terminal")) {
-    loadPosLocationAssignments(editingRole, setters);
+    void loadPosLocationAssignments(editingRole, setters);
   } else {
     setters.setSelectedLocationIds([]);
     setters.setLocationCashAccounts({});
