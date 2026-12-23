@@ -140,7 +140,11 @@ describe("privileged-route refusal sweep", () => {
     expect(excludesRole(rule("POST /api/screen-feed/admin/runtime/emergency-stop#1", "any"), ROLE)).toBe(true);
   });
 
-  it("refuses a View Only user on every route View Only may not use", { timeout: 600_000 }, () =>
+  // One HTTP request per route, each through the full stack: about a minute
+  // locally, about 6 minutes on a typical CI database shard, and just over 10
+  // minutes on a slow runner (PR #4205). The budget covers the slow runner; the
+  // assertions are unchanged.
+  it("refuses a View Only user on every route View Only may not use", { timeout: 900_000 }, () =>
     withFactoryWorld(async (w) => {
       const viewer = await w.agentFor(ROLE);
       const tables = await seedGenericCompanyRows(w.client, w.companyId, { id: PLACEHOLDER_ID, marker: "ZZOWNROWZZ" });

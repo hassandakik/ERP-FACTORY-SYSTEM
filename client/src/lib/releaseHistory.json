@@ -1,5 +1,14 @@
 [
   {
+    "version": "3.38.9",
+    "date": "2026-12-23",
+    "changes": [
+      "The AI assistant now only remembers your own conversation in the current company, even when several people sign in on the same computer.",
+      "The developer code assistant can no longer read environment, key or credential files.",
+      "Updated a styling build dependency to close a moderate security advisory."
+    ]
+  },
+  {
     "version": "3.38.8",
     "date": "2026-12-23",
     "changes": [

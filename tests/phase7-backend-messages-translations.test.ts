@@ -37,9 +37,10 @@ describe("Phase 7 backend-message translations", () => {
     // Another 53 cover isolated workflows, payment checks and report approvals.
     // Two-step sign-in and passkey hardening (3.37.0) add 10 sign-in messages: 1185.
     // Account security alerts (3.38.0) add 17 alert titles and messages and 3 settings texts ("Password changed" was already translated): 1205.
-    expect(backendMessagesPhase7Translations).toHaveLength(1205);
+    // The code agent's sensitive-file refusal (3.38.7) adds 1: 1206.
+    expect(backendMessagesPhase7Translations).toHaveLength(1206);
     expect(isPhase7BackendMessageText("HMD access revoked")).toBe(true);
-    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(1205);
+    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(1206);
 
     for (const entry of backendMessagesPhase7Translations) {
       expect(entry.en.trim()).not.toBe("");
@@ -77,6 +78,12 @@ describe("Phase 7 backend-message translations", () => {
     expect(translatePhase7BackendMessageText(refusal, "ar")).toBe(
       "نوع الملف هذا غير مسموح به. ارفع صورة أو ملف PDF أو مستند مكتبي بدلاً من ذلك."
     );
+  });
+
+  it("translates the code agent's sensitive-file refusal", () => {
+    const message = 'Sensitive file rejected: ".env"';
+    expect(translatePhase7BackendMessageText(message, "ar")).toBe('تم رفض الملف الحساس: ".env"');
+    expect(translatePhase7BackendMessageText(message, "fr")).toBe('Fichier sensible refusé : ".env"');
   });
 
   it("translates the PO-import preview rejection", () => {
