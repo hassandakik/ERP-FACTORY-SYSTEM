@@ -129,7 +129,7 @@ describe("ledger actions", () => {
         const supplier = resource === "erp.suppliers.edit" || proforma;
         async function contact(): Promise<Record<string, Json>> {
           const phone = "+123456789";
-          if (action === "create" && !proforma) return { legalName: "Fixture", phone };
+          if (action === "create" && party) return { legalName: "Fixture", phone };
           const inserted = await db.query(
             supplier
               ? "insert into suppliers(company_id,code,legal_name,email) values($1,'TEMP','Fixture','test@example.invalid') returning id"
@@ -164,23 +164,58 @@ describe("ledger actions", () => {
             workerId: (await db.query("select id from factory_workers where company_id=$1", [companyId])).rows[0].id,
           };
         }
-        const request: Record<string, Json> = worker
-          ? await workerInput()
-          : pressing
-            ? { day: "2025-01-02", hour: 10, targetKgPerHour: 850 }
-            : remove || changeDate || proforma || action === "approve"
-              ? await orderInput()
-              : party
-                ? await contact()
-                : rental
-                  ? await unit()
-                  : action === "reverse" || optional
-                    ? await journal()
-                    : action === "create"
-                      ? { name: "Created", code: "NEWLED", accountType: "Asset" }
-                      : action === "edit"
-                        ? { name: "Renamed", accountId }
-                        : { accountId };
+        const loading = resource === "factory.loading";
+        async function loadingInput(): Promise<Record<string, Json>> {
+          const { orderId } = await orderInput();
+          if (action === "create") return { orderId, tripNumber: 1, notes: "Fixture" };
+          const location = (
+            await db.query("insert into locations(company_id,code,name) values($1,'L','Store') returning id", [
+              companyId,
+            ])
+          ).rows[0].id;
+          const product = (
+            await db.query(
+              "insert into factory_bale_products(company_id,name,code,article_code) values($1,'Sample','B','B') returning id",
+              [companyId]
+            )
+          ).rows[0].id;
+          const bale = (
+            await db.query(
+              "insert into factory_bales(company_id,product_id,reference_number,article_code,weight_kg,status,total_cost,stock_entry_date,erp_location_id) values($1,$2,'REF001','B',45,'RESERVED_FOR_DISPATCH',20,'2025-01-01',$3) returning id",
+              [companyId, product, location]
+            )
+          ).rows[0].id;
+          await db.query(
+            "insert into customer_order_bales(order_id,bale_id,bale_reference,location_id,weight,article_code,bale_name,price_used) values($1,$2,'REF001',$3,45,'B','Sample',10)",
+            [orderId, bale, location]
+          );
+          const dispatchId = (
+            await db.query(
+              "insert into factory_loading_dispatches(company_id,order_id,dispatch_number,status,created_by_user_id,created_by_username) values($1,$2,1,'OPEN',$3,'Fixture') returning id",
+              [companyId, orderId, employeeId]
+            )
+          ).rows[0].id;
+          return { orderId, dispatchId: Number(dispatchId), lines: [{ articleCode: "B", expectedQty: 1 }] };
+        }
+        const request: Record<string, Json> = loading
+          ? await loadingInput()
+          : worker
+            ? await workerInput()
+            : pressing
+              ? { day: "2025-01-02", hour: 10, targetKgPerHour: 850 }
+              : remove || changeDate || proforma || action === "approve"
+                ? await orderInput()
+                : party
+                  ? await contact()
+                  : rental
+                    ? await unit()
+                    : action === "reverse" || optional
+                      ? await journal()
+                      : action === "create"
+                        ? { name: "Created", code: "NEWLED", accountType: "Asset" }
+                        : action === "edit"
+                          ? { name: "Renamed", accountId }
+                          : { accountId };
         function invocation(suffix: string, input: Json) {
           const op = layer.tools.find((t) => t.operation.id === base + suffix)?.operation;
           if (!op) throw Error(base);
@@ -222,6 +257,15 @@ describe("ledger actions", () => {
           await db.query("rollback to before_write");
         }
         await expect(post.run()).resolves.toHaveProperty("receiptId");
+        if (loading) {
+          const events = await db.query(
+            "select event_type from factory_loading_dispatch_events where company_id=$1 and order_id=$2",
+            [companyId, request.orderId]
+          );
+          expect(events.rows).toEqual([{ event_type: action === "create" ? "CREATED" : "TRIP_ALLOCATION_UPDATED" }]);
+          await expect(post.run()).rejects.toThrow();
+          return;
+        }
         if (worker) {
           const count = async () =>
             (await db.query("select id from factory_workers where company_id=$1", [companyId])).rowCount;

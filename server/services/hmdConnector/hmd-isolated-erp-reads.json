@@ -2484,11 +2484,11 @@
     },
     {
       "path": "server/services/hmdConnector/businessWrites.ts",
-      "blobSha": "993e6ebe99f2181a8078de99318204055d9e0191"
+      "blobSha": "f55eb268abc6f140f5e7f3d1a1dc41509de5afb3"
     },
     {
       "path": "tests/hmd-business-writes.database.test.ts",
-      "blobSha": "8c37753ff5b0b5b819e5d825c4d18435278942aa"
+      "blobSha": "c9371f1bc56b189420cebd4c4cee836a5924fb80"
     },
     {
       "path": "server/routes/ledger/ledgerAccountCreate.ts",
@@ -2609,6 +2609,22 @@
     {
       "path": "server/routes/factory/customer-orders/order-crud/registerOrderProformaNoteAndDeleteRoutes.ts",
       "blobSha": "78ecd937081522883fa5c480a89dc10c16755df2"
+    },
+    {
+      "path": "server/services/hmdConnector/businessLoading.ts",
+      "blobSha": "49c972fb72becc839c39834389c3090c1f4ced6e"
+    },
+    {
+      "path": "server/routes/factory/customer-orders/loading-dispatch/loadingDispatchRoutes.ts",
+      "blobSha": "85a98b97d693b4767c8463fad37ebe3bd33dfbdc"
+    },
+    {
+      "path": "server/routes/factory/customer-orders/loading-dispatch-allocation/allocationChecks.ts",
+      "blobSha": "2319207601da471efc309c3fc9ffb22c0d3efc98"
+    },
+    {
+      "path": "server/routes/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesReadSource.ts",
+      "blobSha": "ad195f999c0822c39be11f849982085175148208"
     }
   ]
 }

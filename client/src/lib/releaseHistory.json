@@ -3,6 +3,7 @@
     "version": "3.39.0",
     "date": "2026-12-23",
     "changes": [
+      "Add isolated dispatch trip creation and initial article targets checked against the active loading order.",
       "Support isolated, approved pressing target edits, empty draft order retirement and limited worker onboarding and removal.",
       "Add isolated same-company supplier proforma headers, draft order dates and pending Factory order verification without external delivery.",
       "Isolated administrators can approve rental unit creation, notes and deactivation, customer creation and contact phone updates.",

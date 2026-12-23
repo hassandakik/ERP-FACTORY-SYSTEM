@@ -1,3 +1,4 @@
+import { dispatchSchemas, dispatchPlan } from "./businessLoading";
 import { workerSchemas, workerPlan } from "./businessWorker";
 import { pressingSchema, pressingPlan, removeOrderPlan } from "./businessFactory";
 import { dateSchema, orderDatePlan, orderSchemas, verifyPlan, proformaPlan } from "./businessOrder";
@@ -24,6 +25,15 @@ const version = "ledger-v1";
 const prefix = "business.";
 type Spec = (typeof entries)[number];
 function adapter({ routeId, resource, action }: Spec) {
+  if (resource === "factory.loading" && (action === "create" || action === "edit")) {
+    const change: "create" | "edit" = action;
+    return {
+      action: change,
+      schema: dispatchSchemas[change],
+      label: change === "create" ? "create dispatch trip" : "set initial article targets on an open dispatch",
+      plan: (db: PoolClient, u: string, c: number, input: Json) => dispatchPlan(db, u, c, change, input),
+    };
+  }
   if (resource === "factory.workers" && (action === "create" || action === "delete")) {
     const change: "create" | "delete" = action;
     return {

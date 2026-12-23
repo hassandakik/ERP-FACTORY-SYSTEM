@@ -551,5 +551,23 @@
       "mod_factory"
     ],
     "permission": "factory.employees"
+  },
+  {
+    "resource": "factory.loading",
+    "action": "create",
+    "routeId": "POST /api/factory/customer-orders/:id/loading-dispatches#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
+  },
+  {
+    "resource": "factory.loading",
+    "action": "edit",
+    "routeId": "PUT /api/factory/customer-orders/:id/loading-dispatches/:dispatchId/allocations#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
   }
 ]
