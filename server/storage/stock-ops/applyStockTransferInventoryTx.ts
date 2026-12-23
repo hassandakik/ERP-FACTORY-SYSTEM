@@ -12,11 +12,12 @@ import {
 } from "../../lib/inventoryMath";
 import * as schema from "@shared/schema";
 import { createDatabaseStockMovementAdapter } from "../../services/inventory/databaseStockMovementAdapter";
-import { postStockMovementTx } from "../../services/inventory/stockMovementIntegrityService";
-import { lockInventoryRow } from "../inventoryRowLock";
+import type { InventoryBatch } from "../../services/inventory/stock-batch/inventoryBatch";
+import { openInventoryBatchTx } from "../../services/inventory/stock-batch/openInventoryBatch";
+import { openStockMovementBatchTx } from "../../services/inventory/stock-batch/stockMovementBatch";
+import { moveTransferLegInBatch, transferLegRowKeys } from "../../services/inventory/stock-batch/transferLegBatch";
 import { assertNoBaleMirrorMovementTx } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import {
-  moveTransferLegConservedTx,
   postTransferResidualTx,
   recordTransferValueMovedTx,
   transferVoucherDateTx,
@@ -156,16 +157,14 @@ export async function assertTransferCompanyScopeTx(
   }
 }
 
-type LockedInventoryRows = Map<string, Awaited<ReturnType<typeof lockInventoryRow>>>;
-
 /** Enforce the negative-stock policies against rows that are already locked, before any mutation. */
 function assertTransferStockPolicy(
   input: { destinationLocationId: number; allowNegativeInventory: boolean; requireNonnegativeDestination?: boolean },
   movementItems: ReturnType<typeof groupTransferMovementItems>,
-  lockedRows: LockedInventoryRows
+  rows: InventoryBatch
 ) {
   const lockedQuantity = (locationId: number, stockItemId: number) =>
-    toInventoryDecimal(lockedRows.get(`${locationId}:${stockItemId}`)?.quantity ?? "0");
+    toInventoryDecimal(rows.balance(locationId, stockItemId)?.quantity ?? "0");
   if (
     input.requireNonnegativeDestination &&
     movementItems.some((item) => lockedQuantity(input.destinationLocationId, item.stockItemId).lt(0))
@@ -216,27 +215,20 @@ export async function applyStockTransferInventoryTx(
     "stock-transfer"
   );
 
-  const lockKeys = new Map<string, { locationId: number; stockItemId: number }>();
-  for (const item of movementItems) {
-    lockKeys.set(`${item.sourceLocationId}:${item.stockItemId}`, {
-      locationId: item.sourceLocationId,
-      stockItemId: item.stockItemId,
-    });
-    lockKeys.set(`${input.destinationLocationId}:${item.stockItemId}`, {
-      locationId: input.destinationLocationId,
-      stockItemId: item.stockItemId,
-    });
-  }
-
-  const lockedRows: LockedInventoryRows = new Map();
-  const orderedLocks = Array.from(lockKeys.values()).sort(
-    (a, b) => a.locationId - b.locationId || a.stockItemId - b.stockItemId
+  const inventoryRows = await openInventoryBatchTx(tx, {
+    companyId: input.companyId,
+    keys: transferLegRowKeys(movementItems, input.destinationLocationId),
+    createMissing: true,
+  });
+  assertTransferStockPolicy(input, movementItems, inventoryRows);
+  const missingSources = new Set(
+    movementItems.filter((item) => !inventoryRows.balance(item.sourceLocationId, item.stockItemId))
   );
-  for (const key of orderedLocks) {
-    lockedRows.set(`${key.locationId}:${key.stockItemId}`, await lockInventoryRow(tx, key.locationId, key.stockItemId));
-  }
-
-  assertTransferStockPolicy(input, movementItems, lockedRows);
+  const journal = await openStockMovementBatchTx(tx, {
+    companyId: input.companyId,
+    stockItemIds: movementItems.map((item) => item.stockItemId),
+    locationIds: [input.destinationLocationId, ...movementItems.map((item) => item.sourceLocationId)],
+  });
 
   // Wave 11: the destination receives exactly the value the source relieved,
   // and each line records it as value_moved (see conservedStockTransfer).
@@ -246,13 +238,10 @@ export async function applyStockTransferInventoryTx(
     const quantity = toInventoryDecimal(item.quantity);
     const rate = toInventoryDecimal(item.rate);
 
-    const sourceWasMissing = !lockedRows.get(`${item.sourceLocationId}:${item.stockItemId}`);
-
     // The transfer's historical rate is only the cost memory of a source that
     // has no row (the negative layer's provisional rate); the destination is
     // valued at what the source relieved.
-    const moved = await moveTransferLegConservedTx(tx, {
-      companyId: input.companyId,
+    const moved = moveTransferLegInBatch(inventoryRows, {
       sourceLocationId: item.sourceLocationId,
       destinationLocationId: input.destinationLocationId,
       stockItemId: item.stockItemId,
@@ -269,27 +258,25 @@ export async function applyStockTransferInventoryTx(
     // left the destination's value standing on nothing: value created from a
     // transfer, with no journal.
 
-    await postStockMovementTx(
-      tx,
-      {
-        companyId: input.companyId,
-        stockItemId: item.stockItemId,
-        kind: "transfer",
-        quantity: inventoryQuantity(quantity),
-        unitCost: inventoryUnitCost(sourceWasMissing ? rate : moved.rate),
-        fromLocationId: item.sourceLocationId,
-        toLocationId: input.destinationLocationId,
-        occurredAt: new Date().toISOString(),
-        source: {
-          sourceType: "stock-transfer",
-          sourceId: String(input.transferId),
-          idempotencyKey: `stock-transfer:${input.transferId}:${item.stockItemId}:${item.sourceLocationId}:${input.destinationLocationId}${input.chargeRevision ? ":" + input.chargeRevision : ""}`,
-        },
-        allowNegativeStock: true,
+    journal.stage({
+      companyId: input.companyId,
+      stockItemId: item.stockItemId,
+      kind: "transfer",
+      quantity: inventoryQuantity(quantity),
+      unitCost: inventoryUnitCost(missingSources.has(item) ? rate : moved.rate),
+      fromLocationId: item.sourceLocationId,
+      toLocationId: input.destinationLocationId,
+      occurredAt: new Date().toISOString(),
+      source: {
+        sourceType: "stock-transfer",
+        sourceId: String(input.transferId),
+        idempotencyKey: `stock-transfer:${input.transferId}:${item.stockItemId}:${item.sourceLocationId}:${input.destinationLocationId}${input.chargeRevision ? ":" + input.chargeRevision : ""}`,
       },
-      canonicalStockMovementAdapter
-    );
+      allowNegativeStock: true,
+    });
   }
+  await inventoryRows.flush();
+  await journal.flush();
   await recordTransferValueMovedTx(tx, input.transferId, relievedByGroup);
   await postTransferResidualTx(tx, {
     companyId: input.companyId,

@@ -9,6 +9,12 @@ exports[`rental monthly rows > adds the missing months, fills a zero month and k
     "year": "2023",
   },
   {
+    "expected": "100.10",
+    "month": null,
+    "op": "U",
+    "year": null,
+  },
+  {
     "expected": "80.00",
     "month": "4",
     "op": "I",
@@ -37,12 +43,6 @@ exports[`rental monthly rows > adds the missing months, fills a zero month and k
     "month": "1",
     "op": "I",
     "year": "2023",
-  },
-  {
-    "expected": "100.10",
-    "month": null,
-    "op": "U",
-    "year": null,
   },
   {
     "expected": "100.10",

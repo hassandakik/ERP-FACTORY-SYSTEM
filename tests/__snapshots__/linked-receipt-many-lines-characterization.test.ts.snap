@@ -679,7 +679,7 @@ exports[`linked receipt of many lines > receives into new, stocked, empty and sh
   "salesItems": [],
   "transferItems": [],
   "vouchers": [
-    "voucher_type=Purchase voucher_date=Mon Jun 01 2026 00:00:00 GMT+0000 (Coordinated Universal Time) total_amount=700.00 optional=false number=IC#MY#P#Z#D#-DPM",
+    "voucher_type=Purchase voucher_date=Mon Jun 01 2026 00:00:00 GMT+0000 (Coordinated Universal Time) total_amount=700.00 optional=false number=-DPM",
     "voucher_type=Journal voucher_date=Sat Jun 20 2026 00:00:00 GMT+0000 (Coordinated Universal Time) total_amount=700.00 optional=false number=JV-#-#-#",
     "voucher_type=Journal voucher_date=Sat Jun 20 2026 00:00:00 GMT+0000 (Coordinated Universal Time) total_amount=3.97 optional=false number=JV-#-#-#",
   ],

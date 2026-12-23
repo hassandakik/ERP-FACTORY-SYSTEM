@@ -142,17 +142,12 @@ describe("linked receipt of many lines", () => {
       expect(await c.snapshot()).toEqual(before);
     }));
 
-  it("reports how many statements a receipt of 40 items takes", () =>
+  it("does not repeat its statements for each of 41 items", () =>
     withRolledBackPool(async (client) => {
       const w = await createIntercompanyTradeWorld(client, { landed: "4000.00" });
       const c = await container(w, 40, 4000);
-      const startedAt = performance.now();
       const issued = await recordWorldQueries(client, () => c.receive());
-      process.stderr.write(
-        `STATEMENTS receipt of 41 items ${issued.length} in ${Math.round(performance.now() - startedAt)} ms\n`
-      );
-      if (process.env.SQL_DUMP) {
-        (await import("node:fs")).writeFileSync(`${process.env.SQL_DUMP}.receipt`, JSON.stringify(issued));
-      }
+      // 589 when each item was read, locked and written on its own.
+      expect(issued.length).toBeLessThan(120);
     }));
 });

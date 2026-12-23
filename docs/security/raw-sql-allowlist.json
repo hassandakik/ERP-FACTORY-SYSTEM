@@ -443,8 +443,8 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/integrity/auditTrailChecks.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "id": "106e2aacb9e575505df7",
-      "path": "server/inventoryHelper.ts",
+      "id": "44f2d0fa32f5ab82bb04",
+      "path": "server/services/inventory/stock-batch/inventoryMovementPlan.ts",
       "kind": "assembled-sql-text",
       "context": "inventoryReceiptValue",
       "classification": "not-sql-text",
@@ -9795,10 +9795,10 @@
       "reason": "SET LOCAL ROLE to the random probe role inside the test transaction (line 113). Test-only SQL in the report-builder schema node test run against a disposable PostgreSQL database created by the test itself; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "c5c5aaff43a3d3050347",
+      "id": "880a83f801072b08415d",
       "path": "server/inventoryHelperReceiptOutcome.ts",
       "kind": "assembled-sql-text",
-      "context": "settleNegativeLayers",
+      "context": "consumeNegativeLayers",
       "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [

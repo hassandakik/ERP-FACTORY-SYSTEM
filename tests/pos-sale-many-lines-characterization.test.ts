@@ -154,19 +154,14 @@ describe("POS sale of many lines", () => {
       expect({ ...(await s.snapshot()), audit: null }).toEqual({ ...before, audit: null });
     }));
 
-  it("reports how many statements a sale of 40 lines takes", () =>
+  it("does not repeat its statements for each of 40 lines", () =>
     withFactoryWorld(async (w) => {
       const s = await shop(w, 40);
       const lines = manyLines(40).slice(0, 40);
-      const small = await recordWorldQueries(w.client, async () => {
-        expect((await w.agent.post("/api/pos/sales").send(s.sale(lines.slice(0, 5)))).status).toBe(200);
-      });
-      const startedAt = performance.now();
-      const large = await recordWorldQueries(w.client, async () => {
+      const issued = await recordWorldQueries(w.client, async () => {
         expect((await w.agent.post("/api/pos/sales").send(s.sale(lines))).status).toBe(200);
       });
-      process.stderr.write(
-        `STATEMENTS POS sale: 5 lines ${small.length}, 40 lines ${large.length}, ${Math.round(performance.now() - startedAt)} ms\n`
-      );
+      // 768 when each line read, locked and wrote on its own.
+      expect(issued.length).toBeLessThan(120);
     }));
 });

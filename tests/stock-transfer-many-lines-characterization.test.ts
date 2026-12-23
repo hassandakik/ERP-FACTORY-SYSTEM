@@ -211,19 +211,14 @@ describe("stock transfer of many lines", () => {
       expect(await d.snapshot()).toEqual(before);
     }));
 
-  it("reports how many statements a transfer of 40 lines takes", () =>
+  it("does not repeat its statements for each of 40 lines", () =>
     withFactoryWorld(async (w) => {
       const d = await depot(w, 40);
       const lines = manyLines(40).slice(0, 40);
-      const count = (entries: Line[]) =>
-        recordWorldQueries(w.client, async () => {
-          expect((await w.agent.post("/api/stock-transfer-orders").send(d.order(entries))).status).toBe(201);
-        });
-      const small = await count(lines.slice(0, 5));
-      const startedAt = performance.now();
-      const large = await count(lines);
-      const elapsed = Math.round(performance.now() - startedAt);
-      process.stderr.write(`STATEMENTS transfer: 5 lines ${small.length}, 40 lines ${large.length}, ${elapsed} ms\n`);
-      if (process.env.SQL_DUMP) (await import("node:fs")).writeFileSync(process.env.SQL_DUMP, JSON.stringify(large));
+      const issued = await recordWorldQueries(w.client, async () => {
+        expect((await w.agent.post("/api/stock-transfer-orders").send(d.order(lines))).status).toBe(201);
+      });
+      // 850 when each line read, locked and wrote on its own.
+      expect(issued.length).toBeLessThan(120);
     }));
 });

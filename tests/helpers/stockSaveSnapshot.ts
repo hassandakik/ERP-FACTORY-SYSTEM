@@ -102,7 +102,7 @@ export async function stockSaveSnapshot(q: Query, names: StockSaveNames) {
     ),
     vouchers: await lines(
       `SELECT voucher_type, voucher_date, total_amount, optional,
-              regexp_replace(regexp_replace(voucher_number, ':[0-9a-f]{8}$', ''), '\\d+', '#', 'g') AS number
+              regexp_replace(regexp_replace(voucher_number, ':[0-9a-f]{8}$|^IC[0-9A-Z]{8,}(?=-)', ''), '\\d+', '#', 'g') AS number
          FROM vouchers WHERE company_id = $1 ORDER BY id`
     ),
     entries: await lines(

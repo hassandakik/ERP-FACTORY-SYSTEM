@@ -44,16 +44,15 @@ describe("rental monthly rows", () => {
         w.q(
           `SELECT op, new_values->>'year' AS year, new_values->>'month' AS month,
                   COALESCE(new_values->>'expected_amount', '-') AS expected
-             FROM factory_row_history WHERE table_name = 'property_monthly_ledger' AND company_id = $1 ORDER BY id`,
+             FROM factory_row_history WHERE table_name = 'property_monthly_ledger' AND company_id = $1
+            ORDER BY record_id, id`,
           [w.companyId]
         );
-      const startedAt = performance.now();
       const issued = await recordWorldQueries(w.client, () =>
         db.transaction((tx) => ensureMonthlyLedgerRows(contractId, "2026-06-16", tx))
       );
-      process.stderr.write(
-        `STATEMENTS rental rows ${issued.length} in ${Math.round(performance.now() - startedAt)} ms\n`
-      );
+      // One insert per month before.
+      expect(issued.length).toBeLessThan(10);
       const stored = await rows();
       expect(stored).toMatchSnapshot("months");
       expect(await history()).toMatchSnapshot("history");

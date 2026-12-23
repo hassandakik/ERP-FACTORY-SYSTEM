@@ -98,20 +98,15 @@ describe("offload toggle of many lines", () => {
       expect(await o.snapshot()).toEqual(before);
     }));
 
-  it("reports how many statements a toggle of 43 lines takes", () =>
+  it("does not repeat its statements for each of 43 lines", () =>
     withFactoryWorld(async (w) => {
       const o = await offloaded(w, 40);
-      const counts: string[] = [];
-      for (const action of ["suspend", "restore"]) {
-        const startedAt = performance.now();
+      // 546 to suspend and 677 to restore when each line read, locked and wrote on its own.
+      for (let toggle = 0; toggle < 2; toggle++) {
         const issued = await recordWorldQueries(w.client, async () => {
           expect((await o.toggle()).status).toBe(200);
         });
-        counts.push(`${action} ${issued.length} in ${Math.round(performance.now() - startedAt)} ms`);
-        if (process.env.SQL_DUMP) {
-          (await import("node:fs")).writeFileSync(`${process.env.SQL_DUMP}.${action}`, JSON.stringify(issued));
-        }
+        expect(issued.length).toBeLessThan(130);
       }
-      process.stderr.write(`STATEMENTS toggle ${o.lineCount} lines: ${counts.join(", ")}\n`);
     }));
 });
