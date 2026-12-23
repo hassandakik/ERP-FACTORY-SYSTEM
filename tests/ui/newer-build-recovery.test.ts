@@ -70,6 +70,17 @@ describe("newer build check", () => {
     expect(await answer).toBe(false);
   });
 
+  it("learns of a newer build from the regular update check", async () => {
+    const tab = await openTab();
+    const { isNewBuildVersion } = await import("@/buildInfoWatch");
+    const firstSeen = { current: null };
+    expect(isNewBuildVersion("01234567", firstSeen)).toBe(false);
+    expect(isNewBuildVersion("01234567", firstSeen)).toBe(false);
+    expect(tab.isNewerBuildSeen()).toBe(false);
+    expect(isNewBuildVersion("fedcba98", firstSeen)).toBe(true);
+    expect(tab.isNewerBuildSeen()).toBe(true);
+  });
+
   it("does not retry a page file once a newer build is known", async () => {
     const tab = await openTab();
     tab.markNewerBuildSeen();
