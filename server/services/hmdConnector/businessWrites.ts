@@ -1,3 +1,4 @@
+import { daybookPlan, daybookSchemas } from "./businessDaybook";
 import { stockPlan, stockSchemas } from "./businessStock";
 import { dispatchSchemas, dispatchPlan } from "./businessLoading";
 import { workerSchemas, workerPlan } from "./businessWorker";
@@ -33,6 +34,15 @@ function adapter({ routeId, resource, action }: Spec) {
       schema: stockSchemas[change],
       label: change === "delete" ? "retire unused stock item" : change + " zero-opening stock items",
       plan: (db: PoolClient, u: string, c: number, input: Json) => stockPlan(db, u, c, change, input),
+    };
+  }
+  if (resource === "factory.daybook" && (action === "edit" || action === "delete")) {
+    const change: "edit" | "delete" = action;
+    return {
+      action: change,
+      schema: daybookSchemas[change],
+      label: change + " a nonfinancial container document daybook entry",
+      plan: (db: PoolClient, u: string, c: number, input: Json) => daybookPlan(db, u, c, change, input),
     };
   }
   if (resource === "factory.loading" && (action === "create" || action === "edit")) {

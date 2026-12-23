@@ -600,5 +600,27 @@
       "page_stock_items"
     ],
     "permission": "erp.stock_items"
+  },
+  {
+    "resource": "factory.daybook",
+    "action": "edit",
+    "routeId": "PUT /api/factory/daybook/:entryId#1",
+    "features": [
+      "mod_factory",
+      "mod_accounting",
+      "page_accounts"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.daybook",
+    "action": "delete",
+    "routeId": "DELETE /api/factory/daybook/entry/:id#1",
+    "features": [
+      "mod_factory",
+      "mod_accounting",
+      "page_accounts"
+    ],
+    "permission": "factory.accounting"
   }
 ]

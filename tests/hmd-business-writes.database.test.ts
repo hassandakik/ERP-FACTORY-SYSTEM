@@ -213,27 +213,49 @@ describe("ledger actions", () => {
           );
           return { stockItemId: row.rows[0].id };
         }
-        const request: Record<string, Json> = stock
-          ? await stockInput()
-          : loading
-            ? await loadingInput()
-            : worker
-              ? await workerInput()
-              : pressing
-                ? { day: "2025-01-02", hour: 10, targetKgPerHour: 850 }
-                : remove || changeDate || proforma || action === "approve"
-                  ? await orderInput()
-                  : party
-                    ? await contact()
-                    : rental
-                      ? await unit()
-                      : action === "reverse" || optional
-                        ? await journal()
-                        : action === "create"
-                          ? { name: "Created", code: "NEWLED", accountType: "Asset" }
-                          : action === "edit"
-                            ? { name: "Renamed", accountId }
-                            : { accountId };
+        const documentEntry = resource === "factory.daybook" && (action === "edit" || action === "delete");
+        async function daybookInput(): Promise<Record<string, Json>> {
+          const supplier = await db.query(
+            "insert into suppliers(company_id,code,legal_name,email) values($1,'DOC','Doc fixture','doc@example.invalid') returning id",
+            [companyId]
+          );
+          const container = await db.query(
+            "insert into containers(company_id,container_number,import_date,supplier_id) values($1,'HMD-DOC',current_date,$2) returning id",
+            [companyId, supplier.rows[0].id]
+          );
+          const result = await db.query(
+            "insert into factory_daybook_entries(company_id,tx_date,tx_type,reference_table,reference_id,description) values($1,current_date,'DOC_UPLOAD','containers',$2,'Original') returning id",
+            [companyId, container.rows[0].id]
+          );
+          return {
+            entryId: result.rows[0].id,
+            reason: "Correction",
+            ...(action === "edit" ? { description: "Corrected" } : {}),
+          };
+        }
+        const request: Record<string, Json> = documentEntry
+          ? await daybookInput()
+          : stock
+            ? await stockInput()
+            : loading
+              ? await loadingInput()
+              : worker
+                ? await workerInput()
+                : pressing
+                  ? { day: "2025-01-02", hour: 10, targetKgPerHour: 850 }
+                  : remove || changeDate || proforma || action === "approve"
+                    ? await orderInput()
+                    : party
+                      ? await contact()
+                      : rental
+                        ? await unit()
+                        : action === "reverse" || optional
+                          ? await journal()
+                          : action === "create"
+                            ? { name: "Created", code: "NEWLED", accountType: "Asset" }
+                            : action === "edit"
+                              ? { name: "Renamed", accountId }
+                              : { accountId };
         function invocation(suffix: string, input: Json) {
           const op = layer.tools.find((t) => t.operation.id === base + suffix)?.operation;
           if (!op) throw Error(base);
@@ -275,6 +297,15 @@ describe("ledger actions", () => {
           await db.query("rollback to before_write");
         }
         await expect(post.run()).resolves.toHaveProperty("receiptId");
+        if (documentEntry) {
+          const rows = await db.query("select description from factory_daybook_entries where id=$1", [request.entryId]);
+          expect(rows.rows).toEqual(action === "edit" ? [{ description: "Corrected" }] : []);
+          await expect(post.run()).rejects.toThrow();
+          await db.query("rollback to before_write");
+          await db.query("update factory_daybook_entries set amount_usd=1 where id=$1", [request.entryId]);
+          await expect(invocation(".preview", request).run()).rejects.toThrow();
+          return;
+        }
         if (stock) {
           const count = async () =>
             (await db.query("select id from stock_items where company_id=$1 and deleted_at is null", [companyId]))
