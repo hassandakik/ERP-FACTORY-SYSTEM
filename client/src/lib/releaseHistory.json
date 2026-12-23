@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.41.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Assign separate paper and sticker printers on each workstation with QZ Tray. Print both automatically from one action with no browser tabs when trusted signing is configured; retain browser fallback for unsent labels."
+    ]
+  },
+  {
     "version": "3.40.2",
     "date": "2026-12-24",
     "changes": [
