@@ -3,7 +3,8 @@
     "version": "3.41.2",
     "date": "2026-12-24",
     "changes": [
-      "Maintenance: list pages, record ids and confirmation dialogs now each use one shared version instead of separate copies. Screens look and work the same."
+      "Maintenance: list pages, record ids and confirmation dialogs now each use one shared version instead of separate copies. Screens look and work the same.",
+      "Fixed: previewing a label brand that has no color no longer crashes the label settings page."
     ]
   },
   {
