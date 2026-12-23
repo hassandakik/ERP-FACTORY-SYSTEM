@@ -12913,5 +12913,255 @@
     "en": "Correct the raw stock or batch quantities first; these suppliers cannot be replayed until then.",
     "ar": "صحّح كميات المخزون الخام أو الدفعات أولاً؛ لا يمكن إعادة احتساب هؤلاء الموردين قبل ذلك.",
     "fr": "Corrigez d’abord les quantités de stock brut ou de lots ; ces fournisseurs ne peuvent pas être recalculés avant cela."
+  },
+  {
+    "en": "A correction or balance, not a running cost.",
+    "ar": "تصحيح أو رصيد، وليس تكلفة تشغيل.",
+    "fr": "Une correction ou un solde, pas un coût de fonctionnement."
+  },
+  {
+    "en": "A typical day: the middle of the recent days of the same weekday.",
+    "ar": "يوم معتاد: القيمة الوسطى للأيام الأخيرة من نفس اليوم في الأسبوع.",
+    "fr": "Une journée habituelle : la médiane des derniers jours identiques de la semaine."
+  },
+  {
+    "en": "Accrued from attendance at each person's current pay rate, up to now for today; not posted payroll.",
+    "ar": "محتسب من الحضور حسب أجر كل شخص الحالي، وحتى الآن لليوم الجاري؛ وليس من الرواتب المرحّلة.",
+    "fr": "Calculé d’après les présences au taux actuel de chacun, jusqu’à maintenant pour aujourd’hui ; pas la paie comptabilisée."
+  },
+  {
+    "en": "Actual KG ÷ break-even KG. No factory expense is counted yet, so the real break-even is higher.",
+    "ar": "الكيلوغرام الفعلي ÷ كيلوغرام التعادل. لم تُحتسب أي مصاريف للمصنع بعد، لذلك نقطة التعادل الحقيقية أعلى.",
+    "fr": "KG réels ÷ KG du seuil. Aucune dépense de l’usine n’est encore comptée, donc le seuil réel est plus élevé."
+  },
+  {
+    "en": "Bales confirmed at the presses against the hourly pressing targets. Other bales are not part of this.",
+    "ar": "البالات المؤكدة على المكابس مقابل أهداف الكبس بالساعة. البالات الأخرى غير مشمولة.",
+    "fr": "Balles confirmées aux presses face aux objectifs horaires de pressage. Les autres balles n’en font pas partie."
+  },
+  {
+    "en": "Bales older than 90 days",
+    "ar": "بالات أقدم من 90 يوماً",
+    "fr": "Balles de plus de 90 jours"
+  },
+  {
+    "en": "Belongs to the raw material cost.",
+    "ar": "يتبع تكلفة المواد الخام.",
+    "fr": "Fait partie du coût de la matière première."
+  },
+  {
+    "en": "Break-even",
+    "ar": "نقطة التعادل",
+    "fr": "Seuil de rentabilité"
+  },
+  {
+    "en": "Break-even achievement (labor only)",
+    "ar": "تحقيق نقطة التعادل (العمالة فقط)",
+    "fr": "Atteinte du seuil (main-d’œuvre seule)"
+  },
+  {
+    "en": "Break-even on labor only",
+    "ar": "نقطة التعادل على العمالة فقط",
+    "fr": "Seuil de rentabilité sur la main-d’œuvre seule"
+  },
+  {
+    "en": "Difference KG",
+    "ar": "الفرق كغ",
+    "fr": "Écart KG"
+  },
+  {
+    "en": "Electricity.",
+    "ar": "كهرباء.",
+    "fr": "Électricité."
+  },
+  {
+    "en": "Equipment and repairs.",
+    "ar": "معدات وإصلاحات.",
+    "fr": "Équipement et réparations."
+  },
+  {
+    "en": "Estimated profit",
+    "ar": "الربح المقدر",
+    "fr": "Bénéfice estimé"
+  },
+  {
+    "en": "Estimated profit before factory expenses",
+    "ar": "الربح المقدر قبل مصاريف المصنع",
+    "fr": "Bénéfice estimé avant les dépenses de l’usine"
+  },
+  {
+    "en": "Full target",
+    "ar": "الهدف الكامل",
+    "fr": "Objectif complet"
+  },
+  {
+    "en": "Generator and fuel.",
+    "ar": "مولد ووقود.",
+    "fr": "Générateur et carburant."
+  },
+  {
+    "en": "Items with the most bales over 90 days",
+    "ar": "الأصناف الأكثر بالات فوق 90 يوماً",
+    "fr": "Articles avec le plus de balles de plus de 90 jours"
+  },
+  {
+    "en": "KG confirmed at the presses ÷ the pressing KG due by now. Bales that skip the press are not part of it.",
+    "ar": "الكيلوغرام المؤكد على المكابس ÷ كيلوغرام الكبس المستحق حتى الآن. البالات التي لا تمر على المكبس غير مشمولة.",
+    "fr": "KG confirmés aux presses ÷ KG de pressage dus à cette heure. Les balles qui ne passent pas à la presse n’en font pas partie."
+  },
+  {
+    "en": "Labor in every KG",
+    "ar": "العمالة في كل كغ",
+    "fr": "Main-d’œuvre dans chaque KG"
+  },
+  {
+    "en": "Labor is already counted from attendance.",
+    "ar": "العمالة محتسبة بالفعل من الحضور.",
+    "fr": "La main-d’œuvre est déjà comptée d’après les présences."
+  },
+  {
+    "en": "Labor is not in the cost because no attendance or payroll covers the period.",
+    "ar": "العمالة غير محتسبة في التكلفة لعدم وجود حضور أو رواتب للفترة.",
+    "fr": "La main-d’œuvre n’est pas dans le coût, car aucune présence ni paie ne couvre la période."
+  },
+  {
+    "en": "Largest dead stock items",
+    "ar": "أكبر أصناف المخزون الراكد",
+    "fr": "Plus gros articles de stock mort"
+  },
+  {
+    "en": "May belong to the shops.",
+    "ar": "قد يخص المحلات.",
+    "fr": "Peut concerner les magasins."
+  },
+  {
+    "en": "No factory target covers this period and nothing was made before it. Add a target here.",
+    "ar": "لا يوجد هدف للمصنع لهذه الفترة ولم يُنتج شيء قبلها. أضف هدفاً هنا.",
+    "fr": "Aucun objectif d’usine ne couvre cette période et rien n’a été produit avant. Ajoutez un objectif ici."
+  },
+  {
+    "en": "Not known yet",
+    "ar": "غير معروف بعد",
+    "fr": "Pas encore connu"
+  },
+  {
+    "en": "Only you know what is booked here.",
+    "ar": "أنت وحدك تعرف ما يُسجل هنا.",
+    "fr": "Vous seul savez ce qui est enregistré ici."
+  },
+  {
+    "en": "Overhead.",
+    "ar": "مصاريف عامة.",
+    "fr": "Frais généraux."
+  },
+  {
+    "en": "Packaging.",
+    "ar": "تغليف.",
+    "fr": "Emballage."
+  },
+  {
+    "en": "Personal, not the factory's.",
+    "ar": "شخصي وليس للمصنع.",
+    "fr": "Personnel, pas à l’usine."
+  },
+  {
+    "en": "Pressed KG",
+    "ar": "كغ المكبوس",
+    "fr": "KG pressés"
+  },
+  {
+    "en": "Pressed bales",
+    "ar": "البالات المكبوسة",
+    "fr": "Balles pressées"
+  },
+  {
+    "en": "Pressing hall",
+    "ar": "قاعة الكبس",
+    "fr": "Atelier de pressage"
+  },
+  {
+    "en": "Pressing hall target",
+    "ar": "هدف قاعة الكبس",
+    "fr": "Objectif de l’atelier de pressage"
+  },
+  {
+    "en": "Produced",
+    "ar": "المنتج",
+    "fr": "Produit"
+  },
+  {
+    "en": "Produced today",
+    "ar": "المنتج اليوم",
+    "fr": "Produit aujourd’hui"
+  },
+  {
+    "en": "Produced today so far",
+    "ar": "المنتج اليوم حتى الآن",
+    "fr": "Produit aujourd’hui jusqu’ici"
+  },
+  {
+    "en": "Production is behind a typical day",
+    "ar": "الإنتاج أقل من يوم معتاد",
+    "fr": "La production est en retard sur une journée habituelle"
+  },
+  {
+    "en": "Profit before factory expenses",
+    "ar": "الربح قبل مصاريف المصنع",
+    "fr": "Bénéfice avant les dépenses de l’usine"
+  },
+  {
+    "en": "Running the factory.",
+    "ar": "تشغيل المصنع.",
+    "fr": "Fonctionnement de l’usine."
+  },
+  {
+    "en": "The plan covers every company you can open. Choose fewer under Planning choices, or save your choice in the settings.",
+    "ar": "تشمل الخطة كل شركة يمكنك فتحها. اختر عدداً أقل ضمن خيارات التخطيط، أو احفظ اختيارك في الإعدادات.",
+    "fr": "Le plan couvre toutes les sociétés que vous pouvez ouvrir. Choisissez-en moins dans les choix de planification, ou enregistrez votre choix dans les paramètres."
+  },
+  {
+    "en": "Typical days",
+    "ar": "أيام معتادة",
+    "fr": "Journées habituelles"
+  },
+  {
+    "en": "Unexplained differences",
+    "ar": "فروقات غير مفسرة",
+    "fr": "Écarts inexpliqués"
+  },
+  {
+    "en": "Waste entries of the period. Yield is shown once waste is recorded.",
+    "ar": "قيود الهدر للفترة. تظهر نسبة المردود بعد تسجيل الهدر.",
+    "fr": "Saisies de déchets de la période. Le rendement s’affiche dès qu’un déchet est enregistré."
+  },
+  {
+    "en": "Weight confirmed at the presses in the period.",
+    "ar": "الوزن المؤكد على المكابس خلال الفترة.",
+    "fr": "Poids confirmé aux presses pendant la période."
+  },
+  {
+    "en": "Production, last 14 days",
+    "ar": "الإنتاج، آخر 14 يوماً",
+    "fr": "Production, 14 derniers jours"
+  },
+  {
+    "en": "Value and cost, last 14 days",
+    "ar": "القيمة والتكلفة، آخر 14 يوماً",
+    "fr": "Valeur et coût, 14 derniers jours"
+  },
+  {
+    "en": "Operating profit, last 14 days",
+    "ar": "الربح التشغيلي، آخر 14 يوماً",
+    "fr": "Bénéfice d’exploitation, 14 derniers jours"
+  },
+  {
+    "en": "Labor cost per KG, last 14 days",
+    "ar": "تكلفة العمالة لكل كغ، آخر 14 يوماً",
+    "fr": "Coût de main-d’œuvre par KG, 14 derniers jours"
+  },
+  {
+    "en": "Actual and target, last 14 days",
+    "ar": "الفعلي والهدف، آخر 14 يوماً",
+    "fr": "Réel et objectif, 14 derniers jours"
   }
 ]

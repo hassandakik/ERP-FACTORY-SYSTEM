@@ -1,5 +1,16 @@
 [
   {
+    "version": "3.40.0",
+    "date": "2026-12-23",
+    "changes": [
+      "Factory Intelligence pages open with one clear figure, a short explanation and progress to the goal, with fewer large cards, ranked bars and tables in tabs.",
+      "Factory output is compared with your target or a typical day. Pressing hall targets are compared with pressed KG only.",
+      "Today is compared with the last working day at the same time, and pay and expenses count only up to now.",
+      "Profit and break-even say when factory expenses are missing, and owners can choose the expense accounts in one step.",
+      "Smart Production Planning covers all companies you can open until you choose some, and breakdowns nobody records are no longer shown as empty charts."
+    ]
+  },
+  {
     "version": "3.39.1",
     "date": "2026-12-23",
     "changes": [

@@ -1,11 +1,15 @@
 /** Live Factory Profit: totals, how they differ from the Overview's Production Profit, and breakdowns. */
-import type { IntelligenceReport, ReportKpi } from "@shared/factoryIntelligence/report";
+import type { IntelligenceReport, ReportChart, ReportKpi, ReportRow } from "@shared/factoryIntelligence/report";
+import { addDays } from "@shared/factoryIntelligence/calendar";
 import { type Amount, dec, ratio } from "./decimal";
 import { loadOverviewProfit, loadProfitModel } from "./profitModel";
 import { kpi, profitTone, report } from "./reportBuilder";
-import { previousContext, type ReportContext } from "./reportContext";
+import { profitHeadline } from "./headlines";
+import { previousContext, type ReportContext, withPeriod } from "./reportContext";
 import { costTable, overviewTable, materialTable, breakdownTable, supplierFacts, trendRows } from "./profitTables";
 
+export const TREND_DAYS = 14;
+type DaySpec = Parameters<typeof breakdownTable>[2];
 type Totals = Awaited<ReturnType<typeof loadProfitModel>>["totals"];
 type Overview = Awaited<ReturnType<typeof loadOverviewProfit>>;
 
@@ -96,6 +100,41 @@ function profitKpis(totals: Totals, previous: Totals | null, overview: Overview)
   ];
 }
 
+/** One day is a single point, so its charts show the two weeks that lead to it. */
+async function recentRows(context: ReportContext, spec: DaySpec): Promise<ReportRow[]> {
+  const recent = withPeriod(context, addDays(context.to, 1 - TREND_DAYS), context.to);
+  const wide = await loadProfitModel(recent);
+  return breakdownTable(recent, wide, { ...spec, facts: wide.facts.day }).rows;
+}
+
+async function profitCharts(context: ReportContext, spec: DaySpec, days: ReportRow[]): Promise<ReportChart[]> {
+  const single = context.from === context.to;
+  const trend = single ? await recentRows(context, spec) : days;
+  return [
+    {
+      id: "trend",
+      title: single ? `Value and cost, last ${TREND_DAYS} days` : "Value and cost",
+      type: "line",
+      kind: "money",
+      labelKey: "label",
+      series: [
+        { key: "value", label: "Value" },
+        { key: "cost", label: "Cost" },
+      ],
+      rows: trendRows(context, trend, ["value", "cost"]),
+    },
+    {
+      id: "profit",
+      title: single ? `Operating profit, last ${TREND_DAYS} days` : "Operating profit",
+      type: "bar",
+      kind: "money",
+      labelKey: "label",
+      series: [{ key: "profit", label: "Profit" }],
+      rows: trendRows(context, trend, ["profit"]),
+    },
+  ];
+}
+
 export async function liveProfitReport(context: ReportContext): Promise<IntelligenceReport> {
   const before = previousContext(context);
   const model = await loadProfitModel(context);
@@ -103,14 +142,15 @@ export async function liveProfitReport(context: ReportContext): Promise<Intellig
   const overview = await loadOverviewProfit(context, model);
   const suppliers = await supplierFacts(context.companyId, model.facts.batch);
   const { facts } = model;
-  const day = breakdownTable(context, model, {
+  const daySpec = {
     id: "day",
     title: "By date",
     first: "Date",
     facts: facts.day,
     detail: "day",
     note: "Labor is the day's own labor; waste and expenses are shared by KG.",
-  });
+  };
+  const day = breakdownTable(context, model, daySpec);
   const table = (
     id: "item" | "category" | "grade" | "batch" | "destination" | "department",
     title: string,
@@ -118,30 +158,9 @@ export async function liveProfitReport(context: ReportContext): Promise<Intellig
   ) => breakdownTable(context, model, { id, title, first, facts: facts[id], detail: id });
   return report(context, "live-profit", {
     previous: context.allTime ? undefined : before,
+    headline: profitHeadline(context, model.totals, previous ? { totals: previous, period: before } : null),
     kpis: profitKpis(model.totals, previous, overview),
-    charts: [
-      {
-        id: "trend",
-        title: "Value and cost",
-        type: "line",
-        kind: "money",
-        labelKey: "label",
-        series: [
-          { key: "value", label: "Value" },
-          { key: "cost", label: "Cost" },
-        ],
-        rows: trendRows(context, day.rows, ["value", "cost"]),
-      },
-      {
-        id: "profit",
-        title: "Operating profit",
-        type: "bar",
-        kind: "money",
-        labelKey: "label",
-        series: [{ key: "profit", label: "Profit" }],
-        rows: trendRows(context, day.rows, ["profit"]),
-      },
-    ],
+    charts: await profitCharts(context, daySpec, day.rows),
     tables: [
       costTable(model),
       overviewTable(model, overview),

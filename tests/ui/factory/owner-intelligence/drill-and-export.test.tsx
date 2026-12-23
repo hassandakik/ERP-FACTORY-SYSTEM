@@ -118,6 +118,7 @@ describe("drilling down", () => {
 
   it("opens the table that explains a check, and nothing for a row without records", async () => {
     const page = open();
+    await page.user.click(await screen.findByTestId("tab-checks"));
     const table = await screen.findByTestId("table-checks");
     expect(cellsOf("Raw material", table).slice(0, 3)).toEqual(["Raw material", "12.50", "● Unexplained"]);
     expect(cellsOf("Sales", table)[1]).toBe("-$3.00");

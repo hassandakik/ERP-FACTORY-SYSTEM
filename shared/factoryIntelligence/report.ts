@@ -10,6 +10,18 @@ export type Severity = "info" | "warning" | "critical";
 export type ReportCell = string | number | boolean | null;
 export type ReportRow = Record<string, ReportCell>;
 
+export type Tone = "good" | "bad" | "warn";
+
+/** What the page says first: one figure and one sentence, with the way still to go when there is a goal. */
+export interface ReportHeadline {
+  tone?: Tone;
+  label: string;
+  value: ReportCell;
+  kind: ValueKind;
+  text: string;
+  progress?: { label: string; value: number; goal: number; kind: ValueKind };
+}
+
 export interface ReportWarning {
   code: string;
   severity: Severity;
@@ -25,7 +37,9 @@ export interface ReportKpi {
   /** How the value is calculated. */
   note: string;
   previous?: ReportCell;
-  tone?: "good" | "bad" | "warn";
+  tone?: Tone;
+  /** One of the few figures shown large; the rest are listed small. */
+  primary?: boolean;
   /** Id of the table on the same report, or a page, that shows what is behind the number. */
   table?: string;
   href?: string;
@@ -65,7 +79,8 @@ export interface ReportTable {
 export interface ReportChart {
   id: string;
   title: string;
-  type: "bar" | "line" | "progress";
+  /** rank = largest first, as horizontal bars. */
+  type: "bar" | "line" | "progress" | "rank";
   kind: ValueKind;
   labelKey: string;
   series: { key: string; label: string }[];
@@ -75,7 +90,12 @@ export interface ReportChart {
 export interface IntelligenceReport {
   feature: IntelligenceFeatureKey;
   title: string;
-  period: { from: string | null; to: string; previousFrom?: string; previousTo?: string };
+  period: { from: string | null; to: string; previousFrom?: string; previousTo?: string; comparison?: string };
+  headline?: ReportHeadline;
+  /** Factory expenses are in none of the costs until their accounts are chosen. */
+  setup?: "expenses";
+  /** Breakdowns left out because nothing in the period is recorded for them. */
+  notRecorded?: string[];
   timezone: string;
   currency: string;
   generatedAt: string;

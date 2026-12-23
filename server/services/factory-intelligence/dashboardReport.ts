@@ -1,14 +1,23 @@
 /** Owner Control Dashboard: live production plus the headline figures of the other features that are ON. */
 import { type IntelligenceFeatureKey } from "@shared/factoryIntelligence/features";
-import { formatMinute } from "@shared/factoryIntelligence/calendar";
+import { addDays, formatMinute } from "@shared/factoryIntelligence/calendar";
 import type { OwnerDashboardReport, ReportChart, ReportRow, Severity } from "@shared/factoryIntelligence/report";
 import { loadMaterialFacts } from "./costFacts";
 import { dec } from "./decimal";
 import { loadTargetSummary } from "./expectedReport";
-import { loadProductionFacts, type ProductionFact, type ProductionFacts, totalFact } from "./productionFacts";
-import { report, cell, col } from "./reportBuilder";
+import {
+  loadDailyKg,
+  loadProductionFacts,
+  type ProductionFact,
+  type ProductionFacts,
+  totalFact,
+} from "./productionFacts";
+import { productionHeadline } from "./headlines";
+import { loadPressingPlan } from "./pressingPlan";
+import { TREND_DAYS } from "./profitReport";
+import { report, cell, col, rankChart } from "./reportBuilder";
 import { loadRawFlow } from "./reconciliationFlows";
-import { previousContext, type ReportContext } from "./reportContext";
+import { comparisonName, previousContext, type ReportContext } from "./reportContext";
 import { coreAlerts, coreKpis, type Extra, loadFloor, type Floor } from "./dashboardFloor";
 import { profitExtra, breakEvenExtra, laborExtra, agingExtra, deadExtra, reconciliationExtra } from "./dashboardExtras";
 
@@ -34,9 +43,15 @@ function mergeRows(now: ProductionFact[], before: ProductionFact[], target: Reco
   }));
 }
 
-function liveCharts(context: ReportContext, data: Floor, previous: ProductionFacts): ReportChart[] {
+function liveCharts(
+  context: ReportContext,
+  data: Floor,
+  previous: ProductionFacts,
+  names: { previous: string },
+  recent: ReportRow[]
+): ReportChart[] {
   const single = context.from === context.to;
-  const comparison = { key: "previous", label: single ? "Day before" : "Previous period" };
+  const comparison = { key: "previous", label: names.previous };
   const hours = mergeRows(data.facts.hour, previous.hour, single ? data.target.target.hours : {})
     .filter((row) => /^\d+$/.test(String(row.key)))
     .sort((a, b) => Number(a.key) - Number(b.key))
@@ -55,30 +70,18 @@ function liveCharts(context: ReportContext, data: Floor, previous: ProductionFac
       ],
       rows: hours,
     },
-    ...(single
-      ? []
-      : [
-          {
-            id: "day",
-            title: "Production by day",
-            type: "line" as const,
-            kind: "kg" as const,
-            labelKey: "label",
-            series: [{ key: "kg", label: "KG" }],
-            rows: data.facts.day.map((day): ReportRow => ({ key: day.key, label: day.key, kg: cell(day.kg, "kg") })),
-          },
-        ]),
-    ...LIVE.map(({ id, title }): ReportChart => ({
-      id,
-      title,
-      type: "bar",
+    {
+      id: "day",
+      title: single ? `Production, last ${TREND_DAYS} days` : "Production by day",
+      type: single ? "bar" : "line",
       kind: "kg",
       labelKey: "label",
-      series: [{ key: "kg", label: "KG" }, comparison],
-      rows: mergeRows(data.facts[id], previous[id])
-        .sort((a, b) => Number(b.kg) - Number(a.kg))
-        .slice(0, 12),
-    })),
+      series: [{ key: "kg", label: "KG" }],
+      rows: single
+        ? recent
+        : data.facts.day.map((day): ReportRow => ({ key: day.key, label: day.key, kg: cell(day.kg, "kg") })),
+    },
+    ...LIVE.map(({ id, title }) => rankChart(id, title, "kg", "kg", mergeRows(data.facts[id], previous[id]))),
   ];
 }
 
@@ -116,7 +119,11 @@ export async function dashboardReport(context: ReportContext): Promise<OwnerDash
   const rawKg =
     raw.storedKg ??
     raw.openingKg.plus(raw.receivedKg).plus(raw.returnsKg).minus(raw.introducedKg).minus(raw.otherOutKg);
-  const data: Floor = { facts, material, target, floor, rawKg };
+  const [pressing, recent] = await Promise.all([
+    loadPressingPlan(context),
+    context.from === context.to ? loadDailyKg(context.companyId, addDays(context.to, 1 - TREND_DAYS), context.to) : [],
+  ]);
+  const data: Floor = { facts, material, target, floor, rawKg, pressing };
   const extras = await loadExtras(context, facts);
   const rank: Record<Severity, number> = { critical: 0, warning: 1, info: 2 };
   // The alerts already say what is missing, with a link.
@@ -124,11 +131,23 @@ export async function dashboardReport(context: ReportContext): Promise<OwnerDash
   return {
     ...report(context, "owner-dashboard", {
       previous: context.allTime ? undefined : before,
+      headline: productionHeadline(
+        context,
+        totalFact(facts),
+        target.target,
+        context.allTime ? undefined : { kg: totalFact(previous).kg, period: before }
+      ),
       kpis: [
         ...coreKpis(context, data, context.allTime ? null : totalFact(previous)),
         ...extras.flatMap((extra) => extra.kpis),
       ],
-      charts: liveCharts(context, data, previous),
+      charts: liveCharts(
+        context,
+        data,
+        previous,
+        { previous: comparisonName(context, before) },
+        recent.map(({ day, kg }) => ({ key: day, label: day, kg: cell(kg, "kg") }))
+      ),
       tables: LIVE.map(({ id, title }) => ({
         id,
         title,

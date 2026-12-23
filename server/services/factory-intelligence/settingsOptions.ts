@@ -2,6 +2,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { firstRow } from "../../lib/queryResult";
+import { loadExpenseSuggestions } from "./expenseSetup";
 import { authorizedDestinations } from "./planningData";
 
 export interface IntelligenceOption {
@@ -33,6 +34,7 @@ export async function loadSettingOptions(companyId: number, userId: string) {
     departments: row?.departments ?? [],
     destinations: row?.destinations ?? [],
     companies: await authorizedDestinations(userId, companyId),
+    expenses: await loadExpenseSuggestions(companyId),
   };
 }
 
