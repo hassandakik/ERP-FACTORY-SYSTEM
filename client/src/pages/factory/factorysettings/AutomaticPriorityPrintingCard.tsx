@@ -32,7 +32,6 @@ export function AutomaticPriorityPrintingCard() {
     queryKey,
     queryFn: async () => {
       const response = await factoryApiRequest("GET", URL);
-      if (!response.ok) throw new Error("Could not load Automatic Priority Printing setting");
       return response.json();
     },
     enabled: companyId !== null,
@@ -42,10 +41,6 @@ export function AutomaticPriorityPrintingCard() {
   const mutation = useMutation({
     mutationFn: async (enabled: boolean): Promise<ModeResponse> => {
       const response = await factoryApiRequest("PUT", URL, { enabled });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({ message: "Setting update failed" }));
-        throw new Error(body.message || "Setting update failed");
-      }
       return response.json();
     },
     onSuccess: (updated) => {
@@ -67,7 +62,8 @@ export function AutomaticPriorityPrintingCard() {
   const canEdit = data?.canEdit === true;
   const isDisabled = companyId === null || isPending || isError || mutation.isPending || !canEdit;
   const enabled = data?.enabled === true;
-  const renderButton = () => isError ? (
+  const renderButton = () =>
+    isError ? (
       <div className="flex items-center justify-between gap-2 text-sm text-destructive" role="alert">
         <span>Unable to read the current setting. No changes are allowed until it loads.</span>
         <Button variant="outline" size="sm" onClick={() => void refetch()}>

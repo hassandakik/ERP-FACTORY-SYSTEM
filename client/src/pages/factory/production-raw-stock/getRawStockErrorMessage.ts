@@ -117,7 +117,6 @@ export function useRawStockRecalculateData() {
         supplierIds: opts.supplierIds,
         includeCompletedBatches: opts.includeCompletedBatches,
       });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || "Dry-run failed");
       // DEFECT 9 FIX: return the full dry-run response, not just the token string.
       return res.json() as Promise<PreparedReplayData>;
     },

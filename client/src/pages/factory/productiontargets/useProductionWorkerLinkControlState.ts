@@ -157,10 +157,6 @@ export function useProductionWorkerLinkControlState({
         effectiveFrom,
         workerIds,
       });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.message || tr("workerLinkFailed"));
-      }
       return response.json();
     },
     onSuccess: () => {
@@ -197,10 +193,6 @@ export function useProductionWorkerLinkControlState({
             : {}),
         }
       );
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.message || tr("workerLinkFailed"));
-      }
       return response.json();
     },
     onSuccess: () => {

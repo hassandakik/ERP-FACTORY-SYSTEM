@@ -44,10 +44,6 @@ export function useFactoryInvoiceDetailLineActions({
         orderBaleId,
         newBaleReference,
       });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Failed to exchange bale");
-      }
       return res.json();
     },
     onSuccess: () => {
@@ -66,10 +62,6 @@ export function useFactoryInvoiceDetailLineActions({
     mutationFn: async (orderBaleId: number) => {
       assertCanChange();
       const res = await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}/bales/${orderBaleId}`);
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Failed to remove bale");
-      }
       return res.json();
     },
     onSuccess: () => {

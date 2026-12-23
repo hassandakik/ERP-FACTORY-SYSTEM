@@ -28,10 +28,6 @@ export function BulkDeleteDialog({ open, selectedIds, onClose, onDeleted }: Bulk
   const bulkDeleteMutation = useMutation({
     mutationFn: async (ids: number[]) => {
       const res = await factoryApiRequest("POST", "/api/factory/containers/bulk-delete", { ids });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Bulk delete failed");
-      }
       return res.json();
     },
     onSuccess: (data) => {
@@ -119,10 +115,6 @@ export function ReverseOffloadDialog({ container, onClose }: ReverseOffloadDialo
   const reverseOffloadMutation = useMutation({
     mutationFn: async (id: number) => {
       const res = await factoryApiRequest("POST", `/api/factory/containers/${id}/reverse-offload`, {});
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to reverse offload");
-      }
       return res.json();
     },
     onSuccess: () => {

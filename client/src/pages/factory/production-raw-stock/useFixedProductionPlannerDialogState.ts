@@ -117,10 +117,6 @@ export function useFixedProductionPlannerDialogState({
         caption: tr("reportCaption", { date: reportDateLabel }),
         reportLabel: tr("title"),
       });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.message || tr("sendErrorInfo"));
-      }
       return res.json();
     },
     onSuccess: () => toast({ title: tr("sendSuccess") }),

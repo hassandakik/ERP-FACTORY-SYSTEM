@@ -54,10 +54,6 @@ export function useMergeBaleProductsState() {
   const mergeMutation = useMutation({
     mutationFn: async ({ targetId, sourceIds }: { targetId: number; sourceIds: number[] }) => {
       const res = await factoryApiRequest("POST", "/api/factory/bale-products/merge", { targetId, sourceIds });
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message);
-      }
       return res.json();
     },
     onSuccess: (data) => {

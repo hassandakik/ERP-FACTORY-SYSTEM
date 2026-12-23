@@ -153,10 +153,6 @@ export function ImportBalesTab() {
         erpLocationId: parseInt(selectedLocationId),
         bales: importRows,
       });
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.message || "Failed to import bales");
-      }
       return await response.json();
     },
     onSuccess: (result) => {

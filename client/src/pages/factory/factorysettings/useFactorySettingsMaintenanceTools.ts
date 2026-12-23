@@ -50,10 +50,6 @@ export function useFactorySettingsMaintenanceTools() {
   const ocPreviewMutation = useMutation({
     mutationFn: async () => {
       const res = await factoryApiRequest("GET", "/api/factory/admin/other-charges-currency-preview");
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Failed");
-      }
       return res.json() as Promise<{ containers: OcContainer[] }>;
     },
     onSuccess: (data) => {
@@ -72,10 +68,6 @@ export function useFactorySettingsMaintenanceTools() {
   const ocFixMutation = useMutation({
     mutationFn: async (containerIds: number[]) => {
       const res = await factoryApiRequest("POST", "/api/factory/admin/fix-other-charges-currency", { containerIds });
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Failed");
-      }
       return res.json() as Promise<{ fixed: number }>;
     },
     onSuccess: (data) => {

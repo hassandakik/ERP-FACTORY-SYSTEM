@@ -125,10 +125,6 @@ export function useFactoryAttendanceData() {
         reportLabel: title,
         destination: "attendance",
       });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.message || "Failed to send attendance image");
-      }
       return res.json();
     },
     onSuccess: () => {
@@ -302,7 +298,6 @@ function useAttendanceWhatsappSettings(companyId: number | undefined) {
     enabled: Boolean(companyId),
     queryFn: async () => {
       const res = await factoryApiRequest("GET", "/api/factory/settings?scope=attendance");
-      if (!res.ok) throw new Error("Failed to load Attendance WhatsApp settings");
       return res.json();
     },
     staleTime: 30_000,

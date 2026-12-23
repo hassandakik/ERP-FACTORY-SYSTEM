@@ -170,10 +170,6 @@ export function useFactoryContainerCreateState() {
         otherChargesAccountId: null,
       };
       const res = await factoryApiRequest("POST", API.factory.containers.path, payload);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to create container");
-      }
       const container = await res.json();
       const validLines = otherChargeLines.filter((l) => parseFloat(l.amount || "0") > 0);
       if (validLines.length > 0) {
@@ -215,10 +211,7 @@ export function useFactoryContainerCreateState() {
     (commissionFxRateLoading || !(parseFloat(commissionFxRate) > 0));
   const resolveCurrencyUsdFxRate = () => currency !== "USD" && (fxRateLoading || !(parseFloat(fxRate) > 0));
   const canSubmit =
-    !!formData.containerNumber &&
-    !createMutation.isPending &&
-    !(resolveCurrencyUsdFxRate()) &&
-    !commissionFxUnresolved;
+    !!formData.containerNumber && !createMutation.isPending && !resolveCurrencyUsdFxRate() && !commissionFxUnresolved;
   return {
     canSubmit,
     commissionAmt2,

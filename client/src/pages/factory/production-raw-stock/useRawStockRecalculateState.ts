@@ -54,7 +54,6 @@ export function useRawStockRecalculateState() {
     queryKey: ["/api/factory/raw-stock/recalc/preview"],
     queryFn: async () => {
       const res = await modeApiRequest("GET", "/api/factory/raw-stock/recalc/preview");
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || "Failed to load recalc preview");
       return res.json();
     },
     retry: false,

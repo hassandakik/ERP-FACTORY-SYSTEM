@@ -52,10 +52,6 @@ export function useProductionTargetDefaultsDialogState({
         "GET",
         `/api/factory/staff-tracking/production-target-defaults?${params.toString()}`
       );
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.message || tr("loadFailed"));
-      }
       return response.json();
     },
     enabled: open && Boolean(effectiveFrom),
@@ -144,10 +140,6 @@ export function useProductionTargetDefaultsDialogState({
         effectiveFrom,
         records: changedRecords,
       });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.message || tr("saveDataFailed"));
-      }
       return response.json();
     },
     onSuccess: () => {

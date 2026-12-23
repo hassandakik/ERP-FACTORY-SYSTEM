@@ -1,8 +1,8 @@
 // Extracted from ./useFactoryPriceListState.ts
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useEffect,useRef,useState } from "react";
-import { useMutation,useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -92,10 +92,6 @@ export function useFactoryPriceListData() {
     }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await modeApiRequest("PATCH", `/api/factory/bale-products/${id}`, { [field]: value });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to update price");
-      }
       return res.json();
     },
     onSuccess: (_data, variables) => {

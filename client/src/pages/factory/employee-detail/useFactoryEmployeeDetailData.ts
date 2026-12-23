@@ -74,7 +74,6 @@ export function useFactoryEmployeeDetailData() {
     queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, employeeId),
     queryFn: async () => {
       const res = await factoryApiRequest("GET", `/api/factory/employees/${employeeId}`);
-      if (!res.ok) throw new Error("Employee not found");
       return res.json();
     },
     enabled: Boolean(selectedCompany?.id) && !!employeeId,
@@ -88,7 +87,6 @@ export function useFactoryEmployeeDetailData() {
     queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, employeeId, "statement"),
     queryFn: async () => {
       const res = await factoryApiRequest("GET", `/api/factory/employees/${employeeId}/statement`);
-      if (!res.ok) throw new Error("Failed to fetch statement");
       return res.json();
     },
     enabled: Boolean(selectedCompany?.id) && !!employeeId,
@@ -152,10 +150,6 @@ export function useFactoryEmployeeDetailData() {
     mutationFn: async (data: typeof editForm) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await factoryApiRequest("PATCH", `/api/factory/employees/${employeeId}`, data);
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message);
-      }
       return res.json();
     },
     onSuccess: () => {

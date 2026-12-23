@@ -44,10 +44,6 @@ export function useFactoryEmployeeDetailState() {
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await factoryApiRequest("POST", `/api/factory/employees/${employeeId}/recalculate-balance`);
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message);
-      }
       return res.json();
     },
     onSuccess: (data) => {

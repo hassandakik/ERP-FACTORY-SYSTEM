@@ -61,29 +61,15 @@ export async function ensureDatedAutoFxRate(currencyCode: string, arrivalDate: s
     ? `/api/factory/fx-rates/${currencyCode}/${date}`
     : `/api/factory/fx-rates/latest/${currencyCode}`;
   const lookupResponse = await factoryApiRequest("GET", lookupPath);
-  if (!lookupResponse.ok) {
-    const error = await lookupResponse.json().catch(() => null);
-    throw new Error(error?.message || `No ${currencyCode} exchange rate is available for this container date.`);
-  }
   const lookup = (await lookupResponse.json()) as { saved?: boolean };
   if (lookup.saved) return;
 
   // Saving is a user-initiated action (Create/Update), not a side effect of a
   // read or opening the dialog. The server records the FX rate and audit trail.
-  const confirmResponse = await factoryApiRequest("POST", "/api/factory/fx-rates/fetched", {
+  await factoryApiRequest("POST", "/api/factory/fx-rates/fetched", {
     currencyCode,
     ...(date ? { date } : {}),
   });
-  if (!confirmResponse.ok) {
-    if (confirmResponse.status === 403) {
-      throw new Error("An Admin or Owner must confirm the dated factory auto exchange rate.");
-    }
-    const error = await confirmResponse.json().catch(() => null);
-    throw new Error(
-      error?.message ||
-        `Unable to confirm the dated ${currencyCode} auto exchange rate. An Admin or Owner must record it first.`
-    );
-  }
 }
 
 export const BLANK_FORM: FormData = {

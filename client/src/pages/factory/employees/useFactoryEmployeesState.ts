@@ -53,12 +53,8 @@ function readFactoryEmployeeDirectory(signal: AbortSignal) {
   return readEmployeeDirectory<Employee>(API.factory.employees.path, (path) => factoryApiRequest("GET", path), signal);
 }
 
-async function setEmployeeActive(id: number, active: boolean, failureMessage: string) {
+async function setEmployeeActive(id: number, active: boolean) {
   const res = await factoryApiRequest("PATCH", `/api/factory/employees/${id}`, { active });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || failureMessage);
-  }
   return res.json();
 }
 
@@ -108,10 +104,6 @@ export function useFactoryEmployeesState() {
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
       const res = await factoryApiRequest("POST", API.factory.employees.path, data);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to create employee");
-      }
       return res.json();
     },
     onSuccess: () => {
@@ -131,7 +123,7 @@ export function useFactoryEmployeesState() {
   const deactivateMutation = useMutation({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      return setEmployeeActive(id, false, "Failed to end contract");
+      return setEmployeeActive(id, false);
     },
     onSuccess: () => {
       invalidateEmployeeList(selectedCompany?.id);
@@ -147,7 +139,7 @@ export function useFactoryEmployeesState() {
   const reactivateMutation = useMutation({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      return setEmployeeActive(id, true, "Failed to reactivate employee");
+      return setEmployeeActive(id, true);
     },
     onSuccess: () => {
       invalidateEmployeeList(selectedCompany?.id);
@@ -212,10 +204,6 @@ function useUpdateMutation(
     mutationFn: async ({ id, data }: { id: number; data: Partial<typeof formData> }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await factoryApiRequest("PATCH", `/api/factory/employees/${id}`, data);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to update employee");
-      }
       return res.json();
     },
     onSuccess: (emp: Employee) => {

@@ -89,10 +89,6 @@ export function useStockEntryTabSubmission({
         customerId: selectedCustomerId !== "none" ? parseInt(selectedCustomerId) : null,
         logoId: selectedLogoId,
       });
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.message || "Failed to record stock entry");
-      }
       return {
         data: await response.json(),
         defaultLogo: balePrefix(selectedCompany?.name) === "H&M" ? ("H&M" as const) : undefined,

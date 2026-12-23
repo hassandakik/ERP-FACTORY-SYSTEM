@@ -108,7 +108,6 @@ export function useBalesHistoryDataModel() {
     queryFn: async () => {
       if (!returnToStockBale) return null;
       const res = await modeApiRequest("GET", `/api/factory/bales/${returnToStockBale.bale.id}/order-info`);
-      if (!res.ok) return null;
       return res.json();
     },
     enabled: Boolean(selectedCompany?.id) && !!returnToStockBale,

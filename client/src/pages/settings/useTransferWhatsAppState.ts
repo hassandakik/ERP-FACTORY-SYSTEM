@@ -58,7 +58,6 @@ export function useTransferWhatsAppState() {
     setChatsLoading(true);
     try {
       const res = await apiRequest("GET", "/api/whatsapp/chats");
-      if (!res.ok) throw new Error("Failed to fetch chats");
       const data = (await res.json()) as GreenChat[];
       setChats(data.filter((c) => c.type === "group" || String(c.id).endsWith("@g.us")));
     } catch (e) {
@@ -71,11 +70,7 @@ export function useTransferWhatsAppState() {
   async function saveCompany(companyId: number, groupChatId: string) {
     setSavingCompany(companyId);
     try {
-      const res = await apiRequest("PATCH", `/api/git/transfer-wa-settings/${companyId}`, { groupChatId });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: "Failed to save" }));
-        throw new Error(err.message);
-      }
+      await apiRequest("PATCH", `/api/git/transfer-wa-settings/${companyId}`, { groupChatId });
       void queryClient.invalidateQueries({ queryKey: ["/api/git/transfer-wa-settings"] });
       toast({ title: "Saved", description: `Transfer WA group updated for company.` });
     } catch (e) {

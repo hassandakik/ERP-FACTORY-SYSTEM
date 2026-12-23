@@ -52,8 +52,8 @@ export function useContainerFormDialogState({
     mutationFn: async ({ id, data }: { id: number; data: FormData }) => {
       const freightAmt = parseFloat(data.freight || "0");
       const freightPaidBy = data.freightPaidBy || "supplier";
-      const resolveSupplierId = () => data.supplierId ? parseInt(data.supplierId) : null;
-      const resolveFxRateToUsd = () => fxRateSource === "manual" ? fxRate : undefined;
+      const resolveSupplierId = () => (data.supplierId ? parseInt(data.supplierId) : null);
+      const resolveFxRateToUsd = () => (fxRateSource === "manual" ? fxRate : undefined);
       const payload = {
         ...data,
         supplierId: resolveSupplierId(),
@@ -129,7 +129,8 @@ export function useContainerFormDialogState({
       initializeContainerForm();
       // A change to goods/FX can post or reprice a liability. Record any
       // suggested auto rate for the document date before that server write.
-      const matchesFxRateSourceAuto = () => fxRateSource === "auto" &&
+      const matchesFxRateSourceAuto = () =>
+        fxRateSource === "auto" &&
         ["supplierId", "totalKg", "ratePerKg", "currencyCode", "fxRateSource"].some(
           (field) => (payload as Record<string, unknown>)[field] !== undefined
         );
@@ -147,10 +148,6 @@ export function useContainerFormDialogState({
       let container: unknown;
       try {
         const res = await factoryApiRequest("PATCH", `/api/factory/containers/${id}`, payload);
-        if (!res.ok) {
-          const err = await res.json();
-          throw new Error(err.message || "Failed to update container");
-        }
         container = await res.json();
       } catch (err) {
         const handleSaveError = () => {

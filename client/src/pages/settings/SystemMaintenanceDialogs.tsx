@@ -31,7 +31,6 @@ export function ResetCompanyDataDialog({ open, onOpenChange, companies }: ResetC
   const mutation = useMutation({
     mutationFn: async (id: number) => {
       const res = await apiRequest("POST", `/api/companies/${id}/reset-data`, {});
-      if (!res.ok) throw new Error("Reset failed");
       return res.json();
     },
     onSuccess: (data) => {

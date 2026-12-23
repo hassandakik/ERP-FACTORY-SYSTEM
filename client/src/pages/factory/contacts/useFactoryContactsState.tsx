@@ -154,10 +154,6 @@ export function useFactoryContactsState() {
       const url = editingContact ? `/api/factory/contacts/${editingContact.id}` : "/api/factory/contacts";
       const method = editingContact ? "PATCH" : "POST";
       const res = await modeApiRequest(method, url, data);
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: "Request failed" }));
-        throw new Error(err.message);
-      }
       return res.json();
     },
     onSuccess: () => {
@@ -173,8 +169,7 @@ export function useFactoryContactsState() {
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const res = await modeApiRequest("DELETE", `/api/factory/contacts/${id}`);
-      if (!res.ok) throw new Error("Delete failed");
+      await modeApiRequest("DELETE", `/api/factory/contacts/${id}`);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/contacts"] });

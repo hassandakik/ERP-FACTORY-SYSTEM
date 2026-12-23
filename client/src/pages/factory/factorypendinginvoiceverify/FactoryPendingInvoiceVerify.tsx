@@ -27,7 +27,6 @@ import { FactoryPendingInvoiceProformaDialog } from "./FactoryPendingInvoiceProf
 export default function FactoryPendingInvoiceVerify() {
   const {
     addChargeMutation,
-    applyProductionPricesMutation,
     applyProformaMutation,
     applySellingPricesMutation,
     assignContainerMutation,
@@ -108,7 +107,8 @@ export default function FactoryPendingInvoiceVerify() {
     );
   }
 
-  const renderAlertTriangle = () => !verificationLoading &&
+  const renderAlertTriangle = () =>
+    !verificationLoading &&
     (verification?.totalLoadedBales ?? 0) === 0 &&
     // An empty, active continuation is normal — it has not scanned yet.
     // Recovery is relevant only after the loading was submitted.
@@ -123,9 +123,7 @@ export default function FactoryPendingInvoiceVerify() {
         <div className="flex items-start gap-3">
           <AlertTriangle className="h-5 w-5 text-warning-soft-foreground mt-0.5 shrink-0" />
           <div>
-            <p className="text-sm font-medium text-warning-soft-foreground">
-              No bale records found for this order
-            </p>
+            <p className="text-sm font-medium text-warning-soft-foreground">No bale records found for this order</p>
             <p className="text-xs text-warning-soft-foreground mt-0.5">
               Bale scans may have failed while the database columns were missing. If you have the bale reference
               numbers, use <strong>Recover Bales</strong> to re-link them. Otherwise use{" "}
@@ -149,7 +147,6 @@ export default function FactoryPendingInvoiceVerify() {
       className={`flex h-full flex-col overflow-y-auto sm:p-4 lg:p-6 ${isPending || isVerified ? `${FACTORY_MOBILE_ACTION_BAR_CLEARANCE} sm:pb-4 lg:pb-6` : ""}`}
     >
       <FactoryPendingInvoiceVerifyPageHeaderSection
-        applyProductionPricesMutation={applyProductionPricesMutation}
         applyProformaMutation={applyProformaMutation}
         applySellingPricesMutation={applySellingPricesMutation}
         canChange={canChange}

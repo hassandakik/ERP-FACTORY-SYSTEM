@@ -40,10 +40,6 @@ export function AddUserDialog({ open, onOpenChange }: AddUserDialogProps) {
   const createMutation = useMutation({
     mutationFn: async (data: UserValues) => {
       const res = await factoryApiRequest("POST", "/api/factory/users", data);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to create user");
-      }
       return res.json();
     },
     onSuccess: (_result, data) => {

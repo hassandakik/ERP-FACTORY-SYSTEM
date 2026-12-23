@@ -123,10 +123,6 @@ export function useStockEntryTabScanning({
       if (quickCreateGrade) body.grade = quickCreateGrade;
       if (pendingAdminAuth) body.adminAuth = pendingAdminAuth;
       const response = await modeApiRequest("POST", API.factory.baleProducts.path, body);
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.message || "Failed to create product");
-      }
       return await response.json();
     },
     onSuccess: (newProduct: FactoryBaleProduct) => {

@@ -39,10 +39,6 @@ export function useFactoryProformasPricingImport({
       lines: unknown[];
     }) => {
       const res = await modeApiRequest("POST", "/api/factory/customer-proformas/bulk", data);
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message);
-      }
       return res.json();
     },
     onSuccess: () => {

@@ -43,10 +43,6 @@ export function useBalesHistoryBulkMutations({
         supervisorPassword,
         reason,
       });
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.message || "Failed to remove bales");
-      }
       return response.json();
     },
     onSuccess: (result) => {

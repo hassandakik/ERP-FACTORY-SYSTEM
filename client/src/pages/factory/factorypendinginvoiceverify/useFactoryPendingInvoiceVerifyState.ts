@@ -56,7 +56,6 @@ export function useFactoryPendingInvoiceVerifyState() {
     finalizeMutation,
     forceSyncMutation,
     applyProformaMutation,
-    applyProductionPricesMutation,
     applySellingPricesMutation,
     fetchFinalizePreview,
     handleAddCharge,
@@ -75,7 +74,6 @@ export function useFactoryPendingInvoiceVerifyState() {
   } = model;
   return {
     addChargeMutation,
-    applyProductionPricesMutation,
     applyProformaMutation,
     applySellingPricesMutation,
     assignContainerMutation,

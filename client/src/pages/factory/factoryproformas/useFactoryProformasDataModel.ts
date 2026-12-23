@@ -110,7 +110,6 @@ export function useFactoryProformasDataModel() {
         "GET",
         `/api/factory/customer-price-lists/${customerId}?destination=${encodeURIComponent(addLineDestination || "")}`
       );
-      if (!response.ok) throw new Error("Failed to load destination prices");
       return response.json();
     },
     enabled: !!customerId && isAddLineOpen && !!addLineDestination && Boolean(selectedCompany?.id),
@@ -135,10 +134,6 @@ export function useFactoryProformasDataModel() {
       const res = await modeApiRequest("POST", `/api/factory/customer-proformas/${proformaId}/create-loading`, {
         locationId: parseInt(locationId),
       });
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message);
-      }
       return res.json();
     },
     onSuccess: (data) => {

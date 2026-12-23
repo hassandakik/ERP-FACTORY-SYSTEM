@@ -67,10 +67,6 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
         charges: c,
         txDate: d,
       });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to save charges");
-      }
       return res.json();
     },
     onSuccess: (data) => {
@@ -92,10 +88,6 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
         `/api/factory/containers/${containerId}/post-offload-charges/${chargeId}`,
         body
       );
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to update charge");
-      }
       return res.json();
     },
     onSuccess: (data) => {
@@ -126,10 +118,6 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
         `/api/factory/containers/${containerId}/post-offload-charges/${chargeId}/legacy-rebuild`,
         { legacyBaselineRate, expectedVersion }
       );
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to rebuild charge");
-      }
       return res.json();
     },
     onSuccess: (data) => {
@@ -150,10 +138,6 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
         `/api/factory/containers/${containerId}/post-offload-charges/${chargeId}`,
         body
       );
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to undo charge");
-      }
       return res.json();
     },
     onSuccess: (data) => {

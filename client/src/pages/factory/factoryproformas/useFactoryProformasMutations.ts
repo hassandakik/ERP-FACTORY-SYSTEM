@@ -84,10 +84,6 @@ export function useFactoryProformasMutations({
   const assignDestinationMutation = useRecordChangeMutation({
     mutationFn: async ({ id, destination }: { id: number; destination: string }) => {
       const response = await modeApiRequest("PUT", `/api/factory/customer-proformas/${id}`, { destination });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.message || "Failed to assign destination");
-      }
       return response.json();
     },
     onSuccess: () => {
@@ -211,11 +207,7 @@ export function useFactoryProformasMutations({
 
   const inlineQtyMutation = useRecordChangeMutation({
     mutationFn: async ({ id, quantity }: { id: number; quantity: number }) => {
-      const res = await modeApiRequest("PUT", `/api/factory/customer-proforma-lines/${id}`, { quantity });
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message);
-      }
+      await modeApiRequest("PUT", `/api/factory/customer-proforma-lines/${id}`, { quantity });
     },
     onSuccess: () => {
       void invalidateCustomerProformas();

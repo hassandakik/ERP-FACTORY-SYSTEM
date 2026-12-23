@@ -63,7 +63,6 @@ export function useRawStockRecalculateRepairs({
         includeHistoricalContainers,
         includeCompletedBatches,
       });
-      if (!dryRun.ok) throw new Error((await dryRun.json()).message || "Failed to prepare apply-all-safe");
       const dryRunData = (await dryRun.json()) as RecalcApplyResponse & { confirmationToken?: string };
       if (!dryRunData.confirmationToken) {
         return dryRunData; // 0 safe containers — nothing to do
@@ -74,7 +73,6 @@ export function useRawStockRecalculateRepairs({
         confirm: true,
         confirmationToken: dryRunData.confirmationToken,
       });
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to apply safe repairs");
       return res.json() as Promise<RecalcApplyResponse>;
     },
     onSuccess: (data) => {
@@ -138,7 +136,6 @@ export function useRawStockRecalculateRepairs({
   const recomputeDryRunMutation = useMutation({
     mutationFn: async () => {
       const res = await modeApiRequest("POST", "/api/factory/raw-stock/supplier-rate/recompute", { dryRun: true });
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to fetch recompute preview");
       return res.json() as Promise<SupplierRatePreviewResponse>;
     },
     onSuccess: (data) => {
@@ -172,7 +169,6 @@ export function useRawStockRecalculateRepairs({
       const res = await modeApiRequest("POST", "/api/factory/raw-stock/supplier-rate/restore-from-audit", {
         restorations,
       });
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to restore supplier rates");
       return res.json() as Promise<RestoreRatesResponse>;
     },
     onSuccess: (data) => {
@@ -229,7 +225,6 @@ export function useRawStockRecalculateRepairs({
         sourceIds,
         manualRates: rates,
       });
-      if (!dryRun.ok) throw new Error((await dryRun.json()).message || "Failed to prepare fix");
       const dryRunData = await dryRun.json();
       const res = await modeApiRequest("POST", "/api/factory/raw-stock/recalc/zero-cost-sources/apply", {
         sourceIds,
@@ -237,7 +232,6 @@ export function useRawStockRecalculateRepairs({
         confirm: true,
         confirmationToken: dryRunData.confirmationToken,
       });
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to apply fix");
       return res.json() as Promise<SourceMismatchApplyResponse>;
     },
     onSuccess: (data) => {

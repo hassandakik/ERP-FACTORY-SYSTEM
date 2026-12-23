@@ -113,10 +113,6 @@ function useOtwContainerEdits(
       const res = await factoryApiRequest("PATCH", `/api/factory/containers/${id}`, {
         arrivalDate: arrivalDate || null,
       });
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message || "Failed to update ETA");
-      }
       return res.json();
     },
     onSuccess: (_data, variables) => {

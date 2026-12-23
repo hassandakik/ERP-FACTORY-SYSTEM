@@ -56,7 +56,6 @@ export function useRawStockRecalculateApply({
         supplierIds: opts.supplierIds,
         includeCompletedBatches: opts.includeCompletedBatches,
       });
-      if (!applyRes.ok) throw new Error((await applyRes.json().catch(() => ({}))).message || "Apply failed");
       return applyRes.json() as Promise<HistoricalReplayApplyResponse>;
     },
     onSuccess: (data) => {
@@ -82,7 +81,6 @@ export function useRawStockRecalculateApply({
   const autoApplyFxMutation = useMutation({
     mutationFn: async (containerIds: number[]) => {
       const res = await modeApiRequest("POST", "/api/factory/raw-stock/recalc/auto-apply-fx", { containerIds });
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to auto-apply FX");
       return res.json() as Promise<{
         results: { containerNumber: string; rate: number | null; applied: boolean; reason?: string }[];
         applied: number;
@@ -104,7 +102,6 @@ export function useRawStockRecalculateApply({
   const undoMutation = useMutation({
     mutationFn: async (undoLogId: number) => {
       const res = await modeApiRequest("POST", "/api/factory/raw-stock/recalc/undo", { undoLogId });
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to undo");
       return res.json() as Promise<UndoApplyResponse>;
     },
     onSuccess: (data) => {
@@ -193,7 +190,6 @@ export function useRawStockRecalculateApply({
         includeCompletedBatches,
         includeHistoricalContainers,
       });
-      if (!dryRun.ok) throw new Error((await dryRun.json()).message || "Failed to prepare recalculation");
       const dryRunData: RecalcApplyResponse & { confirmationToken?: string } = await dryRun.json();
       const res = await modeApiRequest("POST", "/api/factory/raw-stock/recalc/apply", {
         containerIds,
@@ -202,7 +198,6 @@ export function useRawStockRecalculateApply({
         confirm: true,
         confirmationToken: dryRunData.confirmationToken,
       });
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to apply recalculation");
       return res.json() as Promise<RecalcApplyResponse>;
     },
     onSuccess: (data) => {

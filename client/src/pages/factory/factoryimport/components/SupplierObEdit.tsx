@@ -40,10 +40,6 @@ export function SupplierObEdit() {
       const res = await factoryApiRequest("PATCH", `/api/factory/suppliers/${selectedSupplierId}/opening-balance`, {
         openingBalance: obValue,
       });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to update");
-      }
       return res.json();
     },
     onSuccess: () => {

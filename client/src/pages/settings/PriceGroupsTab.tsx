@@ -52,10 +52,6 @@ export function PriceGroupsTab() {
   const saveMutation = useMutation({
     mutationFn: async (g: PriceGroup[]) => {
       const res = await apiRequest("PUT", "/api/location-price-groups", { groups: g });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({ message: "Failed to save" }));
-        throw new Error(body.message);
-      }
       return res.json();
     },
     onSuccess: () => {

@@ -165,10 +165,6 @@ export function useProformaAddLineState() {
         pricePerBale: price,
         weightPerBaleKg: getEffectiveWeight(selectedItem),
       });
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message || "Failed to add line");
-      }
       return res.json();
     },
     onSuccess: () => {

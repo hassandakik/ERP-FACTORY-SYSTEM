@@ -102,7 +102,6 @@ export function useFactoryDispatchBatchDetailState() {
         destination: rideForm.destination || undefined,
         notes: rideForm.notes || undefined,
       });
-      if (!res.ok) throw new Error((await res.json()).message);
       return res.json();
     },
     onSuccess: (d) => {
@@ -119,7 +118,6 @@ export function useFactoryDispatchBatchDetailState() {
   const cancelMutation = useMutation({
     mutationFn: async () => {
       const res = await apiRequest("DELETE", `/api/factory/dispatch-batches/${batchId}`, {});
-      if (!res.ok) throw new Error((await res.json()).message);
       return res.json();
     },
     onSuccess: () => {
@@ -137,7 +135,6 @@ export function useFactoryDispatchBatchDetailState() {
       const res = await apiRequest("POST", `/api/factory/dispatch-batches/${batchId}/generate-invoice`, {
         invoiceDate,
       });
-      if (!res.ok) throw new Error((await res.json()).message);
       return res.json();
     },
     onSuccess: (d) => {
@@ -158,7 +155,6 @@ export function useFactoryDispatchBatchDetailState() {
   const reopenRideMutation = useMutation({
     mutationFn: async ({ rideId, reason }: { rideId: number; reason: string }) => {
       const res = await apiRequest("POST", `/api/factory/dispatch-truck-rides/${rideId}/reopen`, { reason });
-      if (!res.ok) throw new Error((await res.json()).message);
       return res.json();
     },
     onSuccess: () => {

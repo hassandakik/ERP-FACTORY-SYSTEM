@@ -36,7 +36,6 @@ export function NonBalePriorityManager() {
     queryKey: companyQueryKey(URL, companyId),
     queryFn: async () => {
       const response = await factoryApiRequest("GET", URL);
-      if (!response.ok) throw new Error("Unable to load non-bale items");
       return response.json();
     },
     enabled: open && companyId !== null,
@@ -149,11 +148,7 @@ export function NonBalePriorityManager() {
               onClick={voidAsync(async () => {
                 setSaving(true);
                 try {
-                  const response = await factoryApiRequest("PUT", URL, { selectedIds: selected });
-                  if (!response.ok)
-                    throw new Error(
-                      (await response.json().catch(() => ({ message: "Save failed" }))).message || "Save failed"
-                    );
+                  await factoryApiRequest("PUT", URL, { selectedIds: selected });
                   setDirty(false);
                   toast({ title: "Non-bale items saved permanently" });
                   await refetch();

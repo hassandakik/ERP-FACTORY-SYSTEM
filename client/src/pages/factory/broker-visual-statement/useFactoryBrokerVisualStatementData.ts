@@ -112,7 +112,6 @@ export function useFactoryBrokerVisualStatementData() {
     queryFn: async () => {
       const qs = queryParams ? `?${queryParams}` : "";
       const res = await factoryApiRequest("GET", `/api/factory/suppliers/${brokerId}/broker-visual-statement${qs}`);
-      if (!res.ok) throw new Error("Failed to load statement");
       return res.json();
     },
     enabled: !!brokerId,

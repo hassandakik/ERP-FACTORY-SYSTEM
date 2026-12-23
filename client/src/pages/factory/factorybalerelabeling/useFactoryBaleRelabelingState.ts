@@ -90,10 +90,6 @@ export function useFactoryBaleRelabelingState() {
       const res = await factoryApiRequest("POST", "/api/factory/bales/relabel/validate", {
         rows: rows.map((r) => ({ currentRef: r.currentRef })),
       });
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message);
-      }
       return res.json();
     },
     onSuccess: (data) => {
@@ -114,10 +110,6 @@ export function useFactoryBaleRelabelingState() {
         designColor: printFormats.has("A4") ? designColor : undefined,
         filename: fileName,
       });
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message);
-      }
       return res.json();
     },
     onSuccess: (data) => {

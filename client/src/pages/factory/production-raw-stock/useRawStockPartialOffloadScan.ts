@@ -20,7 +20,6 @@ export function useRawStockPartialOffloadScan({
     queryKey: ["/api/factory/raw-stock/recalc/partial-offload-scan"],
     queryFn: async () => {
       const res = await modeApiRequest("GET", "/api/factory/raw-stock/recalc/partial-offload-scan");
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || "Scan failed");
       return res.json();
     },
     enabled: activeTab === "partialfix",
@@ -29,7 +28,6 @@ export function useRawStockPartialOffloadScan({
   const partialOffloadApplyMutation = useMutation({
     mutationFn: async () => {
       const dryRun = await modeApiRequest("POST", "/api/factory/raw-stock/recalc/partial-offload-scan/apply", {});
-      if (!dryRun.ok) throw new Error((await dryRun.json()).message || "Dry-run failed");
       const dryRunData = await dryRun.json();
       if (!dryRunData.confirmationToken) {
         return dryRunData; // nothing to fix
@@ -38,7 +36,6 @@ export function useRawStockPartialOffloadScan({
         confirm: true,
         confirmationToken: dryRunData.confirmationToken,
       });
-      if (!res.ok) throw new Error((await res.json()).message || "Apply failed");
       return res.json() as Promise<PartialOffloadApplyResponse>;
     },
     onSuccess: (data) => {

@@ -76,10 +76,6 @@ export function StockMovementDialog({
     mutationFn: async (body: { pieces: number; packs: number | null; notes: string | null }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await apiRequest("PATCH", `/api/factory/sheets-sacks/${item.id}/${text.route}`, body);
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || text.failed);
-      }
       return res.json();
     },
     onSuccess: (_result, body) => {
@@ -90,7 +86,8 @@ export function StockMovementDialog({
     },
     onError: (e: Error) => toast({ title: text.failed, description: e.message, variant: "destructive" }),
   });
-  const renderFormTextareaField = () => <FormDialog
+  const renderFormTextareaField = () => (
+    <FormDialog
       open={open}
       onOpenChange={(next) => !next && onClose()}
       form={form}
@@ -161,8 +158,7 @@ export function StockMovementDialog({
         }
         textareaProps={{ placeholder: text.notesPlaceholder, className: "resize-none", rows: 2 }}
       />
-    </FormDialog>;
-  return (
-    renderFormTextareaField()
+    </FormDialog>
   );
+  return renderFormTextareaField();
 }

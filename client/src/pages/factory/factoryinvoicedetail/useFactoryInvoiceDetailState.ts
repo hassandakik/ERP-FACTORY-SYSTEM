@@ -78,7 +78,6 @@ export function useFactoryInvoiceDetailState() {
       assertCanChange();
       if (!orderId) throw new Error("Invoice not found");
       const res = await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}/charges/${chargeId}`);
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to delete charge");
       return res.json();
     },
     onSuccess: (_, chargeId) => {
@@ -99,7 +98,6 @@ export function useFactoryInvoiceDetailState() {
       const res = await modeApiRequest("PATCH", `/api/factory/customer-orders/${orderId}/charges/${chargeId}`, {
         ledgerAccountId,
       });
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to update charge");
       return res.json();
     },
     onSuccess: () => {
@@ -129,7 +127,6 @@ export function useFactoryInvoiceDetailState() {
         chargeType,
         ledgerAccountId,
       });
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to add charge");
       return res.json();
     },
     onSuccess: (data) => {
@@ -152,7 +149,6 @@ export function useFactoryInvoiceDetailState() {
     mutationFn: async () => {
       assertCanChange();
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/charges/relink-vouchers`, {});
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to relink");
       return res.json();
     },
     onSuccess: (data) => {
@@ -168,7 +164,6 @@ export function useFactoryInvoiceDetailState() {
       const res = await modeApiRequest("PATCH", `/api/factory/customer-orders/${orderId}/charges/${chargeId}`, {
         amount,
       });
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to update charge amount");
       return res.json();
     },
     onSuccess: () => {

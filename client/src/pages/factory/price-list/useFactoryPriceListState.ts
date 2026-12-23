@@ -151,10 +151,6 @@ export function useFactoryPriceListState() {
       if (prices.length === 0) throw new Error("No valid rows found — make sure the file matches the template format");
 
       const res = await modeApiRequest("POST", "/api/factory/bale-products/bulk-update-prices", { prices });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Upload failed");
-      }
       const result = await res.json();
       void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       toast({

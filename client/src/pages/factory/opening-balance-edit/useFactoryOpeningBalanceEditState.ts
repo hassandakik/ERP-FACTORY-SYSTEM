@@ -33,9 +33,8 @@ interface FactorySupplier {
   parentId: number | null;
 }
 
-async function readOpeningBalance(method: "GET" | "DELETE", id: string, failure: string) {
+async function readOpeningBalance(method: "GET" | "DELETE", id: string) {
   const res = await factoryApiRequest(method, `/api/factory/raw-stock/opening-balance/${id}`);
-  if (!res.ok) throw new Error((await res.json()).message || failure);
   return res.json();
 }
 
@@ -64,7 +63,7 @@ export function useFactoryOpeningBalanceEditState() {
     refetch,
   } = useQuery<OBRecord>({
     queryKey: companyQueryKey("/api/factory/raw-stock/opening-balance", selectedCompany?.id, id),
-    queryFn: () => readOpeningBalance("GET", id, "Failed to load record"),
+    queryFn: () => readOpeningBalance("GET", id),
     enabled: Boolean(selectedCompany?.id) && !!id,
   });
 
@@ -102,10 +101,6 @@ export function useFactoryOpeningBalanceEditState() {
         body.supplierName = form.supplierName;
       }
       const res = await factoryApiRequest("PATCH", `/api/factory/raw-stock/opening-balance/${id}`, body);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to update");
-      }
       return res.json();
     },
     onSuccess: () => {
@@ -123,7 +118,7 @@ export function useFactoryOpeningBalanceEditState() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: () => readOpeningBalance("DELETE", id, "Failed to delete"),
+    mutationFn: () => readOpeningBalance("DELETE", id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/by-container"] });

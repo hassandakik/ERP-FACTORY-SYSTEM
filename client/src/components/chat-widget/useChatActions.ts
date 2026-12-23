@@ -96,17 +96,12 @@ export function useChatActions(state: ChatActionsState) {
   const handleApplyPatch = async (patch: FilePatchDraft) => {
     setPerFilePushResult((prev) => ({ ...prev }));
     try {
-      const res = await apiRequest("POST", "/api/chatbot/apply-patch", {
+      await apiRequest("POST", "/api/chatbot/apply-patch", {
         filePath: patch.filePath,
         originalContent: patch.originalContent,
         newContent: patch.newContent,
         description: patch.description,
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: "Apply failed" }));
-        sendMutation.mutate(`Failed to apply patch to ${patch.filePath}: ${err.message}`);
-        return;
-      }
       setAppliedPatchFiles((prev) => new Set([...prev, patch.filePath]));
     } catch (err) {
       sendMutation.mutate(`Failed to apply patch: ${getErrorDetails(err).message}`);

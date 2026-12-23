@@ -139,10 +139,6 @@ export function useFactoryContainersState() {
   const importMutation = useMutation({
     mutationFn: async (rows: ContainerImportRow[]) => {
       const res = await factoryApiRequest("POST", "/api/factory/containers/import-excel", { rows });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Import failed");
-      }
       return res.json();
     },
     onSuccess: (data) => {

@@ -45,10 +45,6 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
   const deleteMutation = useMutation({
     mutationFn: async (ids: number[]) => {
       const res = await apiRequest("POST", "/api/ledger-accounts/bulk-delete", { accountIds: ids });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to delete accounts");
-      }
       return res.json();
     },
     onSuccess: (data) => {

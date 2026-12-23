@@ -40,7 +40,6 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
         "GET",
         `/api/stats/group-net-position?toDate=${encodeURIComponent(asOfDate)}${refreshParam}`
       );
-      if (!response.ok) throw new Error(await response.text());
       return response.json();
     },
     staleTime: 5 * 60 * 1000,

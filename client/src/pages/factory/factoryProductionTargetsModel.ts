@@ -127,24 +127,17 @@ export function collapseLinkedProductionRows(sourceRows: ProductionRow[]): Produ
 
     const members = rowsByLink.get(row.linkGroupId) ?? [row];
     const memberById = new Map(members.map((member) => [member.personId, member]));
-    const orderedIds = [
-      ...(row.linkedWorkerIds ?? []),
-      ...members.map((member) => member.personId),
-    ].filter((id, index, ids) => ids.indexOf(id) === index);
+    const orderedIds = [...(row.linkedWorkerIds ?? []), ...members.map((member) => member.personId)].filter(
+      (id, index, ids) => ids.indexOf(id) === index
+    );
     const orderedMembers = orderedIds
       .map((id) => memberById.get(id))
       .filter((member): member is ProductionRow => Boolean(member));
     const teamMembers = orderedMembers.length > 0 ? orderedMembers : members;
     const representative = teamMembers[0] ?? row;
     const hasTarget = teamMembers.some((member) => member.targetBales != null);
-    const combinedTarget = teamMembers.reduce(
-      (sum, member) => sum + (member.targetBales ?? 0),
-      0
-    );
-    const sharedProduced = teamMembers.reduce(
-      (highest, member) => Math.max(highest, member.producedBales ?? 0),
-      0
-    );
+    const combinedTarget = teamMembers.reduce((sum, member) => sum + (member.targetBales ?? 0), 0);
+    const sharedProduced = teamMembers.reduce((highest, member) => Math.max(highest, member.producedBales ?? 0), 0);
     const status = teamMembers.some((member) => member.status === FACTORY_TRACKING_STATUSES.absent)
       ? FACTORY_TRACKING_STATUSES.absent
       : teamMembers.some((member) => member.status === FACTORY_TRACKING_STATUSES.new)
@@ -186,19 +179,12 @@ export function summarizeProductionRows(sourceRows: ProductionRow[]) {
     const rowTarget = row.targetBales ?? 0;
     target += rowTarget;
     produced += row.producedBales ?? 0;
-    absentTarget += row.absentTargetBales ??
-      (row.status === FACTORY_TRACKING_STATUSES.absent ? rowTarget : 0);
+    absentTarget += row.absentTargetBales ?? (row.status === FACTORY_TRACKING_STATUSES.absent ? rowTarget : 0);
   }
 
   for (const members of linkedRows.values()) {
-    const combinedTarget = members.reduce(
-      (sum, member) => sum + (member.targetBales ?? 0),
-      0
-    );
-    const sharedProduced = members.reduce(
-      (highest, member) => Math.max(highest, member.producedBales ?? 0),
-      0
-    );
+    const combinedTarget = members.reduce((sum, member) => sum + (member.targetBales ?? 0), 0);
+    const sharedProduced = members.reduce((highest, member) => Math.max(highest, member.producedBales ?? 0), 0);
     target += combinedTarget;
     produced += sharedProduced;
 
@@ -206,7 +192,8 @@ export function summarizeProductionRows(sourceRows: ProductionRow[]) {
     // their own target. Only absent members' targets are removed from expected output.
     absentTarget += members.reduce(
       (sum, member) =>
-        sum + (member.absentTargetBales ??
+        sum +
+        (member.absentTargetBales ??
           (member.status === FACTORY_TRACKING_STATUSES.absent ? (member.targetBales ?? 0) : 0)),
       0
     );
@@ -269,10 +256,6 @@ export async function fetchProduction(periodType: PeriodType, start: string, end
     periodEnd: end,
   });
   const response = await factoryApiRequest("GET", `/api/factory/staff-tracking?${params.toString()}`);
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(body.message || `Request failed (${response.status})`);
-  }
   return response.json();
 }
 

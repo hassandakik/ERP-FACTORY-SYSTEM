@@ -52,10 +52,6 @@ export function useFactoryInvoiceLoadingScanState() {
       const res = await apiRequest("POST", `/api/factory/invoice-loading-sessions/${activeSessionId}/scan-bale`, {
         barcode,
       });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message);
-      }
       return res.json();
     },
     onSuccess: (data, barcode) => {
@@ -86,7 +82,6 @@ export function useFactoryInvoiceLoadingScanState() {
   const removeBaleFromSessionMutation = useMutation({
     mutationFn: async ({ sessionId, baleId }: { sessionId: number; baleId: number }) => {
       const res = await apiRequest("DELETE", `/api/factory/invoice-loading-sessions/${sessionId}/bales/${baleId}`);
-      if (!res.ok) throw new Error((await res.json()).message);
       return res.json();
     },
     onSuccess: () => {
@@ -101,7 +96,6 @@ export function useFactoryInvoiceLoadingScanState() {
   const completeSessionMutation = useMutation({
     mutationFn: async () => {
       const res = await apiRequest("POST", `/api/factory/invoice-loading-sessions/${activeSessionId}/complete`);
-      if (!res.ok) throw new Error((await res.json()).message);
       return res.json();
     },
     onSuccess: () => {
@@ -117,7 +111,6 @@ export function useFactoryInvoiceLoadingScanState() {
   const cancelSessionMutation = useMutation({
     mutationFn: async () => {
       const res = await apiRequest("POST", `/api/factory/invoice-loading-sessions/${activeSessionId}/cancel`);
-      if (!res.ok) throw new Error((await res.json()).message);
       return res.json();
     },
     onSuccess: () => {
@@ -133,7 +126,6 @@ export function useFactoryInvoiceLoadingScanState() {
   const createRemainingProformaMutation = useMutation({
     mutationFn: async () => {
       const res = await apiRequest("POST", `/api/factory/invoices/${invoiceId}/create-remaining-proforma`);
-      if (!res.ok) throw new Error((await res.json()).message);
       return res.json() as Promise<{ proformaId: number; proformaName: string }>;
     },
     onSuccess: (data) => {

@@ -65,7 +65,6 @@ export function AgentDutyWhatsAppSection() {
     setChatsLoading(true);
     try {
       const res = await apiRequest("GET", "/api/whatsapp/chats");
-      if (!res.ok) throw new Error("Failed to fetch chats");
       const data = (await res.json()) as GreenChat[];
       setChats(data.filter((c) => c.type === "group" || String(c.id).endsWith("@g.us")));
     } catch (e) {

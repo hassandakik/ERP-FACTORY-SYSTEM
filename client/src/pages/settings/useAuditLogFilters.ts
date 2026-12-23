@@ -76,16 +76,6 @@ export function useAuditLogFilters(defaultActions: Exclude<AuditLogProps["defaul
         profile: "summary",
       });
       const res = await apiRequest("GET", `/api/audit-log?${params.toString()}`);
-      if (!res.ok) {
-        const payload = await res.json().catch(() => ({}));
-        const requestError = new Error(payload?.message || "Failed to fetch activity history") as Error & {
-          status?: number;
-          code?: string;
-        };
-        requestError.status = res.status;
-        requestError.code = payload?.code;
-        throw requestError;
-      }
       return res.json();
     },
   });
@@ -96,7 +86,6 @@ export function useAuditLogFilters(defaultActions: Exclude<AuditLogProps["defaul
     enabled: activeCompanyId !== null && selectedLogId !== null,
     queryFn: async () => {
       const response = await apiRequest("GET", `/api/audit-log?detailId=${selectedLogId}`);
-      if (!response.ok) throw new Error("Failed to load activity details");
       return response.json();
     },
   });

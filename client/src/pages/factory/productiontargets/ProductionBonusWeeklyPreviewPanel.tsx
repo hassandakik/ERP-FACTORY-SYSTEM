@@ -18,18 +18,10 @@ const endpoint = "/api/factory/production-target-bonuses/weekly-preview";
 const reviewsEndpoint = "/api/factory/production-target-bonuses/weekly-reviews";
 async function fetchReviews(weekOf: string): Promise<ReviewsResponse> {
   const response = await factoryApiRequest("GET", reviewsEndpoint + "?" + new URLSearchParams({ weekOf }));
-  if (!response.ok) {
-    const detail = await response.json().catch(() => ({}));
-    throw new Error(detail.message || "Cannot load weekly bonus decisions");
-  }
   return response.json() as Promise<ReviewsResponse>;
 }
 async function load(weekOf: string): Promise<PreviewResponse> {
   const response = await factoryApiRequest("GET", endpoint + "?" + new URLSearchParams({ weekOf }).toString());
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    throw new Error(error.message || "Could not calculate weekly flat bonus preview");
-  }
   return response.json() as Promise<PreviewResponse>;
 }
 
@@ -67,10 +59,6 @@ export function ProductionBonusWeeklyPreviewPanel({ initialDate }: { initialDate
         confirm: true,
         note: reviewNote,
       });
-      if (!response.ok) {
-        const detail = await response.json().catch(() => ({}));
-        throw new Error(detail.message || "Cannot review weekly bonus");
-      }
       return response.json() as Promise<{ replayed: boolean }>;
     },
     onSuccess: (outcome) => {

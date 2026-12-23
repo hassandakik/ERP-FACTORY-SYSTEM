@@ -143,7 +143,8 @@ export function useGroundScanModel() {
         await invalidate();
       } else if (matchesDetails500()) {
         // Show actual validation/permission errors returned by the server.
-        const resolveScanDetailsMessageRejected = () => setScanError(details.message || `Scan rejected (HTTP ${details.status})`);
+        const resolveScanDetailsMessageRejected = () =>
+          setScanError(details.message || `Scan rejected (HTTP ${details.status})`);
         resolveScanDetailsMessageRejected();
         toast({ title: "Scan rejected", description: details.message, variant: "destructive" });
       } else if (details.status) {
@@ -167,7 +168,6 @@ export function useGroundScanModel() {
         locationId: selectedLocationId,
         items: localBales,
       });
-      if (!res.ok) throw new Error("Upload failed");
       const { inserted, skipped } = await res.json();
       localStorage.removeItem(STORAGE_KEY);
       setLocalBales([]);

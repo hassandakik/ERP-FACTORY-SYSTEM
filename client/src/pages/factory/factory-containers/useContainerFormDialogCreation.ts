@@ -49,9 +49,10 @@ export function useContainerFormDialogCreation(
       if (fxRateSource === "auto") await ensureDatedAutoFxRate(currency, data.arrivalDate);
       const freightAmt = parseFloat(data.freight || "0");
       const freightPaidBy = data.freightPaidBy || "supplier";
-      const resolveFreightOwnAccountId = () => freightAmt > 0 && freightPaidBy === "own" && data.freightOwnAccountId
-        ? parseInt(data.freightOwnAccountId)
-        : null;
+      const resolveFreightOwnAccountId = () =>
+        freightAmt > 0 && freightPaidBy === "own" && data.freightOwnAccountId
+          ? parseInt(data.freightOwnAccountId)
+          : null;
       const payload = {
         ...data,
         supplierId: data.supplierId ? parseInt(data.supplierId) : null,
@@ -68,17 +69,12 @@ export function useContainerFormDialogCreation(
         freightAccountId: data.freightAccountId ? parseInt(data.freightAccountId) : null,
         // Always send payer fields explicitly — never rely on spread alone
         freightPaidBy,
-        freightOwnAccountId:
-          resolveFreightOwnAccountId(),
+        freightOwnAccountId: resolveFreightOwnAccountId(),
         freightSupplierId: getFreightSupplierId(freightAmt, freightPaidBy, data),
         otherCharges: "0",
         otherChargesAccountId: null,
       };
       const res = await factoryApiRequest("POST", API.factory.containers.path, payload);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to create container");
-      }
       const container = await res.json();
       await factoryApiRequest("POST", `/api/factory/containers/${container.id}/other-charges/sync`, {
         charges: otherChargeLines

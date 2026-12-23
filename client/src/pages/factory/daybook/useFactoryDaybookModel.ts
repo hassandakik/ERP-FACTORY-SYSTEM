@@ -41,10 +41,6 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
   const costEditMutation = useRecordChangeMutation({
     mutationFn: async ({ entryId, newAmount, reason }: { entryId: number; newAmount: string; reason: string }) => {
       const res = await factoryApiRequest("PATCH", `/api/factory/daybook/${entryId}/cost-edit`, { newAmount, reason });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to update cost");
-      }
       return res.json();
     },
     onSuccess: (data) => {
