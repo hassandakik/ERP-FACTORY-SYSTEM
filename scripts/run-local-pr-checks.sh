@@ -132,6 +132,7 @@ if want static; then
   step account-selector 'node --test tests/account-selector-audit.node.test.mjs && node scripts/audit-account-selector-new-code.mjs --base "$BASE"'
   step rtl-accessibility 'node scripts/verify-program7d-accessibility-responsive.mjs && node node_modules/vitest/vitest.mjs run --config vitest.config.i18n-contracts.ts'
   step source-size 'node --test tests/file-line-policy.node.test.mjs'
+  step shared-helpers 'node scripts/audit-shared-helpers.mjs --compare-ref "$BASE"'
   step architecture-census 'node --test tests/architecture-census.node.test.mjs tests/file-line-policy.node.test.mjs tests/architecture-ratchet.node.test.mjs && node scripts/audit-architecture-census.mjs && node scripts/audit-architecture-ratchet.mjs --compare-ref "$BASE"'
   step ux-consistency 'npm run audit:ux-consistency'
   step iphone-duo-contracts 'node scripts/verify-iphone-duo-inventory.mjs && node scripts/verify-iphone-duo-release.mjs'

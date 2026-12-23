@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { escapeHtml } from "../server/lib/escapeHtml";
+import { escapeHtml } from "../shared/escapeHtml";
 
 describe("escapeHtml", () => {
   it("escapes markup and quote characters", () => {

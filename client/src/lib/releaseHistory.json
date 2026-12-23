@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.39.2",
+    "date": "2026-12-23",
+    "changes": [
+      "Maintenance: an automatic check now stops new copies of shared code (money, dates, company selection, error messages) from being added.",
+      "Maintenance: updated the internal guide to where each module lives."
+    ]
+  },
+  {
     "version": "3.39.1",
     "date": "2026-12-23",
     "changes": [

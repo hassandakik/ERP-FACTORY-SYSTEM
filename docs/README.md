@@ -208,6 +208,8 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [architecture-optimization-program.md](engineering/architecture-optimization-program.md) | 12-phase architecture program: measured before/after, verification evidence, exceptions and backlog |
 | [code-file-line-policy-phase1.md](engineering/code-file-line-policy-phase1.md) | ERP + Factory 300-line warning and 500-line source-code cap |
 | [contributing.md](engineering/contributing.md) | Project layout and how to work in it |
+| [shared-helpers.md](engineering/shared-helpers.md) | The one shared helper for each common need; new copies fail the PR check |
+| [unification-plan.md](engineering/unification-plan.md) | What is left to unify, in order, with counts and risk |
 | [account-rename-resilience.md](engineering/account-rename-resilience.md) | Account rename resilience |
 | [factory-zkteco-attendance.md](engineering/factory-zkteco-attendance.md) | ZKTeco attendance terminals: device registration, PIN mapping, scan intake and reviewed attendance |
 | [factory-machine-attendance-rollout.md](factory-machine-attendance-rollout.md) | Rolling out machine attendance and the checks before payroll uses it |
