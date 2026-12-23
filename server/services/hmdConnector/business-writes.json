@@ -795,5 +795,33 @@
       "mod_inventory"
     ],
     "permission": "erp.containers"
+  },
+  {
+    "resource": "factory.inventory",
+    "action": "create",
+    "routeId": "POST /api/factory/raw-stock/opening-balance#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.raw_stock"
+  },
+  {
+    "resource": "factory.inventory",
+    "action": "delete",
+    "routeId": "DELETE /api/factory/raw-stock/opening-balance/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.raw_stock"
+  },
+  {
+    "resource": "factory.import",
+    "action": "import",
+    "routeId": "POST /api/factory/import/raw-stock#1",
+    "features": [
+      "mod_factory",
+      "act_import_data"
+    ],
+    "permission": "factory.raw_stock"
   }
 ]

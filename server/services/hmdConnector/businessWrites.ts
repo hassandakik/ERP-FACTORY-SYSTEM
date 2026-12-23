@@ -1,3 +1,4 @@
+import { rawPlan, rawSchemas } from "./businessRaw";
 import { purchasingPlan, purchasingSchemas } from "./businessPurchasing";
 import { transferPlan, transferSchema, loadedPlan, loadedSchema } from "./businessInventory";
 import { detailsPlan, detailsSchema, dutySchema, dutyPlan, containerSchemas, containerPlan } from "./businessContainer";
@@ -33,6 +34,20 @@ const version = "ledger-v1";
 const prefix = "business.";
 type Spec = (typeof entries)[number];
 function adapter({ routeId, resource, action }: Spec) {
+  if ((resource === "factory.import" || resource === "factory.inventory") && Object.hasOwn(rawSchemas, action)) {
+    const change = action as keyof typeof rawSchemas;
+    return {
+      action: change,
+      schema: rawSchemas[change],
+      label:
+        change === "import"
+          ? "import new USD raw stock containers"
+          : change === "create"
+            ? "record USD opening stock and update supplier cost"
+            : "delete unused opening stock",
+      plan: (db: PoolClient, u: string, c: number, input: Json) => rawPlan(db, u, c, change, input),
+    };
+  }
   if (
     ["POST /api/containers#1", "DELETE /api/containers/:id#1", "DELETE /api/purchase-orders/:id#1"].includes(routeId)
   ) {

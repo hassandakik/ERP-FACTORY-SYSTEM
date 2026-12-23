@@ -2484,11 +2484,11 @@
     },
     {
       "path": "server/services/hmdConnector/businessWrites.ts",
-      "blobSha": "4f84097b6849e144166d085c9e688a2d21f2147a"
+      "blobSha": "564a3a4e39ebc9bfb967e82a649d4a861c833e90"
     },
     {
       "path": "tests/hmd-business-writes.database.test.ts",
-      "blobSha": "9480705ddabdbb50c5dc3e1647ff14a49420ebfb"
+      "blobSha": "dfc9b0506a8aa64ca0f23e549ee45f4591a0fd00"
     },
     {
       "path": "server/routes/ledger/ledgerAccountCreate.ts",
@@ -2741,6 +2741,22 @@
     {
       "path": "server/storage/containers-store/purchase-orders.ts",
       "blobSha": "6dabdf271a4c6fd1cbf4c99f98be79fcefd0f72e"
+    },
+    {
+      "path": "server/services/hmdConnector/businessRaw.ts",
+      "blobSha": "cfa572fdee6a9b790e5bda2ba328ff999afb0056"
+    },
+    {
+      "path": "server/routes/factory/bales/registerSupplierAndRawStockImportRoutes.ts",
+      "blobSha": "ec342fa27bda74dc0f1968f2197f7759cedf1416"
+    },
+    {
+      "path": "server/routes/factory/raw-stock/opening-balance/crud.ts",
+      "blobSha": "f153f2778ff7472efeae1395d2423204cb87443f"
+    },
+    {
+      "path": "server/routes/factory/raw-stock/opening-balance/registerOpeningBalanceCreateRoute.ts",
+      "blobSha": "d705e27ad5dd3f2b321797e206241bc0dd6fc49e"
     }
   ]
 }
