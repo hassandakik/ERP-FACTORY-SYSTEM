@@ -23,5 +23,8 @@ The ten Factory Intelligence features add routes under `/api/factory/intelligenc
 and one settings page. Non-tool exclusion: none of them is exposed by the HMD connector. The report routes hold
 owner-level cost and profit figures behind per-company switches, and the write routes store only analytical
 settings, layouts, scenarios, targets, reviews and counts. No existing route, permission or business operation
-changed, so no connector operation or pin changes here. A connector tool for these reports would need its own
+changed, so no connector operation changes. The connector records the 18 routes in
+`audit/factory-intelligence-exclusions.json` (connector PR #12) and this repository pins that commit. The check
+removes exactly those routes, requires the previously reviewed manifest bytes, and accepts only the exact reviewed
+bytes of the two page-registration sources that changed. A connector tool for these reports would need its own
 contract, permission mapping and tests first.
