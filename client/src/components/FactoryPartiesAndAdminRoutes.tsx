@@ -1,5 +1,6 @@
 // Extracted from ./FactoryRoutes.tsx
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { INTELLIGENCE_FEATURES, INTELLIGENCE_SETTINGS_ROUTE } from "@shared/factoryIntelligence/features";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { Route, Redirect } from "wouter";
 import type { ShellUser } from "@/app/shellUser";
@@ -24,6 +25,8 @@ import {
   FactoryFinancialSnapshot,
   FactoryImport,
   FactoryIntelSettings,
+  FactoryIntelligenceFeature,
+  FactoryIntelligenceSettings,
   FactoryMhdViewManagerPage,
   FactoryKpis,
   FactoryNetPositionDetails,
@@ -157,6 +160,12 @@ export function factoryPartiesAndAdminRoutes({
       </Route>
       <Route path="/factory/intelligence/mhd-view" component={FactoryMhdViewManagerPage} />
       <Route path="/factory/intelligence/settings" component={FactoryIntelSettings} />
+      {INTELLIGENCE_FEATURES.map(({ key, route }) => (
+        <Route key={key} path={route}>
+          {() => <FactoryIntelligenceFeature feature={key} />}
+        </Route>
+      ))}
+      <Route path={INTELLIGENCE_SETTINGS_ROUTE} component={FactoryIntelligenceSettings} />
       {isDeveloper && <Route path="/factory/spreadsheet" component={SpreadsheetEditor} />}
       {isDeveloper && <Route path="/factory/chat" component={Chat} />}
       <Route path="/factory/conflicts" component={ConflictCenter} />
