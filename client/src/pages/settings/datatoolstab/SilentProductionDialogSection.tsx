@@ -7,6 +7,8 @@ import type { DataToolsStockItem, LocationInventoryRow, SilentProdItemRow, Silen
 import { SilentProductionDialogSectionContent } from "./SilentProductionDialogSectionContent";
 import { voidAsync } from "@/lib/voidAsync";
 import { clientLog } from "@/lib/clientLog";
+import { toast } from "@/hooks/use-toast";
+import { getErrorDetails } from "@shared/errorUtils";
 
 /** Manual-entry mode of the silent production dialog; the dialog owns the state. */
 export interface SilentProductionManualEntryProps {
@@ -101,6 +103,7 @@ export function SilentProductionDialogSection({
               setSilentProdDone(data.applied || validItems.length);
             } catch (error: unknown) {
               clientLog.error("Silent production error:", error);
+              toast({ title: "Save failed", description: getErrorDetails(error).message, variant: "destructive" });
             } finally {
               setSilentProdApplying(false);
             }

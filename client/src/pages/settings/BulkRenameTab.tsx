@@ -62,13 +62,13 @@ export function BulkRenameTab() {
       const regex = buildRegex();
       if (!regex) return;
       const matches = allItems
-        .filter((item: { name: string }) => regex.test(item.name))
+        // search, not test: a global pattern's test() resumes from the previous match and skips items
+        .filter((item: { name: string }) => item.name.search(regex) !== -1)
         .map((item: { id: number; code?: string | null; name: string }) => ({
           id: item.id,
           code: item.code || "",
           name: item.name,
         }));
-      regex.lastIndex = 0;
       setMatchingItems(matches);
       setSelectedIds(new Set(matches.map((m: { id: number }) => m.id)));
       if (matches.length === 0) {
@@ -218,7 +218,9 @@ export function BulkRenameTab() {
               <Table mobileLayout="cards">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-10"></TableHead>
+                    <TableHead className="w-10">
+                      <span className="sr-only">Select</span>
+                    </TableHead>
                     <TableHead>Item Code</TableHead>
                     <TableHead>Current Name</TableHead>
                     <TableHead>Preview New Name</TableHead>
@@ -229,6 +231,7 @@ export function BulkRenameTab() {
                     <TableRow key={item.id}>
                       <TableCell>
                         <Checkbox
+                          aria-label={item.name}
                           checked={selectedIds.has(item.id)}
                           onCheckedChange={voidAsync(() => toggleItem(item.id))}
                           data-testid={`checkbox-item-${item.id}`}

@@ -93,9 +93,9 @@ export function SilentTransferDialog({ openRequest, locations }: SilentTransferD
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Source Location</Label>
+                <Label htmlFor="silent-source">Source Location</Label>
                 <Select value={silentSrcId} onValueChange={setSilentSrcId}>
-                  <SelectTrigger data-testid="select-silent-source">
+                  <SelectTrigger id="silent-source" data-testid="select-silent-source">
                     <SelectValue placeholder="From location..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -108,9 +108,9 @@ export function SilentTransferDialog({ openRequest, locations }: SilentTransferD
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Destination Location</Label>
+                <Label htmlFor="silent-destination">Destination Location</Label>
                 <Select value={silentDstId} onValueChange={setSilentDstId}>
-                  <SelectTrigger data-testid="select-silent-destination">
+                  <SelectTrigger id="silent-destination" data-testid="select-silent-destination">
                     <SelectValue placeholder="To location..." />
                   </SelectTrigger>
                   <SelectContent>

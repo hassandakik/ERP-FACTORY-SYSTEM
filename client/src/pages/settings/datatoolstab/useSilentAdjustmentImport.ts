@@ -2,6 +2,7 @@ import { useRef, useState, type RefObject } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { exportFileName } from "@/lib/exportFile";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { parseNumericText } from "@/components/ui/numeric-input-value";
 import type { DataToolsLocation, DataToolsStockItem, LocationInventoryRow, SilentImportRow } from "./types";
 
 export interface SilentAdjustmentImportInput {
@@ -93,6 +94,8 @@ export function useSilentAdjustmentImport({
         });
         const data = await res.json();
         totalApplied += data.applied || productions.length;
+        // Already posted: a retry after a failed consumption must not add this stock again.
+        setPreview(preview.filter((row) => !productions.includes(row)));
       }
       if (consumptions.length > 0) {
         const res = await apiRequest("POST", "/api/inventory/silent-production", {
@@ -149,8 +152,8 @@ export function buildSilentImportPreview(
     .map((row) => {
       const code = String(row.Code ?? "").trim();
       const name = String(row.Name ?? row["Item Name"] ?? "").trim();
-      const change = parseFloat(String(row["Qty Change"] ?? row.Change ?? "0")) || 0;
-      const rate = parseFloat(String(row.Rate ?? "0")) || 0;
+      const change = parseNumericText(String(row["Qty Change"] ?? row.Change ?? "0")) ?? 0;
+      const rate = parseNumericText(String(row.Rate ?? "0")) ?? 0;
 
       let matched = code ? stockItems.find((item) => item.code?.toLowerCase() === code.toLowerCase()) : undefined;
       if (!matched && name) {

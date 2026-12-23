@@ -12778,5 +12778,10 @@
     "en": "They could not be loaded. Close and reopen this user to change them.",
     "ar": "تعذر تحميلها. أغلق هذا المستخدم ثم افتحه من جديد لتغييرها.",
     "fr": "Elles n’ont pas pu être chargées. Fermez puis rouvrez cet utilisateur pour les modifier."
+  },
+  {
+    "en": "Row ${rowNumber}: Value must be a number",
+    "ar": "الصف {{0}}: يجب أن تكون القيمة رقماً",
+    "fr": "Ligne {{0}} : la valeur doit être un nombre"
   }
 ]
