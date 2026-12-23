@@ -15,6 +15,8 @@ export function customOperationAllowed(entry: CustomUserType | undefined, rule: 
 
 type Page = (typeof manifest.bindings)[number];
 function pageAllowed(entry: CustomUserType, rule: Rule, page: Page) {
+  // A list GET cannot prove an explicit selection for a separate data export.
+  if (page.action === "export" && entry.pageActionSignatures !== undefined) return false;
   if (
     page.action !== rule.action ||
     rule.requires !== page.action ||

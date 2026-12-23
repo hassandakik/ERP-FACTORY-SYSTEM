@@ -109,3 +109,37 @@ it("requires independent voucher rights for each mirrored posting participant", 
   expect(canPostMirror(limited("approve"), true)).toBe(false);
   expect(canPostMirror(limited("delete"), true)).toBe(true);
 });
+
+import { customOperationAllowed } from "../server/services/hmdConnector/customOperationAccess";
+import pages from "../server/services/hmdConnector/hmd-isolated-erp-reads.json";
+import { STOCK_TEMPLATE_EXPORT } from "../shared/customPageActions";
+
+it.each(pages.bindings)("enforces exact export restrictions for $name", (page) => {
+  const rule = catalog.operations.find((op) => op.id === "phase5." + page.name);
+  if (!rule) throw Error(page.name);
+  const entry = { ...custom, grants: page.features };
+  expect(customOperationAllowed(entry, rule)).toBe(true);
+  for (const pageActionSignatures of [[], [STOCK_TEMPLATE_EXPORT]]) {
+    expect(customOperationAllowed({ ...entry, businessActions: [], pageActionSignatures }, rule)).toBe(
+      page.action === "view"
+    );
+  }
+});
+
+it.each([1, null])("does not apply voucher delete grants to unverified draft age (%s)", (days) => {
+  const customType: Access["customType"] = {
+    ...custom,
+    businessActions: [{ resource: "erp.vouchers", action: "delete", days }],
+  };
+  for (const suffix of ["preview", "post"])
+    expect(decision("phase10.remaining.draft_delete." + suffix, "erp", { ...normal, customType })).toBe(false);
+});
+
+import { selectedRules } from "../server/services/hmdConnector/isolatedRegistry";
+import { deniedPageActions } from "./helpers/deniedPageActions";
+
+it.each(deniedPageActions)("rejects direct grant of page action %s", (id) => {
+  expect(() => selectedRules([{ companyId: 1, employeeId, approve: true, operations: [id] }])).toThrow(
+    "Unreviewed operation"
+  );
+});

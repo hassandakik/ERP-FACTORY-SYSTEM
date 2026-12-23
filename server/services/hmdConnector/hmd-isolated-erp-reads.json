@@ -2428,11 +2428,11 @@
     },
     {
       "path": "server/services/hmdConnector/customOperationAccess.ts",
-      "blobSha": "e007ee02930905ca32a6913965c327fa63d28340"
+      "blobSha": "0d8952db146b250e044c99b9d5580e11aa9119b6"
     },
     {
       "path": "tests/hmd-isolated-policy-boundaries.test.ts",
-      "blobSha": "40b891a7653adeb67f2d974cf33dd0d2530d182c"
+      "blobSha": "78a9b7d0b65a726d49f4dfb78d47e0982d02d43e"
     },
     {
       "path": "server/services/accounting/connectorAccountingReadService.ts",
@@ -2453,6 +2453,10 @@
     {
       "path": "tests/helpers/hmdForeignPostings.ts",
       "blobSha": "8b45b5f13f7fd2c81125034c72f3084d207644ce"
+    },
+    {
+      "path": "tests/helpers/deniedPageActions.ts",
+      "blobSha": "db4d46c190e5882cae005a1e6c5b2c3ba65969be"
     }
   ]
 }
