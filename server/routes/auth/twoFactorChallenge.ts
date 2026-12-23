@@ -10,7 +10,7 @@
  */
 import type { Request } from "express";
 import { storage } from "../../storage";
-import { isTwoFactorRequired } from "../../services/security/twoFactorPolicy";
+import { isTwoFactorEnabled, isTwoFactorRequired } from "../../services/security/twoFactorPolicy";
 import { getTwoFactorEnrollment } from "../../services/security/twoFactorStore";
 
 export const PENDING_TWO_FACTOR_TTL_MS = 10 * 60 * 1000;
@@ -42,6 +42,7 @@ export async function beginSecondFactorIfRequired(
   user: { id: string; username: string },
   personal: boolean
 ): Promise<SecondFactorChallengeResponse | null> {
+  if (!isTwoFactorEnabled()) return null;
   const [roles, enrollment] = await Promise.all([rolesOfUser(user.id), getTwoFactorEnrollment(user.id)]);
   if (!isTwoFactorRequired({ roles, enrolled: Boolean(enrollment) })) return null;
 
@@ -63,6 +64,7 @@ export function readPendingTwoFactor(req: Request, now = Date.now()): PendingTwo
   const pending = req.session.pendingTwoFactor;
   if (!pending) return null;
   const lapsed =
+    !isTwoFactorEnabled() ||
     !Number.isFinite(pending.startedAt) ||
     now - pending.startedAt > PENDING_TWO_FACTOR_TTL_MS ||
     pending.attempts >= PENDING_TWO_FACTOR_MAX_ATTEMPTS;
