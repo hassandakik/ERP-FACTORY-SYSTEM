@@ -11,6 +11,8 @@ const Progress = React.forwardRef<
 >(({ className, value, ...props }, ref) => (
   <ProgressPrimitive.Root
     ref={ref}
+    // Without a value here assistive technology reads every bar as "in progress" and never says how far it is.
+    value={value == null ? value : Math.min(100, Math.max(0, value))}
     className={cn("relative h-4 w-full overflow-hidden rounded-full bg-secondary", className)}
     {...props}
   >

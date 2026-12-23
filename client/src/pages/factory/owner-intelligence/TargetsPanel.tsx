@@ -196,6 +196,7 @@ function TargetTable({ targets, nameOf, loading, busy, onDelete }: TableProps) {
               {
                 id: "delete",
                 header: "",
+                label: t("factory.ownerIntelligence.delete"),
                 phone: "actions" as const,
                 cell: (target: SavedTarget) => (
                   <Button
