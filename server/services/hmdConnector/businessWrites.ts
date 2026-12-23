@@ -1,3 +1,5 @@
+import { invoicePlan, invoiceSchema } from "./businessInvoice";
+import { mixPlan, mixSchemas } from "./businessMix";
 import { rawPlan, rawSchemas } from "./businessRaw";
 import { purchasingPlan, purchasingSchemas } from "./businessPurchasing";
 import { transferPlan, transferSchema, loadedPlan, loadedSchema } from "./businessInventory";
@@ -34,6 +36,24 @@ const version = "ledger-v1";
 const prefix = "business.";
 type Spec = (typeof entries)[number];
 function adapter({ routeId, resource, action }: Spec) {
+  if (resource === "factory.invoicing" && (action === "reverse" || action === "void")) {
+    const change: "reverse" | "void" = action;
+    return {
+      action: change,
+      schema: invoiceSchema,
+      label: change === "reverse" ? "revert unpaid finalized Factory invoice" : "cancel draft or loading Factory order",
+      plan: (db: PoolClient, u: string, c: number, input: Json) => invoicePlan(db, u, c, change, input),
+    };
+  }
+  if (resource === "factory.mixing" && (action === "create" || action === "edit")) {
+    const change: "create" | "edit" = action;
+    return {
+      action: change,
+      schema: mixSchemas[change],
+      label: change === "create" ? "mix on-hand supplier stock at locked rates" : "edit mix batch name and notes",
+      plan: (db: PoolClient, u: string, c: number, input: Json) => mixPlan(db, u, c, change, input),
+    };
+  }
   if ((resource === "factory.import" || resource === "factory.inventory") && Object.hasOwn(rawSchemas, action)) {
     const change = action as keyof typeof rawSchemas;
     return {

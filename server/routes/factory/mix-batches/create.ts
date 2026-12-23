@@ -1,3 +1,4 @@
+import { getSessionUserId } from "../../../lib/requestContext";
 /**
  * factoryMixBatchRoutes: FactoryMixBatchCreate endpoints.
  *
@@ -9,7 +10,7 @@ import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { writeDaybookEntry } from "../helpers/_helpers";
 import { sendFactoryCostBasisRefusal } from "../../../services/factory/bale-cost-basis/baleCostBasis";
@@ -30,61 +31,15 @@ export function registerFactoryMixBatchCreateRoutes(app: Express) {
       try {
         const mixBatchCreateRequest = parseMixBatchCreateRequest(req, res);
         if (mixBatchCreateRequest.done) return mixBatchCreateRequest.value;
-        const {
-          companyId,
-          supplierSources,
-          onHandOnly,
-          openingBatchId,
-          name,
-          notes,
-          sources,
-          batchSources,
-          operatorUser,
-          batchDate,
-          hasOpeningBatch,
-          weightOf,
-        } = mixBatchCreateRequest;
-
-        const result = await db.transaction(async (tx) => {
-          const mixBatch = await insertMixBatchTx(
-            { companyId, hasOpeningBatch, openingBatchId, supplierSources, onHandOnly, weightOf, batchDate },
-            tx,
-            req
-          );
-          const { batchCode, mixCost, sourceRecords } = mixBatch;
-
-          return await consumeMixBatchSourcesTx(
-            {
-              sources,
-              onHandOnly,
-              companyId,
-              weightOf,
-              batchSources,
-              batchDate,
-              name,
-              notes,
-              operatorUser,
-              mixCost,
-              sourceRecords,
-              batchCode,
-            },
-            tx,
-            req
-          );
-        });
-
-        const mbToday = getClientDate(req);
-        const mbTxDate = batchDate || mbToday;
-        await writeDaybookEntry(db, {
-          companyId,
-          txDate: mbTxDate,
-          txType: "MIX_BATCH_CREATED",
-          referenceId: result.id,
-          referenceTable: "factory_mix_batches",
-          description: `Mix batch created: ${result.batchCode}${result.name ? ` – ${result.name}` : ""} (${toMoney(result.totalWeightKg).toFixed(1)} kg)`,
-          amountCurrency: toMoney(result.totalCost).toNumber(),
-          amountUsd: toMoney(result.totalCost).toNumber(),
-        });
+        const { companyId } = mixBatchCreateRequest;
+        const userId = getSessionUserId(req);
+        const result = await db.transaction((tx) =>
+          createMixTx(tx, mixBatchCreateRequest, {
+            today: getClientDate(req),
+            userId,
+            username: req.session.username || userId,
+          })
+        );
 
         notifyFactoryCommitted({
           eventType: "FACTORY_MIX_BATCH_CREATED",
@@ -106,4 +61,65 @@ export function registerFactoryMixBatchCreateRoutes(app: Express) {
       }
     }
   );
+}
+
+export async function createMixTx(
+  tx: DbTransaction,
+  mixBatchCreateRequest: Extract<ReturnType<typeof parseMixBatchCreateRequest>, { done: false }>,
+  actor: { today: string; userId: string; username: string }
+) {
+  const {
+    companyId,
+    supplierSources,
+    onHandOnly,
+    openingBatchId,
+    name,
+    notes,
+    sources,
+    batchSources,
+    operatorUser,
+    batchDate,
+    hasOpeningBatch,
+    weightOf,
+  } = mixBatchCreateRequest;
+
+  const mixBatch = await insertMixBatchTx(
+    { companyId, hasOpeningBatch, openingBatchId, supplierSources, onHandOnly, weightOf, batchDate },
+    tx,
+    actor
+  );
+  const { batchCode, mixCost, sourceRecords } = mixBatch;
+
+  const result = await consumeMixBatchSourcesTx(
+    {
+      sources,
+      onHandOnly,
+      companyId,
+      weightOf,
+      batchSources,
+      batchDate,
+      name,
+      notes,
+      operatorUser,
+      mixCost,
+      sourceRecords,
+      batchCode,
+    },
+    tx,
+    actor
+  );
+
+  const mbToday = actor.today;
+  const mbTxDate = batchDate || mbToday;
+  await writeDaybookEntry(tx, {
+    companyId,
+    txDate: mbTxDate,
+    txType: "MIX_BATCH_CREATED",
+    referenceId: result.id,
+    referenceTable: "factory_mix_batches",
+    description: `Mix batch created: ${result.batchCode}${result.name ? ` – ${result.name}` : ""} (${toMoney(result.totalWeightKg).toFixed(1)} kg)`,
+    amountCurrency: toMoney(result.totalCost).toNumber(),
+    amountUsd: toMoney(result.totalCost).toNumber(),
+  });
+  return result;
 }

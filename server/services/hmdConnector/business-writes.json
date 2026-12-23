@@ -823,5 +823,41 @@
       "act_import_data"
     ],
     "permission": "factory.raw_stock"
+  },
+  {
+    "resource": "factory.mixing",
+    "action": "create",
+    "routeId": "POST /api/factory/mix-batches#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.mix_batches"
+  },
+  {
+    "resource": "factory.mixing",
+    "action": "edit",
+    "routeId": "PATCH /api/factory/mix-batches/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.mix_batches"
+  },
+  {
+    "resource": "factory.invoicing",
+    "action": "reverse",
+    "routeId": "POST /api/factory/customer-orders/:id/unfinalize#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.customer_orders"
+  },
+  {
+    "resource": "factory.invoicing",
+    "action": "void",
+    "routeId": "POST /api/factory/customer-orders/:id/cancel#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.customer_orders"
   }
 ]

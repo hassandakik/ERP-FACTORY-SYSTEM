@@ -2484,11 +2484,11 @@
     },
     {
       "path": "server/services/hmdConnector/businessWrites.ts",
-      "blobSha": "564a3a4e39ebc9bfb967e82a649d4a861c833e90"
+      "blobSha": "925127da3c9b9a04b49d35613eeb4b07c1588f5c"
     },
     {
       "path": "tests/hmd-business-writes.database.test.ts",
-      "blobSha": "dfc9b0506a8aa64ca0f23e549ee45f4591a0fd00"
+      "blobSha": "d0b310c33f6d0c839b42e88beff246d8a9886c56"
     },
     {
       "path": "server/routes/ledger/ledgerAccountCreate.ts",
@@ -2757,6 +2757,38 @@
     {
       "path": "server/routes/factory/raw-stock/opening-balance/registerOpeningBalanceCreateRoute.ts",
       "blobSha": "d705e27ad5dd3f2b321797e206241bc0dd6fc49e"
+    },
+    {
+      "path": "server/services/hmdConnector/businessMix.ts",
+      "blobSha": "275eaed10aef7cffe02eab42ecfd6ed14028a3c9"
+    },
+    {
+      "path": "server/routes/factory/mix-batches/consumeMixBatchSourcesTx.ts",
+      "blobSha": "559b5f5cc22c2b684b4ecd0ed5f143d77f865851"
+    },
+    {
+      "path": "server/routes/factory/mix-batches/create.ts",
+      "blobSha": "f6ad6a4e08445a05816040cb02e4a7292fec7b95"
+    },
+    {
+      "path": "server/routes/factory/mix-batches/insertMixBatchTx.ts",
+      "blobSha": "c1ebe5b9f1772d00692a1fcd0ec68bead7b8cc57"
+    },
+    {
+      "path": "server/routes/factory/mix-batches/prepareMixBatchUpdate.ts",
+      "blobSha": "0562badc675bdb0dc72bf96cfd292ed427b85a6b"
+    },
+    {
+      "path": "server/services/hmdConnector/businessInvoice.ts",
+      "blobSha": "63550ae5176422585f56da9cc65047695feb3025"
+    },
+    {
+      "path": "server/routes/factory/customer-orders/finalize-loading/cancel.ts",
+      "blobSha": "ade61af5cf2636004242a76ebd76af9804776425"
+    },
+    {
+      "path": "server/routes/factory/customer-orders/finalize-loading/unfinalize.ts",
+      "blobSha": "c2aeae11e1d7ffccd7966837f66c98c103d4badb"
     }
   ]
 }
