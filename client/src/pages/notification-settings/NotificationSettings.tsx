@@ -3,6 +3,8 @@ import { EVENT_TYPES } from "./NotificationSettingsEventCatalog";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { PageHeader } from "@/components/PageHeader";
+import { Button } from "@/components/ui/button";
+import { ErrorState } from "@/components/ui/page-state";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
@@ -32,7 +34,12 @@ export default function NotificationSettings() {
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
 
-  const { data: rules = [], isLoading: rulesLoading } = useQuery<NotifRule[]>({
+  const {
+    data: rules = [],
+    isLoading: rulesLoading,
+    error: rulesError,
+    refetch: refetchRules,
+  } = useQuery<NotifRule[]>({
     queryKey: ["/api/notification-rules", companyId],
     enabled: !!companyId,
     queryFn: async () => {
@@ -42,7 +49,12 @@ export default function NotificationSettings() {
     },
   });
 
-  const { data: allUsers = [], isLoading: usersLoading } = useQuery<UserItem[]>({
+  const {
+    data: allUsers = [],
+    isLoading: usersLoading,
+    error: usersError,
+    refetch: refetchUsers,
+  } = useQuery<UserItem[]>({
     queryKey: ["/api/notification-users", companyId],
     enabled: !!companyId,
     queryFn: async () => {
@@ -61,9 +73,8 @@ export default function NotificationSettings() {
   const saveMutation = useMutation({
     mutationFn: ({ eventType, recipientUserIds }: { eventType: string; recipientUserIds: string[] }) =>
       apiRequest("PUT", "/api/notification-rules", { eventType, recipientUserIds }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/notification-rules", companyId] });
-    },
+    // Each save replaces an event's whole list, so the next one must wait for the list just saved.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/notification-rules", companyId] }),
     onError: (err: ClientErrorLike) =>
       toast({ title: "Save failed", description: err.message, variant: "destructive" }),
   });
@@ -88,6 +99,26 @@ export default function NotificationSettings() {
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
       </div>
+    );
+  }
+
+  // Without the saved lists, adding one person would remove everyone else.
+  const loadError = rulesError ?? usersError;
+  if (loadError) {
+    return (
+      <ErrorState
+        description={loadError.message}
+        action={
+          <Button
+            onClick={() => {
+              void refetchRules();
+              void refetchUsers();
+            }}
+          >
+            Try again
+          </Button>
+        }
+      />
     );
   }
 
@@ -167,6 +198,7 @@ export default function NotificationSettings() {
                                 className="flex items-center justify-center h-4 w-4 rounded-full hover:bg-destructive/20 hover:text-destructive transition-colors opacity-60 hover:opacity-100"
                                 data-testid={`button-remove-${event.id}-${uid}`}
                                 title="Remove"
+                                aria-label={`Remove ${getUserName(uid)}`}
                               >
                                 <X className="h-2.5 w-2.5" />
                               </button>

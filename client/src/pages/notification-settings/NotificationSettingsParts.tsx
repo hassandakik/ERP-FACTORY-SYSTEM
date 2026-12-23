@@ -92,6 +92,7 @@ export function UserPicker({
                 handleSelect(filtered[0]);
               }
             }}
+            aria-label="Search user to add…"
             placeholder="Search user to add…"
             className="h-8 text-sm"
             disabled={disabled}
