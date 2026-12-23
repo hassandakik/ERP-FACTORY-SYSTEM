@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
+import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { AppLoadingState } from "./AppLoadingState";
 import { isReportPilotRole } from "@shared/reportBuilder/pilotRoles";
 

@@ -17,7 +17,32 @@ const MAX_FILE_LINES = 300;
 // ── Path safety ────────────────────────────────────────────────────────────────
 
 /**
- * Resolve and validate a relative path. Throws if the path escapes the workspace.
+ * Files the code agent never reads, lists or searches: their content would be
+ * sent to the external AI provider. Environment files, keys and certificates,
+ * credential and service-account files, package-manager auth and git
+ * internals. Matched on each path segment, case-insensitively.
+ */
+const SENSITIVE_SEGMENT =
+  /^(?:\.env(?:\..+)?|\.git|\.npmrc|\.pgpass|\.netrc|id_(?:rsa|dsa|ecdsa|ed25519)(?:\.pub)?|.+\.(?:pem|key|p12|pfx|crt|cer|jks|keystore))$/i;
+/** Credential-named data or config files (source code about tokens stays readable). */
+const SENSITIVE_DATA_FILE =
+  /^[^/]*(?:credential|secret|service[-_]?account|private[-_]?key|token)[^/]*\.(?:json|txt|ya?ml|ini|conf|cfg|properties)$/i;
+const ALLOWED_EXAMPLE = /^\.env\.example$/i;
+
+/** True when a workspace-relative path names a file the code agent must not touch. */
+export function isSensitiveWorkspacePath(relPath: string): boolean {
+  return relPath
+    .split(/[\\/]+/)
+    .filter(Boolean)
+    .some(
+      (segment) =>
+        !ALLOWED_EXAMPLE.test(segment) && (SENSITIVE_SEGMENT.test(segment) || SENSITIVE_DATA_FILE.test(segment))
+    );
+}
+
+/**
+ * Resolve and validate a relative path. Throws if the path escapes the
+ * workspace or names a sensitive file.
  */
 export function resolveWorkspacePath(relPath: string): string {
   // Strip any leading slashes so "abs" paths like /etc/passwd still resolve inside workspace
@@ -26,6 +51,9 @@ export function resolveWorkspacePath(relPath: string): string {
   const rootWithSep = WORKSPACE_ROOT.endsWith(path.sep) ? WORKSPACE_ROOT : WORKSPACE_ROOT + path.sep;
   if (abs !== WORKSPACE_ROOT && !abs.startsWith(rootWithSep)) {
     throw new Error(`Path traversal rejected: ${JSON.stringify(relPath)}`);
+  }
+  if (isSensitiveWorkspacePath(path.relative(WORKSPACE_ROOT, abs))) {
+    throw new Error(`Sensitive file rejected: ${JSON.stringify(relPath)}`);
   }
   return abs;
 }

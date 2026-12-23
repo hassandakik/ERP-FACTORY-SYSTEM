@@ -99,7 +99,8 @@ function rlsSql(entry) {
   return out;
 }
 
-const revokePublicExecuteSql = (entry) => `REVOKE ALL ON FUNCTION ${entry.identity} FROM PUBLIC;`;
+/** Close a function to PUBLIC, which PostgreSQL lets execute every new function. */
+export const revokePublicExecuteSql = (entry) => `REVOKE ALL ON FUNCTION ${entry.identity} FROM PUBLIC;`;
 
 const quoteLiteral = (text) => `'${String(text).replace(/'/g, "''")}'`;
 const COMMENT_TARGET = { table: "TABLE", column: "COLUMN", function: "FUNCTION" };

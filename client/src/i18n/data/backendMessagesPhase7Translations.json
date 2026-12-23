@@ -350,6 +350,11 @@
     "fr": "Parcours de chemin rejeté : {0}"
   },
   {
+    "en": "Sensitive file rejected: ${JSON.stringify(relPath)}",
+    "ar": "تم رفض الملف الحساس: {0}",
+    "fr": "Fichier sensible refusé : {0}"
+  },
+  {
     "en": "File not found: ${relPath}",
     "ar": "الملف غير موجود: {0}",
     "fr": "Fichier introuvable : {0}"

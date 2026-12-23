@@ -773,6 +773,9 @@ try {
   // Printing, pop-ups and downloads make no sense in a recording and could hang
   // the headless browser, so they are neutralised before any page script runs.
   await page.evaluateOnNewDocument(() => { window.print = () => undefined; window.open = () => null; });
+  // A page with an unsaved draft asks before it is left. Nobody is there to
+  // answer, and the browser stays blocked until someone does, so leave the page.
+  page.on("dialog", (dialog) => void dialog.accept().catch(() => undefined));
   const session = await page.createCDPSession();
   await session.send("Browser.setDownloadBehavior", { behavior: "deny" }).catch(() => undefined);
   await page.setContent("<html><body style='margin:0;background:transparent'>" + CURSOR_SVG + "</body></html>");

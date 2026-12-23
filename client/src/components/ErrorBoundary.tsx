@@ -1,5 +1,7 @@
 import { requestSystemBack } from "@/lib/system-back";
 import { Component, ReactNode } from "react";
+import { isNewerBuildSeen } from "@/lib/newerBuild";
+import { isChunkLoadError } from "@/lib/chunkLoadError";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, RefreshCw, WifiOff } from "lucide-react";
 import { clientLog } from "@/lib/clientLog";
@@ -16,37 +18,14 @@ interface State {
   isChunkError: boolean;
 }
 
-// Check every possible place the chunk error text might live.
-// IMPORTANT: Only match genuine network-level chunk loading failures.
-// Do NOT match based on stack trace paths — production JS files have hashed
-// names like /assets/Foo-ABC123.js which appear in ALL stack traces, causing
-// real runtime errors to be misclassified as chunk errors and triggering
-// an infinite "New version available" reload loop.
-function isChunkLoadError(error: unknown): boolean {
-  if (!error) return false;
-  const candidates: string[] = [];
-  if (typeof error === "string") {
-    candidates.push(error);
-  } else if (error && typeof error === "object") {
-    const e = error as { message?: unknown; name?: unknown; toString?: () => string };
-    if (e.message) candidates.push(String(e.message));
-    if (e.name) candidates.push(String(e.name));
-    try {
-      if (typeof e.toString === "function") candidates.push(e.toString());
-    } catch {
-      /* ignore */
-    }
+function chunkErrorText(): [title: string, detail: string] {
+  if (import.meta.env.DEV) {
+    return ["Page needs a reload", "The dev server restarted. Click below to reload this page."];
   }
-  const combined = candidates.join(" ");
-  return (
-    combined.includes("dynamically imported module") ||
-    combined.includes("Loading chunk") ||
-    combined.includes("Importing a module script failed") ||
-    combined.includes("Unable to preload CSS") ||
-    combined.includes("ChunkLoadError") ||
-    combined.includes("Page module loading timed out") ||
-    (error as { name: "ChunkLoadError" })?.name === "ChunkLoadError"
-  );
+  if (isNewerBuildSeen()) {
+    return ["New version available", "The app was updated. Click below to reload and get the latest version."];
+  }
+  return ["This page did not load", "Check your connection, then click below to try again."];
 }
 
 // Hard navigation — forces the browser to re-fetch HTML + new chunk URLs.
@@ -114,8 +93,8 @@ export class ErrorBoundary extends Component<Props, State> {
 
       // If we're offline, the chunk simply isn't cached — reloading won't help.
       if (!navigator.onLine) return;
-      // Missing hashed chunks after a deployment require cache/SW recovery,
-      // not simply another navigation to the same unavailable asset.
+      // main.tsx reloads once if a deploy replaced this build; otherwise the
+      // reload button below stays on screen.
       window.dispatchEvent(new CustomEvent("erp:asset-load-failed"));
       return;
     }
@@ -156,17 +135,13 @@ export class ErrorBoundary extends Component<Props, State> {
         }
         // In development the server restarts often — don't alarm the user with
         // "New version available". Just show a quiet reload prompt.
-        const isDev = import.meta.env.DEV;
+        const [chunkTitle, chunkDetail] = chunkErrorText();
         return (
           <div className="flex flex-col items-center justify-center h-full min-h-[40vh] gap-4 p-6 text-center">
             <RefreshCw className="h-10 w-10 text-muted-foreground" />
             <div>
-              <p className="font-semibold text-lg">{isDev ? "Page needs a reload" : "New version available"}</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                {isDev
-                  ? "The dev server restarted. Click below to reload this page."
-                  : "The app was updated. Click below to reload and get the latest version."}
-              </p>
+              <p className="font-semibold text-lg">{chunkTitle}</p>
+              <p className="text-sm text-muted-foreground mt-1">{chunkDetail}</p>
             </div>
             <Button onClick={this.handleReload} data-testid="button-reload-chunk">
               Reload page

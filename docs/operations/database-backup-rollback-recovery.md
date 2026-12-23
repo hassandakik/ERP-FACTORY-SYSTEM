@@ -242,6 +242,18 @@ host and database cluster independently: a suffix such as `_restore` is not
 sufficient isolation by itself. If the guard fails, **do not restore** until
 the destination is corrected.
 
+After `pg_restore`, put back the function permissions that `--no-acl` leaves
+out. Without this step two Factory functions stay open to every database login,
+and the ERP **refuses to start** on the restored database:
+
+```bash
+npm run db:restore:permissions
+```
+
+It changes only those permissions, on `RESTORE_DATABASE_URL`, and is safe to
+repeat. If the ERP will connect as the least-privilege runtime role, also run the
+grants in `docs/engineering/database-runtime-role.md`.
+
 After restoration:
 
 1. Point an isolated application instance at `RESTORE_DATABASE_URL`.
