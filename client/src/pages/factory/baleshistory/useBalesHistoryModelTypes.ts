@@ -20,6 +20,7 @@ interface BaleProduct {
   name?: string | null;
   articleCode?: string | null;
   sellingPrice?: string | null;
+  labelDesignColor?: string | null;
 }
 
 export interface BaleRow {

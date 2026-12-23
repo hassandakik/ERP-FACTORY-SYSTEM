@@ -1,11 +1,26 @@
 [
   {
-    "version": "3.40.0",
+    "version": "3.41.0",
     "date": "2026-12-23",
     "changes": [
       "My Settings has a Two-step sign-in card: set up an authenticator app, make new recovery codes, or turn it off, each after confirming your password.",
       "Admins can reset another user's two-step sign-in from Settings → Users when they lose their phone.",
       "Turning two-step sign-in off, making new recovery codes and an admin reset each send an account security alert."
+    ]
+  },
+  {
+    "version": "3.40.0",
+    "date": "2026-12-23",
+    "changes": [
+      "Use the new full-height brand panel with company-configurable logo artwork and category colors on factory sticker, A4 and A5 bale labels.",
+      "Remove generated HMD and H&M wordmarks; preserve article codes, references, priority colors and letters, and print only after barcode and artwork images load."
+    ]
+  },
+  {
+    "version": "3.39.2",
+    "date": "2026-12-23",
+    "changes": [
+      "Long workspace tables now scroll with the page while wide tables still scroll sideways."
     ]
   },
   {

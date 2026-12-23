@@ -117,7 +117,7 @@ describe("Bale relabeling", () => {
     await page.user.click(screen.getByTestId("button-print-labels"));
     await waitFor(() => expect(windows).toHaveLength(2));
     expect(page.sent("POST", PREFLIGHT)).toEqual([{ items: [{ referenceNumber: "REF-1001" }] }]);
-    expect(String(windows[1].document.write.mock.calls[0][0])).toContain("REF-1001");
+    await waitFor(() => expect(windows[1].document.write).toHaveBeenCalledWith(expect.stringContaining("REF-1001")));
 
     await page.user.click(screen.getByTestId("button-export-csv"));
     const [blob, name] = downloads.downloadBlob.mock.calls[0];
