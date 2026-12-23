@@ -1,9 +1,10 @@
+import { masterActor } from "./businessDelegation";
 import { and, eq } from "drizzle-orm";
 import { propertyUnits, propertyContracts, insertPropertyUnitSchema } from "@shared/schema";
 import { closedObject } from "hmd-system-connector/mcp/schema";
 import { SecurityFault, type Json } from "hmd-system-connector/security";
 import type { PoolClient } from "pg";
-import { administrator, type Change } from "./businessLedger";
+import { type Change } from "./businessLedger";
 import { connectorTransaction } from "./connectorTransaction";
 import { writeAuditEvent, type AuditChanges } from "../audit";
 const unitId = { type: "integer", minimum: 1, maximum: 2147483647 } as const;
@@ -24,7 +25,7 @@ async function lockRentalUnit(
   input: Json
 ) {
   const tx = connectorTransaction(db),
-    actor = await administrator(tx, companyId, employeeId);
+    actor = await masterActor(tx, companyId, employeeId, { resource, action, body: input });
   const module = resource === "erp.rentals" ? "ERP" : "FACTORY";
   const data = input as Record<string, string | number>;
   const scope = and(eq(propertyUnits.companyId, companyId), eq(propertyUnits.module, module));

@@ -4,7 +4,8 @@ import { createStockItem, deleteStockItem } from "../../storage/inventory/stockI
 import { closedObject } from "hmd-system-connector/mcp/schema";
 import { SecurityFault, type Json } from "hmd-system-connector/security";
 import type { PoolClient } from "pg";
-import { administrator } from "./businessLedger";
+import { masterActor } from "./businessDelegation";
+import { enforceCustomPartyDeletion } from "../security/customPartyDeletion";
 import { connectorTransaction } from "./connectorTransaction";
 import { writeAuditEvent } from "../audit";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
@@ -13,7 +14,7 @@ const text = (maxLength: number) => ({ type: "string", minLength: 1, maxLength }
 const item = closedObject({ stockGroupId: id, name: text(150), code: text(50), uom: text(25) });
 export const stockSchemas = {
   create: item,
-  import: closedObject({ items: { type: "array", items: item, minItems: 1, maxItems: 20 } }),
+  import: closedObject({ items: { type: "array", items: item, minItems: 1, maxItems: 500 } }),
   delete: closedObject({ stockItemId: id }),
 };
 function reject(): never {
@@ -28,7 +29,7 @@ async function authorizeStock(
 ) {
   if (isPhase9LanPrimary()) reject();
   const tx = connectorTransaction(db),
-    actor = await administrator(tx, companyId, userId);
+    actor = await masterActor(tx, companyId, userId, { resource: "erp.stock", action: action, body: input });
   return { db, companyId, action, input, tx, actor };
 }
 async function removeStockItem({ db, companyId, input, tx, actor }: Awaited<ReturnType<typeof authorizeStock>>) {
@@ -36,6 +37,13 @@ async function removeStockItem({ db, companyId, input, tx, actor }: Awaited<Retu
   const scope = and(eq(stockItems.companyId, companyId), eq(stockItems.id, stockItemId));
   const [row] = await tx.select().from(stockItems).where(scope).for("update");
   if (!row || row.deletedAt || !row.active || Number(row.openingQty) !== 0 || Number(row.openingValue) !== 0) reject();
+  await enforceCustomPartyDeletion(tx, {
+    companyId,
+    userId: actor.userId,
+    delegated: actor.role !== "Admin",
+    kind: "stockItem",
+    id: stockItemId,
+  });
   const used = await db.query(
     "select 1 from inventory where stock_item_id=$1 union all select 1 from canonical_stock_movements where stock_item_id=$1 union all select 1 from stock_item_code_aliases where stock_item_id=$1 limit 1",
     [stockItemId]

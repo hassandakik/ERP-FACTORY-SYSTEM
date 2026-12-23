@@ -10,7 +10,7 @@ import {
 import { closedObject, compileClosedSchema } from "hmd-system-connector/mcp/schema";
 import type { McpToolDefinition } from "hmd-system-connector/mcp";
 import type { PoolClient } from "pg";
-const version = "ledger-v1";
+const version = "ledger-v2";
 export const writeRules = operations.flatMap(({ resource, permission, action, features, base }) => {
   const rule = { permission, resource, requires: action, registration: "isolated", features };
   return [
@@ -103,7 +103,8 @@ function executor(
     if (missingConfirmation()) deny();
     const request = commit ? input.request : input;
     const plan = await build(context as PoolClient, actor.employeeId, intent.companyId, request);
-    const revision = crypto.sha256(canonical({ revision: plan.revision, summary: plan.summary }));
+    const summary = canonical(plan.summary, 120000);
+    const revision = crypto.sha256(canonical({ revision: crypto.sha256(plan.revision), summary }));
     if (commit) {
       const entry = approvals.get(String(input.previewId));
       const expiredOrChanged = () => !entry || entry.expires <= Date.now() || !crypto.equal(entry.revision, revision);
@@ -119,7 +120,7 @@ function executor(
     approvals.set(previewId, {
       expires: expiresAt,
       revision,
-      fingerprint: fingerprint(actor, intent.companyId, post, { request, summary: canonical(plan.summary) }),
+      fingerprint: fingerprint(actor, intent.companyId, post, { request, summary }),
     });
     return {
       previewId,
@@ -128,7 +129,7 @@ function executor(
       resource,
       action,
       request,
-      summary: canonical(plan.summary),
+      summary,
     };
   };
 }
@@ -145,7 +146,7 @@ function businessTool(
       ? closedObject({
           previewId: { type: "string", minLength: 24, maxLength: 128 },
           request: schema,
-          summary: { type: "string", minLength: 1, maxLength: 2048 },
+          summary: { type: "string", minLength: 1, maxLength: 120000 },
         })
       : schema
   );

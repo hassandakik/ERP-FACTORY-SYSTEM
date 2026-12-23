@@ -14,7 +14,7 @@ import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { openPeriodRevision } from "./accountingMutationSupport";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 export const relabelSchema = closedObject({
-  references: { type: "array", minItems: 1, maxItems: 15, items: { type: "string", minLength: 1, maxLength: 60 } },
+  references: { type: "array", minItems: 1, maxItems: 250, items: { type: "string", minLength: 1, maxLength: 60 } },
 });
 export const offloadSchema = closedObject({ containerId: { type: "integer", minimum: 1, maximum: 2147483647 } });
 function reject(): never {

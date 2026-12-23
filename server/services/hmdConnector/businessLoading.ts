@@ -15,7 +15,7 @@ export const dispatchSchemas = {
     lines: {
       type: "array",
       minItems: 1,
-      maxItems: 10,
+      maxItems: 250,
       items: closedObject({ articleCode: { type: "string", minLength: 1, maxLength: 50 }, expectedQty: id }),
     },
   }),

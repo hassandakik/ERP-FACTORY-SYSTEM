@@ -1,5 +1,5 @@
 import { isolatedIdentity } from "../server/services/hmdConnector/isolatedIdentity";
-import { saleFixture, destinationFixture } from "./hmd-erp-inventory-fixtures";
+import { saleFixture, stockInput, destinationFixture, transitFixture } from "./hmd-erp-inventory-fixtures";
 import { inventoryFixture, verifyInventory, purchasingFixture, verifyPurchasing } from "./hmd-erp-inventory-fixtures";
 import { businessFixtures } from "./hmd-business-fixtures";
 import { describe, it, expect, afterAll } from "vitest";
@@ -9,16 +9,16 @@ import type { Intent, Json } from "hmd-system-connector/security";
 import { businessWrites } from "../server/services/hmdConnector/businessWrites";
 import { selectedRules } from "../server/services/hmdConnector/isolatedRegistry";
 import { permits } from "../server/services/hmdConnector/isolatedPolicy";
-import entries from "../server/services/hmdConnector/business-writes.json";
+import { cases, assignProfile, checkRevocation } from "./hmd-action-cases";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 afterAll(async () => {
   await pool.end();
 });
 describe("ledger actions", () => {
-  it.each(entries)(
-    "scopes $resource $action, rejects altered and stale plans and rolls back",
-    async ({ resource, action, permission, routeId }) => {
+  it.each(cases)(
+    "scopes $resource $action delegated=$delegated createOnly=$createOnly $fx, rejects altered and stale plans and rolls back",
+    async ({ resource, action, permission, routeId, delegated, features, fx, createOnly }) => {
       const sale = resource.startsWith("erp.sales.") && ["edit", "import"].includes(action);
       const optional = !sale && routeId.includes("/api/vouchers/") && action !== "reverse";
       const url = new URL(process.env.DATABASE_URL ?? "postgresql://invalid");
@@ -79,11 +79,23 @@ describe("ledger actions", () => {
           expect(permits({ ...terminal, viewOnly: true }, rule, false)).toBe(false);
           expect(permits({ ...terminal, locationId: null }, rule, false)).toBe(false);
         }
+        expect(permits({ ...access, role: "Create Only" }, rule, false)).toBe(
+          action === "create" &&
+            [
+              "erp.stock",
+              "erp.parties",
+              "erp.rentals",
+              "factory.rentals",
+              "properties.rentals",
+              "retail.products",
+            ].includes(resource)
+        );
         const ownerRemoval = resource === "factory.bales" && action === "delete";
         const owner = { ...access, role: "Owner" };
-        expect(permits(owner, rule, false)).toBe(ownerRemoval);
+        const editOrder = resource === "erp.purchase-orders.edit" && action === "edit";
+        expect(permits(owner, rule, false)).toBe(ownerRemoval || editOrder);
         expect(permits({ ...owner, grant: { ...grant, approve: true } }, rule, true)).toBe(false);
-        expect(permits({ ...owner, can: (_key, verb) => verb !== "delete" }, rule, false)).toBe(false);
+        expect(permits({ ...owner, can: (_key, verb) => verb !== "delete" }, rule, false)).toBe(editOrder);
         expect(permits({ ...owner, viewOnly: true }, rule, false)).toBe(false);
         if (ownerRemoval)
           await db.query("update user_company_roles set role='Owner' where user_id=$1 and company_id=$2", [
@@ -119,21 +131,6 @@ describe("ledger actions", () => {
           loadingInput,
         } = businessFixtures(db, companyId, employeeId, accountId, resource, action, routeId, companyType, optional);
         const stock = resource === "erp.stock" || resource === "erp.stock.import";
-        async function stockInput(): Promise<Record<string, Json>> {
-          const stockGroupId = (
-            await db.query("insert into stock_groups(company_id,code,name) values($1,'G','Group') returning id", [
-              companyId,
-            ])
-          ).rows[0].id;
-          const item = { stockGroupId, name: "Jacket", code: "J1", uom: "Bale" };
-          if (action === "import") return { items: [item, { ...item, name: "Jeans", code: "J2" }] };
-          if (action === "create") return item;
-          const row = await db.query(
-            "insert into stock_items(company_id,code,name,stock_group_id,uom) values($1,'J1','Jacket',$2,'Bale') returning id",
-            [companyId, stockGroupId]
-          );
-          return { stockItemId: row.rows[0].id };
-        }
         const documentEntry = resource === "factory.daybook" && (action === "edit" || action === "delete");
         async function daybookInput(): Promise<Record<string, Json>> {
           const supplier = await db.query(
@@ -304,41 +301,17 @@ describe("ledger actions", () => {
           expect(permits({ ...access, can: (_k, v) => v !== "edit" }, rule, false)).toBe(false);
         const tracking = resource === "erp.containers.git",
           renumber = resource === "erp.purchase-orders.edit" && action === "edit";
-        async function transitFixture(): Promise<Record<string, Json>> {
-          const supplier = (
-            await db.query(
-              "insert into suppliers(company_id,code,legal_name,email) values($1,'SHIP','Test','ship@example.invalid') returning id",
-              [companyId]
-            )
-          ).rows[0].id;
-          const containerId = (
-            await db.query(
-              "insert into containers(company_id,container_number,import_date,supplier_id) values($1,'TR01',current_date,$2) returning id",
-              [companyId, supplier]
-            )
-          ).rows[0].id;
-          if (tracking) {
-            return { containerId, containerNumber: "TR01", trackingLocation: "Port", transporter: "Carrier" };
-          }
-          const purchaseOrderId = (
-            await db.query(
-              "insert into purchase_orders(company_id,container_id,po_number,supplier_id) values($1,$2,'PO1',$3) returning id",
-              [companyId, containerId, supplier]
-            )
-          ).rows[0].id;
-          return { purchaseOrderId, poNumber: "PO2" };
-        }
         const request: Record<string, Json> = destination
           ? await destinationFixture(db, companyId, employeeId)
           : sale
-            ? await saleFixture(db, companyId, accountId, resource)
+            ? await saleFixture(db, companyId, accountId, resource, fx)
             : resource === "erp.stock.closing-summary"
               ? await (async () => {
                   await inventoryFixture(db, companyId, false);
                   return { asOfDate: "2025-01-31", expectedItems: 1 };
                 })()
               : tracking || renumber
-                ? await transitFixture()
+                ? await transitFixture(db, companyId, tracking, fx === "POSTED")
                 : voidJournal
                   ? { voucherId: (await journal()).voucherId }
                   : resource === "retail.products"
@@ -346,7 +319,25 @@ describe("ledger actions", () => {
                         name: "Coat",
                         brandName: "Winter",
                         code: "WT",
-                        variants: [{ size: "M", color: "blue", cost: "10", sellingPrice: "18" }],
+                        variants: [
+                          {
+                            size: "M",
+                            color: "blue",
+                            cost: "10",
+                            sellingPrice: "18",
+                            stocks: [
+                              {
+                                quantity: 3,
+                                locationId: (
+                                  await db.query(
+                                    "insert into locations(company_id,code,name) values($1,'W','Shop') returning id",
+                                    [companyId]
+                                  )
+                                ).rows[0].id,
+                              },
+                            ],
+                          },
+                        ],
                       }
                     : payroll
                       ? await payrollFixture()
@@ -365,7 +356,7 @@ describe("ledger actions", () => {
                                   : documentEntry
                                     ? await daybookInput()
                                     : stock
-                                      ? await stockInput()
+                                      ? await stockInput(db, companyId, action)
                                       : loading
                                         ? await loadingInput()
                                         : worker
@@ -385,9 +376,23 @@ describe("ledger actions", () => {
                                                       : action === "edit"
                                                         ? { name: "Renamed", accountId }
                                                         : { accountId };
+        if (delegated) await assignProfile(db, companyId, employeeId, permission, action, features);
+        if (createOnly)
+          await db.query("update user_company_roles set role='Create Only' where user_id=$1 and company_id=$2", [
+            employeeId,
+            companyId,
+          ]);
         const identity = isolatedIdentity([grant], () => true);
         const live = await identity.resolve(db, employeeId, companyId);
         if (!live) throw Error(base);
+        if (delegated && live.customType) {
+          expect(permits({ ...live, customType: { ...live.customType, businessActions: [] } }, rule, false)).toBe(
+            false
+          );
+          expect(permits({ ...live, customType: { ...live.customType, pageActionSignatures: [] } }, rule, false)).toBe(
+            false
+          );
+        }
         expect(permits(live, rule, false), base + " live membership").toBe(true);
         expect(permits({ ...live, grant: { ...grant, operations: [] } }, rule, false)).toBe(false);
         expect(permits({ ...live, viewOnly: true }, rule, false)).toBe(false);
@@ -412,6 +417,7 @@ describe("ledger actions", () => {
           summary: string;
         };
         const post = invocation(".post", { previewId, request, summary });
+        if (delegated) await checkRevocation(db, companyId, permission, action, post.run);
         expect(layer.checkApprovalIntent({ ...actor, employeeId: "foreign" }, post.intent)).toBe(false);
         await expect(invocation(".post", { previewId, request, summary: "altered" }).run()).rejects.toThrow();
         await db.query("savepoint before_write");
@@ -445,13 +451,24 @@ describe("ledger actions", () => {
           const count = async () =>
             (await db.query("select id from stock_items where company_id=$1 and deleted_at is null", [companyId]))
               .rowCount;
-          expect(await count()).toBe(action === "delete" ? 0 : action === "import" ? 2 : 1);
+          expect(await count()).toBe(action === "delete" ? 0 : action === "import" ? 155 : 1);
           await expect(post.run()).rejects.toThrow();
           await db.query("rollback to before_write");
           expect(await count()).toBe(action === "delete" ? 1 : 0);
           return;
         }
         if (resource === "retail.products") {
+          expect(
+            (await db.query("select id from retail_variant_inventory where company_id=$1 and quantity=3", [companyId]))
+              .rowCount
+          ).toBe(1);
+          expect(
+            (
+              await db.query("select id from retail_stock_movements where company_id=$1 and quantity_delta=3", [
+                companyId,
+              ])
+            ).rowCount
+          ).toBe(1);
           expect(
             (await db.query("select barcode from retail_product_variants where company_id=$1", [companyId])).rows[0]
               .barcode
@@ -474,9 +491,20 @@ describe("ledger actions", () => {
               [companyId]
             )
           ).rows;
-          expect(rows.length).toBe(1);
-          expect(Number(rows[0].total_sales)).toBe(request.price ? 32 : 30);
-          expect(Number(rows[0].remaining)).toBe(request.price ? 5 : 4);
+          const imported = action === "import";
+          if (imported)
+            expect(
+              (
+                await db.query("select id from vouchers where company_id=$1 and currency=$2 and voucher_type='Sales'", [
+                  companyId,
+                  fx,
+                ])
+              ).rowCount
+            ).toBe(1);
+          expect(rows.map((r) => Number(r.total_sales)).sort()).toEqual(
+            imported ? [30] : [30, request.price ? 32 : 30]
+          );
+          expect(rows.map((r) => Number(r.remaining)).sort()).toEqual(imported ? [4] : request.price ? [5, 5] : [4, 6]);
           await expect(post.run()).rejects.toThrow();
           return;
         }
@@ -493,12 +521,21 @@ describe("ledger actions", () => {
           return;
         }
         if (tracking || renumber) {
+          if (fx === "POSTED")
+            expect(
+              (
+                await db.query(
+                  "select id from vouchers where company_id=$1 and voucher_number='P-OLD' and total_amount=195.25",
+                  [companyId]
+                )
+              ).rowCount
+            ).toBe(1);
           expect(
             (
               await db.query(
                 tracking
-                  ? "select id from containers where company_id=$1 and tracking_location='Port'"
-                  : "select id from purchase_orders where company_id=$1 and po_number='PO2'",
+                  ? "select id from containers where company_id=$1 and tracking_location='Port' and doc_received and duty_fee=80.25 and transport_fee=0 and eta='2026-08-10'"
+                  : "select id from purchase_orders where company_id=$1 and po_number='PO2' and freight=50.25 and discount=5",
                 [companyId]
               )
             ).rowCount
@@ -757,6 +794,14 @@ describe("ledger actions", () => {
           return;
         }
         if (resource === "properties.rentals") {
+          expect(
+            (
+              await db.query(
+                "select id from property_contracts where company_id=$1 and guarantee_amount=600 and guarantee_period='3 months'",
+                [companyId]
+              )
+            ).rowCount
+          ).toBe(1);
           expect(
             (
               await db.query("select id from property_monthly_ledger where company_id=$1 and expected_amount=200", [

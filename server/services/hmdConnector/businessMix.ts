@@ -24,7 +24,7 @@ export const mixSchemas = {
     supplierSources: {
       type: "array",
       minItems: 1,
-      maxItems: 10,
+      maxItems: 250,
       items: closedObject({ supplierId: id, weightKg: { type: "string", minLength: 1, maxLength: 14 } }),
     },
   }),

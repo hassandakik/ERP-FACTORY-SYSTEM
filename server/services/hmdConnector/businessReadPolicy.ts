@@ -1,3 +1,4 @@
+import { assignedFactoryPage, customRead } from "./businessPageAccess";
 import business from "./business-reads.json";
 import type { PoolClient } from "pg";
 import type { isolatedIdentity } from "./isolatedIdentity";
@@ -16,6 +17,9 @@ export const businessRules = business.map((b) => ({
   risk: "read",
   features: b.features,
 }));
+function customScope(a: Access, intent: Intent) {
+  return !a.customType || (a.role === "Normal User" && customRead(a.customType, intent.operationId) === true);
+}
 function enrolled(a: Access, intent: Intent) {
   return (
     intent.risk === "read" &&
@@ -23,15 +27,16 @@ function enrolled(a: Access, intent: Intent) {
     a.grant.companyId === a.companyId &&
     a.companyId === intent.companyId &&
     a.grant.operations.includes(intent.operationId) &&
-    !a.customType &&
-    !a.viewOnly &&
+    customScope(a, intent) &&
+    (!a.viewOnly || intent.action === "view") &&
     a.locationId === null &&
     !a.hidden.length
   );
 }
 function readRole(a: Access, b: (typeof business)[number]) {
   return (
-    ["Admin", "Developer"].includes(a.role) ||
+    ["Admin", "Developer", "Manager", "Normal User", "ERP Tester"].includes(a.role) ||
+    (a.role === "View Only" && b.action === "view") ||
     (a.role === "Owner" && b.action === "view" && ownerFactoryViews.has(b.pageId))
   );
 }
@@ -48,9 +53,14 @@ export async function allowBusinessRead(client: PoolClient, a: Access, intent: I
   const area = b.pageId.split(".")[0];
   if (area !== "factory") return a.companyType === area;
   if (!["factory", "factory_v2"].includes(a.companyType)) return false;
+  return factoryRead(client, a, b.pageId);
+}
+async function factoryRead(client: PoolClient, a: Access, pageId: string) {
   const denied = await client.query(
     "select 1 from factory_user_profiles where company_id=$1 and user_id=$2 and (not has_factory_access or hide_all_costs or cardinality(hidden_cost_fields)>0) for share",
     [a.companyId, a.employeeId]
   );
-  return denied.rowCount === 0;
+  if (denied.rowCount !== 0) return false;
+  if (["Admin", "Developer", "Owner"].includes(a.role)) return true;
+  return assignedFactoryPage(client, a, pageId);
 }

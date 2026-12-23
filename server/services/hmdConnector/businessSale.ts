@@ -1,9 +1,11 @@
+import { salePayment } from "./businessSalePayment";
+import { importCurrency } from "./businessSaleCurrency";
 import { closedObject } from "hmd-system-connector/mcp/schema";
 import { SecurityFault, type Json } from "hmd-system-connector/security";
 import type { PoolClient } from "pg";
 import Decimal from "decimal.js";
 import { and, eq, isNull } from "drizzle-orm";
-import { locations, stockItems, ledgerAccounts, vouchers, salesItems } from "@shared/schema";
+import { locations, stockItemCodeAliases, stockItems, ledgerAccounts, vouchers, salesItems } from "@shared/schema";
 import { administrator } from "./businessLedger";
 import { connectorTransaction } from "./connectorTransaction";
 import { openPeriodRevision } from "./accountingMutationSupport";
@@ -17,22 +19,31 @@ const id = { type: "integer", minimum: 1, maximum: 2147483647 } as const;
 const amount = { type: "string", minLength: 1, maxLength: 11 } as const;
 export const priceSchema = closedObject({ voucherId: id, saleItemId: id, price: amount });
 export const replaceSchema = closedObject({ voucherId: id, saleItemId: id, replacementStockItemId: id });
-export const importSchema = closedObject({
-  locationId: id,
-  cashAccountId: id,
-  reference: { type: "string", minLength: 1, maxLength: 50 },
-  saleDate: { type: "string", minLength: 10, maxLength: 10 },
-  items: {
-    type: "array",
-    minItems: 1,
-    maxItems: 10,
-    items: closedObject({
-      barcode: { type: "string", minLength: 1, maxLength: 60 },
-      quantity: { type: "integer", minimum: 1, maximum: 10000 },
-      rate: amount,
-    }),
+export const importSchema = closedObject(
+  {
+    locationId: id,
+    cashAccountId: id,
+    currency: { type: "string", maxLength: 3, enum: ["USD", "ZMW", "CFA", "CDF"] },
+    exchangeRate: { type: "string", minLength: 1, maxLength: 24 },
+    reference: { type: "string", minLength: 1, maxLength: 50 },
+    saleDate: { type: "string", minLength: 10, maxLength: 10 },
+    items: {
+      type: "array",
+      minItems: 1,
+      maxItems: 500,
+      items: closedObject(
+        {
+          barcode: { type: "string", minLength: 1, maxLength: 60 },
+          quantity: { type: "integer", minimum: 1, maximum: 10000 },
+          rate: { ...amount, maxLength: 15 },
+          originalCurrencyRate: { type: "string", minLength: 1, maxLength: 24 },
+        },
+        ["barcode", "quantity", "rate"]
+      ),
+    },
   },
-});
+  ["locationId", "cashAccountId", "reference", "saleDate", "items"]
+);
 function reject(): never {
   throw new SecurityFault("approval_conflict");
 }
@@ -73,8 +84,7 @@ async function loadImportAccounts(db: PoolClient, u: string, companyId: number, 
     !Number.isFinite(Date.parse(saleDate)) ||
     new Date(saleDate).toISOString().slice(0, 10) !== saleDate ||
     saleDate > (await companyBusinessDate(companyId, tx)) ||
-    !/^[A-Za-z0-9_-]+$/.test(reference) ||
-    new Set(items.map((i) => i.barcode)).size !== items.length
+    !/^[A-Za-z0-9_-]+$/.test(reference)
   )
     reject();
   await openPeriodRevision(tx, companyId, saleDate);
@@ -111,29 +121,66 @@ async function loadImportAccounts(db: PoolClient, u: string, companyId: number, 
     salesRevenueAccount,
   };
 }
+type SaleImport = Awaited<ReturnType<typeof loadImportAccounts>>;
+async function importCode({ tx, companyId }: SaleImport, barcode: string) {
+  const item = { id: stockItems.id, code: stockItems.code };
+  const direct = await tx
+    .select(item)
+    .from(stockItems)
+    .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, barcode)))
+    .for("share");
+  if (direct.length === 1) return direct[0];
+  if (direct.length) reject();
+  const a = stockItemCodeAliases;
+  const matches = await tx
+    .select(item)
+    .from(a)
+    .innerJoin(stockItems, eq(a.stockItemId, stockItems.id))
+    .where(and(eq(a.companyId, companyId), eq(stockItems.companyId, companyId), eq(a.aliasCode, barcode)))
+    .for("share");
+  if (matches.length !== 1) reject();
+  return matches[0];
+}
+async function resolveImportInventory(state: SaleImport) {
+  const cache = new Map<string, Awaited<ReturnType<typeof importCode>>>();
+  const totals = new Map<number, number>();
+  const rows = [];
+  for (const item of state.items) {
+    if (!/^\d{1,8}(\.\d{1,6})?$/.test(item.rate) || !new Decimal(item.rate).gt(0)) reject();
+    const product = cache.get(item.barcode) ?? (await importCode(state, item.barcode));
+    cache.set(item.barcode, product);
+    totals.set(product.id, (totals.get(product.id) ?? 0) + item.quantity);
+    rows.push({ ...item, barcode: product.code });
+  }
+  const inventory = [];
+  for (const [id, quantity] of [...totals].sort(([a], [b]) => a - b)) {
+    inventory.push([id, await available(state.db, state.companyId, state.locationId, id, String(quantity))]);
+  }
+  return { inventory, rows };
+}
 export async function importSalePlan(db: PoolClient, u: string, companyId: number, input: Json) {
   const importAccountsState = await loadImportAccounts(db, u, companyId, input);
   const { tx, actor, saleDate, locationId, cashAccountId, reference, items, location, cash, salesRevenueAccount } =
     importAccountsState;
-  const inventory = [];
-  for (const item of items) {
-    priceCheck(item.rate);
-    const rows = await tx
-      .select()
-      .from(stockItems)
-      .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, item.barcode)))
-      .for("share");
-    if (rows.length !== 1) reject();
-    inventory.push(await available(db, companyId, locationId, rows[0].id, String(item.quantity)));
-  }
+  const fx = await importCurrency(
+    tx,
+    companyId,
+    saleDate,
+    items,
+    input as { currency?: string; exchangeRate?: string }
+  );
+  const { inventory, rows } = await resolveImportInventory(importAccountsState);
   const requestSourceId = "hmd-" + reference;
   const summary = {
     reference,
     saleDate,
     locationId,
     cashAccountId,
-    items,
-    total: items.reduce((sum, i) => sum.plus(new Decimal(i.rate).mul(i.quantity)), new Decimal(0)).toFixed(2),
+    items: rows,
+    ...fx.lockedPosCurrency,
+    total:
+      fx.cfa?.usdTotal ??
+      items.reduce((sum, i) => sum.plus(new Decimal(i.rate).mul(i.quantity)), new Decimal(0)).toFixed(2),
   };
   return {
     summary,
@@ -142,10 +189,10 @@ export async function importSalePlan(db: PoolClient, u: string, companyId: numbe
       const { createdVoucher: v } = await postPosImport(
         {
           companyId,
-          items,
-          lockedPosCurrency: { currency: "USD", exchangeRate: null },
-          nativeRate: null,
-          usdTimesRate: () => null,
+          items: rows,
+          lockedPosCurrency: fx.lockedPosCurrency,
+          nativeRate: fx.nativeRate,
+          usdTimesRate: fx.usdTimesRate,
           locationId,
           saleDate,
           cashAccountId,
@@ -161,7 +208,13 @@ export async function importSalePlan(db: PoolClient, u: string, companyId: numbe
   };
 }
 
-async function lockCashSale(db: PoolClient, u: string, companyId: number, input: Json) {
+function saleCurrency(v: typeof vouchers.$inferSelect) {
+  return (
+    ["USD", "ZMW", "CDF", "CFA"].includes(v.currency ?? "") &&
+    (v.currency === "USD" || new Decimal(v.exchangeRate ?? 0).gt(0))
+  );
+}
+async function lockOriginalSale(db: PoolClient, u: string, companyId: number, input: Json) {
   const tx = connectorTransaction(db),
     actor = await administrator(tx, companyId, u);
   const { voucherId, saleItemId, replacementStockItemId, price } = input as {
@@ -178,16 +231,15 @@ async function lockCashSale(db: PoolClient, u: string, companyId: number, input:
   if (
     !v ||
     v.voucherType !== "Sales" ||
-    v.currency !== "USD" ||
+    !saleCurrency(v) ||
     v.optional ||
-    v.isCreditSale ||
     !v.locationId ||
     v.voucherDate > (await companyBusinessDate(companyId, tx))
   )
     reject();
   return { db, companyId, tx, actor, voucherId, saleItemId, replacementStockItemId, price, v };
 }
-async function loadSingleSaleLine({
+async function loadSaleLines({
   db,
   companyId,
   tx,
@@ -197,64 +249,76 @@ async function loadSingleSaleLine({
   actor,
   replacementStockItemId,
   price,
-}: Awaited<ReturnType<typeof lockCashSale>>) {
+}: Awaited<ReturnType<typeof lockOriginalSale>>) {
   await requireStandaloneJournal(db, voucherId);
   await openPeriodRevision(tx, companyId, v.voucherDate);
   if (v.effectiveDate && v.effectiveDate !== v.voucherDate) reject();
   if (!v.locationId) reject();
   const location = await locationFor(tx, companyId, v.locationId);
-  const entries = (
-    await db.query(
-      "select e.* from voucher_entries e join ledger_accounts l on l.id=e.ledger_account_id and l.company_id=$2 and l.active and not l.is_hidden and l.deleted_at is null where e.voucher_id=$1 order by e.id for update",
-      [voucherId, companyId]
-    )
-  ).rows;
+  const entries = await salePayment(tx, companyId, voucherId, v.totalAmount ?? "0");
+  const lines = await tx
+    .select()
+    .from(salesItems)
+    .where(eq(salesItems.voucherId, voucherId))
+    .orderBy(salesItems.id)
+    .for("update");
+  const line = lines.find((l) => l.id === saleItemId);
   if (
-    entries.length !== 2 ||
-    (await db.query("select id from voucher_entries where voucher_id=$1", [voucherId])).rowCount !== 2
+    !line ||
+    lines.some((l) => !l.stockItemId || !new Decimal(l.quantity).gt(0)) ||
+    !lines.reduce((sum, l) => sum.plus(l.totalSales), new Decimal(0)).eq(v.totalAmount ?? 0)
   )
     reject();
-  const lines = await tx.select().from(salesItems).where(eq(salesItems.voucherId, voucherId)).for("update");
-  const line = lines[0];
-  const invalidSaleLine = () =>
-    lines.length !== 1 ||
-    line.id !== saleItemId ||
-    !line.stockItemId ||
-    !new Decimal(line.totalSales).eq(v.totalAmount ?? 0) ||
-    !new Decimal(line.quantity).gt(0);
-  if (invalidSaleLine()) reject();
-  return { db, companyId, tx, actor, voucherId, saleItemId, replacementStockItemId, price, v, location, entries, line };
+  return {
+    db,
+    companyId,
+    tx,
+    actor,
+    voucherId,
+    saleItemId,
+    replacementStockItemId,
+    price,
+    v,
+    location,
+    entries,
+    line,
+    lines,
+  };
 }
-async function buildSaleCorrection({
-  db,
-  companyId,
-  voucherId,
-  saleItemId,
-  replacementStockItemId,
-  price,
-  location,
-  line,
-  tx,
-  actor,
-  v,
-  entries,
-}: Awaited<ReturnType<typeof loadSingleSaleLine>>) {
-  const before = await available(db, companyId, location.id, line.stockItemId, "0");
-  const after = replacementStockItemId
-    ? await available(db, companyId, location.id, replacementStockItemId, line.quantity)
-    : null;
-  if (replacementStockItemId === line.stockItemId) reject();
-  if (!replacementStockItemId) {
-    if (!price || new Decimal(line.sellingPrice).eq(price)) reject();
-    priceCheck(price);
+
+type SaleState = Awaited<ReturnType<typeof loadSaleLines>>;
+async function inventoryRevision(state: SaleState) {
+  const ids = new Set(state.lines.map((l) => l.stockItemId));
+  if (state.replacementStockItemId) ids.add(state.replacementStockItemId);
+  const rows = [];
+  for (const id of [...ids].sort((a, b) => a - b)) {
+    const quantity = id === state.replacementStockItemId ? state.line.quantity : "0";
+    rows.push([id, await available(state.db, state.companyId, state.location.id, id, quantity)]);
   }
-  const items = replacementStockItemId
-    ? buildPosReplacementSaleItems(
-        [line],
-        new Map([[saleItemId, [{ saleItemId, replacementStockItemId, quantity: Number(line.quantity) }]]])
-      ).items
-    : [{ id: line.id, stockItemId: line.stockItemId, quantity: line.quantity, sellingPrice: price }];
+  return rows;
+}
+function saleRows({ lines, saleItemId, replacementStockItemId, line, price }: SaleState) {
+  if (replacementStockItemId === line.stockItemId) reject();
+  if (replacementStockItemId)
+    return buildPosReplacementSaleItems(
+      lines,
+      new Map([[saleItemId, [{ saleItemId, replacementStockItemId, quantity: Number(line.quantity) }]]])
+    ).items;
+  if (!price || new Decimal(line.sellingPrice).eq(price)) reject();
+  priceCheck(price);
+  return buildPosReplacementSaleItems(lines, new Map()).items.map((l) =>
+    l.id === saleItemId
+      ? { id: line.id, stockItemId: line.stockItemId, quantity: line.quantity, sellingPrice: price }
+      : l
+  );
+}
+
+async function buildSaleCorrection(state: SaleState) {
+  const { line, price, voucherId, saleItemId, location, replacementStockItemId, v } = state;
+  const items = saleRows(state);
+  const inventory = await inventoryRevision(state);
   const total = price ? new Decimal(price).mul(line.quantity).toFixed(2) : String(line.totalSales);
+  const voucherTotal = new Decimal(v.totalAmount ?? 0).minus(line.totalSales).plus(total).toFixed(2);
   const summary = {
     voucherId,
     saleItemId,
@@ -264,18 +328,51 @@ async function buildSaleCorrection({
     stockItemId: replacementStockItemId ?? line.stockItemId,
     previous: line.totalSales,
     total,
+    voucherTotal,
+    lineCount: state.lines.length,
+    currency: v.currency,
+    exchangeRate: v.exchangeRate,
+    isCreditSale: !!v.isCreditSale,
+    payment: state.entries.payment,
   };
-  return { db, companyId, tx, actor, voucherId, v, location, entries, line, before, after, items, total, summary };
+  return { ...state, inventory, items, total, summary };
+}
+async function checkSale(state: Awaited<ReturnType<typeof buildSaleCorrection>>) {
+  const { tx, companyId, voucherId, summary, lines, line } = state;
+  const [voucher] = await tx
+    .select()
+    .from(vouchers)
+    .where(and(eq(vouchers.companyId, companyId), eq(vouchers.id, voucherId)));
+  if (!voucher || !new Decimal(voucher.totalAmount ?? 0).eq(summary.voucherTotal)) reject();
+  if (
+    voucher.currency !== state.v.currency ||
+    voucher.exchangeRate !== state.v.exchangeRate ||
+    !!voucher.isCreditSale !== !!state.v.isCreditSale
+  )
+    reject();
+  const saved = await salePayment(tx, companyId, voucherId, summary.voucherTotal);
+  if (JSON.stringify([saved.payment, saved.revenue]) !== JSON.stringify([state.entries.payment, state.entries.revenue]))
+    reject();
+  const posted = await tx.select().from(salesItems).where(eq(salesItems.voucherId, voucherId));
+  const key = (id: number, q: string, amount: string) =>
+    JSON.stringify([id, new Decimal(q).toString(), new Decimal(amount).toString()]);
+  const expected = lines.map((l) =>
+    l.id === line.id
+      ? key(summary.stockItemId, l.quantity, summary.total)
+      : key(l.stockItemId, l.quantity, l.totalSales)
+  );
+  const actual = posted.map((l) => key(l.stockItemId, l.quantity, l.totalSales));
+  if (JSON.stringify(expected.sort()) !== JSON.stringify(actual.sort())) reject();
 }
 export async function salePlan(db: PoolClient, u: string, companyId: number, input: Json) {
-  const cashSaleState = await lockCashSale(db, u, companyId, input);
-  const singleSaleLineState = await loadSingleSaleLine(cashSaleState);
-  const saleCorrectionState = await buildSaleCorrection(singleSaleLineState);
-  const { tx, actor, voucherId, v, location, entries, line, before, after, items, total, summary } =
+  const cashSaleState = await lockOriginalSale(db, u, companyId, input);
+  const saleLinesState = await loadSaleLines(cashSaleState);
+  const saleCorrectionState = await buildSaleCorrection(saleLinesState);
+  const { tx, actor, voucherId, v, location, entries, line, lines, inventory, items, total, summary } =
     saleCorrectionState;
   return {
     summary,
-    revision: JSON.stringify([v, line, entries, before, after]),
+    revision: JSON.stringify([v, lines, entries, inventory]),
     async apply() {
       const result = await applyPosSaleUpdateTx(
         tx,
@@ -290,7 +387,7 @@ export async function salePlan(db: PoolClient, u: string, companyId: number, inp
             items,
             paymentAccountType: undefined,
             paymentAccountId: undefined,
-            isCreditSale: false,
+            isCreditSale: !!v.isCreditSale,
             voucherDate: v.voucherDate,
             locationId: location.id,
           },
@@ -304,11 +401,7 @@ export async function salePlan(db: PoolClient, u: string, companyId: number, inp
         }
       );
       if (result.error) reject();
-      const readback = await db.query(
-        "select s.id from sales_items s join vouchers v on v.id=s.voucher_id where v.company_id=$1 and v.id=$2 and s.stock_item_id=$3 and s.total_sales=$4 and v.total_amount=$4",
-        [companyId, voucherId, summary.stockItemId, total]
-      );
-      if (readback.rowCount !== 1) reject();
+      await checkSale(saleCorrectionState);
       await logAudit(
         {
           ...actor,

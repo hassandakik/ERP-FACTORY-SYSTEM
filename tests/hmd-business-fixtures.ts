@@ -25,7 +25,7 @@ export function businessFixtures(
         reference: "test",
         description: "Synthetic",
         lines: [
-          { accountId, side: "debit", amount: "10" },
+          { accountId, side: "debit", amount: "10", narration: "Synthetic test" },
           { accountId: Number(other), side: "credit", amount: "10" },
         ],
       };
@@ -66,6 +66,8 @@ export function businessFixtures(
         tenantName: "Test Tenant",
         startDate: new Date().toISOString().slice(0, 10),
         rentalAmount: "200",
+        guaranteeAmount: "600",
+        guaranteePeriod: "3 months",
       };
     return action === "edit" ? { unitId, notes: "New notes" } : { unitId };
   }

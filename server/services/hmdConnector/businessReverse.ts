@@ -64,7 +64,7 @@ export async function reversalPlan(db: PoolClient, employeeId: string, companyId
     original.voucher.voucherType !== "Journal" ||
     original.voucher.optional ||
     original.voucher.currency !== "USD" ||
-    original.entries.length > 20;
+    original.entries.length > 250;
   if (!original || invalidOriginal()) reject();
   await requireStandaloneJournal(db, voucherId);
   await assertExactReversalAllowedTx(tx, companyId, voucherId);

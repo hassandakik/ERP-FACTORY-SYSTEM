@@ -98,7 +98,7 @@ async function revisionItems(db: PoolClient, companyId: number, revisionId: numb
       revisionId,
     ])
   ).rows;
-  if (!items.length || items.length > 12) reject();
+  if (!items.length || items.length > 250) reject();
   for (const item of items)
     if (
       (item.source_location_id ?? sourceLocation) !== sourceLocation ||

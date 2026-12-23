@@ -4,7 +4,7 @@ import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { closedObject } from "hmd-system-connector/mcp/schema";
 import { SecurityFault, type Json } from "hmd-system-connector/security";
 import type { PoolClient } from "pg";
-import { administrator } from "./businessLedger";
+import { masterActor } from "./businessDelegation";
 import { connectorTransaction } from "./connectorTransaction";
 import { createCustomerTx, updateCustomerTx } from "../../routes/customers/customerService";
 import { updateSupplierTx } from "../../routes/suppliers/supplierServiceHelpers";
@@ -26,7 +26,11 @@ export async function partyPlan(
   input: Json
 ) {
   const tx = connectorTransaction(db),
-    actor = { ...(await administrator(tx, companyId, userId)), role: "Admin" };
+    actor = await masterActor(tx, companyId, userId, {
+      resource,
+      action,
+      body: action === "edit" ? { phone: (input as { phone: string }).phone } : input,
+    });
   const supplier = resource === "erp.suppliers.edit";
   const { partyId, legalName, phone } = input as { partyId: number; legalName: string; phone: string };
   if (!/^[+0-9() .-]+$/.test(phone) || !/[0-9]/.test(phone)) conflict();

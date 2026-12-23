@@ -46,14 +46,14 @@ function posAdapter({ resource, action }: Spec) {
     return {
       action: "import" as const,
       schema: importSchema,
-      toolPurpose: "import USD POS sale at one location",
+      toolPurpose: "import POS sale with dated USD, ZMW, CFA or CDF pricing",
       plan: importSalePlan,
     };
   if (["erp.sales.pos-edit", "erp.sales.tools"].includes(resource) && action === "edit")
     return {
       action: "edit" as const,
       schema: priceSchema,
-      toolPurpose: "correct single-line USD POS price",
+      toolPurpose: "correct a POS line in USD and preserve payment account and historical currency",
       plan: salePlan,
     };
   if (resource === "erp.sales.item-replacement" && action === "edit")
@@ -76,21 +76,21 @@ function transitAdapter({ resource, action }: Spec) {
     return {
       action: "create" as const,
       schema: trackingSchema,
-      toolPurpose: "import one own in-transit tracking row",
+      toolPurpose: "import in-transit transport, dates, documents and fees",
       plan: trackingPlan,
     };
   if (resource === "erp.purchase-orders.edit" && action === "edit")
     return {
       action: "edit" as const,
       schema: numberSchema,
-      toolPurpose: "renumber open unposted zero-value purchase order",
+      toolPurpose: "edit open purchase order number and supplier-paid USD charges",
       plan: numberPlan,
     };
   if (resource === "properties.rentals" && action === "create")
     return {
       action: "create" as const,
       schema: contractSchema,
-      toolPurpose: "start independent USD lease without guarantee and create due rows",
+      toolPurpose: "start independent USD lease with optional guarantee terms and create due rows",
       plan: contractPlan,
     };
 }
@@ -106,7 +106,7 @@ function catalogAdapter({ resource, action }: Spec) {
     return {
       action: "create" as const,
       schema: retailSchema,
-      toolPurpose: "create retail product with generated barcodes and zero stock",
+      toolPurpose: "create retail product with variants, barcodes and opening inventory",
       plan: retailPlan,
     };
   if (resource === "factory.bales.relabel" && action === "edit")
@@ -334,7 +334,7 @@ function orderAdapter({ resource, action, routeId }: Spec) {
       action: "delete" as const,
       schema: orderSchemas.approve,
       toolPurpose: "soft-delete empty draft order",
-      plan: removeOrderPlan,
+      plan: (db: PoolClient, u: string, c: number, input: Json) => removeOrderPlan(db, u, c, input, resource),
     };
   if (resource === "factory.invoicing" && action === "edit")
     return { action: "edit" as const, schema: dateSchema, toolPurpose: "change draft order date", plan: orderDatePlan };

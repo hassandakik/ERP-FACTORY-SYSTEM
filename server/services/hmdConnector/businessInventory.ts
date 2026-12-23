@@ -67,7 +67,7 @@ export async function transferPlan(db: PoolClient, userId: string, companyId: nu
     .where(eq(stockTransferItems.transferId, transferId))
     .orderBy(stockTransferItems.id)
     .for("update");
-  if (!items.length || items.length > 15) reject();
+  if (!items.length || items.length > 250) reject();
   const src = items.map((i) => i.sourceLocationId ?? t.sourceLocationId);
   if (src.some((x) => !x || x === t.destinationLocationId)) reject();
   const locations = [...new Set([...src, t.destinationLocationId])];

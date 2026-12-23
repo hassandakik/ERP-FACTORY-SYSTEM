@@ -1,3 +1,5 @@
+import { assignedFactoryPage } from "./businessPageAccess";
+import { verifiedMasterCreate } from "./businessDelegation";
 import { customOperationAllowed } from "./customOperationAccess";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { withCurrentGrant } from "./accountPeriodReportBinding";
@@ -66,8 +68,18 @@ function permitsRemaining({ companyType, locationId }: Access, rule: Rule) {
   if (rule.resource.startsWith("properties.")) return companyType === "properties";
   return true;
 }
+function businessArea(access: Access, rule: Rule) {
+  const area = rule.resource.split(".")[0];
+  return area === "factory" ? ["factory", "factory_v2"].includes(access.companyType) : area === access.companyType;
+}
+function delegatedScope(access: Access, rule: Rule, approval: boolean) {
+  if (approval || !businessArea(access, rule) || access.locationId !== null) return false;
+  if (access.role === "Create Only") return verifiedMasterCreate(rule.resource, rule.requires);
+  return access.role === "Normal User" && !!access.customType && customOperationAllowed(access.customType, rule);
+}
 function permitsBusinessCompany(access: Access, rule: Rule, approval: boolean) {
-  if (access.customType || access.viewOnly || !access.can(rule.permission, "view")) return false;
+  if (access.viewOnly || !access.can(rule.permission, "view")) return false;
+  if (access.role === "Create Only" || access.customType) return delegatedScope(access, rule, approval);
   if (destinationRule(rule))
     return (
       access.companyType === "erp" &&
@@ -78,6 +90,11 @@ function permitsBusinessCompany(access: Access, rule: Rule, approval: boolean) {
   return ordinaryBusinessScope(access, rule, approval);
 }
 function ordinaryBusinessScope(access: Access, rule: Rule, approval: boolean) {
+  if (!approval && rule.resource === "erp.purchase-orders.edit" && rule.requires === "edit")
+    return access.companyType === "erp" && hasRolePermission(access.role, "company.privileged");
+  return ordinaryActor(access, rule, approval);
+}
+function ordinaryActor(access: Access, rule: Rule, approval: boolean) {
   const ownerRemoval =
     !approval &&
     access.role === "Owner" &&
@@ -86,8 +103,7 @@ function ordinaryBusinessScope(access: Access, rule: Rule, approval: boolean) {
     rule.requires === "delete" &&
     ["business.factory.bales.delete.preview", "business.factory.bales.delete.post"].includes(rule.id);
   if (access.role !== "Admin" && !ownerRemoval) return false;
-  const group = rule.resource.split(".")[0];
-  return group === "factory" ? ["factory", "factory_v2"].includes(access.companyType) : group === access.companyType;
+  return businessArea(access, rule);
 }
 function permitsCompany(access: Access, rule: Rule, approval: boolean) {
   if (rule.id.startsWith("business.")) return permitsBusinessCompany(access, rule, approval);
@@ -99,6 +115,9 @@ function permitsCompany(access: Access, rule: Rule, approval: boolean) {
   if (rule.id.startsWith("phase9.factory.") && !["factory", "factory_v2"].includes(access.companyType)) return false;
   return true;
 }
+function verifiedCreate(rule: Rule) {
+  return rule.id.startsWith("business.") && verifiedMasterCreate(rule.resource, rule.requires);
+}
 function permitsAction(access: Access, rule: Rule) {
   const { grant, can, role } = access;
   if (!extraRights(can, rule)) return false;
@@ -106,7 +125,8 @@ function permitsAction(access: Access, rule: Rule) {
     return false;
   if (
     access.hidden.length > 0 ||
-    ((access.viewOnly || hasRolePermission(role, "restricted.create_only")) && rule.requires !== "view")
+    ((access.viewOnly || (hasRolePermission(role, "restricted.create_only") && !verifiedCreate(rule))) &&
+      rule.requires !== "view")
   )
     return false;
   return true;
@@ -144,10 +164,22 @@ async function privilegedPermissions({ client, id, intent, rule }: Scope) {
   return true;
 }
 async function permitsFeatures(scope: Scope) {
-  const { client, id, intent, access, rule } = scope;
+  const { client, access, rule } = scope;
   if (!/^(phase9|phase10|phase11|business)\./.test(rule.id) || !rule.features?.length) return true;
-  if (!(await allowErpFeatures(client, access, rule.features, rule.id.startsWith("business.") && scope.approval)))
+  if (
+    !(await allowErpFeatures(
+      client,
+      access,
+      rule.features,
+      rule.id.startsWith("business.") && scope.approval,
+      verifiedCreate(rule)
+    ))
+  )
     return false;
+  return factoryFeatures(scope);
+}
+async function factoryFeatures(scope: Scope) {
+  const { client, id, intent, access, rule } = scope;
   if (
     rule.id.startsWith("phase9.") ||
     rule.permission.startsWith("factory.") ||
@@ -158,6 +190,8 @@ async function permitsFeatures(scope: Scope) {
       [intent.companyId, id]
     );
     if (denied.rowCount) return false;
+    if (rule.id.startsWith("business.") && (access.customType || access.role === "Create Only"))
+      return assignedFactoryPage(client, access, rule.resource);
   }
   return privilegedPermissions(scope);
 }
@@ -214,7 +248,8 @@ async function permitsPurchaseExtensions(scope: Scope, request: Json) {
 }
 async function permitsDestination(identity: ReturnType<typeof isolatedIdentity>, scope: Scope) {
   const { intent, access, rule } = scope;
-  const request = rule.risk === "sensitive" ? field(field(intent.input, "plan"), "request") : intent.input;
+  const payload = rule.id.startsWith("business.") ? intent.input : field(intent.input, "plan");
+  const request = rule.risk === "sensitive" ? field(payload, "request") : intent.input;
   if (rule.id.startsWith("phase10.remaining.erp_pos_post.")) {
     if (!(await permitsPosDestination(identity, scope, request))) return false;
   }

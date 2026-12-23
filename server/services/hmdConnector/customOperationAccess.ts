@@ -1,3 +1,5 @@
+import { customRead } from "./businessPageAccess";
+import { delegatedMaster } from "./businessDelegation";
 import type { CustomUserType } from "@shared/customUserTypes";
 import { customDataReadAllowed } from "@shared/customDataReadPolicy";
 import { projectedMasterPage } from "@shared/customFinancialFields";
@@ -8,6 +10,9 @@ const pages = new Map(manifest.bindings.map((b) => ["phase5." + b.name, b]));
 
 export function customOperationAllowed(entry: CustomUserType | undefined, rule: Rule) {
   if (!entry) return true;
+  if (rule.id.startsWith("business.")) return delegatedMaster(entry, rule.resource, rule.requires);
+  const read = customRead(entry, rule.id);
+  if (read !== undefined) return read;
   const page = pages.get(rule.id);
   if (page) return pageAllowed(entry, rule, page);
   return otherAllowed(entry, rule);

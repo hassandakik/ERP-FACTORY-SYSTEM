@@ -1,3 +1,5 @@
+import { assertCustomRecordDeletion } from "../security/customBusinessActionGate";
+import { masterActor } from "./businessDelegation";
 import { and, eq, isNull } from "drizzle-orm";
 import { customerOrders } from "@shared/schema";
 import { closedObject } from "hmd-system-connector/mcp/schema";
@@ -58,9 +60,15 @@ export async function pressingPlan(db: PoolClient, userId: string, companyId: nu
   }
   return { summary, revision: JSON.stringify(previous ?? null), apply };
 }
-export async function removeOrderPlan(db: PoolClient, userId: string, companyId: number, input: Json) {
+export async function removeOrderPlan(
+  db: PoolClient,
+  userId: string,
+  companyId: number,
+  input: Json,
+  resource: string
+) {
   const tx = connectorTransaction(db),
-    actor = await administrator(tx, companyId, userId);
+    actor = await masterActor(tx, companyId, userId, { resource: resource, action: "delete", body: input });
   const { orderId } = input as { orderId: number };
   const o = customerOrders;
   const scope = and(
@@ -73,6 +81,13 @@ export async function removeOrderPlan(db: PoolClient, userId: string, companyId:
   const [order] = await tx.select().from(o).where(scope).for("update");
   if (!order || order.locationId || order.proformaIdUsed || order.totalQtyBales || Number(order.grandTotal) !== 0)
     conflict();
+  if (actor.role !== "Admin")
+    await assertCustomRecordDeletion(tx, {
+      companyId,
+      userId,
+      resource: "factory.customer_orders",
+      recordDate: order.orderDate,
+    });
   const linked = await db.query(
     "select 1 from customer_order_bales where order_id=$1 union all select 1 from customer_order_charges where order_id=$1 limit 1",
     [orderId]

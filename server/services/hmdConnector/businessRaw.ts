@@ -23,7 +23,7 @@ export const rawSchemas = {
   import: closedObject({
     items: {
       type: "array",
-      maxItems: 20,
+      maxItems: 250,
       minItems: 1,
       items: closedObject({ ...fields, containerNumber: text(100), supplierName: text(150), usedKg: text(14) }),
     },

@@ -39,9 +39,9 @@ export function administrator(tx: Tx, companyId: number, userId: string) {
 export function preStockRemovalActor(tx: Tx, companyId: number, userId: string) {
   return companyActor(tx, companyId, userId, ["Admin", "Owner"]);
 }
-async function companyActor(tx: Tx, companyId: number, userId: string, roles: string[]) {
+export async function companyActor(tx: Tx, companyId: number, userId: string, roles: string[]) {
   const [u] = await tx
-    .select({ username: users.username })
+    .select({ username: users.username, role: userCompanyRoles.role })
     .from(users)
     .innerJoin(userCompanyRoles, eq(users.id, userCompanyRoles.userId))
     .where(
@@ -54,7 +54,7 @@ async function companyActor(tx: Tx, companyId: number, userId: string, roles: st
     )
     .for("share");
   if (!u || pcLocalEntryMode()) throw new SecurityFault("access_denied");
-  return { userId, username: u.username };
+  return { userId, username: u.username, role: u.role };
 }
 async function retire(tx: Tx, before: LedgerAccount, actor: Awaited<ReturnType<typeof administrator>>) {
   const { companyId, id, name, code, accountType, subType, openingBalance, openingBalanceSide } = before;

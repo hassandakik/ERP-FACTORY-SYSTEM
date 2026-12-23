@@ -80,10 +80,10 @@ async function loadJournalLines({
       .from(voucherEntries)
       .where(eq(voucherEntries.voucherId, voucherId))
       .orderBy(voucherEntries.id)
-      .limit(21)
+      .limit(251)
       .for("update");
   const entries = await read();
-  if (entries.length < 2 || entries.length > 20 || entries.some((e) => e.companyId !== companyId)) reject();
+  if (entries.length < 2 || entries.length > 250 || entries.some((e) => e.companyId !== companyId)) reject();
   await assertStoredVoucherLinesValidTx(tx, { ...v, optional: false });
   const lines = entries.map(line);
   const amount = lines.reduce((sum, l) => sum.plus(l.debit), new Decimal(0));

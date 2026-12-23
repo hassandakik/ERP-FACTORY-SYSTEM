@@ -14,21 +14,25 @@ import { isSystemResolvedAccountCode } from "../accounting/system-accounts/syste
 import { line } from "./businessReverse";
 
 const text = (maxLength: number) => ({ type: "string", minLength: 1, maxLength }) as const;
-const entry = closedObject({
-  accountId: { type: "integer", minimum: 1, maximum: 2147483647 },
-  side: { type: "string", enum: ["debit", "credit"], maxLength: 6 },
-  amount: text(16),
-});
+const entry = closedObject(
+  {
+    accountId: { type: "integer", minimum: 1, maximum: 2147483647 },
+    side: { type: "string", enum: ["debit", "credit"], maxLength: 6 },
+    amount: text(16),
+    narration: text(255),
+  },
+  ["accountId", "side", "amount"]
+);
 export const journalSchema = closedObject({
   date: text(10),
   reference: text(48),
   description: text(180),
-  lines: { type: "array", minItems: 2, maxItems: 20, items: entry },
+  lines: { type: "array", minItems: 2, maxItems: 250, items: entry },
 });
 function reject(): never {
   throw new SecurityFault("approval_conflict");
 }
-type Row = { accountId: number; side: string; amount: string };
+type Row = { accountId: number; side: string; amount: string; narration?: string };
 async function loadJournalAccounts(
   db: PoolClient,
   employeeId: string,
@@ -80,6 +84,7 @@ export async function createJournalPlan(
     if (!/^(0|[1-9]\d{0,11})(\.\d{1,2})?$/.test(l.amount)) reject();
     return {
       ledgerAccountId: l.accountId,
+      ...(l.narration ? { narration: l.narration } : {}),
       debitAmount: l.side === "debit" ? l.amount : "0",
       creditAmount: l.side === "credit" ? l.amount : "0",
     };
@@ -95,6 +100,7 @@ export async function createJournalPlan(
   const sourceModule = resource.startsWith("factory.") ? "FACTORY" : "ERP";
   const summary = {
     accounts: accounts.rows,
+    lines,
     sourceModule,
     currency: "USD",
     total: String(request.voucher.totalAmount),

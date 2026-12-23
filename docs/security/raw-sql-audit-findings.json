@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 9844,
+    "scannedFiles": 9850,
     "perRoot": {
-      "server": 5270,
+      "server": 5275,
       "shared": 366,
       "scripts": 399,
       "migrations": 205,
-      "tests": 3601
+      "tests": 3602
     },
     "totalSites": 1591,
     "byCategory": {
@@ -28489,7 +28489,7 @@
       "findingId": "RSQL-1282",
       "id": "b5d45071444716141709",
       "path": "tests/hmd-business-reads.database.test.ts",
-      "line": 88,
+      "line": 104,
       "category": "indirect-query-text",
       "sink": "op.execute",
       "context": "<module>",
@@ -28513,7 +28513,7 @@
       "findingId": "RSQL-1283",
       "id": "c9e92b5921241484f21f",
       "path": "tests/hmd-business-reads.database.test.ts",
-      "line": 133,
+      "line": 149,
       "category": "indirect-query-text",
       "sink": "op.execute",
       "context": "<module>",

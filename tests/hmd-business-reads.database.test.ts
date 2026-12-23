@@ -66,6 +66,22 @@ describe("Scoped business reads", () => {
     await client.query("begin");
     try {
       expect(await allowBusinessRead(client, access, intent)).toBe(true);
+      const profile = { id: "fixture", name: "Limited", members: [1], grants: b.features };
+      const member = { ...access, role: "Normal User", customType: profile };
+      expect(await allowBusinessRead(client, { ...member, customType: { ...profile, grants: [] } }, intent)).toBe(
+        false
+      );
+      expect(
+        await allowBusinessRead(client, { ...member, customType: { ...profile, maskFinancialFields: true } }, intent)
+      ).toBe(false);
+      if (b.pageId.startsWith("factory.")) {
+        expect(
+          await allowBusinessRead(client, { ...member, customType: { ...profile, factoryPages: [] } }, intent)
+        ).toBe(false);
+      } else {
+        expect(await allowBusinessRead(client, member, intent)).toBe(true);
+        expect(await allowBusinessRead(client, { ...access, role: "View Only" }, intent)).toBe(b.action === "view");
+      }
       const owner = { ...access, role: "Owner" };
       expect(await allowBusinessRead(client, owner, intent)).toBe(
         b.action === "view" &&

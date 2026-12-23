@@ -47,9 +47,16 @@ export async function allowErpFeatures(
   client: PoolClient,
   access: Access,
   features: readonly string[],
-  approval = false
+  approval = false,
+  verifiedCreate = false
 ) {
-  if (!features.length || access.locationId !== null || ["POS", "Create Only"].includes(access.role)) return false;
+  if (
+    !features.length ||
+    access.locationId !== null ||
+    access.role === "POS" ||
+    (access.role === "Create Only" && !verifiedCreate)
+  )
+    return false;
   const tx = connectorTransaction(client);
   // Company-wide pages must never reveal totals or references outside a location assignment.
   const [limited] = await tx
