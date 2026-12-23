@@ -18,40 +18,55 @@ export function FactoryWorkerFormFields({ model }: FactoryWorkersModelProps) {
     <>
       <PersonFormSection title="Identity">
         <div className="space-y-1">
-          <Label className="text-xs">Full Name *</Label>
+          <Label className="text-xs" htmlFor="input-fullName">
+            Full Name *
+          </Label>
           <Input
+            id="input-fullName"
             value={formData.fullName}
             onChange={(e) => updateField("fullName", e.target.value)}
             data-testid="input-fullName"
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Father Name</Label>
+          <Label className="text-xs" htmlFor="input-fatherName">
+            Father Name
+          </Label>
           <Input
+            id="input-fatherName"
             value={formData.fatherName}
             onChange={(e) => updateField("fatherName", e.target.value)}
             data-testid="input-fatherName"
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">National ID</Label>
+          <Label className="text-xs" htmlFor="input-nationalId">
+            National ID
+          </Label>
           <Input
+            id="input-nationalId"
             value={formData.nationalId}
             onChange={(e) => updateField("nationalId", e.target.value)}
             data-testid="input-nationalId"
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Passport Number</Label>
+          <Label className="text-xs" htmlFor="input-passportNumber">
+            Passport Number
+          </Label>
           <Input
+            id="input-passportNumber"
             value={formData.passportNumber}
             onChange={(e) => updateField("passportNumber", e.target.value)}
             data-testid="input-passportNumber"
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Date of Birth</Label>
+          <Label className="text-xs" htmlFor="input-dateOfBirth">
+            Date of Birth
+          </Label>
           <Input
+            id="input-dateOfBirth"
             type="date"
             value={formData.dateOfBirth}
             onChange={(e) => updateField("dateOfBirth", e.target.value)}
@@ -59,9 +74,11 @@ export function FactoryWorkerFormFields({ model }: FactoryWorkersModelProps) {
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Gender</Label>
+          <Label className="text-xs" htmlFor="select-gender">
+            Gender
+          </Label>
           <Select value={formData.gender} onValueChange={(v) => updateField("gender", v)}>
-            <SelectTrigger data-testid="select-gender">
+            <SelectTrigger id="select-gender" data-testid="select-gender">
               <SelectValue placeholder="Select" />
             </SelectTrigger>
             <SelectContent>
@@ -77,6 +94,7 @@ export function FactoryWorkerFormFields({ model }: FactoryWorkersModelProps) {
               <Button
                 variant="outline"
                 role="combobox"
+                aria-label="Nationality"
                 aria-expanded={nationalityOpen}
                 className="w-full justify-between font-normal"
                 data-testid="input-nationality"
@@ -87,7 +105,7 @@ export function FactoryWorkerFormFields({ model }: FactoryWorkersModelProps) {
                 <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[240px] p-0" align="start">
+            <PopoverContent aria-label="Nationality" className="w-[240px] p-0" align="start">
               <Command>
                 <CommandInput
                   placeholder="Search or type new…"
@@ -135,9 +153,11 @@ export function FactoryWorkerFormFields({ model }: FactoryWorkersModelProps) {
           </Popover>
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Marital Status</Label>
+          <Label className="text-xs" htmlFor="select-maritalStatus">
+            Marital Status
+          </Label>
           <Select value={formData.maritalStatus} onValueChange={(v) => updateField("maritalStatus", v)}>
-            <SelectTrigger data-testid="select-maritalStatus">
+            <SelectTrigger id="select-maritalStatus" data-testid="select-maritalStatus">
               <SelectValue placeholder="Select" />
             </SelectTrigger>
             <SelectContent>
@@ -150,52 +170,77 @@ export function FactoryWorkerFormFields({ model }: FactoryWorkersModelProps) {
       </PersonFormSection>
       <PersonFormSection title="Contact">
         <div className="space-y-1">
-          <Label className="text-xs">Phone 1</Label>
+          <Label className="text-xs" htmlFor="input-phone1">
+            Phone 1
+          </Label>
           <Input
+            id="input-phone1"
             value={formData.phone1}
             onChange={(e) => updateField("phone1", e.target.value)}
             data-testid="input-phone1"
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Phone 2</Label>
+          <Label className="text-xs" htmlFor="input-phone2">
+            Phone 2
+          </Label>
           <Input
+            id="input-phone2"
             value={formData.phone2}
             onChange={(e) => updateField("phone2", e.target.value)}
             data-testid="input-phone2"
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Emergency Contact Name</Label>
+          <Label className="text-xs" htmlFor="input-emergencyContactName">
+            Emergency Contact Name
+          </Label>
           <Input
+            id="input-emergencyContactName"
             value={formData.emergencyContactName}
             onChange={(e) => updateField("emergencyContactName", e.target.value)}
             data-testid="input-emergencyContactName"
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Emergency Contact Phone</Label>
+          <Label className="text-xs" htmlFor="input-emergencyContactPhone">
+            Emergency Contact Phone
+          </Label>
           <Input
+            id="input-emergencyContactPhone"
             value={formData.emergencyContactPhone}
             onChange={(e) => updateField("emergencyContactPhone", e.target.value)}
             data-testid="input-emergencyContactPhone"
           />
         </div>
         <div className="space-y-1 sm:col-span-2">
-          <Label className="text-xs">Address</Label>
+          <Label className="text-xs" htmlFor="input-address">
+            Address
+          </Label>
           <Input
+            id="input-address"
             value={formData.address}
             onChange={(e) => updateField("address", e.target.value)}
             data-testid="input-address"
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">City</Label>
-          <Input value={formData.city} onChange={(e) => updateField("city", e.target.value)} data-testid="input-city" />
+          <Label className="text-xs" htmlFor="input-city">
+            City
+          </Label>
+          <Input
+            id="input-city"
+            value={formData.city}
+            onChange={(e) => updateField("city", e.target.value)}
+            data-testid="input-city"
+          />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Country</Label>
+          <Label className="text-xs" htmlFor="input-country">
+            Country
+          </Label>
           <Input
+            id="input-country"
             value={formData.country}
             onChange={(e) => updateField("country", e.target.value)}
             data-testid="input-country"
@@ -205,16 +250,22 @@ export function FactoryWorkerFormFields({ model }: FactoryWorkersModelProps) {
       <FactoryWorkerEmploymentFields formData={formData} updateField={updateField} />
       <PersonFormSection title="Documents">
         <div className="space-y-1">
-          <Label className="text-xs">Visa Number</Label>
+          <Label className="text-xs" htmlFor="input-visaNumber">
+            Visa Number
+          </Label>
           <Input
+            id="input-visaNumber"
             value={formData.visaNumber}
             onChange={(e) => updateField("visaNumber", e.target.value)}
             data-testid="input-visaNumber"
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Visa Expiry</Label>
+          <Label className="text-xs" htmlFor="input-visaExpiry">
+            Visa Expiry
+          </Label>
           <Input
+            id="input-visaExpiry"
             type="date"
             value={formData.visaExpiry}
             onChange={(e) => updateField("visaExpiry", e.target.value)}
@@ -222,16 +273,22 @@ export function FactoryWorkerFormFields({ model }: FactoryWorkersModelProps) {
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Work Permit No.</Label>
+          <Label className="text-xs" htmlFor="input-workPermitNumber">
+            Work Permit No.
+          </Label>
           <Input
+            id="input-workPermitNumber"
             value={formData.workPermitNumber}
             onChange={(e) => updateField("workPermitNumber", e.target.value)}
             data-testid="input-workPermitNumber"
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Work Permit Expiry</Label>
+          <Label className="text-xs" htmlFor="input-workPermitExpiry">
+            Work Permit Expiry
+          </Label>
           <Input
+            id="input-workPermitExpiry"
             type="date"
             value={formData.workPermitExpiry}
             onChange={(e) => updateField("workPermitExpiry", e.target.value)}
@@ -239,16 +296,22 @@ export function FactoryWorkerFormFields({ model }: FactoryWorkersModelProps) {
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Bank Name</Label>
+          <Label className="text-xs" htmlFor="input-bankName">
+            Bank Name
+          </Label>
           <Input
+            id="input-bankName"
             value={formData.bankName}
             onChange={(e) => updateField("bankName", e.target.value)}
             data-testid="input-bankName"
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Bank Account No.</Label>
+          <Label className="text-xs" htmlFor="input-bankAccountNumber">
+            Bank Account No.
+          </Label>
           <Input
+            id="input-bankAccountNumber"
             value={formData.bankAccountNumber}
             onChange={(e) => updateField("bankAccountNumber", e.target.value)}
             data-testid="input-bankAccountNumber"
@@ -258,6 +321,7 @@ export function FactoryWorkerFormFields({ model }: FactoryWorkersModelProps) {
       <div>
         <h4 className="mb-3 text-sm font-semibold text-muted-foreground">Notes</h4>
         <Textarea
+          aria-label="Notes"
           value={formData.notes}
           onChange={(e) => updateField("notes", e.target.value)}
           rows={3}

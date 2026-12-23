@@ -77,8 +77,11 @@ export function FactoryWorkersDialogs({ model }: FactoryWorkersModelProps) {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1">
-              <Label className="text-xs">Category Name *</Label>
+              <Label className="text-xs" htmlFor="input-cat-name">
+                Category Name *
+              </Label>
               <Input
+                id="input-cat-name"
                 value={catName}
                 onChange={(e) => setCatName(e.target.value)}
                 placeholder="e.g. Pressing Team A"

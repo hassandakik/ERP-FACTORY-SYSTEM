@@ -55,7 +55,8 @@ export function FactoryWorkerEndContractDialog({
   handleEndContract: (payNow: boolean) => Promise<void>;
   endSubmitting: boolean;
 }) {
-  const renderViewUsd = () => balance > 0 ? (
+  const renderViewUsd = () =>
+    balance > 0 ? (
       <>
         <Button
           className="flex-1"
@@ -106,8 +107,11 @@ export function FactoryWorkerEndContractDialog({
           <div className="space-y-4">
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Period Start</Label>
+                <Label className="text-xs" htmlFor="input-end-start">
+                  Period Start
+                </Label>
                 <Input
+                  id="input-end-start"
                   type="date"
                   value={endStart}
                   onChange={(e) => setEndStart(e.target.value)}
@@ -115,8 +119,11 @@ export function FactoryWorkerEndContractDialog({
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Period End</Label>
+                <Label className="text-xs" htmlFor="input-end-end">
+                  Period End
+                </Label>
                 <Input
+                  id="input-end-end"
                   type="date"
                   value={endEnd}
                   onChange={(e) => setEndEnd(e.target.value)}

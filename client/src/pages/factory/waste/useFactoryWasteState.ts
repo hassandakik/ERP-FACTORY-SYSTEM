@@ -7,6 +7,8 @@ import { queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
+import { useToast } from "@/hooks/use-toast";
+import { getErrorMessage, isHandledGlobally } from "../factoryworkers/factoryWorkerErrors";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { getDefaultDateRange, type WasteEntry } from "./FactoryWasteHelpers";
 
@@ -14,6 +16,7 @@ import { toIsoLocalDate } from "@/lib/format/dates";
 
 export function useFactoryWasteState() {
   const { selectedCompany } = useCompany();
+  const { toast } = useToast();
   const { formatDisplayDate } = useDateFormat();
   const recordChanges = useExistingRecordChangeAccess();
   const canAddWaste = recordChanges.canCreate("POST", "/api/factory/waste");
@@ -39,9 +42,15 @@ export function useFactoryWasteState() {
     queryFn: async () => {
       const res = await fetch(`/api/factory/waste?from=${from}&to=${to}`);
       if (!res.ok) throw new Error("Failed to load waste entries");
-      return res.json();
+      // The kilos are a database decimal, so they arrive as text.
+      const entries: WasteEntry[] = await res.json();
+      return entries.map((entry) => ({ ...entry, kgWaste: Number(entry.kgWaste) || 0 }));
     },
   });
+
+  const reportFailure = (title: string) => (error: Error) => {
+    if (!isHandledGlobally(error)) toast({ title, description: getErrorMessage(error), variant: "destructive" });
+  };
 
   const createMutation = useMutation({
     mutationFn: async (data: {
@@ -63,6 +72,7 @@ export function useFactoryWasteState() {
       setDialogOpen(false);
       resetForm();
     },
+    onError: reportFailure("Save failed"),
   });
 
   const deleteMutation = useMutation({
@@ -76,6 +86,7 @@ export function useFactoryWasteState() {
       });
       setPendingDeleteId(null);
     },
+    onError: reportFailure("Delete failed"),
   });
 
   function resetForm() {

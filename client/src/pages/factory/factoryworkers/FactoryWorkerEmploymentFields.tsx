@@ -20,24 +20,33 @@ export function FactoryWorkerEmploymentFields({
   return (
     <PersonFormSection title="Employment">
       <div className="space-y-1">
-        <Label className="text-xs">Position</Label>
+        <Label className="text-xs" htmlFor="input-position">
+          Position
+        </Label>
         <Input
+          id="input-position"
           value={formData.position}
           onChange={(e) => updateField("position", e.target.value)}
           data-testid="input-position"
         />
       </div>
       <div className="space-y-1">
-        <Label className="text-xs">Department</Label>
+        <Label className="text-xs" htmlFor="input-department">
+          Department
+        </Label>
         <Input
+          id="input-department"
           value={formData.department}
           onChange={(e) => updateField("department", e.target.value)}
           data-testid="input-department"
         />
       </div>
       <div className="space-y-1">
-        <Label className="text-xs">Date Joined</Label>
+        <Label className="text-xs" htmlFor="input-dateJoined">
+          Date Joined
+        </Label>
         <Input
+          id="input-dateJoined"
           type="date"
           value={formData.dateJoined}
           onChange={(e) => updateField("dateJoined", e.target.value)}
@@ -45,8 +54,11 @@ export function FactoryWorkerEmploymentFields({
         />
       </div>
       <div className="space-y-1">
-        <Label className="text-xs">Contract Start</Label>
+        <Label className="text-xs" htmlFor="input-contractStartDate">
+          Contract Start
+        </Label>
         <Input
+          id="input-contractStartDate"
           type="date"
           value={formData.contractStartDate}
           onChange={(e) => updateField("contractStartDate", e.target.value)}
@@ -54,9 +66,11 @@ export function FactoryWorkerEmploymentFields({
         />
       </div>
       <div className="space-y-1">
-        <Label className="text-xs">Salary Type</Label>
+        <Label className="text-xs" htmlFor="select-salaryType">
+          Salary Type
+        </Label>
         <Select value={formData.salaryType} onValueChange={(v) => updateField("salaryType", v)}>
-          <SelectTrigger data-testid="select-salaryType">
+          <SelectTrigger id="select-salaryType" data-testid="select-salaryType">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -68,8 +82,11 @@ export function FactoryWorkerEmploymentFields({
         </Select>
       </div>
       <div className="space-y-1">
-        <Label className="text-xs">Base Salary</Label>
+        <Label className="text-xs" htmlFor="input-baseSalary">
+          Base Salary
+        </Label>
         <NumericInput
+          id="input-baseSalary"
           step="0.01"
           value={formData.baseSalary}
           onChange={(e) => updateField("baseSalary", e.target.value)}
@@ -77,8 +94,11 @@ export function FactoryWorkerEmploymentFields({
         />
       </div>
       <div className="space-y-1">
-        <Label className="text-xs">Transport Allowance (monthly)</Label>
+        <Label className="text-xs" htmlFor="input-transportAllowance">
+          Transport Allowance (monthly)
+        </Label>
         <NumericInput
+          id="input-transportAllowance"
           step="0.01"
           value={formData.transportAllowance}
           onChange={(e) => updateField("transportAllowance", e.target.value)}
@@ -86,8 +106,11 @@ export function FactoryWorkerEmploymentFields({
         />
       </div>
       <div className="space-y-1">
-        <Label className="text-xs">Per Bale Rate</Label>
+        <Label className="text-xs" htmlFor="input-perBaleRate">
+          Per Bale Rate
+        </Label>
         <NumericInput
+          id="input-perBaleRate"
           step="0.0001"
           value={formData.perBaleRate}
           onChange={(e) => updateField("perBaleRate", e.target.value)}
@@ -95,8 +118,11 @@ export function FactoryWorkerEmploymentFields({
         />
       </div>
       <div className="space-y-1">
-        <Label className="text-xs">Per KG Rate</Label>
+        <Label className="text-xs" htmlFor="input-perKgRate">
+          Per KG Rate
+        </Label>
         <NumericInput
+          id="input-perKgRate"
           step="0.0001"
           value={formData.perKgRate}
           onChange={(e) => updateField("perKgRate", e.target.value)}
@@ -104,9 +130,11 @@ export function FactoryWorkerEmploymentFields({
         />
       </div>
       <div className="space-y-1">
-        <Label className="text-xs">Pay Frequency</Label>
+        <Label className="text-xs" htmlFor="select-payFrequency">
+          Pay Frequency
+        </Label>
         <Select value={formData.payFrequency} onValueChange={(v) => updateField("payFrequency", v)}>
-          <SelectTrigger data-testid="select-payFrequency">
+          <SelectTrigger id="select-payFrequency" data-testid="select-payFrequency">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -119,8 +147,11 @@ export function FactoryWorkerEmploymentFields({
       </div>
       {formData.payFrequency === "Weekly" && (
         <div className="space-y-1">
-          <Label className="text-xs">Weekly Salary</Label>
+          <Label className="text-xs" htmlFor="input-weeklySalary">
+            Weekly Salary
+          </Label>
           <NumericInput
+            id="input-weeklySalary"
             step="0.01"
             value={formData.weeklySalary}
             onChange={(e) => updateField("weeklySalary", e.target.value)}
@@ -130,8 +161,11 @@ export function FactoryWorkerEmploymentFields({
       )}
       {formData.payFrequency === "Bi-Weekly" && (
         <div className="space-y-1">
-          <Label className="text-xs">Bi-Weekly Salary</Label>
+          <Label className="text-xs" htmlFor="input-biWeeklySalary">
+            Bi-Weekly Salary
+          </Label>
           <NumericInput
+            id="input-biWeeklySalary"
             step="0.01"
             value={formData.biWeeklySalary}
             onChange={(e) => updateField("biWeeklySalary", e.target.value)}
@@ -141,8 +175,11 @@ export function FactoryWorkerEmploymentFields({
       )}
       {formData.payFrequency === "Hourly" && (
         <div className="space-y-1">
-          <Label className="text-xs">Hourly Rate</Label>
+          <Label className="text-xs" htmlFor="input-hourlyRate">
+            Hourly Rate
+          </Label>
           <NumericInput
+            id="input-hourlyRate"
             step="0.0001"
             value={formData.hourlyRate}
             onChange={(e) => updateField("hourlyRate", e.target.value)}
@@ -151,9 +188,11 @@ export function FactoryWorkerEmploymentFields({
         </div>
       )}
       <div className="space-y-1">
-        <Label className="text-xs">Payment Method</Label>
+        <Label className="text-xs" htmlFor="select-paymentMethod">
+          Payment Method
+        </Label>
         <Select value={formData.paymentMethod} onValueChange={(v) => updateField("paymentMethod", v)}>
-          <SelectTrigger data-testid="select-paymentMethod">
+          <SelectTrigger id="select-paymentMethod" data-testid="select-paymentMethod">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

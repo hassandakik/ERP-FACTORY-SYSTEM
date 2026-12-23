@@ -58,7 +58,6 @@ export function useFactoryWorkersHandlers() {
         dryRun: true,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Calculation failed");
       r.setEndResult(data);
       r.setEndStep(2);
     } catch (err: unknown) {
@@ -87,7 +86,6 @@ export function useFactoryWorkersHandlers() {
         cashAccountId: payNow ? r.endCashAccountId : undefined,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to end contract");
       void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
       r.toast({

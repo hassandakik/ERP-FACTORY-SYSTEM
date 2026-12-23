@@ -16,10 +16,6 @@ export function useFactoryWorkersImportAndReactivate({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await factoryApiRequest("POST", `/api/factory/workers/${id}/reactivate`, {});
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed");
-      }
       return res.json();
     },
     onSuccess: (data: FactoryWorker) => {
@@ -51,7 +47,12 @@ export function useFactoryWorkersImportAndReactivate({
       if (result.created) parts.push(`${result.created} created`);
       if (result.updated) parts.push(`${result.updated} updated`);
       if (result.skipped) parts.push(`${result.skipped} skipped`);
-      toast({ title: "Import complete", description: parts.join(", ") || "No changes" });
+      // The first rows that were left out, with the reason; the count above covers the rest.
+      const problems: string[] = (result.errors ?? []).slice(0, 3);
+      toast({
+        title: "Import complete",
+        description: [parts.join(", "), ...problems].filter(Boolean).join("; ") || "No changes",
+      });
     } catch (err: unknown) {
       toast({ title: "Import failed", description: getErrorMessage(err), variant: "destructive" });
     } finally {

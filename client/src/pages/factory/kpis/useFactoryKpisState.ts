@@ -40,7 +40,7 @@ interface MixEfficiency {
   totalInputKg: number;
   totalOutputKg: number;
   wasteKg: number;
-  wastePercent: number;
+  wastePct: number;
 }
 
 function getDefaultDateRange(): PeriodFilterValue {
@@ -91,7 +91,13 @@ export function useFactoryKpisState() {
   const { data: settings } = settingsQuery;
   const settingsReady =
     settingsQuery.isSuccess && !settingsQuery.isPlaceholderData && settings?.companyId === selectedCompany?.id;
-  const { settingsUnresolved, settingsError, showWorkers, showMixes } = resolveSettingsStatus(permitsWorkers, permitsMixes, settingsReady, settingsQuery, settings);
+  const { settingsUnresolved, settingsError, showWorkers, showMixes } = resolveSettingsStatus(
+    permitsWorkers,
+    permitsMixes,
+    settingsReady,
+    settingsQuery,
+    settings
+  );
   const visibleTabs = [showDaily ? "daily" : null, showWorkers ? "workers" : null, showMixes ? "mixes" : null].filter(
     (value): value is KpiTab => value !== null
   );
@@ -134,30 +140,31 @@ export function useFactoryKpisState() {
     enabled: showMixes && Boolean(selectedCompany?.id),
   });
   // The open tab's table, exactly as shown, for the Export menu.
-  const buildPerformanceSheet = (): RowsExportSheet<unknown> | null => activeTab === "workers"
+  const buildPerformanceSheet = (): RowsExportSheet<unknown> | null =>
+    activeTab === "workers"
+      ? {
+          name: "Worker Performance",
+          rows: (workersQuery.data ?? []).map((worker, idx) => ({ ...worker, rank: idx + 1 })),
+          columns: [
+            { header: "#", value: (row: WorkerPerformance & { rank: number }) => row.rank, type: "number" },
+            { header: "Worker Name", value: (row: WorkerPerformance) => row.workerName },
+            { header: "Bales Count", value: (row: WorkerPerformance) => row.balesCount, type: "number" },
+            { header: "Total KG", value: (row: WorkerPerformance) => row.totalKg, type: "number" },
+          ],
+        }
+      : activeTab === "mixes"
         ? {
-            name: "Worker Performance",
-            rows: (workersQuery.data ?? []).map((worker, idx) => ({ ...worker, rank: idx + 1 })),
+            name: "Mix Efficiency",
+            rows: mixesQuery.data ?? [],
             columns: [
-              { header: "#", value: (row: WorkerPerformance & { rank: number }) => row.rank, type: "number" },
-              { header: "Worker Name", value: (row: WorkerPerformance) => row.workerName },
-              { header: "Bales Count", value: (row: WorkerPerformance) => row.balesCount, type: "number" },
-              { header: "Total KG", value: (row: WorkerPerformance) => row.totalKg, type: "number" },
+              { header: "Mix Batch ID", value: (mix: MixEfficiency) => mix.mixBatchId },
+              { header: "Total Input KG", value: (mix: MixEfficiency) => mix.totalInputKg, type: "number" },
+              { header: "Total Output KG", value: (mix: MixEfficiency) => mix.totalOutputKg, type: "number" },
+              { header: "Waste KG", value: (mix: MixEfficiency) => mix.wasteKg, type: "number" },
+              { header: "Waste %", value: (mix: MixEfficiency) => `${(mix.wastePct ?? 0).toFixed(1)}%` },
             ],
           }
-        : activeTab === "mixes"
-          ? {
-              name: "Mix Efficiency",
-              rows: mixesQuery.data ?? [],
-              columns: [
-                { header: "Mix Batch ID", value: (mix: MixEfficiency) => mix.mixBatchId },
-                { header: "Total Input KG", value: (mix: MixEfficiency) => mix.totalInputKg, type: "number" },
-                { header: "Total Output KG", value: (mix: MixEfficiency) => mix.totalOutputKg, type: "number" },
-                { header: "Waste KG", value: (mix: MixEfficiency) => mix.wasteKg, type: "number" },
-                { header: "Waste %", value: (mix: MixEfficiency) => `${(mix.wastePercent ?? 0).toFixed(1)}%` },
-              ],
-            }
-          : null;
+        : null;
   const exportSheet: RowsExportSheet<unknown> | null =
     activeTab === "daily"
       ? {
