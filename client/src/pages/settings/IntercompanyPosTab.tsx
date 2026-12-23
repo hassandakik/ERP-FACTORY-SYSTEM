@@ -6,10 +6,11 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 
 import { Loader2, ArrowLeftRight } from "lucide-react";
+import type { SettingsIntercompanyPosConfig } from "./settingsTypes";
 import { useIntercompanyPosTabState } from "./useIntercompanyPosTabState";
+import { SettingSwitchRow } from "./SettingSwitchRow";
 import { SectionHeading } from "@/components/ui/section-heading";
 
 export function IntercompanyPosTab() {
@@ -57,38 +58,32 @@ export function IntercompanyPosTab() {
             <LoadingState title="Loading config…" />
           ) : (
             <>
-              {/* Enable toggle */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label className="text-sm font-medium">Enable auto-transfer</Label>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    When off, no vouchers are created for POS sales.
-                  </p>
-                </div>
-                <Switch data-testid="switch-interco-enabled" checked={enabled} onCheckedChange={setEnabled} />
-              </div>
+              <SettingSwitchRow
+                id="interco-enabled"
+                label="Enable auto-transfer"
+                data-testid="switch-interco-enabled"
+                checked={enabled}
+                onCheckedChange={setEnabled}
+              >
+                When off, no vouchers are created for POS sales.
+              </SettingSwitchRow>
 
-              {/* Skip source voucher toggle */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label className="text-sm font-medium">Skip source company voucher</Label>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Only create the mirror entry in the destination company. Use for SP companies so the intercompany
-                    credit does not reduce Cash in the source Net Position.
-                  </p>
-                </div>
-                <Switch
-                  data-testid="switch-interco-skip-source"
-                  checked={skipSourceVoucher}
-                  onCheckedChange={setSkipSourceVoucher}
-                />
-              </div>
+              <SettingSwitchRow
+                id="interco-skip-source"
+                label="Skip source company voucher"
+                data-testid="switch-interco-skip-source"
+                checked={skipSourceVoucher}
+                onCheckedChange={setSkipSourceVoucher}
+              >
+                Only create the mirror entry in the destination company. Use for SP companies so the intercompany credit
+                does not reduce Cash in the source Net Position.
+              </SettingSwitchRow>
 
               {/* Dest company */}
               <div className="space-y-1.5">
-                <Label>Destination Company</Label>
+                <Label htmlFor="interco-dest-company">Destination Company</Label>
                 <Select value={destCompanyId} onValueChange={setDestCompanyId} data-testid="select-dest-company">
-                  <SelectTrigger data-testid="select-dest-company-trigger">
+                  <SelectTrigger id="interco-dest-company" data-testid="select-dest-company-trigger">
                     <SelectValue placeholder="Select destination company…" />
                   </SelectTrigger>
                   <SelectContent>
@@ -207,30 +202,44 @@ export function IntercompanyPosTab() {
         </Card>
       )}
 
-      {config && (
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm font-medium mb-3">Current Configuration</p>
-            <div className="space-y-1 text-sm text-muted-foreground">
-              <p>
-                Status:{" "}
-                <span className={config.enabled ? "text-success-soft-foreground font-medium" : "text-destructive-soft-foreground font-medium"}>
-                  {config.enabled ? "Enabled" : "Disabled"}
-                </span>
-              </p>
-              <p>Destination company ID: {config.destCompanyId}</p>
-              <p>Source interco account ID: {config.sourceIntercoAccountId}</p>
-              <p>Dest interco account ID: {config.destIntercoAccountId}</p>
-              <p>
-                Skip source voucher:{" "}
-                <span className={config.skipSourceVoucher ? "text-warning-soft-foreground font-medium" : "text-muted-foreground"}>
-                  {config.skipSourceVoucher ? "Yes (dest-only mode)" : "No"}
-                </span>
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      {config && <CurrentConfiguration config={config} />}
     </div>
+  );
+}
+
+function CurrentConfiguration({ config }: { config: SettingsIntercompanyPosConfig }) {
+  return (
+    <Card>
+      <CardContent className="pt-6">
+        <p className="text-sm font-medium mb-3">Current Configuration</p>
+        <div className="space-y-1 text-sm text-muted-foreground">
+          <p>
+            Status:{" "}
+            <span
+              className={
+                config.enabled
+                  ? "text-success-soft-foreground font-medium"
+                  : "text-destructive-soft-foreground font-medium"
+              }
+            >
+              {config.enabled ? "Enabled" : "Disabled"}
+            </span>
+          </p>
+          <p>Destination company ID: {config.destCompanyId}</p>
+          <p>Source interco account ID: {config.sourceIntercoAccountId}</p>
+          <p>Dest interco account ID: {config.destIntercoAccountId}</p>
+          <p>
+            Skip source voucher:{" "}
+            <span
+              className={
+                config.skipSourceVoucher ? "text-warning-soft-foreground font-medium" : "text-muted-foreground"
+              }
+            >
+              {config.skipSourceVoucher ? "Yes (dest-only mode)" : "No"}
+            </span>
+          </p>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

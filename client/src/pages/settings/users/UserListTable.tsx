@@ -30,10 +30,15 @@ function getRoleBadgeClass(role: string): string {
   }
 }
 
+function isPrivilegedUser(user: SettingsUserRow): boolean {
+  return ["admin", "owner", "developer"].includes(user.role?.toLowerCase() ?? "");
+}
+
 function accessSummary(user: SettingsUserRow): { label: string; variant: "default" | "secondary" | "outline" } {
-  const privileged = ["admin", "owner", "developer"].includes(user.role?.toLowerCase() ?? "");
+  const privileged = isPrivilegedUser(user);
   const hasERP = privileged || (user.hasErpAccess ?? true);
   const hasFactory = privileged || (user.hasFactoryAccess ?? true);
+  if (!user.pageAccess) return { label: "Not in this company", variant: "outline" };
   if (hasERP && hasFactory) return { label: "ERP + Factory", variant: "default" };
   if (hasERP) return { label: "ERP only", variant: "secondary" };
   if (hasFactory) return { label: "Factory only", variant: "secondary" };
@@ -41,8 +46,9 @@ function accessSummary(user: SettingsUserRow): { label: string; variant: "defaul
 }
 
 function pagesSummary(user: SettingsUserRow): string {
-  const privileged = ["admin", "owner", "developer"].includes(user.role?.toLowerCase() ?? "");
-  if (privileged || !user.pageAccess || user.pageAccess.length === 0) return "Full access";
+  const privileged = isPrivilegedUser(user);
+  if (!user.pageAccess) return "No access";
+  if (privileged || user.pageAccess.length === 0) return "Full access";
   const factoryKeys = new Set(FACTORY_SETTINGS_PAGES.map((p) => p.key));
   const erpKeys = new Set<string>(FEATURE_KEYS);
   const fCount = user.pageAccess.filter((k: string) => factoryKeys.has(k)).length;
@@ -85,7 +91,7 @@ export function UserListTable({ users, isLoading, selectedUserId, onSelectUser }
   return (
     <div className="space-y-1.5">
       {users.map((user) => {
-        const privileged = ["admin", "owner", "developer"].includes(user.role?.toLowerCase() ?? "");
+        const privileged = isPrivilegedUser(user);
         const access = accessSummary(user);
         const pages = pagesSummary(user);
         const isSelected = selectedUserId === user.id;

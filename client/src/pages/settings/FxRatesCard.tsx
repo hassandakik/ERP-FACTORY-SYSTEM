@@ -1,4 +1,5 @@
 import type { ClientErrorLike } from "@/lib/clientError";
+import { ActionsTableHead } from "@/pages/factory/shared/ActionsTableHead";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -138,7 +139,7 @@ export function FxRatesCard() {
                 <TableHead>Currency</TableHead>
                 <TableHead>Rate to USD</TableHead>
                 <TableHead>Last Updated</TableHead>
-                <TableHead />
+                <ActionsTableHead />
               </TableRow>
             </TableHeader>
             <TableBody>

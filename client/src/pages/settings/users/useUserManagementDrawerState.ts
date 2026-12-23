@@ -5,6 +5,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useToast } from "@/hooks/use-toast";
 import { usePasswordConfirmedAction } from "@/hooks/use-password-confirmed-action";
+import { refreshSettingsUsers } from "./useSettingsUsers";
 import type { SettingsUserRow } from "../settingsTypes";
 import type { Company } from "@shared/schema";
 import {
@@ -67,7 +68,7 @@ function useUserUpdateAndDeleteMutations({
       return res.json();
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/users"] });
+      refreshSettingsUsers();
       toast({ title: "Saved", description: "User updated successfully" });
       setNewPassword("");
       setShowPasswordReset(false);
@@ -87,7 +88,7 @@ function useUserUpdateAndDeleteMutations({
       return res.json();
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/users"] });
+      refreshSettingsUsers();
       toast({ title: "Removed", description: `${user.username} has been removed` });
       setConfirmDelete(false);
       onUserDeleted();
@@ -204,7 +205,14 @@ export function useUserManagementDrawerState({
       () =>
         updateMutation.mutate(payload, {
           onSuccess: () => {
-            if (!isPrivileged) saveErpRestrictionsMutation.mutate();
+            if (isPrivileged) return;
+            if (erpHiddenCostData) return saveErpRestrictionsMutation.mutate();
+            // Without the saved list, saving would lift restrictions nobody chose to lift.
+            toast({
+              title: "ERP cost restrictions were not changed",
+              description: "They could not be loaded. Close and reopen this user to change them.",
+              variant: "destructive",
+            });
           },
         }),
       "Update User"
