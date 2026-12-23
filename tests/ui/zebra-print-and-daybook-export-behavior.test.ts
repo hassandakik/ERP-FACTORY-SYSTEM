@@ -9,20 +9,18 @@
  *   voucher entry (or one per voucher without entries), keeping native and
  *   historical base amounts apart and labelling legacy rows.
  */
-import {
-  getPrintMode,
-  getPrinterName,
-  isZebraMode,
-  listPrinters,
-  printRawZpl,
-  setPrintMode,
-  setPrinterName,
-} from "@/lib/zebraPrint";
+import { getPrintMode, getPrinterName, isZebraMode, setPrintMode, setPrinterName } from "@/lib/zebraPrint";
 import { buildDetailedDaybookRows } from "@/lib/daybook-export";
 
+type ZebraPrint = typeof import("@/lib/zebraPrint");
 type Qz = {
+  api: { setSha256Type: ReturnType<typeof vi.fn> };
   security: { setCertificatePromise: ReturnType<typeof vi.fn>; setSignaturePromise: ReturnType<typeof vi.fn> };
-  websocket: { isActive: ReturnType<typeof vi.fn>; connect: ReturnType<typeof vi.fn> };
+  websocket: {
+    isActive: ReturnType<typeof vi.fn>;
+    connect: ReturnType<typeof vi.fn>;
+    disconnect: ReturnType<typeof vi.fn<() => Promise<void>>>;
+  };
   printers: { find: ReturnType<typeof vi.fn> };
   configs: { create: ReturnType<typeof vi.fn> };
   print: ReturnType<typeof vi.fn>;
@@ -30,9 +28,19 @@ type Qz = {
 type QzWindow = Window & { qz?: Qz };
 
 function fakeQz(active = true): Qz {
+  let open = active;
   return {
+    api: { setSha256Type: vi.fn() },
     security: { setCertificatePromise: vi.fn(), setSignaturePromise: vi.fn() },
-    websocket: { isActive: vi.fn(() => active), connect: vi.fn(async () => undefined) },
+    websocket: {
+      isActive: vi.fn(() => open),
+      connect: vi.fn(async () => {
+        open = true;
+      }),
+      disconnect: vi.fn(async () => {
+        open = false;
+      }),
+    },
     printers: { find: vi.fn(async () => ["ZD420", "Office"]) },
     configs: { create: vi.fn((printer: string) => ({ printer })) },
     print: vi.fn(async () => undefined),
@@ -80,12 +88,20 @@ describe("label print settings", () => {
 });
 
 describe("QZ Tray printing", () => {
+  // The loaded library and the open connection are kept between calls: start each test without them.
+  let listPrinters: ZebraPrint["listPrinters"];
+  let printRawZpl: ZebraPrint["printRawZpl"];
+  beforeEach(async () => {
+    vi.resetModules();
+    ({ listPrinters, printRawZpl } = await import("@/lib/zebraPrint"));
+  });
+
   it("loads QZ Tray once, trusts it unsigned, and lists printers", async () => {
     const qz = onScript("load");
 
     await expect(listPrinters()).resolves.toEqual(["ZD420", "Office"]);
     expect(document.head.querySelector("script")?.getAttribute("src")).toBe(
-      "https://cdn.jsdelivr.net/npm/qz-tray@2/qz-tray.min.js"
+      "https://cdn.jsdelivr.net/npm/qz-tray@2.2.5/qz-tray.min.js"
     );
     expect(qz.security.setCertificatePromise).toHaveBeenCalledTimes(1);
     expect(await qz.security.setSignaturePromise.mock.calls[0][0]()).toBe("");
@@ -95,7 +111,7 @@ describe("QZ Tray printing", () => {
   });
 
   it.each([
-    ["the script cannot load", "error" as const, "Failed to load QZ Tray script"],
+    ["the script cannot load", "error" as const, "QZ Tray library failed to load"],
     ["the library is missing after loading", "empty" as const, "QZ Tray library failed to load"],
   ])("fails clearly when %s", async (_label, outcome, message) => {
     onScript(outcome);
@@ -110,8 +126,11 @@ describe("QZ Tray printing", () => {
     await listPrinters();
     expect(qz.websocket.connect).toHaveBeenCalledTimes(1);
 
+    await qz.websocket.disconnect();
     qz.websocket.connect.mockRejectedValueOnce(new Error("refused"));
-    await expect(listPrinters()).rejects.toThrow(/Make sure QZ Tray is installed and running.*Error: refused/);
+    await expect(listPrinters()).rejects.toThrow(
+      /Check that QZ Tray is installed, running and trusted on this PC\. .*refused/
+    );
   });
 
   it("prints raw ZPL to the given or saved printer", async () => {
@@ -126,8 +145,9 @@ describe("QZ Tray printing", () => {
       ["Office", { altPrinting: false }],
       ["ZD420", { altPrinting: false }],
     ]);
-    // The socket was already open: never reconnect it.
-    expect(qz.websocket.connect).not.toHaveBeenCalled();
+    // A connection someone else opened is replaced once by our own, which is then kept.
+    expect(qz.websocket.disconnect).toHaveBeenCalledTimes(1);
+    expect(qz.websocket.connect).toHaveBeenCalledTimes(1);
     expect(qz.print).toHaveBeenLastCalledWith({ printer: "ZD420" }, [
       { type: "raw", format: "plain", data: "^XA^FDx^XZ" },
     ]);

@@ -189,8 +189,8 @@ export async function runPhase7BankAccountList({
         SELECT ba.code, ba.name, ba.bank_name, ba.account_number,
           CAST(ba.opening_balance AS numeric) AS opening_balance,
           ba.opening_balance_side, ba.active,
-          COALESCE(SUM(CAST(ve.debit_amount AS numeric)), 0) AS total_dr,
-          COALESCE(SUM(CAST(ve.credit_amount AS numeric)), 0) AS total_cr
+          COALESCE(SUM(CAST(ve.debit_amount AS numeric)) FILTER (WHERE v.id IS NOT NULL), 0) AS total_dr,
+          COALESCE(SUM(CAST(ve.credit_amount AS numeric)) FILTER (WHERE v.id IS NOT NULL), 0) AS total_cr
         FROM bank_accounts ba
         LEFT JOIN voucher_entries ve ON ve.ledger_account_id = ba.linked_ledger_id
         LEFT JOIN vouchers v ON v.id = ve.voucher_id

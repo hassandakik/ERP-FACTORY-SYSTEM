@@ -36,6 +36,7 @@ import { OfflineModePanelView } from "./OfflineModePanelView";
 import { API } from "@/lib/api/endpoints";
 import { confirmAction } from "@/components/ConfirmHost";
 import { offlineError } from "@/lib/offline/offlineError";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 const REVIEWER_ROLES = new Set(["Admin", "Developer"]);
 
@@ -193,7 +194,7 @@ function downloadEntries(rows: Awaited<ReturnType<typeof exportUnsyncedBrowserOp
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `offline-entries-${new Date().toISOString().slice(0, 10)}.json`;
+  link.download = `offline-entries-${getAppDate()}.json`;
   link.click();
   URL.revokeObjectURL(url);
 }

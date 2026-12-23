@@ -15,6 +15,7 @@ import { fmtMoneyCurrency } from "../utils";
 import { useApiBase } from "../shared";
 import { AccountSearchSelect } from "./AccountSearchSelect";
 import { API } from "@/lib/api/endpoints";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 export function EndContractForm({
   contract,
@@ -33,7 +34,7 @@ export function EndContractForm({
   const { toast } = useToast();
   const tenantPays = apiBase.includes("/erp/") || apiBase.includes("/factory/");
 
-  const [endDate, setEndDate] = useState(new Date().toISOString().slice(0, 10));
+  const [endDate, setEndDate] = useState(getAppDate);
   const [notes, setNotes] = useState("");
 
   const totalGuarantee = parseFloat(contract.guaranteeAmount || "0");

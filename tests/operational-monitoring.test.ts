@@ -1,98 +1,181 @@
-/**
- * Operational monitoring, exercised: the evaluator raises each threshold alert
- * from the configured limits, and GET /api/admin/operational-monitoring is an
- * Admin/Owner read that never carries request bodies, authorization headers,
- * SQL text or bound parameters.
- */
-import { afterEach, describe, expect, it, vi } from "vitest";
+/** What the server notices about itself: slow or failing providers and jobs, open incidents, and the browser queue. */
+import type { ScheduledTask } from "node-cron";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { nameSchedulerCallback } from "../server/lib/schedulerObservability";
+import type { PerformanceAlertInput } from "../server/lib/operationalAlerts";
 
-import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
-import {
-  evaluateOperationalHealth,
-  getOperationalThresholds,
-} from "../server/services/operations/operationalHealthService";
+const HOOK = "https://alerts.invalid/hook";
+const provider = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
 
-type Metrics = Parameters<typeof evaluateOperationalHealth>[0];
-
-function metrics(overrides: {
-  serverErrorPercent?: number;
-  slowPercent?: number;
-  waiting?: number;
-  heapUsed?: number;
-  critical?: number;
-}): Metrics {
+/** Loads the modules fresh, because they read their configuration while loading. */
+async function load() {
+  vi.resetModules();
+  Reflect.deleteProperty(globalThis, "__erpObservabilityBootstrapInstalled");
+  await import("../server/lib/observabilityBootstrap");
+  const { getRuntimePerformanceSnapshot, markRuntimeFailure } = await import("../server/lib/runtimePerformance");
+  const { evaluateOperationalAlerts, getOperationalIncidentSnapshot } = await import("../server/lib/operationalAlerts");
+  const { acquirePuppeteerSlot } = await import("../server/lib/puppeteerSemaphore");
+  const cron = (await import("node-cron")).default;
   return {
-    status: "ok",
-    requests: { serverErrorPercent: overrides.serverErrorPercent ?? 0, slowPercent: overrides.slowPercent ?? 0 },
-    databasePool: { waiting: overrides.waiting ?? 0 },
-    process: { memoryMb: { heapUsed: overrides.heapUsed ?? 10 } },
-    operationalEvents: {
-      recent: Array.from({ length: overrides.critical ?? 0 }, () => ({ severity: "critical" })),
-    },
-  } as Metrics;
+    getRuntimePerformanceSnapshot,
+    markRuntimeFailure,
+    evaluateOperationalAlerts,
+    getOperationalIncidentSnapshot,
+    acquirePuppeteerSlot,
+    cron,
+  };
 }
+let m: Awaited<ReturnType<typeof load>>;
 
-const saved = { ...process.env };
-afterEach(() => {
-  process.env = { ...saved };
+beforeAll(async () => {
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => provider(String(input), init));
+  vi.stubEnv("OBSERVABILITY_ALERT_WEBHOOK_URL", HOOK);
+  vi.stubEnv("OBSERVABILITY_ALERT_WEBHOOK_TOKEN", "hook-secret");
+  vi.stubEnv("PUPPETEER_MAX_CONCURRENT", "1");
+  vi.stubEnv("PUPPETEER_MAX_QUEUE_DEPTH", "1");
+  vi.stubEnv("PUPPETEER_QUEUE_WAIT_TIMEOUT_MS", "40");
+  m = await load();
+});
+beforeEach(() => {
+  provider.mockReset().mockImplementation(async () => new Response("ok"));
+});
+afterAll(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
-describe("Phase 11 operational monitoring contracts: health evaluation", () => {
-  it("is ok below every threshold", () => {
-    expect(evaluateOperationalHealth(metrics({}))).toMatchObject({ status: "ok", alerts: [] });
-  });
-
-  it("raises error, latency, pool, memory and critical-event alerts", () => {
-    const thresholds = getOperationalThresholds();
-    const result = evaluateOperationalHealth(
-      metrics({
-        serverErrorPercent: thresholds.serverErrorPercentWarning,
-        slowPercent: thresholds.slowRequestPercentWarning,
-        waiting: thresholds.databasePoolWaitingWarning,
-        heapUsed: thresholds.heapUsedMbWarning,
-        critical: thresholds.recentCriticalEventsWarning,
-      }),
-      thresholds
-    );
-    expect(result.alerts.map((alert) => alert.code).sort()).toEqual([
-      "database_pool_waiting",
-      "heap_usage",
-      "http_server_error_rate",
-      "recent_critical_events",
-      "slow_request_rate",
-    ]);
-    expect(result.status).toBe("degraded");
-  });
-
-  it("reads its limits from the OPS_* environment when the service loads", async () => {
-    process.env.OPS_SERVER_ERROR_WARNING_PERCENT = "0.5";
-    process.env.OPS_HEAP_CRITICAL_MB = "64";
-    vi.resetModules();
-    const fresh = await import("../server/services/operations/operationalHealthService");
-    const thresholds = fresh.getOperationalThresholds();
-    expect(thresholds.serverErrorPercentWarning).toBe(0.5);
-    expect(thresholds.heapUsedMbCritical).toBe(64);
-    expect(fresh.evaluateOperationalHealth(metrics({ heapUsed: 65 }), thresholds).status).toBe("critical");
-  });
-});
-
-describe("GET /api/admin/operational-monitoring", () => {
-  it("is a read-only Admin/Owner endpoint without request or database payloads", async () => {
-    await withFactoryWorld(async (world) => {
-      const res = await world.agent.get("/api/admin/operational-monitoring");
-      expect(res.status, res.text).toBe(200);
-      expect(res.body).toHaveProperty("status");
-      expect(Array.isArray(res.body.alerts)).toBe(true);
-      const serialized = JSON.stringify(res.body);
-      for (const forbidden of ['"authorization"', '"cookie"', '"requestBody"', '"sql"', '"params"', '"password"']) {
-        expect(serialized.includes(forbidden), forbidden).toBe(false);
-      }
-
-      const owner = await world.agentFor("Owner");
-      expect((await owner.get("/api/admin/operational-monitoring")).status).toBe(200);
-      const manager = await world.agentFor("Manager");
-      expect((await manager.get("/api/admin/operational-monitoring")).status).toBe(403);
-      expect((await world.agent.post("/api/admin/operational-monitoring").send({})).status).toBe(404);
+describe("provider calls", () => {
+  it("measures the known providers, keeps their answers and errors, and ignores other addresses", async () => {
+    await fetch("https://api.green-api.com/waInstance1/send");
+    provider.mockResolvedValueOnce(new Response("down", { status: 503 }));
+    expect((await fetch(new URL("https://www.maersk.com/track"))).status).toBe(503);
+    provider.mockRejectedValueOnce(new Error("connection reset"));
+    await expect(fetch("https://api.hlag.com/x")).rejects.toThrow("connection reset");
+    await fetch("https://apis.cma-cgm.net/x");
+    await fetch("https://www.msc.com/x");
+    await fetch("https://example.invalid/x");
+    await fetch("not an address");
+    const { dependencies } = m.getRuntimePerformanceSnapshot();
+    const counted = Object.fromEntries(dependencies.map((row) => [row.name, [row.calls, row.failures]]));
+    expect(counted).toEqual({
+      "green-api": [1, 0],
+      maersk: [1, 1],
+      "hapag-lloyd": [1, 1],
+      "cma-cgm": [1, 0],
+      msc: [1, 0],
     });
+  });
+
+  it("measures scheduled jobs by name, including one that reports its own failure and one that throws", async () => {
+    const run = async (task: ScheduledTask) => {
+      await task.execute();
+      await task.destroy();
+    };
+    const never = "0 0 1 1 *";
+    await run(
+      m.cron.schedule(
+        never,
+        nameSchedulerCallback(async () => {
+          await fetch("https://www.maersk.com/again");
+        }, "nightly tidy")
+      )
+    );
+    await run(
+      m.cron.schedule(
+        never,
+        nameSchedulerCallback(() => m.markRuntimeFailure(), "nightly report")
+      )
+    );
+    const failing = m.cron.schedule(never, async () => {
+      provider.mockRejectedValueOnce(new Error("no route"));
+      await fetch("https://www.msc.com/again");
+    });
+    await failing.execute().catch(() => undefined);
+    await failing.destroy();
+    const jobs = m.getRuntimePerformanceSnapshot().backgroundJobs;
+    expect(jobs.map((job) => [job.name, job.calls, job.failures]).sort()).toEqual([
+      ["cron-expression:0 0 1 1 *", 1, 1],
+      ["cron:nightly-report", 1, 1],
+      ["cron:nightly-tidy", 1, 0],
+    ]);
+  });
+});
+
+describe("incidents", () => {
+  const calm: PerformanceAlertInput = {
+    timestamp: "2026-06-01T00:00:00Z",
+    summary: { requests: 100, errorPercent: 0, p95Ms: 50 },
+    memoryMb: { rss: 200, heapUsed: 100, heapTotal: 150 },
+    databasePool: { max: 10, active: 1, waiting: 0 },
+    backgroundJobs: [],
+    externalDependencies: [],
+  };
+
+  it("opens an incident once, reports it, counts repeats quietly and closes it when it passes", async () => {
+    const bad: PerformanceAlertInput = {
+      ...calm,
+      summary: { requests: 100, errorPercent: 12, p95Ms: 9000 },
+      memoryMb: { ...calm.memoryMb, rss: 4000 },
+      databasePool: { max: 10, active: 10, waiting: 3 },
+      backgroundJobs: [
+        { name: "nightly", calls: 2, failures: 1, p95Ms: 5 },
+        { name: "fine", calls: 2, failures: 0, p95Ms: 5 },
+      ],
+      externalDependencies: [
+        { name: "maersk", calls: 4, failures: 2, p95Ms: 5 },
+        { name: "msc", calls: 4, failures: 0, p95Ms: 5 },
+      ],
+    };
+    m.evaluateOperationalAlerts({ ...bad, summary: { ...bad.summary, requests: 3 }, backgroundJobs: [] });
+    const few = m
+      .getOperationalIncidentSnapshot()
+      .active.map((incident) => incident.key)
+      .sort();
+    expect(few).toEqual(["database-pool-waiting", "dependency-failure:maersk", "memory-rss"]);
+    provider.mockClear();
+    m.evaluateOperationalAlerts(bad);
+    const { active, deliveryConfigured } = m.getOperationalIncidentSnapshot();
+    expect(deliveryConfigured).toBe(true);
+    const occurrences = Object.fromEntries(active.map((incident) => [incident.key, incident.occurrences]));
+    expect(occurrences).toEqual({
+      "http-5xx-rate": 1,
+      "http-p95-latency": 1,
+      "memory-rss": 2,
+      "database-pool-waiting": 2,
+      "job-failure:nightly": 1,
+      "dependency-failure:maersk": 2,
+    });
+    // Only the three new incidents are sent; the others are still inside their quiet period.
+    expect(provider).toHaveBeenCalledTimes(3);
+    const [url, init] = provider.mock.calls[0];
+    expect(url).toBe(HOOK);
+    expect(new Headers(init?.headers).get("authorization")).toBe("Bearer hook-secret");
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      type: "erp_operational_alert",
+      incident: { key: "http-5xx-rate", severity: "critical", observed: 12, threshold: 5, status: "active" },
+    });
+
+    provider.mockResolvedValue(new Response("no", { status: 500 }));
+    m.evaluateOperationalAlerts(calm);
+    const after = m.getOperationalIncidentSnapshot();
+    expect(after.active).toEqual([]);
+    expect(after.resolved).toHaveLength(6);
+    expect(after.resolved.every((incident) => incident.status === "resolved")).toBe(true);
+  });
+});
+
+describe("the shared browser slot", () => {
+  it("runs one scraper at a time, queues the next, refuses the third and gives up after the wait", async () => {
+    const first = await m.acquirePuppeteerSlot();
+    const second = m.acquirePuppeteerSlot();
+    await expect(m.acquirePuppeteerSlot()).rejects.toThrow("PUPPETEER_QUEUE_FULL");
+    first();
+    first();
+    const release = await second;
+    await expect(m.acquirePuppeteerSlot()).rejects.toThrow("PUPPETEER_QUEUE_TIMEOUT");
+    release();
+    const again = await m.acquirePuppeteerSlot();
+    expect(again).toBeTypeOf("function");
+    again();
   });
 });

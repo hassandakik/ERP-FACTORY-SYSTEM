@@ -86,18 +86,22 @@ describe("page entry", () => {
     });
     expect(update).not.toHaveBeenCalled();
     button.click();
-    expect(sessionStorage.getItem("assetRecovery:/login")).toBeNull();
+    expect(button).toBeDisabled();
+    // The button clears the saved files before it loads the current version.
+    await waitFor(() => expect(sessionStorage.getItem("assetRecovery:/login")).toBeNull());
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(postMessage.mock.calls.map(([message]) => message)).toEqual([{ type: "CLEAR_APP_CACHES" }]);
   });
 
-  it("clears the app's saved files once when a release removed them", async () => {
+  it("reloads once, keeping the saved files, when a release removed them", async () => {
+    update.mockClear();
+    postMessage.mockClear();
     expect(rejection(new Error("Failed to fetch dynamically imported module: /assets/x.js"))).toBe(true);
-    await waitFor(() => expect(postMessage).toHaveBeenCalledTimes(1));
-    expect(postMessage.mock.calls[0][0]).toEqual({ type: "CLEAR_APP_CACHES" });
-    expect(update).toHaveBeenCalledTimes(1);
-    expect(sessionStorage.getItem("assetRecovery:/login")).not.toBeNull();
+    await waitFor(() => expect(sessionStorage.getItem("assetRecovery:/login")).not.toBeNull());
     // A second failure during the recovery does not start another one.
     failAsset();
-    expect(update).toHaveBeenCalledTimes(1);
+    expect(update).not.toHaveBeenCalled();
+    expect(postMessage).not.toHaveBeenCalled();
     window.dispatchEvent(new Event("erp:screen-feed-module-load-failed"));
     expect(sessionStorage.getItem("screenFeedAssetRecovery:/login")).not.toBeNull();
     window.dispatchEvent(new Event("erp:screen-feed-module-loaded"));

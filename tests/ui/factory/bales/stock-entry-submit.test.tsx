@@ -133,7 +133,7 @@ describe("Bale stock entry submit", () => {
     });
     await scanProduct(page, "HMD-101");
     await page.user.click(within(await confirmDialog(page)).getByTestId("button-dialog-confirm-entry"));
-    expect(await screen.findByText("Priority labels need a color printer")).toBeInTheDocument();
+    expect(await screen.findByText("Color labels use browser printing")).toBeInTheDocument();
     await waitFor(() => expect(windows[0].document.write).toHaveBeenCalled());
     expect(print).not.toHaveBeenCalled();
     vi.restoreAllMocks();

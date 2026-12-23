@@ -1,7 +1,8 @@
+import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { needsFactoryBaleBannerPicker, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 import { assertReprintMatchesPrepared, preparePriorityPrintLabels } from "@/lib/priorityPrintPreflight";
-import { openLabelPrintWindows } from "@/lib/labelPrintWindows";
+import { printLabelSheets } from "@/lib/labelPrintWindows";
 import { useState } from "react";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
@@ -28,6 +29,7 @@ interface ReprintBaleRow {
   product?: {
     articleCode?: string;
     name?: string;
+    labelDesignColor?: string | null;
   };
 }
 
@@ -58,9 +60,7 @@ export function useFactoryLocationReprint(selectedLocation: Location | null) {
       setReprintDesignPickerOpen(true);
       return;
     }
-    if (!openLabelPrintWindows(labels, designColor)) {
-      toast({ title: "Warning", description: "Please allow pop-ups to print labels", variant: "destructive" });
-    }
+    printLabelSheets(labels, designColor, { toast });
   };
 
   const handleReprintProduct = async (product: FactoryBaleProduct) => {
@@ -92,6 +92,7 @@ export function useFactoryLocationReprint(selectedLocation: Location | null) {
       pieces: row.bale.quantity || 1,
       approxWeightKg: row.bale.weightKg || "0",
       productName: row.bale.productName || row.product?.name || row.bale.category || "",
+      designColor: row.product?.labelDesignColor || undefined,
     }));
 
     try {
@@ -109,8 +110,9 @@ export function useFactoryLocationReprint(selectedLocation: Location | null) {
       return;
     }
 
+    labels = withGermanGoodsBaleBrand(labels, companyName);
     setReprintDialogOpen(false);
-    if (isZebraMode() && !labels.some((label) => label.priorityColor)) {
+    if (isZebraMode() && !requiresColorLabelPrinting(labels)) {
       try {
         await printRawZpl(buildZplBatch(labels, true));
         toast({ title: `${labels.length} label(s) sent to Zebra printer` });
@@ -123,6 +125,11 @@ export function useFactoryLocationReprint(selectedLocation: Location | null) {
         openBrowserReprintLabels(labels);
       }
     } else {
+      if (isZebraMode())
+        toast({
+          title: "Color labels use browser printing",
+          description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings.",
+        });
       openBrowserReprintLabels(labels);
     }
   };

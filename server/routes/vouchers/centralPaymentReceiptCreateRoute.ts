@@ -25,12 +25,9 @@ import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import type { FactoryDaybookVoucherLike } from "../../services/accounting/daybookConvergence";
 import { startPostedVoucherFollowUps } from "./centralPaymentReceiptFollowUps";
 import { getSessionUserId } from "../../lib/requestContext";
+import { isRecord } from "@shared/typeGuards";
 
 const postingDependencies = createDatabasePostingDependencies();
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function supportsCentralPaymentReceipt(input: unknown): boolean {
   if (!isRecord(input)) return false;
   if (input.optional === true) return false;

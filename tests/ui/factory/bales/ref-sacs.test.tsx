@@ -283,7 +283,9 @@ describe("REF SAC labels", () => {
   it("sends stickers to a Zebra printer and warns before a retry", async () => {
     const print = vi.fn().mockRejectedValueOnce(new Error("Printer offline.")).mockResolvedValue(undefined);
     vi.stubGlobal("qz", {
-      websocket: { isActive: () => true },
+      api: { setSha256Type: vi.fn() },
+      security: { setCertificatePromise: vi.fn(), setSignaturePromise: vi.fn() },
+      websocket: { isActive: () => true, disconnect: vi.fn(async () => undefined) },
       configs: { create: (name: string) => name },
       print,
     });

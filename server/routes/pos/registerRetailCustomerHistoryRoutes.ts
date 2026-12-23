@@ -249,8 +249,8 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
             .from(retailPosSales)
             .leftJoin(customers, customerJoin)
             .where(facetWhere)
-            .groupBy(expression)
-            .orderBy(asc(expression))
+            .groupBy(sql`1`) // by position, as the time zone parameter makes a repeated expression differ
+            .orderBy(asc(sql`1`))
             .limit(76)
             .offset(offset);
           return res.json({

@@ -169,8 +169,17 @@ function reprintApi(page: { get: RenderedPage["api"]["get"]; post: RenderedPage[
     })),
   }));
   page.post(REPRINT_URL, { priorityAllocation: null });
-  // Not a list: the built-in label designs are offered.
-  page.get("/api/factory/label-design-colors", {});
+  page.get("/api/factory/label-design-colors", [
+    {
+      id: 1,
+      slug: "purple",
+      label: "Purple",
+      colorHex: "#5B21B6",
+      hasCustom: false,
+      isDefault: true,
+      lastModified: null,
+    },
+  ]);
 }
 
 describe("Reprint bale labels", () => {
@@ -191,10 +200,10 @@ describe("Reprint bale labels", () => {
     await waitFor(() => expect(page.sent("POST", REPRINT_URL)).toEqual([{ baleId: 501 }, { baleId: 502 }]));
     expect(page.sent("POST", PREFLIGHT_URL)).toEqual([{ items: [{ baleId: 501 }, { baleId: 502 }] }]);
 
-    const designs = within(await screen.findByRole("dialog", { name: "Choose A4 Label Design" }));
-    await page.user.click(designs.getAllByTestId(/^button-inv-design-(?!cancel)/)[0]);
+    const designs = within(await screen.findByRole("dialog", { name: "Choose Label Design" }));
+    await page.user.click(designs.getAllByTestId(/^button-inv-design-(?!cancel|none)/)[0]);
     expect(open).toHaveBeenCalledTimes(2);
-    expect(await screen.findByText("Please allow pop-ups to print labels")).toBeInTheDocument();
+    expect(await screen.findByText("Print popups blocked")).toBeInTheDocument();
   });
 
   it("stops before printing when the reprint cannot be recorded", async () => {
@@ -231,8 +240,8 @@ describe("Reprint bale labels", () => {
     expect(print.mock.calls[0][0]).toContain("REF-501");
     await reprint();
     expect(await screen.findByText("Printer offline")).toBeInTheDocument();
-    const designs = within(await screen.findByRole("dialog", { name: "Choose A4 Label Design" }));
-    await page.user.click(designs.getAllByTestId(/^button-inv-design-(?!cancel)/)[0]);
+    const designs = within(await screen.findByRole("dialog", { name: "Choose Label Design" }));
+    await page.user.click(designs.getAllByTestId(/^button-inv-design-(?!cancel|none)/)[0]);
     await waitFor(() => expect(prints).toHaveLength(2));
     expect(prints[0]).toContain("BC-502");
   });

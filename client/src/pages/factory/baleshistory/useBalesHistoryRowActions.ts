@@ -1,3 +1,4 @@
+import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { needsFactoryBaleBannerPicker, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./useBalesHistoryModel.tsx to keep that module under the source-size cap.
@@ -9,7 +10,7 @@ import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
 import { getPaperFormat } from "@/components/LabelPrintSettings";
 import { type A4DesignColor, type LabelData, prefetchBannersForPrint } from "@/lib/labelHtml";
-import { openLabelPrintWindows } from "@/lib/labelPrintWindows";
+import { printLabelSheets } from "@/lib/labelPrintWindows";
 import type { BaleRow } from "./useBalesHistoryModelTypes";
 import { useBalesHistoryDataModel } from "./useBalesHistoryDataModel";
 import { useBalesHistoryBulkMutations } from "./useBalesHistoryBulkMutations";
@@ -165,8 +166,9 @@ export function useBalesHistoryRowActions({
       pieces: baleRow.bale.quantity || 1,
       approxWeightKg: baleRow.bale.weightKg || "0",
       productName: baleRow.bale.productName || baleRow.product?.name || baleRow.bale.category || "",
+      designColor: baleRow.product?.labelDesignColor || undefined,
     });
-    const label: LabelData = resolveLabel();
+    const [label]: LabelData[] = withGermanGoodsBaleBrand([resolveLabel()], companyName);
 
     try {
       const response = await modeApiRequest("POST", "/api/bale-label-prints/reprint", { baleId: baleRow.bale.id });
@@ -188,7 +190,7 @@ export function useBalesHistoryRowActions({
       return;
     }
 
-    if (isZebraMode() && !label.priorityColor) {
+    if (isZebraMode() && !requiresColorLabelPrinting([label])) {
       try {
         const zpl = buildZplBatch([label], true);
         await printRawZpl(zpl);
@@ -202,6 +204,11 @@ export function useBalesHistoryRowActions({
         openBrowserReprint([label]);
       }
     } else {
+      if (isZebraMode())
+        toast({
+          title: "Color labels use browser printing",
+          description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings.",
+        });
       openBrowserReprint([label]);
     }
   };
@@ -216,9 +223,7 @@ export function useBalesHistoryRowActions({
       setDesignPickerOpen(true);
       return;
     }
-    if (!openLabelPrintWindows(labels, designColor)) {
-      toast({ title: "Warning", description: "Please allow pop-ups to print labels", variant: "destructive" });
-    }
+    printLabelSheets(labels, designColor, { toast });
   };
   return {
     bulkUpdateNamesMutation,

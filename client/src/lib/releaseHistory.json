@@ -1,7 +1,7 @@
 [
   {
-    "version": "3.39.2",
-    "date": "2026-12-23",
+    "version": "3.41.2",
+    "date": "2026-12-24",
     "changes": [
       "Editing an employee no longer clears their bale rates or group when those failed to load, and a new employee keeps the chosen group.",
       "Worker deductions, bulk salary deposits and bonus locations in payroll now save correctly, and refused actions show the reason.",
@@ -15,7 +15,58 @@
       "Analytics now says when figures could not be loaded instead of showing zero, and Escape no longer saves edits typed in lists.",
       "New customers chosen while finalizing a proforma are kept, and quantities can be retyped.",
       "Many forms, filters and buttons now have names for screen readers.",
-      "Added automatic checks for the remaining ERP pages, container loading, offline mode and payroll."
+      "Booking details and the shipping agent no longer reach staff who may not see them after cancelling, restoring or changing an order.",
+      "Only Admin and Owner can permanently delete a deleted container, mix batch or customer order, and the deletion is now recorded in the audit log.",
+      "Retail sales and stock count history can be filtered by date again, using the shop's own time zone.",
+      "Linked container sales without a commission account can be posted, and refused transport-fee edits show the reason.",
+      "The assistant and the containers PDF no longer list containers already offloaded, and the assistant's bank balances leave out deleted vouchers.",
+      "Added automatic checks for the remaining ERP pages, container loading, offline mode, payroll and server features."
+    ]
+  },
+  {
+    "version": "3.41.1",
+    "date": "2026-12-23",
+    "changes": [
+      "Forms, reports and export file names now use your company's date. Just after midnight, some showed the day before.",
+      "Maintenance: an automatic check now stops new copies of shared code (money, dates, company selection, error messages) from being added.",
+      "Maintenance: updated the internal guide to where each module lives."
+    ]
+  },
+  {
+    "version": "3.41.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Assign separate paper and sticker printers on each workstation with QZ Tray. Print both automatically from one action with no browser tabs when trusted signing is configured; retain browser fallback for unsent labels."
+    ]
+  },
+  {
+    "version": "3.40.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Remove printed label color captions and pieces text; move the A4 barcode detail and product names slightly lower while leaving clear space for the center cut."
+    ]
+  },
+  {
+    "version": "3.40.1",
+    "date": "2026-12-24",
+    "changes": [
+      "Print large logo artwork on the top and bottom of A4 with one separate reference label on the right; trim empty logo banner space and remove duplicate REF display prefixes.",
+      "Keep the separate sticker print accessible when mobile browsers block the second printing window, without changing Priority Scan assignments or barcode data."
+    ]
+  },
+  {
+    "version": "3.40.0",
+    "date": "2026-12-23",
+    "changes": [
+      "Use the new full-height brand panel with company-configurable logo artwork and category colors on factory sticker, A4 and A5 bale labels.",
+      "Remove generated HMD and H&M wordmarks; preserve article codes, references, priority colors and letters, and print only after barcode and artwork images load."
+    ]
+  },
+  {
+    "version": "3.39.2",
+    "date": "2026-12-23",
+    "changes": [
+      "Long workspace tables now scroll with the page while wide tables still scroll sideways."
     ]
   },
   {

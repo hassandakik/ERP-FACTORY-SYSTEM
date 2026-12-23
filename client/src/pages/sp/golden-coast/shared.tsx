@@ -12,9 +12,10 @@ import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { apiRequest } from "@/lib/queryClient";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { CashAccountKind, CashAccountOption } from "./contracts";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 export function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return getAppDate();
 }
 
 export function previousCompletedMonth(): string {

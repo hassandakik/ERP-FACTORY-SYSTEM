@@ -20,4 +20,5 @@ export interface CreatedBale {
   articleCode: string | null;
   weightKg: string;
   stockEntryDate: string | null;
+  labelDesignColor?: string | null;
 }

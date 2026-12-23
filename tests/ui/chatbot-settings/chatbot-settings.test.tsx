@@ -122,14 +122,14 @@ describe("the provider and repository", () => {
 describe("who may use it", () => {
   it("turns access on and off", async () => {
     const page = await openPage((api) => api.patch("/api/users/:id/chatbot", respond(403, { message: "Not allowed" })));
-    await page.user.click(await screen.findByRole("switch", { name: "mary" }));
+    await page.user.click(await screen.findByRole("switch", { name: "Chatbot Access: mary" }));
     expect(await screen.findByText("Not allowed")).toBeInTheDocument();
     page.api.patch("/api/users/:id/chatbot", { success: true });
-    await waitFor(() => expect(screen.getByRole("switch", { name: "john" })).toBeEnabled());
-    await page.user.click(screen.getByRole("switch", { name: "john" }));
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Chatbot Access: john" })).toBeEnabled());
+    await page.user.click(screen.getByRole("switch", { name: "Chatbot Access: john" }));
     expect(await screen.findByText("User chatbot access has been enabled.")).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("switch", { name: "mary" })).toBeEnabled());
-    await page.user.click(screen.getByRole("switch", { name: "mary" }));
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Chatbot Access: mary" })).toBeEnabled());
+    await page.user.click(screen.getByRole("switch", { name: "Chatbot Access: mary" }));
     expect(await screen.findByText("User chatbot access has been disabled.")).toBeInTheDocument();
     expect(page.sent("PATCH", "/api/users/4/chatbot")).toMatchObject([{ enabled: true }]);
     expect(page.sent("PATCH", "/api/users/3/chatbot").at(-1)).toMatchObject({ enabled: false });

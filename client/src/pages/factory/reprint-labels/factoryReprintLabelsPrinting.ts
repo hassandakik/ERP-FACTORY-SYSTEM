@@ -1,4 +1,5 @@
-import { allHaveGermanGoodsBaleBanners, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
+import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
+import { needsFactoryBaleBannerPicker, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./useFactoryReprintLabelsState.ts: bale filtering, label preparation and browser/Zebra printing of reprints.
 import { getErrorDetails } from "@shared/errorUtils";
 import { assertReprintMatchesPrepared, preparePriorityPrintLabels } from "@/lib/priorityPrintPreflight";
@@ -7,7 +8,7 @@ import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
 import { getPaperFormat } from "@/components/LabelPrintSettings";
 import { type A4DesignColor, type LabelData, prefetchBannersForPrint } from "@/lib/labelHtml";
-import { openLabelPrintWindows } from "@/lib/labelPrintWindows";
+import { printLabelSheets } from "@/lib/labelPrintWindows";
 import type { useToast } from "@/hooks/use-toast";
 
 export interface ReprintLocation {
@@ -34,6 +35,7 @@ export interface ReprintBaleRow {
     id: number;
     articleCode: string;
     name: string;
+    labelDesignColor?: string | null;
   } | null;
 }
 
@@ -83,13 +85,11 @@ export function createOpenBrowserPrint(
     const labels = withGermanGoodsBaleBrand(entries, companyName);
     prefetchBannersForPrint();
     const fmt = getPaperFormat();
-    if (fmt === "A4" && !designColor && !allHaveGermanGoodsBaleBanners(labels)) {
+    if (needsFactoryBaleBannerPicker(fmt, designColor, labels)) {
       askForDesign(labels);
       return;
     }
-    if (!openLabelPrintWindows(labels, designColor)) {
-      toast({ title: "Warning", description: "Please allow pop-ups to print labels", variant: "destructive" });
-    }
+    printLabelSheets(labels, designColor, { toast });
   };
 }
 
@@ -100,6 +100,7 @@ function reprintLabelsOf(rowsToPrint: ReprintBaleRow[]): LabelData[] {
     pieces: row.bale.quantity || 1,
     approxWeightKg: row.bale.weightKg || "0",
     productName: row.bale.productName || row.product?.name || row.bale.category || "",
+    designColor: row.product?.labelDesignColor || undefined,
   }));
 }
 
@@ -124,7 +125,7 @@ async function prepareReprintLabels(
 }
 
 async function printLabels(labels: LabelData[], toast: Toast, openBrowserPrint: (labels: LabelData[]) => void) {
-  if (isZebraMode() && !labels.some((label) => label.priorityColor)) {
+  if (isZebraMode() && !requiresColorLabelPrinting(labels)) {
     try {
       const zpl = buildZplBatch(labels, true);
       await printRawZpl(zpl);
@@ -138,6 +139,11 @@ async function printLabels(labels: LabelData[], toast: Toast, openBrowserPrint: 
       openBrowserPrint(labels);
     }
   } else {
+    if (isZebraMode())
+      toast({
+        title: "Color labels use browser printing",
+        description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings.",
+      });
     openBrowserPrint(labels);
   }
 }
@@ -147,11 +153,13 @@ export async function reprintSelectedBales({
   modeApiRequest,
   toast,
   openBrowserPrint,
+  companyName,
 }: {
   rowsToPrint: ReprintBaleRow[];
   modeApiRequest: ModeApiRequest;
   toast: Toast;
   openBrowserPrint: (labels: LabelData[]) => void;
+  companyName?: string | null;
 }) {
   if (rowsToPrint.length === 0) {
     toast({ title: "Nothing selected", description: "Tick at least one bale to print.", variant: "destructive" });
@@ -170,5 +178,5 @@ export async function reprintSelectedBales({
     return;
   }
 
-  await printLabels(labels, toast, openBrowserPrint);
+  await printLabels(withGermanGoodsBaleBrand(labels, companyName), toast, openBrowserPrint);
 }

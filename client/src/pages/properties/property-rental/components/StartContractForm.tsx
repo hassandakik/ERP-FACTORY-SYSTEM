@@ -21,6 +21,7 @@ import { useApiBase } from "../shared";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { StartContractOpeningAmountField } from "./StartContractOpeningAmountField";
 import { API } from "@/lib/api/endpoints";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 /** ZMW when the user is viewing ZMW; otherwise the company base currency when it is a lease currency, else USD. */
 function defaultContractCurrency(baseCurrency: string, selectedCurrency: string, displayCurrency: string | null) {
@@ -34,6 +35,19 @@ function defaultContractCurrency(baseCurrency: string, selectedCurrency: string,
 /** One idempotency key per distinct create payload (see pendingCreate). */
 function newContractRequestId() {
   return globalThis.crypto?.randomUUID?.() ?? `rental-contract-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function emptyContractForm(currency: string) {
+  return {
+    tenantName: "",
+    rentalAmount: "",
+    openingAmount: "",
+    guaranteeAmount: "",
+    guaranteePeriod: "",
+    startDate: getAppDate(),
+    notes: "",
+    currency,
+  };
 }
 
 export function StartContractForm({
@@ -51,16 +65,7 @@ export function StartContractForm({
   const { toast } = useToast();
   const { baseCurrency, selectedCurrency, displayCurrency } = useCurrencyContext();
   const defaultCurrency = defaultContractCurrency(baseCurrency, selectedCurrency, displayCurrency);
-  const [form, setForm] = useState({
-    tenantName: "",
-    rentalAmount: "",
-    openingAmount: "",
-    guaranteeAmount: "",
-    guaranteePeriod: "",
-    startDate: new Date().toISOString().slice(0, 10),
-    notes: "",
-    currency: defaultCurrency,
-  });
+  const [form, setForm] = useState(() => emptyContractForm(defaultCurrency));
   // Create Only cannot create internal or company-linked leases (refused by the server).
   const { isCreateOnly } = useExistingRecordChangeAccess();
   const [isInternal, setIsInternal] = useState(false);

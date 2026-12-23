@@ -1,3 +1,4 @@
+import { isDualPrinterMode } from "@/lib/zebraPrint";
 import { OfflineReviewDraftControls } from "@/components/OfflineReviewDraftControls";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
@@ -148,10 +149,12 @@ export function StockEntryTab(props: StockEntryTabProps) {
             stockEntryMutation.mutate();
             return;
           }
-          preOpenedWindowsRef.current = {
-            a4: window.open("", "_blank"),
-            sticker: window.open("", "_blank"),
-          };
+          preOpenedWindowsRef.current = isDualPrinterMode()
+            ? null
+            : {
+                a4: window.open("", "_blank"),
+                sticker: window.open("", "_blank"),
+              };
           stockEntryMutation.mutate();
         }}
       />

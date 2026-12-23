@@ -7,8 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { prefetchBannersForPrint } from "@/lib/labelHtml";
-import { openLabelPrintWindows } from "@/lib/labelPrintWindows";
+import { NO_LABEL_BRANDING } from "@/lib/labelPrintBranding";
 import type { useBalesHistoryModel } from "../useBalesHistoryModel";
 
 type Model = ReturnType<typeof useBalesHistoryModel>;
@@ -35,7 +34,7 @@ export function BalesHistoryDialog3({ model }: { model: Model }) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Choose Label Design</DialogTitle>
-          <DialogDescription>Select a brand color for the A4 label header banner.</DialogDescription>
+          <DialogDescription>Select a brand color for the bale labels.</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3 py-2">
           {designColors.map((opt) => (
@@ -81,12 +80,11 @@ export function BalesHistoryDialog3({ model }: { model: Model }) {
               if (pendingReprintLabels) {
                 const labels = pendingReprintLabels;
                 setPendingReprintLabels(null);
-                prefetchBannersForPrint();
-                openLabelPrintWindows(labels);
+                openBrowserReprint(labels, NO_LABEL_BRANDING);
               }
             }}
           >
-            No Banner (Blank)
+            No Branding (Blank)
           </Button>
         </DialogFooter>
       </DialogContent>

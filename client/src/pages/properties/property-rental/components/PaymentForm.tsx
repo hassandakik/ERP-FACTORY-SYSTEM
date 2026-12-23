@@ -27,6 +27,7 @@ import {
   AllocationSplit,
   RentalPaymentFields,
 } from "./RentalPaymentFields";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 function queueableLease(
   apiBase: string,
@@ -89,7 +90,7 @@ export function PaymentForm({
   const [form, setForm] = useState<PaymentFormValues>({
     cashAccountId: "" as string,
     amount: "",
-    paymentDate: new Date().toISOString().slice(0, 10),
+    paymentDate: getAppDate(),
     notes: "",
     currency: contract.currency || "USD",
     exchangeRate: "1",

@@ -164,7 +164,7 @@ describe("raw stock recalculation model", () => {
   });
 
   it("surfaces the server's reason when the preview cannot be loaded", async () => {
-    // The shared request helper throws the server's refusal.
+    // The request helper throws the server's reason for every refused request.
     apiRequest.mockRejectedValue(new Error("Exchange rate missing for 2026-03"));
 
     const { result } = renderModel();
