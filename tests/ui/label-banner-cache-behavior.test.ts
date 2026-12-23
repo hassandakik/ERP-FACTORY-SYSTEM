@@ -100,6 +100,13 @@ describe("design banner cache", () => {
     await flush();
     expect(api.callsTo("GET", /^\/labels\//).length).toBe(A4_DESIGN_OPTIONS.length);
 
+    // A refreshed colour list with unchanged artwork keeps what was downloaded.
+    setBannerTimestamps(Object.fromEntries(A4_DESIGN_OPTIONS.map((option) => [option.value, null])));
+    expect(generateCombinedLabelsHtml([label({ designColor: design })])).toContain("data:image/jpeg;base64,");
+    prefetchBannersForPrint();
+    await flush();
+    expect(api.callsTo("GET", /^\/labels\//).length).toBe(A4_DESIGN_OPTIONS.length);
+
     setBannerTimestamps({ [design]: 99 });
     expect(generateCombinedLabelsHtml([label()], design)).toContain(`/labels/hmd-${design}.jpg?t=99`);
   });

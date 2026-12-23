@@ -4,6 +4,7 @@ import { deploymentRuntimeConfig, factoryEdgeRuntimeConfig } from "./deploymentP
 import { hasFactoryEdgeData } from "./edge/edgeDatabaseProof.mjs";
 import { runtimeReleaseState } from "./runtimeReleaseState.mjs";
 import { resolveDatabaseSsl } from "./lib/databaseSsl.mjs";
+import { createSharedProbe } from "./health/sharedProbe.mjs";
 import {
   criticalColumns,
   criticalIndexes,
@@ -97,6 +98,10 @@ async function probeDatabase() {
   }
 }
 
+// Concurrent readiness checks share one probe and a short-lived result, so the
+// public endpoint cannot open a database connection per request.
+const sharedDatabaseProbe = createSharedProbe(probeDatabase);
+
 function sendJson(res, statusCode, body) {
   if (res.headersSent || res.writableEnded) return;
   res.statusCode = statusCode;
@@ -137,7 +142,7 @@ Server.prototype.emit = function healthAwareEmit(event, ...args) {
   }
 
   if (pathname === "/api/health/ready") {
-    void probeDatabase().then((database) => {
+    void sharedDatabaseProbe().then((database) => {
       const ready =
         listening &&
         !shuttingDown &&

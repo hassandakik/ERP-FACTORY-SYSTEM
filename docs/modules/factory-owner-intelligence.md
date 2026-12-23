@@ -7,7 +7,7 @@ per factory company. A switch takes effect at once, without a deployment or envi
 ## Accounting isolation
 
 - Reports only run `SELECT` statements. No feature posts, reverses, recalculates or deletes a business record.
-- The only writes go to seven tables of migration `0102_factory_intelligence.sql`: settings, setting changes,
+- The only writes go to seven tables of migration `0103_factory_intelligence.sql`: settings, setting changes,
   user preferences, scenarios, analytical targets, stock reviews and optional count observations. The migration
   adds these tables only. There are no triggers and no background jobs.
 - `tests/factory-intelligence-suite-db.test.ts` fingerprints every other table before and after all reports,

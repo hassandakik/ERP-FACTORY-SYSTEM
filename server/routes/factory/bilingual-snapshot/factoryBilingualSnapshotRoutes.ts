@@ -81,19 +81,19 @@ function shouldPopulateAfterWrite(req: Request): boolean {
   );
 }
 function scopeFromRequest(req: Request, payload: unknown, requestPath: string): FactoryBilingualSnapshotScope | null {
-  const resolveResponseRecord = () => payload && typeof payload === "object" && !Array.isArray(payload) ? (payload as Record<string, unknown>) : null;
-  const responseRecord =
-    resolveResponseRecord();
+  const resolveResponseRecord = () =>
+    payload && typeof payload === "object" && !Array.isArray(payload) ? (payload as Record<string, unknown>) : null;
+  const responseRecord = resolveResponseRecord();
   const responseId = positiveId(responseRecord?.id);
   // The compact bale-scan response tells us exactly which two snapshot rows
   // changed. Keep this synchronous post-write work row-scoped instead of
   // replaying every order-linked snapshot target before acknowledging a scan.
   if (/^\/customer-orders\/\d+\/bales$/.test(requestPath) && responseRecord?.compactBaleScan === true) {
-    const resolveBaleRecord = () => responseRecord.bale && typeof responseRecord.bale === "object" && !Array.isArray(responseRecord.bale)
-      ? (responseRecord.bale as Record<string, unknown>)
-      : null;
-    const baleRecord =
-      resolveBaleRecord();
+    const resolveBaleRecord = () =>
+      responseRecord.bale && typeof responseRecord.bale === "object" && !Array.isArray(responseRecord.bale)
+        ? (responseRecord.bale as Record<string, unknown>)
+        : null;
+    const baleRecord = resolveBaleRecord();
     const lineRecord =
       responseRecord.line && typeof responseRecord.line === "object" && !Array.isArray(responseRecord.line)
         ? (responseRecord.line as Record<string, unknown>)
@@ -165,13 +165,16 @@ function factoryBilingualSnapshotWriteMiddleware(req: Request, res: Response, ne
     void populateAfterSuccessfulWrite(req, payload, requestPath)
       .then(() => originalJson(payload))
       .catch((error) => {
+        // The write is already committed. Answering 500 here told the user a
+        // saved change had failed and invited a second submission, so report
+        // the write's own result and leave the Arabic names to the next pass.
         logger.error("Failed to populate Factory bilingual snapshots after write", {
           error,
+          cause: getErrorMessage((error as { cause?: unknown } | null)?.cause ?? error),
           method: req.method,
           path: requestPath,
         });
-        if (!res.headersSent) res.status(500);
-        originalJson({ message: getErrorMessage(error) });
+        originalJson(payload);
       });
     return res;
   }) as typeof res.json;

@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const root = process.cwd();
 const tempRoot = await mkdtemp(path.join(tmpdir(), "erp-phase9-verify-"));
@@ -143,6 +144,51 @@ assert.equal(Number(middlewareResponse.headers["content-length"]), middlewareRes
 const parsedStatement = new ExcelJS.Workbook();
 await parsedStatement.xlsx.load(middlewareResponse.body);
 assert.equal(parsedStatement.getWorksheet("Statement")?.getRow(2).getCell(1).value, "KOLWEZI CASH");
+
+// A PDF assembled with Buffer.concat on the same compression-wrapped response
+// must also be real bytes: an empty marker made statement PDFs of 128 KB or
+// more unreadable to the route's own size and signature checks.
+// The bridge only touches Buffer.concat calls made from application code under
+// a /server/ path, so the concat runs from a module placed at such a path.
+const pdfBody = Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.alloc(200_000, 0x20), Buffer.from("\n%%EOF")]);
+const applicationDir = path.join(await mkdtemp(path.join(tmpdir(), "erp-phase9-app-")), "server");
+await mkdir(applicationDir);
+await writeFile(path.join(applicationDir, "concat.mjs"), "export const concat = (parts) => Buffer.concat(parts);\n");
+const { concat: applicationConcat } = await import(pathToFileURL(path.join(applicationDir, "concat.mjs")).href);
+app.get("/api/accounts/statement/pdf", (_req, res) => {
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Disposition", 'attachment; filename="statement.pdf"');
+  const bytes = applicationConcat([pdfBody.subarray(0, 1000), pdfBody.subarray(1000)]);
+  if (bytes.length !== pdfBody.length || bytes.subarray(0, 4).toString("ascii") !== "%PDF") {
+    res.status(500).end(`PDF bytes were replaced by a ${bytes.length}-byte placeholder`);
+    return;
+  }
+  res.setHeader("Content-Length", String(bytes.length));
+  res.end(bytes);
+});
+const pdfServer = http.createServer(app);
+await new Promise((resolve, reject) => {
+  pdfServer.once("error", reject);
+  pdfServer.listen(0, "127.0.0.1", resolve);
+});
+const pdfAddress = pdfServer.address();
+assert(pdfAddress && typeof pdfAddress === "object");
+const pdfResponse = await new Promise((resolve, reject) => {
+  const request = http.get(
+    { hostname: "127.0.0.1", port: pdfAddress.port, path: "/api/accounts/statement/pdf" },
+    (res) => {
+      const chunks = [];
+      res.on("data", (chunk) => chunks.push(chunk));
+      res.on("end", () => resolve({ statusCode: res.statusCode, body: Buffer.concat(chunks) }));
+    }
+  );
+  request.once("error", reject);
+});
+await new Promise((resolve) => pdfServer.close(resolve));
+await rm(path.dirname(applicationDir), { recursive: true, force: true });
+assert.equal(pdfResponse.statusCode, 200, pdfResponse.body.subarray(0, 200).toString("utf8"));
+assert.equal(pdfResponse.body.length, pdfBody.length);
+assert.equal(pdfResponse.body.subarray(0, 4).toString("ascii"), "%PDF");
 
 const attachmentWorkbook = new ExcelJS.Workbook();
 attachmentWorkbook.addWorksheet("Attachment").addRow(["buffered", "attachment"]);

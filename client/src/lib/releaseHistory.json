@@ -8,6 +8,21 @@
     ]
   },
   {
+    "version": "3.35.1",
+    "date": "2026-12-23",
+    "changes": [
+      "Factory Payroll no longer makes every Factory screen reload about twice a second while the Payroll tab is open.",
+      "Saving a POS draft no longer makes other open screens of the company reload their data.",
+      "Label banners are downloaded once and reused until replaced, so printing labels is faster on slow connections.",
+      "Large account statement PDFs download again instead of failing.",
+      "Saving stock documents, vouchers and Factory transfers no longer searches the whole audit history, so these saves are quicker.",
+      "Previewing and saving a post-offload container charge is much faster.",
+      "A Factory change that was saved is no longer reported as failed when only its Arabic names could not be refreshed.",
+      "A factory payroll that is already paid cannot be paid a second time. Undo the payment first to pay it again.",
+      "Deployments no longer give the build's automated checks access to the live database, and readiness checks reuse one database connection."
+    ]
+  },
+  {
     "version": "3.35.0",
     "date": "2026-12-22",
     "changes": [
