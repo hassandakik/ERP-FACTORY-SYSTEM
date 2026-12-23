@@ -53,8 +53,7 @@ export default function CustomerLogosSettings() {
     refetch,
   } = useQuery<CustomerLogo[]>({
     queryKey: logosKey,
-    queryFn: () =>
-      apiRequest("GET", `/api/factory/customers/${selectedCustomerId}/logos`).then((r) => r.json()),
+    queryFn: () => apiRequest("GET", `/api/factory/customers/${selectedCustomerId}/logos`).then((r) => r.json()),
     enabled: Boolean(selectedCompany?.id) && !!selectedCustomerId,
   });
   const logos = logosData ?? [];

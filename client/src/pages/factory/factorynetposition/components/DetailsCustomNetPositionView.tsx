@@ -59,11 +59,12 @@ export function CustomNetPositionView({
 
   // Count only hidden keys that match a row on screen for this date.
   const shownKeys = useMemo(
-    () => new Set([
-      ...forUsAccounts.map((a) => a.key),
-      ...onUsAccounts.map((a) => a.key),
-      ...payrollEmployees.map((e) => `payroll:${e.id}`),
-    ]),
+    () =>
+      new Set([
+        ...forUsAccounts.map((a) => a.key),
+        ...onUsAccounts.map((a) => a.key),
+        ...payrollEmployees.map((e) => `payroll:${e.id}`),
+      ]),
     [forUsAccounts, onUsAccounts, payrollEmployees]
   );
   const hiddenShownCount = [...shownKeys].filter((key) => hiddenKeys.has(key)).length;
@@ -102,7 +103,9 @@ export function CustomNetPositionView({
           <div className="space-y-1">
             <div className="flex items-center gap-1.5 mb-2">
               <Plus className="h-3.5 w-3.5 text-success-soft-foreground shrink-0" />
-              <span className="text-xs font-semibold text-success-soft-foreground uppercase tracking-wide">What We Have</span>
+              <span className="text-xs font-semibold text-success-soft-foreground uppercase tracking-wide">
+                What We Have
+              </span>
             </div>
             {forUsAccounts.map((a) => {
               const key = a.key;
@@ -172,7 +175,9 @@ export function CustomNetPositionView({
           <div className="space-y-1">
             <div className="flex items-center gap-1.5 mb-2">
               <Minus className="h-3.5 w-3.5 text-destructive-soft-foreground shrink-0" />
-              <span className="text-xs font-semibold text-destructive-soft-foreground uppercase tracking-wide">What We Owe</span>
+              <span className="text-xs font-semibold text-destructive-soft-foreground uppercase tracking-wide">
+                What We Owe
+              </span>
             </div>
 
             {payrollRow && !payrollMatchesReport && (isPayrollError || !!payrollData) && (

@@ -139,7 +139,9 @@ export function LabelBannersSettingsCardAddColorForm({
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-1">
-          <Label htmlFor="add-color-name" className="text-xs">Name</Label>
+          <Label htmlFor="add-color-name" className="text-xs">
+            Name
+          </Label>
           <Input
             id="add-color-name"
             placeholder="e.g. Blue Ocean"
@@ -155,7 +157,9 @@ export function LabelBannersSettingsCardAddColorForm({
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor="add-color-dot" className="text-xs">Dot Color</Label>
+          <Label htmlFor="add-color-dot" className="text-xs">
+            Dot Color
+          </Label>
           <div className="flex items-center gap-2">
             <input
               id="add-color-dot"
