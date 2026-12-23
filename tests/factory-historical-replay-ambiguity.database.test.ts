@@ -11,21 +11,15 @@ const DAY = "2026-03-10";
 const SAME_TIME = `${DAY} 08:00:00`;
 const OTHER_TIME = `${DAY} 09:30:00`;
 
-async function insertId(w: FactoryWorld, text: string, params: unknown[]) {
-  const [row] = await w.q<{ id: number }>(`${text} RETURNING id`, params);
-  return row.id;
-}
-
 /** A supplier with one received container and one adjustment on DAY at SAME_TIME. */
 async function supplierWithAdjustment(w: FactoryWorld, name: string) {
-  const supplierId = await insertId(w, `INSERT INTO factory_suppliers (company_id, name) VALUES ($1, $2)`, [
+  const supplierId = await w.one(`INSERT INTO factory_suppliers (company_id, name) VALUES ($1, $2) RETURNING id`, [
     w.companyId,
     name,
   ]);
-  const containerId = await insertId(
-    w,
+  const containerId = await w.one(
     `INSERT INTO factory_containers (company_id, container_number, supplier_id, actual_received_kg)
-     VALUES ($1, $2, $3, 100)`,
+     VALUES ($1, $2, $3, 100) RETURNING id`,
     [w.companyId, `AMB-${name}`, supplierId]
   );
   await w.q(
