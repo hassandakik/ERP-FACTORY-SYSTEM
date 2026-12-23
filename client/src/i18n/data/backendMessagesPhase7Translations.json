@@ -5956,11 +5956,6 @@
     "fr": "Clé d’accès supprimée"
   },
   {
-    "en": "Password changed",
-    "ar": "تم تغيير كلمة المرور",
-    "fr": "Mot de passe modifié"
-  },
-  {
     "en": "Password reset by an admin",
     "ar": "أعاد مسؤول تعيين كلمة المرور",
     "fr": "Mot de passe réinitialisé par un administrateur"

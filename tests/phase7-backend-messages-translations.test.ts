@@ -36,10 +36,10 @@ describe("Phase 7 backend-message translations", () => {
     // The connector adds 247 backend messages covering validation, permissions and posting.
     // Another 53 cover isolated workflows, payment checks and report approvals.
     // Two-step sign-in and passkey hardening (3.37.0) add 10 sign-in messages: 1185.
-    // Account security alerts (3.38.0) add 18 alert titles and messages and 3 settings texts: 1206.
-    expect(backendMessagesPhase7Translations).toHaveLength(1206);
+    // Account security alerts (3.38.0) add 17 alert titles and messages and 3 settings texts ("Password changed" was already translated): 1205.
+    expect(backendMessagesPhase7Translations).toHaveLength(1205);
     expect(isPhase7BackendMessageText("HMD access revoked")).toBe(true);
-    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(1206);
+    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(1205);
 
     for (const entry of backendMessagesPhase7Translations) {
       expect(entry.en.trim()).not.toBe("");
