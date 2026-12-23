@@ -353,12 +353,7 @@ function verifyReversal(
     original: unknown;
   };
   if (
-    !actual.isReversal ||
-    actual.currency !== original.currency ||
-    ("baseTotal" in original &&
-      (!("baseTotal" in actual) ||
-        actual.baseTotal !== original.baseTotal ||
-        actual.exchangeRate !== original.exchangeRate)) ||
+    !matchesCurrency(actual, original) ||
     actual.businessDate !== expected.businessDate ||
     actual.effectiveDate !== expected.effectiveDate ||
     actual.voucherType !== expected.voucherType ||
@@ -394,4 +389,18 @@ async function verifyVoidedMatch(
   ) {
     throw new Error("HMD reconciliation void read-back mismatch");
   }
+}
+
+function matchesCurrency(
+  actual: Awaited<ReturnType<typeof readConnectorVoucher>>,
+  original: Awaited<ReturnType<typeof currentVoucher>>
+) {
+  return (
+    actual.isReversal &&
+    actual.currency === original.currency &&
+    (!("baseTotal" in original) ||
+      ("baseTotal" in actual &&
+        actual.baseTotal === original.baseTotal &&
+        actual.exchangeRate === original.exchangeRate))
+  );
 }

@@ -19,12 +19,9 @@ function leg(row: Entry, currency: string, rate: Decimal): PostingLine {
   const targetId = row.ledgerAccountId;
   if (
     !targetId ||
-    row.customerId ||
-    row.supplierId ||
-    row.bankAccountId ||
-    row.employeeId ||
-    row.fixedAssetId ||
-    row.factorySupplierId ||
+    [row.customerId, row.supplierId, row.bankAccountId, row.employeeId, row.fixedAssetId, row.factorySupplierId].some(
+      (id) => id !== null
+    ) ||
     row.transactionCurrency !== currency ||
     row.rateConvention !== "TRANSACTION_PER_BASE" ||
     !amount(row.historicalExchangeRate).eq(rate)
@@ -82,6 +79,9 @@ export async function readConnectorVoucher(tx: DbTransaction, companyId: number,
     const usd = await readUsd(tx, companyId, voucherId);
     return { ...usd, isReversal: usd.isReversal || Boolean(audit) };
   }
+  return foreignLedger(tx, v, companyId, voucherId, Boolean(audit));
+}
+function header(v: typeof vouchers.$inferSelect) {
   const { currency, voucherType } = v;
   if (
     !currency ||
@@ -92,6 +92,16 @@ export async function readConnectorVoucher(tx: DbTransaction, companyId: number,
     !["Journal", "Payment", "Receipt"].includes(voucherType)
   )
     throw Error("Unsupported ledger voucher");
+  return { currency, voucherType };
+}
+async function foreignLedger(
+  tx: DbTransaction,
+  v: typeof vouchers.$inferSelect,
+  companyId: number,
+  voucherId: number,
+  audit: boolean
+) {
+  const { currency, voucherType } = header(v);
   const rate = amount(v.exchangeRate);
   if (!rate.gt(0)) throw Error("Invalid historical rate");
   const rows = await tx
@@ -103,16 +113,7 @@ export async function readConnectorVoucher(tx: DbTransaction, companyId: number,
   if (rows.length < 2 || rows.length > 100) throw Error("Unsupported historical line count");
   const lines = rows.map((row) => leg(row, currency, rate));
   await assertLedgers(tx, companyId, lines);
-  const sum = (field: "transactionDebitAmount" | "transactionCreditAmount" | "baseDebitAmount" | "baseCreditAmount") =>
-    rows.reduce((n, row) => n.plus(amount(row[field])), new Exact(0));
-  const total = sum("transactionDebitAmount"),
-    base = sum("baseDebitAmount");
-  if (
-    !total.eq(sum("transactionCreditAmount")) ||
-    !base.eq(sum("baseCreditAmount")) ||
-    !base.toDP(2).eq(amount(v.totalAmount))
-  )
-    throw Error("Unbalanced ledger voucher");
+  const { total, base } = checkTotals(rows, v.totalAmount);
   return {
     companyId,
     voucherId,
@@ -128,4 +129,18 @@ export async function readConnectorVoucher(tx: DbTransaction, companyId: number,
     baseTotal: base.toFixed(6),
     exchangeRate: rate.toFixed(),
   };
+}
+
+function checkTotals(rows: Entry[], booked: string) {
+  const sum = (field: "transactionDebitAmount" | "transactionCreditAmount" | "baseDebitAmount" | "baseCreditAmount") =>
+    rows.reduce((n, row) => n.plus(amount(row[field])), new Exact(0));
+  const total = sum("transactionDebitAmount"),
+    base = sum("baseDebitAmount");
+  if (
+    !total.eq(sum("transactionCreditAmount")) ||
+    !base.eq(sum("baseCreditAmount")) ||
+    !base.toDP(2).eq(amount(booked))
+  )
+    throw Error("Unbalanced ledger voucher");
+  return { total, base };
 }
