@@ -8,5 +8,7 @@
 - Existing monochrome Zebra RAW remains available for unbranded/nonpriority labels. Branded or priority labels are routed through browser printing; use a color-capable printer for the colored brand and paper priority box.
 - Existing article codes and barcode identity remain unchanged. No accounting, inventory, database schema or priority allocation changes.
 
-## Phase 3 release gates
-Run full regression/CI only when authorized. Confirm the new design on each physical printer and actual paper stock at 100%/actual size with headers/footers disabled and appropriate color settings. Scan the reference on the printed sticker and paper for each format, confirm existing priority color/letter behavior with real saved assignments, and validate long names, logos, mixed-brand batches and company isolation. Compare real print output against the approved design before merging into main. 
+## Phase 3 release verification
+Software verification: the local Chromium HTML rendering measured the sticker at 288 × 189 CSS pixels (3 × 1.97 in), A4 content at 756 × 523 CSS pixels within each half, and A5 content at 522 × 465 CSS pixels on the first sheet. Full-height brand panels and nonzero barcode areas were observed in all three formats; the local Node smoke verified all eleven saved priority colors/letters, branding scope, explicit blank branding, and invalid priority-color rejection. These use sample art and bar patterns, not physical print scans.
+
+Physical acceptance remains separate: confirm the new design on each physical printer and actual paper stock at 100%/actual size with headers/footers disabled and appropriate color settings. Scan the reference on the printed sticker and paper for each format, confirm existing priority color/letter behavior with real saved assignments, and validate long names, logos, mixed-brand batches and company isolation. Compare real print output against the approved design before merging into main.

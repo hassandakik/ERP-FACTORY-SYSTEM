@@ -56,23 +56,27 @@ export function writeBaleLabelWindow(
     if (scope !== labelBannerCompanyScope() || scope.transitioning || target.closed) {
       throw new Error("Company or print window changed. Please retry printing.");
     }
-    target.document.write(render());
-    target.document.close();
+    const doc = target.document;
+    doc.write(render());
+    doc.close();
     target.focus();
-    await Promise.all(Array.from(target.document.images ?? [], waitForImage));
-    await fontsReady(target.document);
-    if (scope !== labelBannerCompanyScope() || target.closed) {
+    await Promise.all(Array.from(doc.images ?? [], waitForImage));
+    await fontsReady(doc);
+    if (scope !== labelBannerCompanyScope() || target.closed || doc !== target.document) {
       throw new Error("Company or print window changed. Please retry printing.");
     }
-    fitBaleLabelText(target.document);
+    fitBaleLabelText(doc);
     target.print();
   };
   void run().catch((error: unknown) => {
     const message = error instanceof Error ? error.message : "Label printing failed. Please retry.";
     onError?.(message);
-    if (!target.closed && target.document.body) {
-      // No unsafe interpolated HTML; the error is visible even without a toast.
-      target.document.body.textContent = message;
+    // A popup can close or navigate away during an asynchronous request.
+    // Do not produce an unhandled rejection while reporting the original error.
+    try {
+      if (!target.closed && target.document?.body) target.document.body.textContent = message;
+    } catch {
+      // The window is no longer accessible; the calling screen's toast reports the failure.
     }
   });
 }

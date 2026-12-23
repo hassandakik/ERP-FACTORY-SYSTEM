@@ -71,6 +71,19 @@ describe("actual branded-label print window", () => {
     expect(target.print).not.toHaveBeenCalled();
   });
 
+  it("does not print when a popup closes after loading a document", async () => {
+    const { doc, target, win } = printTarget();
+    const { logo, barcode } = renderWithImages(doc);
+    const error = vi.fn();
+    writeBaleLabelWindow(win, () => "LABEL", error);
+    await vi.waitFor(() => expect(doc.write).toHaveBeenCalled());
+    target.closed = true;
+    loaded(logo);
+    loaded(barcode);
+    await vi.waitFor(() => expect(error).toHaveBeenCalledWith(expect.stringContaining("print window")));
+    expect(target.print).not.toHaveBeenCalled();
+  });
+
   it("does not render after a company switch during metadata loading", async () => {
     const { target, win } = printTarget();
     let finish!: () => void;

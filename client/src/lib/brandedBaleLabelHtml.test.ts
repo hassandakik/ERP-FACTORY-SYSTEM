@@ -32,6 +32,13 @@ describe("branded bale label design", () => {
     expect(doc.querySelector(".brand-panel")?.textContent).not.toMatch(/HMD|H&M/);
   });
 
+  it("expands valid three-digit custom hex colors and fits the complete category", () => {
+    const doc = parse(generateBrandedBaleLabelHtml(label, { ...branding, colorHex: "#A0C", category: "SPECIAL CATEGORY" }));
+    expect(doc.querySelector(".brand-panel")?.getAttribute("style")).toContain("#AA00CC");
+    expect(doc.querySelector(".brand-category[data-fit-text]")?.textContent).toBe("SPECIAL CATEGORY");
+    expect(doc.querySelector(".metadata .pieces[data-fit-text]")?.textContent).toBe("PIECES: 1");
+  });
+
   it("does not synthesize a wordmark when artwork is missing", () => {
     const doc = parse(generateBrandedBaleLabelHtml(label, { category: "", colorHex: "#FFFFFF" }));
     expect(doc.querySelector(".brand-panel")?.textContent).toBe("");

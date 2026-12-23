@@ -27,7 +27,12 @@ export const BRANDED_LABEL_DIMENSIONS = {
 } as const;
 
 function safeBrandColor(hex: string): string {
-  return /^#[0-9a-f]{6}$/i.test(hex) ? hex : "#FFFFFF";
+  const value = hex.trim();
+  if (/^#[0-9a-f]{6}$/i.test(value)) return value;
+  if (/^#[0-9a-f]{3}$/i.test(value)) {
+    return "#" + value.slice(1).split("").map((digit) => digit + digit).join("");
+  }
+  return "#FFFFFF";
 }
 
 function brandInk(hex: string): string {
@@ -42,7 +47,7 @@ function brandPanel(branding: BaleLabelBranding): string {
     ? '<img class="brand-artwork" alt="Brand logo" src="' + escapePriorityText(branding.artworkUrl) + '" />'
     : "";
   const category = branding.category
-    ? '<div class="brand-category">' + escapePriorityText(branding.category) + '</div>'
+    ? '<div class="brand-category" data-fit-text><span>' + escapePriorityText(branding.category) + '</span></div>'
     : "";
   return '<aside class="brand-panel" style="--brand-color:' + color + ';--brand-ink:' + ink + '">'
     + artwork + category + '</aside>';
@@ -83,7 +88,7 @@ function renderLabel(entry: BrandedLabelEntry, format: BrandedLabelFormat) {
     + brandPanel(branding) + '<div class="label-details">' + nameMarkup(label)
     + '<div class="article-row"><div class="article-code" data-fit-text><span>' + escapePriorityText(label.articleCode) + '</span></div>'
     + '<div class="weight" data-fit-text><span>' + escapePriorityText(formatLabelNum(label.approxWeightKg)) + ' KG</span></div></div>'
-    + '<div class="metadata"><span>PIECES: ' + escapePriorityText(formatLabelNum(label.pieces)) + '</span>'
+    + '<div class="metadata"><div class="pieces" data-fit-text><span>PIECES: ' + escapePriorityText(formatLabelNum(label.pieces)) + '</span></div>'
     + priority + '</div>'
     + '<div class="barcode-area"><img class="barcode-img' + (sticker ? " ref-barcode-img" : "")
     + '" data-print-barcode src="' + escapePriorityText(image) + '" alt="Barcode" /></div>'
@@ -118,13 +123,14 @@ const layoutCss = [
   ".branded-label {width:100%;height:100%;display:grid;grid-template-columns:25.6% minmax(0,1fr);grid-template-rows:minmax(0,1fr);container-type:inline-size;overflow:hidden;background:#fff;break-inside:avoid;page-break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact;}",
   ".brand-panel {height:100%;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2cqw;padding:2cqw 1.5cqw;background:var(--brand-color);color:var(--brand-ink);overflow:hidden;}",
   ".brand-artwork {display:block;width:100%;min-height:0;max-height:78%;flex:1 1 auto;object-fit:contain;object-position:center;}",
-  ".brand-category {width:100%;flex-shrink:0;text-align:center;font:900 3cqw/1.15 Arial,Helvetica,sans-serif;letter-spacing:.12cqw;overflow-wrap:anywhere;text-transform:uppercase;}",
+  ".brand-category {width:100%;max-height:22%;min-height:0;display:flex;align-items:center;justify-content:center;flex-shrink:0;text-align:center;font:900 3cqw/1.15 Arial,Helvetica,sans-serif;letter-spacing:.12cqw;overflow-wrap:anywhere;text-transform:uppercase;}",
   ".label-details {min-width:0;height:100%;padding:2cqw 2.5cqw 1.5cqw;display:grid;grid-template-rows:minmax(0,1fr) 10% auto minmax(0,38%) 8%;gap:.8cqw;overflow:hidden;}",
   ".product-name {min-height:0;display:flex;align-items:center;font-family:Impact,'Arial Black','Arial Narrow',Arial,sans-serif;font-size:var(--name-scale);line-height:1;font-weight:900;text-transform:uppercase;overflow-wrap:anywhere;}",
-  ".product-name span,.article-code span,.weight span,.reference span {min-width:0;max-width:100%;}",
+  ".brand-category span,.product-name span,.article-code span,.weight span,.reference span,.pieces span {min-width:0;max-width:100%;}",
   ".article-row {min-width:0;min-height:0;border-top:.35cqw solid #000;border-bottom:.35cqw solid #000;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,43%);align-items:stretch;gap:1cqw;font:900 4.7cqw/1.05 Arial,Helvetica,sans-serif;}",
   ".article-code,.weight {min-width:0;min-height:0;display:flex;align-items:center;overflow-wrap:anywhere;}.weight {justify-content:flex-end;text-align:right;}",
   ".metadata {display:flex;justify-content:space-between;align-items:center;gap:1cqw;min-height:3cqw;font:700 2.7cqw/1 Arial,Helvetica,sans-serif;}",
+  ".pieces {min-width:0;min-height:0;height:100%;display:flex;align-items:center;overflow-wrap:anywhere;}",
   ".priority-mark {display:flex;align-items:center;justify-content:center;flex-shrink:0;white-space:nowrap;font-weight:900;line-height:1;-webkit-print-color-adjust:exact;print-color-adjust:exact;}",
   ".sticker-priority {width:9mm;height:10mm;background:#fff;color:#000 !important;-webkit-text-fill-color:#000;font:900 24pt/1 Arial,Helvetica,sans-serif;}",
   // Ten narrow modules of whitespace at both ends, including short numeric Code 128 references.

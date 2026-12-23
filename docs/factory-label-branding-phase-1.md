@@ -25,10 +25,9 @@ presentation concern, not a change to bale identifiers or Priority Scan.
   Historical colors are not remapped. No change to allocations, scans, barcode
   endpoint, inventory, accounting, permissions, or API shape.
 
-## Remaining release gates (Phases 2–3)
+## Subsequent implementation and release verification
 
-Wire the new candidate into the actual print orchestration across stock entry,
-reprint, history, relabeling and other printing paths. Keep A4/A5 paper placement
+Phase 2 integrated the shared label template into the actual print orchestration across stock entry, reprint, history, relabeling and other print paths. See [the implementation and release verification record](modules/factory-branded-bale-labels-phase-2.md). Keep A4/A5 paper placement
 and duplicated/name-only sections aligned with existing physical stock. Confirm
 Zebra mode separately (monochrome cannot reproduce a color panel). Verify actual
 dimensions, font fitting, barcode quiet zones/scannability, image availability,
