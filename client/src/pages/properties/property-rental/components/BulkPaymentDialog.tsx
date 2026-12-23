@@ -57,7 +57,6 @@ function BulkPaymentDialog({
 
   const today = getAppDate();
   const [paymentDate, setPaymentDate] = useState(today);
-  const isFuturePayment = paymentDate > today;
   const [scheduleFuturePayment, setScheduleFuturePayment] = useState(false);
   const [cashAccountId, setCashAccountId] = useState("");
   const defaultCashboxId =
@@ -192,7 +191,7 @@ function BulkPaymentDialog({
               data-testid={`input-${testIdPrefix}-bulk-notes`}
             />
           </div>
-          {isFuturePayment && (
+          {today < paymentDate && (
             <div className="sm:col-span-2 flex items-center gap-3">
               <Switch
                 id={`${testIdPrefix}-bulk-schedule-future`}
