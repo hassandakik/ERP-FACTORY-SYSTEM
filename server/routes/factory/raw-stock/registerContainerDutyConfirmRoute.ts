@@ -5,7 +5,7 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { cascadeContainerCostChange } from "../../../services/factory/raw-stock-cost-cascade/rawStockCostCascade";
 import { computeCorrectContainerCost } from "../../../services/factory/raw-stock-recalc";
@@ -106,120 +106,24 @@ export function registerContainerDutyConfirmRoute(app: Express) {
         }
 
         const newDutyAmount = dutyAmountExact;
-        let resultCostPerKg: number | null = null;
 
         // ── Single atomic transaction: all reads + writes happen together ─────────
         // Locking the container FOR UPDATE prevents concurrent duty confirmations or
         // offload mutations from racing this route. All financial writes (duty fields,
         // financials, cascade, daybook) are inside one transaction — a partial failure
         // rolls everything back.
-        await db.transaction(async (tx) => {
-          // 1. Lock container FOR UPDATE — authoritative source for all reads below.
-          const [lockedContainer] = await tx
-            .select()
-            .from(factoryContainers)
-            .where(and(eq(factoryContainers.id, containerId), eq(factoryContainers.companyId, companyId)))
-            .for("update");
-
-          if (!lockedContainer) throw Object.assign(new Error("Container not found"), { status: 404 });
-          if (lockedContainer.dutyStatus !== "PENDING") {
-            throw Object.assign(new Error("Only containers with PENDING duty can be confirmed"), { status: 400 });
-          }
-
-          // 2. Load charges and commission inside the transaction.
-          const additionalChargesRows = await tx
-            .select()
-            .from(factoryOffloadAdditionalCharges)
-            .where(
-              and(
-                eq(factoryOffloadAdditionalCharges.containerId, containerId),
-                eq(factoryOffloadAdditionalCharges.companyId, companyId)
-              )
-            );
-
-          const commissionRows = await tx
-            .select()
-            .from(factoryContainerCommissions)
-            .where(
-              and(
-                eq(factoryContainerCommissions.containerId, containerId),
-                eq(factoryContainerCommissions.companyId, companyId)
-              )
-            );
-          const commissionRecord = commissionRows.sort((a, b) => b.id - a.id)[0] || null;
-
-          // 3. Build in-memory snapshot with the confirmed duty so the helper sees the
-          //    correct, complete cost picture without a second round-trip.
-          const containerSnapshot = {
-            ...lockedContainer,
-            dutyAmount: newDutyAmount.toFixed(),
-            dutyStatus: "CONFIRMED" as string,
-            dutyNotes: dutyNotes || lockedContainer.dutyNotes,
-          };
-
-          // 4. Compute new inclusive landed cost — pure computation, no db calls.
-          const next = computeCorrectContainerCost(containerSnapshot, additionalChargesRows, commissionRecord);
-          if (next.fxUnresolved) {
-            const fxError: Error & { status?: number } = new Error(
-              new UnresolvedExchangeRateError(lockedContainer.currencyCode || "USD").message
-            );
-            fxError.status = 400;
-            throw fxError;
-          }
-          resultCostPerKg = next.costPerKg;
-
-          // 5. Insert duty audit log — atomic with the update.
-          await tx.insert(factoryDutyAuditLog).values({
+        const resultCostPerKg = await db.transaction(async (tx) => {
+          const plan = await planDutyTx(
+            tx,
             companyId,
             containerId,
-            oldDutyAmount: lockedContainer.dutyAmount || "0",
-            newDutyAmount: newDutyAmount.toFixed(),
-            oldDutyStatus: lockedContainer.dutyStatus,
-            newDutyStatus: "CONFIRMED",
-            notes: dutyNotes || null,
-            updatedByUserId: userId,
-          });
-
-          // 6. Persist confirmed duty + recalculated financials in one UPDATE.
-          await tx
-            .update(factoryContainers)
-            .set({
-              dutyAmount: newDutyAmount.toFixed(),
-              dutyStatus: "CONFIRMED",
-              dutyNotes: dutyNotes || lockedContainer.dutyNotes,
-              finalPayableAmount: String(next.totalCost),
-              ratePerKgUsd: String(next.costPerKgUsd),
-              finalPayableAmountUsd: String(next.totalUsd),
-              updatedAt: new Date(),
-            })
-            .where(eq(factoryContainers.id, containerId));
-
-          // 7. Cascade the updated cost to raw stock and any still-OPEN mix batches.
-          await cascadeContainerCostChange(tx, {
-            companyId,
-            containerId,
-            newCostPerKg: next.costPerKg,
-            newCostPerKgUsd: next.costPerKgUsd,
-          });
-
-          // 8. Daybook entry for the duty confirmation.
-          const { fxRate } = resolveStoredFxRate(
-            lockedContainer.currencyCode,
-            lockedContainer.fxRateToUsdOffload || lockedContainer.fxRateToUsd,
-            lockedContainer.fxRateConfirmed
+            newDutyAmount,
+            dutyNotes,
+            userId,
+            req.body.txDate || getClientDate(req)
           );
-          const today = req.body.txDate || getClientDate(req);
-          await writeDaybookEntry(tx, {
-            companyId,
-            txDate: today,
-            txType: "DUTY",
-            referenceId: containerId,
-            referenceTable: "factory_containers",
-            description: `Duty confirmed for container ${lockedContainer.containerNumber}: ${newDutyAmount.toFixed(2)}`,
-            currencyCode: lockedContainer.currencyCode || "USD",
-            amountCurrency: newDutyAmount.toNumber(),
-            fxRateToUsd: fxRate,
-          });
+          await plan.apply();
+          return plan.next.costPerKg;
         });
 
         res.json({ message: "Duty confirmed and costs recalculated", newCostPerKg: resultCostPerKg });
@@ -229,4 +133,123 @@ export function registerContainerDutyConfirmRoute(app: Express) {
       }
     }
   );
+}
+
+export async function planDutyTx(
+  tx: DbTransaction,
+  companyId: number,
+  containerId: number,
+  newDutyAmount: Decimal,
+  dutyNotes: string | undefined,
+  userId: string,
+  today: string
+) {
+  // 1. Lock container FOR UPDATE — authoritative source for all reads below.
+  const [lockedContainer] = await tx
+    .select()
+    .from(factoryContainers)
+    .where(and(eq(factoryContainers.id, containerId), eq(factoryContainers.companyId, companyId)))
+    .for("update");
+
+  if (!lockedContainer) throw Object.assign(new Error("Container not found"), { status: 404 });
+  if (lockedContainer.dutyStatus !== "PENDING") {
+    throw Object.assign(new Error("Only containers with PENDING duty can be confirmed"), { status: 400 });
+  }
+
+  // 2. Load charges and commission inside the transaction.
+  const additionalChargesRows = await tx
+    .select()
+    .from(factoryOffloadAdditionalCharges)
+    .where(
+      and(
+        eq(factoryOffloadAdditionalCharges.containerId, containerId),
+        eq(factoryOffloadAdditionalCharges.companyId, companyId)
+      )
+    );
+
+  const commissionRows = await tx
+    .select()
+    .from(factoryContainerCommissions)
+    .where(
+      and(
+        eq(factoryContainerCommissions.containerId, containerId),
+        eq(factoryContainerCommissions.companyId, companyId)
+      )
+    );
+  const commissionRecord = commissionRows.sort((a, b) => b.id - a.id)[0] || null;
+
+  // 3. Build in-memory snapshot with the confirmed duty so the helper sees the
+  //    correct, complete cost picture without a second round-trip.
+  const containerSnapshot = {
+    ...lockedContainer,
+    dutyAmount: newDutyAmount.toFixed(),
+    dutyStatus: "CONFIRMED" as string,
+    dutyNotes: dutyNotes || lockedContainer.dutyNotes,
+  };
+
+  // 4. Compute new inclusive landed cost — pure computation, no db calls.
+  const next = computeCorrectContainerCost(containerSnapshot, additionalChargesRows, commissionRecord);
+  if (next.fxUnresolved) {
+    const fxError: Error & { status?: number } = new Error(
+      new UnresolvedExchangeRateError(lockedContainer.currencyCode || "USD").message
+    );
+    fxError.status = 400;
+    throw fxError;
+  }
+
+  async function apply() {
+    // 5. Insert duty audit log — atomic with the update.
+    await tx.insert(factoryDutyAuditLog).values({
+      companyId,
+      containerId,
+      oldDutyAmount: lockedContainer.dutyAmount || "0",
+      newDutyAmount: newDutyAmount.toFixed(),
+      oldDutyStatus: lockedContainer.dutyStatus,
+      newDutyStatus: "CONFIRMED",
+      notes: dutyNotes || null,
+      updatedByUserId: userId,
+    });
+
+    // 6. Persist confirmed duty + recalculated financials in one UPDATE.
+    await tx
+      .update(factoryContainers)
+      .set({
+        dutyAmount: newDutyAmount.toFixed(),
+        dutyStatus: "CONFIRMED",
+        dutyNotes: dutyNotes || lockedContainer.dutyNotes,
+        finalPayableAmount: String(next.totalCost),
+        ratePerKgUsd: String(next.costPerKgUsd),
+        finalPayableAmountUsd: String(next.totalUsd),
+        updatedAt: new Date(),
+      })
+      .where(eq(factoryContainers.id, containerId));
+
+    // 7. Cascade the updated cost to raw stock and any still-OPEN mix batches.
+    await cascadeContainerCostChange(tx, {
+      companyId,
+      containerId,
+      newCostPerKg: next.costPerKg,
+      newCostPerKgUsd: next.costPerKgUsd,
+    });
+
+    // 8. Daybook entry for the duty confirmation.
+    const { fxRate } = resolveStoredFxRate(
+      lockedContainer.currencyCode,
+      lockedContainer.fxRateToUsdOffload || lockedContainer.fxRateToUsd,
+      lockedContainer.fxRateConfirmed
+    );
+
+    await writeDaybookEntry(tx, {
+      companyId,
+      txDate: today,
+      txType: "DUTY",
+      referenceId: containerId,
+      referenceTable: "factory_containers",
+      description: `Duty confirmed for container ${lockedContainer.containerNumber}: ${newDutyAmount.toFixed(2)}`,
+      currencyCode: lockedContainer.currencyCode || "USD",
+      amountCurrency: newDutyAmount.toNumber(),
+      fxRateToUsd: fxRate,
+    });
+  }
+  return { lockedContainer, additionalChargesRows, commissionRows, next, apply };
 }

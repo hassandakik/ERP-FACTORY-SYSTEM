@@ -268,29 +268,71 @@ describe("ledger actions", () => {
             ...(action === "edit" ? { description: "Corrected" } : {}),
           };
         }
-        const request: Record<string, Json> = documentEntry
-          ? await daybookInput()
-          : stock
-            ? await stockInput()
-            : loading
-              ? await loadingInput()
-              : worker
-                ? await workerInput()
-                : pressing
-                  ? { day: "2025-01-02", hour: 10, targetKgPerHour: 850 }
-                  : remove || changeDate || proforma || action === "approve"
-                    ? await orderInput()
-                    : party
-                      ? await contact()
-                      : rental
-                        ? await unit()
-                        : action === "reverse" || optional
-                          ? await journal()
-                          : action === "create"
-                            ? { name: "Created", code: "NEWLED", accountType: "Asset" }
-                            : action === "edit"
-                              ? { name: "Renamed", accountId }
-                              : { accountId };
+        const factoryContainer = resource === "factory.containers" || resource === "factory.containers.new";
+        async function factoryContainerInput(): Promise<Record<string, Json>> {
+          if (action === "edit") {
+            const saved = await db.query(
+              "insert into factory_containers(company_id,container_number) values($1,'DETAIL') returning id",
+              [companyId]
+            );
+            return { containerId: saved.rows[0].id, origin: "Dubai", destination: "Jnah", notes: "Fixture" };
+          }
+          if (action === "approve") {
+            const saved = await db.query(
+              "insert into factory_containers(company_id,container_number,status,duty_status,total_kg,actual_received_kg,rate_per_kg,fx_rate_confirmed) values($1,'DUTY','OFFLOADED','PENDING',100,100,2,true) returning id",
+              [companyId]
+            );
+            return { containerId: saved.rows[0].id, dutyAmount: "20", txDate: "2025-01-01", dutyNotes: "Duty receipt" };
+          }
+          if (action === "delete") {
+            const saved = await db.query(
+              "insert into factory_containers(company_id,container_number) values($1,'EMPTY') returning id",
+              [companyId]
+            );
+            return { containerId: saved.rows[0].id };
+          }
+          await db.query(
+            "insert into ledger_accounts(company_id,code,name,account_type) values($1,'FACTORY_IMPORT_COST','Factory Import Cost','Direct Expense')",
+            [companyId]
+          );
+          const supplier = await db.query(
+            "insert into factory_suppliers(company_id,name) values($1,'Textiles') returning id",
+            [companyId]
+          );
+          return {
+            containerNumber: "SAMPLE01",
+            supplierId: supplier.rows[0].id,
+            totalKg: "1000.5",
+            ratePerKg: "0.35",
+            currencyCode: "USD",
+            arrivalDate: "2025-01-01",
+          };
+        }
+        const request: Record<string, Json> = factoryContainer
+          ? await factoryContainerInput()
+          : documentEntry
+            ? await daybookInput()
+            : stock
+              ? await stockInput()
+              : loading
+                ? await loadingInput()
+                : worker
+                  ? await workerInput()
+                  : pressing
+                    ? { day: "2025-01-02", hour: 10, targetKgPerHour: 850 }
+                    : remove || changeDate || proforma || action === "approve"
+                      ? await orderInput()
+                      : party
+                        ? await contact()
+                        : rental
+                          ? await unit()
+                          : action === "reverse" || optional
+                            ? await journal()
+                            : action === "create"
+                              ? { name: "Created", code: "NEWLED", accountType: "Asset" }
+                              : action === "edit"
+                                ? { name: "Renamed", accountId }
+                                : { accountId };
         function invocation(suffix: string, input: Json) {
           const op = layer.tools.find((t) => t.operation.id === base + suffix)?.operation;
           if (!op) throw Error(base);
@@ -349,6 +391,42 @@ describe("ledger actions", () => {
           await expect(post.run()).rejects.toThrow();
           await db.query("rollback to before_write");
           expect(await count()).toBe(action === "delete" ? 1 : 0);
+          return;
+        }
+        if (factoryContainer) {
+          if (action === "edit") {
+            expect(
+              (
+                await db.query("select origin,destination,notes from factory_containers where id=$1", [
+                  request.containerId,
+                ])
+              ).rows
+            ).toEqual([{ origin: "Dubai", destination: "Jnah", notes: "Fixture" }]);
+            await expect(post.run()).rejects.toThrow();
+            return;
+          }
+          if (action === "approve") {
+            const saved = await db.query(
+              "select duty_amount,duty_status,final_payable_amount from factory_containers where id=$1",
+              [request.containerId]
+            );
+            expect(saved.rows[0].duty_status).toBe("CONFIRMED");
+            expect(Number(saved.rows[0].final_payable_amount)).toBe(220);
+            await expect(post.run()).rejects.toThrow();
+            return;
+          }
+          const rows = await db.query("select id from factory_containers where company_id=$1 and deleted_at is null", [
+            companyId,
+          ]);
+          expect(rows.rowCount).toBe(action === "create" ? 1 : 0);
+          if (action === "create") {
+            const voucher = await db.query(
+              "select id from vouchers where company_id=$1 and voucher_number like 'FACTORY-IMPORT-%'",
+              [companyId]
+            );
+            expect(voucher.rowCount).toBe(1);
+          }
+          await expect(post.run()).rejects.toThrow();
           return;
         }
         if (physical) {

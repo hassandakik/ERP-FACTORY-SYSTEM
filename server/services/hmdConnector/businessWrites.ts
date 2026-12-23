@@ -1,3 +1,4 @@
+import { detailsPlan, detailsSchema, dutySchema, dutyPlan, containerSchemas, containerPlan } from "./businessContainer";
 import { balePlan, baleSchemas, headerSchema, headerPlan } from "./businessBale";
 import { linkPlan, linkSchema, closePlan, closeSchema } from "./businessTrip";
 import { scanPlan, scanSchemas } from "./businessScan";
@@ -30,6 +31,33 @@ const version = "ledger-v1";
 const prefix = "business.";
 type Spec = (typeof entries)[number];
 function adapter({ routeId, resource, action }: Spec) {
+  if (resource === "factory.containers" && action === "edit")
+    return {
+      action: "edit" as const,
+      schema: detailsSchema,
+      label: "set Factory container origin, destination and notes",
+      plan: detailsPlan,
+    };
+  if (resource === "factory.containers" && action === "approve")
+    return {
+      action: "approve" as const,
+      schema: dutySchema,
+      label: "confirm pending duty and recalculate raw stock and open mix costs",
+      plan: dutyPlan,
+    };
+  if (
+    (resource === "factory.containers" || resource === "factory.containers.new") &&
+    (action === "create" || action === "delete")
+  ) {
+    const change: "create" | "delete" = action;
+    return {
+      action: change,
+      schema: containerSchemas[change],
+      label:
+        change === "create" ? "post goods-only Factory container import" : "delete unposted pending Factory container",
+      plan: (db: PoolClient, u: string, c: number, input: Json) => containerPlan(db, u, c, change, input),
+    };
+  }
   if (resource === "factory.stock-allocation.proforma-edit" && action === "edit")
     return {
       action: "edit" as const,

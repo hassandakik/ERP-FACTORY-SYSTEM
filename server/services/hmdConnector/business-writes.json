@@ -685,5 +685,50 @@
       "mod_factory"
     ],
     "permission": "factory.bales"
+  },
+  {
+    "resource": "factory.containers",
+    "action": "create",
+    "routeId": "POST /api/factory/containers#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
+  },
+  {
+    "resource": "factory.containers",
+    "action": "delete",
+    "routeId": "DELETE /api/factory/containers/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
+  },
+  {
+    "resource": "factory.containers.new",
+    "action": "create",
+    "routeId": "POST /api/factory/containers#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
+  },
+  {
+    "resource": "factory.containers",
+    "action": "approve",
+    "routeId": "PATCH /api/factory/containers/:id/confirm-duty#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
+  },
+  {
+    "resource": "factory.containers",
+    "action": "edit",
+    "routeId": "PATCH /api/factory/containers/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
   }
 ]
