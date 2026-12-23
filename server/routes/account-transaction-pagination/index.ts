@@ -10,13 +10,7 @@ import { getCustomerByLedgerId } from "../../lib/factoryCustomerLedger";
 import { bankAccounts, customers, employees, fixedAssets, ledgerAccounts } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import type { StatementPage } from "./_helpers";
-import {
-  dateContext,
-  exposePaginationHeaders,
-  parseContinuousWindow,
-  PAGE_SIZES,
-  wantsContinuous,
-} from "./_helpers";
+import { dateContext, exposePaginationHeaders, parseContinuousWindow, PAGE_SIZES, wantsContinuous } from "./_helpers";
 import { runVoucherEntryStatement } from "./voucherEntryStatement";
 import { runCustomerBalanceStatement } from "./customerBalanceStatement";
 import { readPropertiesFreightStatement } from "../../services/intercompany/read-freight-statement/readPropertiesFreightStatement";

@@ -2,7 +2,6 @@
 
 export const PAGE_SIZES = { defaultPageSize: 50, maxPageSize: 250 };
 
-
 export const ACTIVE_ORDER_STATUSES = ["DRAFT", "LOADING", "PENDING_VERIFICATION", "VERIFIED", "FINALIZED"];
 
 export function queryText(value: unknown): string {

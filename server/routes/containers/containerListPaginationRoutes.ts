@@ -57,7 +57,11 @@ export function registerContainerListPaginationRoutes(app: Express): void {
             sql`EXISTS (SELECT 1 FROM intercompany_trades trade WHERE trade.physical_container_id = "containers"."id" AND trade.source_company_id = "containers"."company_id" AND trade.destination_company_id = ${companyId} AND trade.state = 'active')`
           )
         : eq(containers.companyId, companyId);
-      const condition = and(ownOrLinked, ne(containers.status, "SOLD"), hasTradeTable ? sql`NOT (${linkedDestinationSaleExists(companyId)})` : undefined);
+      const condition = and(
+        ownOrLinked,
+        ne(containers.status, "SOLD"),
+        hasTradeTable ? sql`NOT (${linkedDestinationSaleExists(companyId)})` : undefined
+      );
       const [countRows, items] = await Promise.all([
         db
           .select({ total: sql<number>`count(*)::int` })
@@ -67,7 +71,9 @@ export function registerContainerListPaginationRoutes(app: Express): void {
           .select({
             ...getTableColumns(containers),
             linkedParentCompanyName: hasTradeTable
-              ? sql<string | null>`(SELECT parent.name FROM intercompany_trades trade JOIN companies parent ON parent.id=trade.source_company_id WHERE trade.physical_container_id="containers"."id" AND trade.destination_company_id=${companyId} AND trade.state='active' LIMIT 1)`
+              ? sql<
+                  string | null
+                >`(SELECT parent.name FROM intercompany_trades trade JOIN companies parent ON parent.id=trade.source_company_id WHERE trade.physical_container_id="containers"."id" AND trade.destination_company_id=${companyId} AND trade.state='active' LIMIT 1)`
               : sql<string | null>`NULL::text`,
           })
           .from(containers)
@@ -123,7 +129,10 @@ export function registerContainerListPaginationRoutes(app: Express): void {
             notes: containerSales.notes,
           })
           .from(containers)
-          .innerJoin(containerSales, and(eq(containers.id, containerSales.containerId),eq(containerSales.companyId,companyId)))
+          .innerJoin(
+            containerSales,
+            and(eq(containers.id, containerSales.containerId), eq(containerSales.companyId, companyId))
+          )
           .innerJoin(customers, eq(containerSales.customerId, customers.id))
           .where(condition)
           .orderBy(desc(containerSales.saleDate), desc(containerSales.id))
@@ -175,7 +184,7 @@ export function registerContainerListPaginationRoutes(app: Express): void {
           .limit(limit)
           .offset(offset),
       ]);
-      return sendPage(res, await projectLinkedContainerList(items,companyId), countRows[0]?.total ?? 0, page, limit);
+      return sendPage(res, await projectLinkedContainerList(items, companyId), countRows[0]?.total ?? 0, page, limit);
     })
   );
 }

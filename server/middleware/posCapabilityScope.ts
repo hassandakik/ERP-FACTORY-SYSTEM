@@ -24,11 +24,13 @@ async function hasConfiguredPriceOverride(req: Request): Promise<boolean> {
   const items = Array.isArray(body.items) ? body.items : [];
   if (!locationId || items.length === 0) return false;
 
-  const itemIds = [...new Set(
-    items
-      .map((item) => parseId(Number((item as Record<string, unknown> | null)?.stockItemId)))
-      .filter((value): value is number => value !== null)
-  )];
+  const itemIds = [
+    ...new Set(
+      items
+        .map((item) => parseId(Number((item as Record<string, unknown> | null)?.stockItemId)))
+        .filter((value): value is number => value !== null)
+    ),
+  ];
   if (itemIds.length === 0) return false;
 
   const context = await getActiveCompanyPermissionContext(req);
@@ -41,24 +43,14 @@ async function hasConfiguredPriceOverride(req: Request): Promise<boolean> {
     .from(stockItems)
     .leftJoin(
       stockItemLocationPrices,
-      and(
-        eq(stockItemLocationPrices.stockItemId, stockItems.id),
-        eq(stockItemLocationPrices.locationId, locationId)
-      )
+      and(eq(stockItemLocationPrices.stockItemId, stockItems.id), eq(stockItemLocationPrices.locationId, locationId))
     )
     .where(
-      and(
-        eq(stockItems.companyId, context.companyId),
-        inArray(stockItems.id, itemIds),
-        isNull(stockItems.deletedAt)
-      )
+      and(eq(stockItems.companyId, context.companyId), inArray(stockItems.id, itemIds), isNull(stockItems.deletedAt))
     );
 
   const configuredByItem = new Map(
-    configuredRows.map((row) => [
-      row.stockItemId,
-      Number(row.locationPrice ?? row.defaultPrice ?? 0),
-    ])
+    configuredRows.map((row) => [row.stockItemId, Number(row.locationPrice ?? row.defaultPrice ?? 0)])
   );
 
   return items.some((item) => {
@@ -74,11 +66,7 @@ async function hasConfiguredPriceOverride(req: Request): Promise<boolean> {
   });
 }
 
-async function permissionAllows(
-  req: Request,
-  res: Response,
-  permissionKey: string
-): Promise<boolean> {
+async function permissionAllows(req: Request, res: Response, permissionKey: string): Promise<boolean> {
   let allowed = false;
   await requirePosCapability(permissionKey)(req, res, () => {
     allowed = true;
@@ -86,11 +74,7 @@ async function permissionAllows(
   return allowed;
 }
 
-export async function enforcePosCapabilityScope(
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> {
+export async function enforcePosCapabilityScope(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const path = requestPath(req);
     if (!isPosSaleSubmission(req.method, path)) {

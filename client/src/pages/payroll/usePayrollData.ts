@@ -91,7 +91,10 @@ export function usePayrollDirectory(): PayrollDirectory {
     enabled: !!selectedCompany,
   });
 
-  const employees = useMemo(() => employeeRows.map(row => ({ ...row, monthlySalary: currentEmployeeSalaryUsd(row, exchangeRate) })), [employeeRows, exchangeRate]);
+  const employees = useMemo(
+    () => employeeRows.map((row) => ({ ...row, monthlySalary: currentEmployeeSalaryUsd(row, exchangeRate) })),
+    [employeeRows, exchangeRate]
+  );
 
   const { data: bankAccounts = [], isLoading: bankAccountsLoading } = useQuery<AccountOption[]>({
     queryKey: [API.bankAccounts.list.path],

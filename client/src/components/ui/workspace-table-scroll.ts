@@ -4,6 +4,21 @@ export function headerOffset(top: number, height: number, headerHeight: number) 
   return Math.max(0, Math.min(-top, height - headerHeight));
 }
 
+const CAPPED_SCROLLERS = [".overflow-auto", ".overflow-y-auto"]
+  .flatMap((scroller) => [`${scroller}[class*="max-h-"]`, `${scroller}[style*="max-height"]`])
+  .join(",");
+
+/** Marks height-capped scrollers whose direct child is a table, so mobile-viewport.css can lift the cap. */
+export function markCappedTableScrollers(page: ParentNode) {
+  for (const scroller of page.querySelectorAll<HTMLElement>(CAPPED_SCROLLERS)) {
+    const holdsTable = Array.from(scroller.children).some((child) =>
+      child.matches("table, [data-table-scroll-region]")
+    );
+    if (holdsTable) scroller.dataset.cappedTableScroll = "true";
+    else delete scroller.dataset.cappedTableScroll;
+  }
+}
+
 export function bindWorkspaceHeaders(page: HTMLElement) {
   const main = page.closest<HTMLElement>("#main-content");
   if (!main) return;
@@ -29,13 +44,21 @@ export function bindWorkspaceHeaders(page: HTMLElement) {
   const schedule = () => {
     if (frame === undefined) frame = requestAnimationFrame(update);
   };
-  const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+  const resized = () => {
+    markCappedTableScrollers(page);
+    schedule();
+  };
+  markCappedTableScrollers(page);
+  const contents = new MutationObserver(resized);
+  contents.observe(page, { childList: true, subtree: true });
+  const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resized);
   observer?.observe(page);
   observer?.observe(main);
   main.addEventListener("scroll", schedule, { passive: true });
   window.addEventListener("resize", schedule);
   schedule();
   return () => {
+    contents.disconnect();
     observer?.disconnect();
     main.removeEventListener("scroll", schedule);
     window.removeEventListener("resize", schedule);

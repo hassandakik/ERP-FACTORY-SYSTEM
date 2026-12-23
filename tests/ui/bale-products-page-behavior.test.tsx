@@ -1,8 +1,8 @@
-import type { ComponentProps,ReactNode } from "react";
-import { createContext,useContext } from "react";
-import { fireEvent,screen,waitFor } from "@testing-library/react";
+import type { ComponentProps, ReactNode } from "react";
+import { createContext, useContext } from "react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithTestUsdCurrency as render } from "./testCurrencyProvider";
-import { beforeEach,describe,expect,it,vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** Props of the stand-in components below that only render their children. */
 type ChildrenProps = { children?: ReactNode };
@@ -89,9 +89,12 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
       return { data: { companyId: 1, hasFactoryAccess: true, hiddenCostFields: [] } };
     if (root === "/api/factory/settings") return { data: { hideAvgCost: false, hideSellingPrice: false } };
     if (root === "/api/factory/bale-products") {
-      const data = harness.companyName === "German Goods"
-        ? products.map((product) => product.id === 1 ? { ...product, articleCode: "H&M11003", labelDesignColor: null } : product)
-        : products;
+      const data =
+        harness.companyName === "German Goods"
+          ? products.map((product) =>
+              product.id === 1 ? { ...product, articleCode: "H&M11003", labelDesignColor: null } : product
+            )
+          : products;
       return { data, isLoading: false };
     }
     if (root === "/api/factory/categories") {
@@ -128,7 +131,11 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
 
 vi.mock("@/contexts/CompanyContext", () => ({
   useCompany: () => ({ selectedCompany: { id: 1, name: harness.companyName }, companies: [], isLoading: false }),
-  useOptionalCompany: () => ({ selectedCompany: { id: 1, name: harness.companyName }, companies: [], isLoading: false }),
+  useOptionalCompany: () => ({
+    selectedCompany: { id: 1, name: harness.companyName },
+    companies: [],
+    isLoading: false,
+  }),
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));
 vi.mock("@/contexts/AppModeContext", () => ({ useAppMode: () => "factory" }));

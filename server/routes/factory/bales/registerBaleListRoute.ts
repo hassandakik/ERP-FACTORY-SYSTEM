@@ -8,12 +8,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { baleLabelPrints, factoryBaleProducts, factoryBales, factoryMixBatches } from "@shared/schema";
 import { eq, inArray, not, sql } from "drizzle-orm";
-import {
-  markSqlPaginated,
-  sendLegacyListPage,
-  sendStructuredListPage,
-  SQL_LIST_PAGE,
-} from "../../../lib/sqlListPage";
+import { markSqlPaginated, sendLegacyListPage, sendStructuredListPage, SQL_LIST_PAGE } from "../../../lib/sqlListPage";
 import {
   baleHistoryFacet,
   readBaleHistoryRows,
