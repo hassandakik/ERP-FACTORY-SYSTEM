@@ -1,9 +1,10 @@
+import { readConnectorVoucher } from "./ledgerVoucher";
 import { and, eq } from "drizzle-orm";
 import Decimal from "decimal.js";
 
 import type { AccountingBinding, AccountingPlan } from "hmd-system-connector/accounting";
 import type { Actor, Json } from "hmd-system-connector/security";
-import { readConnectorReconciliation, readConnectorVoucher } from "../accounting/connectorAccountingReadService";
+import { readConnectorReconciliation } from "../accounting/connectorAccountingReadService";
 import {
   cashBankStatementDetailTx,
   matchCashBankLineTx,
@@ -92,7 +93,8 @@ async function planReverseDetailed(context: unknown, companyId: number, request:
       periodRevision,
       businessDate: request.businessDate,
       effectiveDate: request.businessDate,
-      currency: "USD" as const,
+      currency: original.currency,
+      ...("baseTotal" in original ? { baseTotal: original.baseTotal, exchangeRate: original.exchangeRate } : {}),
       voucherType: original.voucherType,
       sourceModule: "ERP" as const,
       sourceKey: `voucher-reversal:${companyId}:${request.voucherId}`,
@@ -351,6 +353,12 @@ function verifyReversal(
     original: unknown;
   };
   if (
+    !actual.isReversal ||
+    actual.currency !== original.currency ||
+    ("baseTotal" in original &&
+      (!("baseTotal" in actual) ||
+        actual.baseTotal !== original.baseTotal ||
+        actual.exchangeRate !== original.exchangeRate)) ||
     actual.businessDate !== expected.businessDate ||
     actual.effectiveDate !== expected.effectiveDate ||
     actual.voucherType !== expected.voucherType ||

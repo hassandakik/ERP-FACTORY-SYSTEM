@@ -2048,7 +2048,7 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedHost.ts",
-      "blobSha": "2f6be6c39b1beec821f7cd0f911690a2a9ebf176"
+      "blobSha": "2055ac1fdbe5bea3f5ad7f832c141b4e736ec084"
     },
     {
       "path": "server/services/hmdConnector/isolatedRegistry.ts",
@@ -2248,7 +2248,7 @@
     },
     {
       "path": "server/services/hmdConnector/accountingLifecycleBindings.ts",
-      "blobSha": "b37a46155d9509adb19a611fcd2684b0eb7c832f"
+      "blobSha": "a5c9f3ec34ced823c456cebae9e1151bb8022933"
     },
     {
       "path": "server/services/hmdConnector/accountingPostingBindings.ts",
@@ -2332,7 +2332,7 @@
     },
     {
       "path": "tests/hmd-connector-accounting-mutations.database.test.ts",
-      "blobSha": "7f9056dc8a1d645302867cf7fd95bcb8a212c80b"
+      "blobSha": "980d1f25f6f6f4ff2231826bf39bf4311ae6c2e2"
     },
     {
       "path": "tests/hmd-connector-linked-purchase.database.test.ts",
@@ -2444,7 +2444,7 @@
     },
     {
       "path": "server/services/hmdConnector/accountingReadBindings.ts",
-      "blobSha": "299b5d9f6409d7ab46c0d49690f8a373e08fb6b9"
+      "blobSha": "fd1678f6a4f8e2f41b70b943775d399316a41cd7"
     },
     {
       "path": "tests/hmd-connector-accounting-reads.database.test.ts",
@@ -2452,11 +2452,15 @@
     },
     {
       "path": "tests/helpers/hmdForeignPostings.ts",
-      "blobSha": "8b45b5f13f7fd2c81125034c72f3084d207644ce"
+      "blobSha": "94b5527de2312970d3002e6d490c55590252c746"
     },
     {
       "path": "tests/helpers/deniedPageActions.ts",
       "blobSha": "db4d46c190e5882cae005a1e6c5b2c3ba65969be"
+    },
+    {
+      "path": "server/services/hmdConnector/ledgerVoucher.ts",
+      "blobSha": "f7655bdc98343b5fb392bd248d497fa8f989365d"
     }
   ]
 }

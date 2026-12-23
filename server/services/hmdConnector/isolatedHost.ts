@@ -162,7 +162,7 @@ export function createIsolatedHmdHost(config: IsolatedHostConfig) {
   const host = createIsolatedMcpHost<PoolClient>({
     environment: "isolated",
     issuer,
-    version: "0.39.0",
+    version: "0.40.0",
     tools: registry.tools,
     wire: createNodeMcpWire(),
     security: {

@@ -1,0 +1,131 @@
+import { EXACT_VOUCHER_REVERSAL_SOURCE } from "../accounting/shared/exactVoucherReversalIdentity";
+import { and, eq, inArray, like } from "drizzle-orm";
+import Decimal from "decimal.js";
+import { vouchers, voucherEntries, ledgerAccounts, customers, auditLog } from "@shared/schema";
+import type { DbTransaction } from "../../db";
+import { readConnectorVoucher as readUsd } from "../accounting/connectorAccountingReadService";
+import type { PostingLine } from "./accountingMutationSupport";
+
+const Exact = Decimal.clone({ precision: 80 });
+type Entry = typeof voucherEntries.$inferSelect;
+
+function amount(value: string | null) {
+  if (value === null) throw Error("Missing historical amount");
+  const n = new Exact(value);
+  if (!n.isFinite() || n.isNegative() || n.decimalPlaces() > 6) throw Error("Invalid historical amount");
+  return n;
+}
+function leg(row: Entry, currency: string, rate: Decimal): PostingLine {
+  const targetId = row.ledgerAccountId;
+  if (
+    !targetId ||
+    row.customerId ||
+    row.supplierId ||
+    row.bankAccountId ||
+    row.employeeId ||
+    row.fixedAssetId ||
+    row.factorySupplierId ||
+    row.transactionCurrency !== currency ||
+    row.rateConvention !== "TRANSACTION_PER_BASE" ||
+    !amount(row.historicalExchangeRate).eq(rate)
+  )
+    throw Error("Unsupported historical ledger leg");
+  const dr = amount(row.transactionDebitAmount),
+    cr = amount(row.transactionCreditAmount);
+  if (dr.gt(0) === cr.gt(0) || dr.dp() > 2 || cr.dp() > 2) throw Error("Invalid historical side");
+  checkBase(dr, row.baseDebitAmount, row.debitAmount, rate);
+  checkBase(cr, row.baseCreditAmount, row.creditAmount, rate);
+  return {
+    targetKind: "ledger",
+    targetId,
+    side: dr.gt(0) ? "debit" : "credit",
+    amount: dr.plus(cr).toFixed(2),
+    narration: row.narration ?? "",
+  };
+}
+function checkBase(native: Decimal, base: string | null, booked: string | null, rate: Decimal) {
+  const calculated = native.div(rate).toDP(6);
+  if (!calculated.eq(amount(base)) || !calculated.toDP(2).eq(amount(booked)) || (native.gt(0) && calculated.isZero()))
+    throw Error("Historical conversion mismatch");
+}
+async function assertLedgers(tx: DbTransaction, c: number, lines: PostingLine[]) {
+  const ids = [...new Set(lines.map((l) => l.targetId))];
+  const owned = await tx
+    .select({ id: ledgerAccounts.id })
+    .from(ledgerAccounts)
+    .where(and(eq(ledgerAccounts.companyId, c), inArray(ledgerAccounts.id, ids)));
+  const linked = await tx
+    .select({ id: customers.id })
+    .from(customers)
+    .where(and(eq(customers.companyId, c), inArray(customers.ledgerAccountId, ids)))
+    .limit(1);
+  if (owned.length !== ids.length || linked.length) throw Error("Unsupported ledger scope");
+}
+export async function readConnectorVoucher(tx: DbTransaction, companyId: number, voucherId: number) {
+  const [v] = await tx
+    .select()
+    .from(vouchers)
+    .where(and(eq(vouchers.companyId, companyId), eq(vouchers.id, voucherId)));
+  const [audit] = await tx
+    .select({ id: auditLog.id })
+    .from(auditLog)
+    .where(
+      and(
+        eq(auditLog.companyId, companyId),
+        eq(auditLog.recordId, voucherId),
+        eq(auditLog.tableName, "accounting_postings"),
+        like(auditLog.recordIdentifier, EXACT_VOUCHER_REVERSAL_SOURCE + ":%")
+      )
+    )
+    .limit(1);
+  if (!v || v.currency === "USD") {
+    const usd = await readUsd(tx, companyId, voucherId);
+    return { ...usd, isReversal: usd.isReversal || Boolean(audit) };
+  }
+  const { currency, voucherType } = v;
+  if (
+    !currency ||
+    !["ZMW", "CDF", "CFA", "EUR", "AUD"].includes(currency) ||
+    v.optional !== false ||
+    v.deletedAt ||
+    (v.sourceModule ?? "ERP") !== "ERP" ||
+    !["Journal", "Payment", "Receipt"].includes(voucherType)
+  )
+    throw Error("Unsupported ledger voucher");
+  const rate = amount(v.exchangeRate);
+  if (!rate.gt(0)) throw Error("Invalid historical rate");
+  const rows = await tx
+    .select()
+    .from(voucherEntries)
+    .where(and(eq(voucherEntries.companyId, companyId), eq(voucherEntries.voucherId, voucherId)))
+    .orderBy(voucherEntries.id)
+    .limit(101);
+  if (rows.length < 2 || rows.length > 100) throw Error("Unsupported historical line count");
+  const lines = rows.map((row) => leg(row, currency, rate));
+  await assertLedgers(tx, companyId, lines);
+  const sum = (field: "transactionDebitAmount" | "transactionCreditAmount" | "baseDebitAmount" | "baseCreditAmount") =>
+    rows.reduce((n, row) => n.plus(amount(row[field])), new Exact(0));
+  const total = sum("transactionDebitAmount"),
+    base = sum("baseDebitAmount");
+  if (
+    !total.eq(sum("transactionCreditAmount")) ||
+    !base.eq(sum("baseCreditAmount")) ||
+    !base.toDP(2).eq(amount(v.totalAmount))
+  )
+    throw Error("Unbalanced ledger voucher");
+  return {
+    companyId,
+    voucherId,
+    voucherType,
+    businessDate: v.voucherDate,
+    currency,
+    status: "posted" as const,
+    isReversal: v.reversalOfVoucherId !== null || Boolean(audit),
+    sourceModule: "ERP" as const,
+    effectiveDate: v.effectiveDate ?? v.voucherDate,
+    total: total.toFixed(2),
+    lines,
+    baseTotal: base.toFixed(6),
+    exchangeRate: rate.toFixed(),
+  };
+}

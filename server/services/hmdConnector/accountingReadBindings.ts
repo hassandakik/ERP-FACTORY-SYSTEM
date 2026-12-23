@@ -1,3 +1,4 @@
+import { readConnectorVoucher } from "./ledgerVoucher";
 import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { connectorTransaction } from "./connectorTransaction";
@@ -9,7 +10,6 @@ import {
   readConnectorFxRate,
   readConnectorReconciliation,
   readConnectorTrialBalance,
-  readConnectorVoucher,
 } from "../accounting/connectorAccountingReadService";
 import { readBoundedAccountStatementPage } from "../reportBuilder/source-engine/accountStatementSource";
 import { applyUserFeatureOverrides, isUserOverrideEligibleRole } from "@shared/userAccessOverrides";

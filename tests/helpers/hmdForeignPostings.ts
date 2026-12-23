@@ -1,7 +1,7 @@
-import { eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { expect } from "vitest";
-import { companies, exchangeRates } from "../../shared/schema";
+import { companies, exchangeRates, vouchers } from "../../shared/schema";
 import { db } from "../../server/db";
 
 type Approved = { exact: { plan: { effect: Record<string, unknown> } } };
@@ -14,6 +14,7 @@ export async function exerciseForeignPostings<T extends Approved>({
   expenseAccountId,
   incomeAccountId,
   approve,
+  read,
   execute,
 }: {
   companyId: number;
@@ -23,6 +24,7 @@ export async function exerciseForeignPostings<T extends Approved>({
   fx: Record<string, unknown>;
   expenseAccountId: number;
   incomeAccountId: number;
+  read: (key: string, input: Record<string, unknown>) => Promise<{ data: { revision: string } }>;
   approve: (key: string, request: Record<string, unknown>, reference: string) => Promise<T>;
   execute: (key: string, approved: T) => Promise<unknown>;
 }) {
@@ -52,6 +54,29 @@ export async function exerciseForeignPostings<T extends Approved>({
     const planFx = await approve("journal_post", journalFx, reference);
     expect(planFx.exact.plan.effect).toMatchObject({ currency, exchangeRate, baseTotal: "10.000000" });
     await execute("journal_post", planFx);
+    const [journal] = await db
+      .select()
+      .from(vouchers)
+      .where(and(eq(vouchers.companyId, companyId), eq(vouchers.voucherType, "Journal")))
+      .orderBy(desc(vouchers.id))
+      .limit(1);
+    const { data } = await read("voucher_read", { voucherId: journal.id });
+    expect(data).toMatchObject({
+      baseTotal: "10.000000",
+      exchangeRate,
+      currency: currency === "XOF" ? "CFA" : currency,
+    });
+    const inverse = await approve(
+      "voucher_reverse",
+      {
+        voucherId: journal.id,
+        expectedRevision: data.revision,
+        businessDate: today,
+        reason: "Historical journal reversal",
+      },
+      "inverse-" + reference
+    );
+    await execute("voucher_reverse", inverse);
     for (const key of ["payment_post", "receipt_post"]) {
       const clientReference = [key, currency, suffix].join("-");
       const counterpartId = key === "payment_post" ? expenseAccountId : incomeAccountId;
