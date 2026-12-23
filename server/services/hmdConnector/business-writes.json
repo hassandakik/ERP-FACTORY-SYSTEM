@@ -859,5 +859,41 @@
       "mod_factory"
     ],
     "permission": "factory.customer_orders"
+  },
+  {
+    "resource": "factory.payroll",
+    "action": "create",
+    "routeId": "POST /api/factory/payroll/generate#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.payroll"
+  },
+  {
+    "resource": "factory.payroll",
+    "action": "edit",
+    "routeId": "PATCH /api/factory/payroll/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.payroll"
+  },
+  {
+    "resource": "factory.bales.relabel",
+    "action": "edit",
+    "routeId": "POST /api/factory/bales/relabel/apply#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.bales"
+  },
+  {
+    "resource": "factory.containers",
+    "action": "reverse",
+    "routeId": "POST /api/factory/containers/:id/reverse-offload#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
   }
 ]

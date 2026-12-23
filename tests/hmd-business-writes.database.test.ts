@@ -179,7 +179,8 @@ describe("ledger actions", () => {
         const scan = resource === "factory.loading.scan";
         const link = resource === "factory.stock-allocation" && action === "edit";
         const closing = resource === "factory.loading" && action === "finalize";
-        const physical = resource === "factory.bales";
+        const relabel = resource === "factory.bales.relabel";
+        const physical = relabel || resource === "factory.bales";
         const header = resource === "factory.stock-allocation.proforma-edit";
         const loading = header || physical || link || scan || resource === "factory.loading";
         async function loadingInput(): Promise<Record<string, Json>> {
@@ -220,6 +221,7 @@ describe("ledger actions", () => {
               "update factory_bales set status='LABEL_PRINTED',cost_per_kg=1.115,stock_entry_date=null where id=$1",
               [bale]
             );
+            if (relabel) return { references: ["REF001"] };
             return action === "edit" ? { baleId: bale, weightKg: 3 } : { baleId: bale, reason: "Duplicate label" };
           }
           await db.query(
@@ -282,6 +284,18 @@ describe("ledger actions", () => {
         }
         const factoryContainer = resource === "factory.containers" || resource === "factory.containers.new";
         async function factoryContainerInput(): Promise<Record<string, Json>> {
+          if (action === "reverse") {
+            const saved = await db.query(
+              "insert into factory_containers(company_id,container_number,status,total_kg,actual_received_kg,rate_per_kg,fx_rate_confirmed) values($1,'REV01','OFFLOADED',100,100,2,true) returning id",
+              [companyId]
+            );
+            const containerId = saved.rows[0].id;
+            await db.query(
+              "insert into factory_raw_stock(company_id,container_id,received_kg,cost_per_kg,cost_per_kg_usd) values($1,$2,100,2,2)",
+              [companyId, containerId]
+            );
+            return { containerId };
+          }
           if (action === "edit") {
             const saved = await db.query(
               "insert into factory_containers(company_id,container_number) values($1,'DETAIL') returning id",
@@ -389,41 +403,67 @@ describe("ledger actions", () => {
           ]);
           return { orderId, txDate: "2025-01-01" };
         }
-        const request: Record<string, Json> = invoice
-          ? await invoiceFixture()
-          : mix
-            ? await mixFixture()
-            : raw
-              ? await rawFixture()
-              : purchasing
-                ? await purchasingFixture(db, companyId, kind)
-                : inventory
-                  ? await inventoryFixture(db, companyId, loaded)
-                  : factoryContainer
-                    ? await factoryContainerInput()
-                    : documentEntry
-                      ? await daybookInput()
-                      : stock
-                        ? await stockInput()
-                        : loading
-                          ? await loadingInput()
-                          : worker
-                            ? await workerInput()
-                            : pressing
-                              ? { day: "2025-01-02", hour: 10, targetKgPerHour: 850 }
-                              : remove || changeDate || proforma || action === "approve"
-                                ? await orderInput()
-                                : party
-                                  ? await contact()
-                                  : rental
-                                    ? await unit()
-                                    : action === "reverse" || optional
-                                      ? await journal()
-                                      : action === "create"
-                                        ? { name: "Created", code: "NEWLED", accountType: "Asset" }
-                                        : action === "edit"
-                                          ? { name: "Renamed", accountId }
-                                          : { accountId };
+        const payroll = resource === "factory.payroll";
+        async function payrollFixture(): Promise<Record<string, Json>> {
+          const workerId = (
+            await db.query(
+              "insert into factory_workers(company_id,full_name,salary_type,base_salary) values($1,'Test worker','Monthly',310) returning id",
+              [companyId]
+            )
+          ).rows[0].id;
+          const txDate = "2025-01-31";
+          if (action === "create")
+            return {
+              startDate: "2025-01-01",
+              endDate: txDate,
+              txDate,
+              expected: [{ workerId, netSalary: "310", advances: "0", bonuses: "0" }],
+            };
+          const payrollId = (
+            await db.query(
+              "insert into factory_payrolls(company_id,worker_id,period_start,period_end,base_salary,net_salary,status) values($1,$2,'2025-01-01','2025-01-31',310,310,'DRAFT') returning id",
+              [companyId, workerId]
+            )
+          ).rows[0].id;
+          return { payrollId, txDate, deductions: "20", overtimePay: "10", expectedNet: "300" };
+        }
+        const request: Record<string, Json> = payroll
+          ? await payrollFixture()
+          : invoice
+            ? await invoiceFixture()
+            : mix
+              ? await mixFixture()
+              : raw
+                ? await rawFixture()
+                : purchasing
+                  ? await purchasingFixture(db, companyId, kind)
+                  : inventory
+                    ? await inventoryFixture(db, companyId, loaded)
+                    : factoryContainer
+                      ? await factoryContainerInput()
+                      : documentEntry
+                        ? await daybookInput()
+                        : stock
+                          ? await stockInput()
+                          : loading
+                            ? await loadingInput()
+                            : worker
+                              ? await workerInput()
+                              : pressing
+                                ? { day: "2025-01-02", hour: 10, targetKgPerHour: 850 }
+                                : remove || changeDate || proforma || action === "approve"
+                                  ? await orderInput()
+                                  : party
+                                    ? await contact()
+                                    : rental
+                                      ? await unit()
+                                      : action === "reverse" || optional
+                                        ? await journal()
+                                        : action === "create"
+                                          ? { name: "Created", code: "NEWLED", accountType: "Asset" }
+                                          : action === "edit"
+                                            ? { name: "Renamed", accountId }
+                                            : { accountId };
         function invocation(suffix: string, input: Json) {
           const op = layer.tools.find((t) => t.operation.id === base + suffix)?.operation;
           if (!op) throw Error(base);
@@ -484,6 +524,22 @@ describe("ledger actions", () => {
           expect(await count()).toBe(action === "delete" ? 1 : 0);
           return;
         }
+        if (payroll) {
+          expect(
+            (await db.query("select net_salary from factory_payrolls where company_id=$1", [companyId])).rows.map((r) =>
+              Number(r.net_salary)
+            )
+          ).toEqual([action === "create" ? 310 : 300]);
+          expect(
+            (
+              await db.query("select id from vouchers where company_id=$1 and voucher_number like 'PAYROLL-GEN-%'", [
+                companyId,
+              ])
+            ).rowCount
+          ).toBe(1);
+          await expect(post.run()).rejects.toThrow();
+          return;
+        }
         if (invoice) {
           expect(
             (await db.query("select status from customer_orders where id=$1", [request.orderId])).rows[0].status
@@ -528,6 +584,28 @@ describe("ledger actions", () => {
         }
         if (inventory) {
           await verifyInventory(db, companyId, request);
+          await expect(post.run()).rejects.toThrow();
+          return;
+        }
+        if (factoryContainer && action === "reverse") {
+          expect(
+            (await db.query("select status from factory_containers where id=$1", [request.containerId])).rows[0].status
+          ).toBe("ARRIVED");
+          expect(
+            (
+              await db.query("select id from factory_raw_stock where container_id=$1 and deleted_at is null", [
+                request.containerId,
+              ])
+            ).rowCount
+          ).toBe(0);
+          await expect(post.run()).rejects.toThrow();
+          return;
+        }
+        if (relabel) {
+          expect(
+            (await db.query("select reference_number from factory_bales where company_id=$1", [companyId])).rows[0]
+              .reference_number
+          ).toBe("REF300000");
           await expect(post.run()).rejects.toThrow();
           return;
         }

@@ -8,7 +8,7 @@
 import type Decimal from "decimal.js";
 import { and, eq } from "drizzle-orm";
 import { factoryDaybookEntries, factoryPayrolls, factoryWorkers } from "@shared/schema";
-import type { Database, DbTransaction } from "../../db";
+import type { DatabaseOrTransaction, DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import { toMoney } from "../../lib/money";
 import { logAudit } from "../../routes/helpers/auditHelpers";
@@ -50,7 +50,7 @@ interface FactoryPayrollUpdatePlan {
   payableAccountId: number | null;
 }
 
-async function planFactoryPayrollUpdate(db: Database, input: UpdateFactoryPayrollInput) {
+async function planFactoryPayrollUpdate(db: DatabaseOrTransaction, input: UpdateFactoryPayrollInput) {
   const { id, companyId, changes } = input;
   const { bonuses, otherBonuses, deductions, advances, overtimePay, status, cashAccountId } = changes;
   const current = await loadPayroll(db, id, companyId);
@@ -253,7 +253,7 @@ async function applyFactoryPayrollUpdateTx(tx: DbTransaction, plan: FactoryPayro
 }
 
 /** Apply the changes; returns the updated row with its bonus split. */
-export async function updateFactoryPayroll(db: Database, input: UpdateFactoryPayrollInput) {
+export async function updateFactoryPayroll(db: DatabaseOrTransaction, input: UpdateFactoryPayrollInput) {
   const { plan, pendingProductionBonus } = await planFactoryPayrollUpdate(db, input);
   const updated = await db.transaction((tx) => applyFactoryPayrollUpdateTx(tx, plan));
   return {

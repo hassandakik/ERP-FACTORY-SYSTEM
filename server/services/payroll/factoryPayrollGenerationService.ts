@@ -1,6 +1,6 @@
 import { finishWithAudit, type AuditTxHook } from "../../lib/auditTxHook";
 import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
-import { db } from "../../db";
+import { db, type DatabaseOrTransaction } from "../../db";
 import { writeDaybookEntry } from "../../routes/factory/helpers/_helpers";
 import { rebuildPayrollGenVoucher } from "../../routes/payroll/_payrollAccountingHelper";
 import { assertNoOverlappingPayroll } from "./payrollPeriodOverlapPolicy";
@@ -39,13 +39,14 @@ export interface FactoryPayrollGenerationResult {
 
 export async function generateFactoryPayrollBatch(
   input: FactoryPayrollGenerationInput,
-  auditTx?: AuditTxHook<FactoryPayrollGenerationResult>
+  auditTx?: AuditTxHook<FactoryPayrollGenerationResult>,
+  executor: DatabaseOrTransaction = db
 ): Promise<FactoryPayrollGenerationResult> {
   const companyId = Number(input.companyId);
   if (!Number.isInteger(companyId) || companyId <= 0) throw new Error("companyId is required");
   validateFactoryPayrollGenerationDates(input.startDate, input.endDate, input.txDate);
 
-  return db.transaction(async (tx) => {
+  return executor.transaction(async (tx) => {
     const finish = finishWithAudit(tx, auditTx);
     // Serialize all payroll generation windows for this company, not merely
     // identical date ranges, so two concurrent overlapping runs cannot race.

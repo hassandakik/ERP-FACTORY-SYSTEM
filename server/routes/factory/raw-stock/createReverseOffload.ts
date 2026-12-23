@@ -30,8 +30,23 @@ export function createReverseOffload(
   >,
   req: Request
 ) {
+  return reverseOffloadForActor(
+    { companyId, containerId },
+    {
+      userId: getSessionUserId(req),
+      username: req.session.username || getSessionUserId(req),
+      today: getClientDate(req),
+    },
+    sessionRetirementActor(req)
+  );
+}
+export function reverseOffloadForActor(
+  { companyId, containerId }: { companyId: number; containerId: number },
+  operator: { userId: string; username: string; today: string },
+  retirementActor: ReturnType<typeof sessionRetirementActor>
+) {
   const reverseOffload = async (tx: DbTransaction, _identity: string): Promise<ReverseOffloadOutcome> => {
-    const reversedOffload = await reverseOffloadAccountingTx(tx, containerId, companyId, req);
+    const reversedOffload = await reverseOffloadAccountingTx(tx, containerId, companyId, retirementActor);
     const { container } = reversedOffload;
     await tx
       .delete(factoryOffloadAdditionalCharges)
@@ -91,7 +106,7 @@ export function createReverseOffload(
             currency: restoredFreightCurrencyCode,
             amount: restoredFreight,
             freightAccountId: restoredFreightAccountId,
-            actor: sessionRetirementActor(req),
+            actor: retirementActor,
           })
         : null;
     const restoreFreight = async () => {
@@ -103,7 +118,7 @@ export function createReverseOffload(
         (restoredFreightCreditSupplierId !== null || hasRestoredFreightCreditLedger)
       ) {
         const restoredFreightVoucherNum = `FACTORY-FREIGHT-${containerId}`;
-        const restoredFreightDate = container.arrivalDate || getClientDate(req);
+        const restoredFreightDate = container.arrivalDate || operator.today;
         // A new posting of a non-USD document: the container's own rate when it
         // is in that currency and set, and a confirmed factory rate on or before
         // the date must exist (409 FACTORY_FX_RATE_REQUIRED otherwise). It used
@@ -239,8 +254,8 @@ export function createReverseOffload(
 
       await logAudit(
         {
-          userId: getSessionUserId(req),
-          username: req.session.username || getSessionUserId(req),
+          userId: operator.userId,
+          username: operator.username,
           companyId,
           action: "reverse",
           tableName: "production_raw_stock",

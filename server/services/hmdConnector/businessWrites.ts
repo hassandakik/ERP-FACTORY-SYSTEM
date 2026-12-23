@@ -1,3 +1,5 @@
+import { offloadSchema, offloadPlan, relabelSchema, relabelPlan } from "./businessCorrection";
+import { payrollSchemas, payrollPlan } from "./businessPayroll";
 import { invoicePlan, invoiceSchema } from "./businessInvoice";
 import { mixPlan, mixSchemas } from "./businessMix";
 import { rawPlan, rawSchemas } from "./businessRaw";
@@ -36,6 +38,32 @@ const version = "ledger-v1";
 const prefix = "business.";
 type Spec = (typeof entries)[number];
 function adapter({ routeId, resource, action }: Spec) {
+  if (resource === "factory.bales.relabel" && action === "edit")
+    return {
+      action: "edit" as const,
+      schema: relabelSchema,
+      label: "replace selected bale references and record label history",
+      plan: relabelPlan,
+    };
+  if (resource === "factory.containers" && action === "reverse")
+    return {
+      action: "reverse" as const,
+      schema: offloadSchema,
+      label: "reverse offload and restore pre-offload state",
+      plan: offloadPlan,
+    };
+  if (resource === "factory.payroll" && (action === "create" || action === "edit")) {
+    const change: "create" | "edit" = action;
+    return {
+      action: change,
+      schema: payrollSchemas[change],
+      label:
+        change === "create"
+          ? "generate and accrue new Factory payroll matching reviewed worker totals"
+          : "change draft deductions and overtime with expected net salary",
+      plan: (db: PoolClient, u: string, c: number, input: Json) => payrollPlan(db, u, c, change, input),
+    };
+  }
   if (resource === "factory.invoicing" && (action === "reverse" || action === "void")) {
     const change: "reverse" | "void" = action;
     return {

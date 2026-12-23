@@ -3,6 +3,7 @@
     "version": "3.39.0",
     "date": "2026-12-23",
     "changes": [
+      "Review matched payroll totals, draft adjustments, label replacements and unused offload reversals.",
       "Add approved on-hand mixes, mix labels, unpaid invoice reversal and Factory order cancellation.",
       "Add approved opening stock and raw material imports with inventory cutoff checks.",
       "Approve optional stock transfers and manage scoped OTW purchases, loaded items and empty records in the isolated connector.",
