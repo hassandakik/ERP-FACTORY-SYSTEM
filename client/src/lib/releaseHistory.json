@@ -6,7 +6,8 @@
       "Coming back to a browser tab now reloads only what changed while you were away, instead of everything on the screen.",
       "While bales are being scanned, other people's Factory screens refresh at most every five seconds instead of on every scan.",
       "Saving a customer proforma sends one request instead of one per line, and saves every change or none.",
-      "Net position is calculated with less work on the database; the figures are unchanged."
+      "Net position is calculated with less work on the database; the figures are unchanged.",
+      "Production Overview: the Bales Produced heading is darker, so it is easier to read on its blue card."
     ]
   },
   {
