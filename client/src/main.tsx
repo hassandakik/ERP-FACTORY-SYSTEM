@@ -21,6 +21,7 @@ import { installWebVitals } from "./lib/webVitals";
 import { ObservabilityErrorBoundary } from "./components/ObservabilityErrorBoundary";
 import { createStaleAssetRecoveryPanel } from "./createStaleAssetRecoveryPanel";
 import { createStaleAssetRecoveryContent } from "./createStaleAssetRecoveryContent";
+import { checkForNewerBuild } from "./lib/newerBuild";
 import { OFFLINE_PAGE_READS_ENABLED } from "./lib/offlineReadFeature";
 
 // Build-time capability marker used by the disconnected verification harness.
@@ -80,7 +81,9 @@ function showStaleAssetRecoveryMessage() {
 
   const staleAssetRecoveryContent = createStaleAssetRecoveryContent();
   const { title, description, button } = staleAssetRecoveryContent;
-  button.addEventListener("click", () => {
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    await clearErpCachesForRecovery().catch(() => undefined);
     try {
       sessionStorage.removeItem(pathScopedKey(ASSET_RECOVERY_PREFIX));
     } catch {
@@ -101,9 +104,9 @@ function showStaleAssetRecoveryMessage() {
 async function clearErpCachesForRecovery() {
   if (!("serviceWorker" in navigator)) return;
 
-  // Only force a service-worker update during an actual chunk-recovery event.
-  // Normal page loads rely on the browser's built-in update checks so every
-  // tab does not revalidate and then reload the application independently.
+  // Only when the user presses the button after an automatic reload did not help.
+  // Page files are named by their content, so a first reload needs no clearing:
+  // that would make the browser download the whole application again.
   const registration = await navigator.serviceWorker.getRegistration("/").catch(() => undefined);
   await registration?.update().catch(() => undefined);
 
@@ -146,19 +149,23 @@ async function recoverFromStaleAssets() {
   }
 
   assetRecoveryInFlight = true;
+  if (!(await checkForNewerBuild())) {
+    // Same build: the file is still there. The page offers its own retry.
+    assetRecoveryInFlight = false;
+    return;
+  }
   try {
     sessionStorage.setItem(recoveryKey, String(Date.now()));
   } catch {
     /* continue with the URL marker */
   }
 
-  await clearErpCachesForRecovery().catch(() => undefined);
   currentUrl.searchParams.set("_asset_recovery", String(Date.now()));
   window.location.replace(currentUrl.toString());
 }
 
 // React.lazy errors are caught by ErrorBoundary, not unhandledrejection.
-// Recover once by refreshing stale service-worker assets and getting current HTML.
+// Recover once by loading the current HTML, if a newer build replaced this one.
 window.addEventListener("erp:asset-load-failed", () => {
   if (import.meta.env.DEV || !navigator.onLine) return;
   void recoverFromStaleAssets();

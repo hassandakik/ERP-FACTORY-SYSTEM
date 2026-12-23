@@ -20,6 +20,7 @@ import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { ColdStartReadOnlyBanner, useColdStartTicketAvailable } from "@/components/OfflineColdStartGate";
 import { resetGlobalForceRefreshBaseline } from "@/lib/globalForceRefresh";
 import { applyRequestedForceRefresh, isLoginPath, isNewBuildVersion, subscribeBuildInfoChecks } from "./buildInfoWatch";
+import { markNewerBuildSeen } from "@/lib/newerBuild";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { loadAppToaster, loadOfflineSavedWorkspace } from "@/lib/offline/loadOfflineSavedWorkspace";
 
@@ -84,6 +85,7 @@ function UpdateBanner() {
         if (applyRequestedForceRefresh(data)) return;
         if (isNewBuildVersion(data.version ?? "", initialVersionRef) && !notifiedRef.current) {
           notifiedRef.current = true;
+          markNewerBuildSeen();
           showUpdateAvailableToast(toast);
         }
       } catch {
