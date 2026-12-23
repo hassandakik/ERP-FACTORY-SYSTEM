@@ -6,6 +6,7 @@ import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import { hmdLogoPath } from "./utils";
 import type { BaleOrderSheetInput, ExcelJSModule } from "./baleOrderSheetExportTypes";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 export async function writeNoPriceBaleOrderSheet({
   products,
@@ -14,7 +15,7 @@ export async function writeNoPriceBaleOrderSheet({
 }: BaleOrderSheetInput & { ExcelJSModule: ExcelJSModule }): Promise<void> {
   const ExcelJS = ExcelJSModule.default ?? ExcelJSModule;
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getAppDate();
 
   const C_NAVY = "FF00205B";
   const C_BLUE = "FF1F3A6B";

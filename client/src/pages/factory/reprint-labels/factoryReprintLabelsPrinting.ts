@@ -1,4 +1,4 @@
-import { writeBaleLabelPair } from "@/lib/baleLabelPrintWindow";
+import { routeBaleLabelJobs } from "@/lib/baleLabelPrinterRouting";
 import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { needsFactoryBaleBannerPicker, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./useFactoryReprintLabelsState.ts: bale filtering, label preparation and browser/Zebra printing of reprints.
@@ -83,20 +83,6 @@ export function filterReprintBales(
   });
 }
 
-/** Opens the paper sheet and the sticker sheet in two print windows; false when both were blocked. */
-function openLabelPrintWindows(labels: LabelData[], fmt: string, toast: Toast, designColor?: A4DesignColor): boolean {
-
-  const w1 = window.open("", "_blank", "width=800,height=900");
-  const w2 = window.open("", "_blank", "width=400,height=600");
-  return writeBaleLabelPair(
-    w1, w2,
-    () => fmt === "A5" ? generateA5LabelsHtml(labels, designColor) : generateCombinedLabelsHtml(labels, designColor),
-    () => generateStickerLabelsHtml(labels, designColor),
-    (message) => toast({ title: "Label printing failed", description: message, variant: "destructive" })
-  );
-
-}
-
 export function createOpenBrowserPrint(
   toast: Toast,
   askForDesign: (labels: LabelData[]) => void,
@@ -110,9 +96,10 @@ export function createOpenBrowserPrint(
       askForDesign(labels);
       return;
     }
-    if (!openLabelPrintWindows(labels, fmt, toast, designColor)) {
-      toast({ title: "Warning", description: "Please allow pop-ups to print labels", variant: "destructive" });
-    }
+    routeBaleLabelJobs([
+      { format: fmt, render: () => fmt === "A5" ? generateA5LabelsHtml(labels, designColor) : generateCombinedLabelsHtml(labels, designColor) },
+      { format: "sticker", render: () => generateStickerLabelsHtml(labels, designColor) },
+    ], { toast });
   };
 }
 

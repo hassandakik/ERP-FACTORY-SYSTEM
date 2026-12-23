@@ -18,7 +18,7 @@ function printTarget() {
     focus: vi.fn(),
     print: vi.fn(),
   };
-  return { doc, target, win: target as unknown as Window };
+  return { doc, target, win: target as Window };
 }
 function image(doc: Document, barcode = false) {
   const img = doc.createElement("img");

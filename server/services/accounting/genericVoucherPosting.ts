@@ -3,6 +3,7 @@ import Decimal from "decimal.js";
 import type { VoucherEntryInsertFields } from "./account/accountingTypes";
 import { PostingValidationError, type CentralPostingRequest, type PostingActor } from "./centralPostingEngine";
 import { normalizeVoucherEntryAmounts } from "./currencyAmounts";
+import { isRecord } from "@shared/typeGuards";
 
 const TARGET_FIELDS = [
   "ledgerAccountId",
@@ -39,10 +40,6 @@ export interface GenericVoucherInput {
 export interface BuiltGenericVoucherPosting {
   request: CentralPostingRequest;
   clientRequestId: string;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 function decimalAmount(value: unknown, field: string, index: number): Decimal {

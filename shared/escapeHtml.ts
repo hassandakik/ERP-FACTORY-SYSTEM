@@ -1,6 +1,7 @@
 /**
- * Escape text for interpolation into server-rendered HTML (element content or
- * a quoted attribute value). Null and undefined render as an empty string.
+ * Escape text for interpolation into generated HTML (element content or a quoted
+ * attribute value): server-rendered reports and client print documents. Null and
+ * undefined render as an empty string.
  */
 export function escapeHtml(value: unknown): string {
   if (value === null || value === undefined) return "";

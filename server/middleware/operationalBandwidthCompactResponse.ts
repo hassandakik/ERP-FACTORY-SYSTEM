@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import { isRecord } from "@shared/typeGuards";
 
 const REQUEST_HEADER = "x-erp-compact-response";
 const PROFILE_HEADER = "x-erp-response-profile";
@@ -17,12 +18,6 @@ type CompactEnvelope = {
   d: string[];
   v: unknown;
 };
-
-function isPlainRecord(value: unknown): value is JsonRecord {
-  return (
-    !!value && typeof value === "object" && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype
-  );
-}
 
 function shouldCompactPath(path: string): boolean {
   if (
@@ -66,13 +61,13 @@ function preparePayload(req: Request, payload: unknown): unknown {
     // Location Inventory renders grouped counts/weights/prices and fetches bale
     // detail lazily when reprinting. The full reference-number arrays are used by
     // POS elsewhere, so remove them only for this page-scoped negotiated profile.
-    return payload.map((row) => (isPlainRecord(row) ? withoutKeys(row, ["referenceNumbers"]) : row));
+    return payload.map((row) => (isRecord(row) ? withoutKeys(row, ["referenceNumbers"]) : row));
   }
 
   if (
     profile === "loading-order-state-v1" &&
     /^\/api\/factory\/customer-orders\/\d+$/.test(req.path) &&
-    isPlainRecord(payload)
+    isRecord(payload)
   ) {
     // Both loading-scan clients declare/use only order header + bales. Lines and
     // charges remain available to invoice/detail screens through the unchanged
@@ -80,14 +75,10 @@ function preparePayload(req: Request, payload: unknown): unknown {
     return withoutKeys(payload, ["lines", "charges"]);
   }
 
-  if (
-    profile === "waste-dispatch-page-v1" &&
-    req.path === "/api/factory/waste-dispatch/bales" &&
-    isPlainRecord(payload)
-  ) {
+  if (profile === "waste-dispatch-page-v1" && req.path === "/api/factory/waste-dispatch/bales" && isRecord(payload)) {
     const bales = Array.isArray(payload.bales)
       ? payload.bales.map((row) =>
-          isPlainRecord(row)
+          isRecord(row)
             ? onlyKeys(row, [
                 "id",
                 "referenceNumber",
@@ -111,7 +102,7 @@ function preparePayload(req: Request, payload: unknown): unknown {
     Array.isArray(payload)
   ) {
     return payload.map((dispatch) => {
-      if (!isPlainRecord(dispatch)) return dispatch;
+      if (!isRecord(dispatch)) return dispatch;
       const summary = onlyKeys(dispatch, [
         "id",
         "dispatchNumber",
@@ -124,7 +115,7 @@ function preparePayload(req: Request, payload: unknown): unknown {
       ]);
       if (Array.isArray(summary.bales)) {
         summary.bales = summary.bales.map((bale) =>
-          isPlainRecord(bale) ? onlyKeys(bale, ["id", "referenceNumber", "productName", "weightKg", "totalCost"]) : bale
+          isRecord(bale) ? onlyKeys(bale, ["id", "referenceNumber", "productName", "weightKg", "totalCost"]) : bale
         );
       }
       return summary;
@@ -143,7 +134,7 @@ function collectStrings(value: unknown, counts: Map<string, number>): void {
     for (const item of value) collectStrings(item, counts);
     return;
   }
-  if (!isPlainRecord(value)) return;
+  if (!isRecord(value)) return;
   for (const item of Object.values(value)) collectStrings(item, counts);
 }
 
@@ -190,7 +181,7 @@ function encodeValue(value: unknown, indexes: Map<string, number>): unknown {
   }
 
   if (Array.isArray(value)) {
-    if (value.length >= 2 && value.every(isPlainRecord)) {
+    if (value.length >= 2 && value.every(isRecord)) {
       const records = value as JsonRecord[];
       const keys = sameObjectKeys(records);
       if (keys) {
@@ -203,7 +194,7 @@ function encodeValue(value: unknown, indexes: Map<string, number>): unknown {
     return value.map((item) => encodeValue(item, indexes));
   }
 
-  if (isPlainRecord(value)) {
+  if (isRecord(value)) {
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, encodeValue(item, indexes)]));
   }
 

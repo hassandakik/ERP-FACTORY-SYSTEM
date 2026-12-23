@@ -14,6 +14,7 @@ const GROUPS = {
     "actionlint",
     "zizmor",
     "source_size",
+    "shared_helpers",
     "migrations"
   ],
   "security": [

@@ -8,6 +8,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { JobStatus } from "./ExportCenterTypes";
 import { StepIcon } from "./ExportCenterComponents";
 import { voidAsync } from "@/lib/voidAsync";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 export function ExportProgressDialog({
   jobId,
@@ -56,7 +57,7 @@ export function ExportProgressDialog({
   useEffect(() => {
     if (mode === "download" && job?.status === "done" && job.hasZip && !downloaded) {
       setDownloaded(true);
-      const dateLabel = new Date().toISOString().substring(0, 10);
+      const dateLabel = getAppDate();
       const a = document.createElement("a");
       a.href = `/api/export/download/${jobId}`;
       a.download = `DailyExport_${dateLabel}.zip`;

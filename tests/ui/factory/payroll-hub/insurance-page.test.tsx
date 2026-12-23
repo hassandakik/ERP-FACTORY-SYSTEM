@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import FactoryInsurance from "@/pages/factory/payroll-hub/FactoryInsurance";
 import { respond, type RenderPageOptions } from "../../pageHarness";
-import { fileInput, pickOption, rowCells } from "../pickers";
+import { fileInput, pickAccount, pickOption, rowCells } from "../pickers";
 import { click, fill, openTab } from "./employeeWorld";
 
 const MEMBERS = "/api/insurance/members";
@@ -173,20 +173,21 @@ describe("posting", () => {
     expect(page.path()).toBe("/factory/daybook");
   });
 
-  it("posts an extra charge between two accounts, found by name or code", async () => {
+  it("posts an extra charge between two accounts, found by name", async () => {
     const CHARGES = "/api/insurance/extra-charges";
     const page = open({ api: (api) => api.post(CHARGES, respond(500, { message: "Busy" })) });
     await click(page, "button-extra-charges");
     const dialog = within(await screen.findByRole("dialog", { name: "Add Extra Charges" }));
-    await page.user.type(dialog.getByLabelText("Debit Account (Dr)"), "6010");
-    await page.user.click(await dialog.findByText("Insurance Expense"));
-    expect(dialog.getByLabelText("Debit Account (Dr)")).toHaveValue("Insurance Expense");
-    const credit = dialog.getByLabelText("Credit Account (Cr)");
-    await page.user.type(credit, "zzz");
-    expect(dialog.getByText("No accounts found")).toBeVisible();
-    await page.user.clear(credit);
-    await page.user.type(credit, "main");
-    await page.user.click(await dialog.findByText("Main cash"));
+    await pickAccount(page, dialog, "Debit Account (Dr)", "Insurance Expense");
+    expect(dialog.getByRole("combobox", { name: "Debit Account (Dr)" })).toHaveTextContent("Insurance Expense");
+    await page.user.click(dialog.getByRole("combobox", { name: "Credit Account (Cr)" }));
+    const search = await screen.findByPlaceholderText("Search account name...");
+    await page.user.type(search, "zzz");
+    expect(screen.queryByRole("option")).not.toBeInTheDocument();
+    await page.user.clear(search);
+    await page.user.type(search, "main");
+    expect(screen.queryByRole("option", { name: "Insurance Expense" })).not.toBeInTheDocument();
+    await page.user.click(await screen.findByRole("option", { name: "Main cash" }));
     expect(screen.getByTestId("button-extra-charges-submit")).toBeDisabled();
     await page.user.type(dialog.getByLabelText("Amount"), "12.5");
     await page.user.type(dialog.getByLabelText(/^Notes/), "Card fee");

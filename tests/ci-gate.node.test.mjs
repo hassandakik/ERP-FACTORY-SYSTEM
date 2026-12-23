@@ -278,7 +278,16 @@ test("all three PR gates await every named component and the browser workflow ha
       "pr-checks",
       "ci-gate",
       "core-specialists",
-      ["i18n-audit", "rtl-accessibility", "mobile-responsive", "actionlint", "zizmor", "source-size", "migrations"],
+      [
+        "i18n-audit",
+        "rtl-accessibility",
+        "mobile-responsive",
+        "actionlint",
+        "zizmor",
+        "source-size",
+        "shared-helpers",
+        "migrations",
+      ],
     ],
     [
       "security",

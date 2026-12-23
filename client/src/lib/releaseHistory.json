@@ -1,10 +1,35 @@
 [
   {
-    "version": "3.41.0",
+    "version": "3.42.0",
     "date": "2026-12-24",
     "changes": [
       "Pages open faster: the system checks who is signed in, and Factory access, while the page is still loading.",
-      "After an update the browser downloads only the files that changed, and tabs that are already open keep working without reloading themselves."
+      "After an update the browser downloads only the files that changed, and tabs that are already open keep working without reloading themselves.",
+      "Saving a sale, a stock transfer, a linked receipt, or suspending or restoring a container offload with many lines takes far fewer trips to the database, so long documents save faster. Quantities, costs and journals are unchanged.",
+      "Hubs, group consolidation, invoice loading scan and the full-page proforma forms start loading everything they need at once instead of one step after another."
+    ]
+  },
+  {
+    "version": "3.41.1",
+    "date": "2026-12-23",
+    "changes": [
+      "Forms, reports and export file names now use your company's date. Just after midnight, some showed the day before.",
+      "Maintenance: an automatic check now stops new copies of shared code (money, dates, company selection, error messages) from being added.",
+      "Maintenance: updated the internal guide to where each module lives."
+    ]
+  },
+  {
+    "version": "3.41.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Assign separate paper and sticker printers on each workstation with QZ Tray. Print both automatically from one action with no browser tabs when trusted signing is configured; retain browser fallback for unsent labels."
+    ]
+  },
+  {
+    "version": "3.40.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Remove printed label color captions and pieces text; move the A4 barcode detail and product names slightly lower while leaving clear space for the center cut."
     ]
   },
   {

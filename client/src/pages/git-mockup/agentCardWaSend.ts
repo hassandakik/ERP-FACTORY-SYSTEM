@@ -3,6 +3,7 @@ import type { AgentDutySummary } from "./types";
 import { loadAgentCardWaContext } from "./loadAgentCardWaContext";
 import { buildAgentCardWaRows, type AdjEntry } from "./buildAgentCardWaRows";
 import { adjustmentsHtml, balanceRowHtml, openRowsHtml, transitHtml } from "./agentCardWaHtml";
+import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 export interface SendAgentDutyWaParams {
   agent: AgentDutySummary;
@@ -129,7 +130,7 @@ export async function sendAgentCardToWhatsApp(params: SendAgentDutyWaParams): Pr
       today,
       thOpen: waRows.thOpen,
     });
-    const todayStr = new Date().toISOString().substring(0, 10);
+    const todayStr = getAppDate();
     const fileName = `AgentDuty_${agent.agentName}_${todayStr}.jpg`;
     const formData = new FormData();
     formData.append("image", imageBlob, fileName);

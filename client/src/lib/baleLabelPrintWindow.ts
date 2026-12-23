@@ -43,6 +43,17 @@ async function fontsReady(doc: Document): Promise<void> {
   }
 }
 
+/** Shared asset readiness and measured fitting for browser and no-popup PDF printing. */
+export async function prepareBaleLabelAssets(doc: Document): Promise<void> {
+  await Promise.all(Array.from(doc.images ?? [], waitForImage));
+  const originalSources = new Map(Array.from(doc.images ?? [], (image) => [image, image.src] as const));
+  if (typeof doc.querySelectorAll === "function") trimBaleLabelArtwork(doc);
+  // Replaced image sources must also be decoded before printing.
+  await Promise.all(Array.from(doc.images ?? []).filter((image) => image.src !== originalSources.get(image)).map(waitForImage));
+  await fontsReady(doc);
+  fitBaleLabelText(doc);
+}
+
 const activePrintWindows = new WeakMap<Window, symbol>();
 type LabelRender = () => string;
 type PrintChoice = { label: string; render: LabelRender };
@@ -112,14 +123,8 @@ function prepareBaleLabelWindow(
     if (doc.querySelector?.(".bale-print-controls")) doc.open();
     doc.write(html);
     doc.close();
-    await Promise.all(Array.from(doc.images ?? [], waitForImage));
-    const originalSources = new Map(Array.from(doc.images ?? [], (image) => [image, image.src] as const));
-    if (typeof doc.querySelectorAll === "function") trimBaleLabelArtwork(doc);
-    // Replaced image sources must also be decoded before printing.
-    await Promise.all(Array.from(doc.images ?? []).filter((image) => image.src !== originalSources.get(image)).map(waitForImage));
-    await fontsReady(doc);
+    await prepareBaleLabelAssets(doc);
     assertCurrent(doc);
-    fitBaleLabelText(doc);
     let afterPrintPending = Boolean(options.afterPrint);
     const afterPrintHandler = () => options.afterPrint?.();
     const print = () => {
