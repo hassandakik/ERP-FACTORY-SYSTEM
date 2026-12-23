@@ -1,5 +1,16 @@
 [
   {
+    "version": "3.37.2",
+    "date": "2026-12-23",
+    "changes": [
+      "POS Auto-Transfer settings keep the saved destination account when you open them.",
+      "Replacing only the WhatsApp API token no longer clears the saved Instance ID.",
+      "Clearing a time on a scheduled WhatsApp message no longer switches that day off.",
+      "Active Sessions names iPhones, iPads and Opera correctly.",
+      "Switches, dates and tables on several settings pages now have names for screen readers."
+    ]
+  },
+  {
     "version": "3.37.1",
     "date": "2026-12-23",
     "changes": [
