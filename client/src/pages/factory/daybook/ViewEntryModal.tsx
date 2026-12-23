@@ -15,23 +15,34 @@ import { MixBatchView } from "./entry-views/MixBatchView";
 import { LoadingCreatedView } from "./entry-views/LoadingCreatedView";
 import { OpenContainerButton } from "./entry-views/OpenContainerButton";
 import { useViewEntryModalModel } from "./ViewEntryModalModel";
+import { ViewEntryLoadFailure } from "./ViewEntryLoadFailure";
 import { ViewEntryVoucherView } from "./ViewEntryVoucherView";
 import { ViewEntryBaleStockSection } from "./ViewEntryBaleStockSection";
 import { ViewEntryOffloadRawStockSection } from "./ViewEntryOffloadRawStockSection";
 import { ViewEntryTransactionDetailsSection } from "./ViewEntryTransactionDetailsSection";
 
-export function ViewEntryModal({
-  entry,
-  onClose,
-  onNavigate,
-  formatDisplayDate,
-}: {
+interface ViewEntryModalProps {
   entry: DaybookEntry;
   onClose: () => void;
   onNavigate: (path: string) => void;
   formatDisplayDate: (d: string) => string;
-}) {
+}
+
+export function ViewEntryModal(props: ViewEntryModalProps) {
+  const { entry, formatDisplayDate } = props;
   const m = useViewEntryModalModel({ entry });
+  if (m.detailsFailed)
+    return <ViewEntryLoadFailure entry={entry} formatDisplayDate={formatDisplayDate} onRetry={m.retryDetails} />;
+  return <ViewEntryDetails m={m} {...props} />;
+}
+
+function ViewEntryDetails({
+  m,
+  entry,
+  onClose,
+  onNavigate,
+  formatDisplayDate,
+}: ViewEntryModalProps & { m: ReturnType<typeof useViewEntryModalModel> }) {
   const {
     isVoucherBacked,
     isContainerImport,
@@ -63,7 +74,6 @@ export function ViewEntryModal({
     return <ViewEntryVoucherView m={m} entry={entry} formatDisplayDate={formatDisplayDate} />;
   }
 
-  // ── CONTAINER_IMPORT enriched view ──────────────────────────────────────
   if (isContainerImport) {
     return (
       <ContainerImportView
@@ -77,7 +87,6 @@ export function ViewEntryModal({
     );
   }
 
-  // ── PAYROLL_PAYMENT enriched view ────────────────────────────────────────
   if (isPayrollPayment) {
     return (
       <PayrollPaymentView
@@ -134,14 +143,13 @@ export function ViewEntryModal({
 
   // ── OFFLOAD_RAW_STOCK enriched view ────────────────────────────────────────
   if (isOffloadRawStock) {
-    const c = metaContainerDetail;
     return (
       <ViewEntryOffloadRawStockSection
         badgeVariant={badgeVariant}
         badgeClass={badgeClass}
         formatDisplayDate={formatDisplayDate}
         entry={entry}
-        c={c}
+        c={metaContainerDetail}
         metaContainerId={metaContainerId}
         onClose={onClose}
         onNavigate={onNavigate}
@@ -151,26 +159,28 @@ export function ViewEntryModal({
   // ── COMMISSION enriched view ───────────────────────────────────────────────
   if (isCommission) {
     const c = metaContainerDetail;
-    const renderOpenContainerButton = () => <div className="space-y-4">
-      <div className="rounded-md border p-4 space-y-2">
-        {!c && metaContainerId ? (
-          <LoadingState title="Loading container details…" className="min-h-0 border-0 bg-transparent p-0 sm:p-0" />
-        ) : c ? (
-          <div className="flex items-start justify-between gap-2 flex-wrap">
-            <div>
-              <p className="font-semibold text-base">{c.containerNumber}</p>
-              {c.supplierName && <p className="text-xs text-muted-foreground">Supplier: {c.supplierName}</p>}
+    const renderOpenContainerButton = () => (
+      <div className="space-y-4">
+        <div className="rounded-md border p-4 space-y-2">
+          {!c && metaContainerId ? (
+            <LoadingState title="Loading container details…" className="min-h-0 border-0 bg-transparent p-0 sm:p-0" />
+          ) : c ? (
+            <div className="flex items-start justify-between gap-2 flex-wrap">
+              <div>
+                <p className="font-semibold text-base">{c.containerNumber}</p>
+                {c.supplierName && <p className="text-xs text-muted-foreground">Supplier: {c.supplierName}</p>}
+              </div>
+              <OpenContainerButton containerId={metaContainerId} onClose={onClose} onNavigate={onNavigate} />
             </div>
-            <OpenContainerButton containerId={metaContainerId} onClose={onClose} onNavigate={onNavigate} />
-          </div>
-        ) : null}
+          ) : null}
+        </div>
+        <div className="rounded-md border px-4 py-3 space-y-1">
+          <p className="text-xs text-muted-foreground">Commission Amount</p>
+          <DaybookEntryAmount entry={entry} />
+          {entry.description && <p className="text-sm text-muted-foreground mt-1">{entry.description}</p>}
+        </div>
       </div>
-      <div className="rounded-md border px-4 py-3 space-y-1">
-        <p className="text-xs text-muted-foreground">Commission Amount</p>
-        <DaybookEntryAmount entry={entry} />
-        {entry.description && <p className="text-sm text-muted-foreground mt-1">{entry.description}</p>}
-      </div>
-    </div>;
+    );
     return (
       <>
         <DialogHeader>

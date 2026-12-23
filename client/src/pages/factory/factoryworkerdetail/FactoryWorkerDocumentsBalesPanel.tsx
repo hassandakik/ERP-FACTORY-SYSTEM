@@ -61,60 +61,55 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
     "worker-bale-history",
     "Bale history filters"
   );
-  const renderTableHeader = () => balesLoading ? (
-                <Skeleton className="h-48 w-full" />
-              ) : bales?.length ? (
-                <div className="table-responsive">
-                  {rules.controls}
-                  {rules.noMatches && (
-                    <p className="p-3 text-sm text-muted-foreground">No bales match the column filters.</p>
-                  )}
-                  <Table mobileLayout="cards">
-                    <TableHeader className="sticky top-0 z-30 bg-background">
-                      <TableRow>
-                        <TableHead>Bale Code</TableHead>
-                        <TableHead>Product</TableHead>
-                        <TableHead className="text-end">Weight KG</TableHead>
-                        <TableHead className="text-end">Cost</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Date</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {rules.filteredRows.map((bale) => (
-                        <TableRow key={bale.id} data-testid={`row-bale-${bale.id}`}>
-                          <TableCell className="font-medium text-sm" data-testid={`text-bale-code-${bale.id}`}>
-                            {bale.baleCode}
-                          </TableCell>
-                          <TableCell className="text-sm">{bale.productName || "—"}</TableCell>
-                          <TableCell className="text-end font-mono text-sm">
-                            {parseFloat(bale.weightKg).toFixed(3)}
-                          </TableCell>
-                          <TableCell className="text-end font-mono text-sm">{fmt(bale.totalCost)}</TableCell>
-                          <TableCell>
-                            <Badge
-                              variant={
-                                bale.status === "FINALIZED" || bale.status === "IN_STOCK" ? "default" : "secondary"
-                              }
-                              className="text-xs"
-                            >
-                              {bale.status}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-sm whitespace-nowrap">{formatDate(bale.finalizedAt)}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              ) : (
-                <EmptyState
-                  icon={Package}
-                  title="No bales found"
-                  description={`No bale records${startDate || endDate ? " in selected range" : ""}`}
-                  className="rounded-none border-0 bg-transparent py-10"
-                />
-              );
+  const renderTableHeader = () =>
+    balesLoading ? (
+      <Skeleton className="h-48 w-full" />
+    ) : bales?.length ? (
+      <div className="table-responsive">
+        {rules.controls}
+        {rules.noMatches && <p className="p-3 text-sm text-muted-foreground">No bales match the column filters.</p>}
+        <Table mobileLayout="cards">
+          <TableHeader className="sticky top-0 z-30 bg-background">
+            <TableRow>
+              <TableHead>Bale Code</TableHead>
+              <TableHead>Product</TableHead>
+              <TableHead className="text-end">Weight KG</TableHead>
+              <TableHead className="text-end">Cost</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Date</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rules.filteredRows.map((bale) => (
+              <TableRow key={bale.id} data-testid={`row-bale-${bale.id}`}>
+                <TableCell className="font-medium text-sm" data-testid={`text-bale-code-${bale.id}`}>
+                  {bale.baleCode}
+                </TableCell>
+                <TableCell className="text-sm">{bale.productName || "—"}</TableCell>
+                <TableCell className="text-end font-mono text-sm">{parseFloat(bale.weightKg).toFixed(3)}</TableCell>
+                <TableCell className="text-end font-mono text-sm">{fmt(bale.totalCost)}</TableCell>
+                <TableCell>
+                  <Badge
+                    variant={bale.status === "FINALIZED" || bale.status === "IN_STOCK" ? "default" : "secondary"}
+                    className="text-xs"
+                  >
+                    {bale.status}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-sm whitespace-nowrap">{formatDate(bale.finalizedAt)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    ) : (
+      <EmptyState
+        icon={Package}
+        title="No bales found"
+        description={`No bale records${startDate || endDate ? " in selected range" : ""}`}
+        className="rounded-none border-0 bg-transparent py-10"
+      />
+    );
   return (
     <>
       {showDocuments && (
@@ -134,6 +129,7 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
                   className="hidden"
                   accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xlsx,.xls"
                   onChange={voidAsync(handleDocUpload)}
+                  aria-label="Upload Document"
                   data-testid="input-doc-upload"
                 />
                 {renderButtonUploadDoc(docInputRef, uploadingDoc)}
@@ -205,9 +201,7 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
                 </div>
               </div>
             </CardHeader>
-            <CardContent>
-              {renderTableHeader()}
-            </CardContent>
+            <CardContent>{renderTableHeader()}</CardContent>
           </Card>
         </TabsContent>
       )}

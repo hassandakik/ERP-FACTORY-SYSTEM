@@ -29,12 +29,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
     return <div className="flex items-center justify-center py-20 text-muted-foreground">Invalid worker ID</div>;
 
   if (model.workerLoading) {
-    return (
-      <div className="flex gap-6">
-        <Skeleton className="w-72 h-96 shrink-0 rounded-md" />
-        <Skeleton className="flex-1 h-96 rounded-md" />
-      </div>
-    );
+    return <WorkerDetailSkeleton />;
   }
 
   if (model.workerError || !model.worker) {
@@ -60,44 +55,46 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
 
   const avatarColor = getAvatarColor(model.worker.fullName);
 
-  const renderDollarSign = (activeModelWorker: NonNullable<typeof model.worker>) => <div className="border-t pt-3 space-y-2">
-    {activeModelWorker.employeeCode && (
-      <div className="flex items-center gap-2 text-sm">
-        <span className="text-muted-foreground text-xs">Code</span>
-        <span className="font-mono text-xs ms-auto" data-testid="text-worker-code">
-          {activeModelWorker.employeeCode}
-        </span>
-      </div>
-    )}
-    {activeModelWorker.nationality && (
-      <div className="flex items-center gap-2 text-sm">
-        <span className="text-muted-foreground text-xs">Nationality</span>
-        <span className="text-xs ms-auto">{activeModelWorker.nationality}</span>
-      </div>
-    )}
-    {activeModelWorker.phone1 && (
-      <div className="flex items-center gap-2 text-sm">
-        <Phone className="h-3 w-3 text-muted-foreground shrink-0" />
-        <span className="text-xs ms-auto" data-testid="text-worker-phone">
-          {activeModelWorker.phone1}
-        </span>
-      </div>
-    )}
-    {activeModelWorker.dateJoined && (
-      <div className="flex items-center gap-2 text-sm">
-        <Calendar className="h-3 w-3 text-muted-foreground shrink-0" />
-        <span className="text-xs ms-auto">Joined {model.formatDate(activeModelWorker.dateJoined)}</span>
-      </div>
-    )}
-    {activeModelWorker.salaryType && (
-      <div className="flex items-center gap-2 text-sm">
-        <DollarSign className="h-3 w-3 text-muted-foreground shrink-0" />
-        <span className="text-xs ms-auto">
-          {activeModelWorker.salaryType} — <ViewUsd value={activeModelWorker.baseSalary} />
-        </span>
-      </div>
-    )}
-  </div>;
+  const renderDollarSign = (activeModelWorker: NonNullable<typeof model.worker>) => (
+    <div className="border-t pt-3 space-y-2">
+      {activeModelWorker.employeeCode && (
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground text-xs">Code</span>
+          <span className="font-mono text-xs ms-auto" data-testid="text-worker-code">
+            {activeModelWorker.employeeCode}
+          </span>
+        </div>
+      )}
+      {activeModelWorker.nationality && (
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground text-xs">Nationality</span>
+          <span className="text-xs ms-auto">{activeModelWorker.nationality}</span>
+        </div>
+      )}
+      {activeModelWorker.phone1 && (
+        <div className="flex items-center gap-2 text-sm">
+          <Phone className="h-3 w-3 text-muted-foreground shrink-0" />
+          <span className="text-xs ms-auto" data-testid="text-worker-phone">
+            {activeModelWorker.phone1}
+          </span>
+        </div>
+      )}
+      {activeModelWorker.dateJoined && (
+        <div className="flex items-center gap-2 text-sm">
+          <Calendar className="h-3 w-3 text-muted-foreground shrink-0" />
+          <span className="text-xs ms-auto">Joined {model.formatDate(activeModelWorker.dateJoined)}</span>
+        </div>
+      )}
+      {activeModelWorker.salaryType && (
+        <div className="flex items-center gap-2 text-sm">
+          <DollarSign className="h-3 w-3 text-muted-foreground shrink-0" />
+          <span className="text-xs ms-auto">
+            {activeModelWorker.salaryType} — <ViewUsd value={activeModelWorker.baseSalary} />
+          </span>
+        </div>
+      )}
+    </div>
+  );
   return (
     <div className="space-y-4">
       <Button
@@ -154,6 +151,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
                     ref={model.fileInputRef}
                     className="hidden"
                     onChange={voidAsync(model.handlePhotoUpload)}
+                    aria-label="Upload Photo"
                     data-testid="input-photo-upload"
                   />
                   <Button
@@ -290,6 +288,15 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
       />
 
       {model.AdminDialog}
+    </div>
+  );
+}
+
+function WorkerDetailSkeleton() {
+  return (
+    <div className="flex gap-6">
+      <Skeleton className="w-72 h-96 shrink-0 rounded-md" />
+      <Skeleton className="flex-1 h-96 rounded-md" />
     </div>
   );
 }

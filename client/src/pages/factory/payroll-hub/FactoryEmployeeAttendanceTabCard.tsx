@@ -69,13 +69,7 @@ export function FactoryEmployeeAttendanceTabCard({
             <div className="hidden overflow-x-auto rounded-xl border border-border sm:block">
               <MobileCardsTable className="w-full min-w-[760px] text-sm">
                 <thead className="sticky top-0 z-30">
-                  <tr className="border-b border-border bg-slate-100/90 dark:bg-[hsl(var(--factory-hue)_43%_23%)]">
-                    <th className="text-start px-4 py-3 font-semibold text-muted-foreground w-8">#</th>
-                    <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Employee</th>
-                    <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Department</th>
-                    <th className="text-start px-4 py-3 font-semibold text-muted-foreground w-44">Status</th>
-                    <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Notes</th>
-                  </tr>
+                  <EmployeeAttendanceHeaderRow />
                 </thead>
                 <tbody>
                   {emps.map((emp, idx) => {
@@ -98,6 +92,7 @@ export function FactoryEmployeeAttendanceTabCard({
                             onValueChange={(v) => setAttendanceMap((p) => ({ ...p, [emp.id]: v as AttendanceStatus }))}
                           >
                             <SelectTrigger
+                              aria-label={`${emp.firstName} ${emp.lastName}`}
                               data-testid={`select-status-${emp.id}`}
                               className={`h-9 rounded-lg text-xs font-semibold shadow-sm ${STATUS_COLORS[status] ?? ""}`}
                             >
@@ -146,7 +141,10 @@ export function FactoryEmployeeAttendanceTabCard({
                       value={status}
                       onValueChange={(v) => setAttendanceMap((p) => ({ ...p, [emp.id]: v as AttendanceStatus }))}
                     >
-                      <SelectTrigger className={`h-10 rounded-lg text-sm font-semibold ${STATUS_COLORS[status] ?? ""}`}>
+                      <SelectTrigger
+                        aria-label={`${emp.firstName} ${emp.lastName}`}
+                        className={`h-10 rounded-lg text-sm font-semibold ${STATUS_COLORS[status] ?? ""}`}
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -171,5 +169,17 @@ export function FactoryEmployeeAttendanceTabCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function EmployeeAttendanceHeaderRow() {
+  return (
+    <tr className="border-b border-border bg-slate-100/90 dark:bg-[hsl(var(--factory-hue)_43%_23%)]">
+      <th className="text-start px-4 py-3 font-semibold text-muted-foreground w-8">#</th>
+      <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Employee</th>
+      <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Department</th>
+      <th className="text-start px-4 py-3 font-semibold text-muted-foreground w-44">Status</th>
+      <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Notes</th>
+    </tr>
   );
 }

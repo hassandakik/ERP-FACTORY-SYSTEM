@@ -10,11 +10,6 @@ export const STATUS_CONFIG: Record<string, { label: string; className: string }>
   PAID: { label: "Paid", className: "bg-success-soft text-success-soft-foreground" },
 };
 
-export function fmt(val: string | number | null | undefined) {
-  const n = parseFloat(String(val || 0));
-  return isNaN(n) ? "0.00" : n.toFixed(2);
-}
-
 export function fmtDate(d: string | null | undefined, fmt: (d: string | Date) => string) {
   if (!d) return "—";
   return fmt(d);

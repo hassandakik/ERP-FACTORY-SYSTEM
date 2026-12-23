@@ -648,7 +648,7 @@ const PAGES: PageCase[] = [
   },
   {
     name: "WasteDispatch",
-    load: () => import("@/pages/factory/wastedispatch/WasteDispatch"),
+    load: () => import("@/pages/factory/WasteDispatchOptimized"),
     landmark: "input-scan-ref",
     factory: true,
   },

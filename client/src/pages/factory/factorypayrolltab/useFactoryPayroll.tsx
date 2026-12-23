@@ -19,7 +19,6 @@ export default function useFactoryPayroll() {
       if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
       const res = await apiRequest("POST", "/api/factory/repair-orphaned-vouchers", {});
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Repair failed");
       return data as { deletedPayrollVouchers: number; deletedAdvanceVouchers: number; total: number; message: string };
     },
     onSuccess: (data) => {
@@ -41,7 +40,6 @@ export default function useFactoryPayroll() {
         cashAccountId: parseInt(cashId),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed");
       return data;
     },
     onSuccess: () => {
@@ -61,16 +59,14 @@ export default function useFactoryPayroll() {
   });
 
   const printSummaryPDF = async () => {
-    const res = await apiRequest("POST", "/api/factory/payrolls/payment-summary-pdf", {
-      payrollIds: hs.paidPayrollIds,
-    });
-    if (!res.ok) {
-      hs.toast({ title: "PDF failed", variant: "destructive" });
-      return;
+    try {
+      const body = { payrollIds: hs.paidPayrollIds };
+      const res = await apiRequest("POST", "/api/factory/payrolls/payment-summary-pdf", body);
+      window.open(URL.createObjectURL(await res.blob()), "_blank");
+    } catch (error) {
+      const description = error instanceof Error ? error.message : undefined;
+      hs.toast({ title: "PDF failed", description, variant: "destructive" });
     }
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    window.open(url, "_blank");
   };
 
   const stats = useMemo(() => {
@@ -81,17 +77,6 @@ export default function useFactoryPayroll() {
     return { uniqueWorkers, pending, paid };
   }, [hs.payrolls]);
 
-  const toggleSelect = (id: number) => {
-    hs.setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const unpaidPayrolls = (hs.payrolls || []).filter((p) => p.status !== "PAID");
-  const allSelected = unpaidPayrolls.length > 0 && unpaidPayrolls.every((p) => hs.selectedIds.has(p.id));
   const activeGroups = hs.payrollGroups.filter((g) => g.records.some((p) => p.status !== "PAID"));
   const completedGroups = hs.payrollGroups.filter((g) => g.records.every((p) => p.status === "PAID"));
 
@@ -187,9 +172,6 @@ export default function useFactoryPayroll() {
     fixAcctMutation,
     printSummaryPDF,
     stats,
-    toggleSelect,
-    unpaidPayrolls,
-    allSelected,
     activeGroups,
     completedGroups,
   };

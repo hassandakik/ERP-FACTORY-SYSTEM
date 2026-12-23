@@ -10,6 +10,7 @@ import { attendanceToday } from "../attendanceEditPolicy";
 import { usePerWorkerViewState } from "./usePerWorkerViewState";
 
 export function PerWorkerViewCard({
+  attendanceLoaded,
   dates,
   deselectAll,
   endDate,
@@ -30,6 +31,7 @@ export function PerWorkerViewCard({
   workersList,
 }: Pick<
   ReturnType<typeof usePerWorkerViewState>,
+  | "attendanceLoaded"
   | "dates"
   | "deselectAll"
   | "endDate"
@@ -60,6 +62,7 @@ export function PerWorkerViewCard({
                 <Button
                   variant="outline"
                   role="combobox"
+                  aria-label="Worker"
                   aria-expanded={workerComboOpen}
                   data-testid="select-worker"
                   className="w-56 justify-between rounded-xl bg-background/70 font-normal"
@@ -74,7 +77,7 @@ export function PerWorkerViewCard({
                   <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-72 p-0" align="start">
+              <PopoverContent aria-label="Worker" className="w-72 p-0" align="start">
                 <Command>
                   <CommandInput placeholder="Search worker…" data-testid="input-worker-search" />
                   <CommandList>
@@ -105,21 +108,14 @@ export function PerWorkerViewCard({
             </Popover>
           </div>
 
-          <div className="flex flex-col gap-1">
-            <Label className="text-xs text-muted-foreground">From</Label>
-            <Input
-              type="date"
-              max={attendanceToday()}
-              data-testid="input-start-date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="w-40 rounded-xl bg-background/70"
-            />
-          </div>
+          <StartDateField startDate={startDate} setStartDate={setStartDate} />
 
           <div className="flex flex-col gap-1">
-            <Label className="text-xs text-muted-foreground">To</Label>
+            <Label className="text-xs text-muted-foreground" htmlFor="input-end-date">
+              To
+            </Label>
             <Input
+              id="input-end-date"
               type="date"
               max={attendanceToday()}
               data-testid="input-end-date"
@@ -156,7 +152,7 @@ export function PerWorkerViewCard({
                 data-testid="button-save-per-worker"
                 onClick={handleSave}
                 disabled={
-                  !workerIdNum ||
+                  !attendanceLoaded ||
                   dates.length === 0 ||
                   saveMutation.isPending ||
                   dates.some((d) => d > attendanceToday())
@@ -170,5 +166,27 @@ export function PerWorkerViewCard({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function StartDateField({
+  startDate,
+  setStartDate,
+}: Pick<Parameters<typeof PerWorkerViewCard>[0], "startDate" | "setStartDate">) {
+  return (
+    <div className="flex flex-col gap-1">
+      <Label className="text-xs text-muted-foreground" htmlFor="input-start-date">
+        From
+      </Label>
+      <Input
+        id="input-start-date"
+        type="date"
+        max={attendanceToday()}
+        data-testid="input-start-date"
+        value={startDate}
+        onChange={(e) => setStartDate(e.target.value)}
+        className="w-40 rounded-xl bg-background/70"
+      />
+    </div>
   );
 }

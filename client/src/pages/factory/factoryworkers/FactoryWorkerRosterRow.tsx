@@ -52,7 +52,7 @@ const fmtDate = (s: string) =>
 function DueTodayBreakdown({ due }: { due: WorkerDue }) {
   const fmt = useDisplayUsdFormatter();
   return (
-    <PopoverContent className="w-64 p-3 text-sm" align="end" side="left">
+    <PopoverContent aria-label="Due Today" className="w-64 p-3 text-sm" align="end" side="left">
       <p className="font-semibold text-foreground mb-1">Due Today</p>
       <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
         Period: {fmtDate(due.periodStart)} → {fmtDate(due.periodEnd)}

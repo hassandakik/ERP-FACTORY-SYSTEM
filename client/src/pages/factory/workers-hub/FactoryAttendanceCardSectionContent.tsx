@@ -41,15 +41,7 @@ export function FactoryAttendanceCardSectionContent({
       {/* Desktop table */}
       <div className="attendance-table-scroll hidden overflow-x-auto sm:block">
         <MobileCardsTable className="attendance-table w-full text-sm">
-          <thead className="sticky top-0 z-30 bg-muted">
-            <tr className="border-b border-border/60">
-              <th className="text-start px-4 py-2 font-medium text-muted-foreground w-8">#</th>
-              <th className="text-start px-4 py-2 font-medium text-muted-foreground w-24">Code</th>
-              <th className="text-start px-4 py-2 font-medium text-muted-foreground">Worker Name</th>
-              <th className="text-start px-4 py-2 font-medium text-muted-foreground w-44">Status</th>
-              <th className="text-start px-4 py-2 font-medium text-muted-foreground">Notes</th>
-            </tr>
-          </thead>
+          <AttendanceTableHeader />
           <tbody>
             {visibleWorkers.map((worker) => {
               const idx = workers.findIndex((item) => item.id === worker.id);
@@ -80,6 +72,7 @@ export function FactoryAttendanceCardSectionContent({
                   <td className="px-4 py-2">
                     <Select value={status} onValueChange={(v) => setStatus(worker.id, v as AttendanceStatus)}>
                       <SelectTrigger
+                        aria-label={worker.fullName}
                         data-testid={`select-status-${worker.id}`}
                         data-attendance-status={status}
                         className={`attendance-status-trigger h-9 rounded-lg bg-background/70 text-xs font-medium ${STATUS_COLORS[status] ?? ""}`}
@@ -141,6 +134,7 @@ export function FactoryAttendanceCardSectionContent({
               </div>
               <Select value={status} onValueChange={(v) => setStatus(worker.id, v as AttendanceStatus)}>
                 <SelectTrigger
+                  aria-label={worker.fullName}
                   data-testid={`select-status-mobile-${worker.id}`}
                   data-attendance-status={status}
                   className={`attendance-status-trigger h-10 rounded-lg bg-background/70 text-sm font-medium ${STATUS_COLORS[status] ?? ""}`}
@@ -168,5 +162,19 @@ export function FactoryAttendanceCardSectionContent({
         })}
       </div>
     </>
+  );
+}
+
+function AttendanceTableHeader() {
+  return (
+    <thead className="sticky top-0 z-30 bg-muted">
+      <tr className="border-b border-border/60">
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground w-8">#</th>
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground w-24">Code</th>
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground">Worker Name</th>
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground w-44">Status</th>
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground">Notes</th>
+      </tr>
+    </thead>
   );
 }

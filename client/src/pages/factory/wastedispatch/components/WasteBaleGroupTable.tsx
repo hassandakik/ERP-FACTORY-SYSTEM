@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ErrorState } from "@/components/ui/page-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { baleMatchesSearch } from "../optimizedData";
 import { fmtKg } from "../utils";
@@ -43,6 +44,8 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
     balePage,
     setBalePage,
     summaryLoading,
+    summaryError,
+    refetchSummary,
     groups,
     summaryTotals,
     summaryPagination,
@@ -95,6 +98,8 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
           <div className="flex items-center justify-center py-12">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
+        ) : summaryError ? (
+          <ErrorState onAction={() => void refetchSummary()} actionLabel="Try again" />
         ) : groups.length === 0 ? (
           <div className="py-12 text-center text-muted-foreground">
             <Trash2 className="mx-auto mb-3 h-10 w-10 opacity-25" />
@@ -104,17 +109,7 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
           <>
             <div className="overflow-x-auto rounded-xl">
               <Table mobileLayout="cards" wrapperClassName="rounded-xl border-border" className="text-foreground">
-                <TableHeader className="bg-muted">
-                  <TableRow className="border-b border-border bg-muted">
-                    <ActionsTableHead className="w-8 px-3 py-2" label="Select" />
-                    <TableHead className="px-3 py-2 text-xs">Product</TableHead>
-                    <TableHead className="px-3 py-2 text-xs">Category</TableHead>
-                    <TableHead className="px-3 py-2 text-end text-xs">Bales</TableHead>
-                    <TableHead className="px-3 py-2 text-end text-xs">Weight (kg)</TableHead>
-                    <TableHead className="px-3 py-2 text-end text-xs">Avg Rate</TableHead>
-                    <TableHead className="px-3 py-2 text-end text-xs">Total Cost</TableHead>
-                  </TableRow>
-                </TableHeader>
+                <WasteBaleGroupHeader />
                 <TableBody>
                   {groups.map((group) => (
                     <WasteBaleGroupRow key={group.productId} group={group} model={model} />
@@ -167,74 +162,76 @@ function WasteBaleGroupRow({
   const groupCheckState: boolean | "indeterminate" = allSelected ? true : partiallySelected ? "indeterminate" : false;
   const detailQuery = groupQueryById.get(group.productId);
   const bales = (detailQuery?.data as WasteBale[] | undefined) ?? [];
-  const renderWasteDispatchViewingAmount = () => <TableRow
-    className={
-      allSelected
-        ? "bg-orange-100/70 dark:bg-orange-500/15"
-        : partiallySelected
-          ? "bg-orange-50/70 dark:bg-orange-500/10"
-          : "transition-colors hover:bg-orange-50/60 dark:hover:bg-slate-800/80"
-    }
-  >
-    <TableCell className="px-3 py-2">
-      <Checkbox
-        checked={groupCheckState}
-        onCheckedChange={() => void toggleGroupSelection(group)}
-        {...groupCheckboxProps(group)}
-      />
-    </TableCell>
-    <TableCell className="cursor-pointer px-3 py-2.5" onClick={() => toggleExpandGroup(group.productId)}>
-      <div className="flex items-center gap-2">
-        {isExpanded ? (
-          <ChevronDown className="h-3.5 w-3.5" />
-        ) : (
-          <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
-        )}
-        <span className="text-sm font-semibold tracking-tight">{group.productName}</span>
-        {selectedInGroup > 0 && (
-          <Badge variant="outline" className="text-xs">
-            {selectedInGroup} selected
-          </Badge>
-        )}
-      </div>
-    </TableCell>
-    <TableCell className="cursor-pointer px-3 py-2" onClick={() => toggleExpandGroup(group.productId)}>
-      <Badge
-        variant="outline"
-        className={
-          group.categoryName.toUpperCase().includes("GARBAGE")
-            ? "rounded-md border-warning-soft-border bg-warning-soft px-2 py-0.5 text-[11px] font-semibold uppercase text-warning-soft-foreground"
-            : "border-transparent bg-info-soft text-info-soft-foreground rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase"
-        }
+  const renderWasteDispatchViewingAmount = () => (
+    <TableRow
+      className={
+        allSelected
+          ? "bg-orange-100/70 dark:bg-orange-500/15"
+          : partiallySelected
+            ? "bg-orange-50/70 dark:bg-orange-500/10"
+            : "transition-colors hover:bg-orange-50/60 dark:hover:bg-slate-800/80"
+      }
+    >
+      <TableCell className="px-3 py-2">
+        <Checkbox
+          checked={groupCheckState}
+          onCheckedChange={() => void toggleGroupSelection(group)}
+          {...groupCheckboxProps(group)}
+        />
+      </TableCell>
+      <TableCell className="cursor-pointer px-3 py-2.5" onClick={() => toggleExpandGroup(group.productId)}>
+        <div className="flex items-center gap-2">
+          {isExpanded ? (
+            <ChevronDown className="h-3.5 w-3.5" />
+          ) : (
+            <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
+          )}
+          <span className="text-sm font-semibold tracking-tight">{group.productName}</span>
+          {selectedInGroup > 0 && (
+            <Badge variant="outline" className="text-xs">
+              {selectedInGroup} selected
+            </Badge>
+          )}
+        </div>
+      </TableCell>
+      <TableCell className="cursor-pointer px-3 py-2" onClick={() => toggleExpandGroup(group.productId)}>
+        <Badge
+          variant="outline"
+          className={
+            group.categoryName.toUpperCase().includes("GARBAGE")
+              ? "rounded-md border-warning-soft-border bg-warning-soft px-2 py-0.5 text-[11px] font-semibold uppercase text-warning-soft-foreground"
+              : "border-transparent bg-info-soft text-info-soft-foreground rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase"
+          }
+        >
+          {group.categoryName}
+        </Badge>
+      </TableCell>
+      <TableCell
+        className="cursor-pointer px-3 py-2 text-end text-sm"
+        onClick={() => toggleExpandGroup(group.productId)}
       >
-        {group.categoryName}
-      </Badge>
-    </TableCell>
-    <TableCell
-      className="cursor-pointer px-3 py-2 text-end text-sm"
-      onClick={() => toggleExpandGroup(group.productId)}
-    >
-      {group.baleCount}
-    </TableCell>
-    <TableCell
-      className="cursor-pointer px-3 py-2 text-end text-sm"
-      onClick={() => toggleExpandGroup(group.productId)}
-    >
-      {fmtKg(group.totalWeight)}
-    </TableCell>
-    <TableCell
-      className="cursor-pointer px-3 py-2 text-end text-xs text-muted-foreground"
-      onClick={() => toggleExpandGroup(group.productId)}
-    >
-      <WasteDispatchViewingAmount value={group.avgRate} positiveOnly />
-    </TableCell>
-    <TableCell
-      className="cursor-pointer px-3 py-2 text-end text-sm font-medium"
-      onClick={() => toggleExpandGroup(group.productId)}
-    >
-      <WasteDispatchViewingAmount value={group.totalCost} positiveOnly />
-    </TableCell>
-  </TableRow>;
+        {group.baleCount}
+      </TableCell>
+      <TableCell
+        className="cursor-pointer px-3 py-2 text-end text-sm"
+        onClick={() => toggleExpandGroup(group.productId)}
+      >
+        {fmtKg(group.totalWeight)}
+      </TableCell>
+      <TableCell
+        className="cursor-pointer px-3 py-2 text-end text-xs text-muted-foreground"
+        onClick={() => toggleExpandGroup(group.productId)}
+      >
+        <WasteDispatchViewingAmount value={group.avgRate} positiveOnly />
+      </TableCell>
+      <TableCell
+        className="cursor-pointer px-3 py-2 text-end text-sm font-medium"
+        onClick={() => toggleExpandGroup(group.productId)}
+      >
+        <WasteDispatchViewingAmount value={group.totalCost} positiveOnly />
+      </TableCell>
+    </TableRow>
+  );
   return (
     <Fragment>
       {renderWasteDispatchViewingAmount()}
@@ -289,5 +286,21 @@ function WasteBaleDetailRow({
         <WasteDispatchViewingAmount value={bale.totalCost} positiveOnly />
       </TableCell>
     </TableRow>
+  );
+}
+
+function WasteBaleGroupHeader() {
+  return (
+    <TableHeader className="bg-muted">
+      <TableRow className="border-b border-border bg-muted">
+        <ActionsTableHead className="w-8 px-3 py-2" label="Select" />
+        <TableHead className="px-3 py-2 text-xs">Product</TableHead>
+        <TableHead className="px-3 py-2 text-xs">Category</TableHead>
+        <TableHead className="px-3 py-2 text-end text-xs">Bales</TableHead>
+        <TableHead className="px-3 py-2 text-end text-xs">Weight (kg)</TableHead>
+        <TableHead className="px-3 py-2 text-end text-xs">Avg Rate</TableHead>
+        <TableHead className="px-3 py-2 text-end text-xs">Total Cost</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

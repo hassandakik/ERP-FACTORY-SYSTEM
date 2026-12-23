@@ -1,6 +1,7 @@
 // Extracted from ./useWasteDispatchModel.ts
 import { useMemo, type KeyboardEvent } from "react";
 import { useMutation, useQueries } from "@tanstack/react-query";
+import { companyQueryKey } from "@/lib/companyQueryScope";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { baleMatchesSearch, fetchGroupBales, readWasteJson } from "./optimizedData";
 import type { GroupSummary, HistoryBale, WasteBale } from "./optimizedTypes";
@@ -22,7 +23,21 @@ export function isGloballyHandled(error: unknown): boolean {
   );
 }
 
+const groupBalesQuery = (companyId: number | undefined, productId: number, search: string) => ({
+  queryKey: companyQueryKey("/api/factory/waste-dispatch/group-bales", companyId, productId, search),
+  queryFn: () => fetchGroupBales(productId, search),
+  staleTime: DETAIL_STALE_MS,
+});
+
+const invalidateWasteReads = () => {
+  void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/summary"] });
+  void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/group-bales"] });
+  void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/history-summary"] });
+  void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/history-bales"] });
+};
+
 export function useWasteDispatchSelection({
+  companyId,
   summary,
   history,
   expandedGroups,
@@ -40,6 +55,7 @@ export function useWasteDispatchSelection({
   setPrintData,
 }: Pick<
   ReturnType<typeof useWasteDispatchPageState>,
+  | "companyId"
   | "summary"
   | "history"
   | "expandedGroups"
@@ -74,9 +90,7 @@ export function useWasteDispatchSelection({
   );
   const groupQueries = useQueries({
     queries: visibleExpandedProductIds.map((productId) => ({
-      queryKey: ["/api/factory/waste-dispatch/group-bales", productId, debouncedSearch],
-      queryFn: () => fetchGroupBales(productId, debouncedSearch),
-      staleTime: DETAIL_STALE_MS,
+      ...groupBalesQuery(companyId, productId, debouncedSearch),
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
     })),
@@ -117,11 +131,7 @@ export function useWasteDispatchSelection({
 
   const toggleGroupSelection = async (group: GroupSummary) => {
     try {
-      const bales = await queryClient.fetchQuery({
-        queryKey: ["/api/factory/waste-dispatch/group-bales", group.productId, debouncedSearch],
-        queryFn: () => fetchGroupBales(group.productId, debouncedSearch),
-        staleTime: DETAIL_STALE_MS,
-      });
+      const bales = await queryClient.fetchQuery(groupBalesQuery(companyId, group.productId, debouncedSearch));
       setSelected((previous) => {
         const allSelected = bales.length > 0 && bales.every((bale) => previous.has(bale.id));
         const next = new Map(previous);
@@ -175,13 +185,6 @@ export function useWasteDispatchSelection({
       event.preventDefault();
       void scanReference(scanInput);
     }
-  };
-
-  const invalidateWasteReads = () => {
-    void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/summary"] });
-    void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/group-bales"] });
-    void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/history-summary"] });
-    void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/history-bales"] });
   };
 
   const submitMutation = useMutation({

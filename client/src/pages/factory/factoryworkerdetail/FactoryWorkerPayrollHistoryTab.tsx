@@ -66,19 +66,7 @@ export function FactoryWorkerPayrollHistoryTab({
               <p className="p-3 text-sm text-muted-foreground">No payroll records match the column filters.</p>
             )}
             <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>Period</TableHead>
-                  <TableHead className="text-end">Base</TableHead>
-                  <TableHead className="text-end">Transport</TableHead>
-                  <TableHead className="text-end">Bonus</TableHead>
-                  <TableHead className="text-end">Advances</TableHead>
-                  <TableHead className="text-end">Net</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Paid On</TableHead>
-                  <TableHead></TableHead>
-                </TableRow>
-              </TableHeader>
+              <PayrollHistoryHeader />
               <TableBody>
                 {rules.filteredRows.map((p) => {
                   const cfg = PAYROLL_STATUS[p.status] || PAYROLL_STATUS.DRAFT;
@@ -112,6 +100,26 @@ export function FactoryWorkerPayrollHistoryTab({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function PayrollHistoryHeader() {
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead>Period</TableHead>
+        <TableHead className="text-end">Base</TableHead>
+        <TableHead className="text-end">Transport</TableHead>
+        <TableHead className="text-end">Bonus</TableHead>
+        <TableHead className="text-end">Advances</TableHead>
+        <TableHead className="text-end">Net</TableHead>
+        <TableHead>Status</TableHead>
+        <TableHead>Paid On</TableHead>
+        <TableHead>
+          <span className="sr-only">Actions</span>
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }
 

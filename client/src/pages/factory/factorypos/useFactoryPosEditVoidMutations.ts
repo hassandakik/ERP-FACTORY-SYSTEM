@@ -12,7 +12,6 @@ import { API } from "@/lib/api/endpoints";
 export function useFactoryPosEditSaleMutation({
   editSaleData,
   editSaleId,
-  locationId,
   navigate,
   refSacCheckoutGate,
   toast,
@@ -24,7 +23,7 @@ export function useFactoryPosEditSaleMutation({
       const data = await res.json();
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales", editSaleId] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory", locationId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       toast({ title: "Sale updated", description: `${data.saleNumber || editSaleData?.saleNumber} saved` });
       navigate("/factory/daybook");
@@ -35,7 +34,7 @@ export function useFactoryPosEditSaleMutation({
   });
 }
 
-export function useFactoryPosVoidSaleMutation({ locationId, sales, setVoidId, toast }: FactoryPosSaleMutationParams) {
+export function useFactoryPosVoidSaleMutation({ sales, setVoidId, toast }: FactoryPosSaleMutationParams) {
   return useMutation({
     mutationFn: (id: number) => {
       if (sales?.find((sale) => sale.id === id)?.hasRefSacs && (isKnownOffline() || coldStartReadOnlyActive())) {
@@ -45,7 +44,7 @@ export function useFactoryPosVoidSaleMutation({ locationId, sales, setVoidId, to
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory", locationId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"] });
       invalidateRefSacStock();
       void invalidateRefSacReports();
       setVoidId(null);

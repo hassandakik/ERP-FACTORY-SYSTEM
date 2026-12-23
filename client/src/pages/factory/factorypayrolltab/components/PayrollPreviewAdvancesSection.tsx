@@ -37,8 +37,11 @@ export function PayrollPreviewAdvancesSection({
           <ViewUsd value={r.totalAdvanceBalance} />
         </Button>
         <div className="flex items-center gap-2 ms-auto">
-          <span className="text-xs text-muted-foreground">Deduct:</span>
+          <label htmlFor={`input-advance-deduct-${r.id}`} className="text-xs text-muted-foreground">
+            Deduct:
+          </label>
           <NumericInput
+            id={`input-advance-deduct-${r.id}`}
             step="0.01"
             min="0"
             max={r.totalAdvanceBalance}
@@ -74,22 +77,26 @@ export function PayrollPreviewAdvancesSection({
       </div>
 
       {/* Advance records breakdown */}
-      {isExpanded && (
-        <div className="space-y-1 pt-1">
-          {r.pendingAdvances.map((adv) => (
-            <div key={adv.id} className="flex flex-wrap items-center gap-2 text-xs py-1 border-t border-border/50">
-              <span className="font-mono text-muted-foreground">{adv.advanceDate}</span>
-              <span className="text-muted-foreground">
-                Original: <ViewUsdText className="font-mono" value={parseFloat(adv.amount)} />
-              </span>
-              <span>
-                Remaining: <ViewUsdText className="font-mono font-medium" value={parseFloat(adv.remainingBalance)} />
-              </span>
-              {adv.notes && <span className="text-muted-foreground italic truncate max-w-[200px]">{adv.notes}</span>}
-            </div>
-          ))}
+      {isExpanded && <AdvanceBreakdown r={r} />}
+    </div>
+  );
+}
+
+function AdvanceBreakdown({ r }: Pick<Parameters<typeof PayrollPreviewAdvancesSection>[0], "r">) {
+  return (
+    <div className="space-y-1 pt-1">
+      {r.pendingAdvances.map((adv) => (
+        <div key={adv.id} className="flex flex-wrap items-center gap-2 text-xs py-1 border-t border-border/50">
+          <span className="font-mono text-muted-foreground">{adv.advanceDate}</span>
+          <span className="text-muted-foreground">
+            Original: <ViewUsdText className="font-mono" value={parseFloat(adv.amount)} />
+          </span>
+          <span>
+            Remaining: <ViewUsdText className="font-mono font-medium" value={parseFloat(adv.remainingBalance)} />
+          </span>
+          {adv.notes && <span className="text-muted-foreground italic truncate max-w-[200px]">{adv.notes}</span>}
         </div>
-      )}
+      ))}
     </div>
   );
 }

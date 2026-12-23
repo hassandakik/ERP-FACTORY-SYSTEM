@@ -1,3 +1,4 @@
+import { assertRecordChange } from "./utils";
 import { useMutation } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useToast } from "@/hooks/use-toast";
@@ -20,7 +21,7 @@ export function useWorkerAdvanceRepayment(onRecorded: () => void) {
 
   return useMutation({
     mutationFn: async ({ advanceId, ...payment }: RepaymentInput) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      assertRecordChange(recordChanges);
       const res = await apiRequest("POST", `/api/factory/advances/${advanceId}/repayments`, payment);
       return (await res.json()) as { voucherNumber: string | null };
     },

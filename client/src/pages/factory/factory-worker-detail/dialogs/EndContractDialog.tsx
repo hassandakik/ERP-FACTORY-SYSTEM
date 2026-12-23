@@ -61,36 +61,37 @@ export function EndContractDialog({
 }) {
   if (!worker) return null;
 
-  const renderButton = (activeEndResult: NonNullable<typeof endResult>) => payrollBalance > 0 ? (
-                <>
-                  <Button
-                    className="flex-1"
-                    onClick={voidAsync(() => handleEndContract(true))}
-                    disabled={endSubmitting || !endCashAccountId}
-                    data-testid="button-pay-now"
-                  >
-                    {endSubmitting ? "Processing..." : `Pay Now $${fmtNum(activeEndResult.balance)}`}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="flex-1"
-                    onClick={voidAsync(() => handleEndContract(false))}
-                    disabled={endSubmitting}
-                    data-testid="button-pay-later"
-                  >
-                    Pay Later — End Contract
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  className="flex-1"
-                  onClick={voidAsync(() => handleEndContract(false))}
-                  disabled={endSubmitting}
-                  data-testid="button-end-confirm"
-                >
-                  {endSubmitting ? "Processing..." : "End Contract"}
-                </Button>
-              );
+  const renderButton = (activeEndResult: NonNullable<typeof endResult>) =>
+    payrollBalance > 0 ? (
+      <>
+        <Button
+          className="flex-1"
+          onClick={voidAsync(() => handleEndContract(true))}
+          disabled={endSubmitting || !endCashAccountId}
+          data-testid="button-pay-now"
+        >
+          {endSubmitting ? "Processing..." : `Pay Now $${fmtNum(activeEndResult.balance)}`}
+        </Button>
+        <Button
+          variant="outline"
+          className="flex-1"
+          onClick={voidAsync(() => handleEndContract(false))}
+          disabled={endSubmitting}
+          data-testid="button-pay-later"
+        >
+          Pay Later — End Contract
+        </Button>
+      </>
+    ) : (
+      <Button
+        className="flex-1"
+        onClick={voidAsync(() => handleEndContract(false))}
+        disabled={endSubmitting}
+        data-testid="button-end-confirm"
+      >
+        {endSubmitting ? "Processing..." : "End Contract"}
+      </Button>
+    );
   return (
     <Dialog
       open={endOpen}
@@ -112,8 +113,11 @@ export function EndContractDialog({
           <div className="space-y-4">
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Period Start</Label>
+                <Label className="text-xs" htmlFor="end-contract-start">
+                  Period Start
+                </Label>
                 <Input
+                  id="end-contract-start"
                   type="date"
                   value={endStart}
                   onChange={(e) => setEndStart(e.target.value)}
@@ -121,8 +125,11 @@ export function EndContractDialog({
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Period End</Label>
+                <Label className="text-xs" htmlFor="end-contract-end">
+                  Period End
+                </Label>
                 <Input
+                  id="end-contract-end"
                   type="date"
                   value={endEnd}
                   onChange={(e) => setEndEnd(e.target.value)}
@@ -139,14 +146,7 @@ export function EndContractDialog({
               <Calculator className="h-4 w-4 me-2" />
               {endCalculating ? "Calculating..." : "Calculate Settlement"}
             </Button>
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">or</span>
-              </div>
-            </div>
+            <OrDivider />
             <Button
               variant="outline"
               onClick={voidAsync(handleSkipAndEnd)}
@@ -224,5 +224,18 @@ export function EndContractDialog({
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function OrDivider() {
+  return (
+    <div className="relative">
+      <div className="absolute inset-0 flex items-center">
+        <span className="w-full border-t" />
+      </div>
+      <div className="relative flex justify-center text-xs uppercase">
+        <span className="bg-background px-2 text-muted-foreground">or</span>
+      </div>
+    </div>
   );
 }

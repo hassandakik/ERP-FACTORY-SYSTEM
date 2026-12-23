@@ -64,18 +64,14 @@ export function RepayByMonthDialog({
       }}
     >
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Repay by Month</DialogTitle>
-          <DialogDescription>
-            Bulk-repay all outstanding advances (Loans and Salary Deductions) grouped by the month they were given.
-          </DialogDescription>
-        </DialogHeader>
+        <RepayByMonthHeader />
 
         {/* Shared repayment fields */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-2">
           <div className="space-y-2">
-            <Label>Repayment Date</Label>
+            <Label htmlFor="repay-by-month-date">Repayment Date</Label>
             <Input
+              id="repay-by-month-date"
               type="date"
               value={repayByMonthForm.repaymentDate}
               onChange={(e) => setRepayByMonthForm((p) => ({ ...p, repaymentDate: e.target.value }))}
@@ -219,6 +215,17 @@ export function RepayByMonthDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function RepayByMonthHeader() {
+  return (
+    <DialogHeader>
+      <DialogTitle>Repay by Month</DialogTitle>
+      <DialogDescription>
+        Bulk-repay all outstanding advances (Loans and Salary Deductions) grouped by the month they were given.
+      </DialogDescription>
+    </DialogHeader>
   );
 }
 

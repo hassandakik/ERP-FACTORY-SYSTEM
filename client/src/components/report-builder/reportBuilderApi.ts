@@ -98,7 +98,7 @@ function createTemplateCalls(call: ReportBuilderCall, check: ScopeCheck) {
         limit: 50,
       }),
     read: (templateId: string, versionId: string) => call<OpenTemplate>("templates/read", { templateId, versionId }),
-    save: (input: ReturnType<typeof buildEditorSave>) => call<{ id: string }>("templates/save", input),
+    save: (input: ReturnType<typeof buildEditorSave>) => call<VersionSummary>("templates/save", input),
     archive: (template: TemplateSummary) =>
       call<TemplateSummary>("templates/archive", {
         templateId: template.id,

@@ -56,7 +56,7 @@ export default function FactoryEmployeeAdvancesTab() {
       {/* Filter + actions row */}
       <div className="flex flex-wrap items-center gap-3">
         <Select value={empFilter} onValueChange={setEmpFilter}>
-          <SelectTrigger className="w-44" data-testid="select-emp-filter">
+          <SelectTrigger className="w-44" aria-label="Employee" data-testid="select-emp-filter">
             <SelectValue placeholder="All employees" />
           </SelectTrigger>
           <SelectContent>
@@ -72,14 +72,10 @@ export default function FactoryEmployeeAdvancesTab() {
           value={statusFilter}
           onValueChange={(v) => setStatusFilter(v as React.SetStateAction<"open" | "all" | "paid">)}
         >
-          <SelectTrigger className="w-36" data-testid="select-status-filter">
+          <SelectTrigger className="w-36" aria-label="Status" data-testid="select-status-filter">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All</SelectItem>
-            <SelectItem value="open">Open</SelectItem>
-            <SelectItem value="paid">Fully Paid</SelectItem>
-          </SelectContent>
+          <AdvanceStatusOptions />
         </Select>
         {!isLoading && advances.some((a) => !a.fullyPaid) && (
           <div className="flex items-center gap-2 rounded-lg border bg-warning-soft border-warning-soft-border px-3 py-1.5 text-sm">
@@ -151,8 +147,9 @@ export default function FactoryEmployeeAdvancesTab() {
           <div className="space-y-3">
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <div>
-                <Label>Date</Label>
+                <Label htmlFor="input-repay-date">Date</Label>
                 <Input
+                  id="input-repay-date"
                   type="date"
                   value={repayForm.repaymentDate}
                   onChange={(e) => setRepayForm((f) => ({ ...f, repaymentDate: e.target.value }))}
@@ -160,8 +157,9 @@ export default function FactoryEmployeeAdvancesTab() {
                 />
               </div>
               <div>
-                <Label>Amount</Label>
+                <Label htmlFor="input-repay-amount">Amount</Label>
                 <NumericInput
+                  id="input-repay-amount"
                   placeholder="0.00"
                   value={repayForm.amount}
                   onChange={(e) => setRepayForm((f) => ({ ...f, amount: e.target.value }))}
@@ -180,8 +178,9 @@ export default function FactoryEmployeeAdvancesTab() {
               />
             </div>
             <div>
-              <Label>Notes</Label>
+              <Label htmlFor="input-repay-notes">Notes</Label>
               <Textarea
+                id="input-repay-notes"
                 placeholder="Optional notes..."
                 value={repayForm.notes}
                 onChange={(e) => setRepayForm((f) => ({ ...f, notes: e.target.value }))}
@@ -232,5 +231,15 @@ export default function FactoryEmployeeAdvancesTab() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function AdvanceStatusOptions() {
+  return (
+    <SelectContent>
+      <SelectItem value="all">All</SelectItem>
+      <SelectItem value="open">Open</SelectItem>
+      <SelectItem value="paid">Fully Paid</SelectItem>
+    </SelectContent>
   );
 }

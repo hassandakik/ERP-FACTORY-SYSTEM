@@ -44,3 +44,20 @@ export function previewExportRows(rows: readonly PreviewWorkerRow[], overrides: 
     };
   });
 }
+
+/** The preview is a snapshot, not a query: a removed salary deduction has to leave its row and net amount here. */
+export function withoutDeduction(
+  rows: readonly PreviewWorkerRow[],
+  workerId: number,
+  deduction: PreviewWorkerRow["pendingDeductionRecords"][number]
+) {
+  return rows.map((row) =>
+    row.id !== workerId
+      ? row
+      : {
+          ...row,
+          pendingDeductionRecords: row.pendingDeductionRecords.filter((record) => record.id !== deduction.id),
+          pendingDeductions: row.pendingDeductions - parseFloat(deduction.amount),
+        }
+  );
+}

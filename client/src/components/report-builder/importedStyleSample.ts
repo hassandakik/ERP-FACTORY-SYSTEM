@@ -1,6 +1,7 @@
 import type { TemplateSection, TemplateWorksheet } from "@shared/reportBuilder/templateDefinition";
 import { worksheetFormattingSchema, type ImportedStyleSample } from "@shared/reportBuilder/worksheetFormatting";
 import { validateStyleSampleWidth } from "@shared/reportBuilder/importReview";
+import { parseOrExplain } from "./editorModel";
 
 /** Raw text inputs of the original-Excel style sample form. */
 export interface StyleSampleDraft {
@@ -109,7 +110,7 @@ export function buildImportedFormatting({ sheet, section, draft }: ImportedForma
   if (requiredRowsMissing(section, sample, grid)) throw Error("Complete the required sample rows");
   if (current && current.sourceSheet !== draft.sourceSheet && current.samples.some((s) => s.sectionKey !== section.key))
     throw Error("Changing the source sheet requires reviewing all samples in advanced formatting");
-  return worksheetFormattingSchema.parse({
+  return parseOrExplain(worksheetFormattingSchema, {
     ...sheet.formatting,
     imported: {
       sourceSheet: draft.sourceSheet,

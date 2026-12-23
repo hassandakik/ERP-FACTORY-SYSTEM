@@ -87,7 +87,7 @@ export function DeductionsView() {
           </Button>
         )}
         <Select value={filterWorker} onValueChange={setFilterWorker}>
-          <SelectTrigger className="w-48" data-testid="select-filter-deduction-worker">
+          <SelectTrigger className="w-48" aria-label="Worker" data-testid="select-filter-deduction-worker">
             <SelectValue placeholder="All workers" />
           </SelectTrigger>
           <SelectContent>
@@ -100,7 +100,7 @@ export function DeductionsView() {
           </SelectContent>
         </Select>
         <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-36" data-testid="select-filter-deduction-status">
+          <SelectTrigger className="w-36" aria-label="Status" data-testid="select-filter-deduction-status">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -130,14 +130,7 @@ export function DeductionsView() {
           <div className="overflow-x-auto">
             <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>{uiLabel("worker")}</TableHead>
-                  <TableHead>{uiLabel("date")}</TableHead>
-                  <TableHead>Reason</TableHead>
-                  <TableHead className="text-end">{uiLabel("amount")}</TableHead>
-                  <TableHead>{uiLabel("status")}</TableHead>
-                  <TableHead></TableHead>
-                </TableRow>
+                <DeductionsHeaderRow />
               </TableHeader>
               <TableBody>
                 {isLoading ? (
@@ -220,6 +213,21 @@ export function DeductionsView() {
       <AddDeductionDialog {...{ addOpen, setAddOpen, form, setForm, workers, createMutation }} />
       <DeleteDeductionDialog {...{ deleteTarget, setDeleteTarget, deleteMutation }} />
     </div>
+  );
+}
+
+function DeductionsHeaderRow() {
+  return (
+    <TableRow>
+      <TableHead>{uiLabel("worker")}</TableHead>
+      <TableHead>{uiLabel("date")}</TableHead>
+      <TableHead>Reason</TableHead>
+      <TableHead className="text-end">{uiLabel("amount")}</TableHead>
+      <TableHead>{uiLabel("status")}</TableHead>
+      <TableHead>
+        <span className="sr-only">{uiLabel("actions")}</span>
+      </TableHead>
+    </TableRow>
   );
 }
 

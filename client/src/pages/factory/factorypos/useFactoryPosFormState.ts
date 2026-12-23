@@ -63,7 +63,6 @@ export function useFactoryPosFormState() {
   const [mobileRowEditIdx, setMobileRowEditIdx] = useState<number | null>(null);
   const [mobileBrowseOpen, setMobileBrowseOpen] = useState(false);
   const [mobileBrowseSearch, setMobileBrowseSearch] = useState("");
-  const [mobileRowTarget, setMobileRowTarget] = useState<number | null>(null);
 
   // Queries
   const { locations, allCustomers } = usePosDirectories(selectedCompany);
@@ -213,8 +212,6 @@ export function useFactoryPosFormState() {
     setMobileBrowseOpen,
     mobileBrowseSearch,
     setMobileBrowseSearch,
-    mobileRowTarget,
-    setMobileRowTarget,
     locations,
     allCustomers,
     inventory,

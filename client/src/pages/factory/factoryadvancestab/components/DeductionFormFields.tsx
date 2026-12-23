@@ -47,7 +47,7 @@ function DeductionFormFields({ form, setForm, workers }: Pick<DeductionState, "f
       <div className="space-y-1">
         <Label>Worker</Label>
         <Select value={form.workerId} onValueChange={(v) => setForm((f) => ({ ...f, workerId: v }))}>
-          <SelectTrigger data-testid="select-deduction-worker">
+          <SelectTrigger aria-label="Worker" data-testid="select-deduction-worker">
             <SelectValue placeholder="Select worker" />
           </SelectTrigger>
           <SelectContent>
@@ -63,8 +63,9 @@ function DeductionFormFields({ form, setForm, workers }: Pick<DeductionState, "f
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
-          <Label>Amount</Label>
+          <Label htmlFor="deduction-amount">Amount</Label>
           <NumericInput
+            id="deduction-amount"
             step="0.01"
             min="0.01"
             value={form.amount}
@@ -74,8 +75,9 @@ function DeductionFormFields({ form, setForm, workers }: Pick<DeductionState, "f
           />
         </div>
         <div className="space-y-1">
-          <Label>Date</Label>
+          <Label htmlFor="deduction-date">Date</Label>
           <Input
+            id="deduction-date"
             type="date"
             value={form.deductionDate}
             onChange={(e) => setForm((f) => ({ ...f, deductionDate: e.target.value }))}
@@ -84,8 +86,9 @@ function DeductionFormFields({ form, setForm, workers }: Pick<DeductionState, "f
         </div>
       </div>
       <div className="space-y-1">
-        <Label>Reason (optional)</Label>
+        <Label htmlFor="deduction-reason">Reason (optional)</Label>
         <Input
+          id="deduction-reason"
           value={form.reason}
           onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))}
           placeholder="e.g. Uniform, equipment damage…"

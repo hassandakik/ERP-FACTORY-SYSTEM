@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import {
   TEMPLATE_LIMITS,
   templateDefinitionSchema,
@@ -26,12 +27,17 @@ export interface EditorHistory {
   readonly future: readonly TemplateDefinition[];
 }
 export const EDITOR_HISTORY_LIMIT = 16;
-export function checkedDefinition(input: unknown): TemplateDefinition {
-  const parsed = templateDefinitionSchema.safeParse(input);
+/** Parses user input, throwing the first problem as a sentence. ZodError's own message is a JSON dump. */
+export function parseOrExplain<T extends z.ZodType>(schema: T, input: unknown): z.output<T> {
+  const parsed = schema.safeParse(input);
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Invalid report definition");
-  if (new TextEncoder().encode(JSON.stringify(parsed.data)).byteLength > TEMPLATE_LIMITS.bytes)
-    throw new Error("Template exceeds size limit");
   return parsed.data;
+}
+export function checkedDefinition(input: unknown): TemplateDefinition {
+  const definition = parseOrExplain(templateDefinitionSchema, input);
+  if (new TextEncoder().encode(JSON.stringify(definition)).byteLength > TEMPLATE_LIMITS.bytes)
+    throw new Error("Template exceeds size limit");
+  return definition;
 }
 export function initEditor(input: unknown): EditorHistory {
   return { past: [], present: checkedDefinition(input), future: [] };
@@ -93,7 +99,7 @@ function applySheetCommand(next: TemplateDefinition, command: SheetCommand): Tem
       sheet.sections = sheet.sections.filter((s) => s.key !== command.sectionKey);
       break;
     case "set-formatting":
-      sheet.formatting = worksheetFormattingSchema.parse(command.formatting);
+      sheet.formatting = parseOrExplain(worksheetFormattingSchema, command.formatting);
       break;
   }
   return checkedDefinition(next);

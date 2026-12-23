@@ -16,7 +16,6 @@ export function useFactoryPayrollMutations() {
         paymentDate,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed");
       return data;
     },
     onSuccess: (_, vars) => {
@@ -45,7 +44,6 @@ export function useFactoryPayrollMutations() {
         paymentDate,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed");
       return data;
     },
     onSuccess: () => {
@@ -71,10 +69,6 @@ export function useFactoryPayrollMutations() {
     if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
     const undo = async () => {
       const res = await apiRequest("POST", `/api/factory/payroll/${id}/undo`);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to reverse payroll");
-      }
       return res.json() as Promise<{ previousStatus: string }>;
     };
     const result = await undo();
@@ -115,10 +109,6 @@ export function useFactoryPayrollMutations() {
     mutationFn: async (id: number) => {
       if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
       const res = await apiRequest("POST", `/api/factory/payroll/${id}/undo`);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to undo");
-      }
       return res.json();
     },
     onSuccess: (data) => {
