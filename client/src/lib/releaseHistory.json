@@ -1,36 +1,9 @@
 [
   {
-    "version": "3.39.0",
+    "version": "3.38.4",
     "date": "2026-12-23",
     "changes": [
-      "Bind POS sale corrections, replacements, structured USD imports and assigned POS transfer approvals in isolation with no outbound delivery.",
-      "Add approved own-container tracking imports, empty purchase order renumbering and pre-cutover opening stock carry-forward with cost permissions.",
-      "Add isolated retail product creation, standalone Factory daybook journal voids and independent Properties leases with monthly billing rows.",
-      "Review matched payroll totals, draft adjustments, label replacements and unused offload reversals.",
-      "Add approved on-hand mixes, mix labels, unpaid invoice reversal and Factory order cancellation.",
-      "Add approved opening stock and raw material imports with inventory cutoff checks.",
-      "Approve optional stock transfers and manage scoped OTW purchases, loaded items and empty records in the isolated connector.",
-      "Allow explicitly enrolled Factory owners to request pre-stock bale removal and view selected operations with existing permissions.",
-      "Add approved Factory goods imports, shipment details, pending duty confirmation and unposted container removal.",
-      "Support approved pre-stock bale corrections, removals and customer proforma header changes.",
-      "Review changes to Factory loading proforma links and close verified trips through the isolated connector.",
-      "Add separate approvals for individual dispatch barcode scans and scan removals on open trips.",
-      "Allow approved Factory daybook description corrections and removal for nonfinancial container document events.",
-      "Support separately approved stock item creation, import and unused item removal in the isolated connector.",
-      "Add isolated dispatch trip creation and initial article targets checked against the active loading order.",
-      "Support isolated, approved pressing target edits, empty draft order retirement and limited worker onboarding and removal.",
-      "Add isolated same-company supplier proforma headers, draft order dates and pending Factory order verification without external delivery.",
-      "Isolated administrators can approve rental unit creation, notes and deactivation, customer creation and contact phone updates.",
-      "Add isolated USD ledger journal creation and optional journal description edits and soft deletion with separate approval.",
-      "Isolated administrators can preview optional USD journal finalization and exact Factory journal reversal for separate approval.",
-      "Preview and separately approve ledger creation, renaming and retirement on supported isolated account pages.",
-      "Added 32 permission-scoped read and export tools to the isolated connector.",
-      "The isolated AI connector can read exchange rates recorded directly between two foreign currencies.",
-      "Allow independently approved foreign currency journals when the stored rate and both sides balance exactly.",
-      "Reverse eligible foreign ledger vouchers at their original rates and honor explicit custom export restrictions.",
-      "Verify XOF payments and receipts against the CFA currency code used by ERP.",
-      "Linked POS previews and postings check voucher and cost access in both companies.",
-      "Check the connector's business actions against ERP route permissions before release."
+      "Fix deployment of the transfer charge cancellation repair while preserving existing payments and company isolation."
     ]
   },
   {
