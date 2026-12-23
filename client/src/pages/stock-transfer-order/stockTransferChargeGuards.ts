@@ -4,6 +4,21 @@ import type { useToast } from "@/hooks/use-toast";
 import type { ExistingStockTransfer } from "../stocktransferorder/types";
 import type { StockTransferCharge } from "./stockTransferCharges";
 
+export function matchesSavedDraft(
+  transfer: ExistingStockTransfer | undefined,
+  charges: readonly StockTransferCharge[]
+) {
+  const saved = transfer?.charges;
+  if (transfer?.chargeLifecycleStatus !== "draft" || !transfer.chargeRevision || transfer.chargeVoucherId ||
+      !saved?.length || saved.length !== charges.length) return false;
+  return charges.every((row, i) => {
+    const original = saved[i];
+    return original && row.description === original.description && row.currency === original.currency &&
+      row.amount === original.amount && row.fxRateToUsd === original.fxRateToUsd &&
+      row.debitAccountId === String(original.debitAccountId) && row.creditAccountId === String(original.creditAccountId);
+  });
+}
+
 interface RevisionWorkflows {
   handleSaveAsRevision: () => Promise<void>;
   confirmSaveAsRevision: () => Promise<void>;
@@ -21,7 +36,7 @@ export function stockTransferChargeGuards<W extends RevisionWorkflows>({
   workflows: W;
 }) {
   const hasChargedHistory = !!(existingTransfer?.chargeLifecycleStatus || existingTransfer?.chargeVoucherId);
-  const pendingCharges = charges.length > 0 || hasDraft || hasChargedHistory;
+  const pendingCharges = hasDraft || ((charges.length > 0 || hasChargedHistory) && !matchesSavedDraft(existingTransfer, charges));
   const chargedSaveBlocked =
     hasDraft ||
     (hasChargedHistory && (!existingTransfer?.chargeRevision || existingTransfer.chargeLifecycleStatus === "reversed"));

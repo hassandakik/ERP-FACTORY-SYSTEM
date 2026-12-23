@@ -115,3 +115,12 @@ it("enables both ways to add the first charge on a loaded transfer order", async
   expect(screen.getByRole("button", { name: /Additional Charges \(1\)/i })).toBeInTheDocument();
   expect(page.sent("POST", path)).toHaveLength(0);
 });
+
+it("allows item revisions and sharing when draft charges match the saved order", async () => {
+  const page = await openChargedOrder("draft");
+  await waitFor(() => expect(screen.getByTestId("button-save-as-revision")).toBeEnabled());
+  await page.user.click(screen.getByTestId("button-export-order"));
+  expect(await screen.findByTestId("send-export-no-cost-whatsapp")).not.toHaveAttribute("data-disabled");
+  expect(screen.getByTestId("export-order-with-cost")).not.toHaveAttribute("data-disabled");
+  expect(page.sent("POST", path)).toHaveLength(0);
+});
