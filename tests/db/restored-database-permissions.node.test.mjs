@@ -20,12 +20,12 @@ const ADMIN_URL = process.env.MIGRATION_TEST_ADMIN_URL;
 const skip = ADMIN_URL ? false : "MIGRATION_TEST_ADMIN_URL not set (disposable PostgreSQL required)";
 process.env.PGSSLMODE ??= "disable";
 
-const database = `restored_permissions_${process.pid}`;
+const DATABASE = "erp_restored_permissions_test";
 const CLOSED_FUNCTIONS = ["factory_edge_operator_decide_conflict", "factory_edge_operator_sync_control"];
 
 function databaseUrl() {
   const url = new URL(ADMIN_URL);
-  url.pathname = `/${database}`;
+  url.pathname = `/${DATABASE}`;
   return url.toString();
 }
 
@@ -48,19 +48,22 @@ function run(script, args, env) {
   return { status: result.status, out: `${result.stdout}${result.stderr}` };
 }
 
+const dropDatabase = () => query(ADMIN_URL, "DROP DATABASE IF EXISTS erp_restored_permissions_test WITH (FORCE)");
+
 const restorePermissions = () =>
   run("scripts/restore-function-permissions.mjs", [], { RESTORE_DATABASE_URL: databaseUrl() });
 
 describe("function permissions after a restore", { skip }, () => {
   before(async () => {
-    await query(ADMIN_URL, `CREATE DATABASE ${database}`);
+    await dropDatabase();
+    await query(ADMIN_URL, "CREATE DATABASE erp_restored_permissions_test");
     const applied = run("scripts/db/migrate.mjs", ["apply"], {
       DATABASE_URL: databaseUrl(),
       MIGRATION_CONFIRMATION: "APPLY_SCHEMA_MIGRATIONS",
     });
     assert.equal(applied.status, 0, applied.out);
   });
-  after(() => query(ADMIN_URL, `DROP DATABASE IF EXISTS ${database} WITH (FORCE)`));
+  after(dropDatabase);
 
   it("lets the ERP start again on a database restored without its permissions", async () => {
     // What pg_restore --no-acl leaves behind: PostgreSQL's default of PUBLIC EXECUTE.
