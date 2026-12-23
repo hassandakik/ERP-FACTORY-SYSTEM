@@ -16,3 +16,12 @@ connector. The connector's independently contracted historical receipt reversal
 still uses the original v1 verifier defaults and committed historical lifecycle
 authority. No route registration, permission declaration, connector API
 operation or pin changes are required; no connector tool is activated.
+
+### Factory Intelligence (2026-12-23)
+
+The ten Factory Intelligence features add routes under `/api/factory/intelligence-suite`, ten page permissions
+and one settings page. Non-tool exclusion: none of them is exposed by the HMD connector. The report routes hold
+owner-level cost and profit figures behind per-company switches, and the write routes store only analytical
+settings, layouts, scenarios, targets, reviews and counts. No existing route, permission or business operation
+changed, so no connector operation or pin changes here. A connector tool for these reports would need its own
+contract, permission mapping and tests first.

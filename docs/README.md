@@ -63,6 +63,7 @@ How each business module and feature behaves today.
 | [factory-master-bales-ref-sacs-phase4.md](modules/factory-master-bales-ref-sacs-phase4.md) | Factory master bales and REF SACs, phase 4: barcode labels and printing |
 | [factory-master-bales-ref-sacs-phase5.md](modules/factory-master-bales-ref-sacs-phase5.md) | Factory master bales and REF SACs, phase 5: Factory POS sale and reversal |
 | [factory-master-bales-ref-sacs-phase6.md](modules/factory-master-bales-ref-sacs-phase6.md) | Factory master bales and REF SACs, phase 6: stock, reconciliation reports and valuation |
+| [factory-owner-intelligence.md](modules/factory-owner-intelligence.md) | Ten optional read-only Factory analysis features: switches, access, calculations, isolation and limits |
 | [inventory-flow.md](modules/inventory-flow.md) | Stock data model and cost calculation |
 | [pos-flow.md](modules/pos-flow.md) | Point of sale, including offline |
 | [pressing-scan-simple-mode.md](modules/pressing-scan-simple-mode.md) | Pressing Scan simplified Ground Scan mode: the current user-based worker scan workflow |
