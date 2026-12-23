@@ -2460,7 +2460,7 @@
     },
     {
       "path": "server/services/hmdConnector/ledgerVoucher.ts",
-      "blobSha": "21ccca901a1e9d5efd314a58c3ed37834e92b832"
+      "blobSha": "8227eca4354c3524bc3fe81880d3e58598b67db6"
     },
     {
       "path": "server/services/accounting/databaseVoucherReversalLoader.ts",

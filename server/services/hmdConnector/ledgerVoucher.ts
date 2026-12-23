@@ -1,3 +1,4 @@
+import { SecurityFault } from "hmd-system-connector/security";
 import { EXACT_VOUCHER_REVERSAL_SOURCE } from "../accounting/shared/exactVoucherReversalIdentity";
 import { and, eq, inArray, like } from "drizzle-orm";
 import Decimal from "decimal.js";
@@ -10,9 +11,9 @@ const Exact = Decimal.clone({ precision: 80 });
 type Entry = typeof voucherEntries.$inferSelect;
 
 function amount(value: string | null) {
-  if (value === null) throw Error("Missing historical amount");
+  if (value === null) throw new SecurityFault("invalid_request");
   const n = new Exact(value);
-  if (!n.isFinite() || n.isNegative() || n.decimalPlaces() > 6) throw Error("Invalid historical amount");
+  if (!n.isFinite() || n.isNegative() || n.decimalPlaces() > 6) throw new SecurityFault("invalid_request");
   return n;
 }
 function ledgerTarget(row: Entry, currency: string, rate: Decimal) {
@@ -26,14 +27,14 @@ function ledgerTarget(row: Entry, currency: string, rate: Decimal) {
     row.rateConvention !== "TRANSACTION_PER_BASE" ||
     !amount(row.historicalExchangeRate).eq(rate)
   )
-    throw Error("Unsupported historical ledger leg");
+    throw new SecurityFault("invalid_request");
   return targetId;
 }
 function leg(row: Entry, currency: string, rate: Decimal): PostingLine {
   const targetId = ledgerTarget(row, currency, rate);
   const dr = amount(row.transactionDebitAmount),
     cr = amount(row.transactionCreditAmount);
-  if (dr.gt(0) === cr.gt(0) || dr.dp() > 2 || cr.dp() > 2) throw Error("Invalid historical side");
+  if (dr.gt(0) === cr.gt(0) || dr.dp() > 2 || cr.dp() > 2) throw new SecurityFault("invalid_request");
   checkBase(dr, row.baseDebitAmount, row.debitAmount, rate);
   checkBase(cr, row.baseCreditAmount, row.creditAmount, rate);
   return {
@@ -47,7 +48,7 @@ function leg(row: Entry, currency: string, rate: Decimal): PostingLine {
 function checkBase(native: Decimal, base: string | null, booked: string | null, rate: Decimal) {
   const calculated = native.div(rate).toDP(6);
   if (!calculated.eq(amount(base)) || !calculated.toDP(2).eq(amount(booked)) || (native.gt(0) && calculated.isZero()))
-    throw Error("Historical conversion mismatch");
+    throw new SecurityFault("invalid_request");
 }
 async function assertLedgers(tx: DbTransaction, c: number, lines: PostingLine[]) {
   const ids = [...new Set(lines.map((l) => l.targetId))];
@@ -60,7 +61,7 @@ async function assertLedgers(tx: DbTransaction, c: number, lines: PostingLine[])
     .from(customers)
     .where(and(eq(customers.companyId, c), inArray(customers.ledgerAccountId, ids)))
     .limit(1);
-  if (owned.length !== ids.length || linked.length) throw Error("Unsupported ledger scope");
+  if (owned.length !== ids.length || linked.length) throw new SecurityFault("access_denied");
 }
 export async function readConnectorVoucher(tx: DbTransaction, companyId: number, voucherId: number) {
   const [v] = await tx
@@ -95,7 +96,7 @@ function header(v: typeof vouchers.$inferSelect) {
     (v.sourceModule ?? "ERP") !== "ERP" ||
     !["Journal", "Payment", "Receipt"].includes(voucherType)
   )
-    throw Error("Unsupported ledger voucher");
+    throw new SecurityFault("invalid_request");
   return { currency, voucherType };
 }
 async function foreignLedger(
@@ -107,14 +108,14 @@ async function foreignLedger(
 ) {
   const { currency, voucherType } = header(v);
   const rate = amount(v.exchangeRate);
-  if (!rate.gt(0)) throw Error("Invalid historical rate");
+  if (!rate.gt(0)) throw new SecurityFault("invalid_request");
   const rows = await tx
     .select()
     .from(voucherEntries)
     .where(and(eq(voucherEntries.companyId, companyId), eq(voucherEntries.voucherId, voucherId)))
     .orderBy(voucherEntries.id)
     .limit(101);
-  if (rows.length < 2 || rows.length > 100) throw Error("Unsupported historical line count");
+  if (rows.length < 2 || rows.length > 100) throw new SecurityFault("invalid_request");
   const lines = rows.map((row) => leg(row, currency, rate));
   await assertLedgers(tx, companyId, lines);
   const { total, base } = checkTotals(rows, v.totalAmount);
@@ -145,6 +146,6 @@ function checkTotals(rows: Entry[], booked: string) {
     !base.eq(sum("baseCreditAmount")) ||
     !base.toDP(2).eq(amount(booked))
   )
-    throw Error("Unbalanced ledger voucher");
+    throw new SecurityFault("invalid_request");
   return { total, base };
 }
