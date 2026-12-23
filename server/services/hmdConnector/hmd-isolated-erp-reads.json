@@ -2056,7 +2056,7 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedPolicy.ts",
-      "blobSha": "d473fa69f34f680e6203e87b5ca5bf751af00b86"
+      "blobSha": "787fae38f1b20abc4f174acfd239247fe419a515"
     },
     {
       "path": "server/services/hmdConnector/purchaseImportBindings.ts",
@@ -2484,11 +2484,11 @@
     },
     {
       "path": "server/services/hmdConnector/businessWrites.ts",
-      "blobSha": "7ec5c9cd9d7b0ec0210eaba7142f022a65a524bd"
+      "blobSha": "b6e563d53fc65d0a148d020a1609056090f8d5c6"
     },
     {
       "path": "tests/hmd-business-writes.database.test.ts",
-      "blobSha": "af0329acff718f51a69802c9af631f840181d76e"
+      "blobSha": "98727fb9c9b2c6e213bc311d689d613af4e5110b"
     },
     {
       "path": "server/routes/ledger/ledgerAccountCreate.ts",
@@ -2845,6 +2845,22 @@
     {
       "path": "server/routes/rental/shared/monthly-rows.ts",
       "blobSha": "7f41fb21771defda7d492f9a604e16bef306d7c4"
+    },
+    {
+      "path": "server/services/hmdConnector/businessClosing.ts",
+      "blobSha": "b9e36f765cd6cfb35bb10533383f170e64d5a7db"
+    },
+    {
+      "path": "server/services/hmdConnector/businessTransit.ts",
+      "blobSha": "74ac5a248e4a3f511c71d1fe399b7db21943fec1"
+    },
+    {
+      "path": "server/routes/reports/registerClosingStockCarryForwardRoutes.ts",
+      "blobSha": "be333f719d51947afdaf9bcf91b0a104e22de7a8"
+    },
+    {
+      "path": "server/routes/reports/registerClosingStockSummaryRoutes.ts",
+      "blobSha": "69b2e4025ceaee4dadbd7686a47f63ca0e57d2c7"
     }
   ]
 }

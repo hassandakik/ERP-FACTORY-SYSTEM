@@ -1,3 +1,5 @@
+import { closingPlan, closingSchema } from "./businessClosing";
+import { trackingPlan, trackingSchema, numberPlan, numberSchema } from "./businessTransit";
 import { contractPlan, contractSchema } from "./businessContract";
 import { voidJournalPlan } from "./businessReverse";
 import { retailSchema, retailPlan } from "./businessRetail";
@@ -41,6 +43,27 @@ const version = "ledger-v1";
 const prefix = "business.";
 type Spec = (typeof entries)[number];
 function adapter({ routeId, resource, action }: Spec) {
+  if (resource === "erp.stock.closing-summary" && action === "edit")
+    return {
+      action: "edit" as const,
+      schema: closingSchema,
+      label: "replace opening stock from closing inventory before cutover",
+      plan: closingPlan,
+    };
+  if (resource === "erp.containers.git" && action === "create")
+    return {
+      action: "create" as const,
+      schema: trackingSchema,
+      label: "import one own in-transit tracking row",
+      plan: trackingPlan,
+    };
+  if (resource === "erp.purchase-orders.edit" && action === "edit")
+    return {
+      action: "edit" as const,
+      schema: numberSchema,
+      label: "renumber open unposted zero-value purchase order",
+      plan: numberPlan,
+    };
   if (resource === "properties.rentals" && action === "create")
     return {
       action: "create" as const,
@@ -424,7 +447,7 @@ export function businessWrites(crypto: SecurityCrypto) {
           risk,
           action: verb,
           financial: commit,
-          bulk: commit && action === "import",
+          bulk: commit && (action === "import" || resource === "erp.stock.closing-summary"),
           reviewed: true,
           parseInput: parser.parse,
           async execute(context, actor, intent) {

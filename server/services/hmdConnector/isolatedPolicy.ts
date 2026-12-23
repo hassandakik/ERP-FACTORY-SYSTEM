@@ -85,6 +85,7 @@ function permitsCompany(access: Access, rule: Rule, approval: boolean) {
 }
 function permitsAction(access: Access, rule: Rule) {
   const { grant, can, role } = access;
+  if (rule.resource === "erp.containers.git" && !can("erp.containers", "edit")) return false;
   if (
     rule.id.startsWith("business.erp.sales.tools.approve.") &&
     (!can("erp.stock_transfers", "view") || !can("erp.stock_transfers", "approve"))

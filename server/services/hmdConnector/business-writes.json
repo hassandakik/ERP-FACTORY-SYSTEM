@@ -900,7 +900,9 @@
     "resource": "retail.products",
     "action": "create",
     "routeId": "POST /api/retail/products#1",
-    "features": [],
+    "features": [
+      "fld_cost_price"
+    ],
     "permission": "retail.stock_items"
   },
   {
@@ -922,5 +924,33 @@
       "mod_properties"
     ],
     "permission": "properties.contracts"
+  },
+  {
+    "resource": "erp.purchase-orders.edit",
+    "action": "edit",
+    "routeId": "PATCH /api/purchase-orders/:id#1",
+    "features": [
+      "mod_erp"
+    ],
+    "permission": "erp.purchase_orders"
+  },
+  {
+    "resource": "erp.containers.git",
+    "action": "create",
+    "routeId": "POST /api/git/containers/import-excel#1",
+    "features": [
+      "act_import_data"
+    ],
+    "permission": "erp.containers"
+  },
+  {
+    "resource": "erp.stock.closing-summary",
+    "action": "edit",
+    "routeId": "POST /api/reports/carryforward-closing-stock#1",
+    "features": [
+      "mod_analytics",
+      "fld_cost_price"
+    ],
+    "permission": "erp.inventory"
   }
 ]
