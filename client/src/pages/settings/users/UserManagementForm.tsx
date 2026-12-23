@@ -3,8 +3,8 @@ import { User, Trash2, X, KeyRound, Lock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SettingSwitchRow } from "../SettingSwitchRow";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { UserRolesCard } from "./UserRolesCard";
 import { AdvancedRestrictions } from "./AdvancedRestrictions";
@@ -97,13 +97,15 @@ export function UserManagementForm({
               <strong>{user.role}</strong> access is unrestricted in the current company and cannot be reduced with
               these app toggles. A different company can have its own role, including View Only.
             </p>
-          ) : isViewOnly ? (
+          ) : (
             <>
-              <p className="text-xs rounded-md bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 px-3 py-2.5 text-sky-700 dark:text-sky-300">
-                This user can only view data — all write actions are blocked. Use the toggles below to choose which
-                systems they can access. ERP includes all standard business-data pages, while Factory uses its assigned
-                pages.
-              </p>
+              {isViewOnly && (
+                <p className="text-xs rounded-md bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 px-3 py-2.5 text-sky-700 dark:text-sky-300">
+                  This user can only view data — all write actions are blocked. Use the toggles below to choose which
+                  systems they can access. ERP includes all standard business-data pages, while Factory uses its
+                  assigned pages.
+                </p>
+              )}
               <AppAccessSwitches
                 hasErpAccess={hasErpAccess}
                 setHasErpAccess={setHasErpAccess}
@@ -111,13 +113,6 @@ export function UserManagementForm({
                 setHasFactoryAccess={setHasFactoryAccess}
               />
             </>
-          ) : (
-            <AppAccessSwitches
-              hasErpAccess={hasErpAccess}
-              setHasErpAccess={setHasErpAccess}
-              hasFactoryAccess={hasFactoryAccess}
-              setHasFactoryAccess={setHasFactoryAccess}
-            />
           )}
         </CardContent>
       </Card>
@@ -158,28 +153,26 @@ function AppAccessSwitches(props: {
 }) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <div className="flex items-center justify-between rounded-md border p-3">
-        <div>
-          <p className="text-sm font-medium">ERP</p>
-          <p className="text-xs text-muted-foreground">Accounting &amp; sales</p>
-        </div>
-        <Switch
-          checked={props.hasErpAccess}
-          onCheckedChange={props.setHasErpAccess}
-          data-testid="switch-drawer-erp-access"
-        />
-      </div>
-      <div className="flex items-center justify-between rounded-md border p-3">
-        <div>
-          <p className="text-sm font-medium">Factory</p>
-          <p className="text-xs text-muted-foreground">Production &amp; bales</p>
-        </div>
-        <Switch
-          checked={props.hasFactoryAccess}
-          onCheckedChange={props.setHasFactoryAccess}
-          data-testid="switch-drawer-factory-access"
-        />
-      </div>
+      <SettingSwitchRow
+        id="drawer-erp-access"
+        label="ERP"
+        className="rounded-md border p-3"
+        checked={props.hasErpAccess}
+        onCheckedChange={props.setHasErpAccess}
+        data-testid="switch-drawer-erp-access"
+      >
+        Accounting &amp; sales
+      </SettingSwitchRow>
+      <SettingSwitchRow
+        id="drawer-factory-access"
+        label="Factory"
+        className="rounded-md border p-3"
+        checked={props.hasFactoryAccess}
+        onCheckedChange={props.setHasFactoryAccess}
+        data-testid="switch-drawer-factory-access"
+      >
+        Production &amp; bales
+      </SettingSwitchRow>
     </div>
   );
 }
@@ -217,16 +210,26 @@ function UserAccountCard({
       <CardContent className="space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label className="text-xs">Username</Label>
-            <Input value={username} onChange={(e) => setUsername(e.target.value)} data-testid="input-drawer-username" />
+            <Label className="text-xs" htmlFor="drawer-username">
+              Username
+            </Label>
+            <Input
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              id="drawer-username"
+              data-testid="input-drawer-username"
+            />
             {username !== user.username && <p className="text-xs text-muted-foreground">Will change on save</p>}
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Display Name</Label>
+            <Label className="text-xs" htmlFor="drawer-display-name">
+              Display Name
+            </Label>
             <Input
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="Optional friendly name"
+              id="drawer-display-name"
               data-testid="input-drawer-display-name"
             />
           </div>
@@ -260,13 +263,16 @@ function UserPasswordReset({
   const [showPasswordReset, setShowPasswordReset] = useState(false);
   return showPasswordReset ? (
     <div className="space-y-1.5">
-      <Label className="text-xs">New Password</Label>
+      <Label className="text-xs" htmlFor="drawer-new-password">
+        New Password
+      </Label>
       <div className="flex gap-2">
         <Input
           type="password"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
           placeholder="Enter new password"
+          id="drawer-new-password"
           data-testid="input-drawer-new-password"
         />
         <Button

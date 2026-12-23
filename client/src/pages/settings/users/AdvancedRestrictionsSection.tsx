@@ -1,4 +1,5 @@
 // Extracted from ./AdvancedRestrictions.tsx to keep that module under the source-size cap.
+import { PageGroups } from "./RestrictionPageGroups";
 import { CheckboxRow } from "./CheckboxRow";
 import { Check, ChevronDown, ChevronRight, X } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -156,44 +157,12 @@ export function AdvancedRestrictionsSection2({
         Checked pages are <strong>available</strong> to this user. If any Factory page is checked, only the checked
         Factory pages are available. Clear all Factory page checks for unrestricted Factory page access.
       </p>
-      <div className="space-y-3 border rounded-md p-3 max-h-48 overflow-y-auto">
-        {FACTORY_PAGE_GROUPS.map((group) => {
-          const groupPages = ALL_FACTORY_PAGES.filter((p) => p.group === group);
-          const allSel = groupPages.every((p) => pageAccess.has(p.key));
-          const someSel = groupPages.some((p) => pageAccess.has(p.key));
-          return (
-            <div key={group} className="space-y-1.5">
-              <div className="flex items-center gap-2">
-                <CheckboxRow
-                  heading
-                  checked={allSel}
-                  onCheckedChange={() => toggleGroup(group, groupPages)}
-                  data-testid={`checkbox-group-${group.toLowerCase().replace(/\s+/g, "-")}`}
-                >
-                  {group}
-                </CheckboxRow>
-                {someSel && !allSel && (
-                  <Badge variant="secondary" className="text-xs">
-                    partial
-                  </Badge>
-                )}
-              </div>
-              <div className="ms-6 grid grid-cols-1 md:grid-cols-2 gap-1">
-                {groupPages.map((page) => (
-                  <CheckboxRow
-                    key={page.key}
-                    checked={pageAccess.has(page.key)}
-                    onCheckedChange={() => togglePage(page.key)}
-                    data-testid={`checkbox-page-${page.key.replace(/\//g, "-")}`}
-                  >
-                    {page.label}
-                  </CheckboxRow>
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      <PageGroups
+        pages={ALL_FACTORY_PAGES}
+        groups={FACTORY_PAGE_GROUPS}
+        idPrefix=""
+        {...{ pageAccess, toggleGroup, togglePage }}
+      />
     </div>
   );
 }
