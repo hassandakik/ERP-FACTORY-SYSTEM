@@ -38,6 +38,7 @@ Related reference docs:
 | API rate limiting | **Enforced** | Per-user when authenticated, per-IP when anonymous; stricter privileged limits |
 | Tenant isolation (app) | **Enforced** | Server-owned active company; request-supplied company IDs are validated targets |
 | Tenant isolation (DB) | **Enforced** | `FORCE ROW LEVEL SECURITY` on highest-risk company tables |
+| Cross-company record reads | **Tested** | `tests/foreign-record-read-sweep.test.ts` asks every ID-taking read route for another company's record and fails on any that returns it |
 | Privileged maintenance | **Enforced** | Admin + `administration.repair` or Developer break-glass; rate/concurrency/body budgets |
 | Permissions V2 | **Shadow / not activated** | Create Only code path exists; assignment and company activation switches remain off |
 | Dependency / secret gates | **Enforced** | High/critical production advisories and verified secrets block CI |

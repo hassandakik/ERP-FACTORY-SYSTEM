@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.38.1",
+    "date": "2026-12-23",
+    "changes": [
+      "Added an automatic check that every screen that opens a record by its number only shows records from your own company.",
+      "The check runs on every change, so a page that could show another company's record is caught before release."
+    ]
+  },
+  {
     "version": "3.38.0",
     "date": "2026-12-23",
     "changes": [
