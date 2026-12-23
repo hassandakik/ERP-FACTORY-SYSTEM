@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.38.2",
+    "date": "2026-12-23",
+    "changes": [
+      "Reopen a previously reversed transfer as Optional to add charges without returning stock twice. Turn Optional off to post the same transfer again."
+    ]
+  },
+  {
     "version": "3.38.1",
     "date": "2026-12-23",
     "changes": [

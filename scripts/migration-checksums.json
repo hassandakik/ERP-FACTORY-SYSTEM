@@ -420,6 +420,10 @@
       {
         "id": "0105_optional_transfer_charges",
         "checksum": "7367632885c137f5497828c2bdb3d44603d86b27d22bef107a9cd9396163ea9a"
+      },
+      {
+        "id": "0106_reopen_reversed_transfer",
+        "checksum": "8fb005084884a61af732fe4397ac9151c09eb15b5325a8c3d2f3e90201b80473"
       }
   ]
 }

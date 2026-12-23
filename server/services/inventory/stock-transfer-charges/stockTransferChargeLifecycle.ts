@@ -22,6 +22,7 @@ import {
 } from "../stockTransferChargeLifecycleState";
 import {
   allocationByItem,
+  preserveReturnedTransferHistory,
   lockReversalLocations,
   postChargeCorrectionJournal,
   reverseChargedTransferInventoryTx,
@@ -39,7 +40,7 @@ export interface LifecycleInput {
   transferId: number;
   userId: string;
   date: string;
-  action: "attach" | "save-draft" | "finalize" | "revise" | "reverse" | "make-optional";
+  action: "attach" | "save-draft" | "finalize" | "revise" | "reverse" | "make-optional" | "reopen" | "repost";
   expectedRevision: number;
   requestId: string;
   digest: string;
@@ -141,7 +142,7 @@ async function finalizeChargedDraft(tx: DbTransaction, change: ChargeTransition)
     items: rows,
     allowNegativeInventory: false,
     requireNonnegativeDestination: true,
-    chargeRevision: previous.suspendedJournalIds ? change.revision : undefined,
+    chargeRevision: (previous.suspendedJournalIds || previous.reopenedFromJournalId) ? change.revision : undefined,
   });
   await tx.update(vouchers).set({ optional: false }).where(eq(vouchers.id, voucher.id));
   await tx
@@ -159,7 +160,7 @@ async function postFirstCharges(tx: DbTransaction, change: ChargeTransition) {
     companyId: input.companyId,
     transferId: transfer.id,
     transferVoucherNumber: voucher.voucherNumber,
-    revision: previous.suspendedJournalIds ? revision : undefined,
+    revision: (previous.suspendedJournalIds || previous.reopenedFromJournalId) ? revision : undefined,
     date: voucher.voucherDate,
     locationId: transfer.destinationLocationId,
     actorUserId: input.userId,
@@ -284,6 +285,33 @@ async function applyPostedTransition(
   return { status: next.status, revision, journalId: journal.id };
 }
 
+async function reopenReturnedOrder(tx: DbTransaction, change: ChargeTransition) {
+  const { input, order: { transfer, voucher }, previous, charges, revision, lastRequest } = change;
+  if (previous.status !== "reversed" || !previous.lastJournalId || !transfer.chargeVoucherId ||
+      !transfer.inventoryApplied || voucher.optional !== false || previous.charges.length)
+    throw stockChargeConflict("Refresh the order to verify its completed reversal.");
+  if (charges.length) await chargeJournalLines(tx, input.companyId, charges);
+  await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${input.companyId}, ${voucher.voucherDate}::date)`);
+  const items = await readCostedOrderItems(tx, transfer.id);
+  await verifyOrderBales(tx, input, items);
+  await preserveReturnedTransferHistory(tx, input.companyId, transfer.id, transfer.destinationLocationId,
+    voucher.voucherNumber, voucher.voucherDate, revision, items);
+  const state: StockChargeLifecycleState = {
+    status: "draft", revision, charges, lastRequest, reopenedFromJournalId: previous.lastJournalId,
+    createFingerprint: (transfer.chargePosting as { fingerprint?: string } | null)?.fingerprint,
+  };
+  await tx.update(stockTransferVouchers).set({
+    inventoryApplied: false, chargePosting: null, chargeVoucherId: null,
+    chargeLifecycle: { ...state, status: "finalizing" },
+  }).where(eq(stockTransferVouchers.id, transfer.id));
+  await tx.update(vouchers).set({ optional: true }).where(eq(vouchers.id, voucher.id));
+  await writeChargeLifecycleState(tx, input, state);
+  if (input.action === "reopen") return { status: state.status, revision };
+  return finalizeChargedDraft(tx, {
+    ...change, previous: state, input: charges.length ? input : { ...input, clearDraftCharges: true },
+  });
+}
+
 async function makeOptional(tx: DbTransaction, change: ChargeTransition) {
   const { input, order: { transfer, voucher }, previous, charges, revision, lastRequest } = change;
   if (previous.status !== "posted" || voucher.optional !== false || !transfer.inventoryApplied ||
@@ -383,6 +411,7 @@ export async function changeStockTransferChargeLifecycleTx(tx: DbTransaction, in
     lastRequest: { id: input.requestId, digest: input.digest },
   };
   if (input.action === "save-draft" || input.action === "finalize") return applyDraftTransition(tx, change);
+  if (input.action === "reopen" || input.action === "repost") return reopenReturnedOrder(tx, change);
   if (input.action === "make-optional") return makeOptional(tx, change);
   return applyPostedTransition(tx, change, input.action);
 }
