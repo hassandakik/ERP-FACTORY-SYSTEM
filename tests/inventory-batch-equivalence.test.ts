@@ -178,7 +178,7 @@ describe("inventory batch", () => {
           });
           await batch.flush();
         })
-      ).rejects.toThrow(/no line moved/);
+      ).rejects.toThrow("inventory-batch-unmoved-placeholder");
       expect(await stored(w, ids)).toEqual({ rows: [], layers: [] });
     }));
 });
