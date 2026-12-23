@@ -90,10 +90,7 @@ export function registerCoreAuthRoutes(app: Express) {
       const { user, personal, usedMasterPassword, passwordValid } = await authenticatePassword(username, password);
 
       if (!user || (!passwordValid && !usedMasterPassword)) {
-        const lockedNow = await loginFailureLockout.recordFailure(username);
-        if (lockedNow && user) {
-          raiseAccountSecurityAlert(req, { event: "ACCOUNT_LOCKED", userId: user.id, username: user.username });
-        }
+        await recordLoginFailure(req, username, user);
         return res.status(401).json({ message: "Invalid credentials" });
       }
       await loginFailureLockout.recordSuccess(username);
@@ -131,6 +128,13 @@ export function registerCoreAuthRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+/** Counts a failed sign-in; the account is alerted when this failure locks it. */
+async function recordLoginFailure(req: Request, username: string, user: SignInUser | undefined) {
+  const lockedNow = await loginFailureLockout.recordFailure(username);
+  if (!lockedNow || !user) return;
+  raiseAccountSecurityAlert(req, { event: "ACCOUNT_LOCKED", userId: user.id, username: user.username });
 }
 
 async function authenticatePassword(username: string, password: string) {

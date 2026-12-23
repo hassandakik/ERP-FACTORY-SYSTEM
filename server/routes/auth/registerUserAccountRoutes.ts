@@ -9,7 +9,6 @@ import {
   replacePasswordAndRevokeSessions,
 } from "../../services/security/userPasswordChangeService";
 import { storage } from "../../storage";
-import { raiseAccountSecurityAlert } from "../../services/security/accountSecurityAlerts";
 import { erpUserPageAccess, userCompanyRoles } from "@shared/schema";
 import { MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE, isPasswordTooShort } from "@shared/passwordPolicy";
 import { refuseInactiveCreateOnlyAssignment } from "../../services/security/createOnlyActivation";
@@ -51,15 +50,6 @@ export function registerUserAccountRoutes(app: Express) {
             ? await storage.updateUser(req.params.id, updates)
             : await storage.getUser(req.params.id);
         if (!user) return res.status(404).json({ message: "User not found" });
-        if (rotatedCredentialVersion !== null) {
-          const ownAccount = req.params.id === req.session.userId;
-          raiseAccountSecurityAlert(req, {
-            event: ownAccount ? "PASSWORD_CHANGED" : "PASSWORD_RESET_BY_ADMIN",
-            userId: user.id,
-            username: user.username,
-            actorUserId: req.session.userId ?? null,
-          });
-        }
 
         if (rotatedCredentialVersion !== null && req.params.id === req.session.userId) {
           advanceCurrentSessionAfterPasswordChange(req.session, rotatedCredentialVersion);
@@ -147,7 +137,6 @@ export function registerUserAccountRoutes(app: Express) {
       await new Promise<void>((resolve, reject) => {
         req.session.save((error: unknown) => (error ? reject(error) : resolve()));
       });
-      raiseAccountSecurityAlert(req, { event: "PASSWORD_CHANGED", userId: user.id, username: user.username });
       res.json({ message: "Password changed successfully" });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
@@ -168,12 +157,6 @@ export function registerUserAccountRoutes(app: Express) {
         const user = await storage.getUser(userId);
         if (!user) return res.status(404).json({ message: "User not found" });
         await replacePasswordAndRevokeSessions(userId, await hashPassword(newPassword));
-        raiseAccountSecurityAlert(req, {
-          event: userId === req.session.userId ? "PASSWORD_CHANGED" : "PASSWORD_RESET_BY_ADMIN",
-          userId: user.id,
-          username: user.username,
-          actorUserId: req.session.userId ?? null,
-        });
         res.json({ message: `Password reset successfully for user: ${user.username}` });
       } catch (error: unknown) {
         res.status(500).json({ message: getErrorMessage(error) });

@@ -11,12 +11,13 @@
  */
 import type { Request } from "express";
 import { eq } from "drizzle-orm";
-import { userCompanyRoles } from "@shared/schema";
+import { userCompanyRoles, users } from "@shared/schema";
 import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { NOTIFICATION_EVENT_TYPES, dispatchNotification } from "../../lib/notificationService";
 import { clientAddress } from "../../security/clientAddress";
+import { getAuditActorContext, isSystemAuditActor } from "../audit/auditActorContext";
 import type { SecurityEventKind, SecurityOutcome } from "./securityAuditPolicy";
 import { persistSecurityEvent } from "./securityAuditRuntime";
 
@@ -91,7 +92,8 @@ export interface AccountSecurityAlert {
   event: AccountSecurityEvent;
   /** The account the event is about. */
   userId: string;
-  username: string;
+  /** Looked up from the user when not given. */
+  username?: string;
   /** Who caused it, when that is a different signed-in user (an admin reset). */
   actorUserId?: string | null;
   ipAddress?: string | null;
@@ -106,10 +108,16 @@ async function companiesOf(userId: string): Promise<number[]> {
   return [...new Set(rows.map((row) => row.companyId))].filter((id) => Number.isSafeInteger(id) && id > 0);
 }
 
+async function usernameOf(userId: string): Promise<string> {
+  const [row] = await db.select({ username: users.username }).from(users).where(eq(users.id, userId)).limit(1);
+  return row?.username ?? userId;
+}
+
 /** Writes the audit records and notifications for one event. Resolves after both. */
 export async function deliverAccountSecurityAlert(alert: AccountSecurityAlert): Promise<void> {
   const spec: AccountSecurityEventSpec = ACCOUNT_SECURITY_EVENTS[alert.event];
   const occurredAt = Date.now();
+  const username = alert.username ?? (await usernameOf(alert.userId));
   const companies = await companiesOf(alert.userId);
   const base = {
     kind: spec.kind,
@@ -124,7 +132,7 @@ export async function deliverAccountSecurityAlert(alert: AccountSecurityAlert): 
   } as const;
   // Each record commits on its own, so a failed write cannot undo anything else.
   const persist = (companyId: number | null) =>
-    db.transaction((tx) => persistSecurityEvent(tx, { ...base, companyId }, alert.username));
+    db.transaction((tx) => persistSecurityEvent(tx, { ...base, companyId }, username));
   if (companies.length === 0) {
     await persist(null);
     return;
@@ -134,7 +142,7 @@ export async function deliverAccountSecurityAlert(alert: AccountSecurityAlert): 
     await dispatchNotification({
       eventType: NOTIFICATION_EVENT_TYPES.SECURITY_ACCOUNT_ALERT,
       title: spec.title,
-      message: spec.message(alert.username),
+      message: spec.message(username),
       triggeredByUserId: alert.actorUserId ?? null,
       companyId,
       idempotencyKey: `${alert.event}:${alert.userId}:${occurredAt}`,
@@ -149,11 +157,8 @@ const inFlight = new Set<Promise<void>>();
  * Raises an alert after the current request, without waiting for it or failing
  * it. The request's address and browser are read now, while it is current.
  */
-export function raiseAccountSecurityAlert(
-  req: Request | null,
-  alert: Omit<AccountSecurityAlert, "ipAddress" | "userAgent">
-): void {
-  const ipAddress = req ? clientAddress(req) : null;
+export function raiseAccountSecurityAlert(req: Request | null, alert: Omit<AccountSecurityAlert, "userAgent">): void {
+  const ipAddress = req ? clientAddress(req) : (alert.ipAddress ?? null);
   const userAgent = req?.get("user-agent") ?? null;
   const delivery = new Promise<void>((resolve) => setImmediate(resolve))
     .then(() => deliverAccountSecurityAlert({ ...alert, ipAddress, userAgent }))
@@ -166,6 +171,21 @@ export function raiseAccountSecurityAlert(
     )
     .finally(() => inFlight.delete(delivery));
   inFlight.add(delivery);
+}
+
+/**
+ * Raised by every password replacement (userPasswordChangeService). The
+ * request's audit actor tells a user's own change from an admin's reset.
+ */
+export function raisePasswordReplacedAlert(userId: string): void {
+  const actor = getAuditActorContext();
+  const actorUserId = actor?.actorId && !isSystemAuditActor(actor.actorId) ? actor.actorId : null;
+  raiseAccountSecurityAlert(null, {
+    event: actorUserId === userId ? "PASSWORD_CHANGED" : "PASSWORD_RESET_BY_ADMIN",
+    userId,
+    actorUserId: actorUserId === userId ? null : actorUserId,
+    ipAddress: actor?.ip ?? null,
+  });
 }
 
 /** Resolves once every alert raised so far has been written (or has failed and been logged). */

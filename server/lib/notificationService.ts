@@ -88,7 +88,7 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
       logger.error("[NotificationService] Refusing notification without valid company scope");
       return;
     }
-    const recipientIds = [...new Set([...rules.map((r) => r.recipientUserId), ...(opts.alsoNotifyUserIds ?? [])])];
+    const recipientIds = recipientsOf(rules, opts);
     if (recipientIds.length === 0) return;
     const stableKey = opts.idempotencyKey ? `${opts.eventType}:${opts.idempotencyKey}` : null;
 
@@ -186,6 +186,10 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
   } catch (err: unknown) {
     logger.error("[NotificationService] Failed to dispatch notification:", { error: getErrorMessage(err) });
   }
+}
+
+function recipientsOf(rules: readonly { recipientUserId: string }[], opts: DispatchOptions): string[] {
+  return [...new Set([...rules.map((r) => r.recipientUserId), ...(opts.alsoNotifyUserIds ?? [])])];
 }
 
 function notificationIdentity(opts: DispatchOptions, recipientUserId: string, stableKey: string | null) {
