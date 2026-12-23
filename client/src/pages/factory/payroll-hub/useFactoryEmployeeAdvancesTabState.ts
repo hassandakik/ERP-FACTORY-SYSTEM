@@ -8,6 +8,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useToast } from "@/hooks/use-toast";
 import {
+  toAdvanceRecord,
   today,
   type AdvanceRecord,
   type CashAccount,
@@ -75,7 +76,7 @@ export function useFactoryEmployeeAdvancesTabState() {
       if (empFilter !== "all") params.set("employeeId", empFilter);
       const res = await fetch(`/api/factory/employee-advances?${params}`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed");
-      return res.json();
+      return ((await res.json()) as Record<string, unknown>[]).map(toAdvanceRecord);
     },
   });
   const advances = useMemo(() => advancesData ?? [], [advancesData]);

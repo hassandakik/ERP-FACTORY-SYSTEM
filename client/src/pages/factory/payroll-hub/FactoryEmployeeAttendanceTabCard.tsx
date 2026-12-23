@@ -98,6 +98,7 @@ export function FactoryEmployeeAttendanceTabCard({
                             onValueChange={(v) => setAttendanceMap((p) => ({ ...p, [emp.id]: v as AttendanceStatus }))}
                           >
                             <SelectTrigger
+                              aria-label={`${emp.firstName} ${emp.lastName}`}
                               data-testid={`select-status-${emp.id}`}
                               className={`h-9 rounded-lg text-xs font-semibold shadow-sm ${STATUS_COLORS[status] ?? ""}`}
                             >
@@ -146,7 +147,10 @@ export function FactoryEmployeeAttendanceTabCard({
                       value={status}
                       onValueChange={(v) => setAttendanceMap((p) => ({ ...p, [emp.id]: v as AttendanceStatus }))}
                     >
-                      <SelectTrigger className={`h-10 rounded-lg text-sm font-semibold ${STATUS_COLORS[status] ?? ""}`}>
+                      <SelectTrigger
+                        aria-label={`${emp.firstName} ${emp.lastName}`}
+                        className={`h-10 rounded-lg text-sm font-semibold ${STATUS_COLORS[status] ?? ""}`}
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>

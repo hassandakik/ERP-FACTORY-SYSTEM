@@ -103,7 +103,11 @@ export function useFactoryEmployeePayrollTabState() {
 
   const loadPreview = async () => {
     if (!selectedCompany?.id) return;
-    const { data } = await refetchPreview();
+    const { data, error } = await refetchPreview();
+    if (error) {
+      toast({ title: "Preview failed", description: error.message, variant: "destructive" });
+      return;
+    }
     const preview = data?.preview || [];
     const { rows, initialAmounts, initialDeductions } = indexPayrollPreview(preview);
     setPreviewRows(rows);

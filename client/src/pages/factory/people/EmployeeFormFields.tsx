@@ -33,8 +33,11 @@ export function EmployeeFormFields({
     <>
       <PersonFormSection title="Identity">
         <div className="space-y-1">
-          <Label className="text-xs">First Name *</Label>
+          <Label className="text-xs" htmlFor={testId("first-name")}>
+            First Name *
+          </Label>
           <Input
+            id={testId("first-name")}
             value={values.firstName}
             onChange={(e) => onChange("firstName", e.target.value)}
             placeholder="First name"
@@ -42,8 +45,11 @@ export function EmployeeFormFields({
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Last Name *</Label>
+          <Label className="text-xs" htmlFor={testId("last-name")}>
+            Last Name *
+          </Label>
           <Input
+            id={testId("last-name")}
             value={values.lastName}
             onChange={(e) => onChange("lastName", e.target.value)}
             placeholder="Last name"
@@ -52,8 +58,11 @@ export function EmployeeFormFields({
         </div>
         {values.code !== undefined && (
           <div className="space-y-1">
-            <Label className="text-xs">Code (optional)</Label>
+            <Label className="text-xs" htmlFor={testId("code")}>
+              Code (optional)
+            </Label>
             <Input
+              id={testId("code")}
               value={values.code}
               onChange={(e) => onChange("code", e.target.value)}
               placeholder="Auto-generated if blank"
@@ -64,8 +73,11 @@ export function EmployeeFormFields({
       </PersonFormSection>
       <PersonFormSection title="Contact">
         <div className="space-y-1">
-          <Label className="text-xs">Phone</Label>
+          <Label className="text-xs" htmlFor={testId("phone")}>
+            Phone
+          </Label>
           <Input
+            id={testId("phone")}
             value={values.phone}
             onChange={(e) => onChange("phone", e.target.value)}
             placeholder="+1 234 567 8900"
@@ -75,8 +87,11 @@ export function EmployeeFormFields({
       </PersonFormSection>
       <PersonFormSection title="Employment">
         <div className="space-y-1">
-          <Label className="text-xs">Department</Label>
+          <Label className="text-xs" htmlFor={testId("department")}>
+            Department
+          </Label>
           <Input
+            id={testId("department")}
             value={values.department}
             onChange={(e) => onChange("department", e.target.value)}
             placeholder="e.g. Operations"
@@ -85,8 +100,11 @@ export function EmployeeFormFields({
         </div>
         {values.joinDate !== undefined && (
           <div className="space-y-1">
-            <Label className="text-xs">Join Date *</Label>
+            <Label className="text-xs" htmlFor={testId("join-date")}>
+              Join Date *
+            </Label>
             <Input
+              id={testId("join-date")}
               type="date"
               value={values.joinDate}
               onChange={(e) => onChange("joinDate", e.target.value)}
@@ -95,8 +113,11 @@ export function EmployeeFormFields({
           </div>
         )}
         <div className="space-y-1">
-          <Label className="text-xs">Monthly Salary</Label>
+          <Label className="text-xs" htmlFor={testId("monthly-salary")}>
+            Monthly Salary
+          </Label>
           <NumericInput
+            id={testId("monthly-salary")}
             min="0"
             step="0.01"
             value={values.monthlySalary}

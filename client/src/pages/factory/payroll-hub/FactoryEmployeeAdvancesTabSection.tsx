@@ -101,7 +101,9 @@ export function FactoryEmployeeAdvancesTabSection({
             <TableHead className="text-xs h-9 font-semibold text-end">Remaining</TableHead>
             <TableHead className="text-xs h-9 font-semibold">Status</TableHead>
             <TableHead className="text-xs h-9 font-semibold">Notes</TableHead>
-            <TableHead className="text-xs h-9 w-24"></TableHead>
+            <TableHead className="text-xs h-9 w-24">
+              <span className="sr-only">Actions</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

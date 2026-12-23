@@ -1,4 +1,5 @@
 // Extracted from ./FactoryEmployeeAdvancesTab.tsx to keep that module under the source-size cap.
+import { toEmployeeAdvanceRow } from "../people/EmployeeAdvancesCard";
 import { formatUsd } from "@/lib/moneyDisplay";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
@@ -23,6 +24,23 @@ export interface AdvanceRecord {
   firstName: string;
   lastName: string;
   employeeCode: string;
+}
+
+/** The advances endpoint returns raw database rows (snake_case); accept either spelling. */
+export function toAdvanceRecord(row: Record<string, unknown>): AdvanceRecord {
+  const read = (camel: string, snake: string) => row[camel] ?? row[snake];
+  const cashAccountId = read("cashAccountId", "cash_account_id");
+  const cashAccountName = read("cashAccountName", "cash_account_name");
+  return {
+    ...toEmployeeAdvanceRow(row),
+    advanceDate: String(read("advanceDate", "advance_date") ?? "").slice(0, 10),
+    employeeId: Number(read("employeeId", "employee_id")),
+    cashAccountId: cashAccountId == null ? null : Number(cashAccountId),
+    cashAccountName: cashAccountName == null ? null : String(cashAccountName),
+    firstName: String(read("firstName", "first_name") ?? ""),
+    lastName: String(read("lastName", "last_name") ?? ""),
+    employeeCode: String(read("employeeCode", "employee_code") ?? ""),
+  };
 }
 
 export interface RepaymentRecord {

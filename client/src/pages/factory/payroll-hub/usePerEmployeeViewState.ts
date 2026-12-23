@@ -48,7 +48,11 @@ export function usePerEmployeeViewState() {
 
   const empIdNum = selectedEmpId ? parseInt(selectedEmpId) : null;
 
-  const { data: attendanceRecords } = useQuery<AttRecord[]>({
+  const {
+    data: attendanceRecords,
+    isError: attendanceFailed,
+    refetch: reloadAttendance,
+  } = useQuery<AttRecord[]>({
     queryKey: companyQueryKey(
       "/api/factory/employee-attendance/employee",
       selectedCompany?.id,
@@ -119,12 +123,9 @@ export function usePerEmployeeViewState() {
     const existingStatusMap: Record<string, string> = {};
     if (attendanceRecords) for (const r of attendanceRecords) existingStatusMap[r.attendanceDate] = r.status;
     const records = saveDates.map((d) => {
-      if (checkedDates[d]) {
-        const existing = existingStatusMap[d];
-        const status = existing && existing !== "Absent" ? existing : "Present";
-        return { employeeId: empIdNum, attendanceDate: d, status };
-      }
-      return { employeeId: empIdNum, attendanceDate: d, status: "Absent" };
+      const existing = existingStatusMap[d];
+      const presentStatus = existing && existing !== "Absent" ? existing : "Present";
+      return { employeeId: empIdNum, attendanceDate: d, status: checkedDates[d] ? presentStatus : "Absent" };
     });
     if (approvalRequired) {
       setApprovalDates(priorDates);
@@ -140,6 +141,7 @@ export function usePerEmployeeViewState() {
       saveMutation.mutate({ records: pendingApprovalRecords, credentials });
   };
 
+  const markAllDates = (present: boolean) => setCheckedDates(Object.fromEntries(dates.map((d) => [d, present])));
   const selectedEmp = (empList ?? []).find((e) => e.id === empIdNum);
 
   const weeks = dates.reduce<string[][]>((acc, d) => {
@@ -149,6 +151,11 @@ export function usePerEmployeeViewState() {
   }, []);
   return {
     approvalRequired,
+    attendanceFailed,
+    // Saving before the marked days are known would overwrite them as absent.
+    attendanceLoaded: Boolean(attendanceRecords),
+    markAllDates,
+    reloadAttendance,
     absentCount,
     approvalDates,
     approvalOpen,

@@ -85,9 +85,9 @@ export default function FactoryEmployeeBonusesTab() {
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>Employee</Label>
+              <Label htmlFor="select-bonus-employee">Employee</Label>
               <Select value={addForm.employeeId} onValueChange={(v) => setAddForm((f) => ({ ...f, employeeId: v }))}>
-                <SelectTrigger data-testid="select-bonus-employee">
+                <SelectTrigger id="select-bonus-employee" data-testid="select-bonus-employee">
                   <SelectValue placeholder="Select employee" />
                 </SelectTrigger>
                 <SelectContent>
@@ -101,8 +101,9 @@ export default function FactoryEmployeeBonusesTab() {
             </div>
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <div>
-                <Label>Date</Label>
+                <Label htmlFor="input-bonus-date">Date</Label>
                 <Input
+                  id="input-bonus-date"
                   type="date"
                   value={addForm.bonusDate}
                   onChange={(e) => setAddForm((f) => ({ ...f, bonusDate: e.target.value }))}
@@ -110,8 +111,9 @@ export default function FactoryEmployeeBonusesTab() {
                 />
               </div>
               <div>
-                <Label>Amount</Label>
+                <Label htmlFor="input-bonus-amount">Amount</Label>
                 <NumericInput
+                  id="input-bonus-amount"
                   placeholder="0.00"
                   value={addForm.amount}
                   onChange={(e) => setAddForm((f) => ({ ...f, amount: e.target.value }))}
@@ -120,8 +122,9 @@ export default function FactoryEmployeeBonusesTab() {
               </div>
             </div>
             <div>
-              <Label>Notes (optional)</Label>
+              <Label htmlFor="input-bonus-notes">Notes (optional)</Label>
               <Textarea
+                id="input-bonus-notes"
                 placeholder="e.g. Performance bonus Q1..."
                 value={addForm.notes}
                 onChange={(e) => setAddForm((f) => ({ ...f, notes: e.target.value }))}

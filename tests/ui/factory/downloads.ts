@@ -60,6 +60,9 @@ export async function readWorkbook({ blob }: SavedFile): Promise<Record<string, 
   );
 }
 
+/** The rows of every worksheet of a saved workbook, one after another. */
+export const workbookRows = async (file: SavedFile) => Object.values(await readWorkbook(file)).flat();
+
 /** Collects the HTML of print windows instead of opening them; `blocked` acts as a pop-up blocker. */
 export function capturePrints(blocked = false): string[] {
   const pages: string[] = [];

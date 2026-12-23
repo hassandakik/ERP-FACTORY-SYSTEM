@@ -130,6 +130,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
             <Input
               ref={fileInputRef}
               type="file"
+              aria-label="Import Insurance Excel"
               accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               onChange={(event) => {
                 setFile(event.target.files?.[0] ?? null);

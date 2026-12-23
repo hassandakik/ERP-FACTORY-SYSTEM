@@ -77,12 +77,13 @@ export function FactoryInsuranceDialogSection({
         <div className="space-y-4 py-1">
           <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>Date</Label>
-              <Input type="date" value={ecDate} onChange={(e) => setEcDate(e.target.value)} />
+              <Label htmlFor="extra-charge-date">Date</Label>
+              <Input id="extra-charge-date" type="date" value={ecDate} onChange={(e) => setEcDate(e.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label>Amount</Label>
+              <Label htmlFor="extra-charge-amount">Amount</Label>
               <NumericInput
+                id="extra-charge-amount"
                 min="0"
                 step="0.01"
                 placeholder="0.00"
@@ -93,10 +94,11 @@ export function FactoryInsuranceDialogSection({
           </div>
           {/* DR Account */}
           <div className="space-y-1" ref={ecDrRef}>
-            <Label>Debit Account (Dr)</Label>
+            <Label htmlFor="extra-charge-debit">Debit Account (Dr)</Label>
             <div className="relative">
               <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
               <Input
+                id="extra-charge-debit"
                 className="ps-8"
                 placeholder="Search account name…"
                 value={ecDrSearch}
@@ -110,7 +112,7 @@ export function FactoryInsuranceDialogSection({
               {ecDrOpen && (
                 <div className="absolute z-50 mt-1 w-full max-h-48 overflow-y-auto rounded-md border bg-popover shadow-md text-sm">
                   {ledgerAccounts
-                    .filter((a) => a.name.toLowerCase().includes(ecDrSearch.toLowerCase()))
+                    .filter((a) => searchAny(ecDrSearch, a.name, a.code))
                     .slice(0, 60)
                     .map((a) => (
                       <div
@@ -134,10 +136,11 @@ export function FactoryInsuranceDialogSection({
           </div>
           {/* CR Account */}
           <div className="space-y-1" ref={ecCrRef}>
-            <Label>Credit Account (Cr)</Label>
+            <Label htmlFor="extra-charge-credit">Credit Account (Cr)</Label>
             <div className="relative">
               <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
               <Input
+                id="extra-charge-credit"
                 className="ps-8"
                 placeholder="Search account name…"
                 value={ecCrSearch}
@@ -151,7 +154,7 @@ export function FactoryInsuranceDialogSection({
               {ecCrOpen && (
                 <div className="absolute z-50 mt-1 w-full max-h-48 overflow-y-auto rounded-md border bg-popover shadow-md text-sm">
                   {ledgerAccounts
-                    .filter((a) => a.name.toLowerCase().includes(ecCrSearch.toLowerCase()))
+                    .filter((a) => searchAny(ecCrSearch, a.name, a.code))
                     .slice(0, 60)
                     .map((a) => (
                       <div
@@ -175,10 +178,11 @@ export function FactoryInsuranceDialogSection({
           </div>
           {/* Notes */}
           <div className="space-y-1">
-            <Label>
+            <Label htmlFor="extra-charge-notes">
               Notes <span className="text-xs text-muted-foreground">(saved as voucher description)</span>
             </Label>
             <Textarea
+              id="extra-charge-notes"
               placeholder="e.g. Extra insurance charge — July 2026"
               value={ecNotes}
               onChange={(e) => setEcNotes(e.target.value)}

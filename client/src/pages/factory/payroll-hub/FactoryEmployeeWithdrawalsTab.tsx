@@ -74,14 +74,16 @@ export default function FactoryEmployeeWithdrawalsTab() {
   );
   const shown = ready ? rules.filteredRows : employees;
 
-  const renderLoader2 = () => <Button
-    onClick={() => wrapAdminAction(() => bulkMutation.mutate(), "Record Bulk Withdrawal")}
-    disabled={bulkMutation.isPending || !bulkForm.cashAccountId || bulkTotal <= 0}
-    data-testid="button-confirm-bulk-withdraw"
-  >
-    {bulkMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
-    Record {fmt(bulkTotal)} Withdrawal
-  </Button>;
+  const renderLoader2 = () => (
+    <Button
+      onClick={() => wrapAdminAction(() => bulkMutation.mutate(), "Record Bulk Withdrawal")}
+      disabled={bulkMutation.isPending || !bulkForm.cashAccountId || bulkTotal <= 0}
+      data-testid="button-confirm-bulk-withdraw"
+    >
+      {bulkMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
+      Record {fmt(bulkTotal)} Withdrawal
+    </Button>
+  );
   return (
     <div className="space-y-4">
       {/* Employees hub "Withdrawals" tab: the Payroll hub PageHeader titles the page; keep the actions only. */}
@@ -130,7 +132,9 @@ export default function FactoryEmployeeWithdrawalsTab() {
                     <TableHead>Employee</TableHead>
                     <TableHead>Code</TableHead>
                     <TableHead className="text-end">Balance</TableHead>
-                    <TableHead />
+                    <TableHead>
+                      <span className="sr-only">Actions</span>
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 {renderTableBody(shown, recordChanges, setSingleForm, setSingleOpen)}
@@ -200,8 +204,9 @@ export default function FactoryEmployeeWithdrawalsTab() {
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Date</Label>
+                <Label htmlFor="input-bulk-date">Date</Label>
                 <Input
+                  id="input-bulk-date"
                   type="date"
                   value={bulkForm.date}
                   onChange={(e) => setBulkForm((f) => ({ ...f, date: e.target.value }))}
@@ -220,8 +225,9 @@ export default function FactoryEmployeeWithdrawalsTab() {
               </div>
             </div>
             <div>
-              <Label>Notes (optional)</Label>
+              <Label htmlFor="input-bulk-notes">Notes (optional)</Label>
               <Textarea
+                id="input-bulk-notes"
                 placeholder="Optional notes for all entries…"
                 rows={2}
                 value={bulkForm.notes}

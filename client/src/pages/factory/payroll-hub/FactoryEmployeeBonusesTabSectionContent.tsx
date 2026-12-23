@@ -67,7 +67,9 @@ export function FactoryEmployeeBonusesTabSectionContent({
               {visibleColumns.notes && (
                 <TableHead className="text-xs font-semibold uppercase tracking-wide">Notes</TableHead>
               )}
-              <TableHead />
+              <TableHead>
+                <span className="sr-only">Actions</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

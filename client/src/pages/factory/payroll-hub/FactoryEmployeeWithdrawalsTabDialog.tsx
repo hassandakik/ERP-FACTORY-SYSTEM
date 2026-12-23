@@ -54,12 +54,12 @@ export function FactoryEmployeeWithdrawalsTabDialog({
         </DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label>Employee</Label>
+            <Label htmlFor="select-single-employee">Employee</Label>
             <Select
               value={singleForm.employeeId}
               onValueChange={(v) => setSingleForm((f) => ({ ...f, employeeId: v }))}
             >
-              <SelectTrigger data-testid="select-single-employee">
+              <SelectTrigger id="select-single-employee" data-testid="select-single-employee">
                 <SelectValue placeholder="Select employee" />
               </SelectTrigger>
               <SelectContent>
@@ -86,8 +86,9 @@ export function FactoryEmployeeWithdrawalsTabDialog({
           </div>
           <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
             <div>
-              <Label>Date</Label>
+              <Label htmlFor="input-withdraw-date">Date</Label>
               <Input
+                id="input-withdraw-date"
                 type="date"
                 value={singleForm.date}
                 onChange={(e) => setSingleForm((f) => ({ ...f, date: e.target.value }))}
@@ -95,8 +96,9 @@ export function FactoryEmployeeWithdrawalsTabDialog({
               />
             </div>
             <div>
-              <Label>Amount</Label>
+              <Label htmlFor="input-withdraw-amount">Amount</Label>
               <NumericInput
+                id="input-withdraw-amount"
                 placeholder="0.00"
                 min="0"
                 step="0.01"
@@ -117,8 +119,9 @@ export function FactoryEmployeeWithdrawalsTabDialog({
             />
           </div>
           <div>
-            <Label>Notes (optional)</Label>
+            <Label htmlFor="input-withdraw-notes">Notes (optional)</Label>
             <Textarea
+              id="input-withdraw-notes"
               placeholder="Optional notes…"
               rows={2}
               value={singleForm.notes}

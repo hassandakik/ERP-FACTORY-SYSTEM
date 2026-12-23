@@ -81,8 +81,11 @@ export default function FactoryEmployeeAttendanceTab() {
             <CardContent className="px-4 py-4 sm:px-5 sm:py-5">
               <div className="flex flex-wrap items-end gap-3 sm:gap-4">
                 <div className="flex flex-col gap-1">
-                  <Label className="text-xs text-muted-foreground">Attendance Date</Label>
+                  <Label className="text-xs text-muted-foreground" htmlFor="input-attendance-date">
+                    Attendance Date
+                  </Label>
                   <Input
+                    id="input-attendance-date"
                     type="date"
                     max={attendanceToday()}
                     value={selectedDate}
