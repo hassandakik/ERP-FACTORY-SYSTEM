@@ -1,3 +1,4 @@
+import { normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
 import { eq, and } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { vouchers, voucherEntries } from "@shared/schema";
@@ -38,7 +39,7 @@ function verifyTarget(row: Entry, line: Line, rate: string, currency: string) {
   };
   if (
     ids[line.targetKind] !== line.targetId ||
-    row.transactionCurrency !== currency ||
+    row.transactionCurrency !== normalizeAccountingCurrencyAlias(currency) ||
     row.rateConvention !== "TRANSACTION_PER_BASE" ||
     !row.historicalExchangeRate ||
     !new Decimal(row.historicalExchangeRate).eq(rate) ||
@@ -80,7 +81,7 @@ function matchesVoucher(v: typeof vouchers.$inferSelect, e: PostingEffect) {
     v.reversalOfVoucherId !== null ||
     (v.sourceModule ?? "ERP") !== "ERP" ||
     v.voucherType !== e.voucherType ||
-    v.currency !== e.currency ||
+    v.currency !== normalizeAccountingCurrencyAlias(e.currency) ||
     v.voucherDate !== e.businessDate ||
     (v.effectiveDate ?? v.voucherDate) !== e.effectiveDate
   );
