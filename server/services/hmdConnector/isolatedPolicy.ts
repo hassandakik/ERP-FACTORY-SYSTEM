@@ -59,6 +59,16 @@ function permitsRemaining({ companyType, locationId }: Access, rule: Rule) {
   return true;
 }
 function permitsCompany(access: Access, rule: Rule) {
+  if (rule.id.startsWith("business.")) {
+    const group = rule.permission.split(".")[0];
+    return (
+      access.role === "Admin" &&
+      !access.customType &&
+      !access.viewOnly &&
+      access.can(rule.permission, "view") &&
+      (group === "factory" ? ["factory", "factory_v2"].includes(access.companyType) : group === access.companyType)
+    );
+  }
   if (rule.id.startsWith("phase11.")) {
     const group = rule.permission.split(".")[0];
     if (group === "factory" ? !["factory", "factory_v2"].includes(access.companyType) : group !== access.companyType)
@@ -112,8 +122,9 @@ async function privilegedPermissions({ client, id, intent, rule }: Scope) {
 }
 async function permitsFeatures(scope: Scope) {
   const { client, id, intent, access, rule } = scope;
-  if (!/^phase(9|10|11)\./.test(rule.id) || !rule.features?.length) return true;
-  if (!(await allowErpFeatures(client, access, rule.features))) return false;
+  if (!/^(phase9|phase10|phase11|business)\./.test(rule.id) || !rule.features?.length) return true;
+  if (!(await allowErpFeatures(client, access, rule.features, rule.id.startsWith("business.") && scope.approval)))
+    return false;
   if (rule.id.startsWith("phase9.") || rule.permission.startsWith("factory.")) {
     const denied = await client.query(
       "select 1 from factory_user_profiles where company_id=$1 and user_id=$2 and (not has_factory_access or hide_all_costs or cardinality(hidden_cost_fields)>0) for share",
@@ -218,7 +229,11 @@ export function isolatedPolicy(
     // An expired in-memory preview cannot authorize work. After restart, the
     // kernel can still replay the exact committed receipt locked by this same
     // transaction. It checks the fingerprint again before returning the receipt.
-    if (intent.risk !== "sensitive" || !intent.idempotencyKey || !/^phase([6789]|10)\./.test(intent.operationId))
+    if (
+      intent.risk !== "sensitive" ||
+      !intent.idempotencyKey ||
+      !/^(phase[6789]|phase10|business)\./.test(intent.operationId)
+    )
       return false;
     const tx = current();
     if (!tx || tx.context !== client) return false;

@@ -2052,11 +2052,11 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedRegistry.ts",
-      "blobSha": "e1fb6bffb99c88dad9d8f91c5dc57aa3572bddcb"
+      "blobSha": "30893a1be95873122da3bc1beeb63d5b918ee830"
     },
     {
       "path": "server/services/hmdConnector/isolatedPolicy.ts",
-      "blobSha": "5c2be8227bc7f8f1366aabcac0aa8e43735da0fa"
+      "blobSha": "3536f683a55069a72b9768079d6864be16b94c7c"
     },
     {
       "path": "server/services/hmdConnector/purchaseImportBindings.ts",
@@ -2477,6 +2477,30 @@
     {
       "path": "tests/hmd-business-reads.database.test.ts",
       "blobSha": "6f0df50fe169c486d6c3df90a03ff0ff448ac51e"
+    },
+    {
+      "path": "server/services/hmdConnector/businessLedger.ts",
+      "blobSha": "9edc7ddf299d74a7be84526673158332da2546ac"
+    },
+    {
+      "path": "server/services/hmdConnector/businessWrites.ts",
+      "blobSha": "a13c4764268ad5b974e5e9055053823b546b90e3"
+    },
+    {
+      "path": "tests/hmd-business-writes.database.test.ts",
+      "blobSha": "30c498625ab273aff70b56534fbf15794a7c5847"
+    },
+    {
+      "path": "server/routes/ledger/ledgerAccountCreate.ts",
+      "blobSha": "9ccbbd608be91ab2bc83b66b2370e8ab023e2794"
+    },
+    {
+      "path": "server/routes/ledger/ledgerAccountUpdate.ts",
+      "blobSha": "49e6f56fea31c063b7bd5c46614e0f5a51af6218"
+    },
+    {
+      "path": "server/routes/ledger/delete.ts",
+      "blobSha": "6125e23e048c4ad1f59dad849e4384ee62c2a517"
     }
   ]
 }

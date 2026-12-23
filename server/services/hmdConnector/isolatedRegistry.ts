@@ -1,3 +1,4 @@
+import { businessWrites, writeRules } from "./businessWrites";
 import { businessRules } from "./businessReadPolicy";
 import { isolatedReports } from "./isolatedReports";
 import type { HmdAccountPeriodReportConfig } from "./accountPeriodReportBinding";
@@ -36,7 +37,7 @@ import type { IsolatedGrant } from "./isolatedIdentity";
 const erpCommit = "b22b2d1ce2e434656546a8f80a3966c745b8d647";
 export type Rule = (typeof catalog.operations)[number];
 function reviewedCatalog() {
-  const reviewed: Rule[] = [...catalog.operations, ...businessRules];
+  const reviewed: Rule[] = [...catalog.operations, ...businessRules, ...writeRules];
   const rules = new Map(reviewed.map((rule) => [rule.id, rule]));
   if (
     catalog.schemaVersion !== 1 ||
@@ -91,6 +92,7 @@ function businessLayers(crypto: SecurityCrypto, vault: IsolatedFileVault, eviden
     ...createHmdRetailStockCountBindings(pin),
   ];
   const layers = [
+    businessWrites(crypto),
     createPhase6Purchasing({
       ...base,
       reviewId: "hmd-purchase-multi-v2",

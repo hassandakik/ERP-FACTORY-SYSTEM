@@ -1,0 +1,77 @@
+[
+  {
+    "resource": "erp.accounts",
+    "action": "create",
+    "routeId": "POST /api/ledger-accounts#1",
+    "features": [
+      "mod_accounting",
+      "page_accounts"
+    ],
+    "permission": "erp.accounts"
+  },
+  {
+    "resource": "erp.accounts",
+    "action": "delete",
+    "routeId": "DELETE /api/ledger-accounts/:id#1",
+    "features": [
+      "mod_accounting",
+      "page_accounts"
+    ],
+    "permission": "erp.accounts"
+  },
+  {
+    "resource": "factory.accounting",
+    "action": "create",
+    "routeId": "POST /api/ledger-accounts#1",
+    "features": [
+      "mod_accounting",
+      "page_accounts",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.accounting",
+    "action": "edit",
+    "routeId": "PUT /api/ledger-accounts/:id#1",
+    "features": [
+      "mod_accounting",
+      "page_accounts",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.accounting",
+    "action": "delete",
+    "routeId": "DELETE /api/ledger-accounts/:id#1",
+    "features": [
+      "mod_accounting",
+      "page_accounts",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "properties.accounts",
+    "action": "edit",
+    "routeId": "PUT /api/ledger-accounts/:id#1",
+    "features": [
+      "mod_accounting",
+      "page_accounts",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
+  },
+  {
+    "resource": "properties.accounts",
+    "action": "delete",
+    "routeId": "DELETE /api/ledger-accounts/:id#1",
+    "features": [
+      "mod_accounting",
+      "page_accounts",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
+  }
+]

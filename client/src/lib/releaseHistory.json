@@ -3,6 +3,7 @@
     "version": "3.39.0",
     "date": "2026-12-23",
     "changes": [
+      "Preview and separately approve ledger creation, renaming and retirement on supported isolated account pages.",
       "Added 32 permission-scoped read and export tools to the isolated connector.",
       "The isolated AI connector can read exchange rates recorded directly between two foreign currencies.",
       "Allow independently approved foreign currency journals when the stored rate and both sides balance exactly.",
