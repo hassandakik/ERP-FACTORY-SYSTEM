@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { getClientDate } from "../../../../lib/dateUtils";
-import { db } from "../../../../db";
+import { db, type DbTransaction } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { createOpeningBalanceInput } from "../rawStockWriteRouteSchemas";
@@ -55,7 +55,8 @@ export function registerOpeningBalanceCreateRoute(app: Express) {
           if (err instanceof UnresolvedExchangeRateError) return res.status(400).json({ message: err.message });
           throw err;
         }
-        const resolveFxRate = () => currencyCode === "USD" ? 1 : (parseMoneyInput(reqFxRate)?.toNumber() ?? Number.NaN);
+        const resolveFxRate = () =>
+          currencyCode === "USD" ? 1 : (parseMoneyInput(reqFxRate)?.toNumber() ?? Number.NaN);
         const fxRate = resolveFxRate();
         const totalPayable = kgInput.times(rateInput);
         const totalPayableUsd = kgInput.times(costPerKgUsd);
@@ -147,127 +148,23 @@ export function registerOpeningBalanceCreateRoute(app: Express) {
             }
           }
 
-          const year = new Date().getFullYear();
-          const existingOBs = await tx
-            .select({ containerNumber: factoryContainers.containerNumber })
-            .from(factoryContainers)
-            .where(
-              and(
-                eq(factoryContainers.companyId, companyId),
-                sql`${factoryContainers.containerNumber} LIKE ${"OB-" + year + "-%"}`
-              )
-            );
-          let nextNum = 1;
-          for (const c of existingOBs) {
-            const parts = c.containerNumber.split("-");
-            const resolveNum = () => parseInt(parts[2]) || 0;
-            const num = resolveNum();
-            if (num >= nextNum) nextNum = num + 1;
-          }
-          const containerNumber = `OB-${year}-${String(nextNum).padStart(4, "0")}`;
-
-          const resolveNotes = () => notes || "Opening balance import";
-          const [container] = await tx
-            .insert(factoryContainers)
-            .values({
-              companyId,
-              containerNumber,
-              supplierId: existingSupplier.id,
-              origin: "Opening Balance",
-              totalKg: String(kgVal),
-              ratePerKg: String(rateVal),
-              declaredKg: String(kgVal),
-              actualReceivedKg: String(kgVal),
-              finalPayableAmount: totalPayable.toString(),
-              differenceKg: "0",
-              currencyCode,
-              fxRateToUsd: String(fxRate),
-              ratePerKgUsd: String(costPerKgUsd),
-              finalPayableAmountUsd: totalPayableUsd.toString(),
-              notes: resolveNotes(),
-              status: "OPENING_BALANCE",
-            })
-            .returning();
-          // Commission processing — auto-create/reuse "[SupplierName] Commission" sub-account
-          const hasCommission = hasCommissionReq;
-          const commCurrency = commCurrencyCode;
-          const commFxRate = commFxRateResolved;
-          const commAmount = hasCommission ? commAmountInput : toMoney(0);
-          const commAmountUsd = commCurrency === "USD" ? commAmount : commAmount.times(commFxRate);
-          let commissionSupplierId: number | null = null;
-          const matchesHasCommissionExistingSupplier = () => hasCommission && existingSupplier;
-          if (matchesHasCommissionExistingSupplier()) {
-            const commName = `${existingSupplier.name} Commission`;
-            const [existing] = await tx
-              .select()
-              .from(factorySuppliers)
-              .where(
-                and(
-                  eq(factorySuppliers.companyId, companyId),
-                  eq(factorySuppliers.parentId, existingSupplier.id),
-                  sql`lower(${factorySuppliers.name}) = lower(${commName})`
-                )
-              )
-              .limit(1);
-            if (existing) {
-              commissionSupplierId = existing.id;
-            } else {
-              const [created] = await tx
-                .insert(factorySuppliers)
-                .values({ companyId, name: commName, isActive: true, parentId: existingSupplier.id })
-                .returning();
-              commissionSupplierId = created.id;
-            }
-          }
-
-          // Opening balance is an actual receipt of stock, so it establishes/updates the
-          // supplier's locked raw-material rate via the same moving-average formula as a
-          // real container offload — must run BEFORE the raw-stock insert so "remaining
-          // kg" reflects stock immediately before this receipt.
-          await applyOffloadMovingAverage(tx, {
+          return createOpeningStockTx(tx, {
             companyId,
-            supplierId: existingSupplier.id,
-            newReceivedKg: kgVal,
-            newContainerLandedCostPerKgUsd: costPerKgUsd,
-          });
-          const buildValuesInput = () => ({
-            companyId,
-            containerId: container.id,
-            receivedKg: String(kgVal),
-            costPerKg: String(rateVal),
-            costPerKgUsd: String(costPerKgUsd),
-            ...(hasCommission
-              ? {
-                  commissionAmount: String(commAmount.toNumber()),
-                  commissionCurrencyCode: commCurrency,
-                  commissionFxRateToUsd: String(commFxRate),
-                  commissionAmountUsd: commAmountUsd.toString(),
-                  commissionSupplierId,
-                }
-              : {}),
-          });
-          const [rawStock] = await tx
-            .insert(factoryRawStock)
-            .values(buildValuesInput())
-            .returning();
-          // Wave 14: the commission held on the opening-balance row posts
-          // FACTORY-COMM-{container} in this transaction (or stays listed).
-          if (hasCommission) await syncContainerCommissionJournalTx(tx, companyId, container.id);
-
-          const today = req.body.txDate || getClientDate(req);
-          await writeDaybookEntry(tx, {
-            companyId,
-            txDate: today,
-            txType: "OPENING_BALANCE_RAW",
-            referenceId: rawStock.id,
-            referenceTable: "factory_raw_stock",
-            description: `Opening balance: ${containerNumber} - ${kgVal} kg at ${rateVal}/kg (${currencyCode})`,
+            existingSupplier,
+            kgVal,
+            rateVal,
+            costPerKgUsd,
             currencyCode,
-            amountCurrency: totalPayable.toNumber(),
-            fxRateToUsd: fxRate,
+            fxRate,
+            totalPayable,
+            totalPayableUsd,
+            notes,
+            commAmountInput: commAmountInput ?? toMoney(0),
+            hasCommissionReq,
+            commCurrencyCode,
+            commFxRateResolved,
+            today: req.body.txDate || getClientDate(req),
           });
-
-          return { container, rawStock };
         });
 
         res.json(result);
@@ -287,4 +184,176 @@ function openingAmounts(supplierName: unknown, receivedKg: unknown, costPerKg: u
   const rateInput = costPerKg ? parseMoneyInput(costPerKg) : null;
   if (rateInput === null || rateInput.lt(0)) return { message: "Cost per KG must be non-negative" };
   return { kgInput, rateInput };
+}
+
+type OpeningRequest = {
+  companyId: number;
+  existingSupplier: { id: number; name: string };
+  kgVal: number;
+  rateVal: number;
+  costPerKgUsd: number;
+  currencyCode: string;
+  fxRate: number;
+  totalPayable: ReturnType<typeof toMoney>;
+  totalPayableUsd: ReturnType<typeof toMoney>;
+  notes: string;
+  commAmountInput: ReturnType<typeof toMoney>;
+  hasCommissionReq: boolean;
+  commCurrencyCode: string;
+  commFxRateResolved: number;
+  today: string;
+};
+async function createOpeningContainer(
+  tx: DbTransaction,
+  {
+    companyId,
+    existingSupplier,
+    kgVal,
+    rateVal,
+    costPerKgUsd,
+    currencyCode,
+    fxRate,
+    totalPayable,
+    totalPayableUsd,
+    notes,
+  }: OpeningRequest
+) {
+  const year = new Date().getFullYear();
+  const existingOBs = await tx
+    .select({ containerNumber: factoryContainers.containerNumber })
+    .from(factoryContainers)
+    .where(
+      and(
+        eq(factoryContainers.companyId, companyId),
+        sql`${factoryContainers.containerNumber} LIKE ${"OB-" + year + "-%"}`
+      )
+    );
+  let nextNum = 1;
+  for (const c of existingOBs) {
+    const parts = c.containerNumber.split("-");
+    const resolveNum = () => parseInt(parts[2]) || 0;
+    const num = resolveNum();
+    if (num >= nextNum) nextNum = num + 1;
+  }
+  const containerNumber = `OB-${year}-${String(nextNum).padStart(4, "0")}`;
+
+  const resolveNotes = () => notes || "Opening balance import";
+  const [container] = await tx
+    .insert(factoryContainers)
+    .values({
+      companyId,
+      containerNumber,
+      supplierId: existingSupplier.id,
+      origin: "Opening Balance",
+      totalKg: String(kgVal),
+      ratePerKg: String(rateVal),
+      declaredKg: String(kgVal),
+      actualReceivedKg: String(kgVal),
+      finalPayableAmount: totalPayable.toString(),
+      differenceKg: "0",
+      currencyCode,
+      fxRateToUsd: String(fxRate),
+      ratePerKgUsd: String(costPerKgUsd),
+      finalPayableAmountUsd: totalPayableUsd.toString(),
+      notes: resolveNotes(),
+      status: "OPENING_BALANCE",
+    })
+    .returning();
+  return { container, containerNumber };
+}
+async function openingCommission(
+  tx: DbTransaction,
+  {
+    companyId,
+    existingSupplier,
+    commAmountInput,
+    hasCommissionReq,
+    commCurrencyCode,
+    commFxRateResolved,
+  }: OpeningRequest
+) {
+  // Commission processing — auto-create/reuse "[SupplierName] Commission" sub-account
+  const hasCommission = hasCommissionReq;
+  const commCurrency = commCurrencyCode;
+  const commFxRate = commFxRateResolved;
+  const commAmount = hasCommission ? commAmountInput : toMoney(0);
+  const commAmountUsd = commCurrency === "USD" ? commAmount : commAmount.times(commFxRate);
+  let commissionSupplierId: number | null = null;
+  const matchesHasCommissionExistingSupplier = () => hasCommission && existingSupplier;
+  if (matchesHasCommissionExistingSupplier()) {
+    const commName = `${existingSupplier.name} Commission`;
+    const [existing] = await tx
+      .select()
+      .from(factorySuppliers)
+      .where(
+        and(
+          eq(factorySuppliers.companyId, companyId),
+          eq(factorySuppliers.parentId, existingSupplier.id),
+          sql`lower(${factorySuppliers.name}) = lower(${commName})`
+        )
+      )
+      .limit(1);
+    if (existing) {
+      commissionSupplierId = existing.id;
+    } else {
+      const [created] = await tx
+        .insert(factorySuppliers)
+        .values({ companyId, name: commName, isActive: true, parentId: existingSupplier.id })
+        .returning();
+      commissionSupplierId = created.id;
+    }
+  }
+
+  return { commissionSupplierId, hasCommission, commCurrency, commFxRate, commAmount, commAmountUsd };
+}
+export async function createOpeningStockTx(tx: DbTransaction, input: OpeningRequest) {
+  const { companyId, existingSupplier, kgVal, rateVal, costPerKgUsd, currencyCode, fxRate, totalPayable, today } =
+    input;
+  const { container, containerNumber } = await createOpeningContainer(tx, input);
+  const { commissionSupplierId, hasCommission, commCurrency, commFxRate, commAmount, commAmountUsd } =
+    await openingCommission(tx, input);
+  // Opening balance is an actual receipt of stock, so it establishes/updates the
+  // supplier's locked raw-material rate via the same moving-average formula as a
+  // real container offload — must run BEFORE the raw-stock insert so "remaining
+  // kg" reflects stock immediately before this receipt.
+  await applyOffloadMovingAverage(tx, {
+    companyId,
+    supplierId: existingSupplier.id,
+    newReceivedKg: kgVal,
+    newContainerLandedCostPerKgUsd: costPerKgUsd,
+  });
+  const buildValuesInput = () => ({
+    companyId,
+    containerId: container.id,
+    receivedKg: String(kgVal),
+    costPerKg: String(rateVal),
+    costPerKgUsd: String(costPerKgUsd),
+    ...(hasCommission
+      ? {
+          commissionAmount: String(commAmount.toNumber()),
+          commissionCurrencyCode: commCurrency,
+          commissionFxRateToUsd: String(commFxRate),
+          commissionAmountUsd: commAmountUsd.toString(),
+          commissionSupplierId,
+        }
+      : {}),
+  });
+  const [rawStock] = await tx.insert(factoryRawStock).values(buildValuesInput()).returning();
+  // Wave 14: the commission held on the opening-balance row posts
+  // FACTORY-COMM-{container} in this transaction (or stays listed).
+  if (hasCommission) await syncContainerCommissionJournalTx(tx, companyId, container.id);
+
+  await writeDaybookEntry(tx, {
+    companyId,
+    txDate: today,
+    txType: "OPENING_BALANCE_RAW",
+    referenceId: rawStock.id,
+    referenceTable: "factory_raw_stock",
+    description: `Opening balance: ${containerNumber} - ${kgVal} kg at ${rateVal}/kg (${currencyCode})`,
+    currencyCode,
+    amountCurrency: totalPayable.toNumber(),
+    fxRateToUsd: fxRate,
+  });
+
+  return { container, rawStock };
 }

@@ -5,7 +5,7 @@
  * circular dependency. Behaviour is unchanged.
  */
 import { eq } from "drizzle-orm";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
 import { stockItemCodeAliases, stockItems } from "@shared/schema";
 
 export interface AliasConflict {
@@ -31,10 +31,11 @@ export interface AliasConflict {
  * surface a warning instead of producing a silently wrong comparison.
  */
 export async function buildAliasMap(
-  companyId: number
+  companyId: number,
+  executor: DbTransaction | typeof db = db
 ): Promise<{ map: Map<string, string>; conflicts: AliasConflict[]; names: Map<string, string> }> {
   const [aliases, allItems] = await Promise.all([
-    db
+    executor
       .select({
         aliasCode: stockItemCodeAliases.aliasCode,
         primaryCode: stockItems.code,
@@ -44,7 +45,7 @@ export async function buildAliasMap(
       .from(stockItemCodeAliases)
       .innerJoin(stockItems, eq(stockItemCodeAliases.stockItemId, stockItems.id))
       .where(eq(stockItemCodeAliases.companyId, companyId)),
-    db
+    executor
       .select({ id: stockItems.id, code: stockItems.code, name: stockItems.name, deletedAt: stockItems.deletedAt })
       .from(stockItems)
       .where(eq(stockItems.companyId, companyId)),

@@ -8,7 +8,7 @@ import type { Express, Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
-import { db } from "../../../../db";
+import { db, type DbTransaction } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { deleteOpeningBalanceInput, updateOpeningBalanceInput } from "../rawStockWriteRouteSchemas";
@@ -69,24 +69,7 @@ function registerOpeningBalanceUpdateRoute(app: Express) {
           });
         }
 
-        await db.transaction(async (tx) => {
-          // Safely detach: null out containerId on mix batch sources referencing this container
-          await tx
-            .update(factoryMixBatchSources)
-            .set({ containerId: null })
-            .where(eq(factoryMixBatchSources.containerId, rawStockRow.containerId));
-
-          // Delete the raw stock row
-          await tx.delete(factoryRawStock).where(eq(factoryRawStock.id, id));
-
-          // Soft-delete the container by changing its status
-          await tx
-            .update(factoryContainers)
-            .set({ status: "DELETED" })
-            .where(eq(factoryContainers.id, rawStockRow.containerId));
-          // Wave 14: its commission journal goes with the row.
-          await syncContainerCommissionJournalTx(tx, companyId, rawStockRow.containerId);
-        });
+        await db.transaction((tx) => deleteOpeningStockTx(tx, companyId, id, rawStockRow.containerId));
 
         res.json({ message: "Opening balance deleted. Linked bales remain intact." });
       } catch (error: unknown) {
@@ -95,4 +78,20 @@ function registerOpeningBalanceUpdateRoute(app: Express) {
       }
     }
   );
+}
+
+export async function deleteOpeningStockTx(tx: DbTransaction, companyId: number, id: number, containerId: number) {
+  // Safely detach: null out containerId on mix batch sources referencing this container
+  await tx
+    .update(factoryMixBatchSources)
+    .set({ containerId: null })
+    .where(eq(factoryMixBatchSources.containerId, containerId));
+
+  // Delete the raw stock row
+  await tx.delete(factoryRawStock).where(eq(factoryRawStock.id, id));
+
+  // Soft-delete the container by changing its status
+  await tx.update(factoryContainers).set({ status: "DELETED" }).where(eq(factoryContainers.id, containerId));
+  // Wave 14: its commission journal goes with the row.
+  await syncContainerCommissionJournalTx(tx, companyId, containerId);
 }

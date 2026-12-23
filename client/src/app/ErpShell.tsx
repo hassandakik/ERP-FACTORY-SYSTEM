@@ -1,5 +1,6 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { Suspense, lazy, useState, useRef } from "react";
+import { Suspense, useState, useRef } from "react";
+import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { useLocation } from "wouter";
 import { PhoneSheetDialogs } from "@/components/ui/phone-sheet";
 import { useDocumentAppShell } from "@/hooks/use-document-app-shell";

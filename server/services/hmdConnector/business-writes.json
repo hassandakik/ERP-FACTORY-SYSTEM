@@ -1,0 +1,1012 @@
+[
+  {
+    "resource": "erp.accounts",
+    "action": "create",
+    "routeId": "POST /api/ledger-accounts#1",
+    "features": [
+      "mod_accounting",
+      "page_accounts"
+    ],
+    "permission": "erp.accounts"
+  },
+  {
+    "resource": "erp.accounts",
+    "action": "delete",
+    "routeId": "DELETE /api/ledger-accounts/:id#1",
+    "features": [
+      "mod_accounting",
+      "page_accounts"
+    ],
+    "permission": "erp.accounts"
+  },
+  {
+    "resource": "factory.accounting",
+    "action": "create",
+    "routeId": "POST /api/ledger-accounts#1",
+    "features": [
+      "mod_accounting",
+      "page_accounts",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.accounting",
+    "action": "edit",
+    "routeId": "PUT /api/ledger-accounts/:id#1",
+    "features": [
+      "mod_accounting",
+      "page_accounts",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.accounting",
+    "action": "delete",
+    "routeId": "DELETE /api/ledger-accounts/:id#1",
+    "features": [
+      "mod_accounting",
+      "page_accounts",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "properties.accounts",
+    "action": "edit",
+    "routeId": "PUT /api/ledger-accounts/:id#1",
+    "features": [
+      "mod_accounting",
+      "page_accounts",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
+  },
+  {
+    "resource": "properties.accounts",
+    "action": "delete",
+    "routeId": "DELETE /api/ledger-accounts/:id#1",
+    "features": [
+      "mod_accounting",
+      "page_accounts",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
+  },
+  {
+    "resource": "factory.vouchers.create",
+    "action": "reverse",
+    "routeId": "POST /api/vouchers/:voucherId/exact-reversal#1",
+    "features": [
+      "mod_factory",
+      "mod_accounting",
+      "page_accounts"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.vouchers.edit",
+    "action": "reverse",
+    "routeId": "POST /api/vouchers/:voucherId/exact-reversal#1",
+    "features": [
+      "mod_factory",
+      "mod_accounting",
+      "page_accounts"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.daybook",
+    "action": "reverse",
+    "routeId": "POST /api/vouchers/:voucherId/exact-reversal#1",
+    "features": [
+      "mod_factory",
+      "mod_accounting",
+      "page_accounts"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "erp.vouchers.create",
+    "action": "finalize",
+    "routeId": "POST /api/vouchers/:id/finalize#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "erp.vouchers.optional",
+    "action": "finalize",
+    "routeId": "POST /api/vouchers/:id/finalize#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "erp.daybook",
+    "action": "finalize",
+    "routeId": "POST /api/vouchers/:id/finalize#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "factory.vouchers.create",
+    "action": "finalize",
+    "routeId": "POST /api/vouchers/:id/finalize#1",
+    "features": [
+      "mod_accounting",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.daybook",
+    "action": "finalize",
+    "routeId": "POST /api/vouchers/:id/finalize#1",
+    "features": [
+      "mod_accounting",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "properties.daybook",
+    "action": "finalize",
+    "routeId": "POST /api/vouchers/:id/finalize#1",
+    "features": [
+      "mod_accounting",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
+  },
+  {
+    "resource": "properties.vouchers.create",
+    "action": "finalize",
+    "routeId": "POST /api/vouchers/:id/finalize#1",
+    "features": [
+      "mod_accounting",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
+  },
+  {
+    "resource": "erp.vouchers.create",
+    "action": "edit",
+    "routeId": "PATCH /api/vouchers/:id/journal#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "erp.vouchers.create",
+    "action": "delete",
+    "routeId": "DELETE /api/vouchers/:id#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "erp.vouchers.edit",
+    "action": "edit",
+    "routeId": "PATCH /api/vouchers/:id/journal#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "erp.vouchers.edit",
+    "action": "delete",
+    "routeId": "DELETE /api/vouchers/:id#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "erp.vouchers.optional",
+    "action": "delete",
+    "routeId": "DELETE /api/vouchers/:id#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "erp.daybook",
+    "action": "edit",
+    "routeId": "PATCH /api/vouchers/:id/journal#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "erp.daybook",
+    "action": "delete",
+    "routeId": "DELETE /api/vouchers/:id#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "factory.vouchers.create",
+    "action": "edit",
+    "routeId": "PATCH /api/vouchers/:id/journal#1",
+    "features": [
+      "mod_accounting",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.vouchers.create",
+    "action": "delete",
+    "routeId": "DELETE /api/vouchers/:id#1",
+    "features": [
+      "mod_accounting",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.vouchers.edit",
+    "action": "edit",
+    "routeId": "PATCH /api/vouchers/:id/journal#1",
+    "features": [
+      "mod_accounting",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.vouchers.edit",
+    "action": "delete",
+    "routeId": "DELETE /api/vouchers/:id#1",
+    "features": [
+      "mod_accounting",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "properties.daybook",
+    "action": "edit",
+    "routeId": "PATCH /api/vouchers/:id/journal#1",
+    "features": [
+      "mod_accounting",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
+  },
+  {
+    "resource": "properties.daybook",
+    "action": "delete",
+    "routeId": "DELETE /api/vouchers/:id#1",
+    "features": [
+      "mod_accounting",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
+  },
+  {
+    "resource": "properties.vouchers.create",
+    "action": "edit",
+    "routeId": "PATCH /api/vouchers/:id/journal#1",
+    "features": [
+      "mod_accounting",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
+  },
+  {
+    "resource": "properties.vouchers.create",
+    "action": "delete",
+    "routeId": "DELETE /api/vouchers/:id#1",
+    "features": [
+      "mod_accounting",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
+  },
+  {
+    "resource": "properties.vouchers.edit",
+    "action": "edit",
+    "routeId": "PATCH /api/vouchers/:id/journal#1",
+    "features": [
+      "mod_accounting",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
+  },
+  {
+    "resource": "properties.vouchers.edit",
+    "action": "delete",
+    "routeId": "DELETE /api/vouchers/:id#1",
+    "features": [
+      "mod_accounting",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
+  },
+  {
+    "resource": "erp.accounting.create",
+    "action": "create",
+    "routeId": "POST /api/vouchers/with-entries#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.accounts"
+  },
+  {
+    "resource": "factory.vouchers.create",
+    "action": "create",
+    "routeId": "POST /api/vouchers/with-entries#1",
+    "features": [
+      "mod_accounting",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.accounting.create",
+    "action": "create",
+    "routeId": "POST /api/vouchers/with-entries#1",
+    "features": [
+      "mod_accounting",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.daybook",
+    "action": "create",
+    "routeId": "POST /api/vouchers/with-entries#1",
+    "features": [
+      "mod_accounting",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "erp.rentals",
+    "action": "create",
+    "routeId": "POST /api/erp/rental/units#1",
+    "features": [
+      "mod_erp"
+    ],
+    "permission": "properties.units"
+  },
+  {
+    "resource": "erp.rentals",
+    "action": "edit",
+    "routeId": "PATCH /api/erp/rental/units/:id#1",
+    "features": [
+      "mod_erp"
+    ],
+    "permission": "properties.units"
+  },
+  {
+    "resource": "erp.rentals",
+    "action": "delete",
+    "routeId": "DELETE /api/erp/rental/units/:id#1",
+    "features": [
+      "mod_erp"
+    ],
+    "permission": "properties.units"
+  },
+  {
+    "resource": "factory.rentals",
+    "action": "create",
+    "routeId": "POST /api/factory/rental/units#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "properties.units"
+  },
+  {
+    "resource": "factory.rentals",
+    "action": "edit",
+    "routeId": "PATCH /api/factory/rental/units/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "properties.units"
+  },
+  {
+    "resource": "factory.rentals",
+    "action": "delete",
+    "routeId": "DELETE /api/factory/rental/units/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "properties.units"
+  },
+  {
+    "resource": "erp.parties",
+    "action": "create",
+    "routeId": "POST /api/customers#1",
+    "features": [
+      "mod_erp",
+      "page_customers"
+    ],
+    "permission": "erp.customers"
+  },
+  {
+    "resource": "erp.parties",
+    "action": "edit",
+    "routeId": "PUT /api/customers/:id#1",
+    "features": [
+      "mod_erp",
+      "page_customers"
+    ],
+    "permission": "erp.customers"
+  },
+  {
+    "resource": "erp.suppliers.edit",
+    "action": "edit",
+    "routeId": "PATCH /api/suppliers/:id#1",
+    "features": [
+      "mod_erp",
+      "page_suppliers"
+    ],
+    "permission": "erp.suppliers"
+  },
+  {
+    "resource": "erp.suppliers.proformas",
+    "action": "create",
+    "routeId": "POST /api/suppliers/:supplierId/proformas#1",
+    "features": [
+      "mod_erp",
+      "page_suppliers"
+    ],
+    "permission": "erp.suppliers"
+  },
+  {
+    "resource": "erp.suppliers.proformas",
+    "action": "edit",
+    "routeId": "PATCH /api/suppliers/:supplierId/proformas/:proformaId#1",
+    "features": [
+      "mod_erp",
+      "page_suppliers"
+    ],
+    "permission": "erp.suppliers"
+  },
+  {
+    "resource": "factory.invoicing",
+    "action": "approve",
+    "routeId": "POST /api/factory/customer-orders/:id/verify#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.customer_orders"
+  },
+  {
+    "resource": "factory.sales.verify",
+    "action": "approve",
+    "routeId": "POST /api/factory/customer-orders/:id/verify#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.customer_orders"
+  },
+  {
+    "resource": "factory.invoicing",
+    "action": "edit",
+    "routeId": "PATCH /api/factory/customer-orders/:id/date#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.customer_orders"
+  },
+  {
+    "resource": "factory.stock-allocation",
+    "action": "delete",
+    "routeId": "DELETE /api/factory/customer-orders/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.customer_orders"
+  },
+  {
+    "resource": "factory.invoicing",
+    "action": "delete",
+    "routeId": "DELETE /api/factory/customer-orders/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.customer_orders"
+  },
+  {
+    "resource": "factory.production.pressing",
+    "action": "edit",
+    "routeId": "PUT /api/factory/pressing-machines/report/hourly-targets#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.production"
+  },
+  {
+    "resource": "factory.workers",
+    "action": "create",
+    "routeId": "POST /api/factory/workers#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.employees"
+  },
+  {
+    "resource": "factory.workers",
+    "action": "delete",
+    "routeId": "DELETE /api/factory/workers/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.employees"
+  },
+  {
+    "resource": "factory.loading",
+    "action": "create",
+    "routeId": "POST /api/factory/customer-orders/:id/loading-dispatches#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
+  },
+  {
+    "resource": "factory.loading",
+    "action": "edit",
+    "routeId": "PUT /api/factory/customer-orders/:id/loading-dispatches/:dispatchId/allocations#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
+  },
+  {
+    "resource": "erp.stock",
+    "action": "create",
+    "routeId": "POST /api/stock-items#1",
+    "features": [
+      "mod_inventory",
+      "page_stock_items"
+    ],
+    "permission": "erp.stock_items"
+  },
+  {
+    "resource": "erp.stock",
+    "action": "delete",
+    "routeId": "DELETE /api/stock-items/:id#1",
+    "features": [
+      "mod_inventory",
+      "page_stock_items"
+    ],
+    "permission": "erp.stock_items"
+  },
+  {
+    "resource": "erp.stock.import",
+    "action": "import",
+    "routeId": "POST /api/stock-items/import#1",
+    "features": [
+      "mod_inventory",
+      "act_import_data",
+      "page_stock_items"
+    ],
+    "permission": "erp.stock_items"
+  },
+  {
+    "resource": "factory.daybook",
+    "action": "edit",
+    "routeId": "PUT /api/factory/daybook/:entryId#1",
+    "features": [
+      "mod_factory",
+      "mod_accounting",
+      "page_accounts"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.daybook",
+    "action": "delete",
+    "routeId": "DELETE /api/factory/daybook/entry/:id#1",
+    "features": [
+      "mod_factory",
+      "mod_accounting",
+      "page_accounts"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.loading.scan",
+    "action": "create",
+    "routeId": "POST /api/factory/customer-orders/:id/loading-dispatches/:dispatchId/scans#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
+  },
+  {
+    "resource": "factory.loading.scan",
+    "action": "edit",
+    "routeId": "POST /api/factory/customer-orders/:id/loading-dispatches/:dispatchId/scans/:scanId/remove#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
+  },
+  {
+    "resource": "factory.stock-allocation",
+    "action": "edit",
+    "routeId": "PATCH /api/factory/customer-orders/:id/link-proforma#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.customer_orders"
+  },
+  {
+    "resource": "factory.loading",
+    "action": "finalize",
+    "routeId": "POST /api/factory/customer-orders/:id/loading-dispatches/:dispatchId/close#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
+  },
+  {
+    "resource": "factory.stock-allocation.proforma-edit",
+    "action": "edit",
+    "routeId": "PUT /api/factory/customer-proformas/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.customer_orders"
+  },
+  {
+    "resource": "factory.bales",
+    "action": "edit",
+    "routeId": "PATCH /api/factory/bales/:id/weight#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.bales"
+  },
+  {
+    "resource": "factory.bales",
+    "action": "delete",
+    "routeId": "DELETE /api/factory/bales/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.bales"
+  },
+  {
+    "resource": "factory.containers",
+    "action": "create",
+    "routeId": "POST /api/factory/containers#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
+  },
+  {
+    "resource": "factory.containers",
+    "action": "delete",
+    "routeId": "DELETE /api/factory/containers/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
+  },
+  {
+    "resource": "factory.containers.new",
+    "action": "create",
+    "routeId": "POST /api/factory/containers#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
+  },
+  {
+    "resource": "factory.containers",
+    "action": "approve",
+    "routeId": "PATCH /api/factory/containers/:id/confirm-duty#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
+  },
+  {
+    "resource": "factory.containers",
+    "action": "edit",
+    "routeId": "PATCH /api/factory/containers/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
+  },
+  {
+    "resource": "erp.sales.tools",
+    "action": "approve",
+    "routeId": "POST /api/stock-transfers/:id/approve#1",
+    "features": [
+      "mod_inventory",
+      "act_transfer_stock"
+    ],
+    "permission": "erp.sales"
+  },
+  {
+    "resource": "erp.stock-transfers.create",
+    "action": "approve",
+    "routeId": "POST /api/stock-transfers/:id/approve#1",
+    "features": [
+      "mod_inventory",
+      "act_transfer_stock"
+    ],
+    "permission": "erp.stock_transfers"
+  },
+  {
+    "resource": "erp.containers.detail",
+    "action": "create",
+    "routeId": "POST /api/containers/:containerId/loaded-items#1",
+    "features": [
+      "mod_inventory"
+    ],
+    "permission": "erp.containers"
+  },
+  {
+    "resource": "erp.purchase-orders.edit",
+    "action": "delete",
+    "routeId": "DELETE /api/purchase-orders/:id#1",
+    "features": [
+      "mod_erp"
+    ],
+    "permission": "erp.purchase_orders"
+  },
+  {
+    "resource": "erp.containers",
+    "action": "create",
+    "routeId": "POST /api/containers#1",
+    "features": [
+      "mod_inventory"
+    ],
+    "permission": "erp.containers"
+  },
+  {
+    "resource": "erp.containers",
+    "action": "delete",
+    "routeId": "DELETE /api/containers/:id#1",
+    "features": [
+      "mod_inventory"
+    ],
+    "permission": "erp.containers"
+  },
+  {
+    "resource": "erp.containers.detail",
+    "action": "delete",
+    "routeId": "DELETE /api/containers/:id#1",
+    "features": [
+      "mod_inventory"
+    ],
+    "permission": "erp.containers"
+  },
+  {
+    "resource": "factory.inventory",
+    "action": "create",
+    "routeId": "POST /api/factory/raw-stock/opening-balance#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.raw_stock"
+  },
+  {
+    "resource": "factory.inventory",
+    "action": "delete",
+    "routeId": "DELETE /api/factory/raw-stock/opening-balance/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.raw_stock"
+  },
+  {
+    "resource": "factory.import",
+    "action": "import",
+    "routeId": "POST /api/factory/import/raw-stock#1",
+    "features": [
+      "mod_factory",
+      "act_import_data"
+    ],
+    "permission": "factory.raw_stock"
+  },
+  {
+    "resource": "factory.mixing",
+    "action": "create",
+    "routeId": "POST /api/factory/mix-batches#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.mix_batches"
+  },
+  {
+    "resource": "factory.mixing",
+    "action": "edit",
+    "routeId": "PATCH /api/factory/mix-batches/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.mix_batches"
+  },
+  {
+    "resource": "factory.invoicing",
+    "action": "reverse",
+    "routeId": "POST /api/factory/customer-orders/:id/unfinalize#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.customer_orders"
+  },
+  {
+    "resource": "factory.invoicing",
+    "action": "void",
+    "routeId": "POST /api/factory/customer-orders/:id/cancel#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.customer_orders"
+  },
+  {
+    "resource": "factory.payroll",
+    "action": "create",
+    "routeId": "POST /api/factory/payroll/generate#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.payroll"
+  },
+  {
+    "resource": "factory.payroll",
+    "action": "edit",
+    "routeId": "PATCH /api/factory/payroll/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.payroll"
+  },
+  {
+    "resource": "factory.bales.relabel",
+    "action": "edit",
+    "routeId": "POST /api/factory/bales/relabel/apply#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.bales"
+  },
+  {
+    "resource": "factory.containers",
+    "action": "reverse",
+    "routeId": "POST /api/factory/containers/:id/reverse-offload#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
+  },
+  {
+    "resource": "retail.products",
+    "action": "create",
+    "routeId": "POST /api/retail/products#1",
+    "features": [
+      "fld_cost_price"
+    ],
+    "permission": "retail.stock_items"
+  },
+  {
+    "resource": "factory.daybook",
+    "action": "void",
+    "routeId": "DELETE /api/factory/daybook/entry/:id/void#1",
+    "features": [
+      "mod_factory",
+      "mod_accounting",
+      "page_accounts"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "properties.rentals",
+    "action": "create",
+    "routeId": "POST /api/properties/rental/contracts#1",
+    "features": [
+      "mod_properties"
+    ],
+    "permission": "properties.contracts"
+  },
+  {
+    "resource": "erp.purchase-orders.edit",
+    "action": "edit",
+    "routeId": "PATCH /api/purchase-orders/:id#1",
+    "features": [
+      "mod_erp"
+    ],
+    "permission": "erp.purchase_orders"
+  },
+  {
+    "resource": "erp.containers.git",
+    "action": "create",
+    "routeId": "POST /api/git/containers/import-excel#1",
+    "features": [
+      "act_import_data"
+    ],
+    "permission": "erp.containers"
+  },
+  {
+    "resource": "erp.stock.closing-summary",
+    "action": "edit",
+    "routeId": "POST /api/reports/carryforward-closing-stock#1",
+    "features": [
+      "mod_analytics",
+      "fld_cost_price"
+    ],
+    "permission": "erp.inventory"
+  },
+  {
+    "resource": "erp.sales.pos-edit",
+    "action": "edit",
+    "routeId": "PUT /api/vouchers/:id/sales#1",
+    "features": [
+      "mod_accounting",
+      "mod_pos",
+      "mod_inventory",
+      "fld_cost_price"
+    ],
+    "permission": "erp.sales"
+  },
+  {
+    "resource": "erp.sales.item-replacement",
+    "action": "edit",
+    "routeId": "POST /api/pos/item-replacements#1",
+    "features": [
+      "mod_pos",
+      "mod_accounting",
+      "mod_inventory",
+      "fld_cost_price"
+    ],
+    "permission": "erp.sales"
+  },
+  {
+    "resource": "erp.sales.pos-import",
+    "action": "import",
+    "routeId": "POST /api/pos-import/import#1",
+    "features": [
+      "act_import_data",
+      "mod_pos",
+      "mod_accounting",
+      "mod_inventory",
+      "fld_cost_price"
+    ],
+    "permission": "erp.sales"
+  },
+  {
+    "resource": "erp.sales.tools",
+    "action": "edit",
+    "routeId": "PUT /api/vouchers/:id/sales#1",
+    "features": [
+      "mod_accounting",
+      "mod_pos",
+      "mod_inventory",
+      "fld_cost_price"
+    ],
+    "permission": "erp.sales"
+  },
+  {
+    "resource": "pos.role-workspace",
+    "action": "approve",
+    "routeId": "POST /api/pos-transfer-approval/destination/:destinationId/approve-send#1",
+    "features": [],
+    "permission": "retail.pos"
+  }
+]

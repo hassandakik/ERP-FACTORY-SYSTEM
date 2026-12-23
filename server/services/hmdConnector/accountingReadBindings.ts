@@ -1,3 +1,4 @@
+import { readConnectorVoucher } from "./ledgerVoucher";
 import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { connectorTransaction } from "./connectorTransaction";
@@ -9,7 +10,6 @@ import {
   readConnectorFxRate,
   readConnectorReconciliation,
   readConnectorTrialBalance,
-  readConnectorVoucher,
 } from "../accounting/connectorAccountingReadService";
 import { readBoundedAccountStatementPage } from "../reportBuilder/source-engine/accountStatementSource";
 import { applyUserFeatureOverrides, isUserOverrideEligibleRole } from "@shared/userAccessOverrides";
@@ -110,7 +110,7 @@ export function createHmdAccountingReadBindings(input: { erpCommit: string }): r
       authorize: (context: unknown, actor: ConnectorActor, companyId: number, request: StatementRequest) =>
         authorizeAccounting(context, actor, companyId, [sensitiveForStatement(request)]),
       read: async (context: unknown, _actor: ConnectorActor, companyId: number, request: StatementRequest) =>
-        withRevision(await readBoundedAccountStatementPage(asTransaction(context), { companyId, ...request })),
+        withRevision(await readBoundedAccountStatementPage(asTransaction(context), { ...request, companyId })),
     }),
     Object.freeze({
       key: "trial_balance" as const,

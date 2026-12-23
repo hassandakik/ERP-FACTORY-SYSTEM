@@ -16,7 +16,7 @@ export async function authorizePosDraft(
   actor: Actor,
   companyId: number,
   locationId: number,
-  action: Extract<AccessControlAction, "view" | "create" | "edit" | "delete">
+  action: Extract<AccessControlAction, "view" | "create" | "edit" | "delete" | "approve">
 ): Promise<boolean> {
   if (!actor?.employeeId || !Number.isSafeInteger(companyId) || companyId <= 0 || !Number.isSafeInteger(locationId)) {
     return false;

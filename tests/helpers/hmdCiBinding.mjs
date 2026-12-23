@@ -1,7 +1,8 @@
 import { expect, inject } from "vitest";
 
-// setupFiles run before the suite imports the ERP pool. Vitest isolates each file.
-if (/[/\\]hmd-connector-[\w-]+\.database\.test\.ts$/.test(expect.getState().testPath ?? "")) {
-  const database = inject("hmdTestDatabase");
-  if (database) process.env.DATABASE_URL = database;
+// Resolve the isolated database before importing the ERP pool in each Vitest fork.
+const match = /[/\\]hmd-(?:connector|business)-([\w-]+)\.database\.test\.ts$/.exec(expect.getState().testPath ?? "");
+if (match) {
+  const databases = inject("hmdTestDatabases");
+  if (databases) process.env.DATABASE_URL = databases[match[1]] ?? databases.default;
 }

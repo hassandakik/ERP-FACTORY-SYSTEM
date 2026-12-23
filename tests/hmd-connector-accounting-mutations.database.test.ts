@@ -1,3 +1,4 @@
+import { exerciseForeignPostings } from "./helpers/hmdForeignPostings";
 import { withConcurrentExecution } from "./helpers/hmdConcurrentExecution";
 import { requirePresent } from "../server/lib/requirePresent";
 import { randomBytes } from "node:crypto";
@@ -456,6 +457,32 @@ describe("HMD canonical accounting mutations on PostgreSQL", () => {
       { transaction_credit_amount: "125.000000", base_credit_amount: "5.000000" },
       { transaction_debit_amount: "125.000000", base_debit_amount: "5.000000" },
     ]);
+    const historical = (await db.select().from(vouchers).where(eq(vouchers.companyId, companyId))).filter(
+      (v) => v.currency === "ZMW"
+    );
+    expect(historical).toHaveLength(2);
+    await isolated.query(rateSql, [companyId, "26", today]);
+    for (const { id: voucherId } of historical) {
+      const { data } = await read("voucher_read", { voucherId });
+      expect(data).toMatchObject({ currency: "ZMW", exchangeRate: "25", baseTotal: "5.000000", total: "125.00" });
+      await approveAndExecute(
+        "voucher_reverse",
+        { voucherId, expectedRevision: data.revision, businessDate: today, reason: "Preserve historical conversion" },
+        "native-reverse-" + voucherId + "-" + suffix
+      );
+    }
+    await exerciseForeignPostings({
+      read,
+      companyId,
+      today,
+      suffix,
+      journalRequest,
+      fx,
+      expenseAccountId,
+      incomeAccountId,
+      approve,
+      execute,
+    });
     await isolated.query(
       `INSERT INTO erp_management_period_events(company_id,revision,locked_through,baseline,snapshot_hash,actor_id,reason)
        VALUES ($1,1,$2,$3::jsonb,$4,$5,'synthetic HMD lock')`,

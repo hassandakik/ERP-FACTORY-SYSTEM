@@ -1,4 +1,5 @@
-import { useState, Suspense, lazy } from "react";
+import { useState, Suspense } from "react";
+import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen } from "lucide-react";
 import { globalLedgerAccountMatches, isGlobalLedgerCompanyType } from "@shared/globalLedgerPolicy";

@@ -2,7 +2,7 @@
 import type Decimal from "decimal.js";
 import { and, eq } from "drizzle-orm";
 import { factoryPayrolls } from "@shared/schema";
-import type { Database } from "../../db";
+import type { DatabaseOrTransaction } from "../../db";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../lib/money";
 import { PayrollServiceError } from "./payrollServiceError";
 import {
@@ -40,7 +40,7 @@ export interface UpdateFactoryPayrollInput {
 }
 
 /** The payroll row (after production-bonus preparation, which can change its bonus and net). */
-export async function loadPayroll(db: Database, id: number, companyId: number): Promise<FactoryPayroll> {
+export async function loadPayroll(db: DatabaseOrTransaction, id: number, companyId: number): Promise<FactoryPayroll> {
   const where = and(eq(factoryPayrolls.id, id), eq(factoryPayrolls.companyId, companyId));
   const [existing] = await db.select().from(factoryPayrolls).where(where);
   if (!existing) throw new PayrollServiceError(404, "Payroll record not found");
@@ -62,7 +62,7 @@ const EMPTY_PRODUCTION_TOTALS = {
   rejectedCount: 0,
 };
 
-export async function productionBonusTotals(db: Database, id: number, status: string | undefined) {
+export async function productionBonusTotals(db: DatabaseOrTransaction, id: number, status: string | undefined) {
   const totals = (await getProductionBonusTotalsForPayrollIds(db, [id])).get(id) ?? EMPTY_PRODUCTION_TOTALS;
   if ((status === "APPROVED" || status === "PAID") && totals.pendingCount > 0) {
     throw new PayrollServiceError(

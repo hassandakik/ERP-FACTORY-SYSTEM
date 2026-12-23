@@ -1,6 +1,6 @@
 [
   {
-    "version": "3.38.8",
+    "version": "3.39.1",
     "date": "2026-12-23",
     "changes": [
       "Blank cells in a price import no longer set prices to zero.",
@@ -15,6 +15,66 @@
       "Pages that failed to load now say so and offer a retry instead of looking empty, and refused actions show the server's reason.",
       "Many buttons, fields and progress bars now have names for screen readers.",
       "Added more than a thousand automatic checks for the Factory, payroll, settings and report screens."
+    ]
+  },
+  {
+    "version": "3.39.0",
+    "date": "2026-12-23",
+    "changes": [
+      "Support multi-line POS corrections, replacements and sales imports in USD, CDF, CFA and ZMW in isolation.",
+      "Check scoped custom and create-only permissions again before posting approved business actions.",
+      "Expand purchase order charge corrections, transit imports, retail variants and rental guarantees in isolation.",
+      "Review matched payroll totals, draft adjustments, label replacements and unused offload reversals.",
+      "Add approved on-hand mixes, mix labels, unpaid invoice reversal and Factory order cancellation.",
+      "Add approved opening stock and raw material imports with inventory cutoff checks.",
+      "Approve optional stock transfers and manage scoped OTW purchases, loaded items and empty records in the isolated connector.",
+      "Allow explicitly enrolled Factory owners to request pre-stock bale removal and view selected operations with existing permissions.",
+      "Add approved Factory goods imports, shipment details, pending duty confirmation and unposted container removal.",
+      "Support approved pre-stock bale corrections, removals and customer proforma header changes.",
+      "Review changes to Factory loading proforma links and close verified trips through the isolated connector.",
+      "Add separate approvals for individual dispatch barcode scans and scan removals on open trips.",
+      "Allow approved Factory daybook description corrections and removal for nonfinancial container document events.",
+      "Support separately approved stock item creation, import and unused item removal in the isolated connector.",
+      "Add isolated dispatch trip creation and initial article targets checked against the active loading order.",
+      "Support isolated, approved pressing target edits, empty draft order retirement and limited worker onboarding and removal.",
+      "Add isolated same-company supplier proforma headers, draft order dates and pending Factory order verification without external delivery.",
+      "Isolated administrators can approve rental unit creation, notes and deactivation, customer creation and contact phone updates.",
+      "Add isolated USD ledger journal creation and optional journal description edits and soft deletion with separate approval.",
+      "Isolated administrators can preview optional USD journal finalization and exact Factory journal reversal for separate approval.",
+      "Preview and separately approve ledger creation, renaming and retirement on supported isolated account pages.",
+      "Added 32 permission-scoped read and export tools to the isolated connector.",
+      "The isolated AI connector can read exchange rates recorded directly between two foreign currencies.",
+      "Allow independently approved foreign currency journals when the stored rate and both sides balance exactly.",
+      "Reverse eligible foreign ledger vouchers at their original rates and honor explicit custom export restrictions.",
+      "Verify XOF payments and receipts against the CFA currency code used by ERP.",
+      "Linked POS previews and postings check voucher and cost access in both companies.",
+      "Check the connector's business actions against ERP route permissions before release."
+    ]
+  },
+  {
+    "version": "3.38.10",
+    "date": "2026-12-23",
+    "changes": [
+      "Restoring a database backup now has a final step that puts its access settings back, so the system starts on the restored copy.",
+      "The nightly training recordings no longer stop at the Factory Vouchers page, and the nightly money check passes again."
+    ]
+  },
+  {
+    "version": "3.38.9",
+    "date": "2026-12-23",
+    "changes": [
+      "The AI assistant now only remembers your own conversation in the current company, even when several people sign in on the same computer.",
+      "The developer code assistant can no longer read environment, key or credential files.",
+      "Updated a styling build dependency to close a moderate security advisory."
+    ]
+  },
+  {
+    "version": "3.38.8",
+    "date": "2026-12-23",
+    "changes": [
+      "A page that fails to load because of a short connection problem now offers a retry instead of reloading the whole app.",
+      "After an update, opening a page from a tab on the old version moves to the new version at once, without downloading the whole app again.",
+      "An Excel export whose files fail to download tries again, and never reloads a screen with unsaved work."
     ]
   },
   {

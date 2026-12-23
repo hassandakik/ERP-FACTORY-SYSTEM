@@ -32,6 +32,7 @@ Related reference docs:
 | Second factor | **Disabled by default (owner decision)** | `TWO_FACTOR_ENABLED=1` restores authenticator enforcement for enrolled accounts and explicitly required roles. Passkey verification controls remain separate. [two-factor-sign-in.md](two-factor-sign-in.md) |
 | Login lockout | **Enforced** | Per-account failure lockout in Postgres, shared by every instance and kept across restarts |
 | Account security alerts | **Enforced** | Lockouts, recovery-code sign-ins and password, passkey or authenticator changes notify the account and chosen admins and are audited. [account-security-alerts.md](account-security-alerts.md) |
+| AI assistant context | **Enforced** | The assistant's conversation context is limited to the signed-in user in the active company; the code agent (off in production) refuses environment, key and credential files |
 | CSRF (Origin/Referer) | **Enforced** | Layer 1 in `server/security/originGuard.ts` |
 | CSRF (synchronizer token) | **Enforced by default** | Layer 2; `CSRF_ENFORCE=0` is warn-only and **blocked in production** unless an explicit escape hatch is set |
 | Security headers / CSP | **Enforced** | Helmet + production CSP (no `unsafe-inline`/`unsafe-eval` for scripts); violations → `/api/csp-report` |

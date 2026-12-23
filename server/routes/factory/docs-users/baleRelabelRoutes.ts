@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
 import {
   factoryBales,
@@ -81,136 +81,17 @@ export function registerFactoryBaleRelabelRoutes(app: Express) {
             .json({ message: `Duplicate in upload: ${listRefs(dupes)}`, code: "BALE_RELABEL_DUPLICATE_REF" });
         }
 
-        const result = await db.transaction(async (tx) => {
-          // 1. Fetch bales to recode
-          const baleRows = await tx
-            .select({
-              id: factoryBales.id,
-              referenceNumber: factoryBales.referenceNumber,
-              productName: factoryBales.productName,
-              articleCode: factoryBales.articleCode,
-              weightKg: factoryBales.weightKg,
-              status: factoryBales.status,
-            })
-            .from(factoryBales)
-            .where(and(eq(factoryBales.companyId, companyId), inArray(factoryBales.referenceNumber, refCodes)));
-
-          const baleMap = new Map(baleRows.map((b) => [b.referenceNumber, b]));
-          const notFound = refCodes.filter((r) => !baleMap.has(r));
-          if (notFound.length > 0) {
-            // A reference that an earlier relabel of this company replaced is a conflict, not a missing bale.
-            const relabelled = await tx
-              .selectDistinct({ ref: baleRecodeItems.oldReferenceCode })
-              .from(baleRecodeItems)
-              .innerJoin(baleRecodeSessions, eq(baleRecodeSessions.id, baleRecodeItems.sessionId))
-              .where(
-                and(eq(baleRecodeSessions.companyId, companyId), inArray(baleRecodeItems.oldReferenceCode, notFound))
-              );
-            const relabelledRefs = new Set(relabelled.map((r) => r.ref));
-            const missing = notFound.filter((r) => !relabelledRefs.has(r));
-            if (missing.length > 0) {
-              throw new BaleRelabelRefusal(404, "BALE_RELABEL_NOT_FOUND", `Bales not found: ${listRefs(missing)}`);
-            }
-            throw new BaleRelabelRefusal(
-              409,
-              "BALE_RELABEL_ALREADY_RELABELLED",
-              `Bales already relabelled: ${listRefs(notFound)}`
-            );
-          }
-
-          // 2. Allocate sequential new REF codes
-          const count = refCodes.length;
-          const [seqRow] = await tx
-            .select({ nextNumber: factoryBaleSequences.nextNumber })
-            .from(factoryBaleSequences)
-            .where(eq(factoryBaleSequences.companyId, companyId))
-            .for("update");
-
-          const dbMaxResult = await tx.execute(
-            sql`SELECT COALESCE(MAX(CAST(REGEXP_REPLACE(reference_number, '[^0-9]', '', 'g') AS BIGINT)), 199999) as maxnum FROM factory_bales WHERE company_id = ${companyId}`
-          );
-          const dbMaxRow = Array.isArray(dbMaxResult) ? dbMaxResult[0] : (dbMaxResult?.rows?.[0] ?? {});
-          const dbMax = Number(dbMaxRow?.maxnum ?? 199999);
-          const storedNext = seqRow?.nextNumber ?? 300000;
-          const nextNumber = Math.max(storedNext, dbMax + 1, 300000);
-
-          const newRefs: string[] = [];
-          for (let i = 0; i < count; i++) {
-            newRefs.push(`REF${String(nextNumber + i).padStart(6, "0")}`);
-          }
-
-          // Upsert sequence
-          if (seqRow) {
-            await tx
-              .update(factoryBaleSequences)
-              .set({ nextNumber: nextNumber + count })
-              .where(eq(factoryBaleSequences.companyId, companyId));
-          } else {
-            await tx.insert(factoryBaleSequences).values({ companyId, nextNumber: nextNumber + count });
-          }
-
-          // 3. Update factory_bales referenceNumber
-          type RecodeBale = NonNullable<ReturnType<typeof baleMap.get>>;
-          const recodeMap: { oldRef: string; newRef: string; bale: RecodeBale }[] = refCodes.map((oldRef, i) => {
-            const bale = baleMap.get(oldRef);
-            // Unreachable: the notFound guard above throws when any refCode is
-            // absent from baleMap. An internal code, not user-facing copy.
-            if (!bale) throw new Error("bale_recode_row_missing");
-            return { oldRef, newRef: newRefs[i], bale };
-          });
-
-          for (const { oldRef, newRef } of recodeMap) {
-            await tx
-              .update(factoryBales)
-              .set({ referenceNumber: newRef, updatedAt: new Date() })
-              .where(and(eq(factoryBales.companyId, companyId), eq(factoryBales.referenceNumber, oldRef)));
-
-            // Also update bale_label_prints if the old ref is there
-            await tx
-              .update(baleLabelPrints)
-              .set({ referenceNumber: newRef })
-              .where(and(eq(baleLabelPrints.companyId, companyId), eq(baleLabelPrints.referenceNumber, oldRef)));
-          }
-
-          // 4. Write audit session
-          const [session] = await tx
-            .insert(baleRecodeSessions)
-            .values({
-              companyId,
-              performedBy: userId || null,
-              uploadedFilename: filename || null,
-              printFormat: printFormat || "A4",
-              designColor: designColor || null,
-              totalRows: rows.length,
-              validRows: recodeMap.length,
-              invalidRows: rows.length - recodeMap.length,
-            })
-            .returning({ id: baleRecodeSessions.id });
-
-          // 5. Write audit items
-          const itemValues = recodeMap.map(({ oldRef, newRef, bale }) => ({
-            sessionId: session.id,
-            oldReferenceCode: oldRef,
-            newReferenceCode: newRef,
-            productName: bale.productName || bale.articleCode || null,
-            articleCode: bale.articleCode || null,
-            weightKg: bale.weightKg || null,
-            status: "SUCCESS",
-            errorMessage: null,
-          }));
-          await tx.insert(baleRecodeItems).values(itemValues);
-
-          return {
-            sessionId: session.id,
-            items: recodeMap.map(({ oldRef, newRef, bale }) => ({
-              oldRef,
-              newRef,
-              productName: bale.productName || bale.articleCode || "Unknown",
-              articleCode: bale.articleCode || "",
-              weightKg: bale.weightKg || "0",
-            })),
-          };
-        });
+        const result = await db.transaction((tx) =>
+          applyRelabelTx(tx, {
+            companyId,
+            userId,
+            refCodes,
+            printFormat,
+            designColor,
+            filename,
+            totalRows: rows.length,
+          })
+        );
 
         res.json(result);
       } catch (error: unknown) {
@@ -262,4 +143,152 @@ export function registerFactoryBaleRelabelRoutes(app: Express) {
   // ─── Factory Employees ────────────────────────────────────────────────────────
 
   // GET /api/factory/employees - list employees (employeeType = "Employee") for current company
+}
+
+export async function applyRelabelTx(
+  tx: DbTransaction,
+  {
+    companyId,
+    userId,
+    refCodes,
+    printFormat,
+    designColor,
+    filename,
+    totalRows,
+  }: {
+    companyId: number;
+    userId: string | null;
+    refCodes: string[];
+    printFormat?: string | null;
+    designColor?: string | null;
+    filename?: string | null;
+    totalRows: number;
+  }
+) {
+  // 1. Fetch bales to recode
+  const baleRows = await tx
+    .select({
+      id: factoryBales.id,
+      referenceNumber: factoryBales.referenceNumber,
+      productName: factoryBales.productName,
+      articleCode: factoryBales.articleCode,
+      weightKg: factoryBales.weightKg,
+      status: factoryBales.status,
+    })
+    .from(factoryBales)
+    .where(and(eq(factoryBales.companyId, companyId), inArray(factoryBales.referenceNumber, refCodes)));
+
+  const baleMap = new Map(baleRows.map((b) => [b.referenceNumber, b]));
+  const notFound = refCodes.filter((r) => !baleMap.has(r));
+  if (notFound.length > 0) {
+    // A reference that an earlier relabel of this company replaced is a conflict, not a missing bale.
+    const relabelled = await tx
+      .selectDistinct({ ref: baleRecodeItems.oldReferenceCode })
+      .from(baleRecodeItems)
+      .innerJoin(baleRecodeSessions, eq(baleRecodeSessions.id, baleRecodeItems.sessionId))
+      .where(and(eq(baleRecodeSessions.companyId, companyId), inArray(baleRecodeItems.oldReferenceCode, notFound)));
+    const relabelledRefs = new Set(relabelled.map((r) => r.ref));
+    const missing = notFound.filter((r) => !relabelledRefs.has(r));
+    if (missing.length > 0) {
+      throw new BaleRelabelRefusal(404, "BALE_RELABEL_NOT_FOUND", `Bales not found: ${listRefs(missing)}`);
+    }
+    throw new BaleRelabelRefusal(
+      409,
+      "BALE_RELABEL_ALREADY_RELABELLED",
+      `Bales already relabelled: ${listRefs(notFound)}`
+    );
+  }
+
+  // 2. Allocate sequential new REF codes
+  const count = refCodes.length;
+  const [seqRow] = await tx
+    .select({ nextNumber: factoryBaleSequences.nextNumber })
+    .from(factoryBaleSequences)
+    .where(eq(factoryBaleSequences.companyId, companyId))
+    .for("update");
+
+  const dbMaxResult = await tx.execute(
+    sql`SELECT COALESCE(MAX(CAST(REGEXP_REPLACE(reference_number, '[^0-9]', '', 'g') AS BIGINT)), 199999) as maxnum FROM factory_bales WHERE company_id = ${companyId}`
+  );
+  const dbMaxRow = Array.isArray(dbMaxResult) ? dbMaxResult[0] : (dbMaxResult?.rows?.[0] ?? {});
+  const dbMax = Number(dbMaxRow?.maxnum ?? 199999);
+  const storedNext = seqRow?.nextNumber ?? 300000;
+  const nextNumber = Math.max(storedNext, dbMax + 1, 300000);
+
+  const newRefs: string[] = [];
+  for (let i = 0; i < count; i++) {
+    newRefs.push(`REF${String(nextNumber + i).padStart(6, "0")}`);
+  }
+
+  // Upsert sequence
+  if (seqRow) {
+    await tx
+      .update(factoryBaleSequences)
+      .set({ nextNumber: nextNumber + count })
+      .where(eq(factoryBaleSequences.companyId, companyId));
+  } else {
+    await tx.insert(factoryBaleSequences).values({ companyId, nextNumber: nextNumber + count });
+  }
+
+  // 3. Update factory_bales referenceNumber
+  type RecodeBale = NonNullable<ReturnType<typeof baleMap.get>>;
+  const recodeMap: { oldRef: string; newRef: string; bale: RecodeBale }[] = refCodes.map((oldRef, i) => {
+    const bale = baleMap.get(oldRef);
+    // Unreachable: the notFound guard above throws when any refCode is
+    // absent from baleMap. An internal code, not user-facing copy.
+    if (!bale) throw new Error("bale_recode_row_missing");
+    return { oldRef, newRef: newRefs[i], bale };
+  });
+
+  for (const { oldRef, newRef } of recodeMap) {
+    await tx
+      .update(factoryBales)
+      .set({ referenceNumber: newRef, updatedAt: new Date() })
+      .where(and(eq(factoryBales.companyId, companyId), eq(factoryBales.referenceNumber, oldRef)));
+
+    // Also update bale_label_prints if the old ref is there
+    await tx
+      .update(baleLabelPrints)
+      .set({ referenceNumber: newRef })
+      .where(and(eq(baleLabelPrints.companyId, companyId), eq(baleLabelPrints.referenceNumber, oldRef)));
+  }
+
+  // 4. Write audit session
+  const [session] = await tx
+    .insert(baleRecodeSessions)
+    .values({
+      companyId,
+      performedBy: userId || null,
+      uploadedFilename: filename || null,
+      printFormat: printFormat || "A4",
+      designColor: designColor || null,
+      totalRows: totalRows,
+      validRows: recodeMap.length,
+      invalidRows: totalRows - recodeMap.length,
+    })
+    .returning({ id: baleRecodeSessions.id });
+
+  // 5. Write audit items
+  const itemValues = recodeMap.map(({ oldRef, newRef, bale }) => ({
+    sessionId: session.id,
+    oldReferenceCode: oldRef,
+    newReferenceCode: newRef,
+    productName: bale.productName || bale.articleCode || null,
+    articleCode: bale.articleCode || null,
+    weightKg: bale.weightKg || null,
+    status: "SUCCESS",
+    errorMessage: null,
+  }));
+  await tx.insert(baleRecodeItems).values(itemValues);
+
+  return {
+    sessionId: session.id,
+    items: recodeMap.map(({ oldRef, newRef, bale }) => ({
+      oldRef,
+      newRef,
+      productName: bale.productName || bale.articleCode || "Unknown",
+      articleCode: bale.articleCode || "",
+      weightKg: bale.weightKg || "0",
+    })),
+  };
 }

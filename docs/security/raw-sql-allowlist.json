@@ -14531,6 +14531,38 @@
       "reason": "Generic seeding of one row per company-owned table for the foreign-record read sweep and the privileged-route refusal sweep, inside their rolled-back test transaction. Identifiers come from the test database catalog and values are bound; run only by vitest against the disposable test database (server/db.ts NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
+      "id": "b5d45071444716141709",
+      "path": "tests/hmd-business-reads.database.test.ts",
+      "kind": "indirect-query-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "client",
+          "source": "PostgreSQL test client passed to the isolated operation for each registered business read",
+          "validation": "The operation execute method takes a transaction context, an actor and a validated intent. Its first argument is a database connection."
+        }
+      ],
+      "reason": "The empty-company projection assertion calls the MCP handler and supplies no SQL text to an execute method."
+    },
+    {
+      "id": "c9e92b5921241484f21f",
+      "path": "tests/hmd-business-reads.database.test.ts",
+      "kind": "indirect-query-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "client",
+          "source": "PostgreSQL test client used in the retail list pagination fixture",
+          "validation": "The retail read handler accepts a connection as its context, followed by the actor and validated intent."
+        }
+      ],
+      "reason": "The operation invocation tests tenant filtering and projected columns. Its client argument is a connection object, never a statement."
+    },
+    {
       "id": "fa4a448f12faa9f861aa",
       "path": "tests/stock-transfer-order-charges-postgres.test.ts",
       "kind": "sql.raw",
@@ -14545,6 +14577,22 @@
         }
       ],
       "reason": "Replays the committed repair migration 0107 against this test's own fixture rows inside the rolled-back disposable test transaction (the test throws rolledBack). Test file run only by vitest against the disposable test database (server/db.ts NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "299ce1b912d470a2ef86",
+      "path": "server/services/hmdConnector/businessReadQueries.ts",
+      "kind": "query-text",
+      "context": "businessRows",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "businessReadQueries.ts module-private queries map of constant statements",
+          "validation": "businessRows rejects an unknown operation key and binds the company, limit, offset and any parent identifier through pg parameters."
+        }
+      ],
+      "reason": "Only the fixed ordering and pagination suffix is concatenated to a selected application statement. No caller text becomes a SQL fragment."
     },
     {
       "id": "42480532c4a741b10148",

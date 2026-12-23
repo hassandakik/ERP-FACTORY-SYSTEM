@@ -11,7 +11,7 @@ import { errorStatus, getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 import { syncProformaReservations } from "../stock-allocation-v2/_stockReservationHelper";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { deleteProformaInput, updateProformaInput } from "./customerProformaRouteSchemas";
@@ -274,16 +274,22 @@ async function saveProforma(
   header: Partial<typeof customerProformas.$inferInsert>,
   lines: ProformaLineChanges | undefined
 ) {
-  return db.transaction(async (tx) => {
-    const [updated] = await tx
-      .update(customerProformas)
-      .set({ ...header, updatedAt: new Date() })
-      .where(and(eq(customerProformas.id, scope.id), eq(customerProformas.companyId, scope.companyId)))
-      .returning();
-    const repriced = lines
-      ? await saveProformaLineChanges(tx, scope, lines, await loadProformaPriceDefaults(tx, updated))
-      : [];
-    await syncProformaReservations(tx, scope.companyId, scope.id);
-    return { updated, repriced };
-  });
+  return db.transaction((tx) => saveProformaTx(tx, scope, header, lines));
+}
+export async function saveProformaTx(
+  tx: DbTransaction,
+  scope: { id: number; companyId: number },
+  header: Partial<typeof customerProformas.$inferInsert>,
+  lines: ProformaLineChanges | undefined
+) {
+  const [updated] = await tx
+    .update(customerProformas)
+    .set({ ...header, updatedAt: new Date() })
+    .where(and(eq(customerProformas.id, scope.id), eq(customerProformas.companyId, scope.companyId)))
+    .returning();
+  const repriced = lines
+    ? await saveProformaLineChanges(tx, scope, lines, await loadProformaPriceDefaults(tx, updated))
+    : [];
+  await syncProformaReservations(tx, scope.companyId, scope.id);
+  return { updated, repriced };
 }

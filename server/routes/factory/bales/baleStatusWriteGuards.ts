@@ -106,6 +106,17 @@ export async function deletePreStockBalesTx(
   baleIds: number[],
   reason: string
 ): Promise<(typeof factoryBales.$inferSelect)[]> {
+  const userId = req.session.userId == null ? null : String(req.session.userId);
+  const actorName = String(req.session.username || req.session.userId || "unknown");
+  return deletePreStockBalesAsActorTx(tx, companyId, baleIds, reason, { userId, actorName });
+}
+export async function deletePreStockBalesAsActorTx(
+  tx: DbTransaction,
+  companyId: number,
+  baleIds: number[],
+  reason: string,
+  { userId, actorName }: { userId: string | null; actorName: string }
+) {
   const bales = await tx
     .select()
     .from(factoryBales)
@@ -118,8 +129,6 @@ export async function deletePreStockBalesTx(
     .filter((bale) => !isValueNeutralBaleDelete(bale.status, bale.deletedAt))
     .map((bale) => ({ id: bale.id, from: bale.status, to: "DELETED" }));
   if (refused.length > 0) throw new BaleStatusChangeRefusal(FACTORY_BALE_DELETE_CHANGES_VALUE_MESSAGE, refused);
-  const userId = req.session.userId == null ? null : String(req.session.userId);
-  const actorName = String(req.session.username || req.session.userId || "unknown");
   const deleted = await deletePhysicalFactoryBalesTx(tx, {
     companyId,
     baleIds,

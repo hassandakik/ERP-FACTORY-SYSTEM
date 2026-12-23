@@ -43,22 +43,24 @@ export function averageRate({ quantity, totalValue }: StockTotal): Decimal {
  * and bale-mirror items at zero value (the factory values those bales), so
  * the report totals equal companyStockValuation().total (wave 11).
  */
-export async function countedInventoryByItem(companyId: number, itemIds?: number[]): Promise<Map<number, StockTotal>> {
+export async function countedInventoryByItem(
+  companyId: number,
+  itemIds?: number[],
+  executor: import("../../db").DatabaseOrTransaction = db
+): Promise<Map<number, StockTotal>> {
   const conditions = [eq(locations.companyId, companyId), isNull(locations.deletedAt)];
   if (itemIds) conditions.push(inArray(inventory.stockItemId, itemIds));
-  const [rows, mirror] = await Promise.all([
-    db
-      .select({
-        stockItemId: inventory.stockItemId,
-        quantity: inventory.quantity,
-        totalValue: inventory.totalValue,
-      })
-      .from(inventory)
-      .innerJoin(locations, eq(inventory.locationId, locations.id))
-      .where(and(...conditions))
-      .execute(),
-    factoryBaleMirrorStockItemIds(db, companyId),
-  ]);
+  const rows = await executor
+    .select({
+      stockItemId: inventory.stockItemId,
+      quantity: inventory.quantity,
+      totalValue: inventory.totalValue,
+    })
+    .from(inventory)
+    .innerJoin(locations, eq(inventory.locationId, locations.id))
+    .where(and(...conditions))
+    .execute();
+  const mirror = await factoryBaleMirrorStockItemIds(executor, companyId);
   const byItem = new Map<number, StockTotal>();
   for (const row of rows) {
     const value = mirror.has(row.stockItemId) ? ZERO : countedStockRowValue(row.quantity, row.totalValue);

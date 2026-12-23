@@ -5,7 +5,7 @@ import type { Request } from "express";
 
 import type { storage } from "../../storage";
 type Order = NonNullable<Awaited<ReturnType<typeof storage.getPurchaseOrderByIdForCompany>>>;
-export function purchaseFreightAmounts(req: Request, existingPO: Order) {
+export function purchaseFreightAmounts(req: Pick<Request, "body">, existingPO: Order) {
   // Check if any charges changed - need to update voucher entries
   const { newFreight, newSurcharge, newFumigation, newDocumentCharges, newDiscount, newOtherCharges, newItemsTotal } =
     editedCharges(req, existingPO);
@@ -80,7 +80,7 @@ export function purchaseFreightAmounts(req: Request, existingPO: Order) {
   };
 }
 
-function freightAccounts(req: Request, existingPO: Order) {
+function freightAccounts(req: Pick<Request, "body">, existingPO: Order) {
   // Freight paid-by-own / parent: supplier voucher total excludes freight
   const newFreightPaidBy: string = req.body.freightPaidBy ?? existingPO.freightPaidBy ?? "supplier";
   const newFreightOwnAccountId = editedAccount(req.body.freightOwnAccountId, existingPO.freightOwnAccountId);
@@ -121,7 +121,7 @@ function localVoucherTotals({
   return { newHasOwnFreight, newHasParentFreight, newLocalVoucherTotal, oldLocalVoucherTotal };
 }
 
-function editedCharges(req: Request, existingPO: Order) {
+function editedCharges(req: Pick<Request, "body">, existingPO: Order) {
   const newFreight = storedCents(req.body.freight ?? existingPO.freight);
   const newSurcharge = storedCents(req.body.surcharge ?? existingPO.surcharge);
   const newFumigation = storedCents(req.body.fumigation ?? existingPO.fumigation);

@@ -165,6 +165,14 @@ beforeAll(async () => {
     rate: "0.920000",
     effectiveDate: "2026-02-01",
   });
+  const pair = { companyId, fromCurrency: "EUR", toCurrency: "CDF", effectiveDate: "2026-02-10", rate: "3123.456789" };
+  await db
+    .insert(exchangeRates)
+    .values([
+      pair,
+      { ...pair, companyId: otherCompanyId, rate: "99" },
+      { ...pair, effectiveDate: "2026-03-01", rate: "3200" },
+    ]);
   const [statement] = await db
     .insert(accountingCashBankStatements)
     .values({
@@ -320,6 +328,13 @@ describe("HMD canonical accounting reads on PostgreSQL", () => {
     });
     expect(fx.data).toMatchObject({ effectiveDate: "2026-02-01", rate: "0.92" });
 
+    const cross = { fromCurrency: "EUR", toCurrency: "CDF", asOf: "2026-02-28" };
+    const recorded = await read("hmd_accounting_fx_rate_read", companyId, cross);
+    expect(recorded.data).toMatchObject({ ...cross, rate: "3123.456789", effectiveDate: "2026-02-10" });
+    await expect(
+      read("hmd_accounting_fx_rate_read", companyId, { ...cross, fromCurrency: "CDF", toCurrency: "EUR" })
+    ).rejects.toThrow();
+    await expect(read("hmd_accounting_fx_rate_read", companyId, { ...cross, asOf: "2026-02-09" })).rejects.toThrow();
     const reconciliation = await read("hmd_accounting_reconciliation_read", companyId, { statementLineId });
     expect(reconciliation.data).toMatchObject({
       statementLineId,

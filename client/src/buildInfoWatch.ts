@@ -1,6 +1,7 @@
 // Extracted from ./App.tsx: the build-info polling behind the update notice.
 import type { RefObject } from "react";
 import { applyGlobalForceRefresh, shouldApplyGlobalForceRefresh } from "@/lib/globalForceRefresh";
+import { markNewerBuildSeen } from "@/lib/newerBuild";
 
 /** An unauthenticated login page is not a target of the admin command. */
 export function isLoginPath(): boolean {
@@ -29,7 +30,8 @@ export function applyRequestedForceRefresh(data: { forceRefreshToken?: unknown; 
 
 /**
  * Remember the first real build version this mount sees; true once a later
- * check reports a different one. Dev builds and empty versions never count.
+ * check reports a different one, which is also recorded for the tab. Dev builds
+ * and empty versions never count.
  */
 export function isNewBuildVersion(ver: string, initialVersionRef: RefObject<string | null>): boolean {
   if (!ver || ver === "dev") return false;
@@ -39,7 +41,10 @@ export function isNewBuildVersion(ver: string, initialVersionRef: RefObject<stri
     return false;
   }
 
-  return ver !== initialVersionRef.current;
+  if (ver === initialVersionRef.current) return false;
+  // A page file that fails to load from here on goes straight to the new build.
+  markNewerBuildSeen();
+  return true;
 }
 
 /**

@@ -5,7 +5,7 @@ import type { DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { cashBankStatementDetailTx } from "./cash-bank-reconciliation/cashBankReconciliationService";
 import { buildTrialBalance } from "./integrity/trialBalance";
-import { latestQuote } from "../fx/exchangeRateService";
+import { latestQuote, recordedCrossPair } from "../fx/exchangeRateService";
 
 const Exact = Decimal.clone({ precision: 100 });
 
@@ -149,16 +149,19 @@ export async function readConnectorFxRate(
 ) {
   const fromUsd = input.fromCurrency === "USD";
   const toUsd = input.toCurrency === "USD";
-  if (fromUsd === toUsd) throw new Error("HMD recorded FX pair unavailable");
-  const quote = await latestQuote(tx, {
-    companyId,
-    store: "company",
-    quotedCurrency: fromUsd ? input.toCurrency : input.fromCurrency,
-    direction: fromUsd ? "UNITS_PER_USD" : "USD_PER_UNIT",
-    onOrBefore: input.asOf,
-    positiveOnly: true,
-  });
-  if (!quote || quote.effectiveDate > input.asOf || new Exact(quote.storedRate).decimalPlaces() > 10) {
+  if (input.fromCurrency === input.toCurrency) throw new Error("HMD recorded FX pair unavailable");
+  const quote =
+    !fromUsd && !toUsd
+      ? await recordedCrossPair(tx, companyId, input)
+      : await latestQuote(tx, {
+          companyId,
+          store: "company",
+          quotedCurrency: fromUsd ? input.toCurrency : input.fromCurrency,
+          direction: fromUsd ? "UNITS_PER_USD" : "USD_PER_UNIT",
+          onOrBefore: input.asOf,
+          positiveOnly: true,
+        });
+  if (!quote || quote.effectiveDate > input.asOf || !usableRate(quote.storedRate)) {
     throw new Error("HMD recorded FX pair unavailable");
   }
   return {
@@ -274,4 +277,9 @@ function validAmount(value: InstanceType<typeof Exact>) {
 }
 function outsideVoucherLimit(count: number) {
   return count < 2 || count > 100;
+}
+
+function usableRate(value: string) {
+  const rate = new Exact(value);
+  return rate.isFinite() && rate.gt(0) && rate.decimalPlaces() <= 10;
 }

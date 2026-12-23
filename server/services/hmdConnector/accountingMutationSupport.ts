@@ -34,7 +34,8 @@ export type PostingLine = {
 };
 export type JournalRequest = {
   businessDate: string;
-  currency: "USD";
+  currency: string;
+  exchangeRate?: string;
   clientReference: string;
   reason: string;
   lines: PostingLine[];
@@ -204,8 +205,8 @@ async function buildCanonicalPosting(
       companyId,
       voucherDate: journal.businessDate,
       effectiveDate: journal.businessDate,
-      currency: "USD",
-      exchangeRate: null,
+      currency: journal.currency,
+      exchangeRate: journal.exchangeRate ?? null,
       clientRequestId: source,
       notes: null,
       entries: journal.lines.map((line) => ({

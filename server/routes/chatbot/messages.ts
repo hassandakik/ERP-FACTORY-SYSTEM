@@ -88,7 +88,7 @@ export function registerChatbotMessageRoutes(app: Express) {
         await saveMessage(companyId, userId, "user", message, sessionId);
 
         // Get conversation history for AI context (excluding current message)
-        const history = await getConversationHistoryForAI(sessionId, 10);
+        const history = await getConversationHistoryForAI(sessionId, userId, companyId, 10);
 
         // Get AI response (excluding current message from history context)
         // The assistant reads only what this user may see through the ERP routes.
