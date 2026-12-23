@@ -1,4 +1,6 @@
-import { writeChargeLifecycleState } from "../server/services/inventory/stockTransferChargeLifecycleState";
+import { readFileSync } from "node:fs";
+import { allocationByItem, postChargeCorrectionJournal, reverseChargedTransferInventoryTx } from "../server/services/inventory/stock-transfer-charges/chargeCorrectionEffects";
+import { stockChargeState, writeChargeLifecycleState } from "../server/services/inventory/stockTransferChargeLifecycleState";
 import { defined } from "@shared/defined";
 import { and, eq, sql } from "drizzle-orm";
 import request from "supertest";
@@ -181,7 +183,7 @@ describe("Stock Transfer Order charge posting", () => {
     ).rejects.toBe(rolledBack);
   });
 
-  it("posts exact landed costs, then reverses after partial payment without another cash movement", async () => {
+  it("posts exact landed costs, then cancels posting after partial payment without another cash movement", async () => {
     await expect(
       db.transaction(async (tx) => {
         const { input, data, stockItemId, control, creditor, cash } = await repopulate(tx);
@@ -280,7 +282,8 @@ describe("Stock Transfer Order charge posting", () => {
           digest: "reverse-after-partial-payment",
         };
         const reversed = await changeStockTransferChargeLifecycleTx(tx, reverse);
-        expect(reversed).toMatchObject({ status: "reversed", revision: 2, journalId: expect.any(Number) });
+        expect(reversed).toMatchObject({ status: "draft", revision: 2 });
+        expect(journalIdOf(reversed)).toBeUndefined();
         expect(await balances()).toMatchObject([
           { quantity: "10.000", value: "300.00", rate: "30.0000000" },
           { quantity: "2.000", value: "20.00", rate: "10.0000000" },
@@ -296,6 +299,9 @@ describe("Stock Transfer Order charge posting", () => {
             .orderBy(s.voucherEntries.id);
         const headers = await companyVouchers();
         const ledger = await ledgerEntries();
+        expect(headers).toHaveLength(3);
+        expect(headers.find(v => v.id === journal)?.deletedAt).toBeTruthy();
+        expect(headers.find(v => v.id === created.newVoucher.id)?.optional).toBe(true);
         expect(headers.filter((row) => row.voucherType === "Payment")).toEqual([paid.voucher]);
         expect(ledger.map(({ entry }) => entry).filter((row) => row.voucherId === paid.voucher.id)).toEqual(
           expect.arrayContaining(paid.entries)
@@ -304,7 +310,7 @@ describe("Stock Transfer Order charge posting", () => {
           expect.arrayContaining(entries)
         );
         const accountBalance = (accountId: number) =>
-          ledger.reduce(
+          ledger.filter(({ entry }) => headers.some(v => v.id === entry.voucherId && !v.deletedAt && !v.optional)).reduce(
             (total, { entry }) =>
               entry.ledgerAccountId === accountId
                 ? total + Number(entry.debitAmount) - Number(entry.creditAmount)
@@ -328,7 +334,7 @@ describe("Stock Transfer Order charge posting", () => {
             )
             .orderBy(s.inventoryValueMovements.id);
         const evidenceAfterReversal = await movements();
-        expect(evidenceAfterReversal.length).toBeGreaterThan(1);
+        expect(evidenceAfterReversal).toHaveLength(0);
         expect(await changeStockTransferChargeLifecycleTx(tx, reverse)).toMatchObject({
           replayed: true,
           revision: 2,
@@ -525,17 +531,17 @@ describe("charged transfer lifecycle", () => {
             .filter((entry) => entry.ledgerAccountId === creditor.id)
             .map((row) => Number(row.creditAmount))
         ).toEqual([4, 3]);
-        const reverse = {
-          ...context,
-          action: "reverse" as const,
-          expectedRevision: 3,
-          requestId: "reverse",
-          digest: "reverse",
-        };
-        const reversed = await changeStockTransferChargeLifecycleTx(tx, reverse);
-        expect(reversed).toMatchObject({ status: "reversed", revision: 4 });
+        // Reproduce an already reversed historical order, as written before 3.38.3.
+        const [header] = await tx.select().from(s.stockTransferVouchers).where(eq(s.stockTransferVouchers.id, context.transferId));
+        const priorState = defined(stockChargeState(header.chargeLifecycle), "posted state");
+        const items = (await tx.select().from(s.stockTransferItems).where(eq(s.stockTransferItems.transferId, context.transferId)))
+          .map(line => ({ ...line, valueMoved: defined(line.valueMoved, "cost"), sourceLocationId: defined(line.sourceLocationId, "source") }));
+        const effect = { ...context, action: "reverse" as const, revision: 4, reference: draft.newVoucher.voucherNumber, locationId: ctx.location2Id };
+        const reversed = await postChargeCorrectionJournal(tx, effect, priorState.charges, []);
+        await reverseChargedTransferInventoryTx(tx, effect, { number: reversed.number, items,
+          snapshot: defined(priorState.snapshot, "snapshot"), charges: allocationByItem(items, priorState.charges) });
+        await writeChargeLifecycleState(tx, effect, { status: "reversed", revision: 4, lastJournalId: reversed.id, charges: [] });
         expect(await values()).toEqual(opening);
-        expect(await changeStockTransferChargeLifecycleTx(tx, reverse)).toMatchObject({ replayed: true, revision: 4 });
         const books = await tx.execute<{ account: string }>(sql`
         SELECT SUM(e.credit_amount-e.debit_amount)::text AS account
         FROM voucher_entries e JOIN vouchers v ON v.id=e.voucher_id
@@ -563,7 +569,7 @@ describe("charged transfer lifecycle", () => {
         await changeStockTransferChargeLifecycleTx(tx, { ...context, action: "make-optional", expectedRevision: 6,
           requestId: "optional-after-reopen", digest: "optional-after-reopen" });
         expect(await values()).toEqual(opening);
-        const [oldCorrection] = await tx.select().from(s.vouchers).where(eq(s.vouchers.id, defined(journalIdOf(reversed), "return")));
+        const [oldCorrection] = await tx.select().from(s.vouchers).where(eq(s.vouchers.id, defined(reversed.id, "return")));
         expect(oldCorrection.deletedAt).toBeNull();
         throw rolledBack;
       })
@@ -735,4 +741,30 @@ describe("charged transfer lifecycle", () => {
       })
     ).rejects.toBe(rolledBack);
   });
+});
+
+it("archives an exact historical charge pair without adding a journal or changing the transfer", async () => {
+  await expect(db.transaction(async tx => {
+    const { input, data, creditor } = await repopulate(tx);
+    const created = await createStockTransferTx(tx, input);
+    const charges = normalizeStockTransferCharges([{ ...data.charges[0], amount: "950" }]);
+    const posted = await applyChargedTransferPostingTx(tx, created, { ...data, charges }, date, ctx.location2Id);
+    const { voucherNumber, id } = created.newVoucher;
+    const effect = { companyId: ctx.companyId, userId: ctx.userId, transferId: posted.transfer.id,
+      date, action: "reverse" as const, revision: 2, reference: voucherNumber, locationId: ctx.location2Id };
+    const correction = await postChargeCorrectionJournal(tx, effect, charges, []);
+    await writeChargeLifecycleState(tx, effect, { status: "reversed", revision: 2, lastJournalId: correction.id, charges: [] });
+    const repair = readFileSync("migrations/0107_cancel_matched_transfer_charges.sql", "utf8")
+      .replaceAll("ST-1-2026-000046", voucherNumber)
+      .replace("t.id=24082", "t.id=" + id)
+      .replace("ledger_account_id=5000", "ledger_account_id=" + creditor.id)
+      .replace("2026-12-23", date);
+    const docs = () => tx.select().from(s.vouchers).where(eq(s.vouchers.companyId, ctx.companyId));
+    await tx.execute(sql.raw(repair.replace("sum(e.credit_amount)=950", "sum(e.credit_amount)=951")));
+    expect((await docs()).filter(v => !v.deletedAt)).toHaveLength(3);
+    await tx.execute(sql.raw(repair));
+    expect((await docs()).filter(v => !v.deletedAt)).toMatchObject([{ id }]);
+    expect(await docs()).toHaveLength(3);
+    throw rolledBack;
+  })).rejects.toBe(rolledBack);
 });

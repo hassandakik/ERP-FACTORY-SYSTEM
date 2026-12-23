@@ -46,14 +46,9 @@ operator must review the stock and account effects before confirming.
 
 For posted orders, edit charges on the Stock Transfer Order screen. A
 correction updates destination valuation and posts only the change to Inventory
-and creditors, preserving the original voucher and journal. To cancel the
-whole movement, use **Reverse charged order**. Reversal returns the original
-quantity and value to each source, takes the landed value out of the destination,
-and reverses the full charge journal without reversing any payments. For example,
-after posting $7.00 and paying $2.50, reversal leaves a $2.50 debit balance on
-the creditor account, assuming no other balance. The original $2.50 cash
-outflow stays posted. Recovering or applying that balance requires a separate
-settlement; the reversal does not move cash.
+and creditors, preserving the original voucher and journal. Use **Cancel posting** to return the stock and archive
+the posted charge vouchers without a reversal journal. The order and its saved
+charges remain Optional. A payment already made stays on the account.
 
 Previously reversed orders open with **Optional** selected. Enter the new
 charges and confirm **Reopen as Optional** to save the same voucher without
