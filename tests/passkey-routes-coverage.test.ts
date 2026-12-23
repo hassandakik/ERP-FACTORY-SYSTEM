@@ -61,6 +61,7 @@ async function anonymous() {
   return {
     post: (url: string) => agent.post(url).set("X-Forwarded-For", address),
     get: (url: string) => agent.get(url).set("X-Forwarded-For", address),
+    delete: (url: string) => agent.delete(url).set("X-Forwarded-For", address),
   };
 }
 
@@ -100,12 +101,18 @@ describe("registration", () => {
 
   it("refuses a failed verification and a library rejection (wrong origin) without storing anything", () =>
     withFactoryWorld(async (w) => {
-      await w.agent.post("/api/auth/passkey/register/options").send({});
+      // Each attempt needs fresh options: a challenge answers one attempt only.
+      const freshOptions = () => w.agent.post("/api/auth/passkey/register/options").send({});
+      await freshOptions();
       webauthn.verifyRegistration.mockResolvedValueOnce({ verified: false });
       expect((await w.agent.post("/api/auth/passkey/register/verify").send(registration("c1"))).status).toBe(400);
+      const retry = await w.agent.post("/api/auth/passkey/register/verify").send(registration("c1"));
+      expect(retry.body.message).toBe("No challenge in session");
+      await freshOptions();
       webauthn.verifyRegistration.mockResolvedValueOnce({ verified: true, registrationInfo: undefined });
       const noInfo = await w.agent.post("/api/auth/passkey/register/verify").send(registration("c1"));
       expect(noInfo.body.message).toBe("Verification failed");
+      await freshOptions();
       webauthn.verifyRegistration.mockRejectedValueOnce(new Error("Unexpected registration response origin"));
       const origin = await w.agent.post("/api/auth/passkey/register/verify").send(registration("c1"));
       expect(origin.status).toBe(500);
@@ -317,6 +324,12 @@ describe("passkey sign-in", () => {
       expect(res.body.message).toBe("Passkey verification failed");
       expect((await failed.anon.get("/api/auth/me")).status).toBe(401);
 
+      // A failed attempt consumed its challenge: answering it again is refused unverified.
+      const retried = await failed.anon.post("/api/auth/passkey/authenticate/verify").send(failed.assertion(key));
+      expect(retried.status).toBe(400);
+      expect(retried.body.message).toBe("No challenge in session");
+      expect(webauthn.verifyAuthentication).toHaveBeenCalledTimes(cases.length);
+
       const noOptions = await signInAttempt(undefined, false);
       const missing = await noOptions.anon.post("/api/auth/passkey/authenticate/verify").send(noOptions.assertion(key));
       expect(missing.status).toBe(400);
@@ -376,4 +389,52 @@ describe("listing and deleting passkeys", () => {
       expect(await credentialsOf(w, w.userId)).toEqual([]);
       expect((await (await anonymous()).get("/api/auth/passkey/list")).status).toBe(401);
     }));
+});
+
+describe("adding or removing a passkey needs recent proof of the password", () => {
+  beforeEach(() => {
+    process.env.PASSKEY_RP_ID = RP.id;
+    process.env.PASSKEY_ORIGIN = RP.origin;
+    webauthn.verifyAuthentication.mockImplementation(async (opts: VerifyOptions) => libraryVerify(opts));
+  });
+
+  it("refuses a passkey-only session until the password is confirmed", () =>
+    withFactoryWorld(async (w) => {
+      const key = `${w.tag}-key`;
+      const own = await credential(w, w.userId, key, 7);
+      const { anon, assertion } = await signInAttempt(w.username);
+      expect((await anon.post("/api/auth/passkey/authenticate/verify").send(assertion(key))).status).toBe(200);
+      const csrf = (await anon.get("/api/csrf-token")).body.csrfToken ?? "";
+
+      const options = await anon.post("/api/auth/passkey/register/options").set("X-CSRF-Token", csrf).send({});
+      expect(options.status).toBe(403);
+      expect(options.body.code).toBe("SESSION_PASSWORD_CONFIRMATION_REQUIRED");
+      expect(webauthn.generateRegistration).not.toHaveBeenCalled();
+      const removal = await anon.delete(`/api/auth/passkey/${own}`).set("X-CSRF-Token", csrf);
+      expect(removal.status).toBe(403);
+      expect(await credentialsOf(w, w.userId)).toHaveLength(1);
+
+      const confirm = await anon
+        .post("/api/auth/confirm-password")
+        .set("X-CSRF-Token", csrf)
+        .send({ password: "rolledback-pass-123" });
+      expect(confirm.status).toBe(200);
+      const allowed = await anon.post("/api/auth/passkey/register/options").set("X-CSRF-Token", csrf).send({});
+      expect(allowed.status).toBe(200);
+    }));
+});
+
+describe("hasFreshPasswordProof", () => {
+  it("accepts a password sign-in or confirmation from the last five minutes only", async () => {
+    const { hasFreshPasswordProof, PASSKEY_MANAGEMENT_PROOF_MAX_AGE_MS } =
+      await import("../server/routes/passkey/passkeyRoutesHelpers");
+    const now = 10_000_000;
+    expect(hasFreshPasswordProof({}, now)).toBe(false);
+    expect(hasFreshPasswordProof({ passwordAuthenticatedAt: now - 1_000 }, now)).toBe(true);
+    expect(hasFreshPasswordProof({ passwordConfirmedAt: now - PASSKEY_MANAGEMENT_PROOF_MAX_AGE_MS }, now)).toBe(true);
+    expect(hasFreshPasswordProof({ passwordAuthenticatedAt: now - PASSKEY_MANAGEMENT_PROOF_MAX_AGE_MS - 1 }, now)).toBe(
+      false
+    );
+    expect(hasFreshPasswordProof({ passwordConfirmedAt: now + 60_000 }, now)).toBe(false);
+  });
 });

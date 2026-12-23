@@ -32,6 +32,8 @@
     "user_activity_log": "Per-request telemetry.",
     "user_credential_versions": "Sign-in credential versions.",
     "user_presence": "Live online status.",
+    "user_two_factor": "Encrypted authenticator secrets for two-step sign-in; never leave the cloud.",
+    "user_two_factor_recovery_codes": "Hashed two-step sign-in recovery codes; never leave the cloud.",
     "whatsapp_settings": "Holds the WhatsApp API token.",
     "factory_attendance_devices": "Factory attendance machine integration is cloud-only; never replicate credentials or attendance scan data to offline PCs.",
     "factory_attendance_device_people": "Factory attendance machine integration is cloud-only; never replicate credentials or attendance scan data to offline PCs.",

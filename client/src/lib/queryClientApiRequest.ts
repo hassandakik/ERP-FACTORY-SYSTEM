@@ -21,7 +21,14 @@ import { API } from "@/lib/api/endpoints";
 import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 
 /** Session writes that stay allowed while an offline cold start is read-only. */
-const SIGN_IN_WRITES: readonly string[] = [OFFLINE_API.auth.login, OFFLINE_API.auth.logout, OFFLINE_API.auth.csrfToken];
+const SIGN_IN_WRITES: readonly string[] = [
+  OFFLINE_API.auth.login,
+  OFFLINE_API.auth.twoFactorEnrollStart,
+  OFFLINE_API.auth.twoFactorEnrollConfirm,
+  OFFLINE_API.auth.twoFactorVerify,
+  OFFLINE_API.auth.logout,
+  OFFLINE_API.auth.csrfToken,
+];
 
 /**
  * Refuses a data-changing request while an offline cold start is read-only,

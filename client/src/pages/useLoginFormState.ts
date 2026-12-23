@@ -9,6 +9,14 @@ import { loadNativePreferences, saveBiometricCredentials } from "@/lib/biometric
 import { markChristmasLoginEntrancePending } from "@/lib/christmasLoginEntrance";
 import { OPT_IN_KEY, PASSKEY_ENABLED, isPasskeySnoozed, passkeyStorageKey } from "./LoginIsPasskeySnoozed";
 import { API } from "@/lib/api/endpoints";
+import { useTwoFactorSignInStep, type LoginCredentials } from "./useTwoFactorSignInStep";
+
+/** Leaves the login page for the app once the session is in place. */
+function enterApp(go: () => void) {
+  resetCsrfToken();
+  markChristmasLoginEntrancePending();
+  go();
+}
 
 export function useLoginFormState() {
   const { toast } = useToast();
@@ -31,6 +39,7 @@ export function useLoginFormState() {
   const [passkeyRegPending, setPasskeyRegPending] = useState(false);
   const [hasSavedPasskey, setHasSavedPasskey] = useState(false);
   const pendingPasskeyUser = useRef<string>("");
+  const twoFactor = useTwoFactorSignInStep({ toast, setPassword, passwordInputRef, continueAfterSignIn });
 
   const [isDark, setIsDark] = useState(
     () => typeof document !== "undefined" && document.documentElement.classList.contains("dark")
@@ -86,43 +95,7 @@ export function useLoginFormState() {
       return await res.json();
     },
     onSuccess: async (userData, credentials) => {
-      if (isNative && biometryAvailable) {
-        const Preferences = await loadNativePreferences();
-        const { value: optIn } = await Preferences.get({ key: OPT_IN_KEY });
-        if (optIn === "yes") {
-          await saveBiometricCredentials(credentials.username, credentials.password);
-          setHasSavedCreds(true);
-          queryClient.setQueryData([API.auth.me.path], userData);
-          resetCsrfToken();
-          markChristmasLoginEntrancePending();
-          navigate("/");
-        } else if (optIn === "no") {
-          queryClient.setQueryData([API.auth.me.path], userData);
-          resetCsrfToken();
-          markChristmasLoginEntrancePending();
-          navigate("/");
-        } else {
-          pendingUserData.current = userData;
-          pendingCredentials.current = credentials;
-          setShowBioPrompt(true);
-        }
-      } else if (!isNative && passkeySupported) {
-        const alreadySaved = !!localStorage.getItem(passkeyStorageKey(credentials.username));
-        const snoozed = isPasskeySnoozed(credentials.username);
-        if (alreadySaved || snoozed) {
-          resetCsrfToken();
-          markChristmasLoginEntrancePending();
-          window.location.href = "/";
-        } else {
-          pendingUserData.current = userData;
-          pendingPasskeyUser.current = credentials.username;
-          setShowPasskeyRegister(true);
-        }
-      } else {
-        resetCsrfToken();
-        markChristmasLoginEntrancePending();
-        window.location.href = "/";
-      }
+      if (!twoFactor.offer(userData, credentials)) await continueAfterSignIn(userData, credentials);
     },
     onError: (error: ClientErrorLike) => {
       setPassword("");
@@ -135,6 +108,39 @@ export function useLoginFormState() {
       });
     },
   });
+
+  /** The steps after a completed sign-in: biometric or passkey offers, then the app. */
+  async function continueAfterSignIn(userData: unknown, credentials: LoginCredentials) {
+    if (isNative && biometryAvailable) {
+      const Preferences = await loadNativePreferences();
+      const { value: optIn } = await Preferences.get({ key: OPT_IN_KEY });
+      if (optIn === "yes") {
+        await saveBiometricCredentials(credentials.username, credentials.password);
+        setHasSavedCreds(true);
+        queryClient.setQueryData([API.auth.me.path], userData);
+        enterApp(() => navigate("/"));
+      } else if (optIn === "no") {
+        queryClient.setQueryData([API.auth.me.path], userData);
+        enterApp(() => navigate("/"));
+      } else {
+        pendingUserData.current = userData;
+        pendingCredentials.current = credentials;
+        setShowBioPrompt(true);
+      }
+    } else if (!isNative && passkeySupported) {
+      const alreadySaved = !!localStorage.getItem(passkeyStorageKey(credentials.username));
+      const snoozed = isPasskeySnoozed(credentials.username);
+      if (alreadySaved || snoozed) {
+        enterApp(() => (window.location.href = "/"));
+      } else {
+        pendingUserData.current = userData;
+        pendingPasskeyUser.current = credentials.username;
+        setShowPasskeyRegister(true);
+      }
+    } else {
+      enterApp(() => (window.location.href = "/"));
+    }
+  }
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -204,5 +210,6 @@ export function useLoginFormState() {
     handleLogin,
     handleEnableBiometrics,
     handleDeclineBiometrics,
+    twoFactorStep: twoFactor.step,
   };
 }

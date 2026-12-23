@@ -71,7 +71,17 @@ export let _redirectFn: ((href: string) => void) | null = null;
 
 // Routes that must never trigger session verification to avoid recursion or
 // interfering with the login flow itself.
-export const AUTH_PATHS = new Set([API.auth.me.path, "/api/auth/login", "/api/auth/logout", "/api/csrf-token"]);
+export const AUTH_PATHS = new Set([
+  API.auth.me.path,
+  "/api/auth/login",
+  "/api/auth/logout",
+  "/api/csrf-token",
+  // The second sign-in step answers 401 for a wrong or expired code; that is
+  // not an expired session to redirect away from.
+  API.auth.twoFactorEnrollStart.path,
+  API.auth.twoFactorEnrollConfirm.path,
+  API.auth.twoFactorVerify.path,
+]);
 
 export function expiredSessionResponse(): Response {
   return new Response(JSON.stringify({ message: "Session expired", code: "SESSION_EXPIRED" }), {
@@ -240,8 +250,12 @@ export const globalMutationCache = new MutationCache({
     if (error?.name === "OfflineQueued") {
       error._handledGlobally = true;
       const queued = error as ClientErrorLike & { duplicate?: boolean; queueState?: string };
-      const status = queued.queueState === "synced" ? "saved" :
-        ["needs_review", "conflict", "rejected"].includes(queued.queueState ?? "") ? "failed" : "pending";
+      const status =
+        queued.queueState === "synced"
+          ? "saved"
+          : ["needs_review", "conflict", "rejected"].includes(queued.queueState ?? "")
+            ? "failed"
+            : "pending";
       toast({
         title: browserText(queued.duplicate ? "duplicate" : "queued"),
         description: [queued.description, browserText(status)].filter(Boolean).join(" · "),

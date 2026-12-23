@@ -28,7 +28,9 @@ Related reference docs:
 |---|---|---|
 | Authentication | **Enforced** | Session + bcrypt + WebAuthn; `SESSION_SECRET` required in production |
 | Session cookies | **Enforced** | `httpOnly: true`; `secure` in production / Replit / Capacitor; `sameSite: lax` (or `none` when `CAPACITOR_ENABLED=true`) |
-| Session lifetime | **Enforced** | Server-side 12h idle and 12h absolute expiry on every authenticated request; password change revokes other sessions |
+| Session lifetime | **Enforced** | Server-side 12h idle (2h for Owner/Admin/Developer) and 12h absolute expiry on every authenticated request; password change revokes other sessions |
+| Second factor | **Enforced (production)** | Owner/Admin/Developer enter an authenticator code after the password; passkeys must verify the user. [two-factor-sign-in.md](two-factor-sign-in.md) |
+| Login lockout | **Enforced** | Per-account failure lockout in Postgres, shared by every instance and kept across restarts |
 | CSRF (Origin/Referer) | **Enforced** | Layer 1 in `server/security/originGuard.ts` |
 | CSRF (synchronizer token) | **Enforced by default** | Layer 2; `CSRF_ENFORCE=0` is warn-only and **blocked in production** unless an explicit escape hatch is set |
 | Security headers / CSP | **Enforced** | Helmet + production CSP (no `unsafe-inline`/`unsafe-eval` for scripts); violations → `/api/csp-report` |
@@ -52,7 +54,9 @@ Related reference docs:
 | `secure` | `true` when `NODE_ENV=production` **or** `REPL_ID` set **or** `CAPACITOR_ENABLED=true` | session middleware |
 | `sameSite` | `"lax"` normally; `"none"` when `CAPACITOR_ENABLED=true` (required for Capacitor WebView) | session middleware |
 | `maxAge` | 24 hours, rolling (cookie only) | session middleware |
-| Idle expiry | 12 hours without an authenticated request | `server/services/security/sessionSecurityPolicy.ts` |
+| Idle expiry | 12 hours without an authenticated request; 2 hours for Owner, Admin and Developer | `server/services/security/sessionSecurityPolicy.ts`, `sessionEnforcementAdapter.ts` |
+| Second factor | TOTP after the password for `TWO_FACTOR_REQUIRED_ROLES` (production default Owner, Admin, Developer) and anyone enrolled | `server/routes/auth/twoFactorRoutes.ts` |
+| Passkey management | Adding or removing a passkey needs the password within the last 5 minutes; each WebAuthn challenge is single-use | `server/routes/passkey/` |
 | Absolute expiry | 12 hours after sign-in | same |
 | Credential revocation | Password change bumps the credential version and ends other sessions | `replacePasswordAndRevokeSessions` |
 | `SESSION_SECRET` | Required; process exits in production if missing | session middleware |
@@ -120,6 +124,9 @@ Activation requires the gates in `server/services/security/permissions-v2-releas
 | Privileged destructive | 8 / 15 min | same |
 | Body / collection budgets | 1 MB / 2_000 items default | `privilegedRequestBudget` |
 | Concurrency | 1 in-flight privileged op per actor+scope | `privilegedConcurrencyLimit` |
+| Login per account | Lockout after repeated failures, shared in Postgres | `server/security/loginFailureLockout.ts` |
+| Passkey sign-in | 30 / 15 min per IP | `server/routes/passkey/passkeyRoutes.ts` |
+| Two-step codes | 30 / 15 min per IP, plus per-account lockout | `server/routes/auth/twoFactorRoutes.ts` |
 
 ---
 
@@ -145,11 +152,9 @@ Any new production high/critical npm advisory requires either a fix or a written
 These are the intentional Phase 0 residual items (not bugs — open work):
 
 1. **Permissions V2 not activated** — largest remaining access-control gap (Phase 1).
-2. **No required second factor** — passkeys are available but optional; privileged accounts should require one (Phase 2).
-3. **Login lockout is per process** — failure counts reset on restart or across instances (Phase 2).
-4. **Soft-delete coverage inventory** not fully formalized as a continuous gate (Phase 4).
-5. **Master-password / Developer break-glass** monitoring and dual-control still light (Phase 4).
-6. **Authz regression matrix / continuous fuzz** can be expanded (Phase 5).
+2. **Soft-delete coverage inventory** not fully formalized as a continuous gate (Phase 4).
+3. **Master-password / Developer break-glass** monitoring and dual-control still light (Phase 4).
+4. **Authz regression matrix / continuous fuzz** can be expanded (Phase 5).
 
 ---
 

@@ -85,3 +85,23 @@ it("does not queue direct voucher or cash actions while the saved workspace is o
     close();
   }
 });
+
+it("lets the two-step sign-in requests through both read-only guards", async () => {
+  const network = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) =>
+    String(input).split("?")[0] === "/api/csrf-token" ? json({ csrfToken: "t" }) : json({ ok: true })
+  );
+  window.fetch = network as typeof fetch;
+  const { apiRequest } = await import("@/lib/queryClient");
+  const state = await import("@/lib/offline/coldStartState");
+  const close = state.enterOfflineSavedWorkspace();
+  const twoStepPaths = ["/api/auth/2fa/enroll/start", "/api/auth/2fa/enroll/confirm", "/api/auth/2fa/verify"];
+  try {
+    for (const url of twoStepPaths) {
+      expect((await apiRequest("POST", url, {})).status, url).toBe(200);
+    }
+    const sent = network.mock.calls.map(([input]) => String(input).split("?")[0]);
+    for (const url of twoStepPaths) expect(sent).toContain(url);
+  } finally {
+    close();
+  }
+});
