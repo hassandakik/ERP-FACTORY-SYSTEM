@@ -2488,7 +2488,7 @@
     },
     {
       "path": "tests/hmd-business-writes.database.test.ts",
-      "blobSha": "42e4ae7d77679944635e934bb9cb10904b7044ce"
+      "blobSha": "f1a82a4f1580394548f5649f2d5e2cf28c025fdd"
     },
     {
       "path": "server/routes/ledger/ledgerAccountCreate.ts",
@@ -2720,7 +2720,7 @@
     },
     {
       "path": "tests/hmd-erp-inventory-fixtures.ts",
-      "blobSha": "502fdcec5d7aaabd57bff154b28fce433f02fe97"
+      "blobSha": "a89471b37a9f44f8915ce6b469f178a58190f2f3"
     },
     {
       "path": "server/routes/helpers/proformaBarcodeHelpers.ts",
@@ -2852,7 +2852,7 @@
     },
     {
       "path": "server/services/hmdConnector/businessTransit.ts",
-      "blobSha": "a8fa721faaae94d33f3cc8b8b5b5403bd17bf39d"
+      "blobSha": "744f1fe45601135733d16e06e13bc444421a8ce1"
     },
     {
       "path": "server/routes/reports/registerClosingStockCarryForwardRoutes.ts",
@@ -2916,7 +2916,11 @@
     },
     {
       "path": "tests/hmd-action-cases.ts",
-      "blobSha": "f8a4c5f8394d9a1c99f7fd2293b48241cac57c49"
+      "blobSha": "99cb7ac9e69b97327b4e61400ff5d13b8b6557c8"
+    },
+    {
+      "path": "tests/hmd-delegation-parity.test.ts",
+      "blobSha": "91b111e216c580985a453357cefba362d962fff4"
     }
   ]
 }

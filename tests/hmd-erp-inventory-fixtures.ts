@@ -238,7 +238,8 @@ export async function transitFixture(
   db: PoolClient,
   companyId: number,
   tracking: boolean,
-  posted = false
+  posted = false,
+  offloaded = false
 ): Promise<Record<string, Json>> {
   const supplier = (
     await db.query(
@@ -293,6 +294,22 @@ export async function transitFixture(
     );
     await db.query("update purchase_orders set voucher_id=$2 where id=$1", [purchaseOrderId, voucher]);
   }
+  if (offloaded) {
+    await db.query("update containers set status='OFFLOADED',offload_date=current_date where id=$1", [containerId]);
+    await db.query(
+      "update vouchers set description='Purchase Order PO1 - Container TR01 (Offloaded)' where company_id=$1 and voucher_number='P-OLD'",
+      [companyId]
+    );
+    const location = await db.query(
+      "insert into locations(company_id,code,name) values($1,'RECEIPT','Receipt') returning id",
+      [companyId]
+    );
+    await db.query(
+      "insert into container_offloads(container_id,location_id,total_bales,additional_cost_per_bale,total_charges) values($1,$2,10,1,10)",
+      [containerId, location.rows[0].id]
+    );
+    return { purchaseOrderId, poNumber: "PO2" };
+  }
   return { purchaseOrderId, poNumber: "PO2", freight: "50.25", discount: "5" };
 }
 
@@ -315,4 +332,27 @@ export async function stockInput(db: PoolClient, companyId: number, action: stri
     [companyId, stockGroupId]
   );
   return { stockItemId: row.rows[0].id };
+}
+export async function verifyTransit(db: PoolClient, companyId: number, tracking: boolean, fx: string) {
+  if (fx === "OFFLOADED") {
+    expect(
+      (
+        await db.query(
+          "select p.id from purchase_orders p join vouchers v on p.voucher_id=v.id join container_offloads o on o.container_id=p.container_id where p.company_id=$1 and p.po_number='PO2' and p.items_total=150 and v.total_amount=150 and v.description='Purchase Order PO2 - Container TR01 (Offloaded)' and o.total_bales=10 and o.total_charges=10",
+          [companyId]
+        )
+      ).rowCount
+    ).toBe(1);
+    return;
+  }
+  expect(
+    (
+      await db.query(
+        tracking
+          ? "select id from containers where company_id=$1 and tracking_location='Port' and doc_received and duty_fee=80.25 and transport_fee=0 and eta='2026-08-10'"
+          : "select id from purchase_orders where company_id=$1 and po_number='PO2' and freight=50.25 and discount=5",
+        [companyId]
+      )
+    ).rowCount
+  ).toBe(1);
 }

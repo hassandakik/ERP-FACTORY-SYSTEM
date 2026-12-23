@@ -10,7 +10,7 @@ import { syncContainerCharges, storedCents } from "../../routes/containers/conta
 import { administrator, companyActor } from "./businessLedger";
 import { connectorTransaction } from "./connectorTransaction";
 import { containers, purchaseOrders, poLineItems, containerCharges, suppliers } from "@shared/schema";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   applyDocumentReceipt,
   applyFreightStatus,
@@ -160,7 +160,13 @@ async function loadOrder(db: PoolClient, companyId: number, purchaseOrderId: num
   const [container] = await tx
     .select()
     .from(containers)
-    .where(and(eq(containers.companyId, companyId), eq(containers.id, info.containerId), eq(containers.status, "OTW")))
+    .where(
+      and(
+        eq(containers.companyId, companyId),
+        eq(containers.id, info.containerId),
+        inArray(containers.status, ["OTW", "OFFLOADED"])
+      )
+    )
     .for("update");
   if (!container) reject();
   const [order] = await tx
@@ -183,10 +189,20 @@ async function checkPurchaseLinks(
   { container, order }: Awaited<ReturnType<typeof loadOrder>>
 ) {
   const linked = await db.query(
-    "select 1 from intercompany_trades where physical_container_id=$1 union all select 1 from container_offloads where container_id=$1 and not optional union all select 1 from vouchers where company_id=$2 and voucher_number=$3 union all select 1 from properties_cutover_po_history where po_id=$4 union all select 1 from purchase_orders where voucher_id=$5 and id<>$4",
+    "select 1 from intercompany_trades where physical_container_id=$1 union all select 1 from vouchers where company_id=$2 and voucher_number=$3 union all select 1 from properties_cutover_po_history where po_id=$4 union all select 1 from purchase_orders where voucher_id=$5 and id<>$4",
     [container.id, companyId, purchaseOrderGitVoucherNumber(order.id), order.id, order.voucherId]
   );
   if (linked.rowCount) reject();
+  const receipts = await db.query(
+    "select o.*,l.company_id from container_offloads o join locations l on l.id=o.location_id where o.container_id=$1 and not o.optional order by o.id for share of o,l",
+    [container.id]
+  );
+  if (container.status === "OTW") {
+    if (receipts.rowCount) reject();
+    return null;
+  }
+  if (receipts.rowCount !== 1 || receipts.rows[0].company_id !== companyId) reject();
+  return receipts.rows[0];
 }
 async function validateOrderNumber(db: PoolClient, companyId: number, id: number, poNumber: string) {
   if (!/^[A-Za-z0-9][A-Za-z0-9._/#-]*$/.test(poNumber)) reject();
@@ -220,11 +236,11 @@ async function lockOrderTerms(db: PoolClient, companyId: number, input: Edit) {
   const { purchaseOrderId, poNumber: requested, ...charges } = input;
   const state = await loadOrder(db, companyId, purchaseOrderId);
   const { order, container, tx } = state;
-  await checkPurchaseLinks(db, companyId, state);
+  const receipt = await checkPurchaseLinks(db, companyId, state);
   const poNumber = requested ?? order.poNumber;
   if (requested !== undefined) await validateOrderNumber(db, companyId, purchaseOrderId, poNumber);
   const financial = Object.keys(charges).length > 0;
-  if (financial && !supplierPaid(order)) reject();
+  if (financial && (receipt || !supplierPaid(order))) reject();
   if (financial) await openPeriodRevision(tx, companyId, container.importDate);
   const changes = chargeChanges(order, charges, poNumber);
   const amounts = purchaseFreightAmounts({ body: charges }, order);
@@ -242,14 +258,15 @@ async function lockOrderTerms(db: PoolClient, companyId: number, input: Edit) {
     .orderBy(containerCharges.id)
     .for("update");
   if (financial && new Set(existing.map((e) => e.chargeType)).size !== existing.length) reject();
-  return { ...state, lines, existing, changes, amounts, poNumber, financial, charges };
+  return { ...state, receipt, lines, existing, changes, amounts, poNumber, financial, charges };
 }
 export async function numberPlan(db: PoolClient, u: string, companyId: number, input: Json) {
   const actor = await companyActor(connectorTransaction(db), companyId, u, ["Admin", "Owner", "Developer"]);
-  const { tx, scope, order, container, lines, existing, changes, amounts, poNumber, financial, charges } =
+  const { tx, scope, order, container, receipt, lines, existing, changes, amounts, poNumber, financial, charges } =
     await lockOrderTerms(db, companyId, input as Edit);
   const posting = await lockPurchasePosting(tx, order, amounts);
   const summary = {
+    offloadId: receipt?.id ?? null,
     voucher: posting?.voucher.voucherNumber ?? null,
     purchaseOrderId: order.id,
     changes,
@@ -261,11 +278,24 @@ export async function numberPlan(db: PoolClient, u: string, companyId: number, i
   };
   return {
     summary,
-    revision: JSON.stringify([order, container, lines, existing, posting]),
+    revision: JSON.stringify([order, container, lines, existing, posting, receipt]),
     async apply() {
       const update = financial ? { poNumber, ...charges, chargesEdited: true } : { poNumber };
       const [saved] = await tx.update(purchaseOrders).set(update).where(scope).returning();
       if (!saved || saved.poNumber !== poNumber) reject();
+      if (receipt && posting) {
+        const description = "Purchase Order " + poNumber + " - Container " + container.containerNumber + " (Offloaded)";
+        const changed = await db.query(
+          "update vouchers set description=$1 where id=$2 and company_id=$3 and description=$4",
+          [
+            description,
+            posting.voucher.id,
+            companyId,
+            "Purchase Order " + order.poNumber + " - Container " + container.containerNumber + " (Offloaded)",
+          ]
+        );
+        if (changed.rowCount !== 1) reject();
+      }
       if (financial) {
         await applyPurchasePosting(tx, order, amounts, actor);
         await syncContainerCharges(tx, container.id, amounts.poChargeRows);

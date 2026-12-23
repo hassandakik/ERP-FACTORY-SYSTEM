@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.40.0",
+    "date": "2026-12-23",
+    "changes": [
+      "Allow approved corrections to eligible offloaded purchase order numbers in the isolated connector while keeping received quantities and costs locked.",
+      "Check custom-role and create-only connector coverage against the ERP's reviewed permissions."
+    ]
+  },
+  {
     "version": "3.39.1",
     "date": "2026-12-23",
     "changes": [

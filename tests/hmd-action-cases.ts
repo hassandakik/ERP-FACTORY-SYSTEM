@@ -73,7 +73,7 @@ export async function assignProfile(
 cases.push(
   ...cases
     .filter((b) => b.resource === "erp.purchase-orders.edit" && b.action === "edit")
-    .map((b) => ({ ...b, fx: "POSTED" }))
+    .flatMap((b) => ["POSTED", "OFFLOADED"].map((fx) => ({ ...b, fx })))
 );
 
 export async function checkRevocation(
