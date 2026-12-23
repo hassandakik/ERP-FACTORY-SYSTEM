@@ -4,13 +4,37 @@ export function headerOffset(top: number, height: number, headerHeight: number) 
   return Math.max(0, Math.min(-top, height - headerHeight));
 }
 
+/** A capped overflow wrapper written directly around a table. */
+const CAPPED_TABLE_FRAME = ':is(.overflow-auto, .overflow-y-auto):is([class*="max-h-"], [style*="max-height"])';
+export const TABLE_FRAME_ATTRIBUTE = "data-workspace-table-frame";
+
+/** Mark the capped wrappers whose direct child is a table, so the page-scroll
+ * stylesheet can release their height. Critical mobile CSS stays free of
+ * :has() (Firefox 110-120 is in the supported baseline), so this replaces
+ * `wrapper:has(> table, > [data-table-scroll-region])`. */
+export function markTableFrames(page: ParentNode) {
+  for (const child of page.querySelectorAll<HTMLElement>("table, [data-table-scroll-region]")) {
+    const frame = child.parentElement;
+    if (frame?.matches(CAPPED_TABLE_FRAME) && !frame.hasAttribute(TABLE_FRAME_ATTRIBUTE)) {
+      frame.setAttribute(TABLE_FRAME_ATTRIBUTE, "true");
+    }
+  }
+}
+
 export function bindWorkspaceHeaders(page: HTMLElement) {
   const main = page.closest<HTMLElement>("#main-content");
   if (!main) return;
 
   let frame: number | undefined;
+  // Tables mount and grow the page after the route renders, which the resize
+  // observer reports; scrolling alone never adds a table.
+  let remark = true;
   const update = () => {
     frame = undefined;
+    if (remark) {
+      remark = false;
+      markTableFrames(page);
+    }
     const top = main.getBoundingClientRect().top + main.clientTop;
     const updates: { head: HTMLElement; offset: number }[] = [];
     for (const head of page.querySelectorAll<HTMLElement>("thead.sticky.top-0")) {
@@ -29,16 +53,20 @@ export function bindWorkspaceHeaders(page: HTMLElement) {
   const schedule = () => {
     if (frame === undefined) frame = requestAnimationFrame(update);
   };
-  const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+  const scheduleMark = () => {
+    remark = true;
+    schedule();
+  };
+  const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(scheduleMark);
   observer?.observe(page);
   observer?.observe(main);
   main.addEventListener("scroll", schedule, { passive: true });
-  window.addEventListener("resize", schedule);
+  window.addEventListener("resize", scheduleMark);
   schedule();
   return () => {
     observer?.disconnect();
     main.removeEventListener("scroll", schedule);
-    window.removeEventListener("resize", schedule);
+    window.removeEventListener("resize", scheduleMark);
     if (frame !== undefined) cancelAnimationFrame(frame);
   };
 }

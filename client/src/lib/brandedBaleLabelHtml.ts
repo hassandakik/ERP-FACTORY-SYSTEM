@@ -7,6 +7,7 @@ import {
   validatePriorityLabelColor,
   type LabelData,
 } from "./labelHtmlHelpers";
+import { API } from "@/lib/api/endpoints";
 
 /** Display-only branding; never used to derive a bale or Priority Scan identity. */
 export interface BaleLabelBranding {
@@ -30,7 +31,14 @@ function safeBrandColor(hex: string): string {
   const value = hex.trim();
   if (/^#[0-9a-f]{6}$/i.test(value)) return value;
   if (/^#[0-9a-f]{3}$/i.test(value)) {
-    return "#" + value.slice(1).split("").map((digit) => digit + digit).join("");
+    return (
+      "#" +
+      value
+        .slice(1)
+        .split("")
+        .map((digit) => digit + digit)
+        .join("")
+    );
   }
   return "#FFFFFF";
 }
@@ -40,8 +48,15 @@ function brandPanel(branding: BaleLabelBranding, paperBanner = false): string {
   const artwork = branding.artworkUrl
     ? '<img class="brand-artwork" alt="Brand logo" src="' + escapePriorityText(branding.artworkUrl) + '" />'
     : "";
-  return '<aside class="brand-panel' + (paperBanner ? ' a4-banner' : '') + '" style="--brand-color:' + color + '">'
-    + artwork + '</aside>';
+  return (
+    '<aside class="brand-panel' +
+    (paperBanner ? " a4-banner" : "") +
+    '" style="--brand-color:' +
+    color +
+    '">' +
+    artwork +
+    "</aside>"
+  );
 }
 
 function priorityMark(label: LabelData, format: BrandedLabelFormat): string {
@@ -53,8 +68,13 @@ function priorityMark(label: LabelData, format: BrandedLabelFormat): string {
   }
   // Existing thermal sticker behavior: assigned letter in black on white.
   return letter
-    ? '<div class="priority-mark sticker-priority sticker-priority-letter" aria-label="Priority letter ' + letter
-      + '" data-priority-letter="' + letter + '">' + letter + '</div>'
+    ? '<div class="priority-mark sticker-priority sticker-priority-letter" aria-label="Priority letter ' +
+        letter +
+        '" data-priority-letter="' +
+        letter +
+        '">' +
+        letter +
+        "</div>"
     : "";
 }
 
@@ -65,56 +85,110 @@ function nameScale(name: string): number {
 }
 
 function nameMarkup(label: LabelData, nameOnly = false): string {
-  return '<div class="product-name' + (nameOnly ? " name-only-text" : "")
-    + '" data-fit-text style="--name-scale:' + nameScale(label.productName) + 'cqw">'
-    + '<span>' + escapePriorityText(label.productName) + '</span></div>';
+  return (
+    '<div class="product-name' +
+    (nameOnly ? " name-only-text" : "") +
+    '" data-fit-text style="--name-scale:' +
+    nameScale(label.productName) +
+    'cqw">' +
+    "<span>" +
+    escapePriorityText(label.productName) +
+    "</span></div>"
+  );
 }
 
 function renderLabel(entry: BrandedLabelEntry, format: BrandedLabelFormat, showBrand = true) {
   const { label, branding } = entry;
   const priority = priorityMark(label, format);
-  const image = label.barcodeDataUrl || "/api/barcode/" + encodeURIComponent(label.referenceNumber);
+  const image = label.barcodeDataUrl || API.barcodes.image.path + "/" + encodeURIComponent(label.referenceNumber);
   const sticker = format === "sticker";
-  return '<article class="branded-label ' + (sticker ? "label" : "code-label") + (showBrand ? "" : " a4-sticker-detail") + '">'
-    + (showBrand ? brandPanel(branding) : "") + '<div class="label-details">' + nameMarkup(label)
-    + '<div class="article-row"><div class="article-code" data-fit-text><span>' + escapePriorityText(label.articleCode) + '</span></div>'
-    + '<div class="weight" data-fit-text><span>' + escapePriorityText(formatLabelNum(label.approxWeightKg)) + ' KG</span></div></div>'
-    + '<div class="metadata">' + priority + '</div>'
-    + '<div class="barcode-area"><img class="barcode-img' + (sticker ? " ref-barcode-img" : "")
-    + '" data-print-barcode src="' + escapePriorityText(image) + '" alt="Barcode" /></div>'
-    + '<div class="reference" data-fit-text><span>' + (/^REF/i.test(label.referenceNumber.trim()) ? "" : "REF ") + '<span class="reference-number">'
-    + escapePriorityText(label.referenceNumber) + '</span></span></div></div></article>';
+  return (
+    '<article class="branded-label ' +
+    (sticker ? "label" : "code-label") +
+    (showBrand ? "" : " a4-sticker-detail") +
+    '">' +
+    (showBrand ? brandPanel(branding) : "") +
+    '<div class="label-details">' +
+    nameMarkup(label) +
+    '<div class="article-row"><div class="article-code" data-fit-text><span>' +
+    escapePriorityText(label.articleCode) +
+    "</span></div>" +
+    '<div class="weight" data-fit-text><span>' +
+    escapePriorityText(formatLabelNum(label.approxWeightKg)) +
+    " KG</span></div></div>" +
+    '<div class="metadata">' +
+    priority +
+    "</div>" +
+    '<div class="barcode-area"><img class="barcode-img' +
+    (sticker ? " ref-barcode-img" : "") +
+    '" data-print-barcode src="' +
+    escapePriorityText(image) +
+    '" alt="Barcode" /></div>' +
+    '<div class="reference" data-fit-text><span>' +
+    (/^REF/i.test(label.referenceNumber.trim()) ? "" : "REF ") +
+    '<span class="reference-number">' +
+    escapePriorityText(label.referenceNumber) +
+    "</span></span></div></div></article>"
+  );
 }
 
 function renderNameOnly(entry: BrandedLabelEntry): string {
-  return '<article class="branded-label name-only-label">' + brandPanel(entry.branding)
-    + '<div class="label-details">' + nameMarkup(entry.label, true) + '</div></article>';
+  return (
+    '<article class="branded-label name-only-label">' +
+    brandPanel(entry.branding) +
+    '<div class="label-details">' +
+    nameMarkup(entry.label, true) +
+    "</div></article>"
+  );
 }
 
 function renderA4Logo(entry: BrandedLabelEntry): string {
-  return '<div class="branded-label a4-logo-block">' + brandPanel(entry.branding, true) + '</div>';
+  return '<div class="branded-label a4-logo-block">' + brandPanel(entry.branding, true) + "</div>";
 }
 
 function renderA4Name(entry: BrandedLabelEntry): string {
-  return '<article class="branded-label name-only-label a4-name-block"><div class="label-details">'
-    + nameMarkup(entry.label, true) + '</div></article>';
+  return (
+    '<article class="branded-label name-only-label a4-name-block"><div class="label-details">' +
+    nameMarkup(entry.label, true) +
+    "</div></article>"
+  );
 }
 
 function renderPages(entry: BrandedLabelEntry, format: BrandedLabelFormat): string {
   if (format === "A4") {
     const logo = renderA4Logo(entry);
     const name = renderA4Name(entry);
-    return '<section class="print-page a4-page"><div class="a4-top-half">' + logo
-      + '<div class="a4-detail-row">' + name + renderLabel(entry, "A4", false) + '</div></div>'
-      + '<div class="a4-bottom-half">' + logo + name + '</div></section>';
+    return (
+      '<section class="print-page a4-page"><div class="a4-top-half">' +
+      logo +
+      '<div class="a4-detail-row">' +
+      name +
+      renderLabel(entry, "A4", false) +
+      "</div></div>" +
+      '<div class="a4-bottom-half">' +
+      logo +
+      name +
+      "</div></section>"
+    );
   }
   const label = renderLabel(entry, format);
   if (format === "A5") {
-    return '<section class="print-page a5-page a5-page1">' + label + '</section>'
-      + '<section class="print-page a5-page a5-page2">' + renderNameOnly(entry) + '</section>';
+    return (
+      '<section class="print-page a5-page a5-page1">' +
+      label +
+      "</section>" +
+      '<section class="print-page a5-page a5-page2">' +
+      renderNameOnly(entry) +
+      "</section>"
+    );
   }
-  return '<section class="print-page ' + (format === "sticker" ? "sticker-page" : "paper-detail-page") + '">'
-    + label + '</section>';
+  return (
+    '<section class="print-page ' +
+    (format === "sticker" ? "sticker-page" : "paper-detail-page") +
+    '">' +
+    label +
+    "</section>"
+  );
 }
 
 const layoutCss = [
@@ -144,40 +218,59 @@ const layoutCss = [
 function formatCss(format: BrandedLabelFormat, preview: boolean): string {
   const d = BRANDED_LABEL_DIMENSIONS[format];
   const page = preview
-    ? ".print-page {width:100%;aspect-ratio:" + d.width.replace(/(?:mm|in)$/, "") + " / " + d.height.replace(/(?:mm|in)$/, "") + ";}"
+    ? ".print-page {width:100%;aspect-ratio:" +
+      d.width.replace(/(?:mm|in)$/, "") +
+      " / " +
+      d.height.replace(/(?:mm|in)$/, "") +
+      ";}"
     : ".print-page {width:" + d.width + ";height:" + d.height + ";}";
   // One A4 sheet: large upper/lower artwork, one sticker-sized detail at
   // the right of the first half, and a name-only lower half.
   if (format === "A4") {
-    return page + ".a4-page {display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);}"
+    return (
+      page +
+      ".a4-page {display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);}" +
       // The upper detail ends 3 mm before the fold/cut at exactly 148.5 mm.
       // Keep the right-hand sticker at 76.2 x 50 mm and the outer margins at 5 mm.
-      + (preview
+      (preview
         ? ".a4-top-half,.a4-bottom-half {padding:2.381%;}.a4-top-half {padding-bottom:1.429%;grid-template-rows:minmax(0,1fr) 35.59%;}.a4-bottom-half {grid-template-rows:minmax(0,1fr) 36.1%;}"
-        : ".a4-top-half,.a4-bottom-half {padding:5mm;grid-template-rows:minmax(0,1fr) 50mm;}.a4-top-half {padding-bottom:3mm;}")
-      + ".a4-top-half,.a4-bottom-half {display:grid;min-height:0;gap:2%;}"
-      + ".a4-name-block .label-details {padding-top:6cqw;}"
-      + ".a4-logo-block,.a4-name-block,.a4-sticker-detail {grid-template-columns:minmax(0,1fr);}"
-      + ".a4-logo-block .brand-panel {background:#fff;color:#000;gap:0;padding:.5cqw;}"
-      + ".a4-logo-block .brand-artwork {max-height:100%;width:100%;object-fit:contain;}"
-      + ".a4-detail-row {display:grid;grid-template-columns:minmax(0,1fr) 38.1%;gap:3%;align-items:stretch;min-height:0;}"
-      + ".a4-sticker-detail {border:.25mm solid #000;}"
-      + ".a4-sticker-detail .label-details {padding:1.3cqw 2cqw 1.2cqw;grid-template-rows:minmax(0,1fr) 12% auto minmax(0,31%) 10%;}"
-      + priorityColorBoxCss(25, 14)
-      + (preview ? ".paper-priority.priority-color-box {width:32.81cqw;height:18.37cqw;}.priority-color-box-letter {font-size:13.89cqw;}" : "");
+        : ".a4-top-half,.a4-bottom-half {padding:5mm;grid-template-rows:minmax(0,1fr) 50mm;}.a4-top-half {padding-bottom:3mm;}") +
+      ".a4-top-half,.a4-bottom-half {display:grid;min-height:0;gap:2%;}" +
+      ".a4-name-block .label-details {padding-top:6cqw;}" +
+      ".a4-logo-block,.a4-name-block,.a4-sticker-detail {grid-template-columns:minmax(0,1fr);}" +
+      ".a4-logo-block .brand-panel {background:#fff;color:#000;gap:0;padding:.5cqw;}" +
+      ".a4-logo-block .brand-artwork {max-height:100%;width:100%;object-fit:contain;}" +
+      ".a4-detail-row {display:grid;grid-template-columns:minmax(0,1fr) 38.1%;gap:3%;align-items:stretch;min-height:0;}" +
+      ".a4-sticker-detail {border:.25mm solid #000;}" +
+      ".a4-sticker-detail .label-details {padding:1.3cqw 2cqw 1.2cqw;grid-template-rows:minmax(0,1fr) 12% auto minmax(0,31%) 10%;}" +
+      priorityColorBoxCss(25, 14) +
+      (preview
+        ? ".paper-priority.priority-color-box {width:32.81cqw;height:18.37cqw;}.priority-color-box-letter {font-size:13.89cqw;}"
+        : "")
+    );
   }
   // Keep the 80 mm reserved top on the existing preprinted A5 first sheet,
   // and 10 mm top on the name-only second sheet; print inside safe margins.
   if (format === "A5") {
-    return page + (preview
-      ? ".a5-page1 {padding:55.405% 3.378% 3.378%;}.a5-page2 {padding:6.757% 3.378% 3.378%;}"
-      : ".a5-page1 {padding:82mm 5mm 5mm;}.a5-page2 {padding:10mm 5mm 5mm;}")
-      + priorityColorBoxCss(22, 12)
-      + (preview ? ".paper-priority.priority-color-box {width:15.94cqw;height:8.696cqw;}.priority-color-box-letter {font-size:6.391cqw;}" : "");
+    return (
+      page +
+      (preview
+        ? ".a5-page1 {padding:55.405% 3.378% 3.378%;}.a5-page2 {padding:6.757% 3.378% 3.378%;}"
+        : ".a5-page1 {padding:82mm 5mm 5mm;}.a5-page2 {padding:10mm 5mm 5mm;}") +
+      priorityColorBoxCss(22, 12) +
+      (preview
+        ? ".paper-priority.priority-color-box {width:15.94cqw;height:8.696cqw;}.priority-color-box-letter {font-size:6.391cqw;}"
+        : "")
+    );
   }
   if (format === "paper") {
-    return page + priorityColorBoxCss(25, 14)
-      + (preview ? ".paper-priority.priority-color-box {width:32.895cqw;height:18.421cqw;}.priority-color-box-letter {font-size:13.925cqw;}" : "");
+    return (
+      page +
+      priorityColorBoxCss(25, 14) +
+      (preview
+        ? ".paper-priority.priority-color-box {width:32.895cqw;height:18.421cqw;}.priority-color-box-letter {font-size:13.925cqw;}"
+        : "")
+    );
   }
   return page + (preview ? ".sticker-priority {width:11.81cqw;height:13.12cqw;font-size:11.11cqw;}" : "");
 }
@@ -191,10 +284,23 @@ export function generateBrandedBaleLabelBatch(
   const d = BRANDED_LABEL_DIMENSIONS[format];
   const pages = entries.map((entry) => renderPages(entry, format)).join("");
   const title = format === "sticker" ? "Sticker Labels" : format === "paper" ? "Paper Detail" : format + " Bale Labels";
-  return '<!doctype html><html><head><meta charset="utf-8"><title>' + title + '</title><style>'
-    + '@page { size: ' + d.width + ' ' + d.height + '; margin:0; }'
-    + layoutCss + formatCss(format, preview)
-    + '</style></head><body class="' + format.toLowerCase() + '">' + pages + '</body></html>';
+  return (
+    '<!doctype html><html><head><meta charset="utf-8"><title>' +
+    title +
+    "</title><style>" +
+    "@page { size: " +
+    d.width +
+    " " +
+    d.height +
+    "; margin:0; }" +
+    layoutCss +
+    formatCss(format, preview) +
+    '</style></head><body class="' +
+    format.toLowerCase() +
+    '">' +
+    pages +
+    "</body></html>"
+  );
 }
 
 export function generateBrandedBaleLabelHtml(

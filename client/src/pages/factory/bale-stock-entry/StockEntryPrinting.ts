@@ -14,6 +14,7 @@ import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
 import type { FactoryBaleProduct } from "@shared/schema";
 import type { useToast } from "@/hooks/use-toast";
+import { API } from "@/lib/api/endpoints";
 
 interface PrintBale {
   id: number;
@@ -55,10 +56,21 @@ export const openBrowserPrint = (
   const preOpened = preOpenedWindowsRef.current;
   preOpenedWindowsRef.current = null;
 
-  routeBaleLabelJobs(labelsForA4.length ? [
-    { format: paperFormat, render: () => paperFormat === "A5" ? generateA5LabelsHtml(labelsForA4, designColor) : generateCombinedLabelsHtml(labelsForA4, designColor) },
-    { format: "sticker", render: () => generateStickerLabelsHtml(labels, designColor) },
-  ] : [], { preOpened, toast });
+  routeBaleLabelJobs(
+    labelsForA4.length
+      ? [
+          {
+            format: paperFormat,
+            render: () =>
+              paperFormat === "A5"
+                ? generateA5LabelsHtml(labelsForA4, designColor)
+                : generateCombinedLabelsHtml(labelsForA4, designColor),
+          },
+          { format: "sticker", render: () => generateStickerLabelsHtml(labels, designColor) },
+        ]
+      : [],
+    { preOpened, toast }
+  );
 };
 
 export const printLabels = async (
@@ -118,7 +130,7 @@ export const printLabels = async (
         approxWeightKg: bale.weightKg || "0",
         productName: bale.productName || "",
         ...(defaultLogo ? { defaultLogo } : {}),
-        ...(logoId ? { customerLogoUrl: `/api/factory/customer-logos/${logoId}/image` } : {}),
+        ...(logoId ? { customerLogoUrl: `${API.factory.customerLogos.path}/${logoId}/image` } : {}),
         ...(assignment
           ? {
               priorityColor: assignment.color,
@@ -161,7 +173,10 @@ async function sendPreparedLabels(
     }
   } else {
     if (isZebraMode()) {
-      toast({ title: "Color labels use browser printing", description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings." });
+      toast({
+        title: "Color labels use browser printing",
+        description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings.",
+      });
     }
     openBrowserPrint(labels, undefined, preOpenedWindowsRef, toast);
   }

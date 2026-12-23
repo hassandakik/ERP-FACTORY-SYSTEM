@@ -57,6 +57,9 @@ How each business module and feature behaves today.
 | [containers-flow.md](modules/containers-flow.md) | Import shipments, PO to warehouse receipt |
 | [factory-container-planner.md](modules/factory-container-planner.md) | Stock Allocation V5 container planning, saved drafts, and live reconciliation |
 | [factory-flow.md](modules/factory-flow.md) | Bales, production, payroll, raw materials |
+| [factory-branded-bale-labels-phase-2.md](modules/factory-branded-bale-labels-phase-2.md) | Branded bale labels: shared sticker, A4 and A5 template, company colors and artwork |
+| [factory-dual-printer-setup.md](modules/factory-dual-printer-setup.md) | Workstation setup for automatic paper and sticker printer routing |
+| [factory-label-branding-phase-1.md](factory-label-branding-phase-1.md) | Factory label branding, Phase 1: visual target and presentation rules |
 | [factory-master-bales-ref-sacs-phase1.md](modules/factory-master-bales-ref-sacs-phase1.md) | Factory master bales and REF SACs, phase 1: stock foundation: masters, REF SACs, remaining weight and voids |
 | [factory-master-bales-ref-sacs-phase2.md](modules/factory-master-bales-ref-sacs-phase2.md) | Factory master bales and REF SACs, phase 2: management tab in Bale Explorer |
 | [factory-master-bales-ref-sacs-phase3.md](modules/factory-master-bales-ref-sacs-phase3.md) | Factory master bales and REF SACs, phase 3: atomic REF SAC generation and audited voids |
