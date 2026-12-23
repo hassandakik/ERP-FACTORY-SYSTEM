@@ -1,11 +1,18 @@
 [
   {
-    "version": "3.40.2",
+    "version": "3.40.3",
     "date": "2026-12-23",
     "changes": [
       "Forms, reports and export file names now use your company's date. Just after midnight, some showed the day before.",
       "Maintenance: an automatic check now stops new copies of shared code (money, dates, company selection, error messages) from being added.",
       "Maintenance: updated the internal guide to where each module lives."
+    ]
+  },
+  {
+    "version": "3.40.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Remove printed label color captions and pieces text; move the A4 barcode detail and product names slightly lower while leaving clear space for the center cut."
     ]
   },
   {

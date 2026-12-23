@@ -15,3 +15,6 @@ Physical acceptance remains separate: confirm the new design on each physical pr
 
 ## A4/sticker correction (3.40.1)
 A4 uses two large centered logo areas, one 76.2 × approximately 50 mm detail at the right of the upper half, and a name-only bottom section. The standalone 3 × 1.97 inch sticker retains its colored logo panel. Existing `REF` prefixes are not repeated; reference data and priority colors/letters are untouched. Exterior white or transparent banner padding is trimmed locally at print time; original company artwork is unchanged. Paper and sticker are distinct print jobs. If a second popup is blocked, the paper preview offers a screen-only Print separate sticker button that opens the sticker-sized document in that same tab. Desktop separate tabs still work and the sticker dialog is requested after the paper dialog closes. Mobile printer/handheld barcode acceptance remains a physical test.
+
+## A4 print finishing (3.40.2)
+Color captions and pieces text are no longer printed by the shared label renderer; stored values, artwork, scan data and priority assignments remain unchanged. The A4 detail remains 76.2 × 50 mm, with a 3 mm clear margin before the exact 148.5 mm midpoint; names sit slightly lower in both halves. All outside margins remain 5 mm. Confirm printer output at actual size before cutting.
