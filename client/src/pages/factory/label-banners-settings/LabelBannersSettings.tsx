@@ -32,7 +32,7 @@ export default function LabelBannersSettings() {
     <div className="p-4 md:p-6 space-y-6 max-w-4xl mx-auto">
       <PageHeader
         title="Label Banner Images"
-        subtitle="Manage uploaded header banners printed on A4 bale labels. Add colors, upload images, or remove an image. No default artwork is included."
+        subtitle="Manage label colors and logo artwork. Preview the side-panel design for sticker, A4 and A5 printing."
         showBackButton
       />
 

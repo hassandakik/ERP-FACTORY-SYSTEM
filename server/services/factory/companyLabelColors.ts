@@ -7,7 +7,7 @@ const defaults = [
   ["green", "Green (#2)", "#047857"],
   ["gold", "Gold (#3)", "#B8860B"],
   ["white", "White (#4)", "#F5F5F5"],
-  ["red", "HMD Intl (#5)", "#B91C1C"],
+  ["red", "Red (#5)", "#B91C1C"],
 ] as const;
 
 export function companyColor(companyId: number, slug: string) {

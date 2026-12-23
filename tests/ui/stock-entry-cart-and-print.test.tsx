@@ -52,6 +52,10 @@ afterEach(() => {
 async function mount(articleCode = "H&M10014") {
   const fetchMock = stubFetchRoutes({
     "/api/factory/bale-products": products,
+    "/api/factory/label-design-colors": [
+      { id: 1, slug: "purple", label: "Purple", colorHex: "#5B21B6", hasCustom: true, isDefault: true, lastModified: 100 },
+      { id: 2, slug: "white", label: "Cream", colorHex: "#F5F5F5", hasCustom: true, isDefault: true, lastModified: 100 },
+    ],
     "/api/factory/stock-entry": {
       bales: [
         {
@@ -106,8 +110,8 @@ describe("Factory stock entry", () => {
     ["German Goods Factory", "A5", true],
     ["Beirut Factory", "A4", false],
   ])(
-    "prints the expected company logo for %s (%s) while keeping Stock Entry usable",
-    async (name, paper, isGermanGoods) => {
+    "prints the configured brand artwork for %s (%s) without a forced wordmark while keeping Stock Entry usable",
+    async (name, paper, _isGermanGoods) => {
       company.name = name;
       localStorage.setItem("label_paper_format", paper);
       const articleCode = paper === "A4" ? "H&M11014" : "H&M10014";
@@ -155,19 +159,13 @@ describe("Factory stock entry", () => {
       await waitFor(() => expect(output).toHaveLength(2));
       expect(output[0]).toContain(paper === "A5" ? "A5 Bale Labels" : "A4 Bale Labels");
       expect(output[1]).toContain("Sticker Labels");
-      if (paper === "A4") {
-        const paperDoc = new DOMParser().parseFromString(output[0], "text/html");
-        expect(paperDoc.querySelector(".a4-banner-img")?.getAttribute("src")).toContain("/labels/hmd-purple.jpg");
-        expect(Boolean(paperDoc.querySelector(".a4-company-banner"))).toBe(isGermanGoods);
-      }
       for (const html of output) {
         const doc = new DOMParser().parseFromString(html, "text/html");
-        expect(doc.querySelector(".logo-section")?.textContent?.trim()).toBe(isGermanGoods ? "H&M" : "");
-        expect(doc.querySelector(".logo-section img")).toBeNull();
-        expect(Boolean(doc.querySelector(".label-logo-spacer"))).toBe(!isGermanGoods);
-        expect(doc.body.textContent).toContain(articleCode);
+        const slug = paper === "A5" ? "white" : "purple";
+        expect(doc.querySelector(".brand-artwork")?.getAttribute("src")).toContain("/labels/hmd-" + slug + ".jpg");
+        expect(doc.querySelector(".brand-panel")?.textContent).toBe(paper === "A5" ? "Cream" : "Purple");
+        expect(doc.querySelector(".article-code")?.textContent).toBe(articleCode);
         expect(doc.querySelector('img[src="/api/barcode/REF300000"]')).not.toBeNull();
-        if (html === output[1] || paper === "A5") expect(doc.querySelector(".a4-banner-img")).toBeNull();
       }
       // The scanner stays usable while the print tabs are open.
       expect(screen.getByTestId("input-scan-product")).toBeEnabled();
