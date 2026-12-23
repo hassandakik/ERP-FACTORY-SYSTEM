@@ -1,9 +1,10 @@
 # Two-step verification (authenticator app)
 
-**You do not need an authenticator app on first sign-in by default.**
-This includes Owners, Admins and Developers in production.
+**Owner-approved policy (2026-12-23): authenticator two-step sign-in is disabled by default for all ERP users, including previously enrolled accounts.** Correct password authentication is still required. Passkeys and other security controls remain in place. Keep this decision when implementing future security-hardening phases (including Claude's work). Do not make two-factor compulsory again without explicit owner approval.
 
-## Who is asked
+This is a deployment-level switch, not a client-side bypass. `TWO_FACTOR_ENABLED=1` (or `true`) explicitly restores authenticator enforcement. Existing encrypted enrollments and recovery codes are retained, not erased. Disabling MFA reduces protection against compromised passwords.
+
+## Who is asked when two-factor is explicitly enabled
 
 | Who | Asked for a code? |
 |---|---|
@@ -51,10 +52,7 @@ dedicated `TWO_FACTOR_ENCRYPTION_KEY` lets `SESSION_SECRET` rotate without that.
 
 ## Emergency switch
 
-If people cannot sign in (for example the key was lost), set
-`TWO_FACTOR_REQUIRED_ROLES=none` to stop requiring the step for roles, then
-reset the affected accounts with the script above. Enrolled accounts are still
-asked until they are reset.
+Set `TWO_FACTOR_ENABLED=0` or leave it unset to stop authenticator sign-in for everyone, even previously enrolled users and roles listed in `TWO_FACTOR_REQUIRED_ROLES`. Cancel any open challenge and sign in again with the correct password. To re-enable, set `TWO_FACTOR_ENABLED=1`. No enrollment reset is necessary unless the encryption key was lost.
 
 ## Connect this PC (offline mode)
 

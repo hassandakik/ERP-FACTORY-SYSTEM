@@ -8,14 +8,25 @@ export function matchesSavedDraft(
   transfer: ExistingStockTransfer | undefined,
   charges: readonly StockTransferCharge[]
 ) {
-  const saved = transfer?.charges;
-  if (transfer?.chargeLifecycleStatus !== "draft" || !transfer.chargeRevision || transfer.chargeVoucherId ||
-      !saved?.length || saved.length !== charges.length) return false;
+  return (
+    transfer?.chargeLifecycleStatus === "draft" && !transfer.chargeVoucherId && matchesSavedCharges(transfer, charges)
+  );
+}
+
+export function matchesSavedCharges(transfer: ExistingStockTransfer, charges: readonly StockTransferCharge[]) {
+  const saved = transfer.charges;
+  if (!transfer.chargeRevision || !saved?.length || saved.length !== charges.length) return false;
   return charges.every((row, i) => {
     const original = saved[i];
-    return original && row.description === original.description && row.currency === original.currency &&
-      row.amount === original.amount && row.fxRateToUsd === original.fxRateToUsd &&
-      row.debitAccountId === String(original.debitAccountId) && row.creditAccountId === String(original.creditAccountId);
+    return (
+      original &&
+      row.description === original.description &&
+      row.currency === original.currency &&
+      row.amount === original.amount &&
+      row.fxRateToUsd === original.fxRateToUsd &&
+      row.debitAccountId === String(original.debitAccountId) &&
+      row.creditAccountId === String(original.creditAccountId)
+    );
   });
 }
 
@@ -36,10 +47,9 @@ export function stockTransferChargeGuards<W extends RevisionWorkflows>({
   workflows: W;
 }) {
   const hasChargedHistory = !!(existingTransfer?.chargeLifecycleStatus || existingTransfer?.chargeVoucherId);
-  const pendingCharges = hasDraft || ((charges.length > 0 || hasChargedHistory) && !matchesSavedDraft(existingTransfer, charges));
-  const chargedSaveBlocked =
-    hasDraft ||
-    (hasChargedHistory && (!existingTransfer?.chargeRevision || existingTransfer.chargeLifecycleStatus === "reversed"));
+  const pendingCharges =
+    hasDraft || ((charges.length > 0 || hasChargedHistory) && !matchesSavedDraft(existingTransfer, charges));
+  const chargedSaveBlocked = hasDraft || (hasChargedHistory && !existingTransfer?.chargeRevision);
   const guardDraft = (action: () => Promise<void>) => async () => {
     if (pendingCharges) {
       toast({

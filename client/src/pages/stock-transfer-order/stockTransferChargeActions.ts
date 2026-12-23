@@ -86,7 +86,8 @@ function chargeLifecycleAction(status: ExistingStockTransfer["chargeLifecycleSta
     if (status !== "posted") throw new Error(stockTransferChargeText("postedOnly"));
     return "reverse" as const;
   }
-  if (status === "posted") return "revise" as const;
+  if (status === "reversed") return data.optional ? ("reopen" as const) : ("repost" as const);
+  if (status === "posted") return data.optional ? ("make-optional" as const) : ("revise" as const);
   return data.optional ? ("save-draft" as const) : ("finalize" as const);
 }
 
@@ -122,7 +123,7 @@ export function transferChargeLifecycleRequest(
       },
     };
   }
-  if (!chargeRevision || !chargeLifecycleStatus || chargeLifecycleStatus === "reversed" || !draftKey) {
+  if (!chargeRevision || !chargeLifecycleStatus || !draftKey) {
     throw new Error(stockTransferChargeText("readOnly"));
   }
   assertChargesOnlyChange(transfer, originalVoucher, data);
@@ -133,7 +134,9 @@ export function transferChargeLifecycleRequest(
       transferId: transfer.id,
       action,
       expectedRevision: chargeRevision,
-      ...(data.clearDraftCharges && chargeLifecycleStatus === "draft" && charges.length === 0 ? { clearDraftCharges: true } : {}),
+      ...(data.clearDraftCharges && chargeLifecycleStatus === "draft" && charges.length === 0
+        ? { clearDraftCharges: true }
+        : {}),
       requestId: storedChargeRequestId(key),
       ...(data.reverseCharges ? {} : { charges: transferChargeRows(charges) }),
     },
