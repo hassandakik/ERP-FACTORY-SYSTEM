@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import type { InventoryReconciliation, InventoryReconciliationRow } from "@shared/erpInventoryReconciliation";
 import { db } from "../../db";
 import { sumMoney } from "../../lib/money";
-import { calculateHistoricalLocationInventory } from "../../routes/helpers/calculateHistoricalLocationInventory";
+import { calculateHistoricalInventoryByLocation } from "../../routes/helpers/calculateHistoricalLocationInventory";
 import { factoryBaleMirrorStockItemIds } from "../accounting/perpetualInventory/factoryValuation";
 import { ledgerCarriesStock } from "../accounting/perpetualInventory/reportBasis";
 import { saleShortageEffect } from "./inventoryReconciliationMath";
@@ -35,19 +35,11 @@ export async function readInventoryReconciliation(
       const mirror = await factoryBaleMirrorStockItemIds(tx, companyId);
       const rows: InventoryReconciliationRow[] = [];
       const zero = { quantity: 0, totalValue: 0 };
+      const stockBefore = await calculateHistoricalInventoryByLocation(locations, companyId, previousDay, tx);
+      const stockAfter = await calculateHistoricalInventoryByLocation(locations, companyId, day, tx);
       for (const location of locations) {
-        const before = new Map(
-          (await calculateHistoricalLocationInventory(location, companyId, previousDay, tx)).map((row) => [
-            row.stockItemId,
-            row,
-          ])
-        );
-        const after = new Map(
-          (await calculateHistoricalLocationInventory(location, companyId, day, tx)).map((row) => [
-            row.stockItemId,
-            row,
-          ])
-        );
+        const before = new Map((stockBefore.get(location) ?? []).map((row) => [row.stockItemId, row]));
+        const after = new Map((stockAfter.get(location) ?? []).map((row) => [row.stockItemId, row]));
 
         reconcileSaleShortages();
 

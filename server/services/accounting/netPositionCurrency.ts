@@ -68,48 +68,61 @@ export async function getNetPositionCurrencySummary(
     unresolved_count: string;
     unresolved_raw_net: string;
   }>(
-    `SELECT
-       CASE
-         WHEN ve.base_debit_amount IS NOT NULL
-           AND ve.base_credit_amount IS NOT NULL
-           AND ve.transaction_currency IS NOT NULL
-           THEN UPPER(ve.transaction_currency)
-         WHEN COALESCE(UPPER(v.currency), 'USD') = 'USD' THEN 'USD'
-         ELSE '__UNRESOLVED_LEGACY__'
-       END AS currency,
+    // OFFSET 0 keeps the grouping on the derived currency. Merged into the outer
+    // query, PostgreSQL estimates tens of thousands of currencies and sorts
+    // every line on disk instead of hashing a handful of groups.
+    `WITH lines AS (
+       SELECT
+         CASE
+           WHEN ve.base_debit_amount IS NOT NULL
+             AND ve.base_credit_amount IS NOT NULL
+             AND ve.transaction_currency IS NOT NULL
+             THEN UPPER(ve.transaction_currency)
+           WHEN COALESCE(UPPER(v.currency), 'USD') = 'USD' THEN 'USD'
+           ELSE '__UNRESOLVED_LEGACY__'
+         END AS currency,
+         COALESCE(UPPER(v.currency), 'USD') = 'USD' AS usd_voucher,
+         ve.debit_amount, ve.credit_amount, ve.base_debit_amount, ve.base_credit_amount,
+         ve.transaction_debit_amount, ve.transaction_credit_amount
+       FROM voucher_entries ve
+       JOIN vouchers v ON v.id = ve.voucher_id
+       WHERE v.company_id = $1
+         AND v.optional = false
+         AND v.deleted_at IS NULL
+         ${dateClause}
+       OFFSET 0
+     )
+     SELECT
+       l.currency,
        SUM(CASE
-         WHEN ve.base_debit_amount IS NOT NULL AND ve.base_credit_amount IS NOT NULL
-           THEN COALESCE(ve.transaction_debit_amount, ve.debit_amount)::numeric
-         WHEN COALESCE(UPPER(v.currency), 'USD') = 'USD' THEN ve.debit_amount::numeric
+         WHEN l.base_debit_amount IS NOT NULL AND l.base_credit_amount IS NOT NULL
+           THEN COALESCE(l.transaction_debit_amount, l.debit_amount)::numeric
+         WHEN l.usd_voucher THEN l.debit_amount::numeric
          ELSE 0 END)::text AS native_debit,
        SUM(CASE
-         WHEN ve.base_debit_amount IS NOT NULL AND ve.base_credit_amount IS NOT NULL
-           THEN COALESCE(ve.transaction_credit_amount, ve.credit_amount)::numeric
-         WHEN COALESCE(UPPER(v.currency), 'USD') = 'USD' THEN ve.credit_amount::numeric
+         WHEN l.base_debit_amount IS NOT NULL AND l.base_credit_amount IS NOT NULL
+           THEN COALESCE(l.transaction_credit_amount, l.credit_amount)::numeric
+         WHEN l.usd_voucher THEN l.credit_amount::numeric
          ELSE 0 END)::text AS native_credit,
        SUM(CASE
-         WHEN ve.base_debit_amount IS NOT NULL THEN ve.base_debit_amount::numeric
-         WHEN COALESCE(UPPER(v.currency), 'USD') = 'USD' THEN ve.debit_amount::numeric
+         WHEN l.base_debit_amount IS NOT NULL THEN l.base_debit_amount::numeric
+         WHEN l.usd_voucher THEN l.debit_amount::numeric
          ELSE 0 END)::text AS base_debit,
        SUM(CASE
-         WHEN ve.base_credit_amount IS NOT NULL THEN ve.base_credit_amount::numeric
-         WHEN COALESCE(UPPER(v.currency), 'USD') = 'USD' THEN ve.credit_amount::numeric
+         WHEN l.base_credit_amount IS NOT NULL THEN l.base_credit_amount::numeric
+         WHEN l.usd_voucher THEN l.credit_amount::numeric
          ELSE 0 END)::text AS base_credit,
        SUM(CASE
-         WHEN ve.base_debit_amount IS NULL AND ve.base_credit_amount IS NULL
-           AND COALESCE(UPPER(v.currency), 'USD') <> 'USD' THEN 1 ELSE 0 END)::text AS unresolved_count,
+         WHEN l.base_debit_amount IS NULL AND l.base_credit_amount IS NULL
+           AND NOT l.usd_voucher THEN 1 ELSE 0 END)::text AS unresolved_count,
        SUM(CASE
-         WHEN ve.base_debit_amount IS NULL AND ve.base_credit_amount IS NULL
-           AND COALESCE(UPPER(v.currency), 'USD') <> 'USD'
-           THEN (ve.debit_amount::numeric - ve.credit_amount::numeric)
+         WHEN l.base_debit_amount IS NULL AND l.base_credit_amount IS NULL
+           AND NOT l.usd_voucher
+           THEN (l.debit_amount::numeric - l.credit_amount::numeric)
          ELSE 0 END)::text AS unresolved_raw_net
-     FROM voucher_entries ve
-     JOIN vouchers v ON v.id = ve.voucher_id
-     WHERE v.company_id = $1
-       AND v.optional = false
-       AND v.deleted_at IS NULL
-       ${dateClause}
-     GROUP BY 1`,
+     FROM lines l
+     GROUP BY l.currency
+     ORDER BY l.currency`,
     params
   );
 

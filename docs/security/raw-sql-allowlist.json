@@ -1377,22 +1377,6 @@
       "reason": "Only hard-coded SQL timestamp expressions from file constants reach the text; code/name bound as parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "196519a238747e675a7f",
-      "path": "server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalOtw.ts",
-      "kind": "sql.raw",
-      "context": "voucherKnownBy.known",
-      "classification": "allowlisted-identifier",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "alias",
-          "source": "server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalPipeline.ts:33 known(alias) inside voucherKnownBy; called only with \"nv\" and \"rv\" (:37-:38)",
-          "validation": "closure-local helper; alias fixed to the two literals"
-        }
-      ],
-      "reason": "alias is a closure-local parameter only ever given the literals \"nv\" or \"rv\" in the same function, so the raw fragment is code-owned."
-    },
-    {
       "id": "1974bbf77cf03ad29898",
       "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "kind": "assembled-sql-text",
@@ -5089,22 +5073,6 @@
         }
       ],
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
-    },
-    {
-      "id": "61d70ce3327428880edd",
-      "path": "server/services/accounting/balances/ledgerBalanceEngineLiveVouchersOf.ts",
-      "kind": "sql.raw",
-      "context": "loadLines",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "noNonCustomerTarget(\"p\")",
-          "source": "noNonCustomerTarget(\"p\") literal call, ledgerBalanceEngine.ts:229",
-          "validation": "alias is the literal \"p\"; columns from NON_CUSTOMER_TARGET_COLUMNS constant (partyLineRules.ts:32-39)"
-        }
-      ],
-      "reason": "At this call site the alias is a literal and the column names are a code constant, so the fragment is fully code-owned."
     },
     {
       "id": "620daffb66e40199df3f",
@@ -10850,27 +10818,27 @@
       "reason": "Query text at :56 is the content of repo-committed migration files whose names are hard-coded in the test; applying those migrations to the probe schema is the purpose of the test. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "d9cd2eb811d3228b23c2",
+      "id": "b3e22960a331c84722ed",
       "path": "server/routes/helpers/calculateHistoricalLocationInventory.ts",
       "kind": "assembled-sql-text",
-      "context": "calculateHistoricalLocationInventory",
+      "context": "replayInventory",
       "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "currentQty",
-          "source": "toMoney(currentSample?.quantity).toString() of a DB numeric, server/routes/helpers/inventoryHistoryHelpers.ts:318",
-          "validation": "Decimal.toString() yields only a numeric literal; the string is passed to logger.info at :322, never to a query"
+          "source": "toMoney(currentSample?.quantity).toString() of a DB numeric, server/routes/helpers/calculateHistoricalLocationInventory.ts replayInventory",
+          "validation": "Decimal.toString() yields only a numeric literal; the string is passed to logger.info, never to a query"
         },
         {
           "expression": "reversedQty",
-          "source": "MoneyDecimal sum of adjustment quantities, inventoryHistoryHelpers.ts:320",
-          "validation": "Decimal value; logger.info sink at :322"
+          "source": "MoneyDecimal sum of adjustment quantities, server/routes/helpers/calculateHistoricalLocationInventory.ts replayInventory",
+          "validation": "Decimal value; logger.info sink only"
         },
         {
           "expression": "historicalQty",
-          "source": "MoneyDecimal from inventoryMap, inventoryHistoryHelpers.ts:321",
-          "validation": "Decimal value; logger.info sink at :322"
+          "source": "MoneyDecimal from the reconstructed stock map, server/routes/helpers/calculateHistoricalLocationInventory.ts replayInventory",
+          "validation": "Decimal value; logger.info sink only"
         }
       ],
       "reason": "False positive: the template is a DEBUG log line (inventoryHistoryHelpers.ts:322-325, guarded by DEBUG_HISTORICAL_INVENTORY) and is never passed to a query executor; the values are Decimal numerics anyway."
@@ -13197,7 +13165,7 @@
       "reason": "The projection uses PRESSING_LOCAL_DATE_SQL and a fixed PRESSING_TIME_ZONE from the shared module. Neither column SQL nor the zone literal is selected by a report filter."
     },
     {
-      "id": "2d3856bb0880e3fd5a44",
+      "id": "0106708189922cf7f94d",
       "path": "server/services/accounting/monetary-fx/monetaryFxValuationService.ts",
       "kind": "assembled-sql-text",
       "context": "loadNativeMovements",
@@ -13207,15 +13175,15 @@
         {
           "expression": "customerLinksBody(\"$1\")",
           "source": "partyLineRules customerLinksBody and noNonCustomerTarget in server/services/accounting/monetary-fx/monetaryFxValuationService.ts (loadNativeMovements)",
-          "validation": "The link expression receives the literal $1 placeholder and the non-customer predicate receives the constant alias p. Customer identifiers and dates remain query values."
+          "validation": "The link expression receives the literal $1 placeholder and the non-customer predicate receives the constant alias ve. Customer identifiers and dates remain query values."
         },
         {
-          "expression": "noNonCustomerTarget(\"p\")",
+          "expression": "noNonCustomerTarget(\"ve\")",
           "source": "partyLineRules customerLinksBody and noNonCustomerTarget in server/services/accounting/monetary-fx/monetaryFxValuationService.ts (loadNativeMovements)",
-          "validation": "The link expression receives the literal $1 placeholder and the non-customer predicate receives the constant alias p. Customer identifiers and dates remain query values."
+          "validation": "The link expression receives the literal $1 placeholder and the non-customer predicate receives the constant alias ve. Customer identifiers and dates remain query values."
         }
       ],
-      "reason": "The link expression receives the literal $1 placeholder and the non-customer predicate receives the constant alias p. Customer identifiers and dates remain query values."
+      "reason": "The link expression receives the literal $1 placeholder and the non-customer predicate receives the constant alias ve. Customer identifiers and dates remain query values."
     },
     {
       "id": "2f146b18d77928dadc3d",

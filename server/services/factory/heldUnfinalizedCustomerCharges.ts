@@ -61,6 +61,9 @@ export async function loadHeldChargeSnapshot(
        WHERE v.company_id = ${companyId} AND ${visibleVoucher}
          AND v.optional = false AND LOWER(v.voucher_type) = 'journal'
          ${dateCut}
+         -- Only vouchers of an unfinalized order are held: with no such order,
+         -- the company's journals are not read at all.
+         AND EXISTS (SELECT 1 FROM unfinalized_orders)
     ), pre_vouchers AS (
       -- The order of every CHARGE-PRE-{order}-{charge} voucher, parsed once
       -- and joined by equality rather than matched per order.

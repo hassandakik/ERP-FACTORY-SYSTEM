@@ -1,6 +1,5 @@
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../auth";
-import { storage } from "../../storage";
 import { globalLedgerAccountKey, isGlobalLedgerGroupId, parseGlobalLedgerAccountKey } from "@shared/globalLedgerPolicy";
 import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
@@ -21,7 +20,15 @@ import {
 } from "./accountTransactionRoutesHandlers";
 import { handleGetAccountsCustomerIdTransactions } from "./accountTransactionRoutesCustomer";
 import { defined } from "@shared/defined";
-import { accessibleFromActive, canManagePins, deny, fail, positiveId, withSource } from "./globalLedgerAccess";
+import {
+  accessibleFromActive,
+  canManagePins,
+  deny,
+  fail,
+  loadSourceFacts,
+  positiveId,
+  withSource,
+} from "./globalLedgerAccess";
 
 const statementHandlers = new Map<string, (req: Request, res: Response) => Promise<unknown>>([
   ["ledger", readAgentLedgerTransactions],
@@ -103,10 +110,11 @@ async function readPinsHandler(req: Request, res: Response) {
       return identity && accessible.has(identity.companyId) ? [{ pin, companyId: identity.companyId }] : [];
     });
     const authorized = new Set<number>();
+    const facts = candidates.length > 0 ? await loadSourceFacts(req) : undefined;
     for (const id of new Set(candidates.map((pin) => pin.companyId))) {
       // The list is shared, but membership by itself never grants accounting
       // visibility. Apply the same source role and field permissions as statements.
-      if (await withSource(req, id, accessible, {}, async () => true)) authorized.add(id);
+      if (await withSource(req, id, accessible, {}, async () => true, facts)) authorized.add(id);
     }
     return res.json({
       pins: candidates.filter((pin) => authorized.has(pin.companyId)).map((item) => item.pin),
@@ -125,11 +133,16 @@ export function registerGlobalLedgerRoutes(app: Express) {
       if (!accessible) return deny(res);
       const companies: { id: number; name: string; canManage: boolean }[] = [];
       const canManage = canManagePins(req);
+      const facts = await loadSourceFacts(req);
       for (const id of accessible) {
-        const company = await withSource(req, id, accessible, {}, async (scoped) => {
-          const row = await storage.getCompanyById(id);
-          return row ? { id: row.id, name: row.name, canManage: canManage && canManagePins(scoped) } : null;
-        });
+        const company = await withSource(
+          req,
+          id,
+          accessible,
+          {},
+          async (scoped, row) => ({ id: row.id, name: row.name, canManage: canManage && canManagePins(scoped) }),
+          facts
+        );
         if (company) companies.push(company);
       }
       companies.sort((a, b) => a.name.localeCompare(b.name));

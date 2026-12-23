@@ -3,21 +3,11 @@ import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import { and, eq, gte, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
 import { reportFilters, summarizeStockInSalesRows, toMetrics } from "./stockInSalesReportServiceMetrics";
 import { db } from "../../db";
-import { calculateHistoricalLocationInventory } from "../../routes/helpers/inventoryHistoryHelpers";
-import {
-  creditNoteItems,
-  locations,
-  salesItems,
-  stockGroups,
-  stockItems,
-  stockTransferItems,
-  stockTransferVouchers,
-  vouchers,
-} from "@shared/schema";
+import { calculateHistoricalInventoryByLocation } from "../../routes/helpers/inventoryHistoryHelpers";
+import { creditNoteItems, locations, salesItems, stockGroups, stockItems, vouchers } from "@shared/schema";
 import {
   ZERO,
   addCommonItemFilters,
-  addTransferItemFilters,
   buildPeriodKeyExpression,
   decimal,
   emptyMetrics,
@@ -25,7 +15,6 @@ import {
   getAdjustmentRows,
   getPeriodBounds,
   getStockInRows,
-  getTransferInRows,
   keyForDate,
   previousDay,
   type AggregateRow,
@@ -80,39 +69,6 @@ async function getSalesRows(filters: StockInSalesReportFilters): Promise<Aggrega
     .innerJoin(vouchers, eq(salesItems.voucherId, vouchers.id))
     .innerJoin(stockItems, eq(salesItems.stockItemId, stockItems.id))
     .leftJoin(locations, and(eq(vouchers.locationId, locations.id), eq(locations.companyId, filters.companyId)))
-    .leftJoin(stockGroups, eq(stockItems.stockGroupId, stockGroups.id))
-    .where(and(...conditions))
-    .groupBy(periodKey)
-    .execute();
-}
-
-async function getTransferOutRows(filters: StockInSalesReportFilters): Promise<AggregateRow[]> {
-  const periodKey = buildPeriodKeyExpression(sql<string>`${vouchers.voucherDate}`, filters.grouping);
-  const conditions: SQL[] = [
-    eq(vouchers.companyId, filters.companyId),
-    eq(vouchers.optional, false),
-    isNull(vouchers.deletedAt),
-    eq(stockItems.companyId, filters.companyId),
-  ];
-  if (filters.startDate) conditions.push(gte(vouchers.voucherDate, filters.startDate));
-  if (filters.endDate) conditions.push(lte(vouchers.voucherDate, filters.endDate));
-  if (filters.locationIds.length > 0)
-    conditions.push(inArray(stockTransferItems.sourceLocationId, filters.locationIds));
-  addTransferItemFilters(
-    conditions,
-    filters,
-    filters.search ? [punctuationInsensitiveSearch(vouchers.voucherNumber, filters.search)] : []
-  );
-  return db
-    .select({
-      periodKey,
-      stockOutQty: sql<string>`COALESCE(SUM(${stockTransferItems.quantity}), 0)`,
-      stockOutValue: sql<string>`COALESCE(SUM(${stockTransferItems.totalAmount}), 0)`,
-    })
-    .from(stockTransferItems)
-    .innerJoin(stockTransferVouchers, eq(stockTransferItems.transferId, stockTransferVouchers.id))
-    .innerJoin(vouchers, eq(stockTransferVouchers.voucherId, vouchers.id))
-    .innerJoin(stockItems, eq(stockTransferItems.stockItemId, stockItems.id))
     .leftJoin(stockGroups, eq(stockItems.stockGroupId, stockGroups.id))
     .where(and(...conditions))
     .groupBy(periodKey)
@@ -184,15 +140,11 @@ function historicalRowMatchesFilters(row: HistoricalInventoryRow, filters: Stock
 }
 
 async function getOpeningBalance(filters: StockInSalesReportFilters, asOfDate: string): Promise<InventoryBalance> {
-  const balances: HistoricalInventoryRow[][] = await Promise.all(
-    filters.locationIds.map((locationId) =>
-      calculateHistoricalLocationInventory(locationId, filters.companyId, asOfDate)
-    )
-  );
+  const balances = await calculateHistoricalInventoryByLocation(filters.locationIds, filters.companyId, asOfDate);
   let quantity = ZERO;
   let value = ZERO;
-  for (const locationRows of balances) {
-    for (const row of locationRows) {
+  for (const locationId of filters.locationIds) {
+    for (const row of balances.get(locationId) ?? []) {
       if (!historicalRowMatchesFilters(row, filters)) continue;
       quantity = quantity.plus(decimal(row.quantity));
       value = value.plus(decimal(row.totalValue));
@@ -202,22 +154,17 @@ async function getOpeningBalance(filters: StockInSalesReportFilters, asOfDate: s
 }
 
 export async function getStockInSalesReport(filters: StockInSalesReportFilters): Promise<StockInSalesReportResult> {
-  const [stockInRows, transferInRows, adjustmentRows, salesRows, transferOutRows, noteRows] = await Promise.all([
+  const [stockInRows, adjustmentRows, salesRows, noteRows] = await Promise.all([
     getStockInRows(filters),
-    getTransferInRows(filters),
     getAdjustmentRows(filters),
     getSalesRows(filters),
-    getTransferOutRows(filters),
     getCreditAndDebitNoteRows(filters),
   ]);
   const buckets = new Map<string, MutableMetrics>();
   mergeAggregateRows(buckets, stockInRows, ["stockInQty", "stockInValue"]);
 
   // Internal location transfers are inventory movements, not new stock in or stock out.
-  // Keep the queries available for transfer-specific reporting, but intentionally exclude
-  // them from the Stock In & Sales movement totals shown in this report.
-  void transferInRows;
-  void transferOutRows;
+  // The Stock In & Sales movement totals leave them out, so they are not read.
 
   mergeAggregateRows(buckets, adjustmentRows, [
     "stockInQty",
