@@ -1,3 +1,4 @@
+import { formatScanClock } from "@/lib/format/dates";
 import type { PressingCondensedRow } from "./pressingReportClient";
 import type { PressingDetailRow } from "./PressingDetailRow";
 import type { PressingReportColumn } from "@shared/pressingReportContracts";
@@ -7,16 +8,7 @@ export function pressingDisplayDateTime(time: string | null | undefined, _record
   const date = new Date(time);
   if (!Number.isFinite(date.getTime())) return "—";
   // Even older confirmations recorded as UTC must display in Beirut.
-  return date.toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-    timeZone: PRESSING_TIME_ZONE,
-  });
+  return formatScanClock(date, PRESSING_TIME_ZONE, true);
 }
 type ReportRow = PressingDetailRow | PressingCondensedRow;
 const cellFormatters: Record<PressingReportColumn, (row: ReportRow) => string | number> = {

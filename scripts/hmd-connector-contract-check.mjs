@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { checkConnectorContract } from "./lib/hmd-connector-contract.mjs";
+import { checkConnectorContract, verifyAttendanceDelta } from "./lib/hmd-connector-contract.mjs";
 
 const [erp, connector] = process.argv.slice(2);
 assert.ok(erp && connector && process.argv.length === 4, "Usage: node scripts/hmd-connector-contract-check.mjs ERP_DIR CONNECTOR_DIR");
@@ -12,12 +12,15 @@ const pin = read(erp, ".github/hmd-connector-compatibility.json");
 assert.equal(git(connector, "rev-parse", "HEAD"), pin.connectorCommit, "Wrong connector checkout");
 assert.equal(git(erp, "status", "--porcelain", "--untracked-files=no"), "", "ERP tracked files changed during checkout");
 assert.equal(git(connector, "status", "--porcelain", "--untracked-files=no"), "", "Connector tracked files changed during checkout");
+const sourceLock = read(connector,"audit/source-lock.json");
+const reconciliation = read(connector,"audit/reconciliation.json");
+verifyAttendanceDelta(sourceLock,reconciliation,read(connector,"audit/attendance-exclusions.json"),file=>readFileSync(path.join(erp,file),"utf8"));
 const facts = checkConnectorContract({
   pin,
-  sourceLock: read(connector, "audit/source-lock.json"),
+  sourceLock,
   navigation: read(connector, "audit/navigation.json"),
   permissionSources: read(connector, "audit/permission-sources.json"),
-  reconciliation: read(connector, "audit/reconciliation.json"),
+  reconciliation,
   baseline: read(erp, "config/route-manifest.json"),
   access: read(erp, "config/route-access-manifest.json"),
   ratchets: read(erp, "config/ratchets.json"),

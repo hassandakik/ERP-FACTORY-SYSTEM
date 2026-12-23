@@ -1,14 +1,14 @@
-import { db } from "../../../db";
+import { freightSuppliers } from "../../../services/factory/freightSuppliers";
+
 import { getOrCreateLedgerAccount } from "../helpers/_helpers";
-import { factorySuppliers } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+
 import { toMoney } from "../../../lib/money";
-import type { Response } from "express";
+
 import type { prepareFactoryContainerUpdate } from "./updateInput";
 
 type PrepareFactoryContainerUpdateResult = Awaited<ReturnType<typeof prepareFactoryContainerUpdate>>;
 
-type Update = Extract<PrepareFactoryContainerUpdateResult, { done: false }>;
+type Update = Extract<PrepareFactoryContainerUpdateResult, { updateData: unknown }>;
 function freightInputs({ existing, updateData }: Update) {
   // Resolve freight effective values — a partial PATCH may omit any freight
   // field, so we must fall back to the existing stored value rather than
@@ -30,7 +30,7 @@ function freightInputs({ existing, updateData }: Update) {
     effectiveFreightAccountId,
   };
 }
-export async function prepareFreightPayer(input: Update, res: Response) {
+export async function prepareFreightPayer(input: Update) {
   const { companyId, updateData } = input;
   const {
     effectiveFreight,
@@ -52,10 +52,7 @@ export async function prepareFreightPayer(input: Update, res: Response) {
     const ownAcctId = effectiveFreightOwnAccountId;
     if (!ownAcctId) {
       return {
-        done: true as const,
-        value: res.status(400).json({
-          message: "freightOwnAccountId is required when freightPaidBy is 'own'",
-        }),
+        message: "freightOwnAccountId is required when freightPaidBy is 'own'",
       };
     }
     updateData.freightSupplierId = null;
@@ -63,22 +60,12 @@ export async function prepareFreightPayer(input: Update, res: Response) {
     // Freight is owed to its own chosen payee, never to the goods supplier by fallback.
     if (!effectiveFreightSupplierId) {
       return {
-        done: true as const,
-        value: res.status(400).json({
-          message: "Select the freight supplier before saving supplier-paid freight.",
-        }),
+        message: "Select the freight supplier before saving supplier-paid freight.",
       };
     }
-    const [freightPayee] = await db
-      .select({ id: factorySuppliers.id })
-      .from(factorySuppliers)
-      .where(and(eq(factorySuppliers.id, effectiveFreightSupplierId), eq(factorySuppliers.companyId, companyId)))
-      .limit(1);
+    const [freightPayee] = await freightSuppliers(companyId, effectiveFreightSupplierId);
     if (!freightPayee) {
-      return {
-        done: true as const,
-        value: res.status(400).json({ message: "The selected freight supplier must belong to this company." }),
-      };
+      return { message: "The selected freight supplier must belong to this company." };
     }
     updateData.freightOwnAccountId = null;
     updateData.freightSupplierId = effectiveFreightSupplierId;

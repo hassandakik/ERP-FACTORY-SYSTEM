@@ -4,7 +4,8 @@ import { db } from "../../db";
 import { sql } from "drizzle-orm";
 import type { DatabaseOrTransaction, DbTransaction } from "../../db";
 import { VoucherCorrectionError } from "../../services/factory/factoryVoucherCorrection";
-import type Decimal from "decimal.js";
+import { calcPoAmountsExact, type PoAmountFields } from "../../services/containers/poAmounts";
+export { calcPoAmountsExact } from "../../services/containers/poAmounts";
 import { toMoney, type MoneyInput } from "../../lib/money";
 import {
   resolveIntercoParentVoucher,
@@ -28,45 +29,11 @@ interface PoAmounts {
   freight: number;
 }
 
-type PoAmountFields = {
-  itemsTotal?: MoneyInput;
-  freight?: MoneyInput;
-  surcharge?: MoneyInput;
-  fumigation?: MoneyInput;
-  documentCharges?: MoneyInput;
-  discount?: MoneyInput;
-  otherCharges?: MoneyInput;
-  freightPaidBy?: string | null;
-};
-
 type EntryAmounts = { debitAmount: string | null; creditAmount: string | null };
 /** A voucher entry that only debits. */
 export const isDebitOnlyEntry = (e: EntryAmounts) => toMoney(e.debitAmount).gt(0) && toMoney(e.creditAmount).isZero();
 /** A voucher entry that only credits. */
 export const isCreditOnlyEntry = (e: EntryAmounts) => toMoney(e.creditAmount).gt(0) && toMoney(e.debitAmount).isZero();
-
-/** calcPoAmounts as exact decimals, for callers that store or compare the totals. */
-export function calcPoAmountsExact(po: PoAmountFields): {
-  grossTotal: Decimal;
-  intercoTotal: Decimal;
-  freightPaidBy: string;
-  freight: Decimal;
-} {
-  const freight = toMoney(po.freight);
-  const freightPaidBy = po.freightPaidBy ?? "supplier";
-  const grossTotal = toMoney(po.itemsTotal)
-    .plus(freight)
-    .plus(toMoney(po.surcharge))
-    .plus(toMoney(po.fumigation))
-    .plus(toMoney(po.documentCharges))
-    .minus(toMoney(po.discount))
-    .plus(toMoney(po.otherCharges));
-  // intercoTotal is the supplier's share: excludes freight when it's paid
-  // by the subsidiary itself ("own") or by the parent company ("parent").
-  const intercoTotal =
-    (freightPaidBy === "own" || freightPaidBy === "parent") && freight.gt(0) ? grossTotal.minus(freight) : grossTotal;
-  return { grossTotal, intercoTotal, freightPaidBy, freight };
-}
 
 export function calcPoAmounts(po: PoAmountFields): PoAmounts {
   const exact = calcPoAmountsExact(po);

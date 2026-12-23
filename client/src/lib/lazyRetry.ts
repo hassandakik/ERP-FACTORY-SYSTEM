@@ -9,27 +9,27 @@ const IMPORT_TIMEOUT_MS = 15_000;
 /** Prevent an unresolved dynamic import from leaving a route suspended forever. */
 function importWithTimeout<T>(factory: ModuleFactory<T>): Promise<{ default: T }> {
   return new Promise((resolve, reject) => {
-    const timeout = window.setTimeout(() => reject(new Error("Page module loading timed out")), IMPORT_TIMEOUT_MS);
+    const timeout = setTimeout(() => reject(new Error("Page module loading timed out")), IMPORT_TIMEOUT_MS);
     try {
       factory().then(
         (module) => {
-          window.clearTimeout(timeout);
+          clearTimeout(timeout);
           resolve(module);
         },
         (error) => {
-          window.clearTimeout(timeout);
+          clearTimeout(timeout);
           reject(error);
         }
       );
     } catch (error) {
-      window.clearTimeout(timeout);
+      clearTimeout(timeout);
       reject(error);
     }
   });
 }
 
 function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => window.setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export async function importWithRetry<T>(

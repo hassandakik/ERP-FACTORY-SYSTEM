@@ -1,10 +1,8 @@
-import { and, eq } from "drizzle-orm";
-import type { DbTransaction } from "../../../../db";
-import { customerLedgerAccountTx } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
-
-
-import { postFactoryVoucherTx } from "../../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
-import { customerOrderCharges } from "@shared/schema";
+import {
+  type InvoiceTransaction as DbTransaction,
+  postOriginalOrderCharge,
+  customerLedgerAccountTx,
+} from "../../../../services/factory/originalOrderCharge";
 import {
   loadCombinedInvoicePlanTx,
   money,
@@ -12,10 +10,7 @@ import {
   raise,
   type CombinedInvoiceScope,
 } from "./loadCombinedInvoicePlanTx";
-import {
-  type CombinedInvoiceFinalResult,
-} from "./loadingDispatchCombinedInvoiceServiceHelpers";
-import { defined } from "@shared/defined";
+import { type CombinedInvoiceFinalResult } from "./loadingDispatchCombinedInvoiceServiceHelpers";
 
 type Snapshot = Record<string, unknown>;
 type Plan = Awaited<ReturnType<typeof loadCombinedInvoicePlanTx>>["plan"];
@@ -97,31 +92,7 @@ export async function reconcileOriginalCharges(
     const customerLedger = await customerLedgerAccountTx(tx, s.companyId, customerId);
     for (const c of plan.originalCharges) {
       if (money(c.amount).isZero() || c.alreadyPosted) continue;
-      const { voucher } = await postFactoryVoucherTx(tx, {
-        companyId: s.companyId,
-        voucherNumber: `FDOC-${s.companyId}-${s.orderId}-${c.id}`,
-        voucherDate: s.postingDate,
-        description: `Original order charge: ${c.name}, consolidated loading ${s.orderId}`,
-        source: {
-          sourceType: "factory-dispatch-order-charge",
-          sourceId: `${s.companyId}:${s.orderId}:${c.id}`,
-          phase: "invoice",
-        },
-        actor: { userId: s.userId, username: s.username },
-        lines: [
-          { ledgerAccountId: customerLedger, customerId, debit: money(c.amount), narration: c.name },
-          {
-            ledgerAccountId: defined(c.ledgerAccountId, "charge ledger account"),
-            credit: money(c.amount),
-            narration: c.name,
-          },
-        ],
-      });
-      originalChargesVoucherIds.push(voucher.id);
-      await tx
-        .update(customerOrderCharges)
-        .set({ voucherId: voucher.id })
-        .where(and(eq(customerOrderCharges.id, c.id), eq(customerOrderCharges.orderId, s.orderId)));
+      originalChargesVoucherIds.push(await postOriginalOrderCharge(tx, s, c, customerLedger, customerId));
     }
   }
   return originalChargesVoucherIds;

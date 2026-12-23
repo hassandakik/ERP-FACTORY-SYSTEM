@@ -1,11 +1,14 @@
+import {
+  offloadContainer,
+  linkedRawStock,
+  chargeLedgerOwner,
+} from "../../../services/factory/rawStockOffload/chargeLookups";
 import { toMoney } from "../../../lib/money";
 import { getClientDate } from "../../../lib/dateUtils";
 import type { Request, Response } from "express";
-import { db } from "../../../db";
+
 import { resolveStoredFxRate, UnresolvedExchangeRateError } from "../../../services/factory/currencyConversion";
 import { getOrCreateLedgerAccount } from "../helpers/_helpers";
-import { factoryContainers, factoryRawStock, ledgerAccounts } from "@shared/schema";
-import { and, eq } from "drizzle-orm";
 
 export async function loadChargeContainer(
   companyId: number,
@@ -14,10 +17,7 @@ export async function loadChargeContainer(
   reqTxDate: string | undefined,
   res: Response
 ) {
-  const [container] = await db
-    .select()
-    .from(factoryContainers)
-    .where(and(eq(factoryContainers.id, containerId), eq(factoryContainers.companyId, companyId)));
+  const [container] = await offloadContainer(companyId, containerId);
   if (!container) return void res.status(404).json({ message: "Container not found" });
   if (container.status !== "OFFLOADED" && container.status !== "PARTIALLY_RECEIVED") {
     return void res.status(400).json({ message: "Can only add post-offload charges to offloaded containers" });
@@ -38,10 +38,7 @@ export async function loadChargeContainer(
   }
 
   // Guard: raw-stock row must exist
-  const rawStockCheck = await db
-    .select({ id: factoryRawStock.id })
-    .from(factoryRawStock)
-    .where(and(eq(factoryRawStock.companyId, companyId), eq(factoryRawStock.containerId, containerId)));
+  const rawStockCheck = await linkedRawStock(companyId, containerId);
   if (rawStockCheck.length === 0) {
     return void res.status(400).json({
       message: "Cannot add post-offload charge because this offloaded container has no linked raw-stock record.",
@@ -62,10 +59,7 @@ export async function chargeAccounting(
   }
   if (charge.ledgerAccountId) {
     const lid = parseInt(charge.ledgerAccountId);
-    const [acctRow] = await db
-      .select({ companyId: ledgerAccounts.companyId })
-      .from(ledgerAccounts)
-      .where(eq(ledgerAccounts.id, lid));
+    const [acctRow] = await chargeLedgerOwner(lid);
     if (acctRow?.companyId !== companyId) {
       return void res.status(400).json({ message: "Charge ledger account must belong to the selected company." });
     }

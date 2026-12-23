@@ -99,6 +99,11 @@ describe("Retail dashboard — figures", () => {
     const before = page.api.callsTo("GET", DASHBOARD_URL).length;
     await page.user.click(screen.getByRole("button", { name: "Refresh" }));
     await waitFor(() => expect(page.api.callsTo("GET", DASHBOARD_URL)).toHaveLength(before + 1));
+    fireEvent.click(screen.getByTestId("button-prev-day"));
+    expect(screen.getByLabelText("From")).not.toHaveValue("2026-11-01");
+    fireEvent.click(screen.getByTestId("button-next-day"));
+    expect(screen.getByLabelText("From")).toHaveValue("2026-11-01");
+    expect(screen.getByLabelText("To")).toHaveValue("2026-11-30");
   });
 
   it("reports a clean reconciliation, or the first blocking issues", async () => {

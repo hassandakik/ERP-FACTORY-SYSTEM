@@ -21,10 +21,19 @@ describe("exact offline Account and POS Daybook projections", () => {
       const path = "/api/offline-reports/voucher-history";
       const response = await w.agent.get(path).query({ startDate: "2026-12-11", endDate: "2026-12-11" });
       expect(response.status).toBe(200);
-      expect(response.body).toMatchObject({ basisVersion: "offline-voucher-history-v1", companyId: w.companyId, complete: true, scope: { startDate: "2026-12-11", endDate: "2026-12-11" } });
-      expect(response.body.rows.find((row: { voucherNumber: string }) => row.voucherNumber === `${w.tag}VH`)).toMatchObject({ voucherType: "Journal", totalAmount: "25.00", locationName: "Office" });
+      expect(response.body).toMatchObject({
+        basisVersion: "offline-voucher-history-v1",
+        companyId: w.companyId,
+        complete: true,
+        scope: { startDate: "2026-12-11", endDate: "2026-12-11" },
+      });
+      expect(
+        response.body.rows.find((row: { voucherNumber: string }) => row.voucherNumber === `${w.tag}VH`)
+      ).toMatchObject({ voucherType: "Journal", totalAmount: "25.00", locationName: "Office" });
       expect(JSON.stringify(response.body)).not.toMatch(/PRIVATE NARRATION|description|entries|customer/i);
-      expect((await w.agent.get(path).query({ startDate: "2026-12-11", endDate: "2026-12-11", page: 1 })).status).toBe(400);
+      expect((await w.agent.get(path).query({ startDate: "2026-12-11", endDate: "2026-12-11", page: 1 })).status).toBe(
+        400
+      );
       expect((await w.agent.get(path).query({ startDate: "2026-01-01", endDate: "2026-12-11" })).status).toBe(400);
 
       await feature(w, "Normal User", "mod_accounting", true);
@@ -33,7 +42,9 @@ describe("exact offline Account and POS Daybook projections", () => {
       expect((await restricted.get(path).query({ startDate: "2026-12-11", endDate: "2026-12-11" })).status).toBe(403);
       await feature(w, "Normal User", "page_vouchers", true);
       expect((await restricted.get(path).query({ startDate: "2026-12-11", endDate: "2026-12-11" })).status).toBe(200);
-      expect((await (await w.agentFor("POS")).get(path).query({ startDate: "2026-12-11", endDate: "2026-12-11" })).status).toBe(403);
+      expect(
+        (await (await w.agentFor("POS")).get(path).query({ startDate: "2026-12-11", endDate: "2026-12-11" })).status
+      ).toBe(403);
     }));
 
   it("returns minimized complete balance views only behind their existing screen permissions", () =>
@@ -56,20 +67,41 @@ describe("exact offline Account and POS Daybook projections", () => {
 
       const accounts = await w.agent.get("/api/offline-reports/account-balances");
       expect(accounts.status).toBe(200);
-      expect(accounts.body).toMatchObject({ basisVersion: "offline-account-balances-book-v1", companyId: w.companyId, complete: true });
-      expect(accounts.body.rows.find((row: { name: string }) => row.name === "Prepared account")).toMatchObject({ balance: "12.00", balanceSide: "Dr" });
+      expect(accounts.body).toMatchObject({
+        basisVersion: "offline-account-balances-book-v1",
+        companyId: w.companyId,
+        complete: true,
+      });
+      expect(accounts.body.rows.find((row: { name: string }) => row.name === "Prepared account")).toMatchObject({
+        balance: "12.00",
+        balanceSide: "Dr",
+      });
       expect(JSON.stringify(accounts.body)).not.toMatch(/openingBalance|phone|email|voucher/i);
 
       const customers = await w.agent.get("/api/offline-reports/customer-balances");
       expect(customers.status).toBe(200);
-      expect(customers.body).toMatchObject({ basisVersion: "offline-customer-balances-v1", companyId: w.companyId, complete: true });
-      expect(customers.body.rows.find((row: { legalName: string }) => row.legalName === "Prepared customer")).toMatchObject({ balance: 5, balanceSide: "Dr", balanceBasis: "ledger" });
+      expect(customers.body).toMatchObject({
+        basisVersion: "offline-customer-balances-v1",
+        companyId: w.companyId,
+        complete: true,
+      });
+      expect(
+        customers.body.rows.find((row: { legalName: string }) => row.legalName === "Prepared customer")
+      ).toMatchObject({ balance: 5, balanceSide: "Dr", balanceBasis: "ledger" });
 
       const suppliers = await w.agent.get("/api/offline-reports/supplier-balances");
       expect(suppliers.status).toBe(200);
-      expect(suppliers.body).toMatchObject({ basisVersion: "offline-supplier-balances-v1", companyId: w.companyId, complete: true });
-      expect(suppliers.body.rows.find((row: { legalName: string }) => row.legalName === "Prepared supplier")).toMatchObject({ balance: 7, balanceSide: "Cr" });
-      expect((await w.agent.get("/api/offline-reports/account-balances").query({ endDate: "2026-12-14" })).status).toBe(400);
+      expect(suppliers.body).toMatchObject({
+        basisVersion: "offline-supplier-balances-v1",
+        companyId: w.companyId,
+        complete: true,
+      });
+      expect(
+        suppliers.body.rows.find((row: { legalName: string }) => row.legalName === "Prepared supplier")
+      ).toMatchObject({ balance: 7, balanceSide: "Cr" });
+      expect((await w.agent.get("/api/offline-reports/account-balances").query({ endDate: "2026-12-14" })).status).toBe(
+        400
+      );
 
       await feature(w, "Normal User", "mod_accounting", true);
       await feature(w, "Normal User", "mod_erp", true);
@@ -111,7 +143,9 @@ describe("exact offline Account and POS Daybook projections", () => {
       const monthlyResponse = await w.agent.get(monthly).query({ startDate: "2026-01-01", endDate: "2026-12-31" });
       expect(monthlyResponse.status).toBe(200);
       expect(monthlyResponse.body).toMatchObject({
-        basisVersion: "offline-ledger-monthly-v1", companyId: w.companyId, complete: true,
+        basisVersion: "offline-ledger-monthly-v1",
+        companyId: w.companyId,
+        complete: true,
         scope: { accountId, startDate: "2026-01-01", endDate: "2026-12-31" },
         data: { account: { id: accountId, code: `${w.tag}A`, name: "Prepared cash" } },
       });
@@ -122,10 +156,21 @@ describe("exact offline Account and POS Daybook projections", () => {
       const period = `/api/offline-reports/ledger-period-summary/${accountId}/2026/12`;
       const periodResponse = await w.agent.get(period).query({ startDate: "2026-12-01", endDate: "2026-12-31" });
       expect(periodResponse.status).toBe(200);
-      expect(periodResponse.body.data).toMatchObject({ companyId: w.companyId, year: 2026, month: 12, totals: { debit: 0, credit: 3 } });
+      expect(periodResponse.body.data).toMatchObject({
+        companyId: w.companyId,
+        year: 2026,
+        month: 12,
+        totals: { debit: 0, credit: 3 },
+      });
       expect(periodResponse.body.data).not.toHaveProperty("vouchers");
       expect((await w.agent.get(period).query({ startDate: "2026-12-02", endDate: "2026-12-31" })).status).toBe(400);
-      expect((await w.agent.get(`/api/offline-reports/ledger-monthly-summary/${accountId + 999}`).query({ startDate: "2026-01-01", endDate: "2026-12-31" })).status).toBe(404);
+      expect(
+        (
+          await w.agent
+            .get(`/api/offline-reports/ledger-monthly-summary/${accountId + 999}`)
+            .query({ startDate: "2026-01-01", endDate: "2026-12-31" })
+        ).status
+      ).toBe(404);
 
       await feature(w, "Normal User", "mod_accounting", true);
       await feature(w, "Normal User", "page_accounts", false);
@@ -133,7 +178,9 @@ describe("exact offline Account and POS Daybook projections", () => {
       expect((await denied.get(monthly).query({ startDate: "2026-01-01", endDate: "2026-12-31" })).status).toBe(403);
       await feature(w, "Normal User", "page_accounts", true);
       expect((await denied.get(monthly).query({ startDate: "2026-01-01", endDate: "2026-12-31" })).status).toBe(200);
-      expect((await (await w.agentFor("POS")).get(monthly).query({ startDate: "2026-01-01", endDate: "2026-12-31" })).status).toBe(403);
+      expect(
+        (await (await w.agentFor("POS")).get(monthly).query({ startDate: "2026-01-01", endDate: "2026-12-31" })).status
+      ).toBe(403);
     }));
 
   it("binds POS Daybook to one authorized location and day and stores only display fields", () =>
@@ -141,7 +188,7 @@ describe("exact offline Account and POS Daybook projections", () => {
       await w.q(
         `INSERT INTO vouchers (company_id, voucher_number, voucher_type, voucher_date, total_amount, optional, location_id, location_name, currency)
          VALUES ($1, $2, 'Sales', '2026-12-11', '25', false, $3, 'Prepared till', 'USD'),
-                ($1, $4, 'Purchase', '2026-12-11', '999', false, $3, 'Prepared till', 'USD')`,
+                ($1, $4, 'Purchase', '2026-12-11', '73519.46', false, $3, 'Prepared till', 'USD')`,
         [w.companyId, `${w.tag}S`, w.locationId, `${w.tag}P`]
       );
       const otherLocation = await w.one(
@@ -152,27 +199,43 @@ describe("exact offline Account and POS Daybook projections", () => {
       const admin = await w.agent.get(path).query({ date: "2026-12-11", locationId: w.locationId });
       expect(admin.status).toBe(200);
       expect(admin.body).toMatchObject({
-        basisVersion: "offline-pos-daybook-v1", companyId: w.companyId, complete: true,
+        basisVersion: "offline-pos-daybook-v1",
+        companyId: w.companyId,
+        complete: true,
         scope: { date: "2026-12-11", locationId: w.locationId },
       });
       expect(admin.body.rows).toEqual([
-        expect.objectContaining({ voucherType: "Sales", voucherDate: "2026-12-11", totalAmount: "25.00", locationId: w.locationId, locationName: "Yard" }),
+        expect.objectContaining({
+          voucherType: "Sales",
+          voucherDate: "2026-12-11",
+          totalAmount: "25.00",
+          locationId: w.locationId,
+          locationName: "Yard",
+        }),
       ]);
-      expect(JSON.stringify(admin.body)).not.toMatch(/voucherNumber|description|customer|cost|profit|999/i);
+      expect(JSON.stringify(admin.body)).not.toMatch(/voucherNumber|description|customer|cost|profit|73519\.46/i);
       expect((await w.agent.get(path).query({ date: "2026-02-30", locationId: w.locationId })).status).toBe(400);
-      expect((await w.agent.get(path).query({ date: "2026-12-11", locationId: w.locationId, page: 1 })).status).toBe(400);
+      expect((await w.agent.get(path).query({ date: "2026-12-11", locationId: w.locationId, page: 1 })).status).toBe(
+        400
+      );
 
       await feature(w, "Normal User", "mod_pos", true);
       await feature(w, "Normal User", "page_pos_daybook", false);
       const normal = await w.agentFor("Normal User");
-      await w.q(`UPDATE user_company_roles SET assigned_location_id=$1 WHERE company_id=$2 AND role='Normal User'`, [w.locationId, w.companyId]);
+      await w.q(`UPDATE user_company_roles SET assigned_location_id=$1 WHERE company_id=$2 AND role='Normal User'`, [
+        w.locationId,
+        w.companyId,
+      ]);
       expect((await normal.get(path).query({ date: "2026-12-11", locationId: w.locationId })).status).toBe(403);
       await feature(w, "Normal User", "page_pos_daybook", true);
       expect((await normal.get(path).query({ date: "2026-12-11", locationId: w.locationId })).status).toBe(200);
       expect((await normal.get(path).query({ date: "2026-12-11", locationId: otherLocation })).status).toBe(403);
 
       const pos = await w.agentFor("POS");
-      await w.q(`UPDATE user_company_roles SET assigned_location_id=$1 WHERE company_id=$2 AND role='POS'`, [w.locationId, w.companyId]);
+      await w.q(`UPDATE user_company_roles SET assigned_location_id=$1 WHERE company_id=$2 AND role='POS'`, [
+        w.locationId,
+        w.companyId,
+      ]);
       expect((await pos.get(path).query({ date: "2026-12-11", locationId: w.locationId })).status).toBe(200);
       expect((await pos.get(path).query({ date: "2026-12-11", locationId: otherLocation })).status).toBe(403);
     }));

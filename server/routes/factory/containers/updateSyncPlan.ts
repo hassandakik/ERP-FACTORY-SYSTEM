@@ -37,8 +37,8 @@ export async function planFactoryContainerUpdateSync({
   // freight posting inputs really change.
 
   if (freightNeedsSync) {
-    const invalid = await prepareFreightPayer(input, res);
-    if (invalid) return invalid;
+    const invalid = await prepareFreightPayer(input);
+    if (invalid) return { done: true as const, value: res.status(400).json(invalid) };
   }
   // ── Sync freight voucher ───────────────────────────────────────────────
   // Guard: only re-run FX-dependent freight entry computation when a

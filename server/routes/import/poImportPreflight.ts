@@ -1,6 +1,6 @@
 import { storage } from "../../storage";
 import type { Container } from "@shared/schema";
-import type { Request, Response } from "express";
+import type { Request } from "express";
 import { purchasingEnrollment } from "../../services/intercompany/propertiesPurchasingPolicy";
 
 export function missingImportFields({ fileHash, containerNumber, supplierId, importDate, preview }: Request["body"]) {
@@ -31,17 +31,16 @@ export async function resolveImportCompany(currentCompanyId: number) {
 export async function rejectOccupiedContainer(
   existingContainerCheck: Container,
   companyId: number,
-  containerNumber: string,
-  res: Response
+  containerNumber: string
 ) {
   const blockedMessage = {
     message: `Container "${containerNumber}" already exists in the system. Each container number can only be imported once.`,
   };
   if (existingContainerCheck.companyId !== companyId) {
-    return { done: true as const, value: res.status(400).json(blockedMessage) };
+    return blockedMessage;
   }
   if (existingContainerCheck.status !== "OTW") {
-    return { done: true as const, value: res.status(400).json(blockedMessage) };
+    return blockedMessage;
   }
   const [existingPOs, existingCharges, existingSale] = await Promise.all([
     storage.getPurchaseOrdersByContainer(existingContainerCheck.id),
@@ -49,6 +48,6 @@ export async function rejectOccupiedContainer(
     storage.getContainerSaleByContainerId(existingContainerCheck.id, existingContainerCheck.companyId),
   ]);
   if (existingPOs.length > 0 || existingCharges.length > 0 || existingSale) {
-    return { done: true as const, value: res.status(400).json(blockedMessage) };
+    return blockedMessage;
   }
 }

@@ -93,3 +93,83 @@ describe("HMD durable automation store on PostgreSQL", () => {
     expect(revoked.rows).toEqual([{ enabled: false, state: "disabled" }]);
   });
 });
+
+it("keeps occurrence time across backoff, fences stale workers and terminates exhausted leases", async () => {
+  const store = createPostgresAutomationStore(isolated, {
+    table,
+    leaseMs: 30000,
+    randomToken: () => randomBytes(32).toString("hex"),
+  });
+  const now = Date.now();
+  const plan = {
+    jobId: "scheduled",
+    employeeId: "owner",
+    companyId: 7,
+    operationId: "phase11.report.hmd_report_balances",
+    mode: "prepare_sensitive" as const,
+    maxAttempts: 3,
+    schedule: { kind: "interval", expression: "PT1H", timeZone: "UTC" },
+    planHash: "b".repeat(64),
+    nextRunAt: new Date(now - 5000).toISOString(),
+  };
+  await store.register(plan);
+  await store.register(plan);
+  await expect(store.register({ ...plan, companyId: 8 })).rejects.toThrow("automation_plan_conflict");
+  const [first] = await store.claimDue(now, 1);
+  expect(first.planHash).toBe(plan.planHash);
+  await store.fail(first.jobId, first.claimToken, "job_unavailable");
+  expect(await store.claimDue(now + 20000, 1)).toHaveLength(0);
+  const [retry] = await store.claimDue(now + 90000, 1);
+  expect(retry.nextRunAt).toBe(first.nextRunAt);
+  const [last] = await store.claimDue(now + 125000, 1);
+  await expect(store.disable(retry.jobId, retry.claimToken)).rejects.toThrow();
+  expect(last.nextRunAt).toBe(plan.nextRunAt);
+  expect(await store.claimDue(now + 160000, 1)).toHaveLength(0);
+  expect(await store.claimDue(now + 200000, 1)).toHaveLength(0);
+});
+
+import { startReportWorker } from "hmd-system-connector/automation/worker";
+it("starts an isolated scheduled report from a real durable plan without granting execution", async () => {
+  const store = createPostgresAutomationStore(isolated, { table, randomToken: () => randomBytes(32).toString("hex") });
+  const calls: string[] = [];
+  const worker = await startReportWorker({
+    environment: "isolated",
+    productionEnabled: false,
+    store,
+    clock: { now: Date.now },
+    plans: [
+      {
+        jobId: "scheduled-owner",
+        employeeId: "owner",
+        companyId: 7,
+        operationId: "phase11.report.hmd_report_history",
+        mode: "prepare_sensitive",
+        input: { limit: 5, offset: 0, filters: {}, format: "xlsx" },
+        schedule: { kind: "interval", expression: "PT1H", timeZone: "UTC" },
+        nextRunAt: new Date(Date.now() - 5000).toISOString(),
+      },
+    ],
+    onError: () => {
+      throw Error("Unexpected worker error");
+    },
+    connect: async (employeeId, companyId) => ({
+      active: true,
+      employeeId,
+      companyId,
+      callTool: async (t) => {
+        calls.push(t.name);
+        return {
+          isError: false,
+          structuredContent: { status: "approval_required", approvalId: "a".repeat(43), expiresAt: Date.now() + 90000 },
+        };
+      },
+    }),
+  });
+  try {
+    expect(await worker.tick()).toEqual([{ jobId: "scheduled-owner", status: "completed" }]);
+    expect(await worker.tick()).toEqual([]);
+    expect(calls).toEqual(["hmd_report_history_prepare"]);
+  } finally {
+    await worker.stop();
+  }
+});

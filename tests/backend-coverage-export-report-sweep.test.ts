@@ -14,6 +14,7 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { pool } from "../server/db";
+import { GC_LSHI_MOVEMENT_COMPANY_ID } from "../shared/gcLshiMovement";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 type CompanyMode = "erp" | "factory" | "properties" | "supplier_partner";
@@ -127,6 +128,14 @@ async function fingerprint(companyId: number): Promise<Fingerprint> {
 }
 
 beforeAll(async () => {
+  // Company 1 is the reserved GC management company, whose Group Net Position needs its own ledger.
+  // On a pristine database the fixture would take that id, so consume it first.
+  const sequence = await pool.query<{ last_value: string; is_called: boolean }>(
+    "SELECT last_value, is_called FROM companies_id_seq"
+  );
+  if (Number(sequence.rows[0].last_value) === GC_LSHI_MOVEMENT_COMPANY_ID && !sequence.rows[0].is_called) {
+    await pool.query("SELECT nextval(pg_get_serial_sequence('companies', 'id'))");
+  }
   ctx = await seedTestData(TEST_PREFIX);
   agent = request.agent(ctx.app);
 

@@ -48,7 +48,7 @@ const DEVELOPER_ONLY = [
   "/factory/chat",
 ];
 
-/** Factory Intelligence (3.35.0), added after the baseline was recorded. Feature pages stay closed until switched on. */
+/** Factory Intelligence (3.36.0), added after the baseline was recorded. Feature pages stay closed until switched on. */
 const INTELLIGENCE_PAGES = [
   { key: "factory/owner-control-dashboard", accessLevel: "owner" },
   { key: "factory/intelligence/live-profit", accessLevel: "user" },

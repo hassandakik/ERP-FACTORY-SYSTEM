@@ -63,7 +63,7 @@ type ConnectorIntent = {
   input: { limit: number; offset: number; filters: { recordIds?: number[] } };
 };
 
-function jsonColumn(column: ReportSourceColumn) {
+export function jsonColumn(column: ReportSourceColumn) {
   if (column.type === "integer") return { type: "integer", minimum: -2147483648, maximum: 2147483647 } as const;
   if (column.type === "boolean") return { type: "boolean" } as const;
   return { type: "string", minLength: 0, maxLength: 200000 } as const;
@@ -89,6 +89,7 @@ export function createHmdCurrentStateSourceBindings(input: {
   erpCommit: string;
   principalUserId: string;
   apiGrant?: Awaited<ReturnType<typeof makeReportWorkerGrant>>;
+  readHeld?: typeof readReportSource;
   sources?: readonly (typeof CURRENT_STATE_SOURCES)[number][];
 }) {
   if (!/^[a-f0-9]{40}$/.test(input.erpCommit) || !input.principalUserId) throw new Error("Invalid HMD source binding");
@@ -125,7 +126,7 @@ export function createHmdCurrentStateSourceBindings(input: {
       async run(_context: unknown, _actor: unknown, intent: ConnectorIntent) {
         if (intent.input.offset !== 0) throw new Error("Canonical source cursor required");
         const grant = input.apiGrant ?? (await makeReportWorkerGrant(input.principalUserId, intent.companyId));
-        const result = await readReportSource(sourceRequest(source, intent), grant);
+        const result = await (input.readHeld ?? readReportSource)(sourceRequest(source, intent), grant);
         return {
           companyId: intent.companyId,
           rows: result.rows.map((row) => ({

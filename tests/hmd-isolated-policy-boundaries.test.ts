@@ -68,3 +68,33 @@ it("requires the grant, role and live approval permission together", () => {
   expect(decision(id, "erp", { can: (_, action) => action !== "approve" }, true)).toBe(false);
   expect(decision(id, "erp", { grant: { ...grant, operations: [] } })).toBe(false);
 });
+
+const custom = { id: "type", name: "Clerk", members: [1], grants: ["page_customers"] };
+const normal = { role: "Normal User", customType: custom };
+it("checks exact customer grants and limits masked access to safe projections", () => {
+  const id = "phase5.hmd_erp_customers";
+  const masked = { ...custom, strictDataReads: true as const, maskFinancialFields: true as const };
+  expect(decision(id, "erp", { ...normal, customType: masked })).toBe(true);
+  expect(decision(id, "erp", { ...normal, customType: { ...masked, customRoutePaths: [] } })).toBe(false);
+  expect(decision(id, "erp", { ...normal, customType: { ...custom, grants: [] } })).toBe(false);
+  expect(decision(id + "_export", "erp", normal)).toBe(false);
+  expect(
+    decision(id + "_export", "erp", { ...normal, customType: { ...masked, grants: ["page_customers", "exp_excel"] } })
+  ).toBe(true);
+  expect(
+    decision("phase5.hmd_erp_vouchers", "erp", { ...normal, customType: { ...masked, grants: ["page_vouchers"] } })
+  ).toBe(false);
+  expect(
+    decision("phase10.remaining.employee", "erp", { ...normal, customType: { ...custom, strictDataReads: true } })
+  ).toBe(false);
+});
+it("distinguishes legacy access from explicit business restrictions", () => {
+  const id = "phase10.remaining.draft_create";
+  expect(decision(id, "erp", normal)).toBe(true);
+  for (const restriction of [{ businessActions: [] }, { pageActionSignatures: [] }]) {
+    const restricted = { ...normal, customType: { ...custom, ...restriction } };
+    expect(decision(id, "erp", restricted)).toBe(false);
+    expect(decision("phase10.remaining.draft_delete.preview", "erp", restricted)).toBe(false);
+    expect(decision(id, "erp", restricted, true)).toBe(false);
+  }
+});

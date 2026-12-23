@@ -1,3 +1,4 @@
+import { commercialModules } from "./moduleCommercial";
 import { postingDay, ledger, pair, journal } from "./modulePosting";
 import { generateDispatchInvoiceTx } from "../../routes/factory/dispatch-batches/generateDispatchInvoiceTx";
 import { factoryInvoiceVoucherNumber } from "../accounting/perpetualInventory/factoryInvoice";
@@ -252,6 +253,7 @@ const generate = mutation("invoice_generate", factoryAdmin, async (db, c, r: Bat
   };
 });
 export const dispatchModules: FactoryBinding<unknown>[] = [
+  ...commercialModules,
   lookup("dispatch_read", factoryAdmin, async (db, c, r: Batch) => (await load(db, c, r)).dispatch),
   lookup("invoice_preview_read", factoryAdmin, invoice),
   closeRide,

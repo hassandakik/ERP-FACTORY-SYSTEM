@@ -8,6 +8,7 @@ import {
   purchaseOrdersWithCharges,
 } from "./purchaseImportValidation";
 
+import { approvedRate, valuedPurchase, nativeOrder, persistMappings, verifyNewCodes } from "./purchaseExtensions";
 import { requirePresent } from "../../lib/requirePresent";
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
@@ -41,6 +42,7 @@ import { writeAuditEvent } from "../audit/auditService";
 import type {
   BlockedPurchasePlan,
   PurchasePlan,
+  PurchaseDocument,
   PurchaseRequest,
   PurchasingServices,
   ReadyPurchasePlan,
@@ -78,9 +80,9 @@ async function authorizeImport(
   context: unknown,
   actor: ConnectorActor,
   companyId: number,
-  _request: PurchaseRequest
+  request: PurchaseRequest
 ): Promise<boolean> {
-  if (!actor?.employeeId || !Number.isSafeInteger(companyId) || companyId <= 0) return false;
+  if (!validImporter(actor, companyId)) return false;
   const database = tx(context);
   const [membership] = await database
     .select({ active: users.active, role: userCompanyRoles.role, posViewOnly: userCompanyRoles.posViewOnly })
@@ -90,6 +92,7 @@ async function authorizeImport(
     .for("share")
     .limit(1);
   if (!membership?.active || membership.posViewOnly || DISALLOWED_ROLES.has(membership.role)) return false;
+  if ((request.newItems || request.newAliases) && !["Admin", "Developer"].includes(membership.role)) return false;
   const rows = await database
     .select({
       role: roleFeaturePermissions.role,
@@ -190,10 +193,15 @@ async function planPurchase(
   const ledger = await purchaseLedger(database, companyId, request);
   if (ledger.status === "blocked") return ledger;
   const { accounts } = ledger;
-  const mapped = await purchaseMappings(database, companyId, document);
+  if (!(await approvedRate(database, companyId, request.importDate, request.currency, request.exchangeRate)))
+    return blocked(0, "invalid_amount");
+  const aliasTargets = await verifyNewCodes(database, companyId, request, document);
+  if (!aliasTargets) return blocked(0, "ambiguous_alias");
+  const mapped = await purchaseMappings(database, companyId, document, request);
   if (mapped.status === "blocked") return mapped;
   const { mappings } = mapped;
-  const allocation = purchaseOrdersWithCharges(document, orderNumbers);
+  const valued = valuedPurchase(request, document);
+  const allocation = purchaseOrdersWithCharges(valued.document, orderNumbers);
   if (allocation.status === "blocked") return allocation;
   const { orders } = allocation;
   const journal = orders.flatMap((order) => {
@@ -204,6 +212,7 @@ async function planPurchase(
     ];
   });
   const revisionBasis = {
+    aliasTargets,
     companyId,
     supplierId: supplier.id,
     request,
@@ -236,11 +245,32 @@ async function postAtomically(
   const fresh = await planPurchase(context, actor, companyId, plan.request, plan.document, plan.fileSha256);
   if (fresh.status !== "ready" || fresh.effectRevision !== plan.canonicalPlan.effectRevision)
     throw new Error("HMD purchase plan changed");
-  const supplier = await lockPurchase(database, companyId, plan, fresh);
+  const resolved = await persistMappings(database, companyId, actor.employeeId, {
+    r: plan.request,
+    doc: plan.document,
+    fresh,
+  });
+  const supplier = await lockPurchase(database, companyId, plan, resolved);
   const purchasesAccountId = requirePresent(fresh.journal.find((line) => line.side === "debit")).accountId;
-  const { container, log } = await recordPurchase(database, companyId, plan, supplier);
+  const { container, log } = await recordPurchase(
+    database,
+    companyId,
+    { ...plan, document: valuedPurchase(plan.request, plan.document).document },
+    supplier
+  );
   const ids: number[] = [];
-  const ctx = { database, companyId, actor, plan, fresh, supplier, container, log, idempotencyKey, purchasesAccountId };
+  const ctx = {
+    database,
+    companyId,
+    actor,
+    plan,
+    fresh: resolved,
+    supplier,
+    container,
+    log,
+    idempotencyKey,
+    purchasesAccountId,
+  };
   for (const order of fresh.orders) {
     const purchaseOrder = await createOrder(ctx, order);
     ids.push(purchaseOrder.id);
@@ -398,7 +428,8 @@ async function createOrder(ctx: PurchaseContext, order: ReadyPurchasePlan["order
       containerId: container.id,
       supplierId: supplier.id,
       voucherId: posted.voucher.id,
-      currency: "USD",
+      currency: plan.request.currency,
+      ...nativeOrder(plan.request, plan.document, order.poNumber),
       status: "Open",
       itemsTotal: order.itemsTotal,
       ...order.charges,
@@ -408,8 +439,8 @@ async function createOrder(ctx: PurchaseContext, order: ReadyPurchasePlan["order
     .returning();
   const byRow = new Map(fresh.mappings.map((mapping) => [mapping.row, mapping.stockItemId]));
   await database.insert(poLineItems).values(
-    plan.document.items
-      .filter((line) => line.poNumber === order.poNumber)
+    valuedPurchase(plan.request, plan.document)
+      .document.items.filter((line) => line.poNumber === order.poNumber)
       .map((line) => ({
         poId: purchaseOrder.id,
         stockItemId: requirePresent(byRow.get(line.row)),
@@ -417,6 +448,7 @@ async function createOrder(ctx: PurchaseContext, order: ReadyPurchasePlan["order
         quantity: line.quantity,
         rate: new Decimal(line.rate).toFixed(2),
         lineTotal: line.lineTotal,
+        ...(plan.request.currency === "ZMW" ? nativeLine(plan.document, line.row) : {}),
       }))
   );
   await syncPurchaseOrderGitTx(database, companyId, purchaseOrder.id);
@@ -441,4 +473,12 @@ async function createOrder(ctx: PurchaseContext, order: ReadyPurchasePlan["order
   );
   await verifyPurchaseVoucher(database, companyId, posted.voucher.id, order.grandTotal);
   return purchaseOrder;
+}
+
+function nativeLine(document: PurchaseDocument, row: number) {
+  const item = requirePresent(document.items.find((x) => x.row === row));
+  return { nativeRate: item.rate, nativeLineTotal: item.lineTotal };
+}
+function validImporter(actor: ConnectorActor, companyId: number) {
+  return Boolean(actor?.employeeId) && Number.isSafeInteger(companyId) && companyId > 0;
 }

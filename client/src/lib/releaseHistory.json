@@ -1,10 +1,22 @@
 [
   {
-    "version": "3.35.0",
+    "version": "3.36.0",
     "date": "2026-12-23",
     "changes": [
       "Add ten optional Factory Intelligence features, each with its own switch in Factory Settings and all off by default: Owner Control Dashboard, Live Factory Profit, Break-even Calculator, Expected vs Actual Production, Price Simulator, Labor Cost per KG, Stock Aging, Dead Stock Detection, Smart Production Planning and Factory Reconciliation Dashboard.",
       "These features only read Factory records. They never change accounting, stock, payroll, prices or production, and employees see a page only after it is granted to them."
+    ]
+  },
+  {
+    "version": "3.35.0",
+    "date": "2026-12-22",
+    "changes": [
+      "Support payroll deductions, local views of linked rental units and payments, and stock group, article and alias lookups and exports in the private connector.",
+      "Add private Excel and PDF reports, scheduled approval requests, retry handling and alert thresholds to the isolated connector.",
+      "Expand isolated connector support for Factory invoices, Retail payments, POS, rent, payroll and page permissions.",
+      "Add isolated previews for foreign payments, signed imports, new stock codes, parent-paid charges and linked receipt corrections.",
+      "Add isolated connector lookups for stock by item, purchase orders and movement details. Exclude voided payments from rental balances in the connector.",
+      "Show credit and debit note lines in the order they were entered."
     ]
   },
   {

@@ -1,22 +1,14 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import * as layout from "@/hooks/use-erp-phone-layout";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { DaybookFilterBar } from "./DaybookFilterBar";
 import type { PeriodFilterValue } from "@/lib/period-filter-types";
 
-vi.mock("@/contexts/DateFormatContext", () => ({
-  useDateFormat: () => ({ formatDisplayDate: (date: Date) => date.toLocaleDateString("en-GB") }),
-}));
-vi.mock("@/i18n/catalog/erp-interface-labels", () => ({ uiLabel: (key: string) => key }));
-vi.mock("@/contexts/ApplicationLanguageContext", () => ({
-  useApplicationLanguage: () => ({ language: "en", t: (key: string) => key }),
-}));
-
-const phone = vi.hoisted(() => ({ value: false }));
-vi.mock("@/hooks/use-erp-phone-layout", () => ({ useErpPhoneLayout: () => phone.value }));
+import { renderDateNavigation as render } from "../../../../tests/ui/dateNavigationTestHarness";
 afterEach(() => {
   cleanup();
-  phone.value = false;
+  vi.restoreAllMocks();
 });
 
 function Harness({ scopeKey }: { scopeKey: string }) {
@@ -56,7 +48,7 @@ describe("shared Daybook navigation across modes", () => {
   });
 
   it("shows one pair of buttons in phone mode and cancels F2 on company switch", () => {
-    phone.value = true;
+    vi.spyOn(layout, "useErpPhoneLayout").mockReturnValue(true);
     const { rerender } = render(<Harness scopeKey="erp:1" />);
     expect(screen.getAllByRole("button", { name: "Previous day" })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Next day" }));

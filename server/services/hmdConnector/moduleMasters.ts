@@ -1,3 +1,8 @@
+import { payrollModules } from "./modulePayroll";
+import { guaranteeModules } from "./moduleGuarantee";
+import { PERMISSION_PAGE_CATALOG } from "@shared/permissionPageCatalog";
+import { effectiveDecisionFor } from "@shared/effectivePermissions";
+import { readEffectivePermissions } from "../security/effectivePermissionStore";
 import type { PoolClient } from "pg";
 import type { RemainingBinding } from "hmd-system-connector/remaining";
 import { and, eq, isNull } from "drizzle-orm";
@@ -217,6 +222,8 @@ const revoke = mutation("permission_revoke", manage, async (db, c, r: Member & {
   };
 });
 export const masterModules: RemainingBinding<unknown>[] = [
+  ...payrollModules,
+  ...guaranteeModules,
   lookup("company", system, async (db, c) =>
     scoped(
       c,
@@ -227,6 +234,22 @@ export const masterModules: RemainingBinding<unknown>[] = [
       )
     )
   ),
+  lookup("page_permissions", manage, async (db, c, { userId, pageId }: { userId: string; pageId: string }) => {
+    const page = PERMISSION_PAGE_CATALOG.find((x) => x.id === pageId);
+    const user = await member(db, c, { userId });
+    if (!page || !user.active) throw Error("Page or member unavailable");
+    const matrix = await readEffectivePermissions(c, userId, process.env, {
+      client: db,
+      executor: connectorTransaction(db),
+    });
+    if (matrix.userId !== userId || matrix.companyId !== c || matrix.role !== user.role)
+      throw Error("Membership changed");
+    const actions = page.actions.map((action) => ({
+      action,
+      allowed: effectiveDecisionFor(matrix, page.resource, action)?.allowed === true,
+    }));
+    return scoped(c, { userId, pageId, resource: page.resource, actions });
+  }),
   lookup("user_permissions", manage, member),
   revoke,
   lookup("employee", erpAdmin, employee),

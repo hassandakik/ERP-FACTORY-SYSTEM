@@ -1,3 +1,4 @@
+import { loadSettlementRateHistory } from "../../fx/exchangeRateService";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 
@@ -68,39 +69,7 @@ export function loadSettlementEvents(
   from: string | null,
   to: string | null
 ) {
-  return input.factory
-    ? db.execute(sql`
-        SELECT id, effective_date::text AS date, created_at::text AS recorded_at,
-          currency_code || ' rate' AS reference,
-          'Factory saved FX rate (USD per foreign unit)' AS description,
-          UPPER(currency_code) AS currency,
-          NULL::text AS native_amount, NULL::text AS usd_amount,
-          rate_to_usd::text AS rate, NULL::integer AS voucher_id,
-          NULL::text AS source_key
-        FROM factory_fx_rates
-        WHERE company_id = ${companyId} AND source = 'manual'
-        ${from ? sql`AND effective_date >= ${from}::date` : sql``}
-        ${to ? sql`AND effective_date <= ${to}::date` : sql``}
-        ORDER BY effective_date DESC, created_at DESC, id DESC LIMIT 201
-      `)
-    : db.execute(sql`
-        SELECT id, effective_date::text AS date, NULL::text AS recorded_at,
-          from_currency || ' → ' || to_currency AS reference,
-          'Saved accounting FX rate (quoted currency pair)' AS description,
-          CASE WHEN UPPER(from_currency) = 'USD'
-            THEN CASE WHEN UPPER(to_currency) = 'XOF' THEN 'CFA' ELSE UPPER(to_currency) END
-            ELSE CASE WHEN UPPER(from_currency) = 'XOF' THEN 'CFA' ELSE UPPER(from_currency) END
-          END AS currency,
-          NULL::text AS native_amount, NULL::text AS usd_amount,
-          rate::text AS rate, NULL::integer AS voucher_id,
-          NULL::text AS source_key
-        FROM exchange_rates
-        WHERE company_id = ${companyId}
-          AND (UPPER(from_currency) = 'USD' OR UPPER(to_currency) = 'USD')
-          ${from ? sql`AND effective_date >= ${from}::date` : sql``}
-          ${to ? sql`AND effective_date <= ${to}::date` : sql``}
-        ORDER BY effective_date DESC, id DESC LIMIT 201
-      `);
+  return loadSettlementRateHistory(db, input.factory, companyId, from, to);
 }
 
 export function validateActivityFilters(input: {
