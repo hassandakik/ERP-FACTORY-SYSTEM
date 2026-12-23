@@ -19,6 +19,24 @@ export interface TwoFactorSetupDetails {
   otpauthUri: string;
 }
 
+/** Read the setup answer; anything else is an error, never a half-drawn step. */
+export function readSetupDetails(body: unknown): TwoFactorSetupDetails {
+  const value = (body ?? {}) as Partial<Record<keyof TwoFactorSetupDetails, unknown>>;
+  if (typeof value.secret !== "string" || typeof value.otpauthUri !== "string") {
+    throw new Error("Unexpected two-step setup response.");
+  }
+  return { secret: value.secret, otpauthUri: value.otpauthUri };
+}
+
+/** Read fresh recovery codes; anything else is an error. */
+export function readRecoveryCodes(body: unknown): string[] {
+  const codes = ((body ?? {}) as { recoveryCodes?: unknown }).recoveryCodes;
+  if (!Array.isArray(codes) || !codes.every((code) => typeof code === "string")) {
+    throw new Error("Unexpected recovery codes response.");
+  }
+  return codes;
+}
+
 /** What the card shows below the status: nothing, a step, or fresh recovery codes. */
 export type TwoFactorPanel = "idle" | "setup" | "newCodes" | "remove" | "codes";
 
@@ -77,7 +95,7 @@ function useTwoFactorPanel(setMessage: (message: TwoFactorSettingsTextKey | null
   );
   const showCodes = useCallback(
     async (res: Response) => {
-      setRecoveryCodes(((await res.json()) as { recoveryCodes: string[] }).recoveryCodes);
+      setRecoveryCodes(readRecoveryCodes(await res.json()));
       open("codes");
       await refresh();
     },
@@ -106,7 +124,7 @@ export function useTwoFactorSettings(requestPassword: (retry: () => void) => voi
 
   const startSetup = () =>
     run(async () => {
-      setSetup((await (await apiRequest("POST", API.auth.twoFactorSetupStart.path)).json()) as TwoFactorSetupDetails);
+      setSetup(readSetupDetails(await (await apiRequest("POST", API.auth.twoFactorSetupStart.path)).json()));
       open("setup");
     });
   const confirmSetup = () =>
