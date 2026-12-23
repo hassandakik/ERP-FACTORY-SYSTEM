@@ -161,6 +161,7 @@ export function WipersReEntryCardSection({
                           className="w-14 text-center font-mono"
                           value={item.qty}
                           onChange={(e) => setQtyDirect(item.productId, e.target.value)}
+                          aria-label="Qty"
                           data-testid={`input-qty-${item.productId}`}
                         />
                         <Button
@@ -179,6 +180,7 @@ export function WipersReEntryCardSection({
                         className="w-24 text-end font-mono ms-auto"
                         defaultValue={item.weightPerBaleKg}
                         onBlur={(e) => updateWeight(item.productId, e.target.value)}
+                        aria-label="Weight/Bale (kg)"
                         data-testid={`input-weight-${item.productId}`}
                       />
                     </TableCell>
@@ -190,7 +192,11 @@ export function WipersReEntryCardSection({
                         value={item.finalizedBy?.toString() || "none"}
                         onValueChange={(v) => assignWorker(item.productId, v === "none" ? null : parseInt(v))}
                       >
-                        <SelectTrigger className="h-8 w-28" data-testid={`select-worker-${item.productId}`}>
+                        <SelectTrigger
+                          className="h-8 w-28"
+                          aria-label="Worker"
+                          data-testid={`select-worker-${item.productId}`}
+                        >
                           <SelectValue placeholder="None" />
                         </SelectTrigger>
                         <SelectContent>

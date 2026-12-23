@@ -115,6 +115,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
         <Select value={model.activeFilter} onValueChange={(value) => model.setActiveFilter(value as SupplierFilter)}>
           <SelectTrigger
             className="h-10 w-44 rounded-xl border-border bg-white dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)]"
+            aria-label="Filter"
             data-testid="select-supplier-filter"
           >
             <SelectValue />
@@ -137,6 +138,15 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
           />
           <label htmlFor="list-otw-toggle" className="cursor-pointer select-none text-sm font-medium">
             Include OTW
+          </label>
+          <Switch
+            checked={model.showInactive}
+            onCheckedChange={model.setShowInactive}
+            id="list-inactive-toggle"
+            data-testid="switch-show-inactive"
+          />
+          <label htmlFor="list-inactive-toggle" className="cursor-pointer select-none text-sm font-medium">
+            Show inactive
           </label>
         </div>
         <span className="ms-auto text-xs text-muted-foreground" aria-live="polite">

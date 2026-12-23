@@ -11,12 +11,11 @@ import { useCompany } from "@/contexts/CompanyContext";
 import type { FactorySupplier } from "@shared/schema";
 import type { BulkFxPreview, StatementResponse, SupplierWithBalance } from "./factorySupplierTypes";
 import {
+  blankPaymentForm,
   type BulkFxForm,
-  type DueContainer,
   type FxConversionForm,
   type FxSourceType,
   type MoveContainerState,
-  type OpeningBalanceEdit,
   type OpeningCommissionEdit,
   type PaymentForm,
   type SupplierFilter,
@@ -50,7 +49,6 @@ export function useFactorySuppliersUiState() {
   );
   const [parentViewSupplierId, setParentViewSupplierId] = useState<number | null>(null);
   const [showInactive, setShowInactive] = useState(false);
-  const [expandedSupplierIds, setExpandedSupplierIds] = useState<Set<number>>(new Set());
   const [createSubAccountParentId, setCreateSubAccountParentId] = useState<number | null>(null);
   const [activeFilter, setActiveFilter] = useState<SupplierFilter>("all");
   const [formData, setFormData] = useState<SupplierFormData>({
@@ -69,7 +67,6 @@ export function useFactorySuppliersUiState() {
     containerId: null,
     containerRef: "",
   });
-  const [moveTargetSupplierId, setMoveTargetSupplierId] = useState("");
   // All directory and detail views share one OTW inclusion setting so the
   // visible amounts never differ solely because each view held a stale toggle.
   const supplierIncludeOtw = listIncludeOtw;
@@ -79,20 +76,9 @@ export function useFactorySuppliersUiState() {
   const setBrokerIncludeOtw = setListIncludeOtw;
   const [assignTarget, setAssignTarget] = useState<{ id: number; name: string } | null>(null);
   const [paymentDialogSupplier, setPaymentDialogSupplier] = useState<SupplierWithBalance | null>(null);
-  const [paymentForm, setPaymentForm] = useState<PaymentForm>({
-    supplierId: 0,
-    date: today,
-    amount: "",
-    currencyCode: "USD",
-    fxRateToUsd: "1",
-    paidFromAccountId: "",
-    notes: "",
-    effectiveDate: "",
-  });
+  const [paymentForm, setPaymentForm] = useState<PaymentForm>(() => blankPaymentForm(today));
   const [fxConversionOpen, setFxConversionOpen] = useState(false);
   const [fxSourceType, setFxSourceType] = useState<FxSourceType>("supplier");
-  const [obEditSupplier, setObEditSupplier] = useState<OpeningBalanceEdit | null>(null);
-  const [obEditValue, setObEditValue] = useState("");
   const [fxConversionForm, setFxConversionForm] = useState<FxConversionForm>({
     fromSupplierId: 0,
     toSupplierId: 0,
@@ -119,7 +105,6 @@ export function useFactorySuppliersUiState() {
   });
   const [bulkFxPreview, setBulkFxPreview] = useState<BulkFxPreview | null>(null);
   const [editObComm, setEditObComm] = useState<OpeningCommissionEdit | null>(null);
-  const [dueDialogSupplier, setDueDialogSupplier] = useState<{ name: string; containers: DueContainer[] } | null>(null);
 
   useEscapeBack(
     statementSupplierId
@@ -193,8 +178,6 @@ export function useFactorySuppliersUiState() {
     setParentViewSupplierId,
     showInactive,
     setShowInactive,
-    expandedSupplierIds,
-    setExpandedSupplierIds,
     createSubAccountParentId,
     setCreateSubAccountParentId,
     activeFilter,
@@ -207,8 +190,6 @@ export function useFactorySuppliersUiState() {
     setListIncludeOtw,
     moveContainerDialog,
     setMoveContainerDialog,
-    moveTargetSupplierId,
-    setMoveTargetSupplierId,
     supplierIncludeOtw,
     setSupplierIncludeOtw,
     collapsedStmtSections,
@@ -225,10 +206,6 @@ export function useFactorySuppliersUiState() {
     setFxConversionOpen,
     fxSourceType,
     setFxSourceType,
-    obEditSupplier,
-    setObEditSupplier,
-    obEditValue,
-    setObEditValue,
     fxConversionForm,
     setFxConversionForm,
     bulkFxOpen,
@@ -243,8 +220,6 @@ export function useFactorySuppliersUiState() {
     setBulkFxPreview,
     editObComm,
     setEditObComm,
-    dueDialogSupplier,
-    setDueDialogSupplier,
     suppliers,
     isLoading,
     statementData,

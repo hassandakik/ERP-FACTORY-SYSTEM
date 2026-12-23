@@ -40,8 +40,9 @@ export function SupplierBulkFxDialogForm({
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
-          <Label>Currency</Label>
+          <Label htmlFor="factory-supplier-bulkfxdialog-23">Currency</Label>
           <Input
+            id="factory-supplier-bulkfxdialog-23"
             value={bulkFxForm.fromCurrencyCode}
             onChange={(e) =>
               setBulkFxForm(
@@ -60,8 +61,9 @@ export function SupplierBulkFxDialogForm({
           />
         </div>
         <div className="space-y-1">
-          <Label>Total Amount</Label>
+          <Label htmlFor="factory-supplier-bulkfxdialog-24">Total Amount</Label>
           <NumericInput
+            id="factory-supplier-bulkfxdialog-24"
             step="0.01"
             value={bulkFxForm.totalAmount}
             onChange={(e) =>
@@ -82,8 +84,11 @@ export function SupplierBulkFxDialogForm({
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
-          <Label>1 {bulkFxForm.fromCurrencyCode || "CCY"} = X USD (rate)</Label>
+          <Label htmlFor="factory-supplier-bulkfxdialog-25">
+            1 {bulkFxForm.fromCurrencyCode || "CCY"} = X USD (rate)
+          </Label>
           <NumericInput
+            id="factory-supplier-bulkfxdialog-25"
             step="0.0001"
             value={bulkFxForm.fxRateToUsd}
             onChange={(e) =>
@@ -102,8 +107,9 @@ export function SupplierBulkFxDialogForm({
           />
         </div>
         <div className="space-y-1">
-          <Label>Entry Date</Label>
+          <Label htmlFor="factory-supplier-bulkfxdialog-26">Entry Date</Label>
           <Input
+            id="factory-supplier-bulkfxdialog-26"
             type="date"
             value={bulkFxForm.date}
             onChange={(e) =>

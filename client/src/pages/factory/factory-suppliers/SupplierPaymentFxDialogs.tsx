@@ -26,10 +26,6 @@ export function SupplierPaymentFxDialogs({
   allSuppliers,
   ledgerAccounts,
   paymentMutation,
-  paymentAmtUsd,
-  paymentBalanceUsd,
-  isOverpayment,
-  overpaymentUsd,
   fxConversionOpen,
   setFxConversionOpen,
   fxConversionForm,
@@ -85,8 +81,9 @@ export function SupplierPaymentFxDialogs({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Entry Date</Label>
+                <Label htmlFor="factory-supplier-paymentfxdia-5">Entry Date</Label>
                 <Input
+                  id="factory-supplier-paymentfxdia-5"
                   type="date"
                   value={paymentForm.date}
                   onChange={(e) => setPaymentForm((prev) => ({ ...prev, date: e.target.value }))}
@@ -94,10 +91,11 @@ export function SupplierPaymentFxDialogs({
                 />
               </div>
               <div>
-                <Label>
+                <Label htmlFor="factory-supplier-paymentfxdia-6">
                   Effective Date <span className="text-muted-foreground">(optional)</span>
                 </Label>
                 <Input
+                  id="factory-supplier-paymentfxdia-6"
                   type="date"
                   value={paymentForm.effectiveDate}
                   onChange={(e) => setPaymentForm((prev) => ({ ...prev, effectiveDate: e.target.value }))}
@@ -107,7 +105,7 @@ export function SupplierPaymentFxDialogs({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Currency</Label>
+                <Label htmlFor="factory-supplier-paymentfxdia-7">Currency</Label>
                 <Select
                   value={paymentForm.currencyCode}
                   onValueChange={(v) =>
@@ -118,7 +116,7 @@ export function SupplierPaymentFxDialogs({
                     }))
                   }
                 >
-                  <SelectTrigger data-testid="select-payment-currency">
+                  <SelectTrigger id="factory-supplier-paymentfxdia-7" data-testid="select-payment-currency">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -129,8 +127,9 @@ export function SupplierPaymentFxDialogs({
                 </Select>
               </div>
               <div>
-                <Label>Amount ({paymentForm.currencyCode})</Label>
+                <Label htmlFor="factory-supplier-paymentfxdia-8">Amount ({paymentForm.currencyCode})</Label>
                 <NumericInput
+                  id="factory-supplier-paymentfxdia-8"
                   step="any"
                   value={paymentForm.amount}
                   onChange={(e) => setPaymentForm((prev) => ({ ...prev, amount: e.target.value }))}
@@ -141,8 +140,9 @@ export function SupplierPaymentFxDialogs({
 
             {paymentForm.currencyCode !== "USD" && (
               <div>
-                <Label>FX Rate (Amount per 1 USD)</Label>
+                <Label htmlFor="factory-supplier-paymentfxdia-9">FX Rate (Amount per 1 USD)</Label>
                 <NumericInput
+                  id="factory-supplier-paymentfxdia-9"
                   step="any"
                   value={paymentForm.fxRateToUsd}
                   onChange={(e) => setPaymentForm((prev) => ({ ...prev, fxRateToUsd: e.target.value }))}
@@ -161,8 +161,6 @@ export function SupplierPaymentFxDialogs({
               </div>
             )}
 
-            {isOverpayment && <SupplierOverpaymentNotice {...{ paymentAmtUsd, paymentBalanceUsd, overpaymentUsd }} />}
-
             <div>
               <Label>Paid From Account</Label>
               <UnifiedAccountPicker
@@ -171,12 +169,14 @@ export function SupplierPaymentFxDialogs({
                 onChange={(v) => setPaymentForm((prev) => ({ ...prev, paidFromAccountId: v }))}
                 placeholder="Select account"
                 testId="select-payment-account"
+                ariaLabel="Paid From Account"
               />
             </div>
 
             <div>
-              <Label>Notes</Label>
+              <Label htmlFor="factory-supplier-paymentfxdia-10">Notes</Label>
               <Input
+                id="factory-supplier-paymentfxdia-10"
                 value={paymentForm.notes}
                 onChange={(e) => setPaymentForm((prev) => ({ ...prev, notes: e.target.value }))}
                 data-testid="input-payment-notes"
@@ -209,26 +209,5 @@ export function SupplierPaymentFxDialogs({
         fxConversionMutation={fxConversionMutation}
       />
     </>
-  );
-}
-
-function SupplierOverpaymentNotice({
-  paymentAmtUsd,
-  paymentBalanceUsd,
-  overpaymentUsd,
-}: Pick<SupplierPaymentFxDialogsProps, "paymentAmtUsd" | "paymentBalanceUsd" | "overpaymentUsd">) {
-  const formatUsd = useDisplayUsdFormatter();
-  return (
-    <div className="p-3 rounded-md bg-warning-soft border border-warning-soft-border">
-      <div className="flex items-center gap-2 text-warning-soft-foreground font-semibold mb-1">
-        <Info className="h-4 w-4" />
-        Overpayment Detected
-      </div>
-      <p className="text-xs text-warning-soft-foreground">
-        Total USD payout (${paymentAmtUsd.toFixed(2)}) exceeds the current USD balance ($
-        {paymentBalanceUsd.toFixed(2)}). Remaining <span className="font-bold">{formatUsd(overpaymentUsd, 2)}</span>{" "}
-        will be recorded as a credit (CR) on the supplier's statement.
-      </p>
-    </div>
   );
 }

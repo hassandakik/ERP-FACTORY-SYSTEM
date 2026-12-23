@@ -41,49 +41,50 @@ export function WipersReEntryCleanupCard({
   | "toggleCleanupSelect"
   | "toggleSelectAll"
 >) {
-  const renderAlertTriangle = () => cleanupSelectedIds.size > 0 && (
-                <div className="border rounded-md p-4 space-y-3 bg-destructive/5">
-                  <p className="text-sm font-medium text-destructive flex items-center gap-2">
-                    <AlertTriangle className="h-4 w-4" />
-                    Removing {cleanupSelectedIds.size} bale{cleanupSelectedIds.size !== 1 ? "s" : ""} — supervisor
-                    authorization required
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <Label htmlFor="sup-user">Supervisor Username</Label>
-                      <Input
-                        id="sup-user"
-                        value={supervisorUsername}
-                        onChange={(e) => setSupervisorUsername(e.target.value)}
-                        placeholder="Username"
-                        data-testid="input-supervisor-username"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="sup-pass">Supervisor Password</Label>
-                      <Input
-                        id="sup-pass"
-                        type="password"
-                        value={supervisorPassword}
-                        onChange={(e) => setSupervisorPassword(e.target.value)}
-                        placeholder="Password"
-                        data-testid="input-supervisor-password"
-                      />
-                    </div>
-                  </div>
-                  <Button
-                    variant="destructive"
-                    disabled={!supervisorUsername || !supervisorPassword || cleanupMutation.isPending}
-                    onClick={() => cleanupMutation.mutate()}
-                    data-testid="button-remove-selected"
-                  >
-                    <Trash2 className="h-4 w-4 me-2" />
-                    {cleanupMutation.isPending
-                      ? "Removing..."
-                      : `Remove ${cleanupSelectedIds.size} Bale${cleanupSelectedIds.size !== 1 ? "s" : ""}`}
-                  </Button>
-                </div>
-              );
+  const renderAlertTriangle = () =>
+    cleanupSelectedIds.size > 0 && (
+      <div className="border rounded-md p-4 space-y-3 bg-destructive/5">
+        <p className="text-sm font-medium text-destructive flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4" />
+          Removing {cleanupSelectedIds.size} bale{cleanupSelectedIds.size !== 1 ? "s" : ""} — supervisor authorization
+          required
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <Label htmlFor="sup-user">Supervisor Username</Label>
+            <Input
+              id="sup-user"
+              value={supervisorUsername}
+              onChange={(e) => setSupervisorUsername(e.target.value)}
+              placeholder="Username"
+              data-testid="input-supervisor-username"
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="sup-pass">Supervisor Password</Label>
+            <Input
+              id="sup-pass"
+              type="password"
+              value={supervisorPassword}
+              onChange={(e) => setSupervisorPassword(e.target.value)}
+              placeholder="Password"
+              data-testid="input-supervisor-password"
+            />
+          </div>
+        </div>
+        <Button
+          variant="destructive"
+          disabled={!supervisorUsername || !supervisorPassword || cleanupMutation.isPending}
+          onClick={() => cleanupMutation.mutate()}
+          data-testid="button-remove-selected"
+        >
+          <Trash2 className="h-4 w-4 me-2" />
+          {cleanupMutation.isPending
+            ? "Removing..."
+            : `Remove ${cleanupSelectedIds.size} Bale${cleanupSelectedIds.size !== 1 ? "s" : ""}`}
+        </Button>
+      </div>
+    );
   return (
     <Card>
       <CardHeader className="pb-3 cursor-pointer" onClick={() => setCleanupOpen((o) => !o)}>
@@ -245,7 +246,7 @@ export function WipersReEntryEntrySettings({
               setCart((prev) => prev.map((i) => ({ ...i, finalizedBy: id })));
             }}
           >
-            <SelectTrigger data-testid="select-default-worker">
+            <SelectTrigger aria-label="Default Worker (optional)" data-testid="select-default-worker">
               <SelectValue placeholder="Apply worker to all rows..." />
             </SelectTrigger>
             <SelectContent>

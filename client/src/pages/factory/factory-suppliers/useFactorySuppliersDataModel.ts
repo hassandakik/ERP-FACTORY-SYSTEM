@@ -1,11 +1,10 @@
 // Extracted from ./useFactorySuppliersModel.tsx to keep that module under the source-size cap.
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { getQueryFn, queryClient } from "@/lib/queryClient";
+import { getQueryFn } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
-import { factoryApiRequest } from "@/lib/factoryApi";
 import type { DirectContainer } from "./AssignContainersDialog";
 import type { BulkFxPreview } from "./factorySupplierTypes";
-import { responseMessage } from "./useFactorySuppliersModelTypes";
+import { changeExisting, refreshSuppliers } from "./refreshSuppliers";
 import { useFactorySuppliersUiState } from "./useFactorySuppliersUiState";
 import { API } from "@/lib/api/endpoints";
 
@@ -39,8 +38,6 @@ export function useFactorySuppliersDataModel() {
     setParentViewSupplierId,
     showInactive,
     setShowInactive,
-    expandedSupplierIds,
-    setExpandedSupplierIds,
     createSubAccountParentId,
     setCreateSubAccountParentId,
     activeFilter,
@@ -53,8 +50,6 @@ export function useFactorySuppliersDataModel() {
     setListIncludeOtw,
     moveContainerDialog,
     setMoveContainerDialog,
-    moveTargetSupplierId,
-    setMoveTargetSupplierId,
     supplierIncludeOtw,
     setSupplierIncludeOtw,
     collapsedStmtSections,
@@ -71,10 +66,6 @@ export function useFactorySuppliersDataModel() {
     setFxConversionOpen,
     fxSourceType,
     setFxSourceType,
-    obEditSupplier,
-    setObEditSupplier,
-    obEditValue,
-    setObEditValue,
     fxConversionForm,
     setFxConversionForm,
     bulkFxOpen,
@@ -89,8 +80,6 @@ export function useFactorySuppliersDataModel() {
     setBulkFxPreview,
     editObComm,
     setEditObComm,
-    dueDialogSupplier,
-    setDueDialogSupplier,
     suppliers,
     isLoading,
     statementData,
@@ -119,13 +108,16 @@ export function useFactorySuppliersDataModel() {
 
   const bulkFxPreviewMutation = useMutation({
     mutationFn: async () => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (!bulkFxBrokerId) throw new Error("No broker selected");
-      const response = await factoryApiRequest("POST", `/api/factory/suppliers/${bulkFxBrokerId}/bulk-fx-settlement`, {
-        ...bulkFxForm,
-        dryRun: true,
-      });
-      if (!response.ok) throw new Error(responseMessage(await response.json().catch(() => ({})), "Preview failed"));
+      const response = await changeExisting(
+        recordChanges,
+        "POST",
+        `/api/factory/suppliers/${bulkFxBrokerId}/bulk-fx-settlement`,
+        {
+          ...bulkFxForm,
+          dryRun: true,
+        }
+      );
       return response.json() as Promise<BulkFxPreview>;
     },
     onSuccess: setBulkFxPreview,
@@ -134,21 +126,19 @@ export function useFactorySuppliersDataModel() {
 
   const bulkFxMutation = useMutation({
     mutationFn: async () => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (!bulkFxBrokerId) throw new Error("No broker selected");
-      const response = await factoryApiRequest(
+      const response = await changeExisting(
+        recordChanges,
         "POST",
         `/api/factory/suppliers/${bulkFxBrokerId}/bulk-fx-settlement`,
         bulkFxForm
       );
-      if (!response.ok)
-        throw new Error(responseMessage(await response.json().catch(() => ({})), "Failed to record bulk settlement"));
       return response.json();
     },
     onSuccess: () => {
       setBulkFxOpen(false);
       setBulkFxPreview(null);
-      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      refreshSuppliers();
       toast({ title: "Bulk FX Settlement recorded" });
     },
     onError: (error: Error) =>
@@ -176,10 +166,8 @@ export function useFactorySuppliersDataModel() {
     createSubAccountParentId,
     directContainersData,
     directContainersLoading,
-    dueDialogSupplier,
     editObComm,
     editingSupplier,
-    expandedSupplierIds,
     formData,
     formRole,
     formatDisplayDate,
@@ -190,9 +178,6 @@ export function useFactorySuppliersDataModel() {
     ledgerAccounts,
     listIncludeOtw,
     moveContainerDialog,
-    moveTargetSupplierId,
-    obEditSupplier,
-    obEditValue,
     parentViewSupplierId,
     paymentDialogSupplier,
     paymentForm,
@@ -209,10 +194,8 @@ export function useFactorySuppliersDataModel() {
     setCollapsedStmtSections,
     setCreateOpen,
     setCreateSubAccountParentId,
-    setDueDialogSupplier,
     setEditObComm,
     setEditingSupplier,
-    setExpandedSupplierIds,
     setFormData,
     setFormRole,
     setFxConversionForm,
@@ -220,9 +203,6 @@ export function useFactorySuppliersDataModel() {
     setFxSourceType,
     setListIncludeOtw,
     setMoveContainerDialog,
-    setMoveTargetSupplierId,
-    setObEditSupplier,
-    setObEditValue,
     setParentViewSupplierId,
     setPaymentDialogSupplier,
     setPaymentForm,

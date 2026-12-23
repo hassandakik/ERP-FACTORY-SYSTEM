@@ -66,10 +66,6 @@ export interface SupplierDialogsProps {
   >;
   ledgerAccounts: NoInfer<{ id: number; name: string; code: string }[]> | undefined;
   paymentMutation: FactorySuppliersModel["paymentMutation"];
-  paymentAmtUsd: number;
-  paymentBalanceUsd: number;
-  isOverpayment: boolean;
-  overpaymentUsd: number;
 
   fxConversionOpen: boolean;
   setFxConversionOpen: (val: boolean) => void;
@@ -132,14 +128,6 @@ export interface SupplierDialogsProps {
   setBulkFxPreview: (val: BulkFxPreview | null) => void;
   bulkFxPreviewMutation: UseMutationResult<BulkFxPreview, Error, void, unknown>;
   bulkFxMutation: FactorySuppliersModel["bulkFxMutation"];
-  obEditSupplier: { id: number; name: string; currentBalance: string } | null;
-  setObEditSupplier: React.Dispatch<React.SetStateAction<{ id: number; name: string; currentBalance: string } | null>>;
-  obEditValue: string;
-  setObEditValue: (val: string) => void;
-  obEditMutation: FactorySuppliersModel["obEditMutation"];
-  dueDialogSupplier: FactorySuppliersModel["dueDialogSupplier"];
-  setDueDialogSupplier: FactorySuppliersModel["setDueDialogSupplier"];
-  formatDate: (val: string) => string;
   formatNum: (val: string) => string;
 
   editObComm: null | { rawStockId: number; amount: string; currencyCode: string; personName: string; notes: string };

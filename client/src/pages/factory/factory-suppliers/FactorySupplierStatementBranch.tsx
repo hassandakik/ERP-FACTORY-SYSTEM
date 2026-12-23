@@ -2,7 +2,7 @@ import { isVoucherPayment, voucherValue, paymentDisplay } from "./supplierPaymen
 import { useSupplierSystemRates } from "./useSupplierSystemRates";
 import { Badge } from "@/components/ui/badge";
 import { SupplierStatement } from "./SupplierStatement";
-import { FactorySuppliersMoveContainerDialog } from "./FactorySuppliersMoveContainerDialog";
+import { FactorySuppliersDialogBundle } from "./FactorySuppliersDialogBundle";
 import type { useFactorySuppliersModel } from "./useFactorySuppliersModel";
 import type { StatementDisplayRow } from "./factorySupplierTypes";
 
@@ -45,6 +45,9 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
   if (!model.statementSupplierId) return null;
   const fxTransfers = model.statementData?.fxTransfers || [];
   const openingCommissions = model.statementData?.obCommissions || [];
+  /** A row's delete button acts on posted money, so ask first. */
+  const confirmDelete = (action: () => void, title: string) =>
+    model.setPendingDelete(() => () => model.wrapAdminAction(action, title));
   const allRows: StatementDisplayRow[] = [];
   const formatters = { format: model.formatNum, formatUsdRate };
 
@@ -150,14 +153,14 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
         setFxSourceType={model.setFxSourceType}
         allSuppliers={model.allSuppliers}
         subAccountsByParent={model.subAccountsByParent}
-        wrapAdminAction={model.wrapAdminAction}
+        wrapAdminAction={confirmDelete}
         deleteFxTransferMutation={model.deleteFxTransferMutation}
         statDateFilter={model.statDateFilter}
         setStatDateFilter={model.setStatDateFilter}
         onEditPayment={() => {
           // Payments are not editable from this statement view; only deletion is offered.
         }}
-        onDeletePayment={(id) => model.wrapAdminAction(() => model.deletePaymentMutation.mutate(id), "Delete Payment")}
+        onDeletePayment={(id) => confirmDelete(() => model.deletePaymentMutation.mutate(id), "Delete Payment")}
         setEditObComm={model.setEditObComm}
         statusDisplayLabel={model.statusDisplayLabel}
         typeBadge={typeBadge}
@@ -176,16 +179,19 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
           model.canChangeExistingRecords
             ? (id) =>
                 model.wrapAdminAction(() => {
-                  model.permanentDeleteMutation.mutate(id);
-                  model.setStatementSupplierId(null);
-                  if (model.statementReturnToParent) model.setStatementReturnToParent(false);
+                  model.permanentDeleteMutation.mutate(id, {
+                    onSuccess: () => {
+                      model.setStatementSupplierId(null);
+                      model.setStatementReturnToParent(false);
+                    },
+                  });
                 }, "Delete Supplier")
             : undefined
         }
         canRecordFxTransfer={model.canRecordFxTransfer}
         canChangeExistingRecords={model.canChangeExistingRecords}
       />
-      <FactorySuppliersMoveContainerDialog model={model} />
+      <FactorySuppliersDialogBundle model={model} includeDeleteConfirm />
     </>
   );
 
@@ -220,7 +226,7 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
         onDelete: !model.canChangeExistingRecords
           ? undefined
           : () =>
-              model.wrapAdminAction(
+              confirmDelete(
                 () => model.deleteObCommissionMutation.mutate(commission.rawStockId),
                 "Delete OB Commission"
               ),
@@ -254,7 +260,7 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
         amountVal: parseFloat(payment.amountUsd),
         rowCc: "USD",
         onDelete: model.canChangeExistingRecords
-          ? () => model.wrapAdminAction(() => model.deletePaymentMutation.mutate(payment.id), "Delete Payment")
+          ? () => confirmDelete(() => model.deletePaymentMutation.mutate(payment.id), "Delete Payment")
           : undefined,
       });
     }

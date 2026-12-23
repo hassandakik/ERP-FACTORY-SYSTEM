@@ -5,6 +5,7 @@ import { SupplierBrokerLinkDialog } from "./SupplierBrokerLinkDialog";
 import { AssignContainersDialog } from "./AssignContainersDialog";
 import { BrokerOverviewPanel } from "./BrokerOverviewPanel";
 import { FactorySuppliersDialogBundle } from "./FactorySuppliersDialogBundle";
+import { blankPaymentForm } from "./useFactorySuppliersModelTypes";
 import type { useFactorySuppliersModel } from "./useFactorySuppliersModel";
 
 type SuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
@@ -30,7 +31,7 @@ export function FactorySuppliersBrokerBranch({ model }: { model: SuppliersModel 
         }}
         openPaymentDialog={(supplier) => {
           model.setPaymentDialogSupplier(supplier);
-          model.setPaymentForm((previous) => ({ ...previous, supplierId: supplier.id }));
+          model.setPaymentForm(blankPaymentForm(model.today, supplier.id));
         }}
         openFxConversionDialog={(supplier, currencyCode, balance) => {
           const toId = supplier.parentId || supplier.id;
@@ -92,6 +93,7 @@ export function FactorySuppliersBrokerBranch({ model }: { model: SuppliersModel 
         />
       )}
       <AssignContainersDialog
+        key={model.assignTarget?.id ?? "closed"}
         open={!!model.assignTarget}
         onClose={() => model.setAssignTarget(null)}
         linkedSupplier={model.assignTarget}
