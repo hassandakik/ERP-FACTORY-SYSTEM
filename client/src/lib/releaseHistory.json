@@ -3,6 +3,7 @@
     "version": "3.39.0",
     "date": "2026-12-23",
     "changes": [
+      "Support approved pre-stock bale corrections, removals and customer proforma header changes.",
       "Review changes to Factory loading proforma links and close verified trips through the isolated connector.",
       "Add separate approvals for individual dispatch barcode scans and scan removals on open trips.",
       "Allow approved Factory daybook description corrections and removal for nonfinancial container document events.",

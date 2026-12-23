@@ -167,10 +167,12 @@ describe("ledger actions", () => {
         const scan = resource === "factory.loading.scan";
         const link = resource === "factory.stock-allocation" && action === "edit";
         const closing = resource === "factory.loading" && action === "finalize";
-        const loading = link || scan || resource === "factory.loading";
+        const physical = resource === "factory.bales";
+        const header = resource === "factory.stock-allocation.proforma-edit";
+        const loading = header || physical || link || scan || resource === "factory.loading";
         async function loadingInput(): Promise<Record<string, Json>> {
           const { orderId } = await orderInput();
-          if (link) {
+          if (link || header) {
             const customer = (
               await db.query("update customer_orders set status='LOADING' where id=$1 returning customer_id", [orderId])
             ).rows[0].customer_id;
@@ -180,6 +182,7 @@ describe("ledger actions", () => {
                 [companyId, customer]
               )
             ).rows[0].id;
+            if (header) return { proformaId: target, name: "Updated", isActive: false, destination: "JNAH" };
             return { orderId, proformaId: target };
           }
           if (!scan && action === "create") return { orderId, tripNumber: 1, notes: "Fixture" };
@@ -200,6 +203,13 @@ describe("ledger actions", () => {
               [companyId, product, location]
             )
           ).rows[0].id;
+          if (physical) {
+            await db.query(
+              "update factory_bales set status='LABEL_PRINTED',cost_per_kg=1.115,stock_entry_date=null where id=$1",
+              [bale]
+            );
+            return action === "edit" ? { baleId: bale, weightKg: 3 } : { baleId: bale, reason: "Duplicate label" };
+          }
           await db.query(
             "insert into customer_order_bales(order_id,bale_id,bale_reference,location_id,weight,article_code,bale_name,price_used) values($1,$2,'REF001',$3,45,'B','Sample',10)",
             [orderId, bale, location]
@@ -339,6 +349,24 @@ describe("ledger actions", () => {
           await expect(post.run()).rejects.toThrow();
           await db.query("rollback to before_write");
           expect(await count()).toBe(action === "delete" ? 1 : 0);
+          return;
+        }
+        if (physical) {
+          const row = (
+            await db.query("select deleted_at,total_cost,weight_kg from factory_bales where id=$1", [request.baleId])
+          ).rows[0];
+          if (action === "edit") {
+            expect(Number(row.total_cost)).toBe(3.35);
+            expect(Number(row.weight_kg)).toBe(3);
+          } else expect(row.deleted_at).toBeTruthy();
+          await expect(post.run()).rejects.toThrow();
+          return;
+        }
+        if (header) {
+          expect(
+            (await db.query("select name,is_active from customer_proformas where id=$1", [request.proformaId])).rows
+          ).toEqual([{ name: "Updated", is_active: false }]);
+          await expect(post.run()).rejects.toThrow();
           return;
         }
         if (link) {

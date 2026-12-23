@@ -1,3 +1,4 @@
+import { balePlan, baleSchemas, headerSchema, headerPlan } from "./businessBale";
 import { linkPlan, linkSchema, closePlan, closeSchema } from "./businessTrip";
 import { scanPlan, scanSchemas } from "./businessScan";
 import { daybookPlan, daybookSchemas } from "./businessDaybook";
@@ -29,6 +30,22 @@ const version = "ledger-v1";
 const prefix = "business.";
 type Spec = (typeof entries)[number];
 function adapter({ routeId, resource, action }: Spec) {
+  if (resource === "factory.stock-allocation.proforma-edit" && action === "edit")
+    return {
+      action: "edit" as const,
+      schema: headerSchema,
+      label: "update customer proforma header and reservations",
+      plan: headerPlan,
+    };
+  if (resource === "factory.bales" && (action === "edit" || action === "delete")) {
+    const change: "edit" | "delete" = action;
+    return {
+      action: change,
+      schema: baleSchemas[change],
+      label: change === "edit" ? "correct pre-stock bale weight" : "remove pre-stock bale",
+      plan: (db: PoolClient, u: string, c: number, input: Json) => balePlan(db, u, c, change, input),
+    };
+  }
   if (resource === "factory.stock-allocation" && action === "edit")
     return {
       action: "edit" as const,

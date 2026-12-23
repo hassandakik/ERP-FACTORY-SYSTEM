@@ -658,5 +658,32 @@
       "mod_factory"
     ],
     "permission": "factory.containers"
+  },
+  {
+    "resource": "factory.stock-allocation.proforma-edit",
+    "action": "edit",
+    "routeId": "PUT /api/factory/customer-proformas/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.customer_orders"
+  },
+  {
+    "resource": "factory.bales",
+    "action": "edit",
+    "routeId": "PATCH /api/factory/bales/:id/weight#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.bales"
+  },
+  {
+    "resource": "factory.bales",
+    "action": "delete",
+    "routeId": "DELETE /api/factory/bales/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.bales"
   }
 ]

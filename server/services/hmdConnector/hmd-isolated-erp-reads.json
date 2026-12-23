@@ -2484,11 +2484,11 @@
     },
     {
       "path": "server/services/hmdConnector/businessWrites.ts",
-      "blobSha": "f9500ceaa8b17e375ade427274781209665e1471"
+      "blobSha": "c58e155e33df496defff8b9437240dc9d4231e97"
     },
     {
       "path": "tests/hmd-business-writes.database.test.ts",
-      "blobSha": "4b61ff4cbf343fb7e85b6d7f12ebb7eb8a831edc"
+      "blobSha": "c76ed2acefd5b17b342a1518fc87874f8752bb2c"
     },
     {
       "path": "server/routes/ledger/ledgerAccountCreate.ts",
@@ -2681,6 +2681,22 @@
     {
       "path": "server/routes/factory/customer-orders/order-crud/linkProformaAtomic.ts",
       "blobSha": "e4ec9f6da63c3a2e8e802eb5985967a289073ffa"
+    },
+    {
+      "path": "server/services/hmdConnector/businessBale.ts",
+      "blobSha": "50af9d66c755d2a1e3b718f4f9cb636694d6dade"
+    },
+    {
+      "path": "server/routes/factory/bales/baleStatusWriteGuards.ts",
+      "blobSha": "00f2031e05d1660ca43bbd21fbbb8b6fa90f8607"
+    },
+    {
+      "path": "server/routes/factory/bales/registerBaleWorkerAndWeightRoutes.ts",
+      "blobSha": "3f72769d74ef1af320e8263c005a6dc4ffb661d2"
+    },
+    {
+      "path": "server/routes/factory/customer-proformas/proformas.ts",
+      "blobSha": "8474456e9baaa3e8847f6f5a8a20444321e8a798"
     }
   ]
 }
