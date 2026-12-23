@@ -35,12 +35,7 @@ export function ExportAccountsSection() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <SectionHeading>Export Accounts</SectionHeading>
-        <p className="text-sm text-muted-foreground mt-1">
-          Select accounts and an optional date range. Each account gets its own sheet in a single Excel workbook.
-        </p>
-      </div>
+      <ExportAccountsHeading />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <Card>
@@ -181,6 +176,17 @@ export function ExportAccountsSection() {
           </Card>
         </div>
       </div>
+    </div>
+  );
+}
+
+function ExportAccountsHeading() {
+  return (
+    <div>
+      <SectionHeading>Export Accounts</SectionHeading>
+      <p className="text-sm text-muted-foreground mt-1">
+        Select accounts and an optional date range. Each account gets its own sheet in a single Excel workbook.
+      </p>
     </div>
   );
 }

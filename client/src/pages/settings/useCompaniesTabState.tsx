@@ -161,23 +161,12 @@ export function CompaniesTabAlertDialogSection({
                 Inactive companies may be permanently deleted. Select the financial-history option below if the company
                 has transactions or balances. Deletion removes associated records, including:
               </p>
-              <ul className="list-disc list-inside text-sm space-y-1 ms-2">
-                <li>All locations and inventory</li>
-                <li>All ledger accounts and bank accounts</li>
-                <li>All vouchers and transactions</li>
-                <li>All purchase orders and containers</li>
-                <li>All employees and customers</li>
-                <li>All user role assignments for this company</li>
-              </ul>
+              <DeletedWithCompanyList />
               <p className="font-bold text-destructive mt-2">This action cannot be undone!</p>
-              <label className="flex items-start gap-2 text-sm">
-                <Checkbox
-                  checked={forceDeleteWithHistory}
-                  onCheckedChange={(checked) => setForceDeleteWithHistory(checked === true)}
-                  data-testid="checkbox-force-delete-history"
-                />
-                Permanently remove accounting history too (vouchers, inventory, closures and balances)
-              </label>
+              <ForceDeleteChoice
+                forceDeleteWithHistory={forceDeleteWithHistory}
+                setForceDeleteWithHistory={setForceDeleteWithHistory}
+              />
               {forceDeleteWithHistory && (
                 <div className="space-y-1">
                   <p className="text-sm">
@@ -221,5 +210,37 @@ export function CompaniesTabAlertDialogSection({
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  );
+}
+
+function DeletedWithCompanyList() {
+  return (
+    <ul className="list-disc list-inside text-sm space-y-1 ms-2">
+      <li>All locations and inventory</li>
+      <li>All ledger accounts and bank accounts</li>
+      <li>All vouchers and transactions</li>
+      <li>All purchase orders and containers</li>
+      <li>All employees and customers</li>
+      <li>All user role assignments for this company</li>
+    </ul>
+  );
+}
+
+function ForceDeleteChoice({
+  forceDeleteWithHistory,
+  setForceDeleteWithHistory,
+}: {
+  forceDeleteWithHistory: boolean;
+  setForceDeleteWithHistory: (value: boolean) => void;
+}) {
+  return (
+    <label className="flex items-start gap-2 text-sm">
+      <Checkbox
+        checked={forceDeleteWithHistory}
+        onCheckedChange={(checked) => setForceDeleteWithHistory(checked === true)}
+        data-testid="checkbox-force-delete-history"
+      />
+      Permanently remove accounting history too (vouchers, inventory, closures and balances)
+    </label>
   );
 }

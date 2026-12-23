@@ -216,16 +216,7 @@ export function BulkRenameTab() {
             </div>
             <div className="border rounded-md overflow-auto max-h-96">
               <Table mobileLayout="cards">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-10">
-                      <span className="sr-only">Select</span>
-                    </TableHead>
-                    <TableHead>Item Code</TableHead>
-                    <TableHead>Current Name</TableHead>
-                    <TableHead>Preview New Name</TableHead>
-                  </TableRow>
-                </TableHeader>
+                <RenamePreviewHeader />
                 <TableBody>
                   {matchingItems.map((item) => (
                     <TableRow key={item.id}>
@@ -280,3 +271,18 @@ export function BulkRenameTab() {
 // Single source of truth: derived from FactorySidebar nav — new pages appear automatically
 
 // Single source of truth: derived from FEATURE_KEYS + FEATURE_PAGE_INFO in shared/schema
+
+function RenamePreviewHeader() {
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead className="w-10">
+          <span className="sr-only">Select</span>
+        </TableHead>
+        <TableHead>Item Code</TableHead>
+        <TableHead>Current Name</TableHead>
+        <TableHead>Preview New Name</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}

@@ -34,21 +34,8 @@ export function useFilePreview() {
         const text = await res.text();
         show({ file, type, text, loading: false });
       } else if (type === "excel") {
-        const ab = await res.arrayBuffer();
-        try {
-          const { readFromBuffer } = await import("@/lib/excelHelper");
-          const wb = await readFromBuffer(ab);
-          const sheet = wb.worksheets[0];
-          const rows: unknown[][] = [];
-          sheet.eachRow((row) => {
-            const cells: string[] = [];
-            row.eachCell({ includeEmpty: true }, (cell) => cells.push(cell.text));
-            rows.push(cells);
-          });
-          show({ file, type, rows, loading: false });
-        } catch {
-          show({ file, type: "unsupported", loading: false });
-        }
+        const rows = await readExcelPreviewRows(await res.arrayBuffer());
+        show(rows ? { file, type, rows, loading: false } : { file, type: "unsupported", loading: false });
       } else {
         show({ file, type: "unsupported", loading: false });
       }
@@ -79,6 +66,22 @@ export function useFilePreview() {
   );
 
   return { preview, openPreview, closePreview };
+}
+
+/** The first sheet's cells as text, or null for a workbook that cannot be read. */
+async function readExcelPreviewRows(content: ArrayBuffer): Promise<string[][] | null> {
+  try {
+    const { readFromBuffer } = await import("@/lib/excelHelper");
+    const rows: string[][] = [];
+    (await readFromBuffer(content)).worksheets[0].eachRow((row) => {
+      const cells: string[] = [];
+      row.eachCell({ includeEmpty: true }, (cell) => cells.push(cell.text));
+      rows.push(cells);
+    });
+    return rows;
+  } catch {
+    return null;
+  }
 }
 
 /** Split CSV text into rows, honouring double-quoted cells (quotes are dropped). */

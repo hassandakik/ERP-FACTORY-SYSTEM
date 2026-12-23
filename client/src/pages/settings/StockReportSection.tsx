@@ -248,19 +248,7 @@ export function StockReportSection() {
           {renderLoader2()}
 
           {/* ── What gets sent ───────────────────────────────────────────── */}
-          <div className="rounded-md bg-muted/40 p-3 space-y-1">
-            <p className="text-xs font-medium text-muted-foreground">What gets sent:</p>
-            <ul className="text-xs text-muted-foreground list-disc list-inside space-y-0.5">
-              <li>
-                <span className="font-medium text-foreground">Stock PDF</span> — current inventory with cost (code,
-                name, group, location, qty, unit cost, total value)
-              </li>
-              <li>
-                <span className="font-medium text-foreground">Net Position Excel</span> — 01 Jan{" "}
-                {new Date().getFullYear()} → today (revenue, expenses, net profit by month)
-              </li>
-            </ul>
-          </div>
+          <StockReportNotes />
         </div>
       )}
     </div>
@@ -284,5 +272,23 @@ function renderRecipientCompany(
         {rFrequency === "monthly" && `Sends on the 1st of each month at ${formatHour(rSendHour)} EST`}
       </p>
     )
+  );
+}
+
+function StockReportNotes() {
+  return (
+    <div className="rounded-md bg-muted/40 p-3 space-y-1">
+      <p className="text-xs font-medium text-muted-foreground">What gets sent:</p>
+      <ul className="text-xs text-muted-foreground list-disc list-inside space-y-0.5">
+        <li>
+          <span className="font-medium text-foreground">Stock PDF</span> — current inventory with cost (code, name,
+          group, location, qty, unit cost, total value)
+        </li>
+        <li>
+          <span className="font-medium text-foreground">Net Position Excel</span> — 01 Jan {new Date().getFullYear()} →
+          today (revenue, expenses, net profit by month)
+        </li>
+      </ul>
+    </div>
   );
 }

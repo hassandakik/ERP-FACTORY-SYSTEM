@@ -120,16 +120,7 @@ export function StockTransferExportWhatsAppSection() {
   return (
     <>
       <Card data-testid="stock-transfer-export-whatsapp-settings">
-        <CardHeader className="space-y-1">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <MessageCircle className="h-4 w-4 text-success-soft-foreground" />
-            Stock Transfer Order — Export to WhatsApp
-          </CardTitle>
-          <CardDescription>
-            Connect groups for this company. When exporting a transfer without cost, choose one or two groups to receive
-            the Excel file. This is separate from automatic transfer notifications.
-          </CardDescription>
-        </CardHeader>
+        <TransferExportHeader />
         <CardContent className="space-y-4">
           <div className="flex items-center gap-2 text-sm">
             <Badge variant={groupQuery.data?.connected ? "secondary" : "outline"}>
@@ -203,5 +194,20 @@ export function StockTransferExportWhatsAppSection() {
       </Card>
       <StockTransferOrderApprovalSettings />
     </>
+  );
+}
+
+function TransferExportHeader() {
+  return (
+    <CardHeader className="space-y-1">
+      <CardTitle className="flex items-center gap-2 text-base">
+        <MessageCircle className="h-4 w-4 text-success-soft-foreground" />
+        Stock Transfer Order — Export to WhatsApp
+      </CardTitle>
+      <CardDescription>
+        Connect groups for this company. When exporting a transfer without cost, choose one or two groups to receive the
+        Excel file. This is separate from automatic transfer notifications.
+      </CardDescription>
+    </CardHeader>
   );
 }

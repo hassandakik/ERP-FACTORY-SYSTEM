@@ -139,12 +139,7 @@ export function FactoryBrokerVisualStatementCardSection({
   };
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base flex items-center gap-2">
-          <DollarSign className="h-4 w-4" />
-          Statement Summary
-        </CardTitle>
-      </CardHeader>
+      <ContainersCardHeader />
       <CardContent className="pt-0">
         <DataTable
           className="text-xs"
@@ -255,17 +250,7 @@ export function FactoryBrokerStatementFilters({
             scopeKey="broker-visual-statement"
           >
             <div className="flex min-w-0 flex-wrap items-end gap-2">
-              <div className="space-y-1">
-                <Label>From date</Label>
-                <Input
-                  type="date"
-                  value={from}
-                  onChange={(e) => setFrom(e.target.value)}
-                  aria-label="From date"
-                  data-testid="input-date-from"
-                  className="w-full sm:w-[160px]"
-                />
-              </div>
+              <FromDateField from={from} setFrom={setFrom} />
               <div className="space-y-1">
                 <Label>To date</Label>
                 <Input
@@ -296,5 +281,32 @@ export function FactoryBrokerStatementFilters({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function ContainersCardHeader() {
+  return (
+    <CardHeader className="pb-3">
+      <CardTitle className="text-base flex items-center gap-2">
+        <DollarSign className="h-4 w-4" />
+        Statement Summary
+      </CardTitle>
+    </CardHeader>
+  );
+}
+
+function FromDateField({ from, setFrom }: { from: string; setFrom: (value: string) => void }) {
+  return (
+    <div className="space-y-1">
+      <Label>From date</Label>
+      <Input
+        type="date"
+        value={from}
+        onChange={(e) => setFrom(e.target.value)}
+        aria-label="From date"
+        data-testid="input-date-from"
+        className="w-full sm:w-[160px]"
+      />
+    </div>
   );
 }

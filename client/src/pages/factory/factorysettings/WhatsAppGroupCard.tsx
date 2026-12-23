@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { useMutation, useQuery, type UseMutationResult, type UseQueryResult } from "@tanstack/react-query";
 import { searchAny } from "@shared/searchNormalization";
 import { CheckCircle, Loader2, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -62,13 +62,7 @@ export function WhatsAppGroupCard({ title, description, name, savedGroupId, save
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <MessageCircle className="h-5 w-5 text-muted-foreground" />
-          {title}
-        </CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
+      <GroupCardHeader title={title} description={description} />
       <CardContent className="space-y-3">
         {picked === null ? (
           <div className="flex items-center gap-2 flex-wrap">
@@ -77,24 +71,11 @@ export function WhatsAppGroupCard({ title, description, name, savedGroupId, save
                 {nameOf(savedGroupId)}
               </span>
             )}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPicked(savedGroupId)}
-              data-testid={`button-${savedGroupId ? "change" : "select"}-${name}-wa-group`}
-            >
-              {savedGroupId ? "Change" : "Select WhatsApp Group"}
-            </Button>
+            <ChangeGroupButton setPicked={setPicked} savedGroupId={savedGroupId} name={name} />
           </div>
         ) : (
           <div className="space-y-2">
-            <Input
-              placeholder="Search chats…"
-              aria-label="Search chats…"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              data-testid={`input-${name}-wa-search`}
-            />
+            <ChatSearchField search={search} setSearch={setSearch} name={name} />
             <ChatChoices
               chats={chats}
               shown={shown}
@@ -109,19 +90,7 @@ export function WhatsAppGroupCard({ title, description, name, savedGroupId, save
               </p>
             )}
             <div className="flex gap-2">
-              <Button
-                size="sm"
-                onClick={() => mutation.mutate(picked)}
-                disabled={!picked || mutation.isPending}
-                data-testid={`button-save-${name}-wa-group`}
-              >
-                {mutation.isPending ? (
-                  <Loader2 className="h-3 w-3 me-1 animate-spin" />
-                ) : (
-                  <CheckCircle className="h-3 w-3 me-1" />
-                )}
-                Save
-              </Button>
+              <SaveGroupButton mutation={mutation} picked={picked} name={name} />
               <Button variant="outline" size="sm" onClick={close} data-testid={`button-cancel-${name}-wa-group`}>
                 Cancel
               </Button>
@@ -178,5 +147,84 @@ function ChatChoices({
         </button>
       ))}
     </div>
+  );
+}
+
+function GroupCardHeader({ title, description }: { title: string; description: string }) {
+  return (
+    <CardHeader>
+      <CardTitle className="flex items-center gap-2">
+        <MessageCircle className="h-5 w-5 text-muted-foreground" />
+        {title}
+      </CardTitle>
+      <CardDescription>{description}</CardDescription>
+    </CardHeader>
+  );
+}
+
+function SaveGroupButton({
+  mutation,
+  picked,
+  name,
+}: {
+  mutation: UseMutationResult<unknown, Error, string>;
+  picked: string | null;
+  name: string;
+}) {
+  return (
+    <Button
+      size="sm"
+      onClick={() => mutation.mutate(picked)}
+      disabled={!picked || mutation.isPending}
+      data-testid={`button-save-${name}-wa-group`}
+    >
+      {mutation.isPending ? (
+        <Loader2 className="h-3 w-3 me-1 animate-spin" />
+      ) : (
+        <CheckCircle className="h-3 w-3 me-1" />
+      )}
+      Save
+    </Button>
+  );
+}
+
+function ChangeGroupButton({
+  setPicked,
+  savedGroupId,
+  name,
+}: {
+  setPicked: (id: string) => void;
+  savedGroupId: Props["savedGroupId"];
+  name: string;
+}) {
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => setPicked(savedGroupId)}
+      data-testid={`button-${savedGroupId ? "change" : "select"}-${name}-wa-group`}
+    >
+      {savedGroupId ? "Change" : "Select WhatsApp Group"}
+    </Button>
+  );
+}
+
+function ChatSearchField({
+  search,
+  setSearch,
+  name,
+}: {
+  search: string;
+  setSearch: (value: string) => void;
+  name: string;
+}) {
+  return (
+    <Input
+      placeholder="Search chats…"
+      aria-label="Search chats…"
+      value={search}
+      onChange={(event) => setSearch(event.target.value)}
+      data-testid={`input-${name}-wa-search`}
+    />
   );
 }

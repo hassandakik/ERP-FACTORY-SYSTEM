@@ -63,11 +63,7 @@ export function FolderList({
 
       {/* Created folders */}
       {foldersLoading ? (
-        <div className="space-y-1 px-1">
-          {[1, 2].map((i) => (
-            <Skeleton key={i} className="h-7 w-full" />
-          ))}
-        </div>
+        <FoldersLoading />
       ) : (
         folders.map((folder) => (
           <div key={folder.id} className="group flex items-center gap-1 w-full">
@@ -114,6 +110,16 @@ export function FolderList({
         <FolderPlus className="h-4 w-4 me-2" />
         New Folder
       </Button>
+    </div>
+  );
+}
+
+function FoldersLoading() {
+  return (
+    <div className="space-y-1 px-1">
+      {[1, 2].map((i) => (
+        <Skeleton key={i} className="h-7 w-full" />
+      ))}
     </div>
   );
 }

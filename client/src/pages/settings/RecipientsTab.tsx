@@ -187,24 +187,7 @@ export function RecipientsTab({
         {waRecipients.length > 0 && (
           <div className="rounded-md border divide-y">
             {waRecipients.map((r) => (
-              <div key={r.id} className="flex items-center gap-2 px-3 py-2" data-testid={`row-wa-recipient-${r.id}`}>
-                {r.isGroup ? (
-                  <Users className="h-3.5 w-3.5 shrink-0 text-blue-500" />
-                ) : (
-                  <MessageSquare className="h-3.5 w-3.5 shrink-0 text-success-soft-foreground" />
-                )}
-                <span className="text-sm font-medium truncate">{r.name}</span>
-                {r.isGroup && (
-                  <Badge variant="secondary" className="text-xs shrink-0">
-                    Group
-                  </Badge>
-                )}
-                {r.active ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground ms-auto shrink-0" />
-                ) : (
-                  <XCircle className="h-3.5 w-3.5 text-muted-foreground ms-auto shrink-0" />
-                )}
-              </div>
+              <RecipientRow key={r.id} r={r} />
             ))}
           </div>
         )}
@@ -288,6 +271,29 @@ export function RecipientsTab({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function RecipientRow({ r }: { r: WaRecipient }) {
+  return (
+    <div className="flex items-center gap-2 px-3 py-2" data-testid={`row-wa-recipient-${r.id}`}>
+      {r.isGroup ? (
+        <Users className="h-3.5 w-3.5 shrink-0 text-blue-500" />
+      ) : (
+        <MessageSquare className="h-3.5 w-3.5 shrink-0 text-success-soft-foreground" />
+      )}
+      <span className="text-sm font-medium truncate">{r.name}</span>
+      {r.isGroup && (
+        <Badge variant="secondary" className="text-xs shrink-0">
+          Group
+        </Badge>
+      )}
+      {r.active ? (
+        <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground ms-auto shrink-0" />
+      ) : (
+        <XCircle className="h-3.5 w-3.5 text-muted-foreground ms-auto shrink-0" />
+      )}
     </div>
   );
 }

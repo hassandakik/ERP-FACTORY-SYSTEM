@@ -128,19 +128,7 @@ export function WipersReEntryCardSection({
         {cart.length > 0 ? (
           <div className="table-responsive">
             <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>Product</TableHead>
-                  <TableHead>Article Code</TableHead>
-                  <TableHead className="w-32 text-end">Qty</TableHead>
-                  <TableHead className="w-32 text-end">Weight/Bale (kg)</TableHead>
-                  <TableHead className="text-end">Total Weight</TableHead>
-                  <TableHead>Worker</TableHead>
-                  <TableHead className="w-10">
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
+              <CartTableHeader />
               <TableBody>
                 {cart.map((item) => (
                   <TableRow key={item.productId} data-testid={`row-cart-${item.productId}`}>
@@ -278,5 +266,23 @@ export function WipersReEntryCardSection({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function CartTableHeader() {
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead>Product</TableHead>
+        <TableHead>Article Code</TableHead>
+        <TableHead className="w-32 text-end">Qty</TableHead>
+        <TableHead className="w-32 text-end">Weight/Bale (kg)</TableHead>
+        <TableHead className="text-end">Total Weight</TableHead>
+        <TableHead>Worker</TableHead>
+        <TableHead className="w-10">
+          <span className="sr-only">Actions</span>
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

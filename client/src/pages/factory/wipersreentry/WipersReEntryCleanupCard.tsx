@@ -133,17 +133,7 @@ export function WipersReEntryCleanupCard({
               </div>
               <div className="overflow-x-auto max-h-64 overflow-y-auto">
                 <Table mobileLayout="cards">
-                  <TableHeader className="sticky top-0 z-30 bg-background">
-                    <TableRow>
-                      <TableHead className="w-10">
-                        <span className="sr-only">Select</span>
-                      </TableHead>
-                      <TableHead>Reference</TableHead>
-                      <TableHead>Product</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-end">Weight (kg)</TableHead>
-                    </TableRow>
-                  </TableHeader>
+                  <CleanupTableHeader />
                   <TableBody>
                     {currentWipersBales.map((bale) => (
                       <TableRow
@@ -202,12 +192,7 @@ export function WipersReEntryEntrySettings({
 >) {
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base flex items-center gap-2">
-          <CalendarDays className="h-4 w-4" />
-          Entry Settings
-        </CardTitle>
-      </CardHeader>
+      <EntrySettingsHeader />
       <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="space-y-1">
           <Label htmlFor="entry-date">
@@ -263,5 +248,32 @@ export function WipersReEntryEntrySettings({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function CleanupTableHeader() {
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead className="w-10">
+          <span className="sr-only">Select</span>
+        </TableHead>
+        <TableHead>Reference</TableHead>
+        <TableHead>Product</TableHead>
+        <TableHead>Status</TableHead>
+        <TableHead className="text-end">Weight (kg)</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
+function EntrySettingsHeader() {
+  return (
+    <CardHeader className="pb-3">
+      <CardTitle className="text-base flex items-center gap-2">
+        <CalendarDays className="h-4 w-4" />
+        Entry Settings
+      </CardTitle>
+    </CardHeader>
   );
 }

@@ -216,15 +216,7 @@ export function PosWhatsAppSectionCardContentSection({
               className="pe-10"
               data-testid="input-pos-api-token"
             />
-            <button
-              type="button"
-              aria-label={showToken ? "Hide password" : "Show password"}
-              onClick={() => setShowToken((v) => !v)}
-              className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              data-testid="button-toggle-token-visibility"
-            >
-              {showToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
+            <ShowTokenButton showToken={showToken} setShowToken={setShowToken} />
           </div>
         </div>
       </div>
@@ -259,5 +251,19 @@ export function PosWhatsAppSectionCardContentSection({
         </Button>
       </div>
     </CardContent>
+  );
+}
+
+function ShowTokenButton({ showToken, setShowToken }: { showToken: boolean; setShowToken: (value: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={showToken ? "Hide password" : "Show password"}
+      onClick={() => setShowToken(!showToken)}
+      className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+      data-testid="button-toggle-token-visibility"
+    >
+      {showToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+    </button>
   );
 }

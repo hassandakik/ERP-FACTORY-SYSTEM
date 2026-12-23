@@ -72,13 +72,7 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Eraser className="h-5 w-5 text-destructive-soft-foreground" />
-            Clean Empty Accounts
-          </DialogTitle>
-          <DialogDescription>Delete ledger accounts with zero transactions across all vouchers.</DialogDescription>
-        </DialogHeader>
+        <CleanAccountsHeader />
 
         <div className="flex-1 overflow-hidden flex flex-col gap-4 mt-2">
           <SearchField placeholder="Search empty accounts..." value={filter} onValueChange={setFilter} />
@@ -103,23 +97,11 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
-                      Loading accounts...
-                    </TableCell>
-                  </TableRow>
+                  <LoadingAccountsRow />
                 ) : isError ? (
-                  <TableRow>
-                    <TableCell colSpan={3}>
-                      <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
-                    </TableCell>
-                  </TableRow>
+                  <AccountsErrorRow refetch={refetch} />
                 ) : filtered.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
-                      No empty accounts found
-                    </TableCell>
-                  </TableRow>
+                  <NoEmptyAccountsRow />
                 ) : (
                   filtered.map((account) => (
                     <TableRow key={account.id}>
@@ -161,5 +143,47 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function CleanAccountsHeader() {
+  return (
+    <DialogHeader>
+      <DialogTitle className="flex items-center gap-2">
+        <Eraser className="h-5 w-5 text-destructive-soft-foreground" />
+        Clean Empty Accounts
+      </DialogTitle>
+      <DialogDescription>Delete ledger accounts with zero transactions across all vouchers.</DialogDescription>
+    </DialogHeader>
+  );
+}
+
+function LoadingAccountsRow() {
+  return (
+    <TableRow>
+      <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
+        Loading accounts...
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function NoEmptyAccountsRow() {
+  return (
+    <TableRow>
+      <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
+        No empty accounts found
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function AccountsErrorRow({ refetch }: { refetch: () => unknown }) {
+  return (
+    <TableRow>
+      <TableCell colSpan={3}>
+        <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+      </TableCell>
+    </TableRow>
   );
 }

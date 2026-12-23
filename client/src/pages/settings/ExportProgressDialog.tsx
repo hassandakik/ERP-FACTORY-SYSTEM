@@ -116,14 +116,7 @@ export function ExportProgressDialog({
           ))}
           {renderJobSteps(isRunning, job)}
         </div>
-        {isDone && mode === "download" && (
-          <Alert className="border-success-soft-border bg-success-soft">
-            <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
-            <AlertDescription className="text-success-soft-foreground">
-              Export complete — your ZIP file is downloading now.
-            </AlertDescription>
-          </Alert>
-        )}
+        {isDone && mode === "download" && <ExportSavedAlert />}
         {isDone && mode === "email" && (
           <Alert className="border-success-soft-border bg-success-soft">
             <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
@@ -163,5 +156,16 @@ function renderJobSteps(isRunning: boolean, job: JobStatus | null) {
         <span>Working...</span>
       </div>
     )
+  );
+}
+
+function ExportSavedAlert() {
+  return (
+    <Alert className="border-success-soft-border bg-success-soft">
+      <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
+      <AlertDescription className="text-success-soft-foreground">
+        Export complete — your ZIP file is downloading now.
+      </AlertDescription>
+    </Alert>
   );
 }

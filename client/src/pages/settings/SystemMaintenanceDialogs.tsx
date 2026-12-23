@@ -66,13 +66,7 @@ export function ResetCompanyDataDialog({ open, onOpenChange, companies }: ResetC
                     <SelectTrigger aria-label="Select company">
                       <SelectValue placeholder="Select company..." />
                     </SelectTrigger>
-                    <SelectContent>
-                      {companies.map((c) => (
-                        <SelectItem key={c.id} value={c.id.toString()}>
-                          {c.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
+                    <CompanyChoices companies={companies} />
                   </Select>
                 </>
               ) : (
@@ -99,5 +93,17 @@ export function ResetCompanyDataDialog({ open, onOpenChange, companies }: ResetC
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  );
+}
+
+function CompanyChoices({ companies }: { companies: Company[] }) {
+  return (
+    <SelectContent>
+      {companies.map((c) => (
+        <SelectItem key={c.id} value={c.id.toString()}>
+          {c.name}
+        </SelectItem>
+      ))}
+    </SelectContent>
   );
 }

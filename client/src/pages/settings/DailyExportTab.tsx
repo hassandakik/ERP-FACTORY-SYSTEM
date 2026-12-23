@@ -126,19 +126,7 @@ export function DailyExportTab({
       )}
 
       <Card className="overflow-hidden">
-        <CardHeader className="border-b bg-muted/20 pb-4">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Download className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <CardTitle className="text-base">Create an export</CardTitle>
-              <CardDescription className="mt-1">
-                Download the full company backup or send it to your configured recipients.
-              </CardDescription>
-            </div>
-          </div>
-        </CardHeader>
+        <CreateExportHeader />
         <CardContent className="space-y-5 p-4 sm:p-5">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
             <Building2 className="h-4 w-4 text-muted-foreground" />
@@ -279,4 +267,22 @@ export function DailyExportTab({
 
 function formatDateRange(fromDate: string, toDate: string) {
   return fromDate || toDate ? `Selected range: ${fromDate || "—"} to ${toDate || "—"}` : "Full history selected";
+}
+
+function CreateExportHeader() {
+  return (
+    <CardHeader className="border-b bg-muted/20 pb-4">
+      <div className="flex items-start gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <Download className="h-5 w-5" />
+        </div>
+        <div className="min-w-0">
+          <CardTitle className="text-base">Create an export</CardTitle>
+          <CardDescription className="mt-1">
+            Download the full company backup or send it to your configured recipients.
+          </CardDescription>
+        </div>
+      </div>
+    </CardHeader>
+  );
 }

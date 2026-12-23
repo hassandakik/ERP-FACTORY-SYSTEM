@@ -113,6 +113,12 @@ export const BUSINESS_FIELD_LABELS: Record<string, string> = {
 
 export type AuditChangePair = { old?: unknown; new?: unknown };
 
+/** The changes a log row recorded (none for a row without any: its own columns are not changes), or a bare change map. */
+function recordedChanges(source: Record<string, unknown>): unknown {
+  const isLogRow = "changes" in source || "tableName" in source;
+  return source.changes ?? source.diff ?? (isLogRow ? null : source);
+}
+
 /**
  * Audit rows come from two historical formats:
  *  1. business mutations: { field: { old, new } }
@@ -121,10 +127,7 @@ export type AuditChangePair = { old?: unknown; new?: unknown };
  */
 export function normalizeAuditChanges(source: unknown): Record<string, AuditChangePair> {
   const sourceRecord = (source && typeof source === "object" ? source : {}) as Record<string, unknown>;
-  const recorded = sourceRecord.changes ?? sourceRecord.diff;
-  // A log row that recorded no changes has none; its own columns are not changes.
-  const isLogRow = "changes" in sourceRecord || "tableName" in sourceRecord;
-  const raw = recorded ?? (isLogRow ? null : source);
+  const raw = recordedChanges(sourceRecord) ?? {};
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
 
   const normalized: Record<string, AuditChangePair> = {};

@@ -254,19 +254,25 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
 
   return (
     <Card className="col-span-1 md:col-span-2">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FileSpreadsheet className="h-4 w-4" />
-          Bulk Merge via Excel
-        </CardTitle>
-        <CardDescription>
-          Upload a two-column Excel file (old_code → keep_code) to merge many duplicate items at once. Each pair runs
-          the same safe merge logic as the single-item merge above.
-        </CardDescription>
-      </CardHeader>
+      <BulkMergeHeader />
       <CardContent className="space-y-4">{bulkContent}</CardContent>
     </Card>
   );
 }
 
 // ── Merge History / Unmerge Card ─────────────────────────────────────────────
+
+function BulkMergeHeader() {
+  return (
+    <CardHeader>
+      <CardTitle className="flex items-center gap-2">
+        <FileSpreadsheet className="h-4 w-4" />
+        Bulk Merge via Excel
+      </CardTitle>
+      <CardDescription>
+        Upload a two-column Excel file (old_code → keep_code) to merge many duplicate items at once. Each pair runs the
+        same safe merge logic as the single-item merge above.
+      </CardDescription>
+    </CardHeader>
+  );
+}

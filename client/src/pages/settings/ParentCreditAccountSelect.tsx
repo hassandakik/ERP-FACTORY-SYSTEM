@@ -122,18 +122,7 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
             <Plus className="h-3 w-3" />
           )}
         </Button>
-        <Button
-          aria-label="Cancel"
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            setIsCreating(false);
-            setNewAccountName("");
-          }}
-          data-testid={`button-cancel-credit-account-${company.id}`}
-        >
-          <Trash2 className="h-3 w-3" />
-        </Button>
+        <CancelNewAccountButton setIsCreating={setIsCreating} setNewAccountName={setNewAccountName} company={company} />
       </div>
     );
   }
@@ -170,5 +159,30 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
         </SelectItem>
       </SelectContent>
     </Select>
+  );
+}
+
+function CancelNewAccountButton({
+  setIsCreating,
+  setNewAccountName,
+  company,
+}: {
+  setIsCreating: (value: boolean) => void;
+  setNewAccountName: (value: string) => void;
+  company: Company;
+}) {
+  return (
+    <Button
+      aria-label="Cancel"
+      size="sm"
+      variant="ghost"
+      onClick={() => {
+        setIsCreating(false);
+        setNewAccountName("");
+      }}
+      data-testid={`button-cancel-credit-account-${company.id}`}
+    >
+      <Trash2 className="h-3 w-3" />
+    </Button>
   );
 }

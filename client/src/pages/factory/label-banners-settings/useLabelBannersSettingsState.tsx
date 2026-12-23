@@ -94,22 +94,7 @@ export function LabelBannersSettingsCardAddColorForm({
           )}
         </div>
 
-        <div className="space-y-1">
-          <Label htmlFor="add-color-dot" className="text-xs">
-            Dot Color
-          </Label>
-          <div className="flex items-center gap-2">
-            <input
-              id="add-color-dot"
-              type="color"
-              value={addColorHex}
-              onChange={(e) => setAddColorHex(e.target.value)}
-              className="h-8 w-14 rounded-sm cursor-pointer border border-border bg-transparent p-0.5"
-              data-testid="input-add-color-hex"
-            />
-            <span className="text-xs text-muted-foreground font-mono">{addColorHex}</span>
-          </div>
-        </div>
+        <DotColorField addColorHex={addColorHex} setAddColorHex={setAddColorHex} />
 
         <LabelBannersAddColorFileField addFileInputRef={addFileInputRef} setAddFile={setAddFile} addFile={addFile} />
 
@@ -129,5 +114,32 @@ export function LabelBannersSettingsCardAddColorForm({
         </Button>
       </CardContent>
     </Card>
+  );
+}
+
+function DotColorField({
+  addColorHex,
+  setAddColorHex,
+}: {
+  addColorHex: string;
+  setAddColorHex: (value: string) => void;
+}) {
+  return (
+    <div className="space-y-1">
+      <Label htmlFor="add-color-dot" className="text-xs">
+        Dot Color
+      </Label>
+      <div className="flex items-center gap-2">
+        <input
+          id="add-color-dot"
+          type="color"
+          value={addColorHex}
+          onChange={(e) => setAddColorHex(e.target.value)}
+          className="h-8 w-14 rounded-sm cursor-pointer border border-border bg-transparent p-0.5"
+          data-testid="input-add-color-hex"
+        />
+        <span className="text-xs text-muted-foreground font-mono">{addColorHex}</span>
+      </div>
+    </div>
   );
 }

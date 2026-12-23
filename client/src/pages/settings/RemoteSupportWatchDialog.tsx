@@ -105,15 +105,7 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
                 {frame.viewport.width} × {frame.viewport.height}
               </span>
             ) : null}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="shrink-0 text-slate-300 hover:bg-slate-800 hover:text-white"
-              aria-label={t("Close viewer")}
-              onClick={onClose}
-            >
-              <X className="h-5 w-5" />
-            </Button>
+            <CloseViewerButton t={t} onClose={onClose} />
           </div>
         </header>
 
@@ -283,4 +275,18 @@ export function RemoteSupportWatchDialog(props: { userId: string; username: stri
   if (isLoading) return <RuntimeLoadingDialog onClose={props.onClose} />;
   if (!isError && runtime?.flags?.screenFeedEnabled === false) return <RuntimeDisabledDialog onClose={props.onClose} />;
   return <ScreenFeedDialog {...props} fastMode={runtime?.flags?.fastScreenFeed} />;
+}
+
+function CloseViewerButton({ t, onClose }: { t: (key: string) => string; onClose: () => void }) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="shrink-0 text-slate-300 hover:bg-slate-800 hover:text-white"
+      aria-label={t("Close viewer")}
+      onClick={onClose}
+    >
+      <X className="h-5 w-5" />
+    </Button>
+  );
 }

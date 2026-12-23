@@ -168,15 +168,7 @@ export function ContainersWhatsAppSection() {
         onClick={() => setExpanded((v) => !v)}
         data-testid="button-toggle-containers-wa"
       >
-        <div className="flex items-center gap-3">
-          <MessageCircle className="h-4 w-4 text-success-soft-foreground" />
-          <div className="text-start">
-            <p className="text-sm font-medium">Containers OTW — WhatsApp</p>
-            <p className="text-xs text-muted-foreground">
-              Send the containers table as an image to a WhatsApp group, manually or on a schedule.
-            </p>
-          </div>
-        </div>
+        <WhatsAppHeading />
         <div className="flex items-center gap-2 shrink-0">
           {settings?.groupChatId ? (
             <Badge variant="secondary" className="text-xs">
@@ -301,5 +293,19 @@ function renderChatPicker(showGroupPicker: boolean, chats: GreenChat[]) {
     chats.length === 0 && (
       <p className="text-xs text-muted-foreground">No groups found. Make sure your WhatsApp instance is connected.</p>
     )
+  );
+}
+
+function WhatsAppHeading() {
+  return (
+    <div className="flex items-center gap-3">
+      <MessageCircle className="h-4 w-4 text-success-soft-foreground" />
+      <div className="text-start">
+        <p className="text-sm font-medium">Containers OTW — WhatsApp</p>
+        <p className="text-xs text-muted-foreground">
+          Send the containers table as an image to a WhatsApp group, manually or on a schedule.
+        </p>
+      </div>
+    </div>
   );
 }

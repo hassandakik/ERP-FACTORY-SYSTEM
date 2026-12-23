@@ -107,17 +107,7 @@ export function ChargeDialog({
                 filter={(a) => ["Expense", "Direct Expense", "Indirect Expense"].includes(a.accountType)}
               />
             </div>
-            <div>
-              <Label>Description</Label>
-              <Textarea
-                rows={2}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="e.g. Container offload BL#12345"
-                aria-label="Description"
-                data-testid="input-charge-desc"
-              />
-            </div>
+            <DescriptionField description={description} setDescription={setDescription} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={onClose}>
@@ -249,5 +239,27 @@ export function PaymentDialog({
       </Dialog>
       {AdminDialog}
     </>
+  );
+}
+
+function DescriptionField({
+  description,
+  setDescription,
+}: {
+  description: string;
+  setDescription: (value: string) => void;
+}) {
+  return (
+    <div>
+      <Label>Description</Label>
+      <Textarea
+        rows={2}
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+        placeholder="e.g. Container offload BL#12345"
+        aria-label="Description"
+        data-testid="input-charge-desc"
+      />
+    </div>
   );
 }

@@ -104,13 +104,7 @@ export function PriceGroupsTab() {
   const usedMasters = new Set(groups.map((g) => g.masterLocationId).filter(Boolean));
 
   if (locLoading || groupsLoading) {
-    return (
-      <div className="space-y-3 p-4">
-        {[1, 2].map((i) => (
-          <Skeleton key={i} className="h-24 w-full" />
-        ))}
-      </div>
-    );
+    return <PriceGroupsLoading />;
   }
 
   // Saving replaces every group, so never offer the editor over groups that failed to load.
@@ -146,13 +140,7 @@ export function PriceGroupsTab() {
                     value={group.masterLocationId ? String(group.masterLocationId) : ""}
                     onValueChange={(v) => setMaster(idx, parseInt(v))}
                   >
-                    <SelectTrigger
-                      aria-label="Master Location"
-                      data-testid={`select-master-location-${idx}`}
-                      className="w-48"
-                    >
-                      <SelectValue placeholder="Select master…" />
-                    </SelectTrigger>
+                    <MasterLocationTrigger idx={idx} />
                     <SelectContent>
                       {availableMasters.map((l) => (
                         <SelectItem key={l.id} value={String(l.id)}>
@@ -219,16 +207,7 @@ export function PriceGroupsTab() {
       </div>
 
       <div className="flex items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          data-testid="button-add-price-group"
-          onClick={addGroup}
-          disabled={locations.length === 0}
-        >
-          <Plus className="w-3.5 h-3.5 me-1.5" />
-          Add Group
-        </Button>
+        <AddGroupButton addGroup={addGroup} locations={locations} />
 
         {dirty && (
           <Button
@@ -243,5 +222,38 @@ export function PriceGroupsTab() {
         )}
       </div>
     </div>
+  );
+}
+
+function PriceGroupsLoading() {
+  return (
+    <div className="space-y-3 p-4">
+      {[1, 2].map((i) => (
+        <Skeleton key={i} className="h-24 w-full" />
+      ))}
+    </div>
+  );
+}
+
+function AddGroupButton({ addGroup, locations }: { addGroup: () => void; locations: Location[] }) {
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      data-testid="button-add-price-group"
+      onClick={addGroup}
+      disabled={locations.length === 0}
+    >
+      <Plus className="w-3.5 h-3.5 me-1.5" />
+      Add Group
+    </Button>
+  );
+}
+
+function MasterLocationTrigger({ idx }: { idx: number }) {
+  return (
+    <SelectTrigger aria-label="Master Location" data-testid={`select-master-location-${idx}`} className="w-48">
+      <SelectValue placeholder="Select master…" />
+    </SelectTrigger>
   );
 }

@@ -122,14 +122,7 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
   const renderSharedSectionHeading = () => (
     <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
-            <Wrench className="h-5 w-5" />
-          </div>
-          <Badge variant="secondary" className="rounded-full px-3 py-1 text-xs">
-            Admin tools
-          </Badge>
-        </div>
+        <MaintenanceHeading />
         <div>
           <SharedSectionHeading>System Tools</SharedSectionHeading>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
@@ -297,6 +290,19 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
         onOpenChange={setEmptyAccountsOpen}
         companyId={selectedCompany?.id}
       />
+    </div>
+  );
+}
+
+function MaintenanceHeading() {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
+        <Wrench className="h-5 w-5" />
+      </div>
+      <Badge variant="secondary" className="rounded-full px-3 py-1 text-xs">
+        Admin tools
+      </Badge>
     </div>
   );
 }

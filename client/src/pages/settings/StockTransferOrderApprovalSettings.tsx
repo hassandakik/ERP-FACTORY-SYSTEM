@@ -199,16 +199,7 @@ export function StockTransferOrderApprovalSettings() {
       : "Automatic batch approval processor paused";
   return (
     <Card data-testid="stock-transfer-order-wa-approval-settings">
-      <CardHeader className="space-y-1">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <ShieldCheck className="h-4 w-4 text-success-soft-foreground" /> Stock Transfer Order — WhatsApp Approval
-        </CardTitle>
-        <CardDescription>
-          Configure the approval group, a single authorized replying phone number, and the WhatsApp recipient linked to
-          each destination. Only saved Stock Transfer Orders are eligible. A verified DONE approves the complete
-          selected order batch. Final Excel delivery to both WhatsApp recipients is tracked separately.
-        </CardDescription>
-      </CardHeader>
+      <ApprovalHeader />
       <CardContent className="space-y-4">
         {settings.isError ? (
           <p className="text-sm text-destructive">Could not load approval settings.</p>
@@ -295,4 +286,19 @@ function notificationDestinations(
       canConfigure={!!settings.data?.canConfigure}
     />
   ));
+}
+
+function ApprovalHeader() {
+  return (
+    <CardHeader className="space-y-1">
+      <CardTitle className="flex items-center gap-2 text-base">
+        <ShieldCheck className="h-4 w-4 text-success-soft-foreground" /> Stock Transfer Order — WhatsApp Approval
+      </CardTitle>
+      <CardDescription>
+        Configure the approval group, a single authorized replying phone number, and the WhatsApp recipient linked to
+        each destination. Only saved Stock Transfer Orders are eligible. A verified DONE approves the complete selected
+        order batch. Final Excel delivery to both WhatsApp recipients is tracked separately.
+      </CardDescription>
+    </CardHeader>
+  );
 }

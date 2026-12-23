@@ -25,15 +25,7 @@ export function FactorySupplierStatementUsdEstimate({
 }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <TrendingUp className="h-5 w-5" />
-          Estimated USD Outstanding
-          <Badge variant="outline" className="ms-1">
-            Admin Only
-          </Badge>
-        </CardTitle>
-      </CardHeader>
+      <UsdEstimateHeader />
       <CardContent>
         <p className="text-sm text-muted-foreground mb-4">
           Approximate USD equivalent of what is still outstanding to this supplier (after commission deduction and
@@ -87,5 +79,19 @@ export function FactorySupplierStatementUsdEstimate({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function UsdEstimateHeader() {
+  return (
+    <CardHeader>
+      <CardTitle className="flex items-center gap-2">
+        <TrendingUp className="h-5 w-5" />
+        Estimated USD Outstanding
+        <Badge variant="outline" className="ms-1">
+          Admin Only
+        </Badge>
+      </CardTitle>
+    </CardHeader>
   );
 }
