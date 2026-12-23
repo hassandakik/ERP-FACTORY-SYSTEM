@@ -1,5 +1,5 @@
 import { NO_LABEL_BRANDING } from "@/lib/labelPrintBranding";
-import { writeBaleLabelWindow } from "@/lib/baleLabelPrintWindow";
+import { routeBaleLabelJobs, type LabelPrintJob } from "@/lib/baleLabelPrinterRouting";
 import { withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./FactoryBaleRelabeling.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
@@ -164,16 +164,12 @@ export function useFactoryBaleRelabelingState() {
     }
 
     prefetchBannersForPrint();
-    const formatsToOpen = Array.from(printFormats);
-    for (const fmt of formatsToOpen) {
-      const win = window.open("", "_blank");
-      if (!win) {
-        toast({ title: "Popup blocked", description: "Allow popups to print labels", variant: "destructive" });
-        return;
-      }
-      writeBaleLabelWindow(win, () => fmt === "A4" ? generateCombinedLabelsHtml(preparedLabels, designColor)
-        : fmt === "A5" ? generateA5LabelsHtml(preparedLabels, designColor) : generateStickerLabelsHtml(preparedLabels, designColor), (message) => toast({ title: "Label printing failed", description: message, variant: "destructive" }));
-    }
+    const jobs: LabelPrintJob[] = Array.from(printFormats, fmt => ({
+      format: fmt === "STICKER" ? "sticker" : fmt,
+      render: () => fmt === "A4" ? generateCombinedLabelsHtml(preparedLabels, designColor)
+        : fmt === "A5" ? generateA5LabelsHtml(preparedLabels, designColor) : generateStickerLabelsHtml(preparedLabels, designColor),
+    }));
+    routeBaleLabelJobs(jobs, { toast });
   };
 
   const handleReset = () => {

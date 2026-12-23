@@ -1,4 +1,4 @@
-import { writeBaleLabelWindow } from "@/lib/baleLabelPrintWindow";
+import { routeBaleLabelJobs } from "@/lib/baleLabelPrinterRouting";
 import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { getErrorDetails } from "@shared/errorUtils";
 import {
@@ -55,19 +55,10 @@ export const openBrowserPrint = (
   const preOpened = preOpenedWindowsRef.current;
   preOpenedWindowsRef.current = null;
 
-  if (labelsForA4.length > 0) {
-    const a4Window = preOpened?.a4 && !preOpened.a4.closed ? preOpened.a4 : window.open("", "_blank");
-    if (a4Window) {
-      writeBaleLabelWindow(a4Window, () => paperFormat === "A5" ? generateA5LabelsHtml(labelsForA4, designColor) : generateCombinedLabelsHtml(labelsForA4, designColor), toast ? (message) => toast({ title: "Label printing failed", description: message, variant: "destructive" }) : undefined);
-    }
-  } else {
-    if (preOpened?.a4 && !preOpened.a4.closed) preOpened.a4.close();
-  }
-
-  const stickerWindow = preOpened?.sticker && !preOpened.sticker.closed ? preOpened.sticker : window.open("", "_blank");
-  if (stickerWindow) {
-    writeBaleLabelWindow(stickerWindow, () => generateStickerLabelsHtml(labels, designColor), toast ? (message) => toast({ title: "Label printing failed", description: message, variant: "destructive" }) : undefined);
-  }
+  routeBaleLabelJobs(labelsForA4.length ? [
+    { format: paperFormat, render: () => paperFormat === "A5" ? generateA5LabelsHtml(labelsForA4, designColor) : generateCombinedLabelsHtml(labelsForA4, designColor) },
+    { format: "sticker", render: () => generateStickerLabelsHtml(labels, designColor) },
+  ] : [], { preOpened, toast });
 };
 
 export const printLabels = async (

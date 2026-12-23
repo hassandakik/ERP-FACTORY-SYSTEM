@@ -1,11 +1,33 @@
 [
   {
-    "version": "3.41.0",
+    "version": "3.42.0",
     "date": "2026-12-23",
     "changes": [
       "My Settings has a Two-step sign-in card: set up an authenticator app, make new recovery codes, or turn it off, each after confirming your password.",
       "Admins can reset another user's two-step sign-in from Settings → Users when they lose their phone.",
       "Turning two-step sign-in off, making new recovery codes and an admin reset each send an account security alert."
+    ]
+  },
+  {
+    "version": "3.41.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Assign separate paper and sticker printers on each workstation with QZ Tray. Print both automatically from one action with no browser tabs when trusted signing is configured; retain browser fallback for unsent labels."
+    ]
+  },
+  {
+    "version": "3.40.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Remove printed label color captions and pieces text; move the A4 barcode detail and product names slightly lower while leaving clear space for the center cut."
+    ]
+  },
+  {
+    "version": "3.40.1",
+    "date": "2026-12-24",
+    "changes": [
+      "Print large logo artwork on the top and bottom of A4 with one separate reference label on the right; trim empty logo banner space and remove duplicate REF display prefixes.",
+      "Keep the separate sticker print accessible when mobile browsers block the second printing window, without changing Priority Scan assignments or barcode data."
     ]
   },
   {

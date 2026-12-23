@@ -1,10 +1,8 @@
-import { writeBaleLabelWindow } from "@/lib/baleLabelPrintWindow";
+import { isDualPrinterMode } from "@/lib/zebraPrint";
 import { NO_LABEL_BRANDING } from "@/lib/labelPrintBranding";
 import { OfflineReviewDraftControls } from "@/components/OfflineReviewDraftControls";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
-import { getPaperFormat } from "@/components/LabelPrintSettings";
-import { generateCombinedLabelsHtml, generateA5LabelsHtml, prefetchBannersForPrint } from "@/lib/labelHtml";
 import {
   ConfirmStockEntryDialog,
   QuickCreateProductDialog,
@@ -163,7 +161,7 @@ export function StockEntryTab(props: StockEntryTabProps) {
             stockEntryMutation.mutate();
             return;
           }
-          preOpenedWindowsRef.current = {
+          preOpenedWindowsRef.current = isDualPrinterMode() ? null : {
             a4: window.open("", "_blank"),
             sticker: window.open("", "_blank"),
           };
@@ -224,20 +222,7 @@ export function StockEntryTab(props: StockEntryTabProps) {
           if (pendingPrintLabels) {
             const labels = pendingPrintLabels;
             setPendingPrintLabels(null);
-            prefetchBannersForPrint();
-            const paperFormat = getPaperFormat();
-            
-            // Reuse the Stock Entry print tab rather than opening a third tab.
-            // "No Design" only prints the full-size label; no sticker/blank tab.
-            const preOpened = preOpenedWindowsRef.current;
-            preOpenedWindowsRef.current = null;
-            const win = preOpened?.a4 && !preOpened.a4.closed ? preOpened.a4 : window.open("", "_blank");
-            if (preOpened?.sticker && !preOpened.sticker.closed) {
-              preOpened.sticker.close();
-            }
-            if (win) {
-              writeBaleLabelWindow(win, () => paperFormat === "A5" ? generateA5LabelsHtml(labels, NO_LABEL_BRANDING) : generateCombinedLabelsHtml(labels, NO_LABEL_BRANDING));
-            }
+            openBrowserPrint(labels, NO_LABEL_BRANDING, preOpenedWindowsRef);
           }
         }}
       />

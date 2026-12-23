@@ -39,7 +39,7 @@ describe("shared production label documents", () => {
     ["A4", generateCombinedLabelsHtml, ".a4-page", 1, "210mm 297mm"],
     ["A5", generateA5LabelsHtml, ".a5-page", 2, "148mm 210mm"],
     ["sticker", generateStickerLabelsHtml, ".sticker-page", 1, "3in 1.97in"],
-  ] as const)("prints the correct physical %s page count and all bale fields", (_format, print, page, count, size) => {
+  ] as const)("prints the correct physical %s page count and required bale fields", (_format, print, page, count, size) => {
     const html = print([label(), label({ referenceNumber: "REF-002" })]);
     const doc = parse(html);
     expect(html).toContain("@page { size: " + size);
@@ -47,7 +47,9 @@ describe("shared production label documents", () => {
     expect(doc.querySelectorAll(".barcode-img")).toHaveLength(2);
     expect(Array.from(doc.querySelectorAll(".reference-number"), (node) => node.textContent)).toEqual(["REF-001", "REF-002"]);
     expect(doc.querySelector(".article-code")?.textContent).toBe("ART-100");
-    expect(doc.querySelector(".metadata")?.textContent).toContain("PIECES: 12");
+    expect(doc.querySelector(".pieces")).toBeNull();
+    expect(doc.body.textContent).not.toContain("PIECES:");
+    expect(doc.querySelector(".brand-category")).toBeNull();
     expect(doc.querySelector(".weight")?.textContent).toBe("45.5 KG");
     expect(doc.querySelector(".product-name")?.textContent).toBe("Rice 5kg");
     expect(doc.querySelector(".branded-label > .brand-panel")).not.toBeNull();
@@ -56,19 +58,33 @@ describe("shared production label documents", () => {
   it("retains name-only paper sections, the A5 preprinted gap, and uncut logo artwork", () => {
     const a4 = generateCombinedLabelsHtml([label({ designColor: "purple" })]);
     const a5 = generateA5LabelsHtml([label({ designColor: "purple" })]);
-    expect(parse(a4).querySelector(".a4-top-half .barcode-img")).not.toBeNull();
+    expect(parse(a4).querySelector(".a4-top-half .a4-detail-row > .a4-sticker-detail .barcode-img")).not.toBeNull();
+    expect(parse(a4).querySelectorAll(".a4-page .barcode-img")).toHaveLength(1);
+    expect(parse(a4).querySelectorAll(".a4-logo-block .brand-artwork")).toHaveLength(2);
+    expect(parse(a4).querySelector(".a4-sticker-detail .brand-artwork")).toBeNull();
     expect(parse(a4).querySelector(".a4-bottom-half .name-only-text")?.textContent).toBe("Rice 5kg");
     expect(parse(a4).querySelector(".a4-bottom-half .barcode-img")).toBeNull();
     expect(parse(a5).querySelector(".a5-page1 .barcode-img")).not.toBeNull();
     expect(parse(a5).querySelector(".a5-page2 .name-only-text")?.textContent).toBe("Rice 5kg");
     expect(parse(a5).querySelector(".a5-page2 .barcode-img")).toBeNull();
-    expect(a4).toContain("padding:5mm;");
+    expect(a4).toContain("padding:5mm;grid-template-rows:minmax(0,1fr) 50mm;");
+    expect(a4).toContain(".a4-top-half {padding-bottom:3mm;}");
+    expect(a4).toContain(".a4-page {display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);}");
+    expect(a4).toContain(".a4-name-block .label-details {padding-top:6cqw;}");
     expect(a5).toContain("padding:82mm 5mm 5mm;");
     expect(a5).toContain("padding:10mm 5mm 5mm;");
     expect(a4).toContain("object-fit:contain");
     expect(a4).toContain("grid-template-columns:25.6% minmax(0,1fr)");
     expect(parse(a4).querySelectorAll(".brand-artwork")).toHaveLength(2);
     expect(parse(a5).querySelectorAll(".brand-artwork")).toHaveLength(2);
+  });
+
+  it("does not duplicate the REF prefix, and leaves the encoded scan identity unchanged", () => {
+    for (const print of printers) {
+      const doc = parse(print([label({ referenceNumber: "REF315086" }), label({ referenceNumber: "00084721" })]));
+      expect(Array.from(doc.querySelectorAll(".reference"), (node) => node.textContent)).toEqual(["REF315086", "REF 00084721"]);
+      expect(doc.querySelector(".barcode-img")?.getAttribute("src")).toBe("/api/barcode/REF315086");
+    }
   });
 
   it("preserves encoded and prefetched reference barcodes on all three formats", () => {
@@ -86,7 +102,7 @@ describe("shared production label documents", () => {
     const [first, second] = A4_DESIGN_OPTIONS;
     for (const print of printers) {
       const mixed = parse(print([label({ designColor: second.value }), label({ referenceNumber: "R2" })], first.value));
-      const cards = Array.from(mixed.querySelectorAll(".branded-label:not(.name-only-label)"));
+      const cards = Array.from(mixed.querySelectorAll(".print-page")).filter((page) => page.querySelector(".barcode-img"));
       expect(cards[0]?.querySelector(".brand-artwork")?.getAttribute("src")).toContain("/labels/hmd-" + second.value + ".jpg");
       expect(cards[1]?.querySelector(".brand-artwork")?.getAttribute("src")).toContain("/labels/hmd-" + first.value + ".jpg");
       const customer = parse(print([label({ customerLogoUrl: "/customer/logo.png", designColor: first.value })], second.value));
@@ -111,7 +127,8 @@ describe("shared production label documents", () => {
       for (const print of printers) {
         const doc = parse(print([label({ designColor: "custom" })]));
         expect(doc.querySelector(".brand-panel")?.getAttribute("style")).toContain("#B07A13");
-        expect(doc.querySelector(".brand-category")?.textContent).toBe("Mustard");
+        expect(doc.querySelector(".brand-category")).toBeNull();
+        expect(doc.body.textContent).not.toContain("Mustard");
         expect(doc.querySelector(".brand-artwork")?.getAttribute("src")).toContain("t=100&banner=v3&c=17");
       }
       setLabelBannerCompanyScope(18, 2, false);
