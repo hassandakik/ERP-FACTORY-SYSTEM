@@ -2,7 +2,7 @@
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { INTELLIGENCE_FEATURES, type IntelligenceFeatureKey } from "@shared/factoryIntelligence/features";
-import type { OwnerAlert, ReportKpi, Severity } from "@shared/factoryIntelligence/report";
+import type { OwnerAlert, ReportKpi } from "@shared/factoryIntelligence/report";
 import { elapsedMinutes, scheduledMinutes } from "@shared/factoryIntelligence/calendar";
 import { db } from "../../db";
 import { firstRow } from "../../lib/queryResult";
@@ -24,15 +24,8 @@ export interface Extra {
   alerts: OwnerAlert[];
 }
 
-export function alert(
-  context: ReportContext,
-  id: string,
-  severity: Severity,
-  title: string,
-  explanation: string,
-  href: string
-): OwnerAlert {
-  return { id, severity, title, explanation, date: context.to, href };
+export function alert(context: ReportContext, parts: Omit<OwnerAlert, "date">): OwnerAlert {
+  return { ...parts, date: context.to };
 }
 
 type People = { present: string; absent: string; workers: string; machines: string; bales: string; kg: string | null };
@@ -77,48 +70,48 @@ export interface Floor {
   floor: Awaited<ReturnType<typeof loadFloor>>;
 }
 
-export function coreKpis(context: ReportContext, data: Floor, previous: ProductionFact | null): ReportKpi[] {
-  const { facts, material, target, floor, rawKg } = data;
+function productionKpis(context: ReportContext, data: Floor, previous: ProductionFact | null): ReportKpi[] {
+  const { facts, material, target } = data;
   const total = totalFact(facts);
   const status = targetStatus(target.achievement, context.config.targets);
   const today = context.from === context.today && context.to === context.today;
   const recorded = "recorded" as const;
   return [
-    kpi("kg", "Production KG", total.kg, "kg", recorded, "Finished bales of the period.", {
+    kpi("kg", "Production KG", total.kg, {
+      kind: "kg",
+      source: recorded,
+      note: "Finished bales of the period.",
       previous: previous?.kg,
       table: "item",
     }),
-    kpi("bales", "Bales produced", dec(total.bales), "bales", recorded, "Finished bales of the period.", {
+    kpi("bales", "Bales produced", dec(total.bales), {
+      kind: "bales",
+      source: recorded,
+      note: "Finished bales of the period.",
       previous: previous?.bales,
       table: "item",
     }),
-    kpi(
-      "introduced",
-      "Raw material introduced",
-      material.introducedKg,
-      "kg",
-      recorded,
-      "KG of new mix batches; carried-over batches are not counted again.",
-      { href: "/factory/raw-materials" }
-    ),
-    kpi(
-      "table",
-      "Balance on Table",
-      material.closingTableKg,
-      "kg",
-      recorded,
-      "The same figure as the Factory Overview.",
-      { href: "/factory/raw-materials" }
-    ),
-    kpi(
-      "target",
-      "Production target",
-      target.target.kg.full,
-      "kg",
-      recorded,
-      "Whole period, from the pressing targets when they are set."
-    ),
-    kpi("achievement", "Target achievement", target.achievement, "percent", "estimated", "Actual KG ÷ KG due by now.", {
+    kpi("introduced", "Raw material introduced", material.introducedKg, {
+      kind: "kg",
+      source: recorded,
+      note: "KG of new mix batches; carried-over batches are not counted again.",
+      href: "/factory/raw-materials",
+    }),
+    kpi("table", "Balance on Table", material.closingTableKg, {
+      kind: "kg",
+      source: recorded,
+      note: "The same figure as the Factory Overview.",
+      href: "/factory/raw-materials",
+    }),
+    kpi("target", "Production target", target.target.kg.full, {
+      kind: "kg",
+      source: recorded,
+      note: "Whole period, from the pressing targets when they are set.",
+    }),
+    kpi("achievement", "Target achievement", target.achievement, {
+      kind: "percent",
+      source: "estimated",
+      note: "Actual KG ÷ KG due by now.",
       tone:
         status === "On target"
           ? "good"
@@ -128,165 +121,172 @@ export function coreKpis(context: ReportContext, data: Floor, previous: Producti
               ? "bad"
               : undefined,
     }),
-    kpi(
-      "hourly",
-      "Average KG per hour",
-      ratio(total.kg, hoursWorked(context)),
-      "kg",
-      "estimated",
-      "KG ÷ scheduled hours that have passed."
-    ),
-    kpi(
-      "forecast",
-      "Estimated end of day KG",
-      today ? dayForecast(context, total.kg).endOfDayKg : null,
-      "kg",
-      "estimated",
-      "Today at the average pace so far."
-    ),
-    kpi(
-      "yield",
-      "Yield",
-      percentOf(total.kg, total.kg.plus(material.wasteKg)),
-      "percent",
-      "estimated",
-      "Finished KG ÷ (finished KG + recorded waste)."
-    ),
-    kpi("waste", "Recorded waste", material.wasteKg, "kg", recorded, "Waste entries of the period."),
-    kpi(
-      "present",
-      "Employees present",
-      dec(floor.present),
-      "count",
-      recorded,
-      `Attendance of ${context.to}. ${floor.unmarked} workers are not marked.`
-    ),
-    kpi("absent", "Employees absent", dec(floor.absent), "count", recorded, `Marked absent on ${context.to}.`, {
-      tone: floor.absent > 0 ? "warn" : undefined,
+    kpi("hourly", "Average KG per hour", ratio(total.kg, hoursWorked(context)), {
+      kind: "kg",
+      source: "estimated",
+      note: "KG ÷ scheduled hours that have passed.",
     }),
-    kpi(
-      "machines",
-      "Active pressing machines",
-      dec(floor.machines),
-      "count",
-      recorded,
-      "Machines with a confirmed bale in the period."
-    ),
-    kpi(
-      "stock",
-      "Finished stock",
-      dec(floor.bales),
-      "bales",
-      recorded,
-      `Bales in stock on ${context.to}: ${spoken(dec(floor.kg))} KG.`,
-      { href: "/factory/stock-bale-list" }
-    ),
-    kpi(
-      "raw",
-      "Remaining raw material",
-      rawKg,
-      "kg",
-      recorded,
-      "Received and added, less used and deducted, by date.",
-      { href: "/factory/raw-materials" }
-    ),
+    kpi("forecast", "Estimated end of day KG", today ? dayForecast(context, total.kg).endOfDayKg : null, {
+      kind: "kg",
+      source: "estimated",
+      note: "Today at the average pace so far.",
+    }),
+    kpi("yield", "Yield", percentOf(total.kg, total.kg.plus(material.wasteKg)), {
+      kind: "percent",
+      source: "estimated",
+      note: "Finished KG ÷ (finished KG + recorded waste).",
+    }),
+    kpi("waste", "Recorded waste", material.wasteKg, {
+      kind: "kg",
+      source: recorded,
+      note: "Waste entries of the period.",
+    }),
   ];
 }
 
-export function coreAlerts(context: ReportContext, data: Floor): OwnerAlert[] {
-  const { material, target, facts, rawKg, floor } = data;
+function floorKpis(context: ReportContext, { floor, rawKg }: Floor): ReportKpi[] {
+  const recorded = "recorded" as const;
+  return [
+    kpi("present", "Employees present", dec(floor.present), {
+      kind: "count",
+      source: recorded,
+      note: `Attendance of ${context.to}. ${floor.unmarked} workers are not marked.`,
+    }),
+    kpi("absent", "Employees absent", dec(floor.absent), {
+      kind: "count",
+      source: recorded,
+      note: `Marked absent on ${context.to}.`,
+      tone: floor.absent > 0 ? "warn" : undefined,
+    }),
+    kpi("machines", "Active pressing machines", dec(floor.machines), {
+      kind: "count",
+      source: recorded,
+      note: "Machines with a confirmed bale in the period.",
+    }),
+    kpi("stock", "Finished stock", dec(floor.bales), {
+      kind: "bales",
+      source: recorded,
+      note: `Bales in stock on ${context.to}: ${spoken(dec(floor.kg))} KG.`,
+      href: "/factory/stock-bale-list",
+    }),
+    kpi("raw", "Remaining raw material", rawKg, {
+      kind: "kg",
+      source: recorded,
+      note: "Received and added, less used and deducted, by date.",
+      href: "/factory/raw-materials",
+    }),
+  ];
+}
+
+export const coreKpis = (context: ReportContext, data: Floor, previous: ProductionFact | null): ReportKpi[] => [
+  ...productionKpis(context, data, previous),
+  ...floorKpis(context, data),
+];
+
+function outputAlerts(context: ReportContext, { material, target, facts }: Floor): OwnerAlert[] {
   const { alerts, targets } = context.config;
   const total = totalFact(facts);
   const found: OwnerAlert[] = [];
   if (targetStatus(target.achievement, targets) === "Below target")
     found.push(
-      alert(
-        context,
-        "below_target",
-        "critical",
-        "Production is below target",
-        `${spoken(total.kg)} KG made against ${spoken(target.expected)} KG due by now (${spoken(target.achievement, 1)}%).`,
-        context.switches["expected-actual"] ? routeOf("expected-actual") : "/factory/production-report"
-      )
+      alert(context, {
+        id: "below_target",
+        severity: "critical",
+        title: "Production is below target",
+        explanation: `${spoken(total.kg)} KG made against ${spoken(target.expected)} KG due by now (${spoken(target.achievement, 1)}%).`,
+        href: context.switches["expected-actual"] ? routeOf("expected-actual") : "/factory/production-report",
+      })
     );
   const waste = percentOf(material.wasteKg, total.kg.plus(material.wasteKg));
   if (waste?.gt(alerts.wastePercent))
     found.push(
-      alert(
-        context,
-        "waste",
-        "warning",
-        "Waste is high",
-        `${spoken(waste, 1)}% of output was recorded as waste; the limit is ${alerts.wastePercent}%.`,
-        "/factory/intelligence/production-hub"
-      )
+      alert(context, {
+        id: "waste",
+        severity: "warning",
+        title: "Waste is high",
+        explanation: `${spoken(waste, 1)}% of output was recorded as waste; the limit is ${alerts.wastePercent}%.`,
+        href: "/factory/intelligence/production-hub",
+      })
     );
+  return found;
+}
+
+function rawMaterialAlerts(context: ReportContext, { rawKg }: Floor): OwnerAlert[] {
+  const { lowRawKg } = context.config.alerts;
+  const found: OwnerAlert[] = [];
   if (rawKg.lt(0))
     found.push(
-      alert(
-        context,
-        "negative_raw",
-        "critical",
-        "Raw material stock is negative",
-        `${spoken(rawKg.abs())} KG more were used than received. A receipt is missing or a mix batch is wrong.`,
-        context.switches["balance-control"] ? routeOf("balance-control") : "/factory/raw-materials"
-      )
+      alert(context, {
+        id: "negative_raw",
+        severity: "critical",
+        title: "Raw material stock is negative",
+        explanation: `${spoken(rawKg.abs())} KG more were used than received. A receipt is missing or a mix batch is wrong.`,
+        href: context.switches["balance-control"] ? routeOf("balance-control") : "/factory/raw-materials",
+      })
     );
-  else if (alerts.lowRawKg !== null && rawKg.lt(alerts.lowRawKg))
+  else if (lowRawKg !== null && rawKg.lt(lowRawKg))
     found.push(
-      alert(
-        context,
-        "low_raw",
-        "warning",
-        "Raw material is low",
-        `${spoken(rawKg)} KG remain; the limit is ${spoken(alerts.lowRawKg)} KG.`,
-        "/factory/raw-materials"
-      )
+      alert(context, {
+        id: "low_raw",
+        severity: "warning",
+        title: "Raw material is low",
+        explanation: `${spoken(rawKg)} KG remain; the limit is ${spoken(lowRawKg)} KG.`,
+        href: "/factory/raw-materials",
+      })
     );
+  return found;
+}
+
+/** Information that is missing, so a figure on the page is incomplete. */
+function missingAlerts(context: ReportContext, { facts, floor }: Floor): OwnerAlert[] {
+  const total = totalFact(facts);
+  const found: OwnerAlert[] = [];
   if (floor.present + floor.absent === 0 && total.bales > 0)
     found.push(
-      alert(
-        context,
-        "no_attendance",
-        "info",
-        "Attendance is not entered",
-        `Bales were produced but nobody is marked present on ${context.to}.`,
-        "/factory/payroll-hub"
-      )
+      alert(context, {
+        id: "no_attendance",
+        severity: "info",
+        title: "Attendance is not entered",
+        explanation: `Bales were produced but nobody is marked present on ${context.to}.`,
+        href: "/factory/payroll-hub",
+      })
     );
   const untimed = facts.hour.find((hour) => !/^\d+$/.test(hour.key));
   if (untimed)
     found.push(
-      alert(
-        context,
-        "no_time",
-        "info",
-        "Production time is missing",
-        `${spoken(untimed.bales)} bales have no production time on their day, so hourly figures are incomplete.`,
-        "/factory/bales-hub"
-      )
+      alert(context, {
+        id: "no_time",
+        severity: "info",
+        title: "Production time is missing",
+        explanation: `${spoken(untimed.bales)} bales have no production time on their day, so hourly figures are incomplete.`,
+        href: "/factory/bales-hub",
+      })
     );
   if (context.selling && total.unpricedBales > 0)
     found.push(
-      alert(
-        context,
-        "missing_prices",
-        "warning",
-        "Selling prices are missing",
-        `${spoken(total.unpricedBales)} produced bales have no price, so their value is unknown.`,
-        "/factory/price-list"
-      )
+      alert(context, {
+        id: "missing_prices",
+        severity: "warning",
+        title: "Selling prices are missing",
+        explanation: `${spoken(total.unpricedBales)} produced bales have no price, so their value is unknown.`,
+        href: "/factory/price-list",
+      })
     );
   if (context.costs && total.uncostedBales > 0)
     found.push(
-      alert(
-        context,
-        "missing_costs",
-        "warning",
-        "Cost information is missing",
-        `${spoken(total.uncostedBales)} produced bales have no recorded cost.`,
-        "/factory/raw-materials"
-      )
+      alert(context, {
+        id: "missing_costs",
+        severity: "warning",
+        title: "Cost information is missing",
+        explanation: `${spoken(total.uncostedBales)} produced bales have no recorded cost.`,
+        href: "/factory/raw-materials",
+      })
     );
   return found;
 }
+
+export const coreAlerts = (context: ReportContext, data: Floor): OwnerAlert[] => [
+  ...outputAlerts(context, data),
+  ...rawMaterialAlerts(context, data),
+  ...missingAlerts(context, data),
+];

@@ -82,54 +82,42 @@ export function destinationChart({ wanted, kg }: SizedPlan, data: DestinationDat
 export function planKpis(capacitySetting: number | null, sized: SizedPlan, rawKg: number | null): ReportKpi[] {
   const { wanted, lines, totalKg, capacity } = sized;
   return [
-    kpi(
-      "bales",
-      "Bales to produce",
-      dec(wanted.reduce((sum, line) => sum + line.final, 0)),
-      "bales",
-      "estimated",
-      "Target stock and open requirements, less stock, transit and free factory bales.",
-      { table: "plan" }
-    ),
-    kpi("kg", "KG to produce", dec(totalKg), "kg", "estimated", "Suggested bales × average bale weight.", {
+    kpi("bales", "Bales to produce", dec(wanted.reduce((sum, line) => sum + line.final, 0)), {
+      kind: "bales",
+      source: "estimated",
+      note: "Target stock and open requirements, less stock, transit and free factory bales.",
       table: "plan",
     }),
-    kpi(
-      "allocated",
-      "Bales from factory stock",
-      dec(lines.reduce((sum, line) => sum + line.allocated, 0)),
-      "bales",
-      "estimated",
-      "Free factory bales set against these needs. Nothing is reserved.",
-      { table: "plan" }
-    ),
-    kpi(
-      "days",
-      "Working days needed",
-      capacity > 0 ? dec(totalKg / capacity) : null,
-      "days",
-      "estimated",
-      capacitySetting === null ? "At the recent average daily output." : "At the capacity in the settings.",
-      { table: "daily" }
-    ),
-    kpi(
-      "raw",
-      "Raw material needed",
-      rawKg === null ? null : dec(rawKg),
-      "kg",
-      "estimated",
-      "Enough mix for the category that is hardest to get, at the recent yield.",
-      { table: "mix" }
-    ),
-    kpi(
-      "high",
-      "High-priority lines",
-      dec(wanted.filter((line) => line.priority === "High").length),
-      "count",
-      "estimated",
-      "Stock ends before new production can arrive, or open orders are waiting.",
-      { table: "plan" }
-    ),
+    kpi("kg", "KG to produce", dec(totalKg), {
+      kind: "kg",
+      source: "estimated",
+      note: "Suggested bales × average bale weight.",
+      table: "plan",
+    }),
+    kpi("allocated", "Bales from factory stock", dec(lines.reduce((sum, line) => sum + line.allocated, 0)), {
+      kind: "bales",
+      source: "estimated",
+      note: "Free factory bales set against these needs. Nothing is reserved.",
+      table: "plan",
+    }),
+    kpi("days", "Working days needed", capacity > 0 ? dec(totalKg / capacity) : null, {
+      kind: "days",
+      source: "estimated",
+      note: capacitySetting === null ? "At the recent average daily output." : "At the capacity in the settings.",
+      table: "daily",
+    }),
+    kpi("raw", "Raw material needed", rawKg === null ? null : dec(rawKg), {
+      kind: "kg",
+      source: "estimated",
+      note: "Enough mix for the category that is hardest to get, at the recent yield.",
+      table: "mix",
+    }),
+    kpi("high", "High-priority lines", dec(wanted.filter((line) => line.priority === "High").length), {
+      kind: "count",
+      source: "estimated",
+      note: "Stock ends before new production can arrive, or open orders are waiting.",
+      table: "plan",
+    }),
   ];
 }
 

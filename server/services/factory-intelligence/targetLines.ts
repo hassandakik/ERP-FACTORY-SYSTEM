@@ -1,4 +1,5 @@
 /** Expected vs Actual: one line per item, worker, machine, batch, hour or period, with its target and variance. */
+import type Decimal from "decimal.js";
 import { eq, and } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import { factoryPressingMachines } from "@shared/schema";
@@ -100,14 +101,26 @@ export function share(target: Target, part: Amount): Target {
   return { full: times(target.full, part), due: times(target.due, part) };
 }
 
+type Direct = { kg: Target; bales: Target };
+const OWN = "Analytical target";
+const isSet = ({ kg, bales }: Direct) => kg.full !== null || bales.full !== null;
+const ownSource = (direct: Direct) => (isSet(direct) ? OWN : "None");
+const kgPerBaleOf = (fact: ProductionFact) => ratio(fact.kg, dec(fact.bales));
+
+/** The line's share of the factory target, in KG and in bales of its usual weight. */
+function estimatedTarget(kg: Target, before: ProductionFact, made: ProductionFact) {
+  const kgPerBale = kgPerBaleOf(before) ?? kgPerBaleOf(made);
+  const bales = { full: ratio(kg.full, kgPerBale), due: ratio(kg.due, kgPerBale) };
+  return { kg, bales, source: kg.full === null ? "None" : "Estimated from recent mix" };
+}
+
 export type Mixable = "item" | "category" | "grade" | "department";
 
 /** Own target when one is set; otherwise the factory target divided by the recent production mix. */
 export function mixLines(
   context: ReportContext,
   dimension: Mixable,
-  facts: ProductionFacts,
-  history: ProductionFacts,
+  { facts, history }: { facts: ProductionFacts; history: ProductionFacts },
   target: FactoryTarget,
   stored: readonly StoredTarget[]
 ): Line[] {
@@ -120,19 +133,14 @@ export function mixLines(
       const before = past.get(key) ?? EMPTY_FACT;
       const made = now.get(key) ?? { ...EMPTY_FACT, key, label: before.label || key };
       const direct = storedTarget(context, stored, dimension, key);
-      const explicit = direct.kg.full !== null || direct.bales.full !== null;
-      const kg = explicit ? direct.kg : share(target.kg, ratio(before.kg, historyKg));
-      const kgPerBale = ratio(before.kg, dec(before.bales)) ?? ratio(made.kg, dec(made.bales));
-      const bales = explicit ? direct.bales : { full: ratio(kg.full, kgPerBale), due: ratio(kg.due, kgPerBale) };
+      const estimate = share(target.kg, ratio(before.kg, historyKg));
       return {
         key,
         label: made.label || key,
         category: made.category ?? before.category,
-        kg,
-        bales,
+        ...(isSet(direct) ? { ...direct, source: OWN } : estimatedTarget(estimate, before, made)),
         made,
         valuePerKg: valuePerKg(made) ?? valuePerKg(before),
-        source: explicit ? "Analytical target" : kg.full === null ? "None" : "Estimated from recent mix",
       };
     })
     .sort((a, b) => (b.kg.due ?? b.made.kg).comparedTo(a.kg.due ?? a.made.kg));
@@ -171,7 +179,7 @@ export async function machineLines(
       bales: hourly === null ? direct.bales : machineTarget,
       made: fact,
       valuePerKg: valuePerKg(fact),
-      source: hourly !== null ? "Machine target" : (direct.kg.full ?? direct.bales.full) ? "Analytical target" : "None",
+      source: hourly !== null ? "Machine target" : ownSource(direct),
     };
   });
   const rest = [...made.values()].map((fact): Line => ({
@@ -184,6 +192,11 @@ export async function machineLines(
     source: "None",
   }));
   return [...lines, ...rest];
+}
+
+function workerTarget(direct: Direct, target: Amount, progress: Decimal) {
+  if (target === null) return { ...direct, source: ownSource(direct) };
+  return { kg: direct.kg, bales: { full: target, due: target.times(progress) }, source: "Worker target" };
 }
 
 export async function workerLines(
@@ -217,18 +230,15 @@ export async function workerLines(
     const plan = summary.get(Number(worker.id));
     const direct = storedTarget(context, stored, "worker", key);
     const target: Amount = plan?.targetBales == null ? null : dec(plan.targetBales).minus(plan.absentTargetBales);
-    if (!fact && target === null && direct.kg.full === null && direct.bales.full === null) return [];
+    if (!fact && target === null && !isSet(direct)) return [];
     return [
       {
         key,
         label: worker.name,
         category: plan?.category ?? null,
-        kg: direct.kg,
-        bales: target === null ? direct.bales : { full: target, due: today ? target.times(progress) : target },
+        ...workerTarget(direct, target, today ? progress : dec(1)),
         made: fact ?? { ...EMPTY_FACT, key },
         valuePerKg: fact ? valuePerKg(fact) : null,
-        source:
-          target !== null ? "Worker target" : (direct.kg.full ?? direct.bales.full) ? "Analytical target" : "None",
       },
     ];
   });

@@ -34,6 +34,29 @@ export function drillFrom(table: ReportTable, row: ReportRow, target: RowTarget,
 const PAGE_SIZE = 50;
 type Base = { feature: IntelligenceFeatureKey; params: QueryParams; choice: ColumnChoice };
 
+function Pager({ page, total, onPage }: { page: number; total: number; onPage: (page: number) => void }) {
+  const { t } = useModuleTranslation(factoryCatalog);
+  const { formatCount } = useFormatters();
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <span role="status" className="text-muted-foreground">
+        {t("factory.ownerIntelligence.countRecordsPagePageOfPages", { count: formatCount(total), page, pages })}
+      </span>
+      <span className="flex gap-2">
+        <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+          <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+          {t("factory.ownerIntelligence.previous")}
+        </Button>
+        <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+          {t("factory.ownerIntelligence.next")}
+          <ChevronRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+        </Button>
+      </span>
+    </div>
+  );
+}
+
 function Records({
   feature,
   params,
@@ -43,7 +66,6 @@ function Records({
 }: Base & { filters: Record<string, string>; title: string }) {
   const { t } = useModuleTranslation(factoryCatalog);
   const format = useCellFormat();
-  const { formatCount } = useFormatters();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const settled = useDebounce(search.trim());
@@ -59,7 +81,6 @@ function Records({
   const all = query.data?.columns ?? [];
   const visible = choice.visible(listId, all);
   const total = query.data?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const columns = tableColumns(visible, format).map(({ excelFilter: _filter, ...column }) => ({
     ...column,
     // The server sorts, so the order covers every page.
@@ -104,21 +125,7 @@ function Records({
           data-testid="intelligence-records"
         />
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span role="status" className="text-muted-foreground">
-          {t("factory.ownerIntelligence.countRecordsPagePageOfPages", { count: formatCount(total), page, pages })}
-        </span>
-        <span className="flex gap-2">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-            <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
-            {t("factory.ownerIntelligence.previous")}
-          </Button>
-          <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-            {t("factory.ownerIntelligence.next")}
-            <ChevronRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
-          </Button>
-        </span>
-      </div>
+      <Pager page={page} total={total} onPage={setPage} />
     </div>
   );
 }
@@ -201,11 +208,22 @@ function KpiDetails({ kpi, report, params, choice, onChange }: SheetProps & { kp
   );
 }
 
+function BackTo({ kpi, onChange }: { kpi: ReportKpi } & Pick<SheetProps, "onChange">) {
+  return (
+    <Button variant="ghost" size="sm" className="self-start" onClick={() => onChange({ kind: "kpi", kpi })}>
+      <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+      {kpi.label}
+    </Button>
+  );
+}
+
+const titleOf = (drill: Drill) => (drill.kind === "kpi" ? drill.kpi.label : drill.title);
+
 /** Opens from any number or row: how it is calculated, then the records it was added up from. */
 export function DrillSheet({ drill, report, params, choice, onChange }: SheetProps & { drill: Drill | null }) {
   const { t } = useModuleTranslation(factoryCatalog);
   const { cell } = useCellFormat();
-  const title = drill === null ? "" : drill.kind === "kpi" ? drill.kpi.label : drill.title;
+  const title = drill && titleOf(drill);
   const { from, to } = report.period;
   const table = drill?.kind === "table" ? report.tables.find((entry) => entry.id === drill.tableId) : undefined;
   return (
@@ -217,17 +235,7 @@ export function DrillSheet({ drill, report, params, choice, onChange }: SheetPro
             {t("factory.ownerIntelligence.fromToTo", { from: cell(from, "date"), to: cell(to, "date") })}
           </SheetDescription>
         </SheetHeader>
-        {drill?.kind === "records" && drill.from && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="self-start"
-            onClick={() => drill.from && onChange({ kind: "kpi", kpi: drill.from })}
-          >
-            <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
-            {drill.from.label}
-          </Button>
-        )}
+        {drill?.kind === "records" && drill.from && <BackTo kpi={drill.from} onChange={onChange} />}
         {drill?.kind === "kpi" && (
           <KpiDetails kpi={drill.kpi} report={report} params={params} choice={choice} onChange={onChange} />
         )}

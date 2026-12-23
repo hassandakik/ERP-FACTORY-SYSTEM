@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import {
   type PriceChange,
-  SIMULATOR_SCOPES,
   type SimulatorBaseline,
   type SimulatorInputs,
   type SimulatorScope,
@@ -11,10 +10,9 @@ import {
 } from "@shared/factoryIntelligence/breakEven";
 import { SectionCard } from "@/components/SectionCard";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryCatalog } from "@/i18n/catalog/factory";
+import { ChoiceField } from "./ChoiceField";
 import { NumberField } from "./NumberField";
 import { OptionPicker, type PickerOption } from "./OptionPicker";
 import { useCellFormat } from "./useCellFormat";
@@ -50,24 +48,12 @@ function ChangeRow({
   };
   return (
     <div className="grid items-end gap-2 rounded-md border p-3 sm:grid-cols-2 lg:grid-cols-[10rem_minmax(12rem,1fr)_7rem_8rem_8rem_auto]">
-      <div className="space-y-1">
-        <Label className="text-sm">{t("factory.ownerIntelligence.appliesTo")}</Label>
-        <Select
-          value={change.scope}
-          onValueChange={(scope) => onChange({ ...change, scope: scope as SimulatorScope, key: "" })}
-        >
-          <SelectTrigger className="h-9" aria-label={t("factory.ownerIntelligence.appliesTo")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {SIMULATOR_SCOPES.map((scope) => (
-              <SelectItem key={scope} value={scope}>
-                {scopes[scope]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <ChoiceField
+        label={t("factory.ownerIntelligence.appliesTo")}
+        value={change.scope}
+        options={scopes}
+        onChange={(scope) => onChange({ ...change, scope, key: "" })}
+      />
       <OptionPicker
         label={scopes[change.scope]}
         placeholder={

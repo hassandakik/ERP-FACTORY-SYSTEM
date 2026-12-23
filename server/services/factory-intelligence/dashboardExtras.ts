@@ -3,7 +3,7 @@ import type Decimal from "decimal.js";
 import type { OwnerAlert } from "@shared/factoryIntelligence/report";
 import { addDays } from "@shared/factoryIntelligence/calendar";
 import { loadAging } from "./agingReport";
-import { breakEvenKpis } from "./breakEvenReport";
+import { breakEvenKpis } from "./breakEvenKpis";
 import { loadBreakEven, spreadContext } from "./breakEvenModel";
 import { isDead, loadStockItems } from "./deadStockReport";
 import { type Amount, dec, known, minus, ratio, spoken } from "./decimal";
@@ -22,24 +22,20 @@ export async function profitExtra(context: ReportContext): Promise<Extra> {
   const href = routeOf("live-profit");
   return {
     kpis: [
-      kpi(
-        "profit",
-        "Estimated production profit",
-        totals.operatingProfit,
-        "money",
-        "estimated",
-        "Operating profit from Live Factory Profit.",
-        { tone: profitTone(totals.operatingProfit), href }
-      ),
-      kpi(
-        "margin",
-        "Estimated margin",
-        totals.marginPercent,
-        "percent",
-        "estimated",
-        "Operating profit ÷ production value.",
-        { tone: profitTone(totals.marginPercent), href }
-      ),
+      kpi("profit", "Estimated production profit", totals.operatingProfit, {
+        kind: "money",
+        source: "estimated",
+        note: "Operating profit from Live Factory Profit.",
+        tone: profitTone(totals.operatingProfit),
+        href,
+      }),
+      kpi("margin", "Estimated margin", totals.marginPercent, {
+        kind: "percent",
+        source: "estimated",
+        note: "Operating profit ÷ production value.",
+        tone: profitTone(totals.marginPercent),
+        href,
+      }),
     ],
     alerts: [],
   };
@@ -53,25 +49,23 @@ export async function breakEvenExtra(request: ReportContext): Promise<Extra> {
   const alerts: OwnerAlert[] = [];
   if (achievable === false)
     alerts.push(
-      alert(
-        context,
-        "break_even_impossible",
-        "critical",
-        "Break-even cannot be reached",
-        "The average value per KG does not exceed the variable cost per KG.",
-        href
-      )
+      alert(context, {
+        id: "break_even_impossible",
+        severity: "critical",
+        title: "Break-even cannot be reached",
+        explanation: "The average value per KG does not exceed the variable cost per KG.",
+        href,
+      })
     );
   else if (achievementPercent?.lt(100))
     alerts.push(
-      alert(
-        context,
-        "break_even",
-        "warning",
-        "Break-even is not reached yet",
-        `${spoken(achievementPercent, 1)}% of ${spoken(breakEvenKg)} KG.`,
-        href
-      )
+      alert(context, {
+        id: "break_even",
+        severity: "warning",
+        title: "Break-even is not reached yet",
+        explanation: `${spoken(achievementPercent, 1)}% of ${spoken(breakEvenKg)} KG.`,
+        href,
+      })
     );
   const achievement = breakEvenKpis(context, point).filter((entry) => entry.id === "achievement");
   return { kpis: achievement.map(({ table: _table, ...entry }) => ({ ...entry, id: "break_even", href })), alerts };
@@ -88,21 +82,23 @@ export async function laborExtra(context: ReportContext, kg: Decimal): Promise<E
   const high = perKg !== null && limit !== null && perKg.gt(limit);
   return {
     kpis: [
-      kpi("labor", "Labor cost per KG", perKg, "rate", "estimated", "From Labor Cost per KG.", {
+      kpi("labor", "Labor cost per KG", perKg, {
+        kind: "rate",
+        source: "estimated",
+        note: "From Labor Cost per KG.",
         tone: high ? "warn" : undefined,
         href,
       }),
     ],
     alerts: high
       ? [
-          alert(
-            context,
-            "labor",
-            "warning",
-            "Labor cost per KG is unusual",
-            `${spoken(perKg, 4)} USD per KG; ${context.config.alerts.laborPerKg === null ? "one and a half times the last 30 days is" : "the limit is"} ${spoken(limit, 4)}.`,
-            href
-          ),
+          alert(context, {
+            id: "labor",
+            severity: "warning",
+            title: "Labor cost per KG is unusual",
+            explanation: `${spoken(perKg, 4)} USD per KG; ${context.config.alerts.laborPerKg === null ? "one and a half times the last 30 days is" : "the limit is"} ${spoken(limit, 4)}.`,
+            href,
+          }),
         ]
       : [],
   };
@@ -112,7 +108,10 @@ export async function agingExtra(context: ReportContext): Promise<Extra> {
   const { total } = await loadAging(context);
   return {
     kpis: [
-      kpi("aging", "Stock older than 90 days", dec(total.over90), "bales", "recorded", "From Stock Aging.", {
+      kpi("aging", "Stock older than 90 days", dec(total.over90), {
+        kind: "bales",
+        source: "recorded",
+        note: "From Stock Aging.",
         tone: Number(total.over90) > 0 ? "warn" : "good",
         href: routeOf("stock-aging"),
       }),
@@ -121,33 +120,32 @@ export async function agingExtra(context: ReportContext): Promise<Extra> {
   };
 }
 
+const differenceTitle = (line: string) => `Unexplained difference: ${line}`;
+
 export async function deadExtra(context: ReportContext): Promise<Extra> {
   const dead = (await loadStockItems(context)).filter(isDead);
   const bales = dead.reduce((sum, item) => sum + Number(item.row.bales), 0);
   const href = routeOf("dead-stock");
   return {
     kpis: [
-      kpi(
-        "dead",
-        "Potential dead stock",
-        dec(bales),
-        "bales",
-        "estimated",
-        `${dead.length} items, from Dead Stock Detection.`,
-        { tone: bales > 0 ? "warn" : "good", href }
-      ),
+      kpi("dead", "Potential dead stock", dec(bales), {
+        kind: "bales",
+        source: "estimated",
+        note: `${dead.length} items, from Dead Stock Detection.`,
+        tone: bales > 0 ? "warn" : "good",
+        href,
+      }),
     ],
     alerts:
       dead.length > 0
         ? [
-            alert(
-              context,
-              "dead_stock",
-              "warning",
-              "Potential dead stock",
-              `${spoken(bales)} bales of ${dead.length} items have had no outside sale for a long time.`,
-              href
-            ),
+            alert(context, {
+              id: "dead_stock",
+              severity: "warning",
+              title: "Potential dead stock",
+              explanation: `${spoken(bales)} bales of ${dead.length} items have had no outside sale for a long time.`,
+              href,
+            }),
           ]
         : [],
   };
@@ -159,33 +157,36 @@ export async function reconciliationExtra(context: ReportContext): Promise<Extra
   const href = routeOf("balance-control");
   const unexplained = lines.filter((entry) => entry.status === "Unexplained");
   const alerts = unexplained.map(({ line }) =>
-    alert(
-      context,
-      `difference_${line.id}`,
-      "critical",
-      `Unexplained difference: ${line.label}`,
-      `Actual less expected is ${spoken(minus(line.actual, line.expected), 2)} ${line.unit === "money" ? "USD" : line.unit === "kg" ? "KG" : "bales"}.`,
-      href
-    )
+    alert(context, {
+      id: `difference_${line.id}`,
+      severity: "critical",
+      title: differenceTitle(line.label),
+      explanation: `Actual less expected is ${spoken(minus(line.actual, line.expected), 2)} ${line.unit === "money" ? "USD" : line.unit === "kg" ? "KG" : "bales"}.`,
+      href,
+    })
   );
   for (const check of INTEGRITY_CHECKS) {
     const count = counts.get(check.id) ?? 0;
     if (count > 0 && check.severity === "critical")
       alerts.push(
-        alert(context, `check_${check.id}`, "critical", check.label, `${spoken(count)} records. ${check.cause}.`, href)
+        alert(context, {
+          id: `check_${check.id}`,
+          severity: "critical",
+          title: check.label,
+          explanation: `${spoken(count)} records. ${check.cause}.`,
+          href,
+        })
       );
   }
   return {
     kpis: [
-      kpi(
-        "differences",
-        "Reconciliation differences",
-        dec(unexplained.length),
-        "count",
-        "recorded",
-        "Unexplained lines, from Factory Reconciliation.",
-        { tone: unexplained.length > 0 ? "bad" : "good", href }
-      ),
+      kpi("differences", "Reconciliation differences", dec(unexplained.length), {
+        kind: "count",
+        source: "recorded",
+        note: "Unexplained lines, from Factory Reconciliation.",
+        tone: unexplained.length > 0 ? "bad" : "good",
+        href,
+      }),
     ],
     alerts,
   };

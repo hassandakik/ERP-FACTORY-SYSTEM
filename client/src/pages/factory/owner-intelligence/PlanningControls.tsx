@@ -49,11 +49,38 @@ type Props = {
   onReset: () => void;
 };
 
+function PlanActions({ draft, changed, onDraft, onApply }: Pick<Props, "draft" | "changed" | "onDraft" | "onApply">) {
+  const { t } = useModuleTranslation(factoryCatalog);
+  const overrides = Object.keys(draft.overrides).length;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        type="button"
+        size="sm"
+        disabled={!changed}
+        onClick={() => onApply(draft)}
+        data-testid="button-apply-plan"
+      >
+        {t("factory.ownerIntelligence.calculateThePlan")}
+      </Button>
+      {overrides > 0 && (
+        <>
+          <span className="text-sm text-muted-foreground">
+            {t("factory.ownerIntelligence.countManualQuantities", { count: overrides })}
+          </span>
+          <Button type="button" size="sm" variant="ghost" onClick={() => onDraft({ ...draft, overrides: {} })}>
+            {t("factory.ownerIntelligence.clearManualQuantities")}
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** Planning choices are tried here first; the plan is calculated again when they are applied. */
 export function PlanningControls({ report, draft, changed, onDraft, onApply, onReset }: Props) {
   const { t } = useModuleTranslation(factoryCatalog);
   const set = (change: Partial<PlanningScenario>) => onDraft({ ...draft, ...change });
-  const overrides = Object.keys(draft.overrides).length;
   return (
     <SectionCard
       title={t("factory.ownerIntelligence.planningChoices")}
@@ -115,27 +142,7 @@ export function PlanningControls({ report, draft, changed, onDraft, onApply, onR
           hint={t("factory.ownerIntelligence.emptyUsesTheRecentAverageOutput")}
         />
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          size="sm"
-          disabled={!changed}
-          onClick={() => onApply(draft)}
-          data-testid="button-apply-plan"
-        >
-          {t("factory.ownerIntelligence.calculateThePlan")}
-        </Button>
-        {overrides > 0 && (
-          <>
-            <span className="text-sm text-muted-foreground">
-              {t("factory.ownerIntelligence.countManualQuantities", { count: overrides })}
-            </span>
-            <Button type="button" size="sm" variant="ghost" onClick={() => set({ overrides: {} })}>
-              {t("factory.ownerIntelligence.clearManualQuantities")}
-            </Button>
-          </>
-        )}
-      </div>
+      <PlanActions draft={draft} changed={changed} onDraft={onDraft} onApply={onApply} />
       <ScenarioBar<PlanningScenario> feature="production-planning" current={draft} onLoad={onApply} onReset={onReset} />
     </SectionCard>
   );

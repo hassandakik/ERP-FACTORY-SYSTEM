@@ -62,17 +62,32 @@ function NameDialog({
 
 function OpenScenarioActions({
   name,
+  onSave,
   onName,
   onDelete,
 }: {
   name: string;
+  onSave: () => void;
   onName: (request: NameRequest) => void;
   onDelete: () => void;
 }) {
   const { t } = useModuleTranslation(factoryCatalog);
+  const confirmDelete = async () => {
+    const sure = await confirmAction({
+      title: t("factory.ownerIntelligence.deleteThisScenario"),
+      details: [{ label: t("factory.ownerIntelligence.name"), value: name }],
+      confirmText: t("factory.ownerIntelligence.delete"),
+      tone: "destructive",
+    });
+    if (sure) onDelete();
+  };
   return (
     <>
-      <Button type="button" size="sm" variant="ghost" onClick={() => onName({ mode: "rename", name: name })}>
+      <Button type="button" size="sm" variant="outline" onClick={onSave}>
+        <Save className="h-4 w-4" aria-hidden="true" />
+        {t("factory.ownerIntelligence.saveChanges")}
+      </Button>
+      <Button type="button" size="sm" variant="ghost" onClick={() => onName({ mode: "rename", name })}>
         <Pencil className="h-4 w-4" aria-hidden="true" />
         {t("factory.ownerIntelligence.rename")}
       </Button>
@@ -80,16 +95,54 @@ function OpenScenarioActions({
         type="button"
         size="sm"
         variant="ghost"
-        onClick={() => onName({ mode: "copy", name: t("factory.ownerIntelligence.nameCopy", { name: name }) })}
+        onClick={() => onName({ mode: "copy", name: t("factory.ownerIntelligence.nameCopy", { name }) })}
       >
         <Copy className="h-4 w-4" aria-hidden="true" />
         {t("factory.ownerIntelligence.duplicate")}
       </Button>
-      <Button type="button" size="sm" variant="ghost" onClick={onDelete} data-testid="button-delete-scenario">
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        onClick={() => void confirmDelete()}
+        data-testid="button-delete-scenario"
+      >
         <Trash2 className="h-4 w-4" aria-hidden="true" />
         {t("factory.ownerIntelligence.delete")}
       </Button>
     </>
+  );
+}
+
+const scenarioOptions = (scenarios: readonly { id: number; name: string }[]) =>
+  scenarios.map((scenario) => ({ value: String(scenario.id), label: scenario.name }));
+
+function ComparePicker<Payload>({
+  scenarios,
+  compared,
+  onCompare,
+}: {
+  scenarios: SavedScenario<Payload>[];
+  compared?: number[];
+  onCompare: (ids: number[], scenarios: SavedScenario<Payload>[]) => void;
+}) {
+  const { t } = useModuleTranslation(factoryCatalog);
+  return (
+    <OptionPicker
+      multiple
+      label={t("factory.ownerIntelligence.compareScenarios")}
+      placeholder={t("factory.ownerIntelligence.compareScenarios")}
+      options={scenarioOptions(scenarios)}
+      selected={(compared ?? []).map(String)}
+      onChange={(ids) =>
+        onCompare(
+          ids.map(Number),
+          scenarios.filter((entry) => ids.includes(String(entry.id)))
+        )
+      }
+      className="h-9 w-56"
+      data-testid="picker-compare"
+    />
   );
 }
 
@@ -109,7 +162,7 @@ export function ScenarioBar<Payload>({ feature, current, onLoad, onReset, compar
   const [openId, setOpenId] = useState<number | null>(null);
   const [naming, setNaming] = useState<NameRequest | null>(null);
   const open = store.scenarios.find((scenario) => scenario.id === openId);
-  const options = store.scenarios.map((scenario) => ({ value: String(scenario.id), label: scenario.name }));
+  const options = scenarioOptions(store.scenarios);
 
   const submitName = async (name: string) => {
     if (naming?.mode === "rename" && open) return (await store.update(open.id, { name })) !== null;
@@ -118,14 +171,7 @@ export function ScenarioBar<Payload>({ feature, current, onLoad, onReset, compar
     return saved !== null;
   };
   const remove = async () => {
-    if (!open) return;
-    const sure = await confirmAction({
-      title: t("factory.ownerIntelligence.deleteThisScenario"),
-      details: [{ label: t("factory.ownerIntelligence.name"), value: open.name }],
-      confirmText: t("factory.ownerIntelligence.delete"),
-      tone: "destructive",
-    });
-    if (sure && (await store.remove(open.id))) setOpenId(null);
+    if (open && (await store.remove(open.id))) setOpenId(null);
   };
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="scenario-bar">
@@ -143,34 +189,7 @@ export function ScenarioBar<Payload>({ feature, current, onLoad, onReset, compar
         className="h-9 w-56"
         data-testid="picker-scenario"
       />
-      {onCompare && (
-        <OptionPicker
-          multiple
-          label={t("factory.ownerIntelligence.compareScenarios")}
-          placeholder={t("factory.ownerIntelligence.compareScenarios")}
-          options={options}
-          selected={(compared ?? []).map(String)}
-          onChange={(ids) =>
-            onCompare(
-              ids.map(Number),
-              store.scenarios.filter((entry) => ids.includes(String(entry.id)))
-            )
-          }
-          className="h-9 w-56"
-          data-testid="picker-compare"
-        />
-      )}
-      {open && (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => void store.update(open.id, { payload: current })}
-        >
-          <Save className="h-4 w-4" aria-hidden="true" />
-          {t("factory.ownerIntelligence.saveChanges")}
-        </Button>
-      )}
+      {onCompare && <ComparePicker scenarios={store.scenarios} compared={compared} onCompare={onCompare} />}
       <Button
         type="button"
         size="sm"
@@ -181,7 +200,14 @@ export function ScenarioBar<Payload>({ feature, current, onLoad, onReset, compar
         <Save className="h-4 w-4" aria-hidden="true" />
         {t("factory.ownerIntelligence.saveAsNew")}
       </Button>
-      {open && <OpenScenarioActions name={open.name} onName={setNaming} onDelete={() => void remove()} />}
+      {open && (
+        <OpenScenarioActions
+          name={open.name}
+          onSave={() => void store.update(open.id, { payload: current })}
+          onName={setNaming}
+          onDelete={() => void remove()}
+        />
+      )}
       <Button
         type="button"
         size="sm"

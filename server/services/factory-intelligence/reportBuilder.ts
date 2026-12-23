@@ -1,13 +1,7 @@
 /** Small constructors that keep every report in the shared payload shape. */
 import type Decimal from "decimal.js";
 import { intelligenceFeature, type IntelligenceFeatureKey } from "@shared/factoryIntelligence/features";
-import type {
-  IntelligenceReport,
-  ReportColumn,
-  ReportKpi,
-  ValueKind,
-  ValueSource,
-} from "@shared/factoryIntelligence/report";
+import type { IntelligenceReport, ReportColumn, ReportKpi, ValueKind } from "@shared/factoryIntelligence/report";
 import { type Amount, dec, out } from "./decimal";
 import type { ReportContext } from "./reportContext";
 
@@ -17,27 +11,17 @@ export function cell(value: Amount | number, kind: ValueKind): number | null {
   return out(typeof value === "number" ? dec(value) : value, PLACES[kind] ?? 2);
 }
 
-type KpiExtra = Partial<Pick<ReportKpi, "tone" | "table" | "href">> & { previous?: Amount | number };
+type KpiParts = Pick<ReportKpi, "kind" | "source" | "note"> &
+  Partial<Pick<ReportKpi, "tone" | "table" | "href">> & { previous?: Amount | number };
 
-export function kpi(
-  id: string,
-  label: string,
-  value: Amount | number,
-  kind: ValueKind,
-  source: ValueSource,
-  note: string,
-  extra: KpiExtra = {}
-): ReportKpi {
-  const { previous, ...rest } = extra;
+export function kpi(id: string, label: string, value: Amount | number, parts: KpiParts): ReportKpi {
+  const { previous, ...rest } = parts;
   return {
     id,
     label,
-    value: cell(value, kind),
-    kind,
-    source,
-    note,
-    ...(previous === undefined ? {} : { previous: cell(previous, kind) }),
+    value: cell(value, parts.kind),
     ...rest,
+    ...(previous === undefined ? {} : { previous: cell(previous, parts.kind) }),
   };
 }
 

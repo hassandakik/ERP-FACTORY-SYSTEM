@@ -41,8 +41,46 @@ type Props<Report extends IntelligenceReport> = {
   /** Hold the first request until the page knows its own choices. */
   enabled?: boolean;
   onResetFilters?: () => void;
-  children?: (view: FeatureView<Report>) => FeatureParts<Report>;
+  children?(view: FeatureView<Report>): FeatureParts<Report>;
 };
+
+type LoadProps = {
+  state: Pick<ReturnType<typeof useReport>, "report" | "stale" | "error" | "loading">;
+  onRetry: () => void;
+};
+
+/** What the reader is told while figures are being fetched, or when they could not be. */
+function LoadNotices({ state, onRetry }: LoadProps) {
+  const { t } = useModuleTranslation(factoryCatalog);
+  if (state.error)
+    return (
+      <ErrorState
+        title={
+          state.report
+            ? t("factory.ownerIntelligence.theLatestFiguresCouldNotBeLoaded")
+            : t("factory.ownerIntelligence.theReportCouldNotBeLoaded")
+        }
+        description={errorText(state.error)}
+        actionLabel={t("factory.ownerIntelligence.tryAgain")}
+        onAction={onRetry}
+      />
+    );
+  return (
+    <>
+      {state.stale && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t("factory.ownerIntelligence.updatingTheseAreTheEarlierFigures")}
+        </p>
+      )}
+      {state.loading && (
+        <LoadingState
+          title={t("factory.ownerIntelligence.calculating")}
+          description={t("factory.ownerIntelligence.addingUpThePeriod")}
+        />
+      )}
+    </>
+  );
+}
 
 export function IntelligencePage<Report extends IntelligenceReport>({
   feature,
@@ -51,7 +89,6 @@ export function IntelligencePage<Report extends IntelligenceReport>({
   onResetFilters,
   children,
 }: Props<Report>) {
-  const { t } = useModuleTranslation(factoryCatalog);
   const { label, description } = intelligenceFeature(feature);
   const { preferences, ready, save } = usePreferences(feature);
   const [chosen, setChosen] = useState<ReportPeriod | null>(null);
@@ -84,29 +121,7 @@ export function IntelligencePage<Report extends IntelligenceReport>({
         period={<PeriodControl period={period} shown={loaded?.period} scopeKey={feature} onChange={setChosen} />}
         exports={shown && <PageExport report={shown} preferences={preferences} choice={choice} />}
       />
-      {state.stale && !state.error && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {t("factory.ownerIntelligence.updatingTheseAreTheEarlierFigures")}
-        </p>
-      )}
-      {!!state.error && (
-        <ErrorState
-          title={
-            loaded
-              ? t("factory.ownerIntelligence.theLatestFiguresCouldNotBeLoaded")
-              : t("factory.ownerIntelligence.theReportCouldNotBeLoaded")
-          }
-          description={errorText(state.error)}
-          actionLabel={t("factory.ownerIntelligence.tryAgain")}
-          onAction={onReload}
-        />
-      )}
-      {state.loading && !state.error && (
-        <LoadingState
-          title={t("factory.ownerIntelligence.calculating")}
-          description={t("factory.ownerIntelligence.addingUpThePeriod")}
-        />
-      )}
+      <LoadNotices state={state} onRetry={onReload} />
       {shown && (
         <Loaded
           key={resets}

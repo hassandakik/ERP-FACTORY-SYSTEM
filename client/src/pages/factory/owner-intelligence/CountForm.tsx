@@ -1,27 +1,29 @@
 import { useState } from "react";
-import { OBSERVATION_SUBJECTS, type ObservationInput } from "@shared/factoryIntelligence/requests";
+import type { ObservationInput } from "@shared/factoryIntelligence/requests";
 import { SectionCard } from "@/components/SectionCard";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryCatalog } from "@/i18n/catalog/factory";
+import { ChoiceField } from "./ChoiceField";
 import { NumberField } from "./NumberField";
+import { DateField, NoteField } from "./TextFields";
 
 type Props = { day: string; costs: boolean; busy: boolean; onAdd: (count: ObservationInput) => Promise<boolean> };
+
+const FIRST_SUBJECT: ObservationInput["subject"] = "table_balance";
+const emptyCount = (observedOn: string): ObservationInput => ({
+  subject: FIRST_SUBJECT,
+  observedOn,
+  quantityKg: null,
+  bales: null,
+  value: null,
+  note: null,
+});
 
 /** A physical count entered by an owner. It is compared with the system and never posted to stock or accounts. */
 export function CountForm({ day, costs, busy, onAdd }: Props) {
   const { t } = useModuleTranslation(factoryCatalog);
-  const empty: ObservationInput = {
-    subject: "table_balance",
-    observedOn: day,
-    quantityKg: null,
-    bales: null,
-    value: null,
-    note: null,
-  };
+  const empty = emptyCount(day);
   const [count, setCount] = useState(empty);
   const set = (change: Partial<ObservationInput>) => setCount({ ...count, ...change });
   const subjects: Record<ObservationInput["subject"], string> = {
@@ -43,37 +45,18 @@ export function CountForm({ day, costs, busy, onAdd }: Props) {
       data-testid="count-form"
     >
       <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="space-y-1">
-          <Label className="text-sm">{t("factory.ownerIntelligence.whatWasCounted")}</Label>
-          <Select
-            value={count.subject}
-            onValueChange={(subject) => set({ subject: subject as ObservationInput["subject"], bales: null })}
-          >
-            <SelectTrigger
-              className="h-9"
-              aria-label={t("factory.ownerIntelligence.whatWasCounted")}
-              data-testid="select-count-subject"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {OBSERVATION_SUBJECTS.map((subject) => (
-                <SelectItem key={subject} value={subject}>
-                  {subjects[subject]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <Label className="space-y-1 text-sm">
-          <span>{t("factory.ownerIntelligence.balanceAtTheEndOf")}</span>
-          <Input
-            type="date"
-            className="h-9"
-            value={count.observedOn}
-            onChange={(event) => set({ observedOn: event.target.value })}
-          />
-        </Label>
+        <ChoiceField
+          label={t("factory.ownerIntelligence.whatWasCounted")}
+          value={count.subject}
+          options={subjects}
+          onChange={(subject) => set({ subject, bales: null })}
+          data-testid="select-count-subject"
+        />
+        <DateField
+          label={t("factory.ownerIntelligence.balanceAtTheEndOf")}
+          value={count.observedOn}
+          onChange={(observedOn) => set({ observedOn })}
+        />
         <NumberField
           label={t("factory.ownerIntelligence.countedWeight")}
           unit="KG"
@@ -97,15 +80,11 @@ export function CountForm({ day, costs, busy, onAdd }: Props) {
             onChange={(value) => set({ value })}
           />
         )}
-        <Label className="space-y-1 text-sm">
-          <span>{t("factory.ownerIntelligence.note")}</span>
-          <Input
-            className="h-9"
-            maxLength={500}
-            value={count.note ?? ""}
-            onChange={(event) => set({ note: event.target.value })}
-          />
-        </Label>
+        <NoteField
+          label={t("factory.ownerIntelligence.note")}
+          value={count.note ?? ""}
+          onChange={(note) => set({ note })}
+        />
         <Button type="button" disabled={!complete || busy} onClick={() => void add()} data-testid="button-add-count">
           {t("factory.ownerIntelligence.saveCount")}
         </Button>

@@ -1,7 +1,7 @@
 /** Expected vs Actual Production. Variance is always actual less what was due by now. */
 import type Decimal from "decimal.js";
 import { addDays, monthOf, weekStart } from "@shared/factoryIntelligence/calendar";
-import type { IntelligenceReport, ReportKpi } from "@shared/factoryIntelligence/report";
+import type { IntelligenceReport, ReportChart, ReportKpi, ReportTable } from "@shared/factoryIntelligence/report";
 import { type Amount, dec, minus, percentOf, sumKnown } from "./decimal";
 import { dayForecast } from "./breakEvenModel";
 import {
@@ -112,7 +112,10 @@ function expectedKpis(context: ReportContext, target: FactoryTarget, total: Retu
   const today = context.from === context.today && context.to === context.today;
   const bales = dec(total.bales);
   return [
-    kpi("achievement", "Target achievement", achievement, "percent", "recorded", "Actual KG ÷ KG due by now.", {
+    kpi("achievement", "Target achievement", achievement, {
+      kind: "percent",
+      source: "recorded",
+      note: "Actual KG ÷ KG due by now.",
       tone:
         status === "On target"
           ? "good"
@@ -123,29 +126,97 @@ function expectedKpis(context: ReportContext, target: FactoryTarget, total: Retu
               : undefined,
       table: "day",
     }),
-    kpi("actual", "Actual KG", total.kg, "kg", "recorded", "Finished bales of the period.", { table: "item" }),
-    kpi(
-      "due",
-      "Expected KG by now",
-      target.kg.due,
-      "kg",
-      "estimated",
-      `${SOURCE_NOTE[target.source]} Counted up to the current time.`,
-      { table: "hour" }
-    ),
-    kpi("variance", "Variance KG", minus(total.kg, target.kg.due), "kg", "estimated", "Actual less expected by now.", {
+    kpi("actual", "Actual KG", total.kg, {
+      kind: "kg",
+      source: "recorded",
+      note: "Finished bales of the period.",
+      table: "item",
+    }),
+    kpi("due", "Expected KG by now", target.kg.due, {
+      kind: "kg",
+      source: "estimated",
+      note: `${SOURCE_NOTE[target.source]} Counted up to the current time.`,
+      table: "hour",
+    }),
+    kpi("variance", "Variance KG", minus(total.kg, target.kg.due), {
+      kind: "kg",
+      source: "estimated",
+      note: "Actual less expected by now.",
       table: "day",
     }),
-    kpi("full", "Full target KG", target.kg.full, "kg", "recorded", `${SOURCE_NOTE[target.source]} The whole period.`),
-    kpi("bales", "Actual bales", bales, "bales", "recorded", "Finished bales of the period."),
-    kpi(
-      "forecast",
-      "Forecast end of day KG",
-      today ? dayForecast(context, total.kg).endOfDayKg : null,
-      "kg",
-      "estimated",
-      "Today at the average pace so far."
+    kpi("full", "Full target KG", target.kg.full, {
+      kind: "kg",
+      source: "recorded",
+      note: `${SOURCE_NOTE[target.source]} The whole period.`,
+    }),
+    kpi("bales", "Actual bales", bales, { kind: "bales", source: "recorded", note: "Finished bales of the period." }),
+    kpi("forecast", "Forecast end of day KG", today ? dayForecast(context, total.kg).endOfDayKg : null, {
+      kind: "kg",
+      source: "estimated",
+      note: "Today at the average pace so far.",
+    }),
+  ];
+}
+
+function expectedCharts(context: ReportContext, facts: ProductionFacts, target: FactoryTarget): ReportChart[] {
+  const days = periodLines(facts, target, (day) => day);
+  return [
+    {
+      id: "hour",
+      title: context.from === context.to ? "Production by hour" : "Production by hour of the day (whole period)",
+      type: "bar",
+      kind: "kg",
+      labelKey: "label",
+      series: [
+        { key: "actual_kg", label: "Actual KG" },
+        { key: "full_kg", label: "Target KG" },
+      ],
+      rows: hourLines(context, facts, target).map((line) => lineRow(context, line)),
+    },
+    {
+      id: "day",
+      title: "Actual and target by day",
+      type: "bar",
+      kind: "kg",
+      labelKey: "label",
+      series: [
+        { key: "actual_kg", label: "Actual KG" },
+        { key: "full_kg", label: "Target KG" },
+      ],
+      rows: (days.length > 92 ? periodLines(facts, target, monthOf) : days).map((line) => lineRow(context, line)),
+    },
+  ];
+}
+
+/** The same lines by hour, day, week and month. */
+function timeTables(context: ReportContext, facts: ProductionFacts, target: FactoryTarget): ReportTable[] {
+  return [
+    lineTable(
+      context,
+      { id: "hour", title: "By hour", first: "Hour", detail: "hour" },
+      hourLines(context, facts, target)
     ),
+    lineTable(
+      context,
+      { id: "day", title: "By day", first: "Date", detail: "day" },
+      periodLines(facts, target, (day) => day)
+    ),
+    {
+      ...lineTable(
+        context,
+        { id: "week", title: "By week", first: "Week starting", detail: "day" },
+        periodLines(facts, target, weekStart)
+      ),
+      detail: undefined,
+    },
+    {
+      ...lineTable(
+        context,
+        { id: "month", title: "By month", first: "Month", detail: "day" },
+        periodLines(facts, target, monthOf)
+      ),
+      detail: undefined,
+    },
   ];
 }
 
@@ -171,42 +242,16 @@ export async function expectedReport(context: ReportContext): Promise<Intelligen
   const machines = await machineLines(context, facts, stored);
   const workers = await workerLines(context, facts, stored);
   const batches = await batchTable(context, facts, history, stored);
-  const days = periodLines(facts, target, (day) => day);
   const mixNote = `Without its own target, a line gets its share of the factory target from the previous ${historyDays} days (estimated).`;
   const mix = (id: Mixable, title: string, first: string) =>
     lineTable(
       context,
       { id, title, first, detail: id, note: mixNote },
-      mixLines(context, id, facts, history, target, stored)
+      mixLines(context, id, { facts, history }, target, stored)
     );
   return report(context, "expected-actual", {
     kpis: expectedKpis(context, target, total),
-    charts: [
-      {
-        id: "hour",
-        title: context.from === context.to ? "Production by hour" : "Production by hour of the day (whole period)",
-        type: "bar",
-        kind: "kg",
-        labelKey: "label",
-        series: [
-          { key: "actual_kg", label: "Actual KG" },
-          { key: "full_kg", label: "Target KG" },
-        ],
-        rows: hourLines(context, facts, target).map((line) => lineRow(context, line)),
-      },
-      {
-        id: "day",
-        title: "Actual and target by day",
-        type: "bar",
-        kind: "kg",
-        labelKey: "label",
-        series: [
-          { key: "actual_kg", label: "Actual KG" },
-          { key: "full_kg", label: "Target KG" },
-        ],
-        rows: (days.length > 92 ? periodLines(facts, target, monthOf) : days).map((line) => lineRow(context, line)),
-      },
-    ],
+    charts: expectedCharts(context, facts, target),
     tables: [
       mix("item", "By item", "Item"),
       mix("category", "By category", "Category"),
@@ -239,28 +284,7 @@ export async function expectedReport(context: ReportContext): Promise<Intelligen
         },
         batches
       ),
-      lineTable(
-        context,
-        { id: "hour", title: "By hour", first: "Hour", detail: "hour" },
-        hourLines(context, facts, target)
-      ),
-      lineTable(context, { id: "day", title: "By day", first: "Date", detail: "day" }, days),
-      {
-        ...lineTable(
-          context,
-          { id: "week", title: "By week", first: "Week starting", detail: "day" },
-          periodLines(facts, target, weekStart)
-        ),
-        detail: undefined,
-      },
-      {
-        ...lineTable(
-          context,
-          { id: "month", title: "By month", first: "Month", detail: "day" },
-          periodLines(facts, target, monthOf)
-        ),
-        detail: undefined,
-      },
+      ...timeTables(context, facts, target),
     ],
   });
 }

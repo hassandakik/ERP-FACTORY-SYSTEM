@@ -9,93 +9,90 @@ import { costTable, overviewTable, materialTable, breakdownTable, supplierFacts,
 type Totals = Awaited<ReturnType<typeof loadProfitModel>>["totals"];
 type Overview = Awaited<ReturnType<typeof loadOverviewProfit>>;
 
-function profitKpis(totals: Totals, previous: Totals | null, overview: Overview): ReportKpi[] {
+function unitKpis(totals: Totals): ReportKpi[] {
   const perKg = (value: Amount) => ratio(value, totals.kg);
   const bales = dec(totals.bales);
   return [
-    kpi("value", "Production value", totals.value, "money", "estimated", "Finished bales × the configured price.", {
+    kpi("cost_kg", "Cost per KG", perKg(totals.totalCost), {
+      kind: "rate",
+      source: "estimated",
+      note: "Total cost ÷ finished KG.",
+      table: "costs",
+    }),
+    kpi("profit_kg", "Profit per KG", perKg(totals.operatingProfit), {
+      kind: "rate",
+      source: "estimated",
+      note: "Operating profit ÷ finished KG.",
+      table: "item",
+    }),
+    kpi("cost_bale", "Cost per bale", ratio(totals.totalCost, bales), {
+      kind: "money",
+      source: "estimated",
+      note: "Total cost ÷ bales.",
+      table: "costs",
+    }),
+    kpi("profit_bale", "Profit per bale", ratio(totals.operatingProfit, bales), {
+      kind: "money",
+      source: "estimated",
+      note: "Operating profit ÷ bales.",
+      table: "item",
+    }),
+  ];
+}
+
+function profitKpis(totals: Totals, previous: Totals | null, overview: Overview): ReportKpi[] {
+  return [
+    kpi("value", "Production value", totals.value, {
+      kind: "money",
+      source: "estimated",
+      note: "Finished bales × the configured price.",
       previous: previous?.value,
       table: "item",
     }),
-    kpi(
-      "cost",
-      "Total production cost",
-      totals.totalCost,
-      "money",
-      "estimated",
-      "Material, waste, labor and expenses.",
-      {
-        previous: previous?.totalCost,
-        table: "costs",
-      }
-    ),
-    kpi("gross", "Gross production profit", totals.grossProfit, "money", "estimated", "Value less direct costs.", {
+    kpi("cost", "Total production cost", totals.totalCost, {
+      kind: "money",
+      source: "estimated",
+      note: "Material, waste, labor and expenses.",
+      previous: previous?.totalCost,
+      table: "costs",
+    }),
+    kpi("gross", "Gross production profit", totals.grossProfit, {
+      kind: "money",
+      source: "estimated",
+      note: "Value less direct costs.",
       previous: previous?.grossProfit,
       tone: profitTone(totals.grossProfit),
       table: "costs",
     }),
-    kpi(
-      "operating",
-      "Operating profit",
-      totals.operatingProfit,
-      "money",
-      "estimated",
-      "Gross profit less indirect costs. Not the realized accounting profit.",
-      {
-        previous: previous?.operatingProfit,
-        tone: profitTone(totals.operatingProfit),
-        table: "overview",
-      }
-    ),
-    kpi(
-      "margin",
-      "Operating margin",
-      totals.marginPercent,
-      "percent",
-      "estimated",
-      "Operating profit ÷ production value.",
-      {
-        previous: previous?.marginPercent,
-        tone: profitTone(totals.marginPercent),
-      }
-    ),
-    kpi("kg", "Finished KG", totals.kg, "kg", "recorded", "Weight of the bales produced.", {
+    kpi("operating", "Operating profit", totals.operatingProfit, {
+      kind: "money",
+      source: "estimated",
+      note: "Gross profit less indirect costs. Not the realized accounting profit.",
+      previous: previous?.operatingProfit,
+      tone: profitTone(totals.operatingProfit),
+      table: "overview",
+    }),
+    kpi("margin", "Operating margin", totals.marginPercent, {
+      kind: "percent",
+      source: "estimated",
+      note: "Operating profit ÷ production value.",
+      previous: previous?.marginPercent,
+      tone: profitTone(totals.marginPercent),
+    }),
+    kpi("kg", "Finished KG", totals.kg, {
+      kind: "kg",
+      source: "recorded",
+      note: "Weight of the bales produced.",
       previous: previous?.kg,
       table: "item",
     }),
-    kpi("cost_kg", "Cost per KG", perKg(totals.totalCost), "rate", "estimated", "Total cost ÷ finished KG.", {
-      table: "costs",
+    ...unitKpis(totals),
+    kpi("overview_profit", "Production Profit (Overview)", overview.profit, {
+      kind: "money",
+      source: "recorded",
+      note: "The existing Overview figure: value less material only.",
+      table: "overview",
     }),
-    kpi(
-      "profit_kg",
-      "Profit per KG",
-      perKg(totals.operatingProfit),
-      "rate",
-      "estimated",
-      "Operating profit ÷ finished KG.",
-      { table: "item" }
-    ),
-    kpi("cost_bale", "Cost per bale", ratio(totals.totalCost, bales), "money", "estimated", "Total cost ÷ bales.", {
-      table: "costs",
-    }),
-    kpi(
-      "profit_bale",
-      "Profit per bale",
-      ratio(totals.operatingProfit, bales),
-      "money",
-      "estimated",
-      "Operating profit ÷ bales.",
-      { table: "item" }
-    ),
-    kpi(
-      "overview_profit",
-      "Production Profit (Overview)",
-      overview.profit,
-      "money",
-      "recorded",
-      "The existing Overview figure: value less material only.",
-      { table: "overview" }
-    ),
   ];
 }
 

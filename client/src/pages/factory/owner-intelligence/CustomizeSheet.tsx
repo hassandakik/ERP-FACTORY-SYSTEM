@@ -6,10 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { MoveButtons, moveItem } from "@/components/ui/move-buttons";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryCatalog } from "@/i18n/catalog/factory";
+import { ChoiceField } from "./ChoiceField";
 import { orderPanels, type PanelGroup, type PanelInfo, toggled } from "./panels";
 import { RefreshSelect } from "./ReportToolbar";
 
@@ -81,6 +81,37 @@ function PanelRow({
   );
 }
 
+function OpeningChoices({ preferences, onSave }: Pick<Props, "preferences" | "onSave">) {
+  const { t } = useModuleTranslation(factoryCatalog);
+  const periods: Record<NamedPeriod, string> = {
+    today: t("factory.ownerIntelligence.today"),
+    yesterday: t("factory.ownerIntelligence.yesterday"),
+    this_week: t("factory.ownerIntelligence.thisWeek"),
+    last_week: t("factory.ownerIntelligence.lastWeek"),
+    this_month: t("factory.ownerIntelligence.thisMonth"),
+    last_month: t("factory.ownerIntelligence.lastMonth"),
+    this_year: t("factory.ownerIntelligence.thisYear"),
+    last_year: t("factory.ownerIntelligence.lastYear"),
+  };
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <ChoiceField
+        label={t("factory.ownerIntelligence.opensWith")}
+        value={preferences.period}
+        options={periods}
+        onChange={(period) => onSave({ period })}
+      />
+      <div className="space-y-1">
+        <Label>{t("factory.ownerIntelligence.automaticRefresh")}</Label>
+        <RefreshSelect
+          value={preferences.refreshSeconds}
+          onChange={(seconds) => onSave({ refreshSeconds: seconds as IntelligencePreferences["refreshSeconds"] })}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** What this person sees on this page in this company: order, visibility, width, opening period and refresh. */
 export function CustomizeSheet({ open, onOpenChange, panels, preferences, onSave }: Props) {
   const { t } = useModuleTranslation(factoryCatalog);
@@ -90,16 +121,6 @@ export function CustomizeSheet({ open, onOpenChange, panels, preferences, onSave
     { id: "kpi", title: t("factory.ownerIntelligence.figures") },
     { id: "chart", title: t("factory.ownerIntelligence.charts") },
     { id: "table", title: t("factory.ownerIntelligence.tables") },
-  ];
-  const periods: { id: NamedPeriod; label: string }[] = [
-    { id: "today", label: t("factory.ownerIntelligence.today") },
-    { id: "yesterday", label: t("factory.ownerIntelligence.yesterday") },
-    { id: "this_week", label: t("factory.ownerIntelligence.thisWeek") },
-    { id: "last_week", label: t("factory.ownerIntelligence.lastWeek") },
-    { id: "this_month", label: t("factory.ownerIntelligence.thisMonth") },
-    { id: "last_month", label: t("factory.ownerIntelligence.lastMonth") },
-    { id: "this_year", label: t("factory.ownerIntelligence.thisYear") },
-    { id: "last_year", label: t("factory.ownerIntelligence.lastYear") },
   ];
   const place = (group: PanelGroup, ids: string[]) =>
     onSave({
@@ -114,30 +135,7 @@ export function CustomizeSheet({ open, onOpenChange, panels, preferences, onSave
           <SheetTitle>{t("factory.ownerIntelligence.customizeThisPage")}</SheetTitle>
           <SheetDescription>{t("factory.ownerIntelligence.savedForYouInThisCompanyOnly")}</SheetDescription>
         </SheetHeader>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1">
-            <Label>{t("factory.ownerIntelligence.opensWith")}</Label>
-            <Select value={preferences.period} onValueChange={(period) => onSave({ period: period as NamedPeriod })}>
-              <SelectTrigger className="h-9" aria-label={t("factory.ownerIntelligence.opensWith")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {periods.map((period) => (
-                  <SelectItem key={period.id} value={period.id}>
-                    {period.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1">
-            <Label>{t("factory.ownerIntelligence.automaticRefresh")}</Label>
-            <RefreshSelect
-              value={preferences.refreshSeconds}
-              onChange={(seconds) => onSave({ refreshSeconds: seconds as IntelligencePreferences["refreshSeconds"] })}
-            />
-          </div>
-        </div>
+        <OpeningChoices preferences={preferences} onSave={onSave} />
         {groups.map((group) => {
           const list = ordered.filter((panel) => panel.group === group.id);
           const ids = list.map((panel) => panel.id);

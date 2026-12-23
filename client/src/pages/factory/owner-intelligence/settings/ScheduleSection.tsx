@@ -33,10 +33,56 @@ function TimeField({ label, minute, onChange }: { label: string; minute: number;
   );
 }
 
-export function ScheduleSection({ config, onChange }: SectionProps) {
+function Holidays({ days, onChange }: { days: string[]; onChange: (days: string[]) => void }) {
   const { t } = useModuleTranslation(factoryCatalog);
   const { cell } = useCellFormat();
   const [holiday, setHoliday] = useState("");
+  return (
+    <div className="space-y-2 sm:col-span-2">
+      <Label className="text-sm">{t("factory.ownerIntelligence.holidays")}</Label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          type="date"
+          className="h-9 w-44"
+          value={holiday}
+          aria-label={t("factory.ownerIntelligence.holidayDate")}
+          onChange={(event) => setHoliday(event.target.value)}
+        />
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={!holiday || days.includes(holiday)}
+          onClick={() => {
+            onChange([...days, holiday].sort());
+            setHoliday("");
+          }}
+        >
+          {t("factory.ownerIntelligence.addHoliday")}
+        </Button>
+      </div>
+      <ul className="flex flex-wrap gap-2">
+        {days.map((day) => (
+          <li key={day} className="flex items-center gap-1 rounded-md border ps-2 text-sm">
+            {cell(day, "date")}
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              aria-label={t("factory.ownerIntelligence.removeDate", { date: cell(day, "date") })}
+              onClick={() => onChange(days.filter((entry) => entry !== day))}
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function ScheduleSection({ config, onChange }: SectionProps) {
+  const { t } = useModuleTranslation(factoryCatalog);
   const { schedule } = config;
   const names = [
     t("factory.ownerIntelligence.sunday"),
@@ -93,46 +139,7 @@ export function ScheduleSection({ config, onChange }: SectionProps) {
           ))}
         </div>
       </fieldset>
-      <div className="space-y-2 sm:col-span-2">
-        <Label className="text-sm">{t("factory.ownerIntelligence.holidays")}</Label>
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            type="date"
-            className="h-9 w-44"
-            value={holiday}
-            aria-label={t("factory.ownerIntelligence.holidayDate")}
-            onChange={(event) => setHoliday(event.target.value)}
-          />
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={!holiday || schedule.holidays.includes(holiday)}
-            onClick={() => {
-              onChange("schedule", { holidays: [...schedule.holidays, holiday].sort() });
-              setHoliday("");
-            }}
-          >
-            {t("factory.ownerIntelligence.addHoliday")}
-          </Button>
-        </div>
-        <ul className="flex flex-wrap gap-2">
-          {schedule.holidays.map((day) => (
-            <li key={day} className="flex items-center gap-1 rounded-md border ps-2 text-sm">
-              {cell(day, "date")}
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                aria-label={t("factory.ownerIntelligence.removeDate", { date: cell(day, "date") })}
-                onClick={() => onChange("schedule", { holidays: schedule.holidays.filter((entry) => entry !== day) })}
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <Holidays days={schedule.holidays} onChange={(holidays) => onChange("schedule", { holidays })} />
     </Fields>
   );
 }

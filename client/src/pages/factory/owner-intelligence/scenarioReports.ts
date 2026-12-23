@@ -1,6 +1,7 @@
 /** Builds the simulated figures from an unrounded baseline. Nothing here is sent anywhere but a saved scenario. */
 import type Decimal from "decimal.js";
 import {
+  type PriceChange,
   type BreakEvenPoint,
   breakEvenScenario,
   EMPTY_SIMULATION,
@@ -76,6 +77,47 @@ const metricRow = (
   ...Object.fromEntries(METRICS.map((metric) => [metric.id, num(read(metric), PLACES[metric.kind] ?? 2)])),
 });
 
+const itemName = ({ label, item }: SimulatorBaseline["rows"][number]) =>
+  label === item ? label : label.concat(" (", item, ")");
+
+function itemTable(baseline: SimulatorBaseline, changes: readonly PriceChange[], text: Translate): ReportTable {
+  return {
+    id: "items",
+    title: text("items"),
+    columns: [
+      { id: "label", label: text("item"), kind: "text" },
+      { id: "category", label: text("category"), kind: "text" },
+      { id: "grade", label: text("grade"), kind: "text" },
+      { id: "destination", label: text("destination"), kind: "text" },
+      { id: "bales", label: text("bales"), kind: "bales" },
+      { id: "new_bales", label: text("newBales"), kind: "days", optional: true },
+      { id: "price", label: text("price"), kind: "money" },
+      { id: "new_price", label: text("newPrice"), kind: "money" },
+      { id: "value", label: text("value"), kind: "money" },
+      { id: "new_value", label: text("newValue"), kind: "money" },
+      { id: "difference", label: text("difference"), kind: "money" },
+    ],
+    rows: baseline.rows.map((row, index): ReportRow => {
+      const result = simulateRow(row, changes);
+      const before = simulateRow(row, []);
+      return {
+        key: index,
+        label: itemName(row),
+        category: row.category,
+        grade: row.grade,
+        destination: row.destination,
+        bales: row.bales,
+        new_bales: num(result.bales, 1),
+        price: num(before.price),
+        new_price: num(result.price),
+        value: num(before.value),
+        new_value: num(result.value),
+        difference: before.value === null || result.value === null ? null : num(result.value.minus(before.value)),
+      };
+    }),
+  };
+}
+
 export function simulatorTables(
   baseline: SimulatorBaseline,
   inputs: SimulatorInputs,
@@ -84,7 +126,6 @@ export function simulatorTables(
 ): { kpis: ReportKpi[]; tables: ReportTable[]; current: SimulatorTotals; next: SimulatorTotals } {
   const current = simulate(baseline, EMPTY_SIMULATION);
   const next = simulate(baseline, inputs);
-  const changes = priceChanges(inputs);
   const difference = (metric: (typeof METRICS)[number]) => {
     const [before, after] = [metric.read(current), metric.read(next)];
     return before === null || after === null ? null : after.minus(before);
@@ -116,42 +157,7 @@ export function simulatorTables(
       }),
     ],
   };
-  const items: ReportTable = {
-    id: "items",
-    title: text("items"),
-    columns: [
-      { id: "label", label: text("item"), kind: "text" },
-      { id: "category", label: text("category"), kind: "text" },
-      { id: "grade", label: text("grade"), kind: "text" },
-      { id: "destination", label: text("destination"), kind: "text" },
-      { id: "bales", label: text("bales"), kind: "bales" },
-      { id: "new_bales", label: text("newBales"), kind: "days", optional: true },
-      { id: "price", label: text("price"), kind: "money" },
-      { id: "new_price", label: text("newPrice"), kind: "money" },
-      { id: "value", label: text("value"), kind: "money" },
-      { id: "new_value", label: text("newValue"), kind: "money" },
-      { id: "difference", label: text("difference"), kind: "money" },
-    ],
-    rows: baseline.rows.map((row, index): ReportRow => {
-      const result = simulateRow(row, changes);
-      const before = simulateRow(row, []);
-      return {
-        key: index,
-        label: row.label === row.item ? row.label : `${row.label} (${row.item})`,
-        category: row.category,
-        grade: row.grade,
-        destination: row.destination,
-        bales: row.bales,
-        new_bales: num(result.bales, 1),
-        price: num(before.price),
-        new_price: num(result.price),
-        value: num(before.value),
-        new_value: num(result.value),
-        difference: before.value === null || result.value === null ? null : num(result.value.minus(before.value)),
-      };
-    }),
-  };
-  return { kpis, tables: [results, items], current, next };
+  return { kpis, tables: [results, itemTable(baseline, priceChanges(inputs), text)], current, next };
 }
 
 /** Fixed cost, value and variable cost moved by a percentage, next to the current break-even and saved scenarios. */

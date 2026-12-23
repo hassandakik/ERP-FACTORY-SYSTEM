@@ -136,9 +136,12 @@ function laborKpis(
       : "Accrued from attendance at each person's current pay rate; not posted payroll.";
   const people = dec(total.people);
   const money = (id: string, label: string, value: Amount, note: string, target = "person") =>
-    kpi(id, label, value, "money", kind, note, { table: target });
+    kpi(id, label, value, { kind: "money", source: kind, note, table: target });
   return [
-    kpi("cost_kg", "Labor cost per KG", perKg, "rate", kind, "Labor cost ÷ finished KG.", {
+    kpi("cost_kg", "Labor cost per KG", perKg, {
+      kind: "rate",
+      source: kind,
+      note: "Labor cost ÷ finished KG.",
       previous: previousPerKg,
       table: "day",
     }),
@@ -154,37 +157,77 @@ function laborKpis(
     ),
     money("overtime", "Overtime", total.overtime, "Approved attendance overtime × overtime rate."),
     money("bonus", "Bonuses", total.bonus, "Worker bonuses and posted target bonuses, on their production date."),
-    kpi(
-      "hours",
-      "Labor hours",
-      total.hours,
-      "hours",
-      "estimated",
-      "Approved machine hours; otherwise attended days × scheduled hours.",
-      { table: "person" }
-    ),
-    kpi(
-      "cost_bale",
-      "Labor cost per bale",
-      ratio(total.total, dec(made.bales)),
-      "money",
-      kind,
-      "Labor cost ÷ finished bales."
-    ),
-    kpi("kg_person", "KG per employee", ratio(made.kg, people), "kg", "recorded", "Finished KG ÷ people who attended."),
-    kpi("kg_hour", "KG per labor hour", ratio(made.kg, total.hours), "kg", "estimated", "Finished KG ÷ labor hours."),
+    kpi("hours", "Labor hours", total.hours, {
+      kind: "hours",
+      source: "estimated",
+      note: "Approved machine hours; otherwise attended days × scheduled hours.",
+      table: "person",
+    }),
+    kpi("cost_bale", "Labor cost per bale", ratio(total.total, dec(made.bales)), {
+      kind: "money",
+      source: kind,
+      note: "Labor cost ÷ finished bales.",
+    }),
+    kpi("kg_person", "KG per employee", ratio(made.kg, people), {
+      kind: "kg",
+      source: "recorded",
+      note: "Finished KG ÷ people who attended.",
+    }),
+    kpi("kg_hour", "KG per labor hour", ratio(made.kg, total.hours), {
+      kind: "kg",
+      source: "estimated",
+      note: "Finished KG ÷ labor hours.",
+    }),
     ...(context.selling
       ? [
-          kpi(
-            "value_share",
-            "Labor as % of production value",
-            percentOf(total.total, made.value),
-            "percent",
-            "estimated",
-            "Labor cost ÷ production value."
-          ),
+          kpi("value_share", "Labor as % of production value", percentOf(total.total, made.value), {
+            kind: "percent",
+            source: "estimated",
+            note: "Labor cost ÷ production value.",
+          }),
         ]
       : []),
+  ];
+}
+
+function laborTables(labor: LaborFacts, facts: ProductionFacts): ReportTable[] {
+  return [
+    table(
+      {
+        id: "person",
+        title: "By employee",
+        first: "Employee",
+        note: "Each bale is credited to the one worker who finished it, so linked teams are not counted twice.",
+      },
+      labor.person,
+      byKey(facts.worker.map((fact) => ({ ...fact, key: `w${fact.key}` })))
+    ),
+    table(
+      { id: "department", title: "By department", first: "Department", detail: "department" },
+      labor.department,
+      byKey(facts.department)
+    ),
+    {
+      id: "machine",
+      title: "By pressing machine",
+      note: "Estimated: direct labor is shared by the KG confirmed on each machine.",
+      columns: [
+        col("label", "Machine"),
+        col("kg", "KG", "kg"),
+        col("bales", "Bales", "bales"),
+        col("total", "Labor share", "money"),
+        col("cost_kg", "Labor / KG", "rate"),
+      ],
+      rows: machineRows(labor, facts),
+      detail: { machine: "key" },
+    },
+    table({ id: "day", title: "By day", first: "Date", detail: "day" }, labor.day, byKey(facts.day)),
+    table(
+      { id: "week", title: "By week", first: "Week starting" },
+      rollUp(labor.day, weekStart, addLabor),
+      byKey(rollUp(facts.day, weekStart, addMade))
+    ),
+    table({ id: "month", title: "By month", first: "Month" }, labor.month, byKey(rollUp(facts.day, monthOf, addMade))),
   ];
 }
 
@@ -228,48 +271,7 @@ export async function laborReport(context: ReportContext): Promise<IntelligenceR
         rows: days,
       },
     ],
-    tables: [
-      table(
-        {
-          id: "person",
-          title: "By employee",
-          first: "Employee",
-          note: "Each bale is credited to the one worker who finished it, so linked teams are not counted twice.",
-        },
-        labor.person,
-        byKey(facts.worker.map((fact) => ({ ...fact, key: `w${fact.key}` })))
-      ),
-      table(
-        { id: "department", title: "By department", first: "Department", detail: "department" },
-        labor.department,
-        byKey(facts.department)
-      ),
-      {
-        id: "machine",
-        title: "By pressing machine",
-        note: "Estimated: direct labor is shared by the KG confirmed on each machine.",
-        columns: [
-          col("label", "Machine"),
-          col("kg", "KG", "kg"),
-          col("bales", "Bales", "bales"),
-          col("total", "Labor share", "money"),
-          col("cost_kg", "Labor / KG", "rate"),
-        ],
-        rows: machineRows(labor, facts),
-        detail: { machine: "key" },
-      },
-      table({ id: "day", title: "By day", first: "Date", detail: "day" }, labor.day, byKey(facts.day)),
-      table(
-        { id: "week", title: "By week", first: "Week starting" },
-        rollUp(labor.day, weekStart, addLabor),
-        byKey(rollUp(facts.day, weekStart, addMade))
-      ),
-      table(
-        { id: "month", title: "By month", first: "Month" },
-        labor.month,
-        byKey(rollUp(facts.day, monthOf, addMade))
-      ),
-    ],
+    tables: laborTables(labor, facts),
   });
 }
 

@@ -123,75 +123,53 @@ function deadStockKpis(context: ReportContext, items: StockItem[]): ReportKpi[] 
   const dead = items.filter(isDead);
   const count = (name: StockClass) => dec(items.filter((item) => item.verdict.classification === name).length);
   return [
-    kpi(
-      "dead_items",
-      "Potential dead stock items",
-      dec(dead.length),
-      "count",
-      "estimated",
-      "Includes items an owner confirmed.",
-      { tone: dead.length > 0 ? "warn" : "good", table: "items" }
-    ),
-    kpi(
-      "dead_bales",
-      "Bales in those items",
-      dec(dead.reduce((sum, item) => sum + Number(item.row.bales), 0)),
-      "bales",
-      "recorded",
-      "Bales still in stock.",
-      {
-        table: "items",
-      }
-    ),
-    kpi(
-      "dead_kg",
-      "KG in those items",
-      sumKnown(dead.map((item) => known(item.row.kg))) ?? ZERO,
-      "kg",
-      "recorded",
-      "Recorded bale weights.",
-      { table: "items" }
-    ),
+    kpi("dead_items", "Potential dead stock items", dec(dead.length), {
+      kind: "count",
+      source: "estimated",
+      note: "Includes items an owner confirmed.",
+      tone: dead.length > 0 ? "warn" : "good",
+      table: "items",
+    }),
+    kpi("dead_bales", "Bales in those items", dec(dead.reduce((sum, item) => sum + Number(item.row.bales), 0)), {
+      kind: "bales",
+      source: "recorded",
+      note: "Bales still in stock.",
+      table: "items",
+    }),
+    kpi("dead_kg", "KG in those items", sumKnown(dead.map((item) => known(item.row.kg))) ?? ZERO, {
+      kind: "kg",
+      source: "recorded",
+      note: "Recorded bale weights.",
+      table: "items",
+    }),
     ...(context.costs
       ? [
-          kpi(
-            "dead_cost",
-            "Cost tied up",
-            sumKnown(dead.map((item) => known(item.row.cost))),
-            "money",
-            "recorded",
-            "Recorded cost of those bales.",
-            { table: "items" }
-          ),
+          kpi("dead_cost", "Cost tied up", sumKnown(dead.map((item) => known(item.row.cost))), {
+            kind: "money",
+            source: "recorded",
+            note: "Recorded cost of those bales.",
+            table: "items",
+          }),
         ]
       : []),
-    kpi(
-      "at_risk",
-      "At-risk items",
-      count("At Risk"),
-      "count",
-      "estimated",
-      "Too much stock for the demand, or falling sales.",
-      { table: "class" }
-    ),
-    kpi(
-      "slow",
-      "Slow-moving items",
-      count("Slow Moving"),
-      "count",
-      "estimated",
-      "Demand exists, but stock covers a long period.",
-      { table: "class" }
-    ),
-    kpi(
-      "fast",
-      "Fast-moving items",
-      count("Fast Moving"),
-      "count",
-      "estimated",
-      "Stock covers a short period of demand.",
-      { table: "class" }
-    ),
+    kpi("at_risk", "At-risk items", count("At Risk"), {
+      kind: "count",
+      source: "estimated",
+      note: "Too much stock for the demand, or falling sales.",
+      table: "class",
+    }),
+    kpi("slow", "Slow-moving items", count("Slow Moving"), {
+      kind: "count",
+      source: "estimated",
+      note: "Demand exists, but stock covers a long period.",
+      table: "class",
+    }),
+    kpi("fast", "Fast-moving items", count("Fast Moving"), {
+      kind: "count",
+      source: "estimated",
+      note: "Stock covers a short period of demand.",
+      table: "class",
+    }),
   ];
 }
 

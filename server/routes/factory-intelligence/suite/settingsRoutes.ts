@@ -16,7 +16,7 @@ import {
   loadSettingHistory,
   saveIntelligenceSettings,
 } from "../../../services/factory-intelligence/settingsStore";
-import { requireSettingsAccess, sendFailure } from "./featureGate";
+import { deny, requireSettingsAccess, sendFailure } from "./featureGate";
 
 const saveInput = {
   query: emptyQuery,
@@ -79,10 +79,10 @@ export function registerIntelligenceSettingsRoutes(app: Express, requireAuth: Re
         body.config.ownerDashboard.allowAdmins &&
         !before.config.ownerDashboard.allowAdmins
       )
-        return void res.status(403).json({ message: "Only an owner can open the Owner Control Dashboard to Admins." });
+        return void deny(res, 403, "Only an owner can open the Owner Control Dashboard to Admins.", "OWNER_ONLY");
       const saved = await saveIntelligenceSettings({ companyId, actor, ...body });
       if (saved.conflict)
-        return void res.status(409).json({ message: "Someone else saved these settings. Reload and try again." });
+        return void deny(res, 409, "Someone else saved these settings. Reload and try again.", "CONFLICT");
       const changes = describeChanges(before, saved.state);
       if (changes.length > 0)
         await writeAuditEvent({

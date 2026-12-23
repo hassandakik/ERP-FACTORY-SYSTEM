@@ -200,12 +200,30 @@ export async function loadDestinations(
   });
 }
 
+type FoundItem = MhdIdentity & { metrics: MhdPerformance };
+type ItemNames = Map<number, { name: string; uom: string | null }>;
+
+/** One factory article in one destination: the item to plan for, or why it cannot be planned. */
+function matchOne(
+  company: ItemMarketCompany,
+  code: string,
+  row: FoundItem | "conflict",
+  names: ItemNames
+): DestinationItem | MatchIssue {
+  if (row === "conflict")
+    return { company: company.name, code, name: "", issue: "Ambiguous: the code matches more than one item" };
+  const { name = "", uom: unit } = names.get(row.id) ?? {};
+  const uom = (unit ?? "").trim().toUpperCase();
+  if (WEIGHT_UNITS.has(uom)) return { company: company.name, code: row.code, name, issue: `Unit is ${uom}, not bales` };
+  return { id: row.id, company, code: row.code, name, uom, metrics: row.metrics };
+}
+
 function joinMatches(
   factoryId: number,
   companies: ItemMarketCompany[],
   identities: MhdIdentity[],
-  rows: (MhdIdentity & { metrics: MhdPerformance })[],
-  names: Map<number, { name: string; uom: string | null }>
+  rows: FoundItem[],
+  names: ItemNames
 ): DestinationData {
   const { items } = matchMhdItems(
     factoryId,
@@ -214,44 +232,30 @@ function joinMatches(
   );
   const byId = new Map(rows.map((row) => [row.id, row]));
   const companyById = new Map(companies.map((company) => [company.id, company]));
+  const pairs = identities.flatMap(({ id, code }) =>
+    Object.entries(items[id] ?? {}).flatMap(([companyId, target]) => {
+      const company = companyById.get(Number(companyId));
+      const row = target === "conflict" ? target : byId.get(target);
+      return company && row ? [{ company, code, row }] : [];
+    })
+  );
   const matched: DestinationData["matched"] = new Map();
   const issues: MatchIssue[] = [];
-  const used = new Set<number>();
-  for (const identity of identities) {
-    for (const [companyId, target] of Object.entries(items[identity.id] ?? {})) {
-      const company = companyById.get(Number(companyId));
-      if (!company) continue;
-      if (target === "conflict") {
-        issues.push({
-          company: company.name,
-          code: identity.code,
-          name: "",
-          issue: "Ambiguous: the code matches more than one item",
-        });
-        continue;
-      }
-      const row = byId.get(target);
-      if (!row) continue;
-      used.add(row.id);
-      const uom = (names.get(row.id)?.uom ?? "").trim().toUpperCase();
-      const name = names.get(row.id)?.name ?? "";
-      if (WEIGHT_UNITS.has(uom)) {
-        issues.push({ company: company.name, code: row.code, name, issue: `Unit is ${uom}, not bales` });
-        continue;
-      }
-      const targets = matched.get(identity.code) ?? new Map<number, DestinationItem>();
-      targets.set(company.id, { id: row.id, company, code: row.code, name, uom, metrics: row.metrics });
-      matched.set(identity.code, targets);
-    }
+  for (const { company, code, row } of pairs) {
+    const found = matchOne(company, code, row, names);
+    if ("issue" in found) issues.push(found);
+    else matched.set(code, (matched.get(code) ?? new Map<number, DestinationItem>()).set(company.id, found));
   }
-  for (const row of rows)
-    if (!used.has(row.id) && Number(row.metrics.sold) > 0)
-      issues.push({
-        company: companyById.get(row.companyId)?.name ?? "",
-        code: row.code,
-        name: names.get(row.id)?.name ?? "",
-        issue: "Sold there, but no factory article has this code",
-      });
+  const used = new Set(pairs.map(({ row }) => (row === "conflict" ? null : row.id)));
+  const unknown = rows.filter((row) => !used.has(row.id) && Number(row.metrics.sold) > 0);
+  issues.push(
+    ...unknown.map((row) => ({
+      company: companyById.get(row.companyId)?.name ?? "",
+      code: row.code,
+      name: names.get(row.id)?.name ?? "",
+      issue: "Sold there, but no factory article has this code",
+    }))
+  );
   return { companies, matched, issues };
 }
 

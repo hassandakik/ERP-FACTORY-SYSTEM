@@ -28,6 +28,33 @@ const updateFactorySettingsInput = {
   body: z.record(z.string(), z.unknown()),
 } satisfies RequestSchemas;
 
+const featureFlags = [
+  "dashboardEnabled",
+  "kpisEnabled",
+  "profitabilityEnabled",
+  "alertsEnabled",
+  "supplierScoringEnabled",
+  "mixOptimizerEnabled",
+  "traceabilityEnabled",
+  "balePhotosEnabled",
+  "wasteTrackingEnabled",
+  "cashflowEnabled",
+  "rolesEnabled",
+  "netProfitEnabled",
+  "productionSummaryEnabled",
+  "supplierReportEnabled",
+  "supplierStatementEnabled",
+  "hideSellingPrice",
+  "hideAvgCost",
+] as const;
+const KNOWN_SETTINGS_COLUMNS = new Set(["companyId", "laborCostPerKg", "overheadPerKg", ...featureFlags]);
+
+/** Every other setting goes to the extraSettings JSONB. The intelligence switches have their own audited save. */
+const isExtraSetting = (key: string) =>
+  !KNOWN_SETTINGS_COLUMNS.has(key) &&
+  !["id", "updatedAt", "extraSettings"].includes(key) &&
+  !INTELLIGENCE_FLAGS.has(key);
+
 export function registerFactorySettingsRoutes(app: Express, requireAuth: AuthMiddleware, db: AppDb) {
   // ───────────────────────────────────────────────
   // 1. Settings CRUD
@@ -71,27 +98,6 @@ export function registerFactorySettingsRoutes(app: Express, requireAuth: AuthMid
 
   registerFactoryPriorityRoutes(app, requireAuth, db);
 
-  const featureFlags = [
-    "dashboardEnabled",
-    "kpisEnabled",
-    "profitabilityEnabled",
-    "alertsEnabled",
-    "supplierScoringEnabled",
-    "mixOptimizerEnabled",
-    "traceabilityEnabled",
-    "balePhotosEnabled",
-    "wasteTrackingEnabled",
-    "cashflowEnabled",
-    "rolesEnabled",
-    "netProfitEnabled",
-    "productionSummaryEnabled",
-    "supplierReportEnabled",
-    "supplierStatementEnabled",
-    "hideSellingPrice",
-    "hideAvgCost",
-  ] as const;
-  const KNOWN_SETTINGS_COLUMNS = new Set(["companyId", "laborCostPerKg", "overheadPerKg", ...featureFlags]);
-
   app.put(
     "/api/factory/settings",
     requireAuth,
@@ -115,15 +121,7 @@ export function registerFactorySettingsRoutes(app: Express, requireAuth: AuthMid
         if (overheadPerKg !== undefined) updateData.overheadPerKg = String(overheadPerKg);
 
         // Collect any extra boolean/string settings into extraSettings JSONB
-        const extraKeys = Object.keys(req.body).filter(
-          (k) =>
-            !KNOWN_SETTINGS_COLUMNS.has(k) &&
-            k !== "id" &&
-            k !== "updatedAt" &&
-            k !== "extraSettings" &&
-            // Read-only here: only the audited Factory Intelligence save changes these switches.
-            !INTELLIGENCE_FLAGS.has(k)
-        );
+        const extraKeys = Object.keys(req.body).filter(isExtraSetting);
         if (extraKeys.length > 0) {
           // Build the patch from own entries (never bracket writes keyed by user
           // input) and drop prototype-shaped keys entirely.

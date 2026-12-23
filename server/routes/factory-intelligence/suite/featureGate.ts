@@ -40,6 +40,13 @@ export function deny(res: Response, status: number, message: string, code: strin
   return null;
 }
 
+/** The owner dashboard stays closed to Admins until an owner allows it. */
+function openToRole(pageKey: string, state: FeatureAccess["state"], role: string): boolean {
+  const page = FACTORY_INTELLIGENCE_PAGES.find((entry) => entry.key === pageKey);
+  const flags = intelligenceFlags(state.switches, state.config.ownerDashboard.allowAdmins);
+  return page !== undefined && factoryPageFeatureEnabled(page, flags, role);
+}
+
 export async function requireFeature(
   req: Request,
   res: Response,
@@ -59,11 +66,7 @@ export async function requireFeature(
   const state = await loadIntelligenceState(companyId);
   if (!state.switches[key])
     return deny(res, 403, `${feature.label} is switched off for this factory.`, "FEATURE_DISABLED");
-  const page = FACTORY_INTELLIGENCE_PAGES.find((entry) => entry.key === feature.pageKey);
-  if (
-    !page ||
-    !factoryPageFeatureEnabled(page, intelligenceFlags(state.switches, state.config.ownerDashboard.allowAdmins), role)
-  )
+  if (!openToRole(feature.pageKey, state, role))
     return deny(res, 403, "Only an owner can open this page.", "OWNER_ONLY");
   const { costs, selling } = reader.visibility;
   if ((feature.needsCosts && !costs) || (feature.needsSelling && !selling))
@@ -88,10 +91,8 @@ export async function requireSettingsAccess(req: Request, res: Response) {
 export function sendFailure(res: Response, error: unknown) {
   if (res.headersSent) return;
   if (error instanceof ReportQueueFullError) {
-    res
-      .status(503)
-      .set("Retry-After", "5")
-      .json({ message: "Many reports are running. Try again in a moment.", code: "BUSY" });
+    res.set("Retry-After", "5");
+    deny(res, 503, "Many reports are running. Try again in a moment.", "BUSY");
     return;
   }
   const status = errorStatus(error);

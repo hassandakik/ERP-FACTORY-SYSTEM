@@ -35,21 +35,56 @@ export interface StockVerdict {
 
 type Rules = IntelligenceConfig["deadStock"];
 
-function signalsOf(signals: StockSignals, rules: Rules, coverageMonths: number | null, sellThrough: number | null) {
-  const reasons: string[] = [];
-  const idle = signals.daysWithoutDemand ?? signals.historyDays;
-  if (idle !== null && idle >= rules.noDemandDays) reasons.push(`No outside sale for ${idle} days`);
-  if (signals.oldestDays !== null && signals.oldestDays > rules.ageDays)
-    reasons.push(`Oldest bale is ${signals.oldestDays} days old`);
-  if (coverageMonths !== null && coverageMonths > rules.coverageMonths)
-    reasons.push(`Stock covers ${coverageMonths.toFixed(1)} months of demand`);
-  if (sellThrough !== null && sellThrough < rules.lowSellThroughPercent)
-    reasons.push(`Only ${sellThrough.toFixed(0)}% of available bales sold`);
-  if (signals.soldBefore > 0 && signals.sold < (signals.soldBefore * rules.decliningPercent) / 100)
-    reasons.push(`Sales fell from ${signals.soldBefore} to ${signals.sold} bales`);
-  if (signals.produced > 0 && signals.produced > signals.sold * 2)
-    reasons.push(`Still produced: ${signals.produced} bales against ${signals.sold} sold`);
-  return reasons;
+/** Figures every rule needs, worked out once. */
+function measure(signals: StockSignals, rules: Rules) {
+  const available = signals.bales + signals.sold;
+  return {
+    coverageMonths: signals.monthlyDemand > 0 ? signals.bales / signals.monthlyDemand : null,
+    sellThroughPercent: available > 0 ? (signals.sold / available) * 100 : null,
+    declining: signals.soldBefore > 0 && signals.sold < (signals.soldBefore * rules.decliningPercent) / 100,
+    idleDays: signals.daysWithoutDemand ?? signals.historyDays,
+  };
+}
+type Measures = ReturnType<typeof measure>;
+
+/** A missing figure never meets a limit. */
+const atLeast = (value: number | null, limit: number) => value !== null && value >= limit;
+const above = (value: number | null, limit: number) => value !== null && value > limit;
+const below = (value: number | null, limit: number) => value !== null && value < limit;
+
+function reasonsFor(signals: StockSignals, rules: Rules, measures: Measures): string[] {
+  const { coverageMonths, sellThroughPercent, declining, idleDays } = measures;
+  const found: [boolean, string][] = [
+    [atLeast(idleDays, rules.noDemandDays), `No outside sale for ${idleDays} days`],
+    [above(signals.oldestDays, rules.ageDays), `Oldest bale is ${signals.oldestDays} days old`],
+    [above(coverageMonths, rules.coverageMonths), `Stock covers ${coverageMonths?.toFixed(1)} months of demand`],
+    [
+      below(sellThroughPercent, rules.lowSellThroughPercent),
+      `Only ${sellThroughPercent?.toFixed(0)}% of available bales sold`,
+    ],
+    [declining, `Sales fell from ${signals.soldBefore} to ${signals.sold} bales`],
+    [
+      signals.produced > 0 && signals.produced > signals.sold * 2,
+      `Still produced: ${signals.produced} bales against ${signals.sold} sold`,
+    ],
+  ];
+  return found.flatMap(([applies, text]) => (applies ? [text] : []));
+}
+
+function paceOf(coverageMonths: number, rules: Rules): StockClass {
+  if (coverageMonths > rules.slowCoverageMonths) return "Slow Moving";
+  return coverageMonths <= rules.fastCoverageMonths ? "Fast Moving" : "Normal";
+}
+
+function classOf(signals: StockSignals, rules: Rules, measures: Measures, reasons: number): StockClass {
+  const { coverageMonths, declining, idleDays } = measures;
+  const { historyDays } = signals;
+  if (signals.confirmed) return "Confirmed by Owner";
+  if (historyDays === null || (historyDays < rules.minimumHistoryDays && signals.sold === 0))
+    return "Insufficient Data";
+  if (atLeast(idleDays, rules.noDemandDays)) return "Potential Dead Stock";
+  if (coverageMonths === null || coverageMonths > rules.coverageMonths || (declining && reasons > 1)) return "At Risk";
+  return paceOf(coverageMonths, rules);
 }
 
 function recommend(classification: StockClass, signals: StockSignals, declining: boolean): string {
@@ -66,27 +101,14 @@ function recommend(classification: StockClass, signals: StockSignals, declining:
 }
 
 export function classifyStock(signals: StockSignals, rules: Rules): StockVerdict {
-  const coverageMonths = signals.monthlyDemand > 0 ? signals.bales / signals.monthlyDemand : null;
-  const available = signals.bales + signals.sold;
-  const sellThroughPercent = available > 0 ? (signals.sold / available) * 100 : null;
-  const reasons = signalsOf(signals, rules, coverageMonths, sellThroughPercent);
-  const declining = signals.soldBefore > 0 && signals.sold < (signals.soldBefore * rules.decliningPercent) / 100;
-  const idle = signals.daysWithoutDemand ?? signals.historyDays;
-  let classification: StockClass;
-  if (signals.confirmed) classification = "Confirmed by Owner";
-  else if (signals.historyDays === null || (signals.historyDays < rules.minimumHistoryDays && signals.sold === 0))
-    classification = "Insufficient Data";
-  else if (idle !== null && idle >= rules.noDemandDays) classification = "Potential Dead Stock";
-  else if (coverageMonths === null || coverageMonths > rules.coverageMonths || (declining && reasons.length > 1))
-    classification = "At Risk";
-  else if (coverageMonths > rules.slowCoverageMonths) classification = "Slow Moving";
-  else if (coverageMonths <= rules.fastCoverageMonths) classification = "Fast Moving";
-  else classification = "Normal";
+  const measures = measure(signals, rules);
+  const reasons = reasonsFor(signals, rules, measures);
+  const classification = classOf(signals, rules, measures, reasons.length);
   return {
     classification,
     reasons,
-    action: recommend(classification, signals, declining),
-    coverageMonths,
-    sellThroughPercent,
+    action: recommend(classification, signals, measures.declining),
+    coverageMonths: measures.coverageMonths,
+    sellThroughPercent: measures.sellThroughPercent,
   };
 }

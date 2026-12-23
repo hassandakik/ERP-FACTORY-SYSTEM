@@ -5,12 +5,11 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryCatalog } from "@/i18n/catalog/factory";
 import { NumberField } from "../NumberField";
 import { OptionPicker } from "../OptionPicker";
-import { ChoiceField, type SectionProps } from "./fields";
+import { ChoiceField } from "../ChoiceField";
+import { type SectionProps } from "./fields";
 
-/** Which ledger accounts count as production expense, and how each one behaves when output changes. */
-export function ExpenseRules({ config, choices, onChange }: Pick<SectionProps, "config" | "choices" | "onChange">) {
+function useRuleLabels() {
   const { t } = useModuleTranslation(factoryCatalog);
-  const { rules } = config.expenses;
   const kinds: Record<ExpenseKind, string> = {
     electricity: t("factory.ownerIntelligence.electricity"),
     generator: t("factory.ownerIntelligence.generatorAndDiesel"),
@@ -23,6 +22,14 @@ export function ExpenseRules({ config, choices, onChange }: Pick<SectionProps, "
     variable: t("factory.ownerIntelligence.variable"),
     mixed: t("factory.ownerIntelligence.mixed"),
   };
+  return { kinds, behaviours };
+}
+
+/** Which ledger accounts count as production expense, and how each one behaves when output changes. */
+export function ExpenseRules({ config, choices, onChange }: Pick<SectionProps, "config" | "choices" | "onChange">) {
+  const { t } = useModuleTranslation(factoryCatalog);
+  const { rules } = config.expenses;
+  const { kinds, behaviours } = useRuleLabels();
   const save = (next: ExpenseRule[]) => onChange("expenses", { rules: next });
   const set = (index: number, change: Partial<ExpenseRule>) =>
     save(rules.map((rule, at) => (at === index ? { ...rule, ...change } : rule)));

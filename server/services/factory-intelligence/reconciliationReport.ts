@@ -56,43 +56,36 @@ function statusKpis(lines: Summary["lines"], counts: ReadonlyMap<string, number>
   const of = (status: ReconciliationStatus) => lines.filter((entry) => entry.status === status).length;
   const problems = [...counts.values()].reduce((sum, count) => sum + count, 0);
   return [
-    kpi(
-      "reconciled",
-      "Reconciled",
-      dec(of("Reconciled")),
-      "count",
-      "recorded",
-      "Lines where a separate record agrees within the tolerance.",
-      { table: "summary" }
-    ),
-    kpi(
-      "unexplained",
-      "Unexplained",
-      dec(of("Unexplained")),
-      "count",
-      "recorded",
-      "Lines where a separate record disagrees.",
-      { tone: of("Unexplained") > 0 ? "bad" : "good", table: "summary" }
-    ),
-    kpi(
-      "warnings",
-      "Warnings",
-      dec(of("Warning")),
-      "count",
-      "recorded",
-      "Differences caused by dates or valuation methods.",
-      { tone: of("Warning") > 0 ? "warn" : undefined, table: "summary" }
-    ),
-    kpi(
-      "insufficient",
-      "Not verifiable",
-      dec(of("Insufficient information")),
-      "count",
-      "recorded",
-      "Lines with no independent record. Enter a count to verify them.",
-      { table: "summary" }
-    ),
-    kpi("problems", "Records to check", dec(problems), "count", "recorded", "Rows found by the data checks below.", {
+    kpi("reconciled", "Reconciled", dec(of("Reconciled")), {
+      kind: "count",
+      source: "recorded",
+      note: "Lines where a separate record agrees within the tolerance.",
+      table: "summary",
+    }),
+    kpi("unexplained", "Unexplained", dec(of("Unexplained")), {
+      kind: "count",
+      source: "recorded",
+      note: "Lines where a separate record disagrees.",
+      tone: of("Unexplained") > 0 ? "bad" : "good",
+      table: "summary",
+    }),
+    kpi("warnings", "Warnings", dec(of("Warning")), {
+      kind: "count",
+      source: "recorded",
+      note: "Differences caused by dates or valuation methods.",
+      tone: of("Warning") > 0 ? "warn" : undefined,
+      table: "summary",
+    }),
+    kpi("insufficient", "Not verifiable", dec(of("Insufficient information")), {
+      kind: "count",
+      source: "recorded",
+      note: "Lines with no independent record. Enter a count to verify them.",
+      table: "summary",
+    }),
+    kpi("problems", "Records to check", dec(problems), {
+      kind: "count",
+      source: "recorded",
+      note: "Rows found by the data checks below.",
       tone: problems > 0 ? "warn" : "good",
       table: "checks",
     }),

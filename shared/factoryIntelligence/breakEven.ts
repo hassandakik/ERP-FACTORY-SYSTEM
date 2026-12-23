@@ -162,46 +162,48 @@ export function simulateRow(row: SimulatorRow, changes: readonly PriceChange[]) 
   return { price, bales, kg: quantity.times(row.kg), value: price === null ? null : price.times(bales) };
 }
 
-export function simulate(baseline: SimulatorBaseline, inputs: SimulatorInputs): SimulatorTotals {
-  let value: Decimal = ZERO;
-  let kg: Decimal = ZERO;
-  let baseKg: Decimal = ZERO;
-  let pricedKg: Decimal = ZERO;
-  let bales: Decimal = ZERO;
-  let unpricedBales = 0;
-  const changes = priceChanges(inputs);
+const per = (value: Decimal | null, amount: Decimal) => (value === null || amount.isZero() ? null : value.div(amount));
+
+/** Output and value of every row after the changes. */
+function simulatedOutput(baseline: SimulatorBaseline, changes: readonly PriceChange[]) {
+  const sum = { value: ZERO, kg: ZERO, baseKg: ZERO, pricedKg: ZERO, bales: ZERO, unpricedBales: 0 };
   for (const row of baseline.rows) {
     const result = simulateRow(row, changes);
-    baseKg = baseKg.plus(row.kg);
-    kg = kg.plus(result.kg);
-    bales = bales.plus(result.bales);
-    if (result.value === null) unpricedBales += row.bales;
+    sum.baseKg = sum.baseKg.plus(row.kg);
+    sum.kg = sum.kg.plus(result.kg);
+    sum.bales = sum.bales.plus(result.bales);
+    if (result.value === null) sum.unpricedBales += row.bales;
     else {
-      value = value.plus(result.value);
-      pricedKg = pricedKg.plus(result.kg);
+      sum.value = sum.value.plus(result.value);
+      sum.pricedKg = sum.pricedKg.plus(result.kg);
     }
   }
-  const labor = factor(inputs.laborPercent);
-  const expense = factor(inputs.expensePercent);
-  const operating = new D(baseline.laborCost).times(labor).plus(new D(baseline.expenseCost).times(expense));
-  const operatingBase = new D(baseline.laborCost).plus(baseline.expenseCost);
+  return sum;
+}
+
+function simulatedCost(baseline: SimulatorBaseline, inputs: SimulatorInputs, volume: Decimal) {
+  const labor = new D(baseline.laborCost).times(factor(inputs.laborPercent));
+  const operating = labor.plus(new D(baseline.expenseCost).times(factor(inputs.expensePercent)));
   // Labor and expenses move together here: the baseline split between fixed and variable is kept.
-  const scale = operatingBase.isZero() ? new D(1) : operating.div(operatingBase);
-  const volume = baseKg.isZero() ? new D(1) : kg.div(baseKg);
+  const scale = per(operating, new D(baseline.laborCost).plus(baseline.expenseCost)) ?? new D(1);
   const fixed = new D(baseline.fixedCost).times(scale);
   const variableOther = new D(baseline.variableOther).times(scale).times(volume);
-  const material =
-    baseline.materialCost === null
-      ? null
-      : new D(baseline.materialCost).times(factor(inputs.materialPercent)).times(volume);
-  const cost = material === null ? null : material.plus(variableOther).plus(fixed);
+  if (baseline.materialCost === null) return { fixed, variable: null, cost: null };
+  const material = new D(baseline.materialCost).times(factor(inputs.materialPercent)).times(volume);
+  const variable = material.plus(variableOther);
+  return { fixed, variable, cost: variable.plus(fixed) };
+}
+
+export function simulate(baseline: SimulatorBaseline, inputs: SimulatorInputs): SimulatorTotals {
+  const { value, kg, baseKg, pricedKg, bales, unpricedBales } = simulatedOutput(baseline, priceChanges(inputs));
+  const { fixed, variable, cost } = simulatedCost(baseline, inputs, per(kg, baseKg) ?? new D(1));
   const profit = cost === null ? null : value.minus(cost);
   const point = breakEven({
     fixedCost: fixed,
-    valuePerKg: pricedKg.isZero() ? null : value.div(pricedKg),
-    variablePerKg: material === null || kg.isZero() ? null : material.plus(variableOther).div(kg),
+    valuePerKg: per(value, pricedKg),
+    variablePerKg: per(variable, kg),
     actualKg: kg,
-    kgPerBale: bales.isZero() ? null : kg.div(bales),
+    kgPerBale: per(kg, bales),
   });
   return {
     value,
@@ -209,8 +211,8 @@ export function simulate(baseline: SimulatorBaseline, inputs: SimulatorInputs): 
     bales,
     cost,
     profit,
-    marginPercent: profit === null || value.isZero() ? null : profit.div(value).times(100),
-    profitPerKg: profit === null || kg.isZero() ? null : profit.div(kg),
+    marginPercent: per(profit, value)?.times(100) ?? null,
+    profitPerKg: per(profit, kg),
     breakEvenKg: point.breakEvenKg,
     unpricedBales,
   };

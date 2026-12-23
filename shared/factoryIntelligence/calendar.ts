@@ -64,30 +64,25 @@ export const NAMED_PERIODS = [
 ] as const;
 export type NamedPeriod = (typeof NAMED_PERIODS)[number];
 
+const yearSpan = (year: number, to = `${year}-12-31`) => ({ from: `${year}-01-01`, to });
+const yearOf = (day: string) => Number(day.slice(0, 4));
+
+const PERIOD_RANGE: Record<NamedPeriod, (today: string) => { from: string; to: string }> = {
+  today: (today) => ({ from: today, to: today }),
+  yesterday: (today) => ({ from: addDays(today, -1), to: addDays(today, -1) }),
+  this_week: (today) => ({ from: weekStart(today), to: today }),
+  last_week: (today) => ({ from: addDays(weekStart(today), -7), to: addDays(weekStart(today), -1) }),
+  this_month: (today) => ({ from: monthStart(today), to: today }),
+  last_month: (today) => {
+    const end = addDays(monthStart(today), -1);
+    return { from: monthStart(end), to: end };
+  },
+  this_year: (today) => yearSpan(yearOf(today), today),
+  last_year: (today) => yearSpan(yearOf(today) - 1),
+};
+
 /** A named period in the factory's own calendar: running periods end today, past ones are complete. */
-export function namedPeriod(name: NamedPeriod, today: string): { from: string; to: string } {
-  const year = Number(today.slice(0, 4));
-  switch (name) {
-    case "today":
-      return { from: today, to: today };
-    case "yesterday":
-      return { from: addDays(today, -1), to: addDays(today, -1) };
-    case "this_week":
-      return { from: weekStart(today), to: today };
-    case "last_week":
-      return { from: addDays(weekStart(today), -7), to: addDays(weekStart(today), -1) };
-    case "this_month":
-      return { from: monthStart(today), to: today };
-    case "last_month": {
-      const end = addDays(monthStart(today), -1);
-      return { from: monthStart(end), to: end };
-    }
-    case "this_year":
-      return { from: `${year}-01-01`, to: today };
-    case "last_year":
-      return { from: `${year - 1}-01-01`, to: `${year - 1}-12-31` };
-  }
-}
+export const namedPeriod = (name: NamedPeriod, today: string) => PERIOD_RANGE[name](today);
 
 /** The period of the same length that ends the day before `from`. */
 export function previousPeriod(from: string, to: string): { from: string; to: string } {

@@ -39,99 +39,83 @@ export interface IntelligenceFeature {
 
 function feature(
   key: IntelligenceFeatureKey,
-  label: string,
-  flag: string,
-  needsCosts: boolean,
-  description: string,
-  route = `/factory/intelligence/${key}`
+  parts: Pick<IntelligenceFeature, "label" | "flag" | "needsCosts" | "description"> & { route?: string }
 ): IntelligenceFeature {
-  return {
-    key,
-    label,
-    description,
-    flag,
-    route,
-    pageKey: route.slice(1),
-    needsCosts,
-    needsSelling: needsCosts && key !== "labor-cost",
-  };
+  const { route = `/factory/intelligence/${key}`, ...rest } = parts;
+  return { key, ...rest, route, pageKey: route.slice(1), needsSelling: parts.needsCosts && key !== "labor-cost" };
 }
 
-export const INTELLIGENCE_FEATURES: readonly IntelligenceFeature[] = [
-  feature(
-    "owner-dashboard",
-    "Owner Control Dashboard",
-    "ownerControlDashboardEnabled",
-    false,
-    "One page for owners: production, stock, attendance, alerts and the KPIs of the other enabled features.",
-    "/factory/owner-control-dashboard"
-  ),
-  feature(
-    "live-profit",
-    "Live Factory Profit",
-    "liveFactoryProfitEnabled",
-    true,
-    "Estimated operating profit of production after material, labor, energy, packaging and indirect costs."
-  ),
-  feature(
-    "break-even",
-    "Break-even Calculator",
-    "breakEvenCalculatorEnabled",
-    true,
-    "The KG and bales needed to cover fixed costs, and when today's production should reach them."
-  ),
-  feature(
-    "expected-actual",
-    "Expected vs Actual Production",
-    "expectedActualEnabled",
-    false,
-    "Targets against output by item, category, worker, machine, hour and day, adjusted to the time of day."
-  ),
-  feature(
-    "price-simulator",
-    "Price Simulator",
-    "priceSimulatorEnabled",
-    true,
-    "What-if prices, quantities and costs. Results stay in the simulator; actual prices never change."
-  ),
-  feature(
-    "labor-cost",
-    "Labor Cost per KG",
-    "laborCostPerKgEnabled",
-    true,
-    "Accrued and payroll labor cost against KG, bales and hours, by employee, department and period."
-  ),
-  feature(
-    "stock-aging",
-    "Stock Aging",
-    "stockAgingEnabled",
-    false,
-    "Finished bales by age since their original production date."
-  ),
-  feature(
-    "dead-stock",
-    "Dead Stock Detection",
-    "deadStockDetectionEnabled",
-    false,
-    "Items with little or no outside demand, with the reason and a suggested action."
-  ),
-  feature(
-    "production-planning",
-    "Smart Production Planning",
-    "smartProductionPlanningEnabled",
-    false,
-    "Suggested production per destination from sales, stock, goods in transit and open requirements."
-  ),
-  feature(
-    "balance-control",
-    "Factory Reconciliation Dashboard",
-    "factoryReconciliationEnabled",
-    false,
-    "Raw material, production, bales and valuation checks, showing every difference as it is."
-  ),
-];
+const FEATURE_BY_KEY: Record<IntelligenceFeatureKey, IntelligenceFeature> = {
+  "owner-dashboard": feature("owner-dashboard", {
+    label: "Owner Control Dashboard",
+    flag: "ownerControlDashboardEnabled",
+    needsCosts: false,
+    description:
+      "One page for owners: production, stock, attendance, alerts and the KPIs of the other enabled features.",
+    route: "/factory/owner-control-dashboard",
+  }),
+  "live-profit": feature("live-profit", {
+    label: "Live Factory Profit",
+    flag: "liveFactoryProfitEnabled",
+    needsCosts: true,
+    description:
+      "Estimated operating profit of production after material, labor, energy, packaging and indirect costs.",
+  }),
+  "break-even": feature("break-even", {
+    label: "Break-even Calculator",
+    flag: "breakEvenCalculatorEnabled",
+    needsCosts: true,
+    description: "The KG and bales needed to cover fixed costs, and when today's production should reach them.",
+  }),
+  "expected-actual": feature("expected-actual", {
+    label: "Expected vs Actual Production",
+    flag: "expectedActualEnabled",
+    needsCosts: false,
+    description:
+      "Targets against output by item, category, worker, machine, hour and day, adjusted to the time of day.",
+  }),
+  "price-simulator": feature("price-simulator", {
+    label: "Price Simulator",
+    flag: "priceSimulatorEnabled",
+    needsCosts: true,
+    description: "What-if prices, quantities and costs. Results stay in the simulator; actual prices never change.",
+  }),
+  "labor-cost": feature("labor-cost", {
+    label: "Labor Cost per KG",
+    flag: "laborCostPerKgEnabled",
+    needsCosts: true,
+    description: "Accrued and payroll labor cost against KG, bales and hours, by employee, department and period.",
+  }),
+  "stock-aging": feature("stock-aging", {
+    label: "Stock Aging",
+    flag: "stockAgingEnabled",
+    needsCosts: false,
+    description: "Finished bales by age since their original production date.",
+  }),
+  "dead-stock": feature("dead-stock", {
+    label: "Dead Stock Detection",
+    flag: "deadStockDetectionEnabled",
+    needsCosts: false,
+    description: "Items with little or no outside demand, with the reason and a suggested action.",
+  }),
+  "production-planning": feature("production-planning", {
+    label: "Smart Production Planning",
+    flag: "smartProductionPlanningEnabled",
+    needsCosts: false,
+    description: "Suggested production per destination from sales, stock, goods in transit and open requirements.",
+  }),
+  "balance-control": feature("balance-control", {
+    label: "Factory Reconciliation Dashboard",
+    flag: "factoryReconciliationEnabled",
+    needsCosts: false,
+    description: "Raw material, production, bales and valuation checks, showing every difference as it is.",
+  }),
+};
 
-const BY_KEY = new Map(INTELLIGENCE_FEATURES.map((entry) => [entry.key, entry]));
+export const INTELLIGENCE_FEATURES: readonly IntelligenceFeature[] = INTELLIGENCE_FEATURE_KEYS.map(
+  (key) => FEATURE_BY_KEY[key]
+);
+
 export const INTELLIGENCE_PAGE_KEYS: ReadonlySet<string> = new Set(INTELLIGENCE_FEATURES.map((entry) => entry.pageKey));
 /** Flags the generic Factory settings save must never write: only the audited endpoint changes them. */
 export const INTELLIGENCE_FLAGS: ReadonlySet<string> = new Set([
@@ -140,13 +124,11 @@ export const INTELLIGENCE_FLAGS: ReadonlySet<string> = new Set([
 ]);
 
 export function isIntelligenceFeatureKey(value: unknown): value is IntelligenceFeatureKey {
-  return typeof value === "string" && BY_KEY.has(value as IntelligenceFeatureKey);
+  return typeof value === "string" && Object.hasOwn(FEATURE_BY_KEY, value);
 }
 
 export function intelligenceFeature(key: IntelligenceFeatureKey): IntelligenceFeature {
-  const found = BY_KEY.get(key);
-  if (!found) throw new Error(`Unknown Factory intelligence feature ${key}`);
-  return found;
+  return FEATURE_BY_KEY[key];
 }
 
 export type IntelligenceSwitches = Record<IntelligenceFeatureKey, boolean>;

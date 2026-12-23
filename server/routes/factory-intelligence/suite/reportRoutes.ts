@@ -86,13 +86,17 @@ const REPORTS: Record<
   "balance-control": reconciliationReport,
 };
 
+async function periodOf(companyId: number, query: PeriodQuery, today: string) {
+  if (query.all === "1") return { from: (await firstProductionDay(companyId)) ?? today, to: today, allTime: true };
+  if (query.period) return { ...namedPeriod(query.period as NamedPeriod, today), allTime: false };
+  const to = query.to ?? today;
+  return { from: query.from ?? to, to, allTime: false };
+}
+
 async function buildContext(req: Request, access: FeatureAccess, query: PeriodQuery): Promise<ReportContext | string> {
   const { companyId, state } = access;
   const clock = await loadFactoryClock(companyId);
-  const allTime = query.all === "1";
-  const named = query.period ? namedPeriod(query.period as NamedPeriod, clock.today) : null;
-  const to = allTime ? clock.today : (named?.to ?? query.to ?? clock.today);
-  const from = allTime ? ((await firstProductionDay(companyId)) ?? to) : (named?.from ?? query.from ?? to);
+  const { from, to, allTime } = await periodOf(companyId, query, clock.today);
   if (from > to) return "The start date is after the end date.";
   if (daysBetween(from, to) > MAX_DAYS) return "Choose a period of at most ten years.";
   const { config } = state;
@@ -157,36 +161,66 @@ function keyOf(context: ReportContext, feature: string, revision: number, query:
   ]);
 }
 
+const FILTERS = [
+  "day",
+  "hour",
+  "item",
+  "category",
+  "grade",
+  "batch",
+  "worker",
+  "department",
+  "machine",
+  "location",
+  "bucket",
+  "check",
+] as const;
+
+function filtersOf(query: { [Key in (typeof FILTERS)[number] | "destinationName"]?: string }): Record<string, string> {
+  const named = [...FILTERS.map((name) => [name, query[name]]), ["destination", query.destinationName]];
+  return Object.fromEntries(named.filter((entry) => entry[1] !== undefined));
+}
+
+type Answer = { key: string; work: () => Promise<unknown> };
+
+/** Checks access and the period, then answers from the cache or from `prepare`; null means it already answered. */
+async function answer(
+  req: Request,
+  res: Response,
+  asked: { feature: IntelligenceFeatureKey; query: PeriodQuery & { fresh?: string } },
+  prepare: (context: ReportContext) => Answer | null
+): Promise<void> {
+  try {
+    const access = await requireFeature(req, res, asked.feature);
+    if (!access) return;
+    const context = await buildContext(req, access, asked.query);
+    if (typeof context === "string") return void deny(res, 400, context, "INVALID_PERIOD");
+    const prepared = prepare(context);
+    if (!prepared) return;
+    const key = keyOf(context, prepared.key, access.state.revision, asked.query);
+    res.json(await cachedReport(access.companyId, key, asked.query.fresh === "1", prepared.work));
+  } catch (error) {
+    sendFailure(res, error);
+  }
+}
+
 export function registerIntelligenceReportRoutes(app: Express, requireAuth: RequestHandler) {
   app.get(
     `${INTELLIGENCE_API_BASE}/:feature/report`,
     requireAuth,
     validateRequest(reportInput),
-    async (req: Request, res: Response) => {
-      try {
-        const {
-          params: { feature },
-          query,
-        } = validatedInput(req, reportInput);
-        const access = await requireFeature(req, res, feature);
-        if (!access) return;
-        const context = await buildContext(req, access, query);
-        if (typeof context === "string") return void deny(res, 400, context, "INVALID_PERIOD");
+    (req: Request, res: Response) => {
+      const { params, query } = validatedInput(req, reportInput);
+      const { feature } = params;
+      return answer(req, res, { feature, query }, (context) => {
         const plan = query.plan === undefined ? null : parsePlanning(query.plan);
-        if (query.plan !== undefined && !plan)
-          return void deny(res, 400, "The planning choices are not valid.", "INVALID_PLAN");
+        if (query.plan !== undefined && !plan) {
+          deny(res, 400, "The planning choices are not valid.", "INVALID_PLAN");
+          return null;
+        }
         const work = () => (feature === "production-planning" ? runPlanning(context, plan) : REPORTS[feature](context));
-        res.json(
-          await cachedReport(
-            access.companyId,
-            keyOf(context, feature, access.state.revision, query),
-            query.fresh === "1",
-            work
-          )
-        );
-      } catch (error) {
-        sendFailure(res, error);
-      }
+        return { key: feature, work };
+      });
     }
   );
 
@@ -194,67 +228,15 @@ export function registerIntelligenceReportRoutes(app: Express, requireAuth: Requ
     `${INTELLIGENCE_API_BASE}/:feature/details`,
     requireAuth,
     validateRequest(detailInput),
-    async (req: Request, res: Response) => {
-      try {
-        const {
-          params: { feature },
-          query,
-        } = validatedInput(req, detailInput);
-        const access = await requireFeature(req, res, feature);
-        if (!access) return;
-        const context = await buildContext(req, access, query);
-        if (typeof context === "string") return void deny(res, 400, context, "INVALID_PERIOD");
-        const {
-          page,
-          pageSize,
-          sort,
-          direction,
-          search,
-          destinationName,
-          day,
-          hour,
-          item,
-          category,
-          grade,
-          batch,
-          worker,
-          department,
-          machine,
-          location,
-          bucket,
-          check,
-        } = query;
-        const named = {
-          day,
-          hour,
-          item,
-          category,
-          grade,
-          batch,
-          worker,
-          department,
-          machine,
-          location,
-          bucket,
-          check,
-          destination: destinationName,
-        };
-        const filters = Object.fromEntries(
-          Object.entries(named).filter((entry): entry is [string, string] => entry[1] !== undefined)
-        );
-        const work = () =>
-          detailPage(context, feature, { filters, search, sort, descending: direction === "desc", page, pageSize });
-        res.json(
-          await cachedReport(
-            access.companyId,
-            keyOf(context, `${feature}/details`, access.state.revision, query),
-            query.fresh === "1",
-            work
-          )
-        );
-      } catch (error) {
-        sendFailure(res, error);
-      }
+    (req: Request, res: Response) => {
+      const { params, query } = validatedInput(req, detailInput);
+      const { feature } = params;
+      const { page, pageSize, sort, direction, search } = query;
+      const request = { filters: filtersOf(query), search, sort, descending: direction === "desc", page, pageSize };
+      return answer(req, res, { feature, query }, (context) => ({
+        key: `${feature}/details`,
+        work: () => detailPage(context, feature, request),
+      }));
     }
   );
 }

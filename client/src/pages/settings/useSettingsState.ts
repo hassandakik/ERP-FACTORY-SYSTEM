@@ -45,6 +45,33 @@ interface SettingsSidebarItem {
   href?: string;
 }
 
+const factoryItems = (canManageCompanyTimezone: boolean): SettingsSidebarItem[] => [
+  {
+    key: "automatic-priority-printing",
+    label: "Automatic Priority Printing",
+    icon: Printer,
+    adminOnly: true,
+  },
+  {
+    key: "label-banner-images",
+    label: "Label Banner Images",
+    icon: Images,
+    href: "/factory/label-banners",
+    adminOnly: true,
+  },
+  {
+    key: "factory-intelligence",
+    label: "Factory Intelligence",
+    icon: Gauge,
+    href: INTELLIGENCE_SETTINGS_ROUTE,
+    adminOnly: true,
+  },
+  { key: "fx-rates", label: "FX Rates", icon: TrendingUp },
+  ...(canManageCompanyTimezone
+    ? [{ key: "company-timezone", label: "Company Timezone", icon: Clock, adminOnly: true }]
+    : []),
+];
+
 export function useSettingsState() {
   const { language } = useApplicationLanguage();
   const excelAppearanceCopy = getExcelAppearanceCopy(language);
@@ -127,35 +154,7 @@ export function useSettingsState() {
     },
     {
       label: "Factory",
-      items:
-        appMode === "factory"
-          ? [
-              {
-                key: "automatic-priority-printing",
-                label: "Automatic Priority Printing",
-                icon: Printer,
-                adminOnly: true,
-              },
-              {
-                key: "label-banner-images",
-                label: "Label Banner Images",
-                icon: Images,
-                href: "/factory/label-banners",
-                adminOnly: true,
-              },
-              {
-                key: "factory-intelligence",
-                label: "Factory Intelligence",
-                icon: Gauge,
-                href: INTELLIGENCE_SETTINGS_ROUTE,
-                adminOnly: true,
-              },
-              { key: "fx-rates", label: "FX Rates", icon: TrendingUp },
-              ...(canManageCompanyTimezone
-                ? [{ key: "company-timezone", label: "Company Timezone", icon: Clock, adminOnly: true }]
-                : []),
-            ]
-          : [],
+      items: appMode === "factory" ? factoryItems(canManageCompanyTimezone) : [],
     },
     {
       label: "System",

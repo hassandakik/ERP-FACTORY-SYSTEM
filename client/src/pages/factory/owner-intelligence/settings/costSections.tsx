@@ -6,7 +6,8 @@ import { NumberField } from "../NumberField";
 import { OptionPicker } from "../OptionPicker";
 import { type PriceBasis, useBasisLabels } from "../PriceBasisSelect";
 import { ExpenseRules } from "./ExpenseRules";
-import { ChoiceField, Fields, type SectionProps, SwitchField } from "./fields";
+import { ChoiceField } from "../ChoiceField";
+import { Fields, type SectionProps, SwitchField } from "./fields";
 
 export function PricingSection({ config, choices, onChange }: SectionProps) {
   const { t } = useModuleTranslation(factoryCatalog);

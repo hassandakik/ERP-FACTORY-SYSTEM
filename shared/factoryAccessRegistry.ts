@@ -80,14 +80,15 @@ export function resolveFactoryPageKey(path: string): string | null {
   return resolveFactoryPage(path)?.key ?? null;
 }
 
+const isCompanyPrivileged = (role?: string | null) => ["Admin", "Owner", "Developer"].includes(role ?? "");
+
 export function factoryPageAllowsRole(page: FactoryPageDefinition, role?: string | null): boolean {
   // The bonus checkout route is Admin/Owner-only (not Developer); do not widen it
   // through the general "admin" registry classification.
   if (page.key === "factory/production-bonuses") return role === "Admin" || role === "Owner";
-  if (page.key === "factory/intelligence/mhd-view") return ["Admin", "Owner", "Developer"].includes(role ?? "");
+  if (page.accessLevel === "owner" || page.key === "factory/intelligence/mhd-view") return isCompanyPrivileged(role);
   const level = page.accessLevel ?? "user";
   if (level === "developer") return role === "Developer";
-  if (level === "owner") return ["Admin", "Owner", "Developer"].includes(role ?? "");
   // Account Groups and Daybook are also accessible to Owners in FactoryRoutes;
   // keep the exceptions local instead of widening other admin-only pages.
   if (level === "admin") {

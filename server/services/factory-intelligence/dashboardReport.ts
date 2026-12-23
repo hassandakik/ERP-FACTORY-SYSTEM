@@ -1,5 +1,6 @@
 /** Owner Control Dashboard: live production plus the headline figures of the other features that are ON. */
 import { type IntelligenceFeatureKey } from "@shared/factoryIntelligence/features";
+import { formatMinute } from "@shared/factoryIntelligence/calendar";
 import type { OwnerDashboardReport, ReportChart, ReportRow, Severity } from "@shared/factoryIntelligence/report";
 import { loadMaterialFacts } from "./costFacts";
 import { dec } from "./decimal";
@@ -39,7 +40,7 @@ function liveCharts(context: ReportContext, data: Floor, previous: ProductionFac
   const hours = mergeRows(data.facts.hour, previous.hour, single ? data.target.target.hours : {})
     .filter((row) => /^\d+$/.test(String(row.key)))
     .sort((a, b) => Number(a.key) - Number(b.key))
-    .map((row) => ({ ...row, label: `${String(row.key).padStart(2, "0")}:00` }));
+    .map((row) => ({ ...row, label: formatMinute(Number(row.key) * 60) }));
   return [
     {
       id: "hour",
@@ -81,6 +82,32 @@ function liveCharts(context: ReportContext, data: Floor, previous: ProductionFac
   ];
 }
 
+type Loader = { feature: IntelligenceFeatureKey; shown?: boolean; load: () => Promise<Extra> };
+
+/** One after the other. While a switch is OFF nothing of its feature is even calculated. */
+async function loadLane(context: ReportContext, loaders: Loader[]): Promise<Extra[]> {
+  const found: Extra[] = [];
+  for (const { feature, shown = true, load } of loaders)
+    if (shown && context.switches[feature]) found.push(await load());
+  return found;
+}
+
+async function loadExtras(context: ReportContext, facts: ProductionFacts): Promise<Extra[]> {
+  const money = context.costs && context.selling;
+  // Two lanes keep the page quick without taking many database connections at once.
+  const lanes = await Promise.all([
+    loadLane(context, [
+      { feature: "live-profit", shown: money, load: () => profitExtra(context) },
+      { feature: "break-even", shown: money, load: () => breakEvenExtra(context) },
+      { feature: "labor-cost", shown: context.costs, load: () => laborExtra(context, totalFact(facts).kg) },
+      { feature: "stock-aging", load: () => agingExtra(context) },
+      { feature: "dead-stock", load: () => deadExtra(context) },
+    ]),
+    loadLane(context, [{ feature: "balance-control", load: () => reconciliationExtra(context) }]),
+  ]);
+  return lanes.flat();
+}
+
 export async function dashboardReport(context: ReportContext): Promise<OwnerDashboardReport> {
   const before = previousContext(context);
   const [facts, previous] = await Promise.all([loadProductionFacts(context), loadProductionFacts(before)]);
@@ -90,27 +117,7 @@ export async function dashboardReport(context: ReportContext): Promise<OwnerDash
     raw.storedKg ??
     raw.openingKg.plus(raw.receivedKg).plus(raw.returnsKg).minus(raw.introducedKg).minus(raw.otherOutKg);
   const data: Floor = { facts, material, target, floor, rawKg };
-  // Each extra belongs to a feature: while its switch is OFF nothing of it is even calculated.
-  const on = (key: IntelligenceFeatureKey) => context.switches[key];
-  const money = context.costs && context.selling;
-  const some = async (loaders: (false | (() => Promise<Extra>))[]) => {
-    const found: Extra[] = [];
-    for (const load of loaders) if (load) found.push(await load());
-    return found;
-  };
-  // Two lanes keep the page quick without taking many database connections at once.
-  const extras = (
-    await Promise.all([
-      some([
-        on("live-profit") && money && (() => profitExtra(context)),
-        on("break-even") && money && (() => breakEvenExtra(context)),
-        on("labor-cost") && context.costs && (() => laborExtra(context, totalFact(facts).kg)),
-        on("stock-aging") && (() => agingExtra(context)),
-        on("dead-stock") && (() => deadExtra(context)),
-      ]),
-      some([on("balance-control") && (() => reconciliationExtra(context))]),
-    ])
-  ).flat();
+  const extras = await loadExtras(context, facts);
   const rank: Record<Severity, number> = { critical: 0, warning: 1, info: 2 };
   // The alerts already say what is missing, with a link.
   context.warnings.clear();

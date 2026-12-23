@@ -254,11 +254,14 @@ function factoryWriteTopics(path: string): RealtimeInvalidationTopic[] | undefin
   if (startsWithAny(path, ["/api/factory/daily-bale-scans", "/api/factory/ground-scan-items"])) {
     return ["scans"];
   }
-  if (path === "/api/factory/intelligence-suite/settings") {
-    // The switches travel with the cached Factory settings that navigation reads.
-    return ["factory", "reference"];
-  }
-  if (startsWithAny(path, ["/api/factory/bale-products", "/api/factory/categories"])) {
+  if (
+    startsWithAny(path, [
+      "/api/factory/bale-products",
+      "/api/factory/categories",
+      // The Factory Intelligence switches travel with the cached Factory settings that navigation reads.
+      "/api/factory/intelligence-suite/settings",
+    ])
+  ) {
     // The three live production projections include current catalogue names and prices.
     return ["factory", "reference"];
   }

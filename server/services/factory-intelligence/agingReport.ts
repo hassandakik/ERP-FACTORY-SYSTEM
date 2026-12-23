@@ -1,6 +1,6 @@
 /** Stock Aging: finished bales by days since they were first produced. */
 import { sql } from "drizzle-orm";
-import type { IntelligenceReport, ReportRow, ReportTable } from "@shared/factoryIntelligence/report";
+import type { IntelligenceReport, ReportKpi, ReportRow, ReportTable } from "@shared/factoryIntelligence/report";
 import { db } from "../../db";
 import { firstRow, resultRows } from "../../lib/queryResult";
 import { sqlArray } from "../../lib/sqlArray";
@@ -51,14 +51,7 @@ function stockRow(context: ReportContext, row: Row, total: Row, labels: string[]
   };
 }
 
-function stockTable(
-  context: ReportContext,
-  id: string,
-  title: string,
-  first: string,
-  rows: ReportRow[],
-  filter: string
-): ReportTable {
+function stockTable(context: ReportContext, id: string, title: string, first: string, rows: ReportRow[]): ReportTable {
   return {
     id,
     title,
@@ -76,7 +69,7 @@ function stockTable(
       col("over180", "Bales over 180 days", "bales"),
     ],
     rows,
-    detail: { [filter]: "key" },
+    detail: { [id]: "key" },
   };
 }
 
@@ -106,10 +99,7 @@ export async function loadAging(context: ReportContext) {
   return { rows, total: rows.find((row) => row.dimension === "total") as Row };
 }
 
-export async function agingReport(context: ReportContext): Promise<IntelligenceReport> {
-  const { rows, total } = await loadAging(context);
-  const labels = bucketLabels(context.config.aging.bucketEnds);
-  const unknown = rows.find((row) => row.dimension === "bucket" && row.key === null);
+async function agingWarnings(context: ReportContext, total: Row, unknown: Row | undefined): Promise<void> {
   if (unknown)
     warn(
       context,
@@ -135,59 +125,79 @@ export async function agingReport(context: ReportContext): Promise<IntelligenceR
       undated > 0 ? "warning" : "info"
     );
   }
+}
+
+function agingKpis(context: ReportContext, total: Row): ReportKpi[] {
+  const over = (days: 30 | 60 | 90 | 180) =>
+    kpi(`over${days}`, `Older than ${days} days`, dec(total[`over${days}`]), {
+      kind: "bales",
+      source: "recorded",
+      note: `Bales produced more than ${days} days before the report date.`,
+      table: "bucket",
+      ...(days >= 90 && Number(total[`over${days}`]) > 0 ? { tone: "warn" as const } : {}),
+    });
+  return [
+    kpi("bales", "Bales in stock", dec(total.bales), {
+      kind: "bales",
+      source: "recorded",
+      note: "Includes bales reserved for open orders.",
+      table: "item",
+    }),
+    kpi("kg", "KG in stock", known(total.kg) ?? ZERO, {
+      kind: "kg",
+      source: "recorded",
+      note: "Recorded bale weights.",
+      table: "item",
+    }),
+    ...(context.costs
+      ? [
+          kpi("cost", "Cost value", known(total.cost), {
+            kind: "money",
+            source: "recorded",
+            note: "Recorded bale cost.",
+            table: "item",
+          }),
+        ]
+      : []),
+    ...(context.selling
+      ? [
+          kpi("value", "Selling value", known(total.value), {
+            kind: "money",
+            source: "estimated",
+            note: "Bales × current catalogue price.",
+            table: "item",
+          }),
+        ]
+      : []),
+    kpi("age", "Average age", known(total.age), {
+      kind: "days",
+      source: "recorded",
+      note: "Average days since production, per bale.",
+    }),
+    kpi("oldest", "Oldest bale", known(total.oldest), {
+      kind: "days",
+      source: "recorded",
+      note: "Days since the oldest bale was produced.",
+    }),
+    over(30),
+    over(60),
+    over(90),
+    over(180),
+  ];
+}
+
+export async function agingReport(context: ReportContext): Promise<IntelligenceReport> {
+  const { rows, total } = await loadAging(context);
+  const labels = bucketLabels(context.config.aging.bucketEnds);
+  const unknown = rows.find((row) => row.dimension === "bucket" && row.key === null);
+  await agingWarnings(context, total, unknown);
   const of = (dimension: Row["dimension"]) =>
     rows.filter((row) => row.dimension === dimension).map((row) => stockRow(context, row, total, labels));
   const buckets = [...labels, ...(unknown ? [UNKNOWN_BUCKET] : [])].map(
     (label) => of("bucket").find((row) => row.key === label) ?? { key: label, label, bales: 0, kg: 0, share: 0 }
   );
-  const over = (days: 30 | 60 | 90 | 180) =>
-    kpi(
-      `over${days}`,
-      `Older than ${days} days`,
-      dec(total[`over${days}`]),
-      "bales",
-      "recorded",
-      `Bales produced more than ${days} days before the report date.`,
-      {
-        table: "bucket",
-        ...(days >= 90 && Number(total[`over${days}`]) > 0 ? { tone: "warn" as const } : {}),
-      }
-    );
   return report(context, "stock-aging", {
-    kpis: [
-      kpi(
-        "bales",
-        "Bales in stock",
-        dec(total.bales),
-        "bales",
-        "recorded",
-        "Includes bales reserved for open orders.",
-        { table: "item" }
-      ),
-      kpi("kg", "KG in stock", known(total.kg) ?? ZERO, "kg", "recorded", "Recorded bale weights.", { table: "item" }),
-      ...(context.costs
-        ? [kpi("cost", "Cost value", known(total.cost), "money", "recorded", "Recorded bale cost.", { table: "item" })]
-        : []),
-      ...(context.selling
-        ? [
-            kpi(
-              "value",
-              "Selling value",
-              known(total.value),
-              "money",
-              "estimated",
-              "Bales × current catalogue price.",
-              { table: "item" }
-            ),
-          ]
-        : []),
-      kpi("age", "Average age", known(total.age), "days", "recorded", "Average days since production, per bale."),
-      kpi("oldest", "Oldest bale", known(total.oldest), "days", "recorded", "Days since the oldest bale was produced."),
-      over(30),
-      over(60),
-      over(90),
-      over(180),
-    ],
+    kpis: agingKpis(context, total),
     charts: [
       {
         id: "bucket",
@@ -200,11 +210,11 @@ export async function agingReport(context: ReportContext): Promise<IntelligenceR
       },
     ],
     tables: [
-      stockTable(context, "bucket", "By age", "Age in days", buckets, "bucket"),
-      stockTable(context, "item", "By item", "Item", of("item"), "item"),
-      stockTable(context, "category", "By category", "Category", of("category"), "category"),
-      stockTable(context, "grade", "By grade", "Grade", of("grade"), "grade"),
-      stockTable(context, "location", "By location", "Location", of("location"), "location"),
+      stockTable(context, "bucket", "By age", "Age in days", buckets),
+      stockTable(context, "item", "By item", "Item", of("item")),
+      stockTable(context, "category", "By category", "Category", of("category")),
+      stockTable(context, "grade", "By grade", "Grade", of("grade")),
+      stockTable(context, "location", "By location", "Location", of("location")),
     ],
   });
 }

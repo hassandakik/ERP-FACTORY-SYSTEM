@@ -148,6 +148,31 @@ const ACCOUNT_LABEL: Record<string, string> = {
   "RETAIL-INVENTORY": "Ledger: Retail inventory",
 };
 
+function ledgerLines(ledger: Awaited<ReturnType<typeof reconcilePerpetualInventory>>): SummaryLine[] {
+  if (!ledger.cutover)
+    return [
+      {
+        id: "ledger",
+        label: "Ledger stock accounts",
+        unit: "money",
+        expected: null,
+        actual: null,
+        independent: false,
+        basis: "The ledger does not carry stock for this company, so there is nothing to compare.",
+      },
+    ];
+  return ledger.lines.map((line) => ({
+    id: `ledger_${line.accountCode}`,
+    label: ACCOUNT_LABEL[line.accountCode] ?? `Ledger: ${line.accountCode}`,
+    unit: "money",
+    expected: dec(line.subLedger),
+    actual: dec(line.ledger),
+    independent: true,
+    ...(line.asOfBasis === "current" ? { explained: "Timing difference" as const } : {}),
+    basis: line.basis,
+  }));
+}
+
 async function moneyLines(
   context: ReportContext,
   inputs: Inputs,
@@ -193,28 +218,7 @@ async function moneyLines(
         "Internal consistency check: cost stored on the bales produced against the cumulative rate that Production Profit uses",
     },
   ];
-  if (!ledger.cutover)
-    lines.push({
-      id: "ledger",
-      label: "Ledger stock accounts",
-      unit: "money",
-      expected: null,
-      actual: null,
-      independent: false,
-      basis: "The ledger does not carry stock for this company, so there is nothing to compare.",
-    });
-  else
-    for (const line of ledger.lines)
-      lines.push({
-        id: `ledger_${line.accountCode}`,
-        label: ACCOUNT_LABEL[line.accountCode] ?? `Ledger: ${line.accountCode}`,
-        unit: "money",
-        expected: dec(line.subLedger),
-        actual: dec(line.ledger),
-        independent: true,
-        ...(line.asOfBasis === "current" ? { explained: "Timing difference" as const } : {}),
-        basis: line.basis,
-      });
+  lines.push(...ledgerLines(ledger));
   const unposted = ledger.cutover
     ? ledger.unpostedFactoryInvoices.map((invoice) => ({
         detail: Object.values(invoice)

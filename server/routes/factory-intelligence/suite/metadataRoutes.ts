@@ -183,6 +183,40 @@ function registerTargetRoutes(app: Express, requireAuth: RequestHandler) {
   );
 }
 
+function registerObservationRoutes(app: Express, requireAuth: RequestHandler) {
+  const observations = `${INTELLIGENCE_API_BASE}/balance-control/observations`;
+  app.post(
+    observations,
+    requireAuth,
+    validateRequest(observationInput),
+    guarded(
+      () => "balance-control",
+      async (access, req, res) => {
+        if (!ownerRole(access.role))
+          return deny(res, 403, "Only an owner or administrator can enter a count.", "OWNER_ONLY");
+        const row = await store.addObservation(access, validatedInput(req, observationInput).body);
+        forgetReports(access.companyId);
+        return res.status(201).json(row);
+      }
+    )
+  );
+  app.delete(
+    `${observations}/:id`,
+    requireAuth,
+    validateRequest(removeInput),
+    guarded(
+      () => "balance-control",
+      async (access, req, res) => {
+        if (!ownerRole(access.role))
+          return deny(res, 403, "Only an owner or administrator can delete a count.", "OWNER_ONLY");
+        const deleted = await store.deleteObservation(access, validatedInput(req, removeInput).params.id);
+        forgetReports(access.companyId);
+        return deleted ? res.json({ deleted: true }) : missing(res);
+      }
+    )
+  );
+}
+
 export function registerIntelligenceMetadataRoutes(app: Express, requireAuth: RequestHandler) {
   const preferences = `${INTELLIGENCE_API_BASE}/:feature/preferences`;
   const readInput = { params: featureParams, query: emptyQuery };
@@ -226,36 +260,5 @@ export function registerIntelligenceMetadataRoutes(app: Express, requireAuth: Re
       }
     )
   );
-
-  const observations = `${INTELLIGENCE_API_BASE}/balance-control/observations`;
-  app.post(
-    observations,
-    requireAuth,
-    validateRequest(observationInput),
-    guarded(
-      () => "balance-control",
-      async (access, req, res) => {
-        if (!ownerRole(access.role))
-          return deny(res, 403, "Only an owner or administrator can enter a count.", "OWNER_ONLY");
-        const row = await store.addObservation(access, validatedInput(req, observationInput).body);
-        forgetReports(access.companyId);
-        return res.status(201).json(row);
-      }
-    )
-  );
-  app.delete(
-    `${observations}/:id`,
-    requireAuth,
-    validateRequest(removeInput),
-    guarded(
-      () => "balance-control",
-      async (access, req, res) => {
-        if (!ownerRole(access.role))
-          return deny(res, 403, "Only an owner or administrator can delete a count.", "OWNER_ONLY");
-        const deleted = await store.deleteObservation(access, validatedInput(req, removeInput).params.id);
-        forgetReports(access.companyId);
-        return deleted ? res.json({ deleted: true }) : missing(res);
-      }
-    )
-  );
+  registerObservationRoutes(app, requireAuth);
 }

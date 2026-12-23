@@ -72,9 +72,24 @@ export default function IntelligenceSettings() {
   );
 }
 
+type Draft = { action: SaveAction; switches: IntelligenceSwitches; config: IntelligenceConfig };
+
+function useSettingsWrite(expectedRevision: number, queryKey: readonly unknown[]) {
+  const client = useQueryClient();
+  return async (draft: Draft) => {
+    const response = await factoryApiRequest("PUT", `${SUITE}/settings`, { expectedRevision, ...draft });
+    client.setQueryData(queryKey, (await response.json()) as SettingsState);
+    // The menu, the page guards and any open report follow at once.
+    await Promise.all(
+      [API.factory.settings.path, API.factory.myAccess.path].map((path) =>
+        client.invalidateQueries({ queryKey: [path] })
+      )
+    );
+  };
+}
+
 function SettingsForm({ state, queryKey }: { state: SettingsState; queryKey: readonly unknown[] }) {
   const { t } = useModuleTranslation(factoryCatalog);
-  const client = useQueryClient();
   const { companyId } = useSuiteCompany();
   const { selectedCompany } = useCompany();
   const [open, setOpen] = useState<IntelligenceFeatureKey | null>(null);
@@ -84,25 +99,11 @@ function SettingsForm({ state, queryKey }: { state: SettingsState; queryKey: rea
     retry: false,
     refetchOnWindowFocus: false,
   });
-  const write = async (action: SaveAction, switches: IntelligenceSwitches, config: IntelligenceConfig) => {
-    const response = await factoryApiRequest("PUT", `${SUITE}/settings`, {
-      expectedRevision: state.revision,
-      action,
-      switches,
-      config,
-    });
-    client.setQueryData(queryKey, (await response.json()) as SettingsState);
-    // The menu, the page guards and any open report follow at once.
-    await Promise.all(
-      [API.factory.settings.path, API.factory.myAccess.path].map((path) =>
-        client.invalidateQueries({ queryKey: [path] })
-      )
-    );
-  };
-  const saved = { action: "save" as SaveAction, switches: normalizeSwitches(state.switches), config: state.config };
-  const section = useSectionSave<{ action: SaveAction; switches: IntelligenceSwitches; config: IntelligenceConfig }>({
+  const write = useSettingsWrite(state.revision, queryKey);
+  const saved: Draft = { action: "save", switches: normalizeSwitches(state.switches), config: state.config };
+  const section = useSectionSave<Draft>({
     saved,
-    save: ({ action, switches, config }) => write(action, switches, config),
+    save: write,
     successTitle: t("factory.ownerIntelligence.factoryIntelligenceSettingsSaved"),
     failureTitle: t("factory.ownerIntelligence.theSettingsWereNotSaved"),
     isEqual: (a, b) => JSON.stringify([a.switches, a.config]) === JSON.stringify([b.switches, b.config]),
