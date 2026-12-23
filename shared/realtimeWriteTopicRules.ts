@@ -53,6 +53,10 @@ export const REALTIME_WRITE_RULES: readonly RealtimeWriteRule[] = [
   { match: "/api/language-preference", silent: "per-user display language; no shared data" },
   { match: "/api/seasonal/christmas-mode/preference", silent: "per-user seasonal display preference" },
   { match: "/api/screen-feed", silent: "remote-support state travels over its own SSE/WebSocket channel" },
+  {
+    match: /^\/api\/factory\/intelligence-suite\/(?!settings(?:\/|$))/,
+    silent: "a user's own analysis layout, scenario, target or observation; no operational data changes",
+  },
   { match: "/api/client-metrics", silent: "browser performance telemetry; only logged, never displayed" },
 
   // Read-only POSTs (previews, parses, listings, exports).

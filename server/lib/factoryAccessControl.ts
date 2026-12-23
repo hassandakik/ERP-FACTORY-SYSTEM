@@ -10,6 +10,7 @@ import {
   FACTORY_ACCESS_REGISTRY,
   FACTORY_SETTINGS_PAGES,
   factoryPageAllowsRole,
+  hasFactoryPageGrant,
   hasFactoryPageKey,
 } from "@shared/factoryAccessRegistry";
 import {
@@ -176,7 +177,7 @@ export async function authorizeFactoryPageAccess(req: Request, pageKey: string):
     };
   }
 
-  if (!state.fullAccess && !hasFactoryPageKey(page, state.pageKeys)) {
+  if (!hasFactoryPageGrant(page, state)) {
     return {
       allowed: false,
       code: "FACTORY_PAGE_ACCESS_DENIED",

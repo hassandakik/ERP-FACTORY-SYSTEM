@@ -1,9 +1,17 @@
 [
   {
-    "version": "3.35.3",
+    "version": "3.36.1",
     "date": "2026-12-23",
     "changes": [
       "Add tests for the rules that refuse invalid journals, vouchers and changes to closed periods. Nothing changes on screen."
+    ]
+  },
+  {
+    "version": "3.36.0",
+    "date": "2026-12-23",
+    "changes": [
+      "Add ten optional Factory Intelligence features, each with its own switch in Factory Settings and all off by default: Owner Control Dashboard, Live Factory Profit, Break-even Calculator, Expected vs Actual Production, Price Simulator, Labor Cost per KG, Stock Aging, Dead Stock Detection, Smart Production Planning and Factory Reconciliation Dashboard.",
+      "These features only read Factory records. They never change accounting, stock, payroll, prices or production, and employees see a page only after it is granted to them."
     ]
   },
   {

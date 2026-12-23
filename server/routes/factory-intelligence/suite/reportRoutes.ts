@@ -1,0 +1,238 @@
+/** The read side of every intelligence feature: one report and one page of the records behind it. */
+import type { Express, Request, Response, RequestHandler } from "express";
+import { z } from "zod";
+import { daysBetween, NAMED_PERIODS, type NamedPeriod, namedPeriod } from "@shared/factoryIntelligence/calendar";
+import { INTELLIGENCE_FEATURE_KEYS, type IntelligenceFeatureKey } from "@shared/factoryIntelligence/features";
+import type { IntelligenceReport } from "@shared/factoryIntelligence/report";
+import { parsePlanning, type PlanningScenario } from "@shared/factoryIntelligence/requests";
+import { validatedInput, validateRequest } from "../../../lib/validateRequest";
+import { agingReport } from "../../../services/factory-intelligence/agingReport";
+import { breakEvenReport } from "../../../services/factory-intelligence/breakEvenReport";
+import { dashboardReport } from "../../../services/factory-intelligence/dashboardReport";
+import { deadStockReport } from "../../../services/factory-intelligence/deadStockReport";
+import { detailPage } from "../../../services/factory-intelligence/detailRows";
+import { expectedReport } from "../../../services/factory-intelligence/expectedReport";
+import { laborReport } from "../../../services/factory-intelligence/laborReport";
+import { planningReport } from "../../../services/factory-intelligence/planningReport";
+import { liveProfitReport } from "../../../services/factory-intelligence/profitReport";
+import { reconciliationReport } from "../../../services/factory-intelligence/reconciliationReport";
+import { cachedReport } from "../../../services/factory-intelligence/reportCache";
+import {
+  firstProductionDay,
+  loadFactoryClock,
+  type ReportContext,
+} from "../../../services/factory-intelligence/reportContext";
+import { simulatorReport } from "../../../services/factory-intelligence/simulatorReport";
+import { deny, type FeatureAccess, requireFeature, sendFailure } from "./featureGate";
+
+const MAX_DAYS = 3660;
+const isoDate = z.iso.date();
+const params = z.strictObject({ feature: z.enum(INTELLIGENCE_FEATURE_KEYS) });
+const period = {
+  /** A named period in the factory's timezone; it wins over the two dates. */
+  period: z.enum(NAMED_PERIODS).optional(),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  /** Everything since the first production day. */
+  all: z.literal("1").optional(),
+  fresh: z.literal("1").optional(),
+  basis: z.enum(["production", "selling", "orders", "destination"]).optional(),
+  destination: z.string().max(200).optional(),
+};
+const reportInput = { params, query: z.strictObject({ ...period, plan: z.string().max(12_000).optional() }) };
+const filter = z.string().max(300).optional();
+const detailInput = {
+  params,
+  query: z.strictObject({
+    ...period,
+    page: z.coerce.number().int().min(1).max(1_000_000).default(1),
+    pageSize: z.coerce.number().int().min(1).max(500).default(50),
+    sort: z.string().max(40).default(""),
+    direction: z.enum(["asc", "desc"]).default("desc"),
+    search: z.string().trim().max(100).default(""),
+    day: filter,
+    hour: filter,
+    item: filter,
+    category: filter,
+    grade: filter,
+    batch: filter,
+    worker: filter,
+    department: filter,
+    machine: filter,
+    destinationName: filter,
+    location: filter,
+    bucket: filter,
+    check: filter,
+  }),
+};
+type PeriodQuery = { [Key in keyof typeof period]?: string };
+
+const REPORTS: Record<
+  Exclude<IntelligenceFeatureKey, "production-planning">,
+  (context: ReportContext) => Promise<IntelligenceReport>
+> = {
+  "owner-dashboard": dashboardReport,
+  "live-profit": liveProfitReport,
+  "break-even": breakEvenReport,
+  "expected-actual": expectedReport,
+  "price-simulator": simulatorReport,
+  "labor-cost": laborReport,
+  "stock-aging": agingReport,
+  "dead-stock": deadStockReport,
+  "balance-control": reconciliationReport,
+};
+
+async function periodOf(companyId: number, query: PeriodQuery, today: string) {
+  if (query.all === "1") return { from: (await firstProductionDay(companyId)) ?? today, to: today, allTime: true };
+  if (query.period) return { ...namedPeriod(query.period as NamedPeriod, today), allTime: false };
+  const to = query.to ?? today;
+  return { from: query.from ?? to, to, allTime: false };
+}
+
+async function buildContext(req: Request, access: FeatureAccess, query: PeriodQuery): Promise<ReportContext | string> {
+  const { companyId, state } = access;
+  const clock = await loadFactoryClock(companyId);
+  const { from, to, allTime } = await periodOf(companyId, query, clock.today);
+  if (from > to) return "The start date is after the end date.";
+  if (daysBetween(from, to) > MAX_DAYS) return "Choose a period of at most ten years.";
+  const { config } = state;
+  const pricing = {
+    ...config.pricing,
+    ...(query.basis ? { basis: query.basis as typeof config.pricing.basis } : {}),
+    ...(query.destination ? { destination: query.destination } : {}),
+  };
+  if (pricing.basis === "destination" && !pricing.destination) return "Choose a destination for destination prices.";
+  return {
+    companyId,
+    userId: access.actor.userId,
+    from,
+    to,
+    allTime,
+    today: clock.today,
+    minuteNow: clock.minuteNow,
+    timezone: clock.timezone,
+    config: { ...config, pricing },
+    switches: state.switches,
+    costs: access.costs,
+    selling: access.selling,
+    warnings: new Map(),
+    memo: new Map(),
+    reader: { role: access.role, session: req.session },
+  };
+}
+
+function runPlanning(context: ReportContext, plan: PlanningScenario | null) {
+  const {
+    overrides = {},
+    companyIds,
+    ...rules
+  } = plan ?? { companyIds: context.config.planning.destinationCompanyIds };
+  return planningReport(
+    {
+      ...context,
+      config: {
+        ...context.config,
+        planning: { ...context.config.planning, ...rules, destinationCompanyIds: companyIds },
+      },
+    },
+    { companyIds, overrides }
+  );
+}
+
+function keyOf(context: ReportContext, feature: string, revision: number, query: object): string {
+  const { companyId, userId, from, to, costs, selling, today } = context;
+  const { fresh: _fresh, ...rest } = query as { fresh?: string };
+  return JSON.stringify([
+    companyId,
+    feature,
+    userId,
+    context.reader.role,
+    from,
+    to,
+    today,
+    costs,
+    selling,
+    revision,
+    rest,
+  ]);
+}
+
+const FILTERS = [
+  "day",
+  "hour",
+  "item",
+  "category",
+  "grade",
+  "batch",
+  "worker",
+  "department",
+  "machine",
+  "location",
+  "bucket",
+  "check",
+] as const;
+
+function filtersOf(query: { [Key in (typeof FILTERS)[number] | "destinationName"]?: string }): Record<string, string> {
+  const named = [...FILTERS.map((name) => [name, query[name]]), ["destination", query.destinationName]];
+  return Object.fromEntries(named.filter((entry) => entry[1] !== undefined));
+}
+
+type Answer = { key: string; work: () => Promise<unknown> };
+
+/** Checks access and the period, then answers from the cache or from `prepare`; null means it already answered. */
+async function answer(
+  req: Request,
+  res: Response,
+  asked: { feature: IntelligenceFeatureKey; query: PeriodQuery & { fresh?: string } },
+  prepare: (context: ReportContext) => Answer | null
+): Promise<void> {
+  try {
+    const access = await requireFeature(req, res, asked.feature);
+    if (!access) return;
+    const context = await buildContext(req, access, asked.query);
+    if (typeof context === "string") return void deny(res, 400, context, "INVALID_PERIOD");
+    const prepared = prepare(context);
+    if (!prepared) return;
+    const key = keyOf(context, prepared.key, access.state.revision, asked.query);
+    res.json(await cachedReport(access.companyId, key, asked.query.fresh === "1", prepared.work));
+  } catch (error) {
+    sendFailure(res, error);
+  }
+}
+
+export function registerIntelligenceReportRoutes(app: Express, requireAuth: RequestHandler) {
+  app.get(
+    "/api/factory/intelligence-suite/:feature/report",
+    requireAuth,
+    validateRequest(reportInput),
+    (req: Request, res: Response) => {
+      const { params, query } = validatedInput(req, reportInput);
+      const { feature } = params;
+      return answer(req, res, { feature, query }, (context) => {
+        const plan = query.plan === undefined ? null : parsePlanning(query.plan);
+        if (query.plan !== undefined && !plan) {
+          deny(res, 400, "The planning choices are not valid.", "INVALID_PLAN");
+          return null;
+        }
+        const work = () => (feature === "production-planning" ? runPlanning(context, plan) : REPORTS[feature](context));
+        return { key: feature, work };
+      });
+    }
+  );
+
+  app.get(
+    "/api/factory/intelligence-suite/:feature/details",
+    requireAuth,
+    validateRequest(detailInput),
+    (req: Request, res: Response) => {
+      const { params, query } = validatedInput(req, detailInput);
+      const { feature } = params;
+      const { page, pageSize, sort, direction, search } = query;
+      const request = { filters: filtersOf(query), search, sort, descending: direction === "desc", page, pageSize };
+      return answer(req, res, { feature, query }, (context) => ({
+        key: `${feature}/details`,
+        work: () => detailPage(context, feature, request),
+      }));
+    }
+  );
+}

@@ -1,5 +1,10 @@
 // Extracted from ./useFactoryVisibleSections.ts: the role, feature-flag and per-company grant checks.
-import { factoryPageAllowsRole, hasFactoryPageKey, resolveFactoryPage } from "@/app/factoryAccessRegistry";
+import {
+  factoryPageAllowsRole,
+  factoryPageFeatureEnabled,
+  hasFactoryPageGrant,
+  resolveFactoryPage,
+} from "@/app/factoryAccessRegistry";
 import { factoryHubTabHideKey } from "@/pages/factory/config/navigationPresentation";
 
 export interface FactoryMyAccess {
@@ -12,19 +17,10 @@ export type FactorySettings = Record<string, unknown> | undefined;
 
 type FactoryPage = NonNullable<ReturnType<typeof resolveFactoryPage>>;
 
-function isFactoryPageFeatureEnabled(page: FactoryPage, settings: FactorySettings): boolean {
-  if (!page.featureFlag) return true;
-  const defaultOn = !!page.featureFlagDefaultOn;
-  return defaultOn ? settings?.[page.featureFlag] !== false : settings?.[page.featureFlag] === true;
-}
-
-function hasFactoryPageGrant(page: FactoryPage, role: string | null | undefined, myAccess: FactoryMyAccess): boolean {
+function mayOpenFactoryPage(page: FactoryPage, role: string | null | undefined, myAccess: FactoryMyAccess): boolean {
   // The ordinary Factory route guard bypasses per-user page lists for these roles.
   const privilegedRole = ["Admin", "Owner", "Developer"].includes(role ?? "");
-  if (!privilegedRole && !myAccess.fullAccess && !hasFactoryPageKey(page, myAccess.pageKeys)) {
-    return false;
-  }
-  return true;
+  return privilegedRole || hasFactoryPageGrant(page, myAccess);
 }
 
 export interface FactoryPageVisibilityInput {
@@ -43,8 +39,8 @@ export function isFactoryPageUrlVisible(
   if (!page || !myAccess) return false; // Never show destinations before company grants resolve.
   if (url.includes("tab=sale-returns") && !isAdmin) return false;
   if (!factoryPageAllowsRole(page, role)) return false;
-  if (!isFactoryPageFeatureEnabled(page, settings)) return false;
-  return hasFactoryPageGrant(page, role, myAccess);
+  if (!factoryPageFeatureEnabled(page, settings, role)) return false;
+  return mayOpenFactoryPage(page, role, myAccess);
 }
 
 /** Pending/priority loadings tabs follow the loadings setting (and, on invoicing, its hide key). */

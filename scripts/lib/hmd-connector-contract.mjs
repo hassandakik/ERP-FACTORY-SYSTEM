@@ -97,3 +97,52 @@ export function verifyAttendanceDelta(lock, reconciliation, review, read) {
     reconciliation[count]+=ids.length;
   }
 }
+
+// Factory Intelligence is a reviewed, non-tool exclusion: optional read-only
+// analysis pages. Removing exactly its routes must restore the attendance-era
+// access manifest, and only two page-registration sources may move, each to the
+// exact reviewed bytes. Any other change still needs new connector evidence.
+const INTELLIGENCE_ID=/^(GET|POST|PUT|DELETE) \/api\/factory\/intelligence-suite\/[a-z:/-]+#1$/;
+const INTELLIGENCE_SOURCES=["client/src/components/FactoryPartiesAndAdminRoutes.tsx","shared/factoryAccessRegistry.ts"];
+const ACCESS_MANIFEST="config/route-access-manifest.json";
+
+export function verifyFactoryIntelligenceDelta(review,attendance,read) {
+  assert.equal(review.enabled,false);
+  assert.equal(review.base,attendance.base);
+  assert.equal(review.ids.length,18);
+  assert.equal(new Set(review.ids).size,18);
+  for(const id of review.ids)assert.match(id,INTELLIGENCE_ID);
+  assert.deepEqual(review.sources.map(entry=>entry.path),[ACCESS_MANIFEST]);
+  assert.deepEqual(review.sourceChanges.map(entry=>entry.path),INTELLIGENCE_SOURCES);
+  const text=read(ACCESS_MANIFEST);
+  assert.equal(blob(text),review.sources[0].blobSha);
+  const removed=[];
+  const kept=text.split("\n").filter(line=>{
+    const value=line.trim();
+    if(!value.startsWith('{"id":')||!value.endsWith(","))return true;
+    const {id}=JSON.parse(value.slice(0,-1));
+    if(!review.ids.includes(id))return true;
+    removed.push(id);
+    return false;
+  });
+  assert.deepEqual(removed,review.ids);
+  const count=JSON.parse(text).routeCount;
+  const prior=kept.join("\n").replace('"routeCount": '+count+',','"routeCount": '+(count-removed.length)+',');
+  assert.equal(blob(prior),attendance.sources.find(entry=>entry.path===ACCESS_MANIFEST).blobSha);
+  return {
+    read:file=>file===ACCESS_MANIFEST?prior:read(file),
+    apply({lock,reconciliation,evidence}){
+      for(const list of [lock.sources,reconciliation.sources])list.find(entry=>entry.path===ACCESS_MANIFEST).blobSha=review.sources[0].blobSha;
+      reconciliation.accessRegistrations+=removed.length;
+      reconciliation.reviewedAdditions+=removed.length;
+      for(const change of review.sourceChanges){
+        const records=evidence.flat().filter(entry=>entry.path===change.path);
+        assert.ok(records.length>0,"Missing reviewed source: "+change.path);
+        for(const record of records){
+          assert.equal(record.blobSha,change.previousBlobSha);
+          record.blobSha=change.blobSha;
+        }
+      }
+    },
+  };
+}
