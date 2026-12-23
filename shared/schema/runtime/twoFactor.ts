@@ -1,5 +1,5 @@
 /**
- * Authenticator-app (TOTP) two-factor sign-in (migration 0103).
+ * Authenticator-app (TOTP) two-factor sign-in (migration 0104).
  *
  * user_two_factor: one encrypted secret per enrolled user, plus the last time
  * step accepted so a code works once. user_two_factor_recovery_codes: hashed,

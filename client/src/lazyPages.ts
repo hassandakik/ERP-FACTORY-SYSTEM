@@ -222,6 +222,10 @@ export const FactoryProductionIntelHub = lazy(
   () => import("@/pages/factory/production-intel-hub/FactoryProductionIntelHub")
 );
 export const WasteDispatchPage = lazy(() => import("@/pages/factory/wastedispatch/WasteDispatch"));
+export const FactoryIntelligenceFeature = lazy(() => import("@/pages/factory/owner-intelligence/FeaturePages"));
+export const FactoryIntelligenceSettings = lazy(
+  () => import("@/pages/factory/owner-intelligence/settings/IntelligenceSettings")
+);
 export const FactoryIntelSettings = lazy(() => import("@/pages/factory/factorysettings/FactorySettings"));
 export const FactoryMhdViewManagerPage = lazy(() => import("@/pages/factory/FactoryMhdViewManagerPage"));
 export const FactoryRentalWarehouses = lazy(() => import("@/pages/factory/rental/FactoryRentalWarehouses"));

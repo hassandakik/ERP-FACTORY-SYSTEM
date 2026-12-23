@@ -26,9 +26,11 @@ import {
   Clock,
   Snowflake,
   FileSpreadsheet,
+  Gauge,
 } from "lucide-react";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { getExcelAppearanceCopy } from "@/i18n/excelAppearanceTranslations";
+import { INTELLIGENCE_SETTINGS_ROUTE } from "@shared/factoryIntelligence/features";
 import type { Company } from "@shared/schema";
 import type { LucideIcon } from "lucide-react";
 import { API } from "@/lib/api/endpoints";
@@ -42,6 +44,33 @@ interface SettingsSidebarItem {
   systemAdminOnly?: boolean;
   href?: string;
 }
+
+const factoryItems = (canManageCompanyTimezone: boolean): SettingsSidebarItem[] => [
+  {
+    key: "automatic-priority-printing",
+    label: "Automatic Priority Printing",
+    icon: Printer,
+    adminOnly: true,
+  },
+  {
+    key: "label-banner-images",
+    label: "Label Banner Images",
+    icon: Images,
+    href: "/factory/label-banners",
+    adminOnly: true,
+  },
+  {
+    key: "factory-intelligence",
+    label: "Factory Intelligence",
+    icon: Gauge,
+    href: INTELLIGENCE_SETTINGS_ROUTE,
+    adminOnly: true,
+  },
+  { key: "fx-rates", label: "FX Rates", icon: TrendingUp },
+  ...(canManageCompanyTimezone
+    ? [{ key: "company-timezone", label: "Company Timezone", icon: Clock, adminOnly: true }]
+    : []),
+];
 
 export function useSettingsState() {
   const { language } = useApplicationLanguage();
@@ -94,7 +123,12 @@ export function useSettingsState() {
     {
       label: "WhatsApp",
       items: [
-        { key: "scheduled-whatsapp-messages", label: "Scheduled Messages", icon: MessageSquareText, systemAdminOnly: true },
+        {
+          key: "scheduled-whatsapp-messages",
+          label: "Scheduled Messages",
+          icon: MessageSquareText,
+          systemAdminOnly: true,
+        },
       ],
     },
     {
@@ -113,32 +147,14 @@ export function useSettingsState() {
     },
     {
       label: "POS",
-      items: appMode !== "factory" ? [{ key: "pos-setup", label: "POS Setup", icon: ShoppingCart, systemAdminOnly: true }] : [],
+      items:
+        appMode !== "factory"
+          ? [{ key: "pos-setup", label: "POS Setup", icon: ShoppingCart, systemAdminOnly: true }]
+          : [],
     },
     {
       label: "Factory",
-      items:
-        appMode === "factory"
-          ? [
-              {
-                key: "automatic-priority-printing",
-                label: "Automatic Priority Printing",
-                icon: Printer,
-                adminOnly: true,
-              },
-              {
-                key: "label-banner-images",
-                label: "Label Banner Images",
-                icon: Images,
-                href: "/factory/label-banners",
-                adminOnly: true,
-              },
-              { key: "fx-rates", label: "FX Rates", icon: TrendingUp },
-              ...(canManageCompanyTimezone
-                ? [{ key: "company-timezone", label: "Company Timezone", icon: Clock, adminOnly: true }]
-                : []),
-            ]
-          : [],
+      items: appMode === "factory" ? factoryItems(canManageCompanyTimezone) : [],
     },
     {
       label: "System",

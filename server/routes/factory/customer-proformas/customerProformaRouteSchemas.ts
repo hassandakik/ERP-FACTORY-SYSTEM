@@ -34,8 +34,25 @@ export const createProformaInput = {
   body: insertCustomerProformaSchema.omit({ companyId: true }).strict(),
 } satisfies RequestSchemas;
 
+/** Every line the proforma editor changed, saved together with the header. */
+export const proformaLineChanges = z.strictObject({
+  create: z.array(insertCustomerProformaLineSchema.omit({ proformaId: true }).strict()).max(5_000),
+  update: z
+    .array(
+      z.strictObject({
+        id: z.number().int().positive(),
+        quantity: z.number().int().positive(),
+        pricePerBale: z.string(),
+        pricingMode: z.string(),
+        pricePerKg: z.string().nullable(),
+      })
+    )
+    .max(5_000),
+  remove: z.array(z.number().int().positive()).max(5_000),
+});
+
 // useFactoryProformasMutations.ts sends { isActive }, { destination } or { name };
-// useEditProformaV5DrawerState.ts sends { name, destination, isActive }.
+// useEditProformaV5DrawerState.ts sends { name, destination, isActive, lines? }.
 export const updateProformaInput = {
   params: idParams,
   query: emptyQuery,
@@ -44,6 +61,7 @@ export const updateProformaInput = {
     isActive: z.boolean().optional(),
     // null reaches the handler's "A valid destination is required".
     destination: optionalText,
+    lines: proformaLineChanges.optional(),
   }),
 } satisfies RequestSchemas;
 

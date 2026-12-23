@@ -1,5 +1,5 @@
 /**
- * Storage for authenticator-app two-factor sign-in (migration 0103).
+ * Storage for authenticator-app two-factor sign-in (migration 0104).
  *
  * Secrets arrive and leave sealed (server/security/twoFactorSecretBox.ts);
  * recovery codes arrive as hashes. Using a code and using a recovery code are

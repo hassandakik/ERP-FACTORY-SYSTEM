@@ -112,6 +112,10 @@ export function resetPendingInvalidation(): void {
   pendingInvalidation = createPendingInvalidation();
 }
 
+export function replacePendingInvalidation(value: PendingInvalidation): void {
+  pendingInvalidation = value;
+}
+
 export function mergePendingInvalidation(message: RealtimeInvalidationMessage): void {
   if (!message.topics?.length) {
     pendingInvalidation.blanket = true;

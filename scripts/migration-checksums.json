@@ -409,9 +409,13 @@
       "id": "0102_audit_log_lookup_indexes",
       "checksum": "516ccc5c9a565d5c415a0b4a023b5058a90a73b26e2fee79cf4ccc160577c67a"
     },
-    {
-      "id": "0103_user_two_factor",
-      "checksum": "a20abbba9a9f8d3b31167e104623073e19d0fff9d8f3452a4a60c4f21c0755b2"
-    }
+      {
+        "id": "0103_factory_intelligence",
+        "checksum": "7f22ca3661f49933c22a939a90d3786f42cc79c173cb14c01675959ef480b724"
+      },
+      {
+        "id": "0104_user_two_factor",
+        "checksum": "a20abbba9a9f8d3b31167e104623073e19d0fff9d8f3452a4a60c4f21c0755b2"
+      }
   ]
 }

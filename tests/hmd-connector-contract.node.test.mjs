@@ -6,6 +6,7 @@ import {
   reconcileRoutes,
   verifyAttendanceDelta,
   verifySignInDelta,
+  verifyFactoryIntelligenceDelta,
 } from "../scripts/lib/hmd-connector-contract.mjs";
 
 const sha = "a".repeat(40);
@@ -127,6 +128,18 @@ const review = {
     { path: "config/route-manifest.json", blobSha: "af8fdd2f34420a3594d9462a60f940266135d5b0" },
   ],
 };
+const intelligenceReview = {
+  base: "fixture",
+  enabled: false,
+  ids: JSON.parse(read("config/route-access-manifest.json"))
+    .routes.map((r) => r.id)
+    .filter((id) => id.includes("/api/factory/intelligence-suite/")),
+  sources: [{ path: "config/route-access-manifest.json", blobSha: "1a0462b5191926f75533fb118f56385a1e448b37" }],
+  sourceChanges: [
+    { path: "client/src/components/FactoryPartiesAndAdminRoutes.tsx", previousBlobSha: sha, blobSha: "b".repeat(40) },
+    { path: "shared/factoryAccessRegistry.ts", previousBlobSha: sha, blobSha: "c".repeat(40) },
+  ],
+};
 const signInReview = {
   base: "fixture",
   enabled: false,
@@ -146,27 +159,60 @@ const signInReview = {
     current: (after.endsWith("> ") ? after : after + " > ") + "validateRequest > <anonymous>",
   })),
   sources: [
-    { path: "config/route-access-manifest.json", blobSha: "980a6615ad78eef9e1bcea7b76bba2eafdc412e0" },
+    { path: "config/route-access-manifest.json", blobSha: "3684eaf6b28e0551391d4a52b9ae33ff0554b86f" },
     { path: "config/route-manifest.json", blobSha: "6d5dc4de76fed64d7334eda9f2583887c42a1d7d" },
   ],
 };
-function check(delta, reader = read, signIn = signInReview) {
+function check(delta, reader = read, intelligence = intelligenceReview, signIn = signInReview) {
   const lock = { erpCommit: "fixture", sources: structuredClone(sources) };
-  const counts = { sources: structuredClone(sources), baselineRegistrations: 2637, accessRegistrations: 2651 };
-  const undone = verifySignInDelta(signIn, delta, reader);
-  verifyAttendanceDelta(lock, counts, delta, undone.read);
-  undone.apply(lock, counts);
-  return { counts, lock };
+  const reconciliation = {
+    sources: structuredClone(sources),
+    baselineRegistrations: 2637,
+    accessRegistrations: 2651,
+    reviewedAdditions: 14,
+  };
+  const evidence = intelligenceReview.sourceChanges.map(({ path }) => [{ path, blobSha: sha }]);
+  // Newest first: two-step sign-in, then Factory Intelligence, then attendance.
+  const signedIn = verifySignInDelta(signIn, [intelligence, delta], reader);
+  const undone = verifyFactoryIntelligenceDelta(intelligence, delta, signedIn.read);
+  verifyAttendanceDelta(lock, reconciliation, delta, undone.read);
+  undone.apply({ lock, reconciliation, evidence });
+  signedIn.apply(lock, reconciliation);
+  return { reconciliation, evidence, lock };
 }
 test("attendance exclusions preserve the original manifests and reject changed scope", () => {
-  const { counts, lock } = check(review);
-  assert.equal(counts.accessRegistrations, 2666);
-  assert.equal(counts.baselineRegistrations, 2652);
+  const { reconciliation, lock } = check(review);
+  assert.equal(reconciliation.accessRegistrations, 2684);
+  assert.equal(reconciliation.baselineRegistrations, 2652);
   assert.deepEqual(lock.sources, signInReview.sources);
   assert.throws(() => check({ ...review, enabled: true }));
   assert.throws(() => check({ ...review, ids: ids.slice(1) }));
   assert.throws(() => check(review, (file) => read(file).replace("limitAttendancePush", "otherGuard")));
   assert.throws(() => check(review, (file) => read(file).replace("validateRequest", "otherGuard")));
+});
+
+test("Factory Intelligence exclusions undo exactly the reviewed routes and page sources", () => {
+  const { reconciliation, evidence } = check(review);
+  assert.equal(reconciliation.reviewedAdditions, 32);
+  assert.deepEqual(
+    evidence.flat().map((entry) => entry.blobSha),
+    ["b".repeat(40), "c".repeat(40)]
+  );
+  const [route, ...rest] = intelligenceReview.ids;
+  const [page, registry] = intelligenceReview.sourceChanges;
+  for (const edit of [
+    { enabled: true },
+    { base: "other" },
+    { ids: rest },
+    { ids: ["GET /api/vouchers#1", ...rest] },
+    { ids: [...rest, route] },
+    { sources: [] },
+    { sourceChanges: [page] },
+    { sourceChanges: [page, { ...registry, path: "shared/effectivePermissions.ts" }] },
+    { sourceChanges: [page, { ...registry, previousBlobSha: "d".repeat(40) }] },
+  ])
+    assert.throws(() => check(review, read, { ...intelligenceReview, ...edit }), JSON.stringify(edit));
+  assert.throws(() => check(review, (file) => read(file).replace("intelligence-suite/settings", "other/settings")));
 });
 
 test("two-step sign-in exclusions undo exactly the reviewed auth route changes", () => {

@@ -305,6 +305,7 @@ export const API = {
     monthlyProductionMatrix: resource("/api/factory/monthly-production-matrix"),
     monthlyProductionMatrixBales: resource("/api/factory/monthly-production-matrix/bales"),
     myAccess: endpoint<FactoryMyAccess>()("/api/factory/my-access"),
+    intelligenceSuite: resource("/api/factory/intelligence-suite"),
     payrolls: resource("/api/factory/payrolls"),
     posSales: resource("/api/factory/pos/sales"),
     productionTargetBonusCategoryRates: resource("/api/factory/production-target-bonuses/category-rates"),

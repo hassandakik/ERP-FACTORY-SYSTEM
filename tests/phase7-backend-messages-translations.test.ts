@@ -35,7 +35,7 @@ describe("Phase 7 backend-message translations", () => {
     // The 12 automatic monthly payroll guards, account refusals and narration: 875.
     // The connector adds 247 backend messages covering validation, permissions and posting.
     // Another 53 cover isolated workflows, payment checks and report approvals.
-    // Two-step sign-in and passkey hardening (3.36.0) add 10 sign-in messages: 1185.
+    // Two-step sign-in and passkey hardening (3.37.0) add 10 sign-in messages: 1185.
     expect(backendMessagesPhase7Translations).toHaveLength(1185);
     expect(isPhase7BackendMessageText("HMD access revoked")).toBe(true);
     expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(1185);

@@ -2,7 +2,8 @@
  * The Factory Phase 1 baseline (docs/factory-unification/phase-1-source-fixture.json)
  * against the running code: the access registry the app loads holds exactly the
  * recorded 62 pages with their routes, access levels, sidebar and pinned flags,
- * and the route table FactoryRoutes renders declares the recorded 152 paths:
+ * and the route table FactoryRoutes renders declares the recorded 152 paths.
+ * Pages added since that recording are listed here by name (INTELLIGENCE_PAGES):
  * Developers get the developer-only tools, the guarded Production Bonuses route
  * exists only for Admin and Owner without the production-targets restriction. Selected-company
  * cache keys and fail-closed action capabilities are checked as before.
@@ -47,6 +48,30 @@ const DEVELOPER_ONLY = [
   "/factory/chat",
 ];
 
+/** Factory Intelligence (3.36.0), added after the baseline was recorded. Feature pages stay closed until switched on. */
+const INTELLIGENCE_PAGES = [
+  { key: "factory/owner-control-dashboard", accessLevel: "owner" },
+  { key: "factory/intelligence/live-profit", accessLevel: "user" },
+  { key: "factory/intelligence/break-even", accessLevel: "user" },
+  { key: "factory/intelligence/expected-actual", accessLevel: "user" },
+  { key: "factory/intelligence/price-simulator", accessLevel: "user" },
+  { key: "factory/intelligence/labor-cost", accessLevel: "user" },
+  { key: "factory/intelligence/stock-aging", accessLevel: "user" },
+  { key: "factory/intelligence/dead-stock", accessLevel: "user" },
+  { key: "factory/intelligence/production-planning", accessLevel: "user" },
+  { key: "factory/intelligence/balance-control", accessLevel: "user" },
+  { key: "factory/intelligence-settings", accessLevel: "owner" },
+].map(({ key, accessLevel }) => ({ key, route: `/${key}`, accessLevel, sidebar: true, pinned: false }));
+const REGISTRY = [...fixture.registry, ...INTELLIGENCE_PAGES];
+
+/** The recorded routes with the Factory Intelligence ones where FactoryRoutes declares them. */
+const partiesAt = fixture.routerPaths.indexOf("/factory/parties");
+const ROUTER_PATHS = [
+  ...fixture.routerPaths.slice(0, partiesAt),
+  ...INTELLIGENCE_PAGES.map((page) => page.route),
+  ...fixture.routerPaths.slice(partiesAt),
+];
+
 /** The `path` of every <Route> in the element tree FactoryRoutes returns. */
 function routePaths(role: string, hiddenCostFields: string[] = []): string[] {
   const tree = FactoryRoutes({
@@ -68,7 +93,7 @@ function routePaths(role: string, hiddenCostFields: string[] = []): string[] {
 }
 
 describe("Factory Phase 1 baseline", () => {
-  it("loads exactly the recorded 62-page access registry", () => {
+  it("loads exactly the recorded 62 pages and the Factory Intelligence pages", () => {
     const actual = FACTORY_ACCESS_REGISTRY.map((page) => ({
       key: page.key,
       route: page.route,
@@ -76,28 +101,28 @@ describe("Factory Phase 1 baseline", () => {
       sidebar: page.sidebar === true,
       pinned: page.pinned === true,
     }));
-    expect(actual).toEqual(fixture.registry);
-    expect(actual).toHaveLength(fixture.counts.registryPages);
+    expect(actual).toEqual(REGISTRY);
+    expect(actual).toHaveLength(fixture.counts.registryPages + INTELLIGENCE_PAGES.length);
     expect(new Set(actual.map((page) => page.key)).size).toBe(actual.length);
     expect(actual.find((page) => page.key === "factory/production-bonuses")?.accessLevel).toBe("admin");
   });
 
-  it("renders the recorded 152 route paths across roles, with the developer-only tools withheld from others", () => {
-    const withoutBonuses = fixture.routerPaths.filter((path) => path !== "/factory/production-bonuses");
+  it("renders the recorded 152 and the Factory Intelligence route paths across roles, with the developer-only tools withheld from others", () => {
+    const withoutBonuses = ROUTER_PATHS.filter((path) => path !== "/factory/production-bonuses");
     // A Developer gets every recorded route except the guarded Production Bonuses.
     expect(routePaths("Developer")).toEqual(withoutBonuses);
     // An Admin gets Production Bonuses but not the developer-only tools.
     const admin = routePaths("Admin");
-    expect(admin).toEqual(fixture.routerPaths.filter((path) => !DEVELOPER_ONLY.includes(path)));
+    expect(admin).toEqual(ROUTER_PATHS.filter((path) => !DEVELOPER_ONLY.includes(path)));
     // An Owner also loses the top-level balance repair utility.
     expect(routePaths("Owner")).toEqual(admin.filter((path) => path !== "/balance-repair"));
 
     const declared = new Set([...routePaths("Developer"), ...admin]);
-    expect(declared.size).toBe(fixture.counts.uniqueRouterPaths);
+    expect(declared.size).toBe(fixture.counts.uniqueRouterPaths + INTELLIGENCE_PAGES.length);
     expect(fixture.routerPaths.filter((path) => !path.startsWith("/factory/"))).toEqual(
       fixture.counts.nonFactoryRouterPaths
     );
-    for (const page of fixture.registry) expect([...declared], page.key).toContain(page.route);
+    for (const page of REGISTRY) expect([...declared], page.key).toContain(page.route);
     for (const path of [
       "/factory/stock-allocation",
       "/factory/stock-allocation-v3",
