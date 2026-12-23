@@ -1,5 +1,24 @@
 [
   {
+    "version": "3.39.2",
+    "date": "2026-12-23",
+    "changes": [
+      "Editing an employee no longer clears their bale rates or group when those failed to load, and a new employee keeps the chosen group.",
+      "Worker deductions, bulk salary deposits and bonus locations in payroll now save correctly, and refused actions show the reason.",
+      "Journal credits above 1,000 filled in automatically are no longer read as 1.",
+      "Bale weight corrections no longer start with the previous bale's weight, and an offload correction with an empty box now posts it as zero instead of doing nothing.",
+      "Supplier profit check no longer imports the cost as the selling price.",
+      "Agent and Duty cards keep their saved prepaid containers when the list has not loaded.",
+      "Resumed container loadings keep the right location, and closed sessions are no longer reopened automatically.",
+      "Euro amounts are no longer shown with a dollar sign, and swapped columns in the supplier partner export are fixed.",
+      "Opening another report version while a draft is saving no longer replaces the version on screen.",
+      "Analytics now says when figures could not be loaded instead of showing zero, and Escape no longer saves edits typed in lists.",
+      "New customers chosen while finalizing a proforma are kept, and quantities can be retyped.",
+      "Many forms, filters and buttons now have names for screen readers.",
+      "Added automatic checks for the remaining ERP pages, container loading, offline mode and payroll."
+    ]
+  },
+  {
     "version": "3.39.1",
     "date": "2026-12-23",
     "changes": [

@@ -9,7 +9,6 @@ import { useContainerQueries } from "../containers/useContainerQueries";
 import { useContainerNumberEdit } from "../containers/useContainerNumberEdit";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useContainerImportExport } from "../containers/useContainerImportExport";
-import { useContainerSyncAll } from "../containers/useContainerSyncAll";
 // Split-out components
 import { useContainerFilters } from "../containers/useContainerFilters";
 import { ContainerFilters } from "../containers/ContainerFilters";
@@ -18,18 +17,16 @@ import { ContainerToolbar } from "../containers/ContainerToolbar";
 import { canUsePropertiesCapability } from "@/properties/config/propertiesNavigation";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { ContainerSpView } from "../containers/ContainerSpView";
-import { ContainerConfirmDialogs } from "../containers/ContainerConfirmDialogs";
 import { getContainerTotalCost } from "../containers/containerTotalCost";
 import { voidAsync } from "@/lib/voidAsync";
 import { containerListFields } from "./containerListColumns";
 
 export default function Containers() {
-  const { formatDisplayDate, selectedCompany, formatAmount, setLocation, isProperties, isSupplierPartner, isFactory } =
+  const { formatDisplayDate, selectedCompany, formatAmount, setLocation, isProperties, isSupplierPartner } =
     useContainerPageContext();
 
   const {
     allContainers,
-    soldContainers,
     spContainersQuery,
     suppliers,
     isLoading,
@@ -40,7 +37,7 @@ export default function Containers() {
     refetchContainers,
     hideContainerCosts,
     canExportCosts,
-  } = useContainerQueries(selectedCompany, isSupplierPartner, isFactory);
+  } = useContainerQueries(selectedCompany, isSupplierPartner);
 
   const {
     searchTerm,
@@ -54,7 +51,7 @@ export default function Containers() {
     destinationNames,
     containers,
     clearFilters,
-  } = useContainerFilters(allContainers, soldContainers);
+  } = useContainerFilters(allContainers);
 
   const { getSupplierName, listHeaders, columnRulesReady, displayedContainers } = useContainerListHeaders(
     suppliers,
@@ -65,19 +62,22 @@ export default function Containers() {
   );
 
   const numberEdit = useContainerNumberEdit();
-  // View Only and Create Only cannot rename containers or re-sync their vouchers.
+  // View Only and Create Only cannot rename containers.
   const { allowed: canChangeExistingRecords } = useExistingRecordChangeAccess();
-  const syncAll = useContainerSyncAll();
   const importExport = useContainerImportExport({
     containers: displayedContainers,
-    filteredOtwContainers: displayedContainers.filter((container) => container.status === "OTW"),
     getSupplierName,
     formatDisplayDate,
     canExportCosts,
     canExportFiltered: columnRulesReady,
   });
 
-  const { loadError, hasLoadedSources } = resolveContainerLoadState(containersError, isSupplierPartner, spContainersQuery, hasLoadedContainers);
+  const { loadError, hasLoadedSources } = resolveContainerLoadState(
+    containersError,
+    isSupplierPartner,
+    spContainersQuery,
+    hasLoadedContainers
+  );
   const containerErrorState = loadError && (
     <ErrorState
       title="Cannot load containers for the selected company"
@@ -87,9 +87,7 @@ export default function Containers() {
         if (containersError) void refetchContainers();
         if (isSupplierPartner && spContainersQuery.isError) void spContainersQuery.refetch();
       }}
-      actionPending={
-        isRetryingLoad(containersError, containersFetching, isSupplierPartner, spContainersQuery)
-      }
+      actionPending={isRetryingLoad(containersError, containersFetching, isSupplierPartner, spContainersQuery)}
     />
   );
 
@@ -111,7 +109,8 @@ export default function Containers() {
     );
   }
 
-  const renderActiveContainersTable = () => isLoading ? (
+  const renderActiveContainersTable = () =>
+    isLoading ? (
       <LoadingState title="Loading containers…" />
     ) : (
       hasLoadedSources &&
@@ -251,21 +250,6 @@ export default function Containers() {
         </div>
       )}
       {renderActiveContainersTable()}
-
-      <ContainerConfirmDialogs
-        syncAllConfirmOpen={syncAll.syncAllConfirmOpen}
-        onSyncAllConfirmOpenChange={syncAll.setSyncAllConfirmOpen}
-        onSyncAllConfirm={() => syncAll.syncAllMutation.mutate()}
-      />
-
-      {/* Hidden file input for tracking import */}
-      <input
-        ref={importExport.fileInputRef}
-        type="file"
-        accept=".xlsx,.xls"
-        className="hidden"
-        onChange={voidAsync(importExport.handleFileImport)}
-      />
     </div>
   );
 }

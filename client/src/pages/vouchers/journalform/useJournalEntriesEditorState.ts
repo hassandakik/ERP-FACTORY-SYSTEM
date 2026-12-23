@@ -69,10 +69,7 @@ export function useJournalEntriesEditorState({ model }: { model: Model }) {
   const scheduleAccountBlur = (index: number) => {
     const timeout = setTimeout(() => {
       pendingBlurTimeouts.current.delete(timeout);
-      if (activeJournalRow === index) {
-        setJournalAccountSearchTerm("");
-        setActiveJournalRow(null);
-      }
+      if (activeJournalRow === index) setActiveJournalRow(null);
     }, 200);
     pendingBlurTimeouts.current.add(timeout);
   };

@@ -83,8 +83,8 @@ export function UnifiedAccountingCostComparisonCard({
         )}
         {x.operations.factoryStock && x.operations.factoryStock.unvaluedCount > 0 && (
           <p className="text-sm text-destructive">
-            Factory has {x.operations.factoryStock.unvaluedCount}
-            unvalued raw/mix/bale cost sources. The stock cost total is incomplete.
+            Factory has {x.operations.factoryStock.unvaluedCount} unvalued raw/mix/bale cost sources. The stock cost
+            total is incomplete.
           </p>
         )}
         {showOperations && (

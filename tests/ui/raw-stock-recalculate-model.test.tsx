@@ -164,10 +164,8 @@ describe("raw stock recalculation model", () => {
   });
 
   it("surfaces the server's reason when the preview cannot be loaded", async () => {
-    apiRequest.mockResolvedValue({
-      ok: false,
-      json: async () => ({ message: "Exchange rate missing for 2026-03" }),
-    } as Response);
+    // The shared request helper throws the server's refusal.
+    apiRequest.mockRejectedValue(new Error("Exchange rate missing for 2026-03"));
 
     const { result } = renderModel();
     await waitFor(() => expect(result.current.isPreviewError).toBe(true));

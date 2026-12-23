@@ -11,16 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { erpPageAccessQueryOptions } from "@/app/erpAccessQuery";
-import type {
-  LedgerAccount,
-  BankAccount,
-  Supplier,
-  Employee,
-  FixedAsset,
-  Voucher,
-  DaybookPurchaseOrderData,
-  DaybookUser,
-} from "./types";
+import type { LedgerAccount, BankAccount, Employee, Voucher, DaybookPurchaseOrderData, DaybookUser } from "./types";
 import { loadDaybookState } from "./state";
 import { useDaybookFilterState } from "./useDaybookFilterState";
 import { API } from "@/lib/api/endpoints";
@@ -85,9 +76,6 @@ export function useDaybookFiltersState(
     return () => window.removeEventListener("keydown", handler);
   }, [viewDialogOpen]);
 
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [voucherToEdit, setVoucherToEdit] = useState<Voucher | null>(null);
-  const [editFormInitialized, setEditFormInitialized] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [voucherToDelete, setVoucherToDelete] = useState<Voucher | null>(null);
   const [selectedRowId, setSelectedRowId] = useView<string | null>("selectedRowId", null);
@@ -111,27 +99,15 @@ export function useDaybookFiltersState(
     enabled: !!selectedCompany,
     ...frontendQueryPolicies.reference,
   });
-  const { data: suppliers = [] } = useQuery<Supplier[]>({
-    queryKey: companyDataKey(API.suppliers.list.path, selectedCompany?.id),
-    enabled: !!selectedCompany,
-    ...frontendQueryPolicies.reference,
-  });
   const { data: employees = [] } = useQuery<Employee[]>({
     queryKey: companyDataKey(API.employees.list.path, selectedCompany?.id),
-    enabled: !!selectedCompany,
-    ...frontendQueryPolicies.reference,
-  });
-  const { data: fixedAssets = [] } = useQuery<FixedAsset[]>({
-    queryKey: companyDataKey("/api/fixed-assets", selectedCompany?.id),
     enabled: !!selectedCompany,
     ...frontendQueryPolicies.reference,
   });
 
   useEffect(() => {
     setSelectedVoucher(null);
-    setVoucherToEdit(null);
     setViewDialogOpen(false);
-    setEditDialogOpen(false);
   }, [selectedCompany?.id]);
 
   const [purchaseOrderData, setPurchaseOrderData] = useState<DaybookPurchaseOrderData | null>(null);
@@ -170,11 +146,6 @@ export function useDaybookFiltersState(
     setSelectedDialogRow,
     viewProfitFilter,
     setViewProfitFilter,
-    editDialogOpen,
-    setEditDialogOpen,
-    voucherToEdit,
-    editFormInitialized,
-    setEditFormInitialized,
     deleteDialogOpen,
     setDeleteDialogOpen,
     voucherToDelete,
@@ -199,9 +170,7 @@ export function useDaybookFiltersState(
     setHeaderFilterQuery,
     ledgerAccounts,
     bankAccounts,
-    suppliers,
     employees,
-    fixedAssets,
     purchaseOrderData,
     setPurchaseOrderData,
     poSupplierBalance,

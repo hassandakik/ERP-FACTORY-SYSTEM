@@ -12913,5 +12913,45 @@
     "en": "Correct the raw stock or batch quantities first; these suppliers cannot be replayed until then.",
     "ar": "صحّح كميات المخزون الخام أو الدفعات أولاً؛ لا يمكن إعادة احتساب هؤلاء الموردين قبل ذلك.",
     "fr": "Corrigez d’abord les quantités de stock brut ou de lots ; ces fournisseurs ne peuvent pas être recalculés avant cela."
+  },
+  {
+    "en": "Failed to load order details",
+    "ar": "تعذر تحميل تفاصيل الطلب",
+    "fr": "Impossible de charger les détails de la commande"
+  },
+  {
+    "en": "Failed to load charges",
+    "ar": "تعذّر تحميل الرسوم",
+    "fr": "Échec du chargement des frais"
+  },
+  {
+    "en": "The prepaid containers have not loaded yet. Please try again.",
+    "ar": "لم يتم تحميل الحاويات المدفوعة مسبقاً بعد. يرجى المحاولة مرة أخرى.",
+    "fr": "Les conteneurs prépayés ne sont pas encore chargés. Veuillez réessayer."
+  },
+  {
+    "en": "Failed to fetch employee groups",
+    "ar": "تعذر جلب مجموعات الموظفين",
+    "fr": "Échec du chargement des groupes d'employés"
+  },
+  {
+    "en": "Failed to fetch employee rates",
+    "ar": "تعذر جلب أسعار الموظف",
+    "fr": "Échec du chargement des tarifs de l'employé"
+  },
+  {
+    "en": "Cancel new customer",
+    "ar": "إلغاء العميل الجديد",
+    "fr": "Annuler le nouveau client"
+  },
+  {
+    "en": "Import Tracking Excel",
+    "ar": "استيراد ملف Excel للتتبع",
+    "fr": "Importer le fichier Excel de suivi"
+  },
+  {
+    "en": "Loans & Bank Accounts",
+    "ar": "القروض والحسابات البنكية",
+    "fr": "Prêts et comptes bancaires"
   }
 ]

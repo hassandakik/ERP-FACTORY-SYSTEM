@@ -1,12 +1,9 @@
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryContainers.tsx to keep that module under the source-size cap.
 import { searchAny } from "@shared/searchNormalization";
-import { useMemo, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { factoryApiRequest } from "@/lib/factoryApi";
 import type { FactorySupplier } from "@shared/schema";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -20,7 +17,6 @@ import {
   STATUS_ACTIVE,
 } from "./otwHelpers";
 import type { ApiListRow } from "@shared/apiTypes";
-import type { ContainerImportRow } from "./FactoryContainersTypes";
 import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
 
@@ -63,7 +59,6 @@ export function useFactoryContainersState() {
   const recordChanges = useExistingRecordChangeAccess();
   const [viewMode, setViewMode] = useView<"list" | "summary">("viewMode", "summary");
   const [openOtwGroups, setOpenOtwGroups] = useView("openOtwGroups", new Set<string>());
-  const [createOpen, setCreateOpen] = useState(false);
   const [editingContainer, setEditingContainer] = useState<ContainerWithSupplier | null>(null);
   const [expandedSuppliers, setExpandedSuppliers] = useView("expandedSuppliers", new Set<string>(["__all__"]));
   const [viewContainer, setViewContainer] = useState<ContainerWithSupplier | null>(null);
@@ -78,12 +73,7 @@ export function useFactoryContainersState() {
   });
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
   const [, navigate] = useLocation();
-  const { toast } = useToast();
 
-  const [importOpen, setImportOpen] = useState(false);
-  const [importPreview, setImportPreview] = useState<ContainerImportRow[]>([]);
-  const [importResult, setImportResult] = useState<{ imported: number; errors: string[]; total: number } | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [reversingContainer, setReversingContainer] = useState<ContainerWithSupplier | null>(null);
   const [postOffloadContainer, setPostOffloadContainer] = useState<ContainerWithSupplier | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -135,68 +125,6 @@ export function useFactoryContainersState() {
     });
   };
 
-  // ── Import ────────────────────────────────────────────────────────────────
-  const importMutation = useMutation({
-    mutationFn: async (rows: ContainerImportRow[]) => {
-      const res = await factoryApiRequest("POST", "/api/factory/containers/import-excel", { rows });
-      return res.json();
-    },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey(API.factory.containers.path, selectedCompany?.id),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey(API.factory.suppliers.path, selectedCompany?.id),
-      });
-      setImportResult(data);
-      toast({
-        title: "Import Complete",
-        description: `${data.imported} of ${data.total} containers imported${data.errors.length > 0 ? ` (${data.errors.length} errors)` : ""}`,
-      });
-    },
-    onError: (err: Error) => {
-      if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Import Failed", description: err.message, variant: "destructive" });
-    },
-  });
-
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const XLSX = await import("@/lib/excelHelper");
-    const data = await file.arrayBuffer();
-    const wb = await XLSX.read(data, { type: "array" });
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    const jsonRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: "" });
-    const get = (row: Record<string, unknown>, keys: string[]) => {
-      for (const k of keys) {
-        const val = row[k] ?? row[k.toLowerCase()] ?? row[k.toUpperCase()];
-        if (val !== undefined && val !== "") return String(val).trim();
-      }
-      return "";
-    };
-    const mapped = jsonRows
-      .map((row) => ({
-        containerNumber: get(row, ["Container Number", "Container #", "ContainerNumber", "container_number"]),
-        supplierName: get(row, ["Supplier", "Supplier Name", "SupplierName"]),
-        origin: get(row, ["Origin", "Country"]),
-        totalKg: get(row, ["Total Kg", "TotalKg", "Weight", "KG", "Kg"]),
-        ratePerKg: get(row, ["Rate/Kg", "Rate Per Kg", "RatePerKg", "Rate", "Price"]),
-        currencyCode: get(row, ["Currency", "CurrencyCode"]) || "USD",
-        fxRateToUsd: get(row, ["FX Rate", "FxRate", "fx_rate_to_usd"]) || "",
-        fxSource: get(row, ["FX Source", "FxSource"]) || "",
-        arrivalDate: get(row, ["Arrival Date", "ArrivalDate", "Date"]),
-        notes: get(row, ["Notes", "Remarks"]),
-        status: get(row, ["Status"]) || "PENDING",
-        commissionAmount: get(row, ["Commission Amount", "CommissionAmount", "Commission"]) || "",
-        commissionCurrencyCode: get(row, ["Commission Currency", "CommissionCurrency"]) || "USD",
-      }))
-      .filter((r) => r.containerNumber);
-    setImportPreview(mapped);
-    setImportResult(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
-
   const filteredContainers = containers?.filter((c) => {
     if (statusFilter === "HAS_WEIGHT") {
       if (!(parseFloat((c as { totalKg: string }).totalKg) > 0)) return false;
@@ -225,18 +153,11 @@ export function useFactoryContainersState() {
   return {
     bulkDeleteOpen,
     containers,
-    createOpen,
     editingContainer,
     expandedSuppliers,
-    fileInputRef,
     filteredContainers,
     fmtOtwKg,
-    handleFileSelect,
     hasActiveFilters,
-    importMutation,
-    importOpen,
-    importPreview,
-    importResult,
     error,
     isError,
     isFetching,
@@ -257,13 +178,9 @@ export function useFactoryContainersState() {
     searchQuery,
     selectedIds,
     setBulkDeleteOpen,
-    setCreateOpen,
     setEditingContainer,
     setExpandedSuppliers,
     setFilter,
-    setImportOpen,
-    setImportPreview,
-    setImportResult,
     setPendingDeleteId,
     setPostOffloadContainer,
     setReversingContainer,

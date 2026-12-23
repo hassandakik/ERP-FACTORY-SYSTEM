@@ -24,32 +24,34 @@ export function MarketStockGroupPicker({ m }: { m: ReturnType<typeof useItemMark
           <ChevronDown className="ms-2 h-4 w-4 shrink-0" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-72 p-2" align="start">
-        <button
-          type="button"
-          className="mb-1 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-muted"
-          onClick={() => {
-            m.setSelectedStockGroupNames([]);
-            m.setExpandedItemCode(null);
-            m.setExpandedSalePriceKey(null);
-          }}
-          data-testid="option-item-market-group-all"
-        >
-          <Checkbox checked={m.selectedStockGroupNames.length === 0} className="h-4 w-4" />
+      <PopoverContent className="w-72 p-2" align="start" aria-label="All Stock Groups">
+        <label className="mb-1 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-muted">
+          <Checkbox
+            checked={m.selectedStockGroupNames.length === 0}
+            onCheckedChange={() => {
+              m.setSelectedStockGroupNames([]);
+              m.setExpandedItemCode(null);
+              m.setExpandedSalePriceKey(null);
+            }}
+            className="h-4 w-4"
+            data-testid="option-item-market-group-all"
+          />
           <span className="text-sm">All Stock Groups</span>
-        </button>
+        </label>
         <div className="max-h-72 space-y-1 overflow-y-auto">
           {m.stockGroups.map((groupName) => (
-            <button
-              type="button"
+            <label
               key={groupName}
               className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-muted"
-              onClick={() => m.toggleStockGroup(groupName)}
-              data-testid={`option-item-market-group-${groupName}`}
             >
-              <Checkbox checked={m.selectedStockGroupNames.includes(groupName)} className="h-4 w-4" />
+              <Checkbox
+                checked={m.selectedStockGroupNames.includes(groupName)}
+                onCheckedChange={() => m.toggleStockGroup(groupName)}
+                className="h-4 w-4"
+                data-testid={`option-item-market-group-${groupName}`}
+              />
               <span className="min-w-0 flex-1 truncate text-sm">{groupName}</span>
-            </button>
+            </label>
           ))}
         </div>
       </PopoverContent>

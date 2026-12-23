@@ -1,4 +1,5 @@
 // Extracted from ./SupplierProformas.tsx to keep that module under the source-size cap.
+import { useEscapeBack } from "@/hooks/use-escape-back";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -12,6 +13,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Proforma } from "./supplierProformaLineModel";
 import { API } from "@/lib/api/endpoints";
 export { parseFiniteNumber, calculateLineTotal, type ProformaLine } from "./supplierProformaLineModel";
+
+const BLANK_LINE = { barcode: "", itemName: "", qty: "0", weightPerBale: "0", pricePerBale: "0" };
 
 export function useSupplierProformasData() {
   const { toast } = useToast();
@@ -42,23 +45,13 @@ export function useSupplierProformasData() {
   const destinationLabel = (id: number | null) =>
     companies.find((company) => company.id === (id ?? ownerCompanyId))?.name ?? `Company #${id ?? ownerCompanyId}`;
   const [addingLine, setAddingLine] = useState(false);
-  const [newLine, setNewLine] = useState({
-    barcode: "",
-    itemName: "",
-    qty: "0",
-    weightPerBale: "0",
-    pricePerBale: "0",
-  });
+  const [newLine, setNewLine] = useState(BLANK_LINE);
   const [editingLineId, setEditingLineId] = useState<number | null>(null);
-  const [editLineData, setEditLineData] = useState({
-    barcode: "",
-    itemName: "",
-    qty: "0",
-    weightPerBale: "0",
-    pricePerBale: "0",
-  });
+  const [editLineData, setEditLineData] = useState(BLANK_LINE);
   const [importTarget, setImportTarget] = useState<number | null>(null);
   const [renamingId, setRenamingId] = useState<number | null>(null);
+  // Without this the page-wide Escape blurs the name field, and leaving the field saves it.
+  useEscapeBack(renamingId !== null ? () => setRenamingId(null) : null, { priority: "layer" });
   const [renameValue, setRenameValue] = useState("");
   const renameInputRef = useRef<HTMLInputElement>(null);
   const {
@@ -121,9 +114,9 @@ export function useSupplierProformasData() {
     mutationFn: async (id: number) => {
       await apiRequest("DELETE", `/api/suppliers/${supplierId}/proformas/${id}`);
     },
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
       void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path, supplierId, "proformas"] });
-      if (selectedProformaId) setSelectedProformaId(null);
+      if (selectedProformaId === id) setSelectedProformaId(null);
       toast({ title: "Proforma deleted" });
     },
     onError: (e: ClientErrorLike) => {

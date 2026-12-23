@@ -1,3 +1,4 @@
+import { LabelledInput, LabelledNumericInput, LabelledTextarea } from "@/components/ui/labelled-input";
 import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * StartContractForm — extracted sub-component.
@@ -9,10 +10,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { CalendarDays } from "lucide-react";
@@ -113,40 +111,41 @@ export function StartContractForm({
       toast({ title: "Save failed", description: e.message, variant: "destructive" });
     },
   });
-  const renderButton = () => <Button
-          onClick={() => start.mutate()}
-          disabled={!form.tenantName || !form.rentalAmount || start.isPending}
-          data-testid={`button-${testIdPrefix}-start-contract`}
-        >
-          {start.isPending ? "Starting…" : "Start Contract"}
-        </Button>;
+  const renderButton = () => (
+    <Button
+      onClick={() => start.mutate()}
+      disabled={!form.tenantName || !form.rentalAmount || start.isPending}
+      data-testid={`button-${testIdPrefix}-start-contract`}
+    >
+      {start.isPending ? "Starting…" : "Start Contract"}
+    </Button>
+  );
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">This unit is vacant. Start a new lease:</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <Label>Tenant Name *</Label>
-          <Input
-            value={form.tenantName}
-            onChange={(e) => setForm((f) => ({ ...f, tenantName: e.target.value }))}
-            data-testid={`input-${testIdPrefix}-tenant-name`}
-          />
-        </div>
-        <div>
-          <Label>Start Date *</Label>
-          <Input
-            type="date"
-            value={form.startDate}
-            onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))}
-            data-testid={`input-${testIdPrefix}-start-date`}
-          />
+        <LabelledInput
+          label="Tenant Name *"
+          wrapperClassName=""
+          value={form.tenantName}
+          onChange={(e) => setForm((f) => ({ ...f, tenantName: e.target.value }))}
+          data-testid={`input-${testIdPrefix}-tenant-name`}
+        />
+        <LabelledInput
+          label="Start Date *"
+          wrapperClassName=""
+          type="date"
+          value={form.startDate}
+          onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))}
+          data-testid={`input-${testIdPrefix}-start-date`}
+        >
           {form.startDate && (
             <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
               <CalendarDays className="h-3 w-3 shrink-0" />
               Charges on the {billingDayLabel(form.startDate)}
             </p>
           )}
-        </div>
+        </LabelledInput>
         <div>
           <Label>Currency</Label>
           <Select value={form.currency} onValueChange={(v) => setForm((f) => ({ ...f, currency: v }))}>
@@ -166,43 +165,39 @@ export function StartContractForm({
             </SelectContent>
           </Select>
         </div>
-        <div>
-          <Label>Monthly Rental Amount *</Label>
-          <NumericInput
-            step="0.01"
-            value={form.rentalAmount}
-            onChange={(e) => setForm((f) => ({ ...f, rentalAmount: e.target.value }))}
-            data-testid={`input-${testIdPrefix}-rental-amount`}
-          />
-        </div>
+        <LabelledNumericInput
+          label="Monthly Rental Amount *"
+          wrapperClassName=""
+          step="0.01"
+          value={form.rentalAmount}
+          onChange={(e) => setForm((f) => ({ ...f, rentalAmount: e.target.value }))}
+          data-testid={`input-${testIdPrefix}-rental-amount`}
+        />
         <StartContractOpeningAmountField testIdPrefix={testIdPrefix} form={form} setForm={setForm} />
-        <div>
-          <Label>Guarantee Amount</Label>
-          <NumericInput
-            step="0.01"
-            value={form.guaranteeAmount}
-            onChange={(e) => setForm((f) => ({ ...f, guaranteeAmount: e.target.value }))}
-            data-testid={`input-${testIdPrefix}-guarantee-amount`}
-          />
-        </div>
-        <div>
-          <Label>Guarantee Period</Label>
-          <Input
-            value={form.guaranteePeriod}
-            onChange={(e) => setForm((f) => ({ ...f, guaranteePeriod: e.target.value }))}
-            placeholder="e.g. 3 MONTHS"
-            data-testid={`input-${testIdPrefix}-guarantee-period`}
-          />
-        </div>
-        <div className="sm:col-span-2">
-          <Label>Notes</Label>
-          <Textarea
-            rows={2}
-            value={form.notes}
-            onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
-            data-testid={`input-${testIdPrefix}-contract-notes`}
-          />
-        </div>
+        <LabelledNumericInput
+          label="Guarantee Amount"
+          wrapperClassName=""
+          step="0.01"
+          value={form.guaranteeAmount}
+          onChange={(e) => setForm((f) => ({ ...f, guaranteeAmount: e.target.value }))}
+          data-testid={`input-${testIdPrefix}-guarantee-amount`}
+        />
+        <LabelledInput
+          label="Guarantee Period"
+          wrapperClassName=""
+          value={form.guaranteePeriod}
+          onChange={(e) => setForm((f) => ({ ...f, guaranteePeriod: e.target.value }))}
+          placeholder="e.g. 3 MONTHS"
+          data-testid={`input-${testIdPrefix}-guarantee-period`}
+        />
+        <LabelledTextarea
+          label="Notes"
+          wrapperClassName="sm:col-span-2"
+          rows={2}
+          value={form.notes}
+          onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+          data-testid={`input-${testIdPrefix}-contract-notes`}
+        />
         {!isCreateOnly && (unitType === "WAREHOUSE" || (unitType === "SHOP" && apiBase === "/api/factory/rental")) && (
           <div className="sm:col-span-2 flex items-center gap-3 rounded-md border p-3 bg-violet-50 dark:bg-violet-950/20">
             <Switch
@@ -234,7 +229,10 @@ export function StartContractForm({
               value={linkedCompanyId === null ? "none" : String(linkedCompanyId)}
               onValueChange={(value) => setLinkedCompanyId(value === "none" ? null : Number(value))}
             >
-              <SelectTrigger data-testid={`select-${testIdPrefix}-internal-target`}>
+              <SelectTrigger
+                aria-label="Properties company (optional)"
+                data-testid={`select-${testIdPrefix}-internal-target`}
+              >
                 <SelectValue placeholder="Same company" />
               </SelectTrigger>
               <SelectContent>

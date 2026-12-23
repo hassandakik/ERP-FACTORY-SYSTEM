@@ -17,8 +17,9 @@ export function StartContractOpeningAmountField<T extends { openingAmount: strin
 }) {
   return (
     <div>
-      <Label>Agreed Opening Amount</Label>
+      <Label htmlFor={`${testIdPrefix}-opening-amount`}>Agreed Opening Amount</Label>
       <NumericInput
+        id={`${testIdPrefix}-opening-amount`}
         min="0"
         step="0.01"
         value={form.openingAmount}

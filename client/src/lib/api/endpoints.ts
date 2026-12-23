@@ -94,6 +94,9 @@ export const API = {
   dashboard: {
     salesReportComparison: resource("/api/dashboard/sales-report-comparison"),
   },
+  deletedItems: {
+    root: resource("/api/deleted-items"),
+  },
   globalTransactions: {
     root: resource("/api/global/transactions"),
   },

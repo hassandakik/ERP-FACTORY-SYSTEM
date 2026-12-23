@@ -1,6 +1,7 @@
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { needsFactoryBaleBannerPicker, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 import { assertReprintMatchesPrepared, preparePriorityPrintLabels } from "@/lib/priorityPrintPreflight";
+import { openLabelPrintWindows } from "@/lib/labelPrintWindows";
 import { useState } from "react";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
@@ -9,14 +10,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
 import { getPaperFormat } from "@/components/LabelPrintSettings";
-import {
-  generateA5LabelsHtml,
-  generateCombinedLabelsHtml,
-  generateStickerLabelsHtml,
-  prefetchBannersForPrint,
-  type A4DesignColor,
-  type LabelData,
-} from "@/lib/labelHtml";
+import { prefetchBannersForPrint, type A4DesignColor, type LabelData } from "@/lib/labelHtml";
 
 import type { FactoryBaleProduct, Location } from "./types";
 
@@ -64,40 +58,7 @@ export function useFactoryLocationReprint(selectedLocation: Location | null) {
       setReprintDesignPickerOpen(true);
       return;
     }
-    const paperHtml = format === "A5" ? generateA5LabelsHtml(labels) : generateCombinedLabelsHtml(labels, designColor);
-    const stickerHtml = generateStickerLabelsHtml(labels);
-
-    const paperWindow = window.open("", "_blank", "width=800,height=900");
-    if (paperWindow) {
-      paperWindow.document.write(paperHtml);
-      paperWindow.document.close();
-      paperWindow.focus();
-      setTimeout(() => paperWindow.print(), 500);
-    }
-
-    const stickerWindow = window.open("", "_blank", "width=400,height=600");
-    if (stickerWindow) {
-      stickerWindow.document.write(stickerHtml);
-      stickerWindow.document.close();
-      stickerWindow.focus();
-      const images = stickerWindow.document.images;
-      let loaded = 0;
-      const total = images.length;
-      const tryPrint = () => {
-        loaded++;
-        if (loaded >= total) setTimeout(() => stickerWindow.print(), 300);
-      };
-      if (total === 0) {
-        setTimeout(() => stickerWindow.print(), 300);
-      } else {
-        for (let index = 0; index < total; index++) {
-          if (images[index].complete) tryPrint();
-          else images[index].onload = images[index].onerror = tryPrint;
-        }
-      }
-    }
-
-    if (!paperWindow && !stickerWindow) {
+    if (!openLabelPrintWindows(labels, designColor)) {
       toast({ title: "Warning", description: "Please allow pop-ups to print labels", variant: "destructive" });
     }
   };

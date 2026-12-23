@@ -13,8 +13,6 @@ import { needsParentGroups, useAccountsListQuery } from "./useAccountsListQuery"
 export function useAccountsLegacyStatementModel() {
   const {
     d,
-    onBankSubmit,
-    handleDeleteBankAccount,
     filterCurrency,
     setFilterCurrency,
     currentUser,
@@ -232,8 +230,6 @@ export function useAccountsLegacyStatementModel() {
 
   return {
     d,
-    onBankSubmit,
-    handleDeleteBankAccount,
     filterCurrency,
     setFilterCurrency,
     currentUser,

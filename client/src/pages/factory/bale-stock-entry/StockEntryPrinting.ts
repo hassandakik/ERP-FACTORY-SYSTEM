@@ -2,12 +2,10 @@ import { getErrorDetails } from "@shared/errorUtils";
 import {
   type LabelData,
   type A4DesignColor,
-  generateA5LabelsHtml,
-  generateCombinedLabelsHtml,
   generateStickerLabelsHtml,
   prefetchBannersForPrint,
 } from "@/lib/labelHtml";
-import { getPaperFormat } from "@/components/LabelPrintSettings";
+import { paperLabelsHtml, printWhenImagesLoad } from "@/lib/labelPrintWindows";
 import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
 import type { FactoryBaleProduct } from "@shared/schema";
@@ -39,32 +37,20 @@ type AutoAssignment = {
 
 export const openBrowserPrint = (
   labels: LabelData[],
-  designColor: A4DesignColor | undefined,
   preOpenedWindowsRef: React.MutableRefObject<{ a4: Window | null; sticker: Window | null } | null>
 ) => {
   // Kick off banner prefetch now (user has clicked Print) so high-res images
   // are ready by the time the print window tries to render them.
   prefetchBannersForPrint();
-  const paperFormat = getPaperFormat();
-  // All received bales need their full-size label, even when using the
-  // ordinary HMD banner rather than a custom design or customer logo.
-  const labelsForA4 = labels;
-
   const preOpened = preOpenedWindowsRef.current;
   preOpenedWindowsRef.current = null;
 
-  if (labelsForA4.length > 0) {
-    const labelHtml =
-      paperFormat === "A5" ? generateA5LabelsHtml(labelsForA4) : generateCombinedLabelsHtml(labelsForA4, designColor);
-    const a4Window = preOpened?.a4 && !preOpened.a4.closed ? preOpened.a4 : window.open("", "_blank");
-    if (a4Window) {
-      a4Window.document.write(labelHtml);
-      a4Window.document.close();
-      a4Window.focus();
-      printWhenImagesLoad(a4Window, 200);
-    }
-  } else {
-    if (preOpened?.a4 && !preOpened.a4.closed) preOpened.a4.close();
+  const a4Window = preOpened?.a4 && !preOpened.a4.closed ? preOpened.a4 : window.open("", "_blank");
+  if (a4Window) {
+    a4Window.document.write(paperLabelsHtml(labels));
+    a4Window.document.close();
+    a4Window.focus();
+    printWhenImagesLoad(a4Window, 200);
   }
 
   const stickerWindow = preOpened?.sticker && !preOpened.sticker.closed ? preOpened.sticker : window.open("", "_blank");
@@ -156,24 +142,6 @@ export const printLabels = async (
   }
 };
 
-function printWhenImagesLoad(target: Window, delay: number) {
-  const imgs = target.document.images;
-  let loaded = 0;
-  const total = imgs.length;
-  const tryPrint = () => {
-    loaded++;
-    if (loaded >= total) setTimeout(() => target.print(), delay);
-  };
-  if (total === 0) {
-    setTimeout(() => target.print(), delay);
-  } else {
-    for (let i = 0; i < total; i++) {
-      if (imgs[i].complete) tryPrint();
-      else imgs[i].onload = imgs[i].onerror = tryPrint;
-    }
-  }
-}
-
 async function sendPreparedLabels(
   labels: LabelData[],
   toast: ToastFn,
@@ -189,7 +157,7 @@ async function sendPreparedLabels(
         preOpenedWindowsRef.current = null;
       }
     } catch {
-      openBrowserPrint(labels, undefined, preOpenedWindowsRef);
+      openBrowserPrint(labels, preOpenedWindowsRef);
     }
   } else {
     if (isZebraMode()) {
@@ -199,6 +167,6 @@ async function sendPreparedLabels(
           "Bales assigned to a priority loading print through the browser so the priority color box is kept.",
       });
     }
-    openBrowserPrint(labels, undefined, preOpenedWindowsRef);
+    openBrowserPrint(labels, preOpenedWindowsRef);
   }
 }

@@ -1,3 +1,4 @@
+import { LabelledInput } from "@/components/ui/labelled-input";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 // Extracted from ./UnifiedAccountingRollout.tsx to keep that module under the source-size cap.
 import { useState } from "react";
@@ -5,7 +6,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiRequest } from "@/lib/queryClient";
 import { kinds, read, root, type Kind, type Mode, type Policy, type Readiness } from "./UnifiedAccountingRolloutTypes";
@@ -187,22 +187,20 @@ export function UnifiedAccountingRolloutSection({
           </SelectContent>
         </Select>
       </div>
-      <div className="sm:col-span-2">
-        <Label>Evidence reference (CI run, audit or PR)</Label>
-        <Input
-          value={evidenceReference}
-          onChange={(e) => setEvidenceReference(e.target.value)}
-          placeholder="Link or full traceable release evidence identifier"
-        />
-      </div>
-      <div className="sm:col-span-3">
-        <Label>What was independently reviewed?</Label>
-        <Input
-          value={reviewNotes}
-          onChange={(e) => setReviewNotes(e.target.value)}
-          placeholder="Summarize actual checks and unresolved exceptions"
-        />
-      </div>
+      <LabelledInput
+        wrapperClassName="sm:col-span-2"
+        label="Evidence reference (CI run, audit or PR)"
+        value={evidenceReference}
+        onChange={(e) => setEvidenceReference(e.target.value)}
+        placeholder="Link or full traceable release evidence identifier"
+      />
+      <LabelledInput
+        wrapperClassName="sm:col-span-3"
+        label="What was independently reviewed?"
+        value={reviewNotes}
+        onChange={(e) => setReviewNotes(e.target.value)}
+        placeholder="Summarize actual checks and unresolved exceptions"
+      />
     </div>
   );
 }

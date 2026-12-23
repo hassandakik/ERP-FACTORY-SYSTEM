@@ -50,7 +50,7 @@ export function CostCenterReportsControls({
       </p>
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
         <div className="space-y-1">
-          <Label>Cost Center</Label>
+          <Label htmlFor="cc-budget-center">Cost Center</Label>
           <Select
             value={budgetCenter}
             onValueChange={(v) => {
@@ -60,7 +60,7 @@ export function CostCenterReportsControls({
               setBudgetNotes(existing?.notes || "");
             }}
           >
-            <SelectTrigger aria-label="Cost Center">
+            <SelectTrigger id="cc-budget-center" aria-label="Cost Center">
               <SelectValue placeholder="Choose a center" />
             </SelectTrigger>
             <SelectContent>
@@ -218,9 +218,9 @@ export function CostCenterReportsFilters({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
         <CostCenterReportRange from={from} to={to} setFrom={setFrom} setTo={setTo} changeFilter={changeFilter} />
         <div className="space-y-1">
-          <Label>Cost Center</Label>
+          <Label htmlFor="cc-report-center">Cost Center</Label>
           <Select value={centerFilter} onValueChange={(v) => changeFilter(setCenterFilter, v)} disabled={consolidated}>
-            <SelectTrigger aria-label="Cost Center">
+            <SelectTrigger id="cc-report-center" aria-label="Cost Center">
               <SelectValue placeholder="All centers" />
             </SelectTrigger>
             <SelectContent>
@@ -234,9 +234,9 @@ export function CostCenterReportsFilters({
           </Select>
         </div>
         <div className="space-y-1">
-          <Label>Cost Treatment</Label>
+          <Label htmlFor="cc-report-treatment">Cost Treatment</Label>
           <Select value={treatment} onValueChange={(v) => changeFilter(setTreatment, v)}>
-            <SelectTrigger aria-label="Cost Treatment">
+            <SelectTrigger id="cc-report-treatment" aria-label="Cost Treatment">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -255,13 +255,13 @@ export function CostCenterReportsFilters({
             ]}
             value={accountFilter}
             onChange={(v) => changeFilter(setAccountFilter, v)}
-            placeholder={"All Accounts"}
+            placeholder="All Accounts"
             disabled={consolidated}
           />
         </div>
         {isEditor && (
           <div className="space-y-1">
-            <Label>Company Scope</Label>
+            <Label htmlFor="cc-report-scope">Company Scope</Label>
             <Select
               value={consolidated ? "consolidated" : "current"}
               onValueChange={(v) => {
@@ -271,7 +271,7 @@ export function CostCenterReportsFilters({
                 setOffset(0);
               }}
             >
-              <SelectTrigger aria-label="Company Scope">
+              <SelectTrigger id="cc-report-scope" aria-label="Company Scope">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

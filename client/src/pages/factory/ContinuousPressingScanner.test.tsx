@@ -224,4 +224,54 @@ describe("ContinuousPressingScanner camera lifecycle", () => {
     await waitFor(() => expect(applyConstraints).toHaveBeenCalledWith({ advanced: [{ torch: true }] }));
     expect(await screen.findByRole("button", { name: /light off/i })).toBeInTheDocument();
   });
+
+  it("keeps focus, screen and sound going during a run and releases them afterwards", async () => {
+    const applyConstraints = vi.fn(async () => {
+      throw new Error("unsupported");
+    });
+    const track = { stop: stopTrack, getCapabilities: () => ({ focusMode: ["continuous"] }), applyConstraints };
+    getUserMedia.mockImplementation(async () => ({ getTracks: () => [track], getVideoTracks: () => [track] }));
+    const release = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request: async () => ({ release }) } });
+    const tones: number[] = [];
+    const closed = vi.fn(async () => undefined);
+    class FakeAudio {
+      state = "running";
+      currentTime = 0;
+      destination = {};
+      resume = async () => undefined;
+      close = closed;
+      createGain = () => ({
+        gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
+        connect: vi.fn(),
+      });
+      createOscillator = () => {
+        const frequency = { value: 0 };
+        return { type: "", frequency, connect: vi.fn(), start: () => tones.push(frequency.value), stop: vi.fn() };
+      };
+    }
+    vi.stubGlobal("AudioContext", FakeAudio);
+    const { onBarcode, unmount } = await startScanner();
+    expect(applyConstraints).toHaveBeenCalledWith({ advanced: [{ focusMode: "continuous" }] });
+    camera.frames.push("REF-A");
+    await waitFor(() => expect(tones).toEqual([880]), { timeout: 3000 });
+    onBarcode.mockRejectedValueOnce(new Error("lost"));
+    camera.frames.push("REF-B");
+    expect(await screen.findByText(/has NOT been confirmed/, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(tones).toEqual([880, 240]);
+    unmount();
+    await waitFor(() => expect(release).toHaveBeenCalledTimes(1));
+    expect(closed).toHaveBeenCalledTimes(1);
+    Reflect.deleteProperty(navigator, "wakeLock");
+    vi.unstubAllGlobals();
+  });
+
+  it("explains a refused camera and offers another try", async () => {
+    getUserMedia.mockRejectedValueOnce(new DOMException("denied", "NotAllowedError"));
+    render(<ContinuousPressingScanner assignment={assignment} active onBarcode={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /start scanner/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/permission|blocked|allow/i);
+    fireEvent.click(screen.getByRole("button", { name: /Retry camera/i }));
+    await waitFor(() => expect(screen.getByText("Camera live")).toBeInTheDocument());
+  });
 });

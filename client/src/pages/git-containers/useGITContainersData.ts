@@ -20,11 +20,14 @@ export function useGITContainersData({
     mutationFn: async (file: File) => {
       const form = new FormData();
       form.append("file", file);
-      const res = await fetch(isSupplierPartner ? "/api/git/sp-containers/import-excel" : "/api/git/containers/import-excel", {
-        method: "POST",
-        body: form,
-        credentials: "include",
-      });
+      const res = await fetch(
+        isSupplierPartner ? "/api/git/sp-containers/import-excel" : "/api/git/containers/import-excel",
+        {
+          method: "POST",
+          body: form,
+          credentials: "include",
+        }
+      );
       if (!res.ok) {
         const err = await res.json().catch(() => ({ message: "Import failed" }));
         throw new Error(err.message || "Import failed");
@@ -52,7 +55,11 @@ export function useGITContainersData({
 
   const undoImportMutation = useMutation({
     mutationFn: async (importId: string) => {
-      const res = await apiRequest("POST", isSupplierPartner ? "/api/git/sp-containers/import-excel/undo" : "/api/git/containers/import-excel/undo", { importId });
+      const res = await apiRequest(
+        "POST",
+        isSupplierPartner ? "/api/git/sp-containers/import-excel/undo" : "/api/git/containers/import-excel/undo",
+        { importId }
+      );
       if (!res.ok) {
         const err = await res.json().catch(() => ({ message: "Undo failed" }));
         throw new Error(err.message || "Undo failed");

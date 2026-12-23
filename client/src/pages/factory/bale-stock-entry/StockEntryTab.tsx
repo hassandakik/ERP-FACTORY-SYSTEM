@@ -1,16 +1,8 @@
 import { OfflineReviewDraftControls } from "@/components/OfflineReviewDraftControls";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
-import { getPaperFormat } from "@/components/LabelPrintSettings";
-import { generateCombinedLabelsHtml, generateA5LabelsHtml, prefetchBannersForPrint } from "@/lib/labelHtml";
-import {
-  ConfirmStockEntryDialog,
-  QuickCreateProductDialog,
-  DesignPickerDialog,
-  AdminAuthDialog,
-} from "./StockEntryDialogs";
+import { ConfirmStockEntryDialog, QuickCreateProductDialog, AdminAuthDialog } from "./StockEntryDialogs";
 import { StockEntrySidebar } from "./StockEntrySidebar";
-import { openBrowserPrint } from "./StockEntryPrinting";
 import type { StockEntryTabProps } from "./useStockEntryTabFormState";
 import { useStockEntryTabState } from "./useStockEntryTabState";
 import { StockEntryTabSection } from "./StockEntryTabSection";
@@ -25,8 +17,6 @@ export function StockEntryTab(props: StockEntryTabProps) {
     assignWorker,
     cart,
     confirmDialogOpen,
-    designColors,
-    designPickerOpen,
     entryDate,
     filteredProducts,
     filteredWorkers,
@@ -36,7 +26,6 @@ export function StockEntryTab(props: StockEntryTabProps) {
     logoPickerOpen,
     onOpenHistory,
     pendingCreateName,
-    pendingPrintLabels,
     preOpenedWindowsRef,
     productionPositionByProduct,
     productionPositions,
@@ -57,13 +46,11 @@ export function StockEntryTab(props: StockEntryTabProps) {
     selectedLogoId,
     setAdminAuthOpen,
     setConfirmDialogOpen,
-    setDesignPickerOpen,
     setEntryDate,
     setLogoOverride,
     setLogoPickerOpen,
     setPendingAdminAuth,
     setPendingCreateName,
-    setPendingPrintLabels,
     setQty,
     setQuickCreateCategoryId,
     setQuickCreateGrade,
@@ -197,50 +184,6 @@ export function StockEntryTab(props: StockEntryTabProps) {
           setAdminAuthOpen(false);
           setQuickCreateName(pendingCreateName);
           setQuickCreateOpen(true);
-        }}
-      />
-
-      <DesignPickerDialog
-        open={designPickerOpen}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDesignPickerOpen(false);
-            setPendingPrintLabels(null);
-          }
-        }}
-        designColors={designColors}
-        onSelect={(color) => {
-          setDesignPickerOpen(false);
-          if (pendingPrintLabels) {
-            const labels = pendingPrintLabels;
-            setPendingPrintLabels(null);
-            openBrowserPrint(labels, color, preOpenedWindowsRef);
-          }
-        }}
-        onNoDesign={() => {
-          setDesignPickerOpen(false);
-          if (pendingPrintLabels) {
-            const labels = pendingPrintLabels;
-            setPendingPrintLabels(null);
-            prefetchBannersForPrint();
-            const paperFormat = getPaperFormat();
-            const labelHtml = paperFormat === "A5" ? generateA5LabelsHtml(labels) : generateCombinedLabelsHtml(labels);
-            // Reuse the Stock Entry print tab rather than opening a third tab.
-            // "No Design" only prints the full-size label; no sticker/blank tab.
-            const preOpened = preOpenedWindowsRef.current;
-            preOpenedWindowsRef.current = null;
-            const win = preOpened?.a4 && !preOpened.a4.closed ? preOpened.a4 : window.open("", "_blank");
-            if (preOpened?.sticker && !preOpened.sticker.closed) {
-              preOpened.sticker.close();
-            }
-            if (win) {
-              win.document.open();
-              win.document.write(labelHtml);
-              win.document.close();
-              win.focus();
-              setTimeout(() => win.print(), 500);
-            }
-          }
         }}
       />
     </div>

@@ -121,6 +121,23 @@ export const OTW_COLS = [
   { id: "blDocs", label: "BL Docs" },
 ] as const;
 
+/** The column title of each field that can be edited in its row. */
+const TRACKING_FIELD_LABELS: Record<string, string> = {
+  shopName: "Shop Name",
+  numberPlate: "Truck #",
+  trackingLocation: "Location",
+  borderDate: "Border Date",
+  docReceived: "Docs",
+  docsSentDate: "Docs Sent",
+  transporter: "Transporter",
+  transportFee: "Transport Fee",
+  agent: "Agent",
+  dutyFee: "Duty Fee",
+  trackingDescription: "Notes",
+  blDocs: "BL Docs",
+};
+export const trackingFieldLabel = (field: string) => TRACKING_FIELD_LABELS[field] ?? field;
+
 export type OtwColId = (typeof OTW_COLS)[number]["id"];
 
 /**

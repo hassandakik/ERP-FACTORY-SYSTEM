@@ -131,29 +131,14 @@ export function UnifiedAccountPicker(props: UnifiedAccountPickerProps) {
             aria-label="Search accounts..."
             data-testid={props.searchTestId ?? (props.testId ? `${props.testId}-search` : undefined)}
           />
-          <CommandList className="max-h-64">
-            {filtered.length > 0 && (
-              <CommandGroup>
-                {filtered.map((option) => (
-                  <CommandItem
-                    key={option.value}
-                    value={option.value}
-                    disabled={option.disabled}
-                    onSelect={() => handleSelection(option.value)}
-                    data-testid={props.optionTestId?.(option.value)}
-                  >
-                    <Check
-                      className={cn("h-4 w-4 shrink-0", selectedSet.has(option.value) ? "opacity-100" : "opacity-0")}
-                      aria-hidden="true"
-                    />
-                    <span className="min-w-0 flex-1 truncate">{option.name}</span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )}
-          </CommandList>
-          {/* Outside the list: a listbox may only hold options. */}
-          <PickerNotes shown={filtered.length} limit={props.maxResults ?? 250} emptyMessage={props.emptyMessage} />
+          <PickerOptions
+            options={filtered}
+            selected={selectedSet}
+            limit={props.maxResults ?? 250}
+            emptyMessage={props.emptyMessage}
+            optionTestId={props.optionTestId}
+            onSelect={handleSelection}
+          />
           {(props.mode === "multiple" ? values.length > 0 : props.allowClear && Boolean(props.value)) && (
             <div className="border-t p-2 text-end">
               <Button type="button" size="sm" variant="ghost" onClick={handleClear}>
@@ -164,6 +149,47 @@ export function UnifiedAccountPicker(props: UnifiedAccountPickerProps) {
         </Command>
       </PopoverContent>
     </Popover>
+  );
+}
+
+type PickerOptionsProps = Pick<CommonProps, "options" | "emptyMessage" | "optionTestId"> & {
+  selected: ReadonlySet<string>;
+  limit: number;
+  onSelect: (value: string) => void;
+};
+
+/** The matches. Messages stay outside the listbox, which may hold only options. */
+function PickerOptions({ options, selected, limit, emptyMessage, optionTestId, onSelect }: PickerOptionsProps) {
+  return (
+    <>
+      <CommandList className="max-h-64">
+        {options.length > 0 && (
+          <CommandGroup>
+            {options.map((option) => (
+              <CommandItem
+                key={option.value}
+                value={option.value}
+                disabled={option.disabled}
+                onSelect={() => onSelect(option.value)}
+                data-testid={optionTestId?.(option.value)}
+              >
+                <Check
+                  className={cn("h-4 w-4 shrink-0", selected.has(option.value) ? "opacity-100" : "opacity-0")}
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 flex-1 truncate">{option.name}</span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+      </CommandList>
+      {options.length === 0 && (
+        <p className="px-3 py-6 text-center text-sm text-muted-foreground">{emptyMessage ?? "No matching accounts."}</p>
+      )}
+      {options.length >= limit && (
+        <p className="px-3 pb-2 text-xs text-muted-foreground">Showing first {limit} matches. Refine your search.</p>
+      )}
+    </>
   );
 }
 
@@ -183,17 +209,4 @@ function getLabel(
 function pickerSelection(props: UnifiedAccountPickerProps) {
   if (props.mode === "multiple") return { values: props.selectedValues, selected: null };
   return { values: [props.value], selected: props.options.find((option) => option.value === props.value) };
-}
-
-function PickerNotes({ shown, limit, emptyMessage }: { shown: number; limit: number; emptyMessage?: string }) {
-  return (
-    <>
-      {shown === 0 ? (
-        <p className="px-3 py-6 text-center text-sm text-muted-foreground">{emptyMessage ?? "No matching accounts."}</p>
-      ) : null}
-      {shown >= limit ? (
-        <p className="px-3 pb-2 text-xs text-muted-foreground">Showing first {limit} matches. Refine your search.</p>
-      ) : null}
-    </>
-  );
 }

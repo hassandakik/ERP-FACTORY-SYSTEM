@@ -209,7 +209,8 @@ describe("correcting", () => {
     await screen.findByTestId("row-worker-1");
     await page.user.click(mark(1, "2026-06-14"));
     expect(await screen.findByText("Date: 2026-06-14", undefined, { timeout: 3000 })).toBeVisible();
-    await page.user.click(screen.getByRole("button", { name: "Cancel" }));
+    // The dialog takes clicks only once it has finished opening.
+    await waitFor(() => page.user.click(screen.getByRole("button", { name: "Cancel" })));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     await waitFor(() => expect(mark(1, "2026-06-14")).toHaveTextContent("P"));
     await page.user.click(mark(1, "2026-06-14"));

@@ -8,14 +8,8 @@ import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
 import { getPaperFormat } from "@/components/LabelPrintSettings";
-import {
-  type A4DesignColor,
-  generateA5LabelsHtml,
-  generateCombinedLabelsHtml,
-  generateStickerLabelsHtml,
-  type LabelData,
-  prefetchBannersForPrint,
-} from "@/lib/labelHtml";
+import { type A4DesignColor, type LabelData, prefetchBannersForPrint } from "@/lib/labelHtml";
+import { openLabelPrintWindows } from "@/lib/labelPrintWindows";
 import type { BaleRow } from "./useBalesHistoryModelTypes";
 import { useBalesHistoryDataModel } from "./useBalesHistoryDataModel";
 import { useBalesHistoryBulkMutations } from "./useBalesHistoryBulkMutations";
@@ -222,40 +216,7 @@ export function useBalesHistoryRowActions({
       setDesignPickerOpen(true);
       return;
     }
-    const paperHtml = fmt === "A5" ? generateA5LabelsHtml(labels) : generateCombinedLabelsHtml(labels, designColor);
-    const stickerHtml = generateStickerLabelsHtml(labels);
-
-    const w1 = window.open("", "_blank", "width=800,height=900");
-    if (w1) {
-      w1.document.write(paperHtml);
-      w1.document.close();
-      w1.focus();
-      setTimeout(() => w1.print(), 500);
-    }
-
-    const w2 = window.open("", "_blank", "width=400,height=600");
-    if (w2) {
-      w2.document.write(stickerHtml);
-      w2.document.close();
-      w2.focus();
-      const imgs = w2.document.images;
-      let loaded = 0;
-      const total = imgs.length;
-      const tryPrint = () => {
-        loaded++;
-        if (loaded >= total) setTimeout(() => w2.print(), 300);
-      };
-      if (total === 0) {
-        setTimeout(() => w2.print(), 300);
-      } else {
-        for (let i = 0; i < total; i++) {
-          if (imgs[i].complete) tryPrint();
-          else imgs[i].onload = imgs[i].onerror = tryPrint;
-        }
-      }
-    }
-
-    if (!w1 && !w2) {
+    if (!openLabelPrintWindows(labels, designColor)) {
       toast({ title: "Warning", description: "Please allow pop-ups to print labels", variant: "destructive" });
     }
   };

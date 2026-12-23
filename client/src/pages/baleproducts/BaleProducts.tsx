@@ -1,3 +1,4 @@
+import { HiddenFileInput } from "@/components/ui/hidden-file-input";
 import { useState } from "react";
 import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
 import { PageHeader } from "@/components/PageHeader";
@@ -127,12 +128,11 @@ export function BaleProductsContent({
 
   return (
     <div className="w-full min-w-0 max-w-full space-y-5 px-3 py-4 sm:px-6 sm:py-6" data-bale-products-modern="true">
-      <input
+      <HiddenFileInput
         ref={fileInputRef}
-        type="file"
         accept=".xlsx,.csv"
-        className="hidden"
         onChange={voidAsync(handleFileSelect)}
+        aria-label="Import Excel"
         data-testid="input-import-file"
       />
 

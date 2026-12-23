@@ -1,3 +1,5 @@
+import type { DesignColorOption } from "@/hooks/useLabelDesignColors";
+import type { LabelData } from "@/lib/labelHtml";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -158,6 +160,7 @@ export function FactoryLocationInventoryProductFooterDialogs({
         replaceLinesMutation={replaceLinesMutation}
         savedProformaId={savedProformaId}
         selectedCustomerId={selectedCustomerId}
+        chosenItems={Array.from(selections.values())}
         selectedItems={selectedItems}
         setCustomerSearch={setCustomerSearch}
         setNewCustomerName={setNewCustomerName}
@@ -207,25 +210,12 @@ export function FactoryLocationInventoryProductFooterDialogs({
             <DialogTitle>Choose A4 Label Design</DialogTitle>
             <DialogDescription>Pick a color design for the A4 label sheet.</DialogDescription>
           </DialogHeader>
-          <div className="grid grid-cols-2 gap-2 py-2">
-            {colors.map((option) => (
-              <Button
-                key={option.value}
-                variant="outline"
-                onClick={() => {
-                  setReprintDesignPickerOpen(false);
-                  openBrowserReprintLabels(reprintPendingLabels, option.value);
-                }}
-                data-testid={`button-inv-design-${option.value}`}
-              >
-                <span
-                  className="inline-block h-2.5 w-2.5 rounded-full me-2 shrink-0 border border-border/50"
-                  style={{ background: option.color }}
-                />
-                {option.label}
-              </Button>
-            ))}
-          </div>
+          <LabelDesignChoices
+            colors={colors}
+            setReprintDesignPickerOpen={setReprintDesignPickerOpen}
+            openBrowserReprintLabels={openBrowserReprintLabels}
+            reprintPendingLabels={reprintPendingLabels}
+          />
           <DialogFooter>
             <Button
               variant="ghost"
@@ -247,5 +237,39 @@ export function FactoryLocationInventoryProductFooterDialogs({
         setRenameInput={setRenameInput}
       />
     </>
+  );
+}
+
+function LabelDesignChoices({
+  colors,
+  setReprintDesignPickerOpen,
+  openBrowserReprintLabels,
+  reprintPendingLabels,
+}: {
+  colors: DesignColorOption[];
+  setReprintDesignPickerOpen: (open: boolean) => void;
+  openBrowserReprintLabels: (labels: LabelData[], design: string) => void;
+  reprintPendingLabels: LabelData[];
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-2 py-2">
+      {colors.map((option) => (
+        <Button
+          key={option.value}
+          variant="outline"
+          onClick={() => {
+            setReprintDesignPickerOpen(false);
+            openBrowserReprintLabels(reprintPendingLabels, option.value);
+          }}
+          data-testid={`button-inv-design-${option.value}`}
+        >
+          <span
+            className="inline-block h-2.5 w-2.5 rounded-full me-2 shrink-0 border border-border/50"
+            style={{ background: option.color }}
+          />
+          {option.label}
+        </Button>
+      ))}
+    </div>
   );
 }

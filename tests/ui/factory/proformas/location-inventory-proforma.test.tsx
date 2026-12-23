@@ -2,10 +2,10 @@
  * Location Inventory → proforma mode: pick bales from one location, finalize them
  * into a new proforma (or replace an existing proforma's lines) with the exact request.
  */
-import { act,screen,waitFor,within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import FactoryLocationInventory from "@/pages/factory/factorylocationinventory/FactoryLocationInventory";
-import { renderPage,respond,type RenderPageOptions } from "../../pageHarness";
+import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 
 const INVENTORY = [
   {
@@ -198,6 +198,57 @@ describe("Location inventory proforma", () => {
     expect(screen.getByTestId("button-select-all")).toBeInTheDocument();
   });
 
+  it("adds a new customer while finalizing and saves the proforma for them", async () => {
+    const page = openInventory({
+      api: (api) => api.post("/api/factory/customers", { id: 77, legalName: "New Buyer" }),
+    });
+    await selectEverything(page);
+    const box = within(await finalize(page));
+    await page.user.type(box.getByTestId("input-search-customers"), "zzz");
+    expect(box.getByText("No customers found")).toBeInTheDocument();
+    await page.user.click(box.getByTestId("button-create-customer"));
+    await page.user.type(box.getByTestId("input-new-customer-name"), "Typo");
+    await page.user.click(box.getByTestId("button-cancel-new-customer"));
+    await page.user.click(box.getByTestId("button-create-customer"));
+    expect(box.getByTestId("input-new-customer-name")).toHaveValue("");
+    expect(box.getByTestId("button-save-new-customer")).toBeDisabled();
+    await page.user.type(box.getByTestId("input-new-customer-name"), " New Buyer ");
+    await page.user.click(box.getByTestId("button-save-new-customer"));
+    expect(await screen.findByText("Customer created")).toBeInTheDocument();
+    expect(page.sent("POST", "/api/factory/customers")).toEqual([{ legalName: "New Buyer" }]);
+
+    await page.user.type(box.getByTestId("input-proforma-name"), "PF");
+    await page.user.type(box.getByPlaceholderText("e.g. L'SHI, MALI, KINSHASA"), "MALI");
+    await page.user.click(box.getByTestId("button-save-proforma"));
+    await waitFor(() => expect(page.sent("POST", BULK_URL)).toEqual([expect.objectContaining({ customerId: 77 })]));
+  });
+
+  it("keeps the new customer form open when the customer is refused", async () => {
+    const page = openInventory({
+      api: (api) => api.post("/api/factory/customers", respond(409, { message: "Customer exists" })),
+    });
+    await selectEverything(page);
+    const box = within(await finalize(page));
+    await page.user.click(box.getByTestId("button-create-customer"));
+    await page.user.type(box.getByTestId("input-new-customer-name"), "Customer A");
+    await page.user.click(box.getByTestId("button-save-new-customer"));
+    expect(await screen.findByText("Customer exists")).toBeInTheDocument();
+    expect(box.getByTestId("input-new-customer-name")).toHaveValue("Customer A");
+  });
+
+  it("changes ticks, quantities and prices line by line, on the page and while finalizing", async () => {
+    const page = openInventory();
+    await selectEverything(page);
+    await page.user.clear(screen.getByTestId("input-price-7"));
+    await page.user.type(screen.getByTestId("input-price-7"), "13");
+    const box = within(await finalize(page));
+    await page.user.clear(box.getByTestId("input-finalize-qty-7"));
+    expect(box.getByText("Items (1 selected, 4 bales)")).toBeInTheDocument();
+    await page.user.type(box.getByTestId("input-finalize-qty-7"), "2");
+    // 2 × 13 + 4 × 15 = 86
+    expect(box.getByText("Grand Total").closest("tr")).toHaveTextContent("Grand Total6$ 86");
+  });
+
   it("replaces an existing proforma's lines from an edit link", async () => {
     const page = openInventory({ search: EDIT_LINK });
     await page.user.click(await screen.findByTestId("row-location-11"));
@@ -248,13 +299,24 @@ it("excludes lost and loading bales from the removable inventory", async () => {
   const stock = [
     { ...INVENTORY[0], lostCount: 3, lostWeight: 135, availableBaleCount: 5, isInactive: true },
     { ...INVENTORY[1], articleCode: null, category: null, lostCount: 4, availableBaleCount: 0, sellingPrice: null },
-    { ...INVENTORY[1], productId: 9, productName: "Legacy bales", articleCode: "LG-9",
-      baleCount: 2, loadingCount: undefined, lostCount: 1, availableBaleCount: 1, sellingPrice: null },
+    {
+      ...INVENTORY[1],
+      productId: 9,
+      productName: "Legacy bales",
+      articleCode: "LG-9",
+      baleCount: 2,
+      loadingCount: undefined,
+      lostCount: 1,
+      availableBaleCount: 1,
+      sellingPrice: null,
+    },
   ];
-  const page = openInventory({ api: (api) => {
-    api.get("/api/factory/location-inventory/11", stock);
-    api.get("/api/factory/location-inventory/11/available", stock);
-  } });
+  const page = openInventory({
+    api: (api) => {
+      api.get("/api/factory/location-inventory/11", stock);
+      api.get("/api/factory/location-inventory/11/available", stock);
+    },
+  });
   await page.user.click(await screen.findByTestId("row-location-11"));
   const row = await screen.findByTestId("row-product-7");
   expect(within(row).getByText("Inactive")).toBeInTheDocument();
@@ -270,7 +332,9 @@ it("excludes lost and loading bales from the removable inventory", async () => {
   expect(legacy).toHaveTextContent("1 lost");
   expect(legacy).toHaveTextContent("1 available");
   await page.user.click(within(legacy).getByTestId("button-delete-product-9"));
-  expect(await screen.findByRole("dialog", { name: "Remove Bales from Stock" })).toHaveTextContent("Current stock: 1 bale(s)");
+  expect(await screen.findByRole("dialog", { name: "Remove Bales from Stock" })).toHaveTextContent(
+    "Current stock: 1 bale(s)"
+  );
   await page.user.keyboard("{Escape}");
   await page.user.click(within(legacy).getByTestId("link-product-9"));
   expect(page.path()).toBe("/factory/bale-product-history/9/11");

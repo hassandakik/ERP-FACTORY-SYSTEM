@@ -13,9 +13,7 @@ import { SupplierProformasTableRowSection } from "./useSupplierProformasState";
 import type { Proforma } from "@/pages/supplier-proformas/supplierProformaLineModel";
 import type { ProformaLine } from "@/pages/supplier-proformas/supplierProformaLineModel";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
-import type { RefObject } from "react";
+import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { useSupplierProformasState } from "./useSupplierProformasState";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { ClientErrorLike } from "@/lib/clientError";
@@ -132,61 +130,12 @@ export function SupplierProformaDetailCard({
                 {filters.shownLines.map((line) => (
                   <TableRow key={line.id} data-testid={`row-line-${line.id}`}>
                     {editingLineId === line.id ? (
-                      <>
-                        <TableCell>
-                          <Input
-                            value={editLineData.barcode}
-                            onChange={(e) => setEditLineData({ ...editLineData, barcode: e.target.value })}
-                            className="h-8 text-xs"
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            value={editLineData.itemName}
-                            onChange={(e) => setEditLineData({ ...editLineData, itemName: e.target.value })}
-                            className="h-8 text-xs"
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <NumericInput
-                            value={editLineData.qty}
-                            onChange={(e) => setEditLineData({ ...editLineData, qty: e.target.value })}
-                            className="h-8 text-xs w-16 text-end"
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <NumericInput
-                            step="0.01"
-                            value={editLineData.pricePerBale}
-                            onChange={(e) => setEditLineData({ ...editLineData, pricePerBale: e.target.value })}
-                            className="h-8 text-xs w-20 text-end"
-                          />
-                        </TableCell>
-                        <TableCell className="text-end font-mono">
-                          {calculateLineTotal(editLineData.qty, editLineData.pricePerBale).toFixed(2)}
-                        </TableCell>
-                        <TableCell className="text-end">
-                          <div className="flex items-center justify-end gap-1">
-                            <Button
-                              aria-label="Save"
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => updateLineMutation.mutate({ id: line.id, data: editLineData })}
-                              disabled={updateLineMutation.isPending}
-                            >
-                              <Save className="h-3 w-3" />
-                            </Button>
-                            <Button
-                              aria-label="Cancel"
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => setEditingLineId(null)}
-                            >
-                              <X className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </>
+                      <LineEditCells
+                        {...{ editLineData, setEditLineData }}
+                        saving={updateLineMutation.isPending}
+                        onSave={() => updateLineMutation.mutate({ id: line.id, data: editLineData })}
+                        onCancel={() => setEditingLineId(null)}
+                      />
                     ) : (
                       <>
                         <TableCell className="font-mono text-xs">{line.barcode}</TableCell>
@@ -283,5 +232,68 @@ function ProformaLinesEmptyRow({ show, filtered }: { show: boolean; filtered: bo
         {filtered ? "No lines match the column filters." : "No lines yet. Add lines manually or import from Excel."}
       </TableCell>
     </TableRow>
+  );
+}
+
+function LineEditCells({
+  editLineData,
+  setEditLineData,
+  saving,
+  onSave,
+  onCancel,
+}: Pick<Parameters<typeof SupplierProformaDetailCard>[0], "editLineData" | "setEditLineData"> & {
+  saving: boolean;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <>
+      <TableCell>
+        <Input
+          aria-label="Barcode"
+          value={editLineData.barcode}
+          onChange={(e) => setEditLineData({ ...editLineData, barcode: e.target.value })}
+          className="h-8 text-xs"
+        />
+      </TableCell>
+      <TableCell>
+        <Input
+          aria-label="Item Name"
+          value={editLineData.itemName}
+          onChange={(e) => setEditLineData({ ...editLineData, itemName: e.target.value })}
+          className="h-8 text-xs"
+        />
+      </TableCell>
+      <TableCell>
+        <NumericInput
+          aria-label="Qty"
+          value={editLineData.qty}
+          onChange={(e) => setEditLineData({ ...editLineData, qty: e.target.value })}
+          className="h-8 text-xs w-16 text-end"
+        />
+      </TableCell>
+      <TableCell>
+        <NumericInput
+          step="0.01"
+          aria-label="Price/Bale"
+          value={editLineData.pricePerBale}
+          onChange={(e) => setEditLineData({ ...editLineData, pricePerBale: e.target.value })}
+          className="h-8 text-xs w-20 text-end"
+        />
+      </TableCell>
+      <TableCell className="text-end font-mono">
+        {calculateLineTotal(editLineData.qty, editLineData.pricePerBale).toFixed(2)}
+      </TableCell>
+      <TableCell className="text-end">
+        <div className="flex items-center justify-end gap-1">
+          <Button aria-label="Save" size="icon" variant="ghost" onClick={onSave} disabled={saving}>
+            <Save className="h-3 w-3" />
+          </Button>
+          <Button aria-label="Cancel" size="icon" variant="ghost" onClick={onCancel}>
+            <X className="h-3 w-3" />
+          </Button>
+        </div>
+      </TableCell>
+    </>
   );
 }

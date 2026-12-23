@@ -6,14 +6,8 @@ import type { getApiRequest } from "@/lib/factoryApi";
 import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
 import { getPaperFormat } from "@/components/LabelPrintSettings";
-import {
-  type A4DesignColor,
-  generateA5LabelsHtml,
-  generateCombinedLabelsHtml,
-  generateStickerLabelsHtml,
-  type LabelData,
-  prefetchBannersForPrint,
-} from "@/lib/labelHtml";
+import { type A4DesignColor, type LabelData, prefetchBannersForPrint } from "@/lib/labelHtml";
+import { openLabelPrintWindows } from "@/lib/labelPrintWindows";
 import type { useToast } from "@/hooks/use-toast";
 
 export interface ReprintLocation {
@@ -80,47 +74,6 @@ export function filterReprintBales(
   });
 }
 
-/** Prints the window once every image has loaded or failed (immediately when it has none). */
-function printAfterImagesLoad(win: Window, delayMs: number) {
-  const imgs = win.document.images;
-  let loaded = 0;
-  const total = imgs.length;
-  const tryPrint = () => {
-    loaded++;
-    if (loaded >= total) setTimeout(() => win.print(), delayMs);
-  };
-  if (total === 0) {
-    setTimeout(() => win.print(), delayMs);
-  } else {
-    for (let i = 0; i < total; i++) {
-      if (imgs[i].complete) tryPrint();
-      else imgs[i].onload = imgs[i].onerror = tryPrint;
-    }
-  }
-}
-
-/** Opens the paper sheet and the sticker sheet in two print windows; false when both were blocked. */
-function openLabelPrintWindows(labels: LabelData[], fmt: string, designColor?: A4DesignColor): boolean {
-  const paperHtml = fmt === "A5" ? generateA5LabelsHtml(labels) : generateCombinedLabelsHtml(labels, designColor);
-  const stickerHtml = generateStickerLabelsHtml(labels);
-
-  const w1 = window.open("", "_blank", "width=800,height=900");
-  if (w1) {
-    w1.document.write(paperHtml);
-    w1.document.close();
-    w1.focus();
-    setTimeout(() => w1.print(), 500);
-  }
-  const w2 = window.open("", "_blank", "width=400,height=600");
-  if (w2) {
-    w2.document.write(stickerHtml);
-    w2.document.close();
-    w2.focus();
-    printAfterImagesLoad(w2, 300);
-  }
-  return Boolean(w1 || w2);
-}
-
 export function createOpenBrowserPrint(
   toast: Toast,
   askForDesign: (labels: LabelData[]) => void,
@@ -134,7 +87,7 @@ export function createOpenBrowserPrint(
       askForDesign(labels);
       return;
     }
-    if (!openLabelPrintWindows(labels, fmt, designColor)) {
+    if (!openLabelPrintWindows(labels, designColor)) {
       toast({ title: "Warning", description: "Please allow pop-ups to print labels", variant: "destructive" });
     }
   };

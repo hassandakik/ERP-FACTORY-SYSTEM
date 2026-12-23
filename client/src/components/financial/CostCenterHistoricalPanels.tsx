@@ -132,9 +132,9 @@ export function CostCenterHistoricalPanels({
       {splits.map((split, index) => (
         <div key={index} className="flex flex-wrap gap-2 items-end">
           <div className="space-y-1 flex-1 min-w-[160px]">
-            <Label>Cost Center</Label>
+            <Label htmlFor={"historical-cc-center-" + index}>Cost Center</Label>
             <Select value={split.costCenterId} onValueChange={(v) => changeSplit(index, { costCenterId: v })}>
-              <SelectTrigger aria-label="Cost Center">
+              <SelectTrigger id={"historical-cc-center-" + index} aria-label="Cost Center">
                 <SelectValue placeholder="Choose active center" />
               </SelectTrigger>
               <SelectContent>
@@ -148,14 +148,7 @@ export function CostCenterHistoricalPanels({
               </SelectContent>
             </Select>
           </div>
-          <label className="space-y-1 w-28">
-            <span className="text-sm font-medium leading-none">Percent</span>
-            <Input
-              inputMode="decimal"
-              value={split.percent}
-              onChange={(e) => changeSplit(index, { percent: e.target.value })}
-            />
-          </label>
+          <SplitPercent index={index} value={split.percent} onChange={(percent) => changeSplit(index, { percent })} />
           <Button
             title="Remove split"
             size="icon"
@@ -201,6 +194,16 @@ export function CostCenterHistoricalPanels({
         <ClipboardCheck className="h-4 w-4 me-2" />
         {previewWrite.isPending ? "Preparing…" : "Preview Historical Allocation (Dry Run)"}
       </Button>
+    </div>
+  );
+}
+
+function SplitPercent(props: { index: number; value: string; onChange: (percent: string) => void }) {
+  const id = "historical-cc-percent-" + props.index;
+  return (
+    <div className="space-y-1 w-28">
+      <Label htmlFor={id}>Percent</Label>
+      <Input id={id} inputMode="decimal" value={props.value} onChange={(e) => props.onChange(e.target.value)} />
     </div>
   );
 }

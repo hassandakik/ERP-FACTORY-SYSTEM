@@ -39,10 +39,9 @@ describe("container auto FX rate confirmation", () => {
   it("blocks a save if a suggested auto rate cannot be confirmed", async () => {
     request
       .mockResolvedValueOnce(reply({ saved: false, rate: "1.2" }))
-      .mockResolvedValueOnce(reply({ message: "Forbidden" }, 403));
-    await expect(ensureDatedAutoFxRate("EUR", "2026-10-01")).rejects.toThrow(
-      /Admin or Owner must confirm/
-    );
+      // The shared request helper throws the server's refusal.
+      .mockRejectedValueOnce(new Error("Admin or Owner must confirm the rate"));
+    await expect(ensureDatedAutoFxRate("EUR", "2026-10-01")).rejects.toThrow("Admin or Owner must confirm the rate");
   });
 
   it("does not record a rate as a side effect for USD", async () => {

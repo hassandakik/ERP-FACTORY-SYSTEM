@@ -75,7 +75,7 @@ export function BatchDetailInfoCard({
             </span>
             <span>{usagePercent.toFixed(0)}%</span>
           </div>
-          <Progress value={usagePercent} className="h-2" data-testid="progress-utilization" />
+          <Progress aria-label="Utilization" value={usagePercent} className="h-2" data-testid="progress-utilization" />
         </div>
       </CardContent>
     </Card>

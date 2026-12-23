@@ -3,7 +3,6 @@ import { searchAny } from "@shared/searchNormalization";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
-import { formatNumber } from "@/lib/formatNumber";
 import type { JournalFormData, JournalVoucherEntry } from "./types";
 import { emptyJournal, useJournalFormState } from "./useJournalFormState";
 import { rememberHydratedVoucherVersion } from "@/lib/voucherEditVersion";
@@ -77,16 +76,9 @@ export function useJournalAccountSidebar({
   // so an old 200ms blur cannot clear a newly focused row/sidebar search.
   const setActiveJournalRow = (nextRow: number | null) => {
     if (nextRow === null && isJournalAccountSearchFocused()) return;
-    if (nextRow !== null) {
-      setJournalAccountSearchTermState("");
-      setJournalAccountHighlightedIndex(0);
-    }
+    setJournalAccountSearchTermState("");
+    if (nextRow !== null) setJournalAccountHighlightedIndex(0);
     setActiveJournalRowState(nextRow);
-  };
-
-  const setJournalAccountSearchTerm = (nextTerm: string) => {
-    if (nextTerm === "" && isJournalAccountSearchFocused()) return;
-    setJournalAccountSearchTermState(nextTerm);
   };
 
   useEffect(() => setLiveAccountSearch(journalAccountSearchTerm), [journalAccountSearchTerm, setLiveAccountSearch]);
@@ -162,7 +154,7 @@ export function useJournalAccountSidebar({
       );
       const remaining = debits - otherCredits;
       if (currentAmount === 0 && remaining > 0) {
-        journalForm.setValue(`entries.${index}.amount`, formatNumber(remaining));
+        journalForm.setValue(`entries.${index}.amount`, String(Math.round(remaining * 100) / 100));
       }
     }
     focusVisibleJournalInput([`input-journal-account-${index}`, `input-journal-account-mobile-${index}`], false);
@@ -185,34 +177,38 @@ export function useJournalAccountSidebar({
     const resolveAccount = (entry: JournalVoucherEntry) => {
       if (entry.bankAccountId) {
         const accountId = entry.bankAccountId;
-        return { accountType: "bank" as const, accountId, accountName: bankAccounts.find((account) => account.id === accountId)?.bankName || "" };
+        return account("bank", accountId, bankAccounts.find((account) => account.id === accountId)?.bankName);
       }
       if (entry.ledgerAccountId) {
         const accountId = entry.ledgerAccountId;
-        return { accountType: "ledger" as const, accountId, accountName: ledgerAccounts.find((account) => account.id === accountId)?.name || "" };
+        return account("ledger", accountId, ledgerAccounts.find((account) => account.id === accountId)?.name);
       }
       if (entry.supplierId) {
         const accountId = entry.supplierId;
-        return { accountType: "supplier" as const, accountId, accountName: suppliers.find((supplier) => supplier.id === accountId)?.legalName || "" };
+        return account("supplier", accountId, suppliers.find((supplier) => supplier.id === accountId)?.legalName);
       }
       if (entry.factorySupplierId) {
         const accountId = entry.factorySupplierId;
-        return { accountType: "factorySupplier" as const, accountId, accountName: factorySuppliersList.find((supplier) => supplier.id === accountId)?.name || "" };
+        return account(
+          "factorySupplier",
+          accountId,
+          factorySuppliersList.find((supplier) => supplier.id === accountId)?.name
+        );
       }
       if (entry.employeeId) {
         const accountId = entry.employeeId;
         const employee = employees.find((candidate) => candidate.id === accountId);
-        return { accountType: "employee" as const, accountId, accountName: employee ? `${employee.firstName} ${employee.lastName}` : "" };
+        return account("employee", accountId, employee ? `${employee.firstName} ${employee.lastName}` : undefined);
       }
       if (entry.fixedAssetId) {
         const accountId = entry.fixedAssetId;
-        return { accountType: "fixedAsset" as const, accountId, accountName: fixedAssets.find((asset) => asset.id === accountId)?.name || "" };
+        return account("fixedAsset", accountId, fixedAssets.find((asset) => asset.id === accountId)?.name);
       }
       if (entry.customerId) {
         const accountId = entry.customerId;
-        return { accountType: "customer" as const, accountId, accountName: customers.find((customer) => customer.id === accountId)?.legalName || "" };
+        return account("customer", accountId, customers.find((customer) => customer.id === accountId)?.legalName);
       }
-      return { accountType: "ledger" as const, accountId: 0, accountName: "" };
+      return account("ledger", 0);
     };
     const formEntries: JournalFormData["entries"] = entries.map((entry: JournalVoucherEntry) => {
       const { accountType, accountId, accountName } = resolveAccount(entry);
@@ -269,7 +265,7 @@ export function useJournalAccountSidebar({
     setActiveJournalRow,
     setCreateAccountContext,
     setJournalAccountHighlightedIndex,
-    setJournalAccountSearchTerm,
+    setJournalAccountSearchTerm: setJournalAccountSearchTermState,
     setJournalAccountSearchTermState,
     setShowAccountSidebar,
     setShowCreateAccountModal,
@@ -283,3 +279,11 @@ function readJournalAmounts(usesLockedZmw: boolean, entry: JournalVoucherEntry) 
   const credit = parseFloat(String((usesLockedZmw ? entry.transactionCreditAmount : entry.creditAmount) || "0"));
   return { debit, credit };
 }
+
+type EntryAccountType = "bank" | "ledger" | "supplier" | "factorySupplier" | "employee" | "fixedAsset" | "customer";
+
+const account = (accountType: EntryAccountType, accountId: number, accountName = "") => ({
+  accountType,
+  accountId,
+  accountName,
+});

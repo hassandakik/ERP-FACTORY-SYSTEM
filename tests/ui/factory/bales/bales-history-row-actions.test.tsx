@@ -4,6 +4,9 @@
  * confirmation, each sending its exact request; and the read-only view.
  */
 import { screen, waitFor, within } from "@testing-library/react";
+import { vi } from "vitest";
+import { setPaperFormatSetting } from "@/components/LabelPrintSettings";
+import * as zebra from "@/lib/zebraPrint";
 import { respond } from "../../pageHarness";
 import { stubPrintWindows } from "./stockEntryFixtures";
 import { BALES, DRESS_GROUP, expandGroup, openHistory } from "./balesHistoryFixtures";
@@ -69,6 +72,52 @@ describe("Bales history row actions", () => {
     expect(windows).toHaveLength(2);
     expect(String(windows[0].document.write.mock.calls[0][0])).toContain("REF-1");
     expect(String(windows[1].document.write.mock.calls[0][0])).toContain("REF-1");
+  });
+
+  it("sends a plain reprint to the Zebra printer, falling back to the browser", async () => {
+    const zebraMode = vi.spyOn(zebra, "isZebraMode").mockReturnValue(true);
+    const print = vi
+      .spyOn(zebra, "printRawZpl")
+      .mockResolvedValueOnce()
+      .mockRejectedValue(new Error("Printer offline"));
+    const { windows, open } = stubPrintWindows();
+    const { page, row } = await openRow({
+      api: (api) => api.post("/api/bale-label-prints/reprint", { priorityAllocation: null }),
+    });
+    setPaperFormatSetting("A5");
+    await page.user.click(within(row).getByRole("button", { name: "Reprint" }));
+    expect(await screen.findByText("Label sent to Zebra printer")).toBeInTheDocument();
+    expect(print.mock.calls[0][0]).toContain("REF-1");
+    expect(windows).toHaveLength(0);
+    // A5 sheets carry no banner, so nothing is asked.
+    await page.user.click(within(row).getByRole("button", { name: "Reprint" }));
+    expect(await screen.findByText("Printer offline")).toBeInTheDocument();
+    await waitFor(() => expect(windows).toHaveLength(2));
+
+    zebraMode.mockReturnValue(false);
+    open.mockReturnValue(null);
+    await page.user.click(within(row).getByRole("button", { name: "Reprint" }));
+    expect(await screen.findByText("Please allow pop-ups to print labels")).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
+  it("prints with the chosen design, and prints nothing when the choice is cancelled", async () => {
+    const { windows } = stubPrintWindows();
+    const { page, row } = await openRow({
+      api: (api) => {
+        api.post("/api/bale-label-prints/reprint", { priorityAllocation: null });
+        api.get("/api/factory/label-design-colors", {});
+      },
+    });
+    await page.user.click(within(row).getByRole("button", { name: "Reprint" }));
+    await page.user.click(
+      within(await screen.findByRole("dialog", { name: "Choose Label Design" })).getByRole("button", { name: "Cancel" })
+    );
+    expect(windows).toHaveLength(0);
+    await page.user.click(within(row).getByRole("button", { name: "Reprint" }));
+    await screen.findByRole("dialog", { name: "Choose Label Design" });
+    await page.user.click(screen.getAllByTestId(/^button-design-(?!none)/)[0]);
+    expect(windows).toHaveLength(2);
   });
 
   it("stops a reprint the server cannot prepare", async () => {

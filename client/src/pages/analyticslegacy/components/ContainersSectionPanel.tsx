@@ -4,7 +4,7 @@ import { Container as ContainerIcon } from "lucide-react";
 import { FactoryAllContainersReport } from "./FactoryAllContainersReport";
 
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
-import { EmptyState, LoadingState } from "@/components/ui/page-state";
+import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { ContainerReportFilters } from "./ContainerReportFilters";
 import { ContainerCostReport } from "./ContainerCostReport";
 
@@ -16,6 +16,7 @@ export function ContainersSectionPanel({ analytics }: { analytics: AnalyticsLega
     containerPeriodFilter,
     formatAmount,
     loadingContainers,
+    refetchContainers,
     reportAllCompanies,
     reportContainerStatus,
     reportSupplierIds,
@@ -72,12 +73,7 @@ export function ContainersSectionPanel({ analytics }: { analytics: AnalyticsLega
               formatAmount={formatAmount}
             />
           ) : (
-            <EmptyState
-              icon={ContainerIcon}
-              title="No data yet"
-              description="Adjust the filters above to load the report"
-              className="border-0"
-            />
+            <ErrorState onAction={() => void refetchContainers()} actionLabel="Try again" className="border-0" />
           )}
         </Card>
       )}

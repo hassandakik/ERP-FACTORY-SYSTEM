@@ -1,6 +1,6 @@
-// Extracted from ./useDaybookRows.ts: voucher filtering, Daybook row ordering and the edit-form values.
+// Extracted from ./useDaybookRows.ts: voucher filtering, Daybook row ordering.
 import { searchAny } from "@shared/searchNormalization";
-import type { DaybookRow, EditVoucherForm } from "./types";
+import type { DaybookRow } from "./types";
 import { VOUCHER_TYPE_ORDER } from "./constants";
 import type { useDaybookFiltersModel } from "./DaybookFiltersModel";
 
@@ -16,8 +16,12 @@ function withinAmountRange(v: VoucherRow, filters: DaybookFilters): boolean {
 
 function voucherMatchesFilters(v: VoucherRow, filters: DaybookFilters): boolean {
   const transferType = (type: string) => ["Stock Transfer", "StockTransfer", "Transfer"].includes(type);
-  if (filters.voucherType !== "all" && v.voucherType !== filters.voucherType &&
-    !(transferType(filters.voucherType) && transferType(v.voucherType))) return false;
+  if (
+    filters.voucherType !== "all" &&
+    v.voucherType !== filters.voucherType &&
+    !(transferType(filters.voucherType) && transferType(v.voucherType))
+  )
+    return false;
   if (filters.statusFilter === "active" && v.optional) return false;
   if (filters.statusFilter === "optional" && !v.optional) return false;
   if (!withinAmountRange(v, filters)) return false;
@@ -68,33 +72,9 @@ export function compareDaybookRows(a: DaybookRow, b: DaybookRow, voucherType: st
   const typeA = rowTypeOrder(a);
   const typeB = rowTypeOrder(b);
   if (typeA !== typeB) return typeA - typeB;
-  const idA = a._type === "voucher" ? ((a.data.retailTransferId || a.data.retailPurchaseId) ? -a.data.id : a.data.id) : a.data.id,
-    idB = b._type === "voucher" ? ((b.data.retailTransferId || b.data.retailPurchaseId) ? -b.data.id : b.data.id) : b.data.id;
+  const idA =
+      a._type === "voucher" ? (a.data.retailTransferId || a.data.retailPurchaseId ? -a.data.id : a.data.id) : a.data.id,
+    idB =
+      b._type === "voucher" ? (b.data.retailTransferId || b.data.retailPurchaseId ? -b.data.id : b.data.id) : b.data.id;
   return sortOrder === "asc" ? idA - idB : idB - idA;
-}
-
-/** Form values for editing a voucher with its loaded entries. */
-export function editVoucherFormValues(
-  voucherToEdit: NonNullable<FiltersModel["voucherToEdit"]>,
-  voucherEntries: FiltersModel["voucherEntries"]
-) {
-  return {
-    voucherType: voucherToEdit.voucherType as
-      "Journal" | "Payment" | "Receipt" | "Stock Transfer" | "Sales" | "Purchase" | "Contra" | undefined,
-    voucherDate: voucherToEdit.voucherDate,
-    description: voucherToEdit.description || "",
-    optional: voucherToEdit.optional,
-    entries: voucherEntries.map((e) => ({
-      // NOTE: /api/vouchers/:id/entries can also return "factorySupplier"
-      // and "customer" account types, which the edit form's enum does not
-      // offer. The raw value is passed through unchanged (historical
-      // behavior) rather than being silently remapped.
-      accountType: e.accountType as EditVoucherForm["entries"][number]["accountType"],
-      accountId: e.accountId,
-      accountName: e.accountName,
-      debitAmount: e.debitAmount || "0",
-      creditAmount: e.creditAmount || "0",
-      narration: e.narration || "",
-    })),
-  };
 }

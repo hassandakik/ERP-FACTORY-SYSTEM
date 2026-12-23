@@ -173,20 +173,22 @@ describe("posting", () => {
     expect(page.path()).toBe("/factory/daybook");
   });
 
-  it("posts an extra charge between two accounts, found by name or code", async () => {
+  it("posts an extra charge between two accounts, found by name", async () => {
     const CHARGES = "/api/insurance/extra-charges";
     const page = open({ api: (api) => api.post(CHARGES, respond(500, { message: "Busy" })) });
     await click(page, "button-extra-charges");
     const dialog = within(await screen.findByRole("dialog", { name: "Add Extra Charges" }));
-    await page.user.type(dialog.getByLabelText("Debit Account (Dr)"), "6010");
-    await page.user.click(await dialog.findByText("Insurance Expense"));
-    expect(dialog.getByLabelText("Debit Account (Dr)")).toHaveValue("Insurance Expense");
-    const credit = dialog.getByLabelText("Credit Account (Cr)");
-    await page.user.type(credit, "zzz");
-    expect(dialog.getByText("No accounts found")).toBeVisible();
-    await page.user.clear(credit);
-    await page.user.type(credit, "main");
-    await page.user.click(await dialog.findByText("Main cash"));
+    const search = () => screen.findByLabelText("Search accounts...");
+    await page.user.click(dialog.getByLabelText("Debit Account (Dr)"));
+    await page.user.type(await search(), "insur");
+    await page.user.click(await screen.findByRole("option", { name: "Insurance Expense" }));
+    expect(dialog.getByLabelText("Debit Account (Dr)")).toHaveTextContent("Insurance Expense");
+    await page.user.click(dialog.getByLabelText("Credit Account (Cr)"));
+    await page.user.type(await search(), "zzz");
+    expect(await screen.findByText("No matching accounts.")).toBeVisible();
+    await page.user.clear(await search());
+    await page.user.type(await search(), "main");
+    await page.user.click(await screen.findByRole("option", { name: "Main cash" }));
     expect(screen.getByTestId("button-extra-charges-submit")).toBeDisabled();
     await page.user.type(dialog.getByLabelText("Amount"), "12.5");
     await page.user.type(dialog.getByLabelText(/^Notes/), "Card fee");

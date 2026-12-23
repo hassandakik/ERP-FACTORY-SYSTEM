@@ -1,12 +1,6 @@
 // Extracted from ./DaybookModel.ts: Daybook filters, selection, dialog state and entry queries.
 import { useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { useForm, useFieldArray } from "react-hook-form";
-import { zodResolver } from "@/lib/form-resolver";
-import { companyDataKey, frontendQueryPolicies } from "@/lib/frontendDataArchitecture";
-import { format } from "date-fns";
-import { createVoucherSchema } from "./types";
-import type { EditVoucherForm, DaybookUser, VoucherEntry } from "./types";
+import type { DaybookUser } from "./types";
 import { useDaybookFiltersState } from "./useDaybookFiltersState";
 import { useDaybookVoucherDetails } from "./useDaybookVoucherDetails";
 
@@ -44,11 +38,6 @@ export function useDaybookFiltersModel({ user }: { user: { user: { user?: Dayboo
     setSelectedDialogRow,
     viewProfitFilter,
     setViewProfitFilter,
-    editDialogOpen,
-    setEditDialogOpen,
-    voucherToEdit,
-    editFormInitialized,
-    setEditFormInitialized,
     deleteDialogOpen,
     setDeleteDialogOpen,
     voucherToDelete,
@@ -73,9 +62,7 @@ export function useDaybookFiltersModel({ user }: { user: { user: { user?: Dayboo
     setHeaderFilterQuery,
     ledgerAccounts,
     bankAccounts,
-    suppliers,
     employees,
-    fixedAssets,
     purchaseOrderData,
     setPurchaseOrderData,
     poSupplierBalance,
@@ -151,30 +138,6 @@ export function useDaybookFiltersModel({ user }: { user: { user: { user?: Dayboo
     setSelectedDialogRow,
   ]);
 
-  const { data: voucherEntries = [], isLoading: entriesLoading } = useQuery<VoucherEntry[]>({
-    queryKey: voucherToEdit
-      ? companyDataKey(`/api/vouchers/${voucherToEdit.id}/entries`, selectedCompany?.id, "daybook-edit-entries")
-      : [],
-    enabled: !!voucherToEdit && editDialogOpen,
-    ...frontendQueryPolicies.operational,
-  });
-
-  const editForm = useForm<EditVoucherForm>({
-    resolver: zodResolver(createVoucherSchema),
-    defaultValues: {
-      voucherType: "Journal",
-      voucherDate: format(new Date(), "yyyy-MM-dd"),
-      description: "",
-      optional: false,
-      entries: [],
-    },
-  });
-  const {
-    fields: editFields,
-    append: editAppend,
-    remove: editRemove,
-  } = useFieldArray({ control: editForm.control, name: "entries" });
-
   return {
     toast,
     selectedCompany,
@@ -207,11 +170,6 @@ export function useDaybookFiltersModel({ user }: { user: { user: { user?: Dayboo
     setSelectedDialogRow,
     viewProfitFilter,
     setViewProfitFilter,
-    editDialogOpen,
-    setEditDialogOpen,
-    voucherToEdit,
-    editFormInitialized,
-    setEditFormInitialized,
     deleteDialogOpen,
     setDeleteDialogOpen,
     voucherToDelete,
@@ -236,9 +194,7 @@ export function useDaybookFiltersModel({ user }: { user: { user: { user?: Dayboo
     setHeaderFilterQuery,
     ledgerAccounts,
     bankAccounts,
-    suppliers,
     employees,
-    fixedAssets,
     purchaseOrderData,
     poSupplierBalance,
     refreshBalances,
@@ -254,12 +210,6 @@ export function useDaybookFiltersModel({ user }: { user: { user: { user?: Dayboo
     retryVoucherRevisions,
     cashAccountBalance,
     entryBalances,
-    voucherEntries,
-    entriesLoading,
-    editForm,
-    editFields,
-    editAppend,
-    editRemove,
   };
 }
 
