@@ -1,3 +1,5 @@
+import { savedChargesForEditing } from "./useStockTransferOrderDraftEffects";
+import { matchesSavedDraft } from "./stockTransferChargeGuards";
 import { useStockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
 import { voidAsync } from "@/lib/voidAsync";
 import { useEffect, useState } from "react";
@@ -81,6 +83,14 @@ function ChargeNotices({
           {t("reverseOrder")}
         </Button>
       )}
+      {lifecycle === "draft" && model.existingTransfer?.charges?.length &&
+        !matchesSavedDraft(model.existingTransfer, model.charges) ? (
+        <Button type="button" variant="outline" disabled={disabled} onClick={() => {
+          if (model.existingTransfer) model.setCharges(savedChargesForEditing(model.existingTransfer));
+        }}>
+          Restore saved charges
+        </Button>
+      ) : null}
       {lifecycle === "draft" && <p className="text-sm text-muted-foreground">{t("draftTiming")}</p>}
       {lifecycle === "posted" && <p className="text-sm text-muted-foreground">{t("deltaOnly")}</p>}
       {accounts.isError && (
