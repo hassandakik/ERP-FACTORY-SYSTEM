@@ -164,10 +164,11 @@ describe("ledger actions", () => {
             workerId: (await db.query("select id from factory_workers where company_id=$1", [companyId])).rows[0].id,
           };
         }
-        const loading = resource === "factory.loading";
+        const scan = resource === "factory.loading.scan";
+        const loading = scan || resource === "factory.loading";
         async function loadingInput(): Promise<Record<string, Json>> {
           const { orderId } = await orderInput();
-          if (action === "create") return { orderId, tripNumber: 1, notes: "Fixture" };
+          if (!scan && action === "create") return { orderId, tripNumber: 1, notes: "Fixture" };
           const location = (
             await db.query("insert into locations(company_id,code,name) values($1,'L','Store') returning id", [
               companyId,
@@ -195,6 +196,15 @@ describe("ledger actions", () => {
               [companyId, orderId, employeeId]
             )
           ).rows[0].id;
+          if (scan) {
+            const trip = { orderId, dispatchId: Number(dispatchId) };
+            if (action === "create") return { ...trip, scanCode: "REF001" };
+            const saved = await db.query(
+              "insert into factory_loading_dispatch_scans(company_id,order_id,dispatch_id,bale_id,bale_reference,article_code,product_name,weight_kg,scanned_by_user_id,scanned_by_username) values($1,$2,$3,$4,'REF001','B','Sample',45,$5,'Fixture') returning id",
+              [companyId, orderId, dispatchId, bale, employeeId]
+            );
+            return { ...trip, scanId: Number(saved.rows[0].id), reason: "Wrong trip" };
+          }
           return { orderId, dispatchId: Number(dispatchId), lines: [{ articleCode: "B", expectedQty: 1 }] };
         }
         const stock = resource === "erp.stock" || resource === "erp.stock.import";
@@ -321,7 +331,17 @@ describe("ledger actions", () => {
             "select event_type from factory_loading_dispatch_events where company_id=$1 and order_id=$2",
             [companyId, request.orderId]
           );
-          expect(events.rows).toEqual([{ event_type: action === "create" ? "CREATED" : "TRIP_ALLOCATION_UPDATED" }]);
+          expect(events.rows).toEqual([
+            {
+              event_type: scan
+                ? action === "create"
+                  ? "BALE_SCANNED"
+                  : "BALE_SCAN_REMOVED"
+                : action === "create"
+                  ? "CREATED"
+                  : "TRIP_ALLOCATION_UPDATED",
+            },
+          ]);
           await expect(post.run()).rejects.toThrow();
           return;
         }

@@ -1,3 +1,4 @@
+import { scanPlan, scanSchemas } from "./businessScan";
 import { daybookPlan, daybookSchemas } from "./businessDaybook";
 import { stockPlan, stockSchemas } from "./businessStock";
 import { dispatchSchemas, dispatchPlan } from "./businessLoading";
@@ -43,6 +44,15 @@ function adapter({ routeId, resource, action }: Spec) {
       schema: daybookSchemas[change],
       label: change + " a nonfinancial container document daybook entry",
       plan: (db: PoolClient, u: string, c: number, input: Json) => daybookPlan(db, u, c, change, input),
+    };
+  }
+  if (resource === "factory.loading.scan" && (action === "edit" || action === "create")) {
+    const change: "edit" | "create" = action;
+    return {
+      action: change,
+      schema: scanSchemas[change],
+      label: change === "edit" ? "remove a dispatch scan with reason" : "record a verified bale barcode on a dispatch",
+      plan: (db: PoolClient, u: string, c: number, input: Json) => scanPlan(db, u, c, change, input),
     };
   }
   if (resource === "factory.loading" && (action === "create" || action === "edit")) {

@@ -3,6 +3,7 @@
     "version": "3.39.0",
     "date": "2026-12-23",
     "changes": [
+      "Add separate approvals for individual dispatch barcode scans and scan removals on open trips.",
       "Allow approved Factory daybook description corrections and removal for nonfinancial container document events.",
       "Support separately approved stock item creation, import and unused item removal in the isolated connector.",
       "Add isolated dispatch trip creation and initial article targets checked against the active loading order.",

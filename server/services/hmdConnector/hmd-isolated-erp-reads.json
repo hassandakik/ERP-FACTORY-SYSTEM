@@ -2484,11 +2484,11 @@
     },
     {
       "path": "server/services/hmdConnector/businessWrites.ts",
-      "blobSha": "4bb98a1eb0d9082e25e364cad24cb79a9e3330a2"
+      "blobSha": "711d8bc824feb8d3b3da8ae2485bd7dcb49aaf44"
     },
     {
       "path": "tests/hmd-business-writes.database.test.ts",
-      "blobSha": "254aa2fcabc6faf8b05f7fc0c2c05f3d5533dc52"
+      "blobSha": "330e08e24bd55b613e4453b389d53aa604888251"
     },
     {
       "path": "server/routes/ledger/ledgerAccountCreate.ts",
@@ -2657,6 +2657,18 @@
     {
       "path": "server/routes/factory/docs-users/registerDaybookEntryDeleteRoute.ts",
       "blobSha": "48f45bea9a841998ac9adcfac256b638d7805523"
+    },
+    {
+      "path": "server/services/hmdConnector/businessScan.ts",
+      "blobSha": "8f5180d70687919d62692fddcdb266bebb4e76a2"
+    },
+    {
+      "path": "server/routes/factory/customer-orders/loading-dispatch-scan/registerLoadingDispatchScanCaptureRoutes.ts",
+      "blobSha": "5371a8dd4b9ccd0fb33c4e8b87f8255d8cd8b49a"
+    },
+    {
+      "path": "server/routes/factory/customer-orders/loading-dispatch-scan/loadingDispatchScanRoutes.ts",
+      "blobSha": "de0bcb18546220ed9a967ef6359b51420def1494"
     }
   ]
 }

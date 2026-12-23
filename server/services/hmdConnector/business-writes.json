@@ -622,5 +622,23 @@
       "page_accounts"
     ],
     "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.loading.scan",
+    "action": "create",
+    "routeId": "POST /api/factory/customer-orders/:id/loading-dispatches/:dispatchId/scans#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
+  },
+  {
+    "resource": "factory.loading.scan",
+    "action": "edit",
+    "routeId": "POST /api/factory/customer-orders/:id/loading-dispatches/:dispatchId/scans/:scanId/remove#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
   }
 ]
