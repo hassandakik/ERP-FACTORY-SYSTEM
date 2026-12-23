@@ -167,14 +167,18 @@ export function FactoryWorkerAdvancesPanelCardSectionCardContent({
       <Table mobileLayout="cards">
         <TableHeader className="sticky top-0 z-30 bg-background">
           <TableRow>
-            <TableHead className="w-8"></TableHead>
+            <TableHead className="w-8">
+              <span className="sr-only">Repayment History</span>
+            </TableHead>
             <TableHead>Date</TableHead>
             <TableHead className="text-end">Amount</TableHead>
             <TableHead className="text-end">Remaining</TableHead>
             <TableHead>Type</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Notes</TableHead>
-            <TableHead className="w-24"></TableHead>
+            <TableHead className="w-24">
+              <span className="sr-only">Actions</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

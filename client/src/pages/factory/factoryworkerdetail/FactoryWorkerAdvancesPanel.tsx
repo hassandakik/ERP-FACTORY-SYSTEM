@@ -217,6 +217,7 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                                   value={repayDate}
                                   onChange={(e) => setBulkRepayDates((prev) => ({ ...prev, [a.id]: e.target.value }))}
                                   className="h-7 rounded-sm border border-input bg-transparent px-2 text-xs w-32"
+                                  aria-label="Repay On"
                                   data-testid={`input-bulk-repay-date-${a.id}`}
                                 />
                               </div>

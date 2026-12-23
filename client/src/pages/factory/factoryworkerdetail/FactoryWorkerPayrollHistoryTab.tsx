@@ -76,7 +76,9 @@ export function FactoryWorkerPayrollHistoryTab({
                   <TableHead className="text-end">Net</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Paid On</TableHead>
-                  <TableHead></TableHead>
+                  <TableHead>
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
