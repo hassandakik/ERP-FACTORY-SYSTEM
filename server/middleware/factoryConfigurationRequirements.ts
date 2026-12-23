@@ -1,11 +1,26 @@
 import type { Request } from "express";
 import {
+  INTELLIGENCE_SETTINGS_PAGE_KEY,
+  intelligenceFeature,
+  isIntelligenceFeatureKey,
+} from "@shared/factoryIntelligence/features";
+import {
   anyOf,
   hasPrefix,
   isWrite,
   requirement,
   type FactoryApiAccessRequirement,
 } from "./factoryBackendAccessBoundaryRules";
+
+/** `/intelligence-suite/<feature>/…` belongs to that feature's page, so the page grant covers its API too. */
+function resolveIntelligenceSuite(path: string): FactoryApiAccessRequirement | null {
+  if (!hasPrefix(path, "/intelligence-suite")) return null;
+  const segment = path.split("/")[2];
+  // Settings, and any unknown segment, stay with the owner-level settings page.
+  return requirement(
+    isIntelligenceFeatureKey(segment) ? intelligenceFeature(segment).pageKey : INTELLIGENCE_SETTINGS_PAGE_KEY
+  );
+}
 
 function isAdministrativeRoute(path: string) {
   return (
@@ -34,6 +49,8 @@ function isConfigurationAsset(path: string) {
 }
 
 export function resolveConfigurationAccess(req: Request, path: string): FactoryApiAccessRequirement | null {
+  const intelligence = resolveIntelligenceSuite(path);
+  if (intelligence) return intelligence;
   // Admin/configuration mutation surfaces. Operational reads of label assets,
   // customer logos and common Factory settings remain available to the pages
   // that render/print them; changing configuration requires Settings access.

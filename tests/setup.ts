@@ -223,7 +223,10 @@ export async function cleanupTestData(prefix: string): Promise<void> {
   const companies = await db
     .select()
     .from(schema.companies)
-    .where(sql`${schema.companies.name} LIKE ${"%" + prefix + "%"}`);
+    .where(sql`${schema.companies.name} LIKE ${"%" + prefix + "%"}`)
+    // Oldest first: a fixture company can post to an account of one created after it,
+    // which cannot be removed while that posting exists.
+    .orderBy(schema.companies.id);
 
   for (const company of companies) {
     // A closed fiscal period makes the closed-period guard refuse to delete the
