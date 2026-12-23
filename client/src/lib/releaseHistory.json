@@ -4,7 +4,8 @@
     "date": "2026-12-23",
     "changes": [
       "Added an automatic check that every screen that opens a record by its number only shows records from your own company.",
-      "The check runs on every change, so a page that could show another company's record is caught before release."
+      "Added an automatic check that a View Only user is refused on every admin and restricted action, even with every extra permission granted.",
+      "Both checks run on every change, so a gap is caught before release."
     ]
   },
   {

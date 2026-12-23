@@ -132,6 +132,7 @@
         "tests/company-isolation-policy.test.ts",
         "tests/direct-id-company-isolation.test.ts",
         "tests/foreign-record-read-sweep.test.ts",
+        "tests/privileged-route-refusal-sweep.test.ts",
         "tests/access-control-v2-effective-permissions-http.test.ts",
         "tests/operational-permission-scope-http.test.ts",
         "tests/import-atomicity.test.ts"

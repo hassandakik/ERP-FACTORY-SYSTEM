@@ -14505,8 +14505,8 @@
       "reason": "Only a column id written in detailRows.ts can become the ORDER BY identifier; page and size are bound parameters."
     },
     {
-      "id": "a03446a05fcd7cb8430c",
-      "path": "tests/foreign-record-read-sweep.test.ts",
+      "id": "255430a8193d9a6c05d5",
+      "path": "tests/helpers/genericCompanyRows.ts",
       "kind": "assembled-sql-text",
       "context": "genericInsert",
       "classification": "test-fixture",
@@ -14514,7 +14514,7 @@
       "dynamicInputs": [
         {
           "expression": "table",
-          "source": "table names from information_schema.columns in seedForeignCompany() tests/foreign-record-read-sweep.test.ts (public base tables with company_id and integer id).",
+          "source": "table names from information_schema.columns in seedGenericCompanyRows() tests/helpers/genericCompanyRows.ts (public base tables with company_id and integer id).",
           "validation": "Catalog identifier read from the test database itself, double-quoted; never request data."
         },
         {
@@ -14528,7 +14528,7 @@
           "validation": "Placeholder text only; values bound."
         }
       ],
-      "reason": "Generic seeding of one foreign-company row per table inside a rolled-back test transaction. Identifiers come from the test database catalog and values are bound; test file run only by vitest against the disposable test database (server/db.ts NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+      "reason": "Generic seeding of one row per company-owned table for the foreign-record read sweep and the privileged-route refusal sweep, inside their rolled-back test transaction. Identifiers come from the test database catalog and values are bound; run only by vitest against the disposable test database (server/db.ts NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     }
   ]
 }

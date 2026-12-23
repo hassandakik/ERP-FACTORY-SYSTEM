@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 9798,
+    "scannedFiles": 9800,
     "perRoot": {
       "server": 5234,
       "shared": 366,
       "scripts": 399,
       "migrations": 202,
-      "tests": 3594
+      "tests": 3596
     },
     "totalSites": 1582,
     "byCategory": {
@@ -27183,40 +27183,6 @@
     },
     {
       "findingId": "RSQL-1225",
-      "id": "a03446a05fcd7cb8430c",
-      "path": "tests/foreign-record-read-sweep.test.ts",
-      "line": 187,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "genericInsert",
-      "dynamicInputs": [
-        {
-          "expression": "table",
-          "source": "table names from information_schema.columns in seedForeignCompany() tests/foreign-record-read-sweep.test.ts (public base tables with company_id and integer id).",
-          "validation": "Catalog identifier read from the test database itself, double-quoted; never request data."
-        },
-        {
-          "expression": "names.join(\", \")",
-          "source": "column_name values from information_schema.columns for that table in genericInsert().",
-          "validation": "Catalog identifiers, each double-quoted; values are bound as $n parameters."
-        },
-        {
-          "expression": "values.map((_, i) => `$${i + 1}`).join(\", \")",
-          "source": "Positional placeholders generated from the values array length.",
-          "validation": "Placeholder text only; values bound."
-        }
-      ],
-      "userControlled": "no",
-      "validation": "Catalog identifier read from the test database itself, double-quoted; never request data. / Catalog identifiers, each double-quoted; values are bound as $n parameters. / Placeholder text only; values bound.",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:test-fixture",
-      "reason": "Generic seeding of one foreign-company row per table inside a rolled-back test transaction. Identifiers come from the test database catalog and values are bound; test file run only by vitest against the disposable test database (server/db.ts NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
-    },
-    {
-      "findingId": "RSQL-1226",
       "id": "c8285dea3cafe11b565a",
       "path": "tests/fx-rate-required.test.ts",
       "line": 45,
@@ -27240,7 +27206,7 @@
       "reason": "Query text is literal at all call sites; values bound via params. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1227",
+      "findingId": "RSQL-1226",
       "id": "d59e6ccbbb64d5276421",
       "path": "tests/fx-rate-required.test.ts",
       "line": 52,
@@ -27264,7 +27230,7 @@
       "reason": "Teardown SQL is literal or uses table names from an inline constant array. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1228",
+      "findingId": "RSQL-1227",
       "id": "e54ca81f845a2d719bce",
       "path": "tests/fx-rate-required.test.ts",
       "line": 63,
@@ -27282,7 +27248,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1229",
+      "findingId": "RSQL-1228",
       "id": "95e84f91e5e91c86edac",
       "path": "tests/gc-sales-cash-deleted-voucher-report.test.ts",
       "line": 23,
@@ -27300,7 +27266,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1230",
+      "findingId": "RSQL-1229",
       "id": "4697f323dd319793c212",
       "path": "tests/gc-sales-cash-deleted-voucher-report.test.ts",
       "line": 30,
@@ -27318,7 +27284,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1231",
+      "findingId": "RSQL-1230",
       "id": "3a96318217bcaed3bbd1",
       "path": "tests/gc-sales-cash-deleted-voucher-report.test.ts",
       "line": 41,
@@ -27336,7 +27302,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1232",
+      "findingId": "RSQL-1231",
       "id": "c73e39687fc8cdbbf446",
       "path": "tests/golden-coast-container-offload.test.ts",
       "line": 117,
@@ -27354,7 +27320,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1233",
+      "findingId": "RSQL-1232",
       "id": "8d4c9748acba6491d2cd",
       "path": "tests/helpers/auditLogCleanup.ts",
       "line": 22,
@@ -27378,7 +27344,7 @@
       "reason": "Test-only helper (tests/helpers) never imported by production code; every caller's WHERE text is a literal with $n placeholders. Note: signature accepts arbitrary string, but the trust boundary is the test suite."
     },
     {
-      "findingId": "RSQL-1234",
+      "findingId": "RSQL-1233",
       "id": "4f8aa63dfc31424d2327",
       "path": "tests/helpers/dbGuardHarness.ts",
       "line": 196,
@@ -27407,7 +27373,7 @@
       "reason": "Parent lookup built only from foreign-key metadata read from the system catalog; every value is a bound parameter. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1235",
+      "findingId": "RSQL-1234",
       "id": "9f89356431277979d501",
       "path": "tests/helpers/dbGuardHarness.ts",
       "line": 238,
@@ -27431,7 +27397,7 @@
       "reason": "INSERT DEFAULT VALUES into a table named by the test or by foreign-key catalog metadata; no values are interpolated. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1236",
+      "findingId": "RSQL-1235",
       "id": "cf8322e867e772d09939",
       "path": "tests/helpers/dbGuardHarness.ts",
       "line": 239,
@@ -27465,7 +27431,7 @@
       "reason": "Seeding INSERT built from a literal or catalog table name and column names from test literals or the catalog; every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1237",
+      "findingId": "RSQL-1236",
       "id": "57ecf37fa7245a89cda4",
       "path": "tests/helpers/dbGuardHarness.ts",
       "line": 247,
@@ -27489,7 +27455,7 @@
       "reason": "Executes the seeding INSERT reviewed above with its values as bound parameters; nothing else reaches the text. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1238",
+      "findingId": "RSQL-1237",
       "id": "072ad161684319978daf",
       "path": "tests/helpers/dbGuardHarness.ts",
       "line": 304,
@@ -27513,7 +27479,7 @@
       "reason": "Harness helper that runs the attack statement a guard test wrote; every caller is test code with literal or reviewed SQL and bound values. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1239",
+      "findingId": "RSQL-1238",
       "id": "12ef3e6a966905cc27a8",
       "path": "tests/helpers/dbGuardHarness.ts",
       "line": 349,
@@ -27537,7 +27503,7 @@
       "reason": "Harness helper that runs the attack statement a guard test wrote; every caller is test code with literal or reviewed SQL and bound values. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1240",
+      "findingId": "RSQL-1239",
       "id": "1ac9ac8a5a9970eaf5cd",
       "path": "tests/helpers/dbGuardHarness.ts",
       "line": 356,
@@ -27561,7 +27527,7 @@
       "reason": "Re-reads a row from a table the test named literally; the id is a bound parameter. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1241",
+      "findingId": "RSQL-1240",
       "id": "6c7521abb7a252100483",
       "path": "tests/helpers/dbGuardHarness.ts",
       "line": 380,
@@ -27590,7 +27556,7 @@
       "reason": "Removes only triggers a suite installed, named in constant tuples in the test source; nothing external reaches the identifiers. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1242",
+      "findingId": "RSQL-1241",
       "id": "ba34a3776081a88626bb",
       "path": "tests/helpers/factoryImportsRatesFixture.ts",
       "line": 22,
@@ -27614,7 +27580,7 @@
       "reason": "SQL text is literal at every caller. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1243",
+      "findingId": "RSQL-1242",
       "id": "fede9d7cee801f140fd2",
       "path": "tests/helpers/factoryImportsRatesFixture.ts",
       "line": 77,
@@ -27632,7 +27598,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1244",
+      "findingId": "RSQL-1243",
       "id": "df2606ee90fdc813f093",
       "path": "tests/helpers/factoryIntelligenceFixture.ts",
       "line": 24,
@@ -27656,7 +27622,7 @@
       "reason": "Runs the fixture's own statements against the disposable test database inside a rolled-back transaction; no request or external data reaches it."
     },
     {
-      "findingId": "RSQL-1245",
+      "findingId": "RSQL-1244",
       "id": "e916a9cb3d7b9dd8cae0",
       "path": "tests/helpers/finalizedInvoiceFixture.ts",
       "line": 55,
@@ -27683,6 +27649,40 @@
       "reviewStatus": "closed",
       "disposition": "reviewed:test-fixture",
       "reason": "Inserts a factory bale from the fixture's literal column defaults and overrides; all values are bound. Test-only code run by vitest against the disposable test database inside a rolled-back transaction; no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "findingId": "RSQL-1245",
+      "id": "255430a8193d9a6c05d5",
+      "path": "tests/helpers/genericCompanyRows.ts",
+      "line": 137,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "genericInsert",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "table names from information_schema.columns in seedGenericCompanyRows() tests/helpers/genericCompanyRows.ts (public base tables with company_id and integer id).",
+          "validation": "Catalog identifier read from the test database itself, double-quoted; never request data."
+        },
+        {
+          "expression": "names.join(\", \")",
+          "source": "column_name values from information_schema.columns for that table in genericInsert().",
+          "validation": "Catalog identifiers, each double-quoted; values are bound as $n parameters."
+        },
+        {
+          "expression": "values.map((_, i) => `$${i + 1}`).join(\", \")",
+          "source": "Positional placeholders generated from the values array length.",
+          "validation": "Placeholder text only; values bound."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Catalog identifier read from the test database itself, double-quoted; never request data. / Catalog identifiers, each double-quoted; values are bound as $n parameters. / Placeholder text only; values bound.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "Generic seeding of one row per company-owned table for the foreign-record read sweep and the privileged-route refusal sweep, inside their rolled-back test transaction. Identifiers come from the test database catalog and values are bound; run only by vitest against the disposable test database (server/db.ts NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
       "findingId": "RSQL-1246",

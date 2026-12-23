@@ -18,9 +18,9 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import type { PoolClient } from "pg";
 import { describe, expect, it } from "vitest";
 
+import { seedGenericCompanyRows } from "./helpers/genericCompanyRows";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 const FOREIGN_ID = 2_000_000_011;
@@ -35,18 +35,6 @@ const EXCLUDED_PATTERNS: RegExp[] = [
   /(export|download|template|print|pdf|xlsx|csv|zip|image|photo|file|attachment|document)/i,
   /(whatsapp|email|openai|gemini|ai-validation|track|trace|webhook|stream|events|live)/i,
 ];
-
-/** Columns that, when nullable, still get the marker so a leaked row is recognisable. */
-const DESCRIPTIVE_COLUMN = /^(name|code|title|description|notes?|narration|label|reference|remarks)$/;
-
-interface Column {
-  column_name: string;
-  data_type: string;
-  udt_name: string;
-  is_nullable: "YES" | "NO";
-  column_default: string | null;
-  character_maximum_length: number | null;
-}
 
 /** A request path for a route, or null when a parameter cannot be filled with the foreign ID or a fixed value. */
 export function foreignRequestPath(routePath: string): string | null {
@@ -80,113 +68,14 @@ function sweptRoutes(): { routePath: string; requestPath: string }[] {
   return routes;
 }
 
-async function valueFor(client: PoolClient, column: Column): Promise<unknown> {
-  const type = column.data_type;
-  if (/char|text/.test(type)) return MARKER.slice(0, column.character_maximum_length ?? MARKER.length);
-  if (/int|numeric|double|real/.test(type)) return 1;
-  if (type === "boolean") return false;
-  if (type === "date" || type.startsWith("timestamp")) return new Date();
-  if (/json/.test(type)) return {};
-  if (type === "uuid") return "00000000-0000-4000-8000-000000000011";
-  if (type === "ARRAY") return [];
-  if (type === "USER-DEFINED") {
-    const { rows } = await client.query<{ label: string }>(
-      `SELECT e.enumlabel AS label FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid
-        WHERE t.typname = $1 ORDER BY e.enumsortorder LIMIT 1`,
-      [column.udt_name]
-    );
-    return rows[0]?.label;
-  }
-  return undefined;
-}
-
-/**
- * Inserts one foreign row (ID FOREIGN_ID) into every company-owned table that
- * accepts generic values, parents before children. Rows a check constraint or
- * trigger refuses are skipped; returns the tables that hold a foreign row.
- */
+/** Creates the foreign company and its rows; returns the tables that hold a foreign row. */
 async function seedForeignCompany(w: FactoryWorld): Promise<{ companyId: number; tables: Set<string> }> {
-  const { client } = w;
   const companyId = await w.one(
     `INSERT INTO companies (code, name, company_type, base_currency)
      VALUES ($1::varchar, $1::text, 'factory', 'USD') RETURNING id`,
     [`${MARKER}${w.tag}`.slice(0, 40)]
   );
-  const { rows: tableRows } = await client.query<{ table_name: string }>(`
-    SELECT c.table_name FROM information_schema.columns c
-      JOIN information_schema.tables t
-        ON t.table_schema = c.table_schema AND t.table_name = c.table_name AND t.table_type = 'BASE TABLE'
-     WHERE c.table_schema = 'public' AND c.column_name = 'company_id'
-       AND EXISTS (SELECT 1 FROM information_schema.columns i
-                    WHERE i.table_schema = 'public' AND i.table_name = c.table_name
-                      AND i.column_name = 'id' AND i.data_type IN ('integer', 'bigint'))
-     ORDER BY 1`);
-  const seeded = new Set<string>(["companies"]);
-  const pending = tableRows.map((row) => row.table_name);
-  for (let progress = true; progress;) {
-    progress = false;
-    for (const table of [...pending]) {
-      const insert = await genericInsert(client, table, companyId, seeded);
-      if (!insert) continue;
-      await client.query("SAVEPOINT foreign_row");
-      try {
-        await client.query(insert.text, insert.values);
-        await client.query("RELEASE SAVEPOINT foreign_row");
-        seeded.add(table);
-        pending.splice(pending.indexOf(table), 1);
-        progress = true;
-      } catch {
-        await client.query("ROLLBACK TO SAVEPOINT foreign_row");
-      }
-    }
-  }
-  seeded.delete("companies");
-  return { companyId, tables: seeded };
-}
-
-async function genericInsert(client: PoolClient, table: string, companyId: number, seeded: Set<string>) {
-  const { rows: columns } = await client.query<Column>(
-    `SELECT column_name, data_type, udt_name, is_nullable, column_default, character_maximum_length
-       FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 ORDER BY ordinal_position`,
-    [table]
-  );
-  const { rows: foreignKeys } = await client.query<{ column_name: string; ref_table: string; ref_column: string }>(
-    `SELECT kcu.column_name, ccu.table_name AS ref_table, ccu.column_name AS ref_column
-       FROM information_schema.table_constraints tc
-       JOIN information_schema.key_column_usage kcu
-         ON kcu.constraint_name = tc.constraint_name AND kcu.table_schema = tc.table_schema
-       JOIN information_schema.constraint_column_usage ccu
-         ON ccu.constraint_name = tc.constraint_name AND ccu.table_schema = tc.table_schema
-      WHERE tc.constraint_type = 'FOREIGN KEY' AND tc.table_schema = 'public' AND tc.table_name = $1`,
-    [table]
-  );
-  const references = new Map(foreignKeys.map((key) => [key.column_name, key]));
-  const names: string[] = [];
-  const values: unknown[] = [];
-  for (const column of columns) {
-    const name = column.column_name;
-    const reference = references.get(name);
-    let value: unknown;
-    if (name === "id") value = FOREIGN_ID;
-    else if (name === "company_id") value = companyId;
-    else if (reference) {
-      if (column.is_nullable === "YES") continue;
-      if (reference.ref_table === "companies") value = companyId;
-      else if (reference.ref_column === "id" && seeded.has(reference.ref_table)) value = FOREIGN_ID;
-      else return null;
-    } else if (column.is_nullable === "NO" && column.column_default == null) {
-      value = await valueFor(client, column);
-      if (value === undefined) return null;
-    } else if (/char|text/.test(column.data_type) && DESCRIPTIVE_COLUMN.test(name)) {
-      value = MARKER.slice(0, column.character_maximum_length ?? MARKER.length);
-    } else continue;
-    names.push(`"${name}"`);
-    values.push(value);
-  }
-  return {
-    text: `INSERT INTO "${table}" (${names.join(", ")}) VALUES (${values.map((_, i) => `$${i + 1}`).join(", ")})`,
-    values,
-  };
+  return { companyId, tables: await seedGenericCompanyRows(w.client, companyId, { id: FOREIGN_ID, marker: MARKER }) };
 }
 
 describe("foreign-record read sweep", () => {

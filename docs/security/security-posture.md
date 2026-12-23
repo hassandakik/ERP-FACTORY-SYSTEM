@@ -39,6 +39,7 @@ Related reference docs:
 | Tenant isolation (app) | **Enforced** | Server-owned active company; request-supplied company IDs are validated targets |
 | Tenant isolation (DB) | **Enforced** | `FORCE ROW LEVEL SECURITY` on highest-risk company tables |
 | Cross-company record reads | **Tested** | `tests/foreign-record-read-sweep.test.ts` asks every ID-taking read route for another company's record and fails on any that returns it |
+| Role refusals | **Tested** | `tests/privileged-route-refusal-sweep.test.ts` calls every route View Only may not use, as View Only with real records, and fails unless each is refused |
 | Privileged maintenance | **Enforced** | Admin + `administration.repair` or Developer break-glass; rate/concurrency/body budgets |
 | Permissions V2 | **Shadow / not activated** | Create Only code path exists; assignment and company activation switches remain off |
 | Dependency / secret gates | **Enforced** | High/critical production advisories and verified secrets block CI |
