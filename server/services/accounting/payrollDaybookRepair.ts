@@ -1,6 +1,7 @@
 import type { PoolClient } from "pg";
 import { pool } from "../../db";
 import { logger } from "../../lib/logger";
+import { companiesNeedingPayrollDaybookRepair } from "./payrollDaybookRepairCandidates";
 
 export interface Phase3PayrollDaybookRepairSummary {
   companiesChecked: number;
@@ -138,17 +139,18 @@ async function repairCompany(
   const unresolved = await client.query<{ id: number }>(
     `SELECT p.id
        FROM factory_payrolls p
+       LEFT JOIN (
+         SELECT d.reference_id, COUNT(*) AS copies
+           FROM factory_daybook_entries d
+          WHERE d.company_id=$1
+            AND d.tx_type='PAYROLL_PAYMENT'
+            AND d.reference_table='factory_payrolls'
+          GROUP BY d.reference_id
+       ) mirrors ON mirrors.reference_id=p.id
       WHERE p.company_id=$1
         AND upper(COALESCE(p.status,''))='PAID'
         AND p.net_salary<>0
-        AND (
-          SELECT COUNT(*)
-          FROM factory_daybook_entries d
-          WHERE d.company_id=p.company_id
-            AND d.tx_type='PAYROLL_PAYMENT'
-            AND d.reference_table='factory_payrolls'
-            AND d.reference_id=p.id
-        ) <> 1
+        AND COALESCE(mirrors.copies,0) <> 1
       LIMIT 25`,
     [companyId]
   );
@@ -198,7 +200,11 @@ export async function runPhase3PayrollDaybookRepair(): Promise<Phase3PayrollDayb
     zeroAmountBulkMarkersRemoved: 0,
   };
 
+  // Every company is checked by one read; only those with something to repair,
+  // or an invariant broken, run the per-company transaction (which fails closed).
+  const needsRepair = await companiesNeedingPayrollDaybookRepair();
   for (const company of companies.rows) {
+    if (!needsRepair.has(Number(company.id))) continue;
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
