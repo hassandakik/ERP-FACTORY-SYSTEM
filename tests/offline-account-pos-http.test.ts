@@ -188,7 +188,7 @@ describe("exact offline Account and POS Daybook projections", () => {
       await w.q(
         `INSERT INTO vouchers (company_id, voucher_number, voucher_type, voucher_date, total_amount, optional, location_id, location_name, currency)
          VALUES ($1, $2, 'Sales', '2026-12-11', '25', false, $3, 'Prepared till', 'USD'),
-                ($1, $4, 'Purchase', '2026-12-11', '7391.46', false, $3, 'Prepared till', 'USD')`,
+                ($1, $4, 'Purchase', '2026-12-11', '73519.46', false, $3, 'Prepared till', 'USD')`,
         [w.companyId, `${w.tag}S`, w.locationId, `${w.tag}P`]
       );
       const otherLocation = await w.one(
@@ -213,7 +213,7 @@ describe("exact offline Account and POS Daybook projections", () => {
           locationName: "Yard",
         }),
       ]);
-      expect(JSON.stringify(admin.body)).not.toMatch(/voucherNumber|description|customer|cost|profit|7391\.46/i);
+      expect(JSON.stringify(admin.body)).not.toMatch(/voucherNumber|description|customer|cost|profit|73519\.46/i);
       expect((await w.agent.get(path).query({ date: "2026-02-30", locationId: w.locationId })).status).toBe(400);
       expect((await w.agent.get(path).query({ date: "2026-12-11", locationId: w.locationId, page: 1 })).status).toBe(
         400

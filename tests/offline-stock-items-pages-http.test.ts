@@ -10,6 +10,9 @@ async function denyInventory(w: FactoryWorld, role: string) {
   );
 }
 
+/** The decimal point keeps this from turning up by chance in the capture's hexadecimal revision or an id. */
+const HIDDEN_PRICE = "73519.46";
+
 describe("offline Stock Items all-page projection", () => {
   it("returns one minimized exact-filter capture with deterministic complete pages", () =>
     withFactoryWorld(async (w) => {
@@ -22,7 +25,7 @@ describe("offline Stock Items all-page projection", () => {
       for (let index = 0; index < 101; index++) {
         const offset = params.length;
         params.push(`${w.tag}ITEM${String(index).padStart(3, "0")}`, `Prepared ${String(index).padStart(3, "0")}`);
-        values.push(`($1, $${offset + 1}, $${offset + 2}, 'EA', $2, true, '7391.46')`);
+        values.push(`($1, $${offset + 1}, $${offset + 2}, 'EA', $2, true, '${HIDDEN_PRICE}')`);
       }
       await w.q(
         `INSERT INTO stock_items (company_id, code, name, uom, stock_group_id, active, selling_price) VALUES ${values.join(",")}`,
@@ -42,8 +45,8 @@ describe("offline Stock Items all-page projection", () => {
       expect(capture.body.pages.every((page: { revision: string }) => page.revision === capture.body.revision)).toBe(
         true
       );
-      // The price has a decimal point, so the random hex revision can never contain it.
-      expect(JSON.stringify(capture.body)).not.toMatch(/sellingPrice|companyId.*companyId|7391\.46/);
+      expect(JSON.stringify(capture.body)).not.toMatch(/sellingPrice|companyId.*companyId/);
+      expect(JSON.stringify(capture.body)).not.toContain(HIDDEN_PRICE);
       expect(Object.keys(capture.body.pages[0].data[0]).sort()).toEqual(["active", "code", "id", "name", "uom"]);
 
       await w.q(`UPDATE stock_items SET name = 'Changed later' WHERE company_id = $1 AND code = $2`, [
