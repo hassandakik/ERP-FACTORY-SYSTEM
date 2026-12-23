@@ -45,29 +45,23 @@ function formatMap(values: Map<string, Decimal>): Record<string, string> {
   );
 }
 
-/**
- * Report-level currency provenance. This is intentionally separate from the
- * signed Net Position scalar: legacy consumers keep that field, while this
- * contract prevents the UI and integrations from treating mixed native
- * currencies as one reliable amount.
- */
-export async function getNetPositionCurrencySummary(
-  companyId: number,
-  toDate?: string | null
-): Promise<NetPositionCurrencySummary> {
+interface CurrencyTotalsRow {
+  currency: string;
+  native_debit: string;
+  native_credit: string;
+  base_debit: string;
+  base_credit: string;
+  unresolved_count: string;
+  unresolved_raw_net: string;
+}
+
+/** Posted debits and credits by the currency each line was booked in. */
+async function readCurrencyTotals(companyId: number, toDate?: string | null): Promise<CurrencyTotalsRow[]> {
   const params: unknown[] = [companyId];
   const dateClause = toDate ? `AND v.voucher_date <= $2::date` : "";
   if (toDate) params.push(toDate);
 
-  const result = await pool.query<{
-    currency: string;
-    native_debit: string;
-    native_credit: string;
-    base_debit: string;
-    base_credit: string;
-    unresolved_count: string;
-    unresolved_raw_net: string;
-  }>(
+  const result = await pool.query<CurrencyTotalsRow>(
     // OFFSET 0 keeps the grouping on the derived currency. Merged into the outer
     // query, PostgreSQL estimates tens of thousands of currencies and sorts
     // every line on disk instead of hashing a handful of groups.
@@ -125,7 +119,19 @@ export async function getNetPositionCurrencySummary(
      ORDER BY l.currency`,
     params
   );
+  return result.rows;
+}
 
+/**
+ * Report-level currency provenance. This is intentionally separate from the
+ * signed Net Position scalar: legacy consumers keep that field, while this
+ * contract prevents the UI and integrations from treating mixed native
+ * currencies as one reliable amount.
+ */
+export async function getNetPositionCurrencySummary(
+  companyId: number,
+  toDate?: string | null
+): Promise<NetPositionCurrencySummary> {
   const nativeDebit = new Map<string, Decimal>();
   const nativeCredit = new Map<string, Decimal>();
   let historicalDebit = new Decimal(0);
@@ -133,7 +139,7 @@ export async function getNetPositionCurrencySummary(
   let unresolvedCount = 0;
   let unresolvedRawNet = new Decimal(0);
 
-  for (const row of result.rows) {
+  for (const row of await readCurrencyTotals(companyId, toDate)) {
     if (row.currency === "__UNRESOLVED_LEGACY__") {
       unresolvedCount += Number.parseInt(row.unresolved_count || "0", 10) || 0;
       unresolvedRawNet = unresolvedRawNet.plus(decimal(row.unresolved_raw_net));

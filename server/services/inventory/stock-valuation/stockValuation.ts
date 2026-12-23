@@ -50,6 +50,7 @@
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 
+import { defined } from "@shared/defined";
 import type { DatabaseOrTransaction } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import {
@@ -238,7 +239,7 @@ export async function companyStockValuationAsOf(
   for (const location of locationRows) {
     if (location.deleted) continue;
     let value: Decimal = new MoneyDecimal(0);
-    for (const item of historical.get(location.id) ?? []) {
+    for (const item of defined(historical.get(location.id), "historical stock of the location")) {
       const row = classifyRow(toMoney(item.quantity), toMoney(item.totalValue));
       if (mirror.has(item.stockItemId)) {
         acc.mirror = acc.mirror.plus(row.counted);

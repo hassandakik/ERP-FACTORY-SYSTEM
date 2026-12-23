@@ -27,6 +27,7 @@ import {
   fail,
   loadSourceFacts,
   positiveId,
+  withListedSource,
   withSource,
 } from "./globalLedgerAccess";
 
@@ -110,11 +111,11 @@ async function readPinsHandler(req: Request, res: Response) {
       return identity && accessible.has(identity.companyId) ? [{ pin, companyId: identity.companyId }] : [];
     });
     const authorized = new Set<number>();
-    const facts = candidates.length > 0 ? await loadSourceFacts(req) : undefined;
+    const facts = candidates.length > 0 ? await loadSourceFacts(req, accessible) : undefined;
     for (const id of new Set(candidates.map((pin) => pin.companyId))) {
       // The list is shared, but membership by itself never grants accounting
       // visibility. Apply the same source role and field permissions as statements.
-      if (await withSource(req, id, accessible, {}, async () => true, facts)) authorized.add(id);
+      if (facts && (await withListedSource(req, id, facts, async () => true))) authorized.add(id);
     }
     return res.json({
       pins: candidates.filter((pin) => authorized.has(pin.companyId)).map((item) => item.pin),
@@ -125,32 +126,32 @@ async function readPinsHandler(req: Request, res: Response) {
   }
 }
 
-export function registerGlobalLedgerRoutes(app: Express) {
-  app.get("/api/global-ledger/companies", requireAuth, async (req, res) => {
-    res.setHeader("Cache-Control", "private, no-store");
-    try {
-      const accessible = await accessibleFromActive(req);
-      if (!accessible) return deny(res);
-      const companies: { id: number; name: string; canManage: boolean }[] = [];
-      const canManage = canManagePins(req);
-      const facts = await loadSourceFacts(req);
-      for (const id of accessible) {
-        const company = await withSource(
-          req,
-          id,
-          accessible,
-          {},
-          async (scoped, row) => ({ id: row.id, name: row.name, canManage: canManage && canManagePins(scoped) }),
-          facts
-        );
-        if (company) companies.push(company);
-      }
-      companies.sort((a, b) => a.name.localeCompare(b.name));
-      return res.json({ userId: req.session.userId, companies, canManage });
-    } catch (error) {
-      return fail(res, error);
+/** Source companies whose accounts the user may open from the Global Ledger. */
+async function readCompaniesHandler(req: Request, res: Response) {
+  res.setHeader("Cache-Control", "private, no-store");
+  try {
+    const accessible = await accessibleFromActive(req);
+    if (!accessible) return deny(res);
+    const companies: { id: number; name: string; canManage: boolean }[] = [];
+    const canManage = canManagePins(req);
+    const facts = await loadSourceFacts(req, accessible);
+    for (const id of accessible) {
+      const company = await withListedSource(req, id, facts, async (scoped, row) => ({
+        id: row.id,
+        name: row.name,
+        canManage: canManage && canManagePins(scoped),
+      }));
+      if (company) companies.push(company);
     }
-  });
+    companies.sort((a, b) => a.name.localeCompare(b.name));
+    return res.json({ userId: req.session.userId, companies, canManage });
+  } catch (error) {
+    return fail(res, error);
+  }
+}
+
+export function registerGlobalLedgerRoutes(app: Express) {
+  app.get("/api/global-ledger/companies", requireAuth, (req, res) => readCompaniesHandler(req, res));
 
   app.get("/api/global-ledger/pins", requireAuth, (req, res) => readPinsHandler(req, res));
 

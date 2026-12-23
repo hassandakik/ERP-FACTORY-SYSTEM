@@ -78,27 +78,8 @@ export async function loadMonetaryMasters(tx: DbTransaction, companyId: number):
   return resultRows<MonetaryMasterRow & Record<string, unknown>>(result);
 }
 
-/**
- * Mirror ledgerBalanceEngine.loadLines attribution. The native and historical
- * columns are derived from the SAME voucher line, with the SAME posted filter.
- * A legacy USD voucher with no dual-currency metadata is explicitly USD; an
- * incomplete foreign voucher is UNRESOLVED, never implicitly USD.
- *
- * Only source entries booked through the company business date enter the
- * current-day valuation. This function must not be used for historic-report
- * reconstruction without enforcing historical created/deleted knowledge.
- */
-export async function loadNativeMovements(
-  tx: DbTransaction,
-  companyId: number,
-  businessDate: string
-): Promise<NativeMovementRow[]> {
-  const result = await tx.execute(
-    readSql(
-      `
-    WITH customer_links AS (${customerLinksBody("$1")}),
-    latest_fx AS (${latestPostedRevaluationSql}),
-    manual_keys AS (
+/** Accounts whose posted revaluation carries operator-confirmed book amounts. */
+const manualBookKeysSql = `
       SELECT DISTINCT jsonb_array_elements_text(
         CASE WHEN jsonb_typeof(a.changes #> '{fxCorrection,new,bookOverrideKeys}')='array'
           THEN a.changes #> '{fxCorrection,new,bookOverrideKeys}' ELSE '[]'::jsonb END
@@ -122,8 +103,29 @@ export async function loadNativeMovements(
             AND a.changes #>> '{row,old,voucher_id}'=f.id::text
             AND a.changes #>> '{row,old,ledger_account_id}'=e.ledger_account_id::text
             AND a.changes #>> '{row,old,rate_convention}'='BASE_ONLY_REVALUATION'
-        )
-    ),
+        )`;
+
+/**
+ * Mirror ledgerBalanceEngine.loadLines attribution. The native and historical
+ * columns are derived from the SAME voucher line, with the SAME posted filter.
+ * A legacy USD voucher with no dual-currency metadata is explicitly USD; an
+ * incomplete foreign voucher is UNRESOLVED, never implicitly USD.
+ *
+ * Only source entries booked through the company business date enter the
+ * current-day valuation. This function must not be used for historic-report
+ * reconstruction without enforcing historical created/deleted knowledge.
+ */
+export async function loadNativeMovements(
+  tx: DbTransaction,
+  companyId: number,
+  businessDate: string
+): Promise<NativeMovementRow[]> {
+  const result = await tx.execute(
+    readSql(
+      `
+    WITH customer_links AS (${customerLinksBody("$1")}),
+    latest_fx AS (${latestPostedRevaluationSql}),
+    manual_keys AS (${manualBookKeysSql}),
     -- Only ledger, bank and customer-only lines are valued. They are summed per
     -- raw target and currency first, so the account and customer-link lookups
     -- run once per target; OFFSET 0 keeps that grouping (postedLineTotals.ts).

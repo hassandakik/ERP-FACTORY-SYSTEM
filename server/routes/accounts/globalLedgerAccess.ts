@@ -41,18 +41,20 @@ export function canManagePins(req: Request): boolean {
  * company is still judged on its own role, fields and feature permissions. */
 export interface SourceFacts {
   userId: string;
+  accessible: ReadonlySet<number>;
   companies: ReadonlyMap<number, Company>;
   roleRows: readonly UserCompanyRole[];
   hiddenFields: () => Promise<string[]>;
 }
 
-export async function loadSourceFacts(req: Request): Promise<SourceFacts> {
+export async function loadSourceFacts(req: Request, accessible: ReadonlySet<number>): Promise<SourceFacts> {
   const { userId } = await resolveCanonicalContext(req, false);
   const companies = await storage.getAllCompanies();
   const roleRows = await storage.getUserCompaniesWithRoles(userId);
   let hidden: Promise<string[]> | undefined;
   return {
     userId,
+    accessible,
     companies: new Map(companies.map((company) => [company.id, company])),
     roleRows,
     hiddenFields: () => (hidden ??= loadErpReportHiddenFields(userId)),
@@ -73,15 +75,42 @@ export async function allowed(req: Request, facts?: SourceFacts): Promise<boolea
   );
 }
 
-/** Only after canonical membership is proven, derive a request-local source
- * company. Never mutate the real session or loosen the target database scope. */
-export async function withSource<T>(
+interface SourceTarget {
+  targetId: number;
+  accessible: ReadonlySet<number>;
+  query: Request["query"];
+  facts?: SourceFacts;
+}
+
+type SourceReader<T> = (scoped: Request, company: Company) => Promise<T>;
+
+/** Runs `run` in one source company, or returns null when it is closed to the user. */
+export function withSource<T>(
   req: Request,
   targetId: number,
   accessible: ReadonlySet<number>,
   query: Request["query"],
-  run: (scoped: Request, company: Company) => Promise<T>,
-  facts?: SourceFacts
+  run: SourceReader<T>
+): Promise<T | null> {
+  return openSource(req, { targetId, accessible, query }, run);
+}
+
+/** withSource for one company of a list, judged on the facts the list already read. */
+export function withListedSource<T>(
+  req: Request,
+  targetId: number,
+  facts: SourceFacts,
+  run: SourceReader<T>
+): Promise<T | null> {
+  return openSource(req, { targetId, accessible: facts.accessible, query: {}, facts }, run);
+}
+
+/** Only after canonical membership is proven, derive a request-local source
+ * company. Never mutate the real session or loosen the target database scope. */
+async function openSource<T>(
+  req: Request,
+  { targetId, accessible, query, facts }: SourceTarget,
+  run: SourceReader<T>
 ): Promise<T | null> {
   if (!accessible.has(targetId)) return null;
   // Without a role row the canonical lookup decides, as for a single source.

@@ -49,6 +49,18 @@ export async function seedLocationStockItems(
   for (const inv of currentInventory) addSeed(seeds, inv.locationId, inv.stockItemId);
   if (!includeIdleItems) return currentInventory;
 
+  await seedDocumentItems(executor, companyId, locationIds, seeds);
+  await seedTransferredItems(executor, companyId, locationIds, seeds);
+  return currentInventory;
+}
+
+/** Items on the locations' sales, offloads, adjustments and credit/debit notes. */
+async function seedDocumentItems(
+  executor: DatabaseOrTransaction,
+  companyId: number,
+  locationIds: number[],
+  seeds: LocationItemSeeds
+) {
   const salesStockItems = await executor
     .selectDistinct({ locationId: vouchers.locationId, stockItemId: salesItems.stockItemId })
     .from(salesItems)
@@ -83,6 +95,31 @@ export async function seedLocationStockItems(
     .execute();
   for (const item of adjustmentStockItems) addSeed(seeds, item.locationId, item.stockItemId);
 
+  // Credit/Debit notes — the monthly-summary route's per-month buckets fold these
+  // in (Credit Note = inward, Debit Note = outward), so the historical opening
+  // reconstruction must seed and reverse them too or opening balances drift.
+  const creditDebitNoteStockItems = await executor
+    .selectDistinct({ locationId: creditNoteItems.locationId, stockItemId: creditNoteItems.stockItemId })
+    .from(creditNoteItems)
+    .innerJoin(vouchers, eq(creditNoteItems.voucherId, vouchers.id))
+    .where(
+      and(
+        eq(vouchers.companyId, companyId),
+        inArray(creditNoteItems.locationId, locationIds),
+        isNull(vouchers.deletedAt)
+      )
+    )
+    .execute();
+  for (const item of creditDebitNoteStockItems) addSeed(seeds, item.locationId, item.stockItemId);
+}
+
+/** Items transferred into or out of the locations. */
+async function seedTransferredItems(
+  executor: DatabaseOrTransaction,
+  companyId: number,
+  locationIds: number[],
+  seeds: LocationItemSeeds
+) {
   const transfersInStockItems = await executor
     .selectDistinct({
       locationId: stockTransferVouchers.destinationLocationId,
@@ -115,23 +152,4 @@ export async function seedLocationStockItems(
     )
     .execute();
   for (const item of transfersOutStockItems) addSeed(seeds, item.locationId, item.stockItemId);
-
-  // Credit/Debit notes — the monthly-summary route's per-month buckets fold these
-  // in (Credit Note = inward, Debit Note = outward), so the historical opening
-  // reconstruction must seed and reverse them too or opening balances drift.
-  const creditDebitNoteStockItems = await executor
-    .selectDistinct({ locationId: creditNoteItems.locationId, stockItemId: creditNoteItems.stockItemId })
-    .from(creditNoteItems)
-    .innerJoin(vouchers, eq(creditNoteItems.voucherId, vouchers.id))
-    .where(
-      and(
-        eq(vouchers.companyId, companyId),
-        inArray(creditNoteItems.locationId, locationIds),
-        isNull(vouchers.deletedAt)
-      )
-    )
-    .execute();
-  for (const item of creditDebitNoteStockItems) addSeed(seeds, item.locationId, item.stockItemId);
-
-  return currentInventory;
 }
