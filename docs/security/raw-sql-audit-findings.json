@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 9772,
+    "scannedFiles": 9781,
     "perRoot": {
-      "server": 5224,
+      "server": 5226,
       "shared": 365,
       "scripts": 398,
       "migrations": 201,
-      "tests": 3581
+      "tests": 3588
     },
     "totalSites": 1581,
     "byCategory": {
@@ -12133,7 +12133,7 @@
       "findingId": "RSQL-0526",
       "id": "61d70ce3327428880edd",
       "path": "server/services/accounting/balances/ledgerBalanceEngineLiveVouchersOf.ts",
-      "line": 182,
+      "line": 188,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "loadLines",
@@ -31222,7 +31222,7 @@
       "findingId": "RSQL-1411",
       "id": "0d4f7054e2c1d410b2cc",
       "path": "tests/party-balance-engine.test.ts",
-      "line": 91,
+      "line": 96,
       "category": "indirect-query-text",
       "sink": "pool.query",
       "context": "insertId",
