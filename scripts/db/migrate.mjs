@@ -211,6 +211,20 @@ async function applyOne(client, migration, companion = null) {
     if (migration.id === "0067_validate_historical_constraints" || migration.id === MANAGEMENT_LOCK) {
       await client.query("SELECT set_config('app.company_scope_maintenance', 'on', true)");
     }
+    // 0107 targets the exact historical transfer ST-1-2026-000046 in company 1.
+    // Supply only its tenant scope, not maintenance mode. The migration bytes
+    // and history checksum remain unchanged; COMMIT/ROLLBACK clears the scope.
+    if (migration.id === "0107_cancel_matched_transfer_charges") {
+      if (migration.checksum !== "deb12e78f5ad81328da46ef67efd240c9f7e1cd5e70037212bffca45f1900b14") {
+        throw new Error("The transfer charge repair requires the exact registered 0107 migration");
+      }
+      await client.query(`SELECT
+        set_config('app.company_scope_maintenance', 'off', true),
+        set_config('app.current_company_id', '1', true),
+        set_config('app.authorized_company_ids', '', true),
+        set_config('app.current_actor', 'migration-0107', true),
+        set_config('app.current_actor_name', 'ERP transfer charge repair', true)`);
+    }
     for (const entry of batch) {
       const before = Date.now();
       if (entry.id === "0082_reviewed_offload_replay") await stageReplay(client, process.env);
