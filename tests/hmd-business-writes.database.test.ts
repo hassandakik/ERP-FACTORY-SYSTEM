@@ -121,10 +121,12 @@ describe("ledger actions", () => {
           return action === "edit" ? { unitId, notes: "New notes" } : { unitId };
         }
         const party = resource === "erp.parties" || resource === "erp.suppliers.edit";
-        const supplier = resource === "erp.suppliers.edit";
+        const changeDate = resource === "factory.invoicing" && action === "edit";
+        const proforma = resource === "erp.suppliers.proformas";
+        const supplier = resource === "erp.suppliers.edit" || proforma;
         async function contact(): Promise<Record<string, Json>> {
           const phone = "+123456789";
-          if (action === "create") return { legalName: "Fixture", phone };
+          if (action === "create" && !proforma) return { legalName: "Fixture", phone };
           const inserted = await db.query(
             supplier
               ? "insert into suppliers(company_id,code,legal_name,email) values($1,'TEMP','Fixture','test@example.invalid') returning id"
@@ -133,17 +135,37 @@ describe("ledger actions", () => {
           );
           return { partyId: Number(inserted.rows[0].id), phone };
         }
-        const request: Record<string, Json> = party
-          ? await contact()
-          : rental
-            ? await unit()
-            : action === "reverse" || optional
-              ? await journal()
-              : action === "create"
-                ? { name: "Created", code: "NEWLED", accountType: "Asset" }
-                : action === "edit"
-                  ? { name: "Renamed", accountId }
-                  : { accountId };
+        async function orderInput(): Promise<Record<string, Json>> {
+          const { partyId } = await contact();
+          if (proforma) {
+            if (action === "create") return { supplierId: partyId, reference: "PF1", notes: "Order" };
+            const saved = await db.query(
+              "insert into supplier_proformas(company_id,supplier_id,destination_company_id,reference) values($1,$2,$1,'PF1') returning id",
+              [companyId, partyId]
+            );
+            return { supplierId: partyId, proformaId: saved.rows[0].id, notes: "Order" };
+          }
+          const result = await db.query(
+            "insert into customer_orders(company_id,customer_id,invoice_number,order_date,status,grand_total) values($1,$2,'INV1','2025-01-01',$3,25) returning id",
+            [companyId, partyId, changeDate ? "DRAFT" : "PENDING_VERIFICATION"]
+          );
+          if (changeDate) return { orderId: result.rows[0].id, date: "2025-01-02" };
+          return { orderId: result.rows[0].id };
+        }
+        const request: Record<string, Json> =
+          changeDate || proforma || action === "approve"
+            ? await orderInput()
+            : party
+              ? await contact()
+              : rental
+                ? await unit()
+                : action === "reverse" || optional
+                  ? await journal()
+                  : action === "create"
+                    ? { name: "Created", code: "NEWLED", accountType: "Asset" }
+                    : action === "edit"
+                      ? { name: "Renamed", accountId }
+                      : { accountId };
         function invocation(suffix: string, input: Json) {
           const op = layer.tools.find((t) => t.operation.id === base + suffix)?.operation;
           if (!op) throw Error(base);
@@ -185,6 +207,35 @@ describe("ledger actions", () => {
           await db.query("rollback to before_write");
         }
         await expect(post.run()).resolves.toHaveProperty("receiptId");
+        if (changeDate) {
+          expect(
+            (await db.query("select order_date::text from customer_orders where company_id=$1", [companyId])).rows[0]
+              .order_date
+          ).toBe("2025-01-02");
+          await expect(post.run()).rejects.toThrow();
+          return;
+        }
+        if (changeDate || proforma || action === "approve") {
+          const result = await db.query(
+            proforma
+              ? "select notes from supplier_proformas where company_id=$1"
+              : "select status from customer_orders where company_id=$1",
+            [companyId]
+          );
+          expect(result.rows).toEqual([proforma ? { notes: "Order" } : { status: "VERIFIED" }]);
+          if (!proforma)
+            expect(
+              (
+                await db.query("select id from factory_daybook_entries where company_id=$1 and reference_id=$2", [
+                  companyId,
+                  request.orderId,
+                ])
+              ).rowCount
+            ).toBe(1);
+          await expect(post.run()).rejects.toThrow();
+          await db.query("rollback to before_write");
+          return;
+        }
         if (party) {
           const saved = await db.query(
             supplier

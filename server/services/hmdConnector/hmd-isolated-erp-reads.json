@@ -2484,11 +2484,11 @@
     },
     {
       "path": "server/services/hmdConnector/businessWrites.ts",
-      "blobSha": "a802f3cad5048c4fd659ef0ef8a134d5f554b8c3"
+      "blobSha": "53321f2edc7ff3c9c1333f0cb1cfb607feae1ebe"
     },
     {
       "path": "tests/hmd-business-writes.database.test.ts",
-      "blobSha": "7626f4f9ff94835fbecfc5996181d9e0ad07c2cd"
+      "blobSha": "70050a28ee753dc5182365e36561f23dc86b9e60"
     },
     {
       "path": "server/routes/ledger/ledgerAccountCreate.ts",
@@ -2565,6 +2565,26 @@
     {
       "path": "server/routes/suppliers/supplierServiceHelpers.ts",
       "blobSha": "33060d6bb869220b8010ab53a4b0e25e2605b8b6"
+    },
+    {
+      "path": "server/services/hmdConnector/businessOrder.ts",
+      "blobSha": "37290aa9e274a23a7ca79d2722e3f2f838ea6727"
+    },
+    {
+      "path": "server/routes/factory/customer-orders/verify-recover/verify.ts",
+      "blobSha": "e475f0d569b6c71b9b4ad26aacd38b3e3b7fbb0d"
+    },
+    {
+      "path": "server/routes/factory/customer-orders/order-crud/registerOrderAgentDateAndContainerRoutes.ts",
+      "blobSha": "bfdd98ba23514b34797f67cca5faf5343ed2aaf0"
+    },
+    {
+      "path": "server/routes/supplier-proforma/registerSupplierProformaEditRoutes.ts",
+      "blobSha": "b9b7bf62cc923610599ad55b3ff0c18d3937efce"
+    },
+    {
+      "path": "server/routes/supplier-proforma/registerSupplierProformaListCreateRoutes.ts",
+      "blobSha": "1259bcbb6e994fb3b838f9f3f7634840e07a7d2f"
     }
   ]
 }

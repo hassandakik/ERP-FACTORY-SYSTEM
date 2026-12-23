@@ -1,3 +1,4 @@
+import { dateSchema, orderDatePlan, orderSchemas, verifyPlan, proformaPlan } from "./businessOrder";
 import { partyPlan, partySchemas } from "./businessParty";
 import { rentalPlan, rentalSchemas } from "./businessRental";
 import { createJournalPlan, journalSchema } from "./businessCreateJournal";
@@ -21,6 +22,24 @@ const version = "ledger-v1";
 const prefix = "business.";
 type Spec = (typeof entries)[number];
 function adapter({ routeId, resource, action }: Spec) {
+  if (resource === "factory.invoicing" && action === "edit")
+    return { action: "edit" as const, schema: dateSchema, label: "change draft order date", plan: orderDatePlan };
+  if (action === "approve" && routeId === "POST /api/factory/customer-orders/:id/verify#1")
+    return {
+      action: "approve" as const,
+      schema: orderSchemas.approve,
+      label: "verify pending Factory order without a location",
+      plan: verifyPlan,
+    };
+  if (resource === "erp.suppliers.proformas" && (action === "create" || action === "edit")) {
+    const change: "create" | "edit" = action;
+    return {
+      action: change,
+      schema: orderSchemas[change],
+      label: change === "create" ? "create empty same-company proforma" : "edit proforma notes",
+      plan: (db: PoolClient, u: string, c: number, input: Json) => proformaPlan(db, u, c, change, input),
+    };
+  }
   if ((resource === "erp.parties" || resource === "erp.suppliers.edit") && (action === "create" || action === "edit")) {
     const change: "create" | "edit" = action;
     return {

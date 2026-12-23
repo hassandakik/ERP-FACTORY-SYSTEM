@@ -459,5 +459,52 @@
       "page_suppliers"
     ],
     "permission": "erp.suppliers"
+  },
+  {
+    "resource": "erp.suppliers.proformas",
+    "action": "create",
+    "routeId": "POST /api/suppliers/:supplierId/proformas#1",
+    "features": [
+      "mod_erp",
+      "page_suppliers"
+    ],
+    "permission": "erp.suppliers"
+  },
+  {
+    "resource": "erp.suppliers.proformas",
+    "action": "edit",
+    "routeId": "PATCH /api/suppliers/:supplierId/proformas/:proformaId#1",
+    "features": [
+      "mod_erp",
+      "page_suppliers"
+    ],
+    "permission": "erp.suppliers"
+  },
+  {
+    "resource": "factory.invoicing",
+    "action": "approve",
+    "routeId": "POST /api/factory/customer-orders/:id/verify#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.customer_orders"
+  },
+  {
+    "resource": "factory.sales.verify",
+    "action": "approve",
+    "routeId": "POST /api/factory/customer-orders/:id/verify#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.customer_orders"
+  },
+  {
+    "resource": "factory.invoicing",
+    "action": "edit",
+    "routeId": "PATCH /api/factory/customer-orders/:id/date#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.customer_orders"
   }
 ]
