@@ -90,7 +90,7 @@ describe("V5 edit drawer request boundaries", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("sends the trimmed header and line updates, then invalidates the proforma after keyboard save", async () => {
+  it("sends the trimmed header and line changes in one request, then invalidates the proforma after keyboard save", async () => {
     const post = vi.spyOn(requests, "apiRequest").mockResolvedValue(Response.json({ ok: true }));
     const { result, props, client } = mount();
     await waitFor(() => expect(result.current.prices.B).toBe("35"));
@@ -102,14 +102,17 @@ describe("V5 edit drawer request boundaries", () => {
     });
     fireEvent.keyDown(window, { key: "s", ctrlKey: true });
     await waitFor(() => expect(props.onSuccess).toHaveBeenCalledTimes(1));
+    expect(post).toHaveBeenCalledTimes(1);
     expect(post).toHaveBeenCalledWith("PUT", "/api/factory/customer-proformas/9", {
       name: "Revised",
       destination: "Mali",
       isActive: true,
+      lines: {
+        create: [expect.objectContaining({ articleCode: "B", quantity: 2, pricePerBale: "35" })],
+        update: [expect.objectContaining({ id: 17, quantity: 3, pricePerBale: "14" })],
+        remove: [],
+      },
     });
-    expect(
-      post.mock.calls.some(([method, url]) => method !== "PUT" || url !== "/api/factory/customer-proformas/9"),
-    ).toBe(true);
     expect(client.getQueryState(["/api/factory/customer-proformas/list"])?.isInvalidated).toBe(true);
     expect(client.getQueryState([123])?.isInvalidated).toBe(false);
   });

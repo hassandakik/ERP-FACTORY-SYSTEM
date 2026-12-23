@@ -7,7 +7,11 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { syncProformaReservations, isFactoryV2Company, computeFreeToPromise } from "../stock-allocation-v2/_stockReservationHelper";
+import {
+  syncProformaReservations,
+  isFactoryV2Company,
+  computeFreeToPromise,
+} from "../stock-allocation-v2/_stockReservationHelper";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { customerProformas, customerProformaLines, insertCustomerProformaLineSchema } from "@shared/schema";
@@ -16,6 +20,7 @@ import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createProformaLineInput, deleteProformaLineInput } from "./customerProformaRouteSchemas";
 import { registerProformaLineUpdateRoute, proformaInCompany } from "./registerProformaLineUpdateRoute";
 import { loadProformaPriceDefaults } from "./proformaPriceDefaults";
+import { addLineToOpenLoadingPlans } from "../../../services/factory/customer-proformas/openLoadingPlanLines";
 import { normalizeFactoryPriceCode, resolveFactoryProformaPricing } from "@shared/factoryPriceFallback";
 import { apiError } from "@shared/i18n/serverMessages";
 
@@ -29,7 +34,9 @@ export function registerFactoryCustomerProformaLineRoutes(app: Express) {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const parsed = insertCustomerProformaLineSchema.parse(req.body);
-        const [proforma] = await db.select().from(customerProformas)
+        const [proforma] = await db
+          .select()
+          .from(customerProformas)
           .where(and(eq(customerProformas.id, parsed.proformaId), eq(customerProformas.companyId, companyId)));
         if (!proforma) {
           return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
@@ -61,37 +68,19 @@ export function registerFactoryCustomerProformaLineRoutes(app: Express) {
         // Preserve all existing per-loading quantities and finalized history.
         const [line] = await db.transaction(async (tx) => {
           const defaults = await loadProformaPriceDefaults(tx, {
-            companyId, customerId: proforma.customerId, destination: proforma.destination,
+            companyId,
+            customerId: proforma.customerId,
+            destination: proforma.destination,
           });
-          const pricing = resolveFactoryProformaPricing(parsed, defaults.get(normalizeFactoryPriceCode(parsed.articleCode)) ?? {});
-          const [inserted] = await tx.insert(customerProformaLines).values({ ...parsed, ...pricing }).returning();
-          await tx.execute(sql`
-          INSERT INTO customer_order_expected_lines
-            (company_id, order_id, proforma_id, proforma_line_id, article_code, product_name, expected_qty)
-          SELECT
-            ${companyId}, co.id, ${parsed.proformaId}, ${inserted.id},
-            ${inserted.articleCode}, ${inserted.productName}, ${inserted.quantity}
-          FROM customer_orders co
-          WHERE co.company_id = ${companyId}
-            AND co.proforma_id_used = ${parsed.proformaId}
-            AND co.status IN ('LOADING', 'PENDING_VERIFICATION')
-            AND co.deleted_at IS NULL
-            AND EXISTS (
-              SELECT 1 FROM factory_daybook_entries event
-              WHERE event.company_id = ${companyId}
-                AND event.reference_table = 'customer_orders'
-                AND event.reference_id = co.id
-                AND event.tx_type = 'LOADING_CREATED'
-                AND event.description LIKE 'Loading started for customer:%'
-            )
-            AND NOT EXISTS (
-              SELECT 1 FROM customer_order_expected_lines expected
-              WHERE expected.company_id = ${companyId}
-                AND expected.order_id = co.id
-                AND LOWER(TRIM(expected.article_code)) = LOWER(TRIM(${inserted.articleCode}))
-            )
-          ON CONFLICT (order_id, article_code) DO NOTHING
-        `);
+          const pricing = resolveFactoryProformaPricing(
+            parsed,
+            defaults.get(normalizeFactoryPriceCode(parsed.articleCode)) ?? {}
+          );
+          const [inserted] = await tx
+            .insert(customerProformaLines)
+            .values({ ...parsed, ...pricing })
+            .returning();
+          await addLineToOpenLoadingPlans(tx, companyId, inserted);
           return [inserted];
         });
         // Sync — new line changes reservedNotYetLoaded for this proforma
@@ -142,4 +131,3 @@ export function registerFactoryCustomerProformaLineRoutes(app: Express) {
     }
   );
 }
-
