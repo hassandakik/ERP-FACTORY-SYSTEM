@@ -506,5 +506,50 @@
       "mod_factory"
     ],
     "permission": "factory.customer_orders"
+  },
+  {
+    "resource": "factory.stock-allocation",
+    "action": "delete",
+    "routeId": "DELETE /api/factory/customer-orders/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.customer_orders"
+  },
+  {
+    "resource": "factory.invoicing",
+    "action": "delete",
+    "routeId": "DELETE /api/factory/customer-orders/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.customer_orders"
+  },
+  {
+    "resource": "factory.production.pressing",
+    "action": "edit",
+    "routeId": "PUT /api/factory/pressing-machines/report/hourly-targets#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.production"
+  },
+  {
+    "resource": "factory.workers",
+    "action": "create",
+    "routeId": "POST /api/factory/workers#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.employees"
+  },
+  {
+    "resource": "factory.workers",
+    "action": "delete",
+    "routeId": "DELETE /api/factory/workers/:id#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.employees"
   }
 ]

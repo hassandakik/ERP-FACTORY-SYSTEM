@@ -1,3 +1,5 @@
+import { workerSchemas, workerPlan } from "./businessWorker";
+import { pressingSchema, pressingPlan, removeOrderPlan } from "./businessFactory";
 import { dateSchema, orderDatePlan, orderSchemas, verifyPlan, proformaPlan } from "./businessOrder";
 import { partyPlan, partySchemas } from "./businessParty";
 import { rentalPlan, rentalSchemas } from "./businessRental";
@@ -22,6 +24,30 @@ const version = "ledger-v1";
 const prefix = "business.";
 type Spec = (typeof entries)[number];
 function adapter({ routeId, resource, action }: Spec) {
+  if (resource === "factory.workers" && (action === "create" || action === "delete")) {
+    const change: "create" | "delete" = action;
+    return {
+      action: change,
+      schema: workerSchemas[change],
+      label:
+        change === "create" ? "create worker without pay rates" : "permanently delete unused same-day connector worker",
+      plan: (db: PoolClient, u: string, c: number, input: Json) => workerPlan(db, u, c, change, input),
+    };
+  }
+  if (resource === "factory.production.pressing" && action === "edit")
+    return {
+      action: "edit" as const,
+      schema: pressingSchema,
+      label: "set date-specific pressing target",
+      plan: pressingPlan,
+    };
+  if (routeId === "DELETE /api/factory/customer-orders/:id#1" && action === "delete")
+    return {
+      action: "delete" as const,
+      schema: orderSchemas.approve,
+      label: "soft-delete empty draft order",
+      plan: removeOrderPlan,
+    };
   if (resource === "factory.invoicing" && action === "edit")
     return { action: "edit" as const, schema: dateSchema, label: "change draft order date", plan: orderDatePlan };
   if (action === "approve" && routeId === "POST /api/factory/customer-orders/:id/verify#1")

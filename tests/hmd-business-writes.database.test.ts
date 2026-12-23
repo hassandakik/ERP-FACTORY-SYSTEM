@@ -1,3 +1,4 @@
+import { workerPlan } from "../server/services/hmdConnector/businessWorker";
 import { describe, it, expect, afterAll } from "vitest";
 import { Pool } from "pg";
 import { createNodeSecurityCrypto } from "hmd-system-connector/security/node-crypto";
@@ -121,6 +122,8 @@ describe("ledger actions", () => {
           return action === "edit" ? { unitId, notes: "New notes" } : { unitId };
         }
         const party = resource === "erp.parties" || resource === "erp.suppliers.edit";
+        const pressing = resource === "factory.production.pressing";
+        const remove = routeId === "DELETE /api/factory/customer-orders/:id#1";
         const changeDate = resource === "factory.invoicing" && action === "edit";
         const proforma = resource === "erp.suppliers.proformas";
         const supplier = resource === "erp.suppliers.edit" || proforma;
@@ -146,26 +149,38 @@ describe("ledger actions", () => {
             return { supplierId: partyId, proformaId: saved.rows[0].id, notes: "Order" };
           }
           const result = await db.query(
-            "insert into customer_orders(company_id,customer_id,invoice_number,order_date,status,grand_total) values($1,$2,'INV1','2025-01-01',$3,25) returning id",
-            [companyId, partyId, changeDate ? "DRAFT" : "PENDING_VERIFICATION"]
+            "insert into customer_orders(company_id,customer_id,invoice_number,order_date,status,grand_total) values($1,$2,'INV1','2025-01-01',$3,$4) returning id",
+            [companyId, partyId, changeDate || remove ? "DRAFT" : "PENDING_VERIFICATION", remove ? 0 : 25]
           );
           if (changeDate) return { orderId: result.rows[0].id, date: "2025-01-02" };
           return { orderId: result.rows[0].id };
         }
-        const request: Record<string, Json> =
-          changeDate || proforma || action === "approve"
-            ? await orderInput()
-            : party
-              ? await contact()
-              : rental
-                ? await unit()
-                : action === "reverse" || optional
-                  ? await journal()
-                  : action === "create"
-                    ? { name: "Created", code: "NEWLED", accountType: "Asset" }
-                    : action === "edit"
-                      ? { name: "Renamed", accountId }
-                      : { accountId };
+        const worker = resource === "factory.workers";
+        async function workerInput(): Promise<Record<string, Json>> {
+          const data = { employeeCode: "HMD1", fullName: "Synthetic Worker" };
+          if (action === "create") return data;
+          await (await workerPlan(db, employeeId, companyId, "create", data)).apply();
+          return {
+            workerId: (await db.query("select id from factory_workers where company_id=$1", [companyId])).rows[0].id,
+          };
+        }
+        const request: Record<string, Json> = worker
+          ? await workerInput()
+          : pressing
+            ? { day: "2025-01-02", hour: 10, targetKgPerHour: 850 }
+            : remove || changeDate || proforma || action === "approve"
+              ? await orderInput()
+              : party
+                ? await contact()
+                : rental
+                  ? await unit()
+                  : action === "reverse" || optional
+                    ? await journal()
+                    : action === "create"
+                      ? { name: "Created", code: "NEWLED", accountType: "Asset" }
+                      : action === "edit"
+                        ? { name: "Renamed", accountId }
+                        : { accountId };
         function invocation(suffix: string, input: Json) {
           const op = layer.tools.find((t) => t.operation.id === base + suffix)?.operation;
           if (!op) throw Error(base);
@@ -207,6 +222,28 @@ describe("ledger actions", () => {
           await db.query("rollback to before_write");
         }
         await expect(post.run()).resolves.toHaveProperty("receiptId");
+        if (worker) {
+          const count = async () =>
+            (await db.query("select id from factory_workers where company_id=$1", [companyId])).rowCount;
+          expect(await count()).toBe(action === "create" ? 1 : 0);
+          await expect(post.run()).rejects.toThrow();
+          await db.query("rollback to before_write");
+          expect(await count()).toBe(action === "create" ? 0 : 1);
+          return;
+        }
+        if (pressing || remove) {
+          const saved = await db.query(
+            pressing
+              ? "select extra_settings from factory_settings where company_id=$1"
+              : "select deleted_at from customer_orders where company_id=$1",
+            [companyId]
+          );
+          if (pressing)
+            expect(saved.rows[0].extra_settings.pressingHourlyTargetsByDateKg["2025-01-02"]["10"]).toBe(850);
+          else expect(saved.rows[0].deleted_at).toBeTruthy();
+          await expect(post.run()).rejects.toThrow();
+          return;
+        }
         if (changeDate) {
           expect(
             (await db.query("select order_date::text from customer_orders where company_id=$1", [companyId])).rows[0]
