@@ -41,6 +41,8 @@ describe("parseMoneyInput", () => {
     null,
     undefined,
     {},
+    // Only text and numbers are amounts, even when a value would read as one.
+    ["5"],
   ])("returns null for %j", (input) => {
     expect(parseMoneyInput(input)).toBeNull();
   });

@@ -1180,6 +1180,8 @@ jobs:
             --no-acl \
             --dbname="$RESTORE_DATABASE_URL" \
             "$RUNNER_TEMP/erp-resilience.dump"
+          # --no-acl leaves out which functions PUBLIC may not execute.
+          RESTORE_DATABASE_URL="$RESTORE_DATABASE_URL" npm run --silent db:restore:permissions
           restore_seconds=$(( $(date +%s) - started_at ))
           echo "RESTORE_SECONDS=$restore_seconds" >> "$GITHUB_ENV"
           echo "RESTORE_DATABASE_URL=$RESTORE_DATABASE_URL" >> "$GITHUB_ENV"
