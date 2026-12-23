@@ -28,6 +28,11 @@ export interface RemoteControlSessionView {
 
 const TAB_KEY = "remote-support-browser-tab-id";
 const HEARTBEAT_MS = 12_000;
+// With no support session the tab only has to stay listed for supporters, so it
+// beats half as often. This must stay well below TAB_PRESENCE_TTL_MS on the
+// server, and below TARGET_HEARTBEAT_TTL_MS so a session that starts between
+// two beats is not taken for a lost tab.
+const IDLE_HEARTBEAT_MS = 24_000;
 
 function createTabId(): string {
   if (typeof crypto === "undefined") return "";
@@ -108,6 +113,7 @@ export function useRemoteControlSession() {
   const [authAvailable, setAuthAvailable] = useState(Boolean(tabId));
   const sessionActive = useRef(false);
   sessionActive.current = session !== null;
+  const lastHeartbeatAt = useRef(0);
 
   const handleUnauthorized = useCallback(() => {
     setSession(null);
@@ -118,6 +124,7 @@ export function useRemoteControlSession() {
   const { routeRef, currentLocation } = useCurrentRouteRef();
   const heartbeat = useCallback(async () => {
     if (!authAvailable) return;
+    lastHeartbeatAt.current = Date.now();
     try {
       const response = await apiRequest("POST", "/api/screen-feed/control/tab-heartbeat", {
         tabId,
@@ -141,7 +148,11 @@ export function useRemoteControlSession() {
     // A hidden tab cannot be the one a supporter is watching, so it stops
     // announcing itself (and refreshes on return) unless a session is live.
     const heartbeatId = window.setInterval(() => {
-      if (document.visibilityState === "hidden" && !sessionActive.current) return;
+      if (!sessionActive.current) {
+        if (document.visibilityState === "hidden") return;
+        // Timers may fire a little early; half a tick of slack keeps the pace.
+        if (Date.now() - lastHeartbeatAt.current < IDLE_HEARTBEAT_MS - HEARTBEAT_MS / 2) return;
+      }
       void heartbeat();
     }, HEARTBEAT_MS);
     const onVisibilityChange = () => {
