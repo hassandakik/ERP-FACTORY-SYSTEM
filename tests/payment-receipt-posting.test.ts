@@ -47,6 +47,11 @@ function baseInput(overrides: Record<string, unknown> = {}) {
 }
 
 describe("buildPaymentReceiptPostingRequest", () => {
+  it.each([null, undefined, ""])("normalizes absent USD rates and blank notes %#", async (exchangeRate) => {
+    const { request } = await buildPaymentReceiptPostingRequest(baseInput({ notes: "  ", exchangeRate }));
+    expect(request.voucher).toMatchObject({ currency: "USD", description: null, exchangeRate: null });
+    expect(request.entries.map((entry) => entry.narration)).toEqual([null, null]);
+  });
   it("posts an asset-account Payment as contra debit and payment-account credit", async () => {
     const built = await buildPaymentReceiptPostingRequest(baseInput());
     expect(built.request.entries).toHaveLength(2);
@@ -217,6 +222,9 @@ describe("buildPaymentReceiptPostingRequest", () => {
     [{ voucherDate: "" }, "POSTING_ENTRIES_REQUIRED"],
     [{ entries: [] }, "POSTING_ENTRIES_REQUIRED"],
     [{ paymentAccountId: -1 }, "POSTING_TARGET_ID_INVALID"],
+    [{ paymentAccountId: 1.5 }, "POSTING_TARGET_ID_INVALID"],
+    [{ entries: [{ accountType: "ledger", accountId: 20, amount: null }] }, "POSTING_AMOUNT_INVALID"],
+    [{ entries: [{ accountType: "ledger", accountId: 20, amount: "Infinity" }] }, "POSTING_AMOUNT_INVALID"],
     [{ entries: [{ accountType: "ledger", accountId: 0, amount: "10" }] }, "POSTING_TARGET_ID_INVALID"],
     [{ entries: [{ accountType: "ledger", accountId: 20, amount: "not-a-number" }] }, "POSTING_AMOUNT_INVALID"],
     [{ entries: [{ accountType: "ledger", accountId: 20, amount: "0" }] }, "POSTING_AMOUNT_INVALID"],

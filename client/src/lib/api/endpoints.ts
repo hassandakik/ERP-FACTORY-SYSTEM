@@ -171,6 +171,7 @@ export const API = {
     supplierBalances: resource("/api/offline-reports/supplier-balances"),
     voucherHistory: resource("/api/offline-reports/voucher-history"),
   },
+  erpRental: resource("/api/erp/rental"),
   properties: {
     /** Properties rental API base; also the apiBase that marks the Properties workspace. */
     rental: resource("/api/properties/rental"),
@@ -243,6 +244,7 @@ export const API = {
     directory: resource("/api/stock-query/directory"),
   },
   stockTransfers: {
+    importMultiSource: resource("/api/stock-transfer-import/import-multi-source"),
     root: resource("/api/stock-transfers"),
     list: resource("/api/stock-transfers/list"),
   },
@@ -281,6 +283,8 @@ export const API = {
     summary: resource("/api/sales-report/summary"),
   },
   factory: {
+    staffTracking: resource("/api/factory/staff-tracking"),
+    staffTrackingBulk: resource("/api/factory/staff-tracking/bulk"),
     dailyBaleScans: resource("/api/factory/daily-bale-scans"),
     advanceRepayments: resource("/api/factory/advance-repayments"),
     attendance: resource("/api/factory/attendance"),

@@ -51,7 +51,11 @@ export function planDestinationStockMapping(input: StockMappingInput): Destinati
   const pendingCodes = new Map<string, number>();
   const seenRows = new Set<string>();
 
-  function planCreation(line: IncomingStockLine, source: StockIdentity, conflict: (detail: string) => StockMappingError) {
+  function planCreation(
+    line: IncomingStockLine,
+    source: StockIdentity,
+    conflict: (detail: string) => StockMappingError
+  ) {
     const creationKey = line.destinationCompanyId + ":" + source.id;
     if (!creations.has(creationKey)) {
       // Two source codes can differ only by case; refuse a batch that would

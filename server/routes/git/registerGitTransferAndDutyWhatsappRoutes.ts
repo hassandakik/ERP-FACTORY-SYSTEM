@@ -1,3 +1,4 @@
+import { RequestRefusal } from "../../lib/requestRefusal";
 // Extracted from ./gitWhatsappRoutes.ts
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -126,9 +127,8 @@ export function registerGitTransferAndDutyWhatsappRoutes(app: Express) {
     validateRequest(sendAgentDutyWhatsappInput),
     async (req: Request, res: Response) => {
       try {
-        const inputCheck = await prepareDutyImageDelivery(req, res);
-        if (inputCheck.done) return inputCheck.value;
-        const { imageBase64, agentName, fileName, sendWhatsAppFileToChatId, groupChatId } = inputCheck;
+        const { imageBase64, agentName, fileName, sendWhatsAppFileToChatId, groupChatId } =
+          await prepareDutyImageDelivery(req);
 
         let buffer: Buffer;
         let mimeType: "image/jpeg" | "image/png" = "image/png";
@@ -160,8 +160,7 @@ export function registerGitTransferAndDutyWhatsappRoutes(app: Express) {
         if (!result.success) return res.status(500).json({ message: result.error || "Failed to send" });
         res.json({ ok: true, message: `Sent to WhatsApp group for ${agentName}.` });
       } catch (err: unknown) {
-        logger.error("[AgentDutyWA] send error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        return sendDutyImageError(res, err);
       }
     }
   );
@@ -182,28 +181,31 @@ function agentDutyGroup(groups: Readonly<Record<string, string>>, agentName: str
   return groups[agentName] ?? groups[agentName.toLowerCase()] ?? null;
 }
 
-async function prepareDutyImageDelivery(req: Request, res: Response) {
+async function prepareDutyImageDelivery(req: Request) {
   const { imageBase64, agentName, fileName } = req.body ?? {};
   if ((!req.file && !imageBase64) || !agentName) {
-    return { done: true as const, value: res.status(400).json({ message: "imageBase64 and agentName are required." }) };
+    throw new RequestRefusal(400, { message: "imageBase64 and agentName are required." });
   }
   const { getAgentDutyWaCredentials, sendWhatsAppFileToChatId } = await import("../../services/whatsappService");
   const settings = await getAgentDutyWaCredentials();
-  if (!settings) return { done: true as const, value: res.status(400).json({ message: "WhatsApp not configured." }) };
+  if (!settings) throw new RequestRefusal(400, { message: "WhatsApp not configured." });
   const groupChatId = agentDutyGroup(settings.groups, agentName);
   if (!groupChatId) {
-    return {
-      done: true as const,
-      value: res.status(400).json({
-        message: `No WhatsApp group configured for agent "${agentName}". Configure it in Settings → Agent Duty WA.`,
-      }),
-    };
+    throw new RequestRefusal(400, {
+      message: `No WhatsApp group configured for agent "${agentName}". Configure it in Settings → Agent Duty WA.`,
+    });
   }
   if (!settings.instanceId || !settings.apiToken) {
-    return { done: true as const, value: res.status(400).json({ message: "WhatsApp credentials not configured." }) };
+    throw new RequestRefusal(400, { message: "WhatsApp credentials not configured." });
   }
   if (!settings.enabled) {
-    return { done: true as const, value: res.status(400).json({ message: "WhatsApp sending is disabled." }) };
+    throw new RequestRefusal(400, { message: "WhatsApp sending is disabled." });
   }
-  return { done: false as const, imageBase64, agentName, fileName, sendWhatsAppFileToChatId, groupChatId };
+  return { imageBase64, agentName, fileName, sendWhatsAppFileToChatId, groupChatId };
+}
+
+function sendDutyImageError(res: import("express").Response, err: unknown) {
+  if (err instanceof RequestRefusal) return res.status(err.status).json(err.body);
+  logger.error("[AgentDutyWA] send error:", { error: err });
+  res.status(500).json({ message: getErrorMessage(err) });
 }

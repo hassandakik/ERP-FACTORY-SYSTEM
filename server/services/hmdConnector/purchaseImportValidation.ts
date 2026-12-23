@@ -101,7 +101,12 @@ export async function purchaseLedger(database: DbTransaction, companyId: number,
   await assertPostingLedgerLeavesTx(database, companyId, [accounts[0].id]);
   return { status: "ready" as const, accounts };
 }
-export async function purchaseMappings(database: DbTransaction, companyId: number, document: PurchaseDocument) {
+export async function purchaseMappings(
+  database: DbTransaction,
+  companyId: number,
+  document: PurchaseDocument,
+  request?: PurchaseRequest
+) {
   const codes = document.items.map((line) => line.barcode);
   const direct = await database
     .select({ id: stockItems.id, code: stockItems.code, active: stockItems.active, deletedAt: stockItems.deletedAt })
@@ -126,7 +131,12 @@ export async function purchaseMappings(database: DbTransaction, companyId: numbe
   for (const line of document.items) {
     const exact = direct.filter((item) => item.code === line.barcode && item.active && !item.deletedAt);
     const alias = aliases.filter((item) => item.alias === line.barcode && item.active && !item.deletedAt);
-    if (exact.length + alias.length === 0) return blocked(line.row, "unmapped");
+    if (exact.length + alias.length === 0) {
+      const mapping = proposedMapping(request, line.row);
+      if (!mapping) return blocked(line.row, "unmapped");
+      mappings.push(mapping);
+      continue;
+    }
     if (exact.length + alias.length > 1) return blocked(line.row, "ambiguous_alias");
     mappings.push({
       row: line.row,
@@ -162,9 +172,15 @@ export function purchaseOrdersWithCharges(document: PurchaseDocument, orderNumbe
     };
   });
   if (
-    splits.some((split) => !split.grandTotal.gt(0)) ||
+    splits.some((split) => !split.itemsTotal.gt(0) || !split.grandTotal.gt(0)) ||
     !splits.reduce((total, part) => total.plus(part.grandTotal), new Decimal(0)).eq(document.grandTotal)
   )
     return blocked(0, "invalid_amount");
   return { status: "ready" as const, orders };
+}
+function proposedMapping(request: PurchaseRequest | undefined, row: number) {
+  const create = request?.newItems?.find((x) => x.row === row);
+  const add = request?.newAliases?.find((x) => x.row === row);
+  if (!create && !add) return null;
+  return { row, stockItemId: add?.stockItemId ?? 0, match: add ? ("add_alias" as const) : ("create" as const) };
 }

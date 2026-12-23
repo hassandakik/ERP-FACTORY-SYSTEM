@@ -10,6 +10,7 @@ import { resolveFactoryMobileSeeds } from "./lib/factory-mobile-fixture.mjs";
 import { SEEDED_ROUTES, DESKTOP_SEEDED_ROUTES, SEED_KEYS } from "./lib/factory-mobile-routes.mjs";
 import {
   desktopAuditSettings,
+  desktopDestination,
   recordDesktopBrowser,
   readDesktopSurface,
   assertDesktopSurface,
@@ -185,6 +186,25 @@ async function openRoute(page, route) {
   await waitForRouteUi(page);
   await waitForSettledUi(page);
   return response?.status() ?? null;
+}
+
+async function auditLegacyEntry(page, group, source, destination, language, label) {
+  const status = await openRoute(page, source);
+  await applyLanguage(page, language.code);
+  const state = await readPageState(page);
+  const failures = assertPage(state, language.code, language.direction, "app", label);
+  if (!status || status >= 400) failures.push(label + ": HTTP " + status);
+  if (!isCanonicalWorkspaceRoute(group, destination) || state.path !== destination) {
+    failures.push(label + ": expected " + destination + " but reached " + state.path);
+  }
+  const surface = await readDesktopSurface(page);
+  failures.push(...assertDesktopSurface(surface, label));
+  const skip = await activateSkipNavigation(page);
+  if (!skip.available || skip.activeElementId !== "main-content" || skip.hash !== "#main-content") {
+    failures.push(label + ": skip navigation failed after legacy link");
+  }
+  report.failures.push(...failures);
+  return { source, destination, status, state, surface, skip, failures };
 }
 
 async function login(page) {
@@ -632,6 +652,8 @@ for (const language of LANGUAGES) {
             const seededDetailRoutes = [];
             if (group.workspace === "factory" && !routeFilter.length) {
               try {
+                // Shared account and journal operations require the owning Factory page.
+                if (desktop) await openRoute(page, "/factory/vouchers");
                 const ids = await resolveFactoryMobileSeeds(page, {
                   companyId: selectedWorkspaceCompany.companyId,
                   createMissing: Boolean(desktop && process.env.ERP_DUO_CREATE_FIXTURES === "1"),
@@ -672,8 +694,12 @@ for (const language of LANGUAGES) {
                 report.failures.push(group.workspace + " dynamic fixture lookup failed: " + String(error));
               }
             }
-            for (const route of [...new Set([...group.routes, ...seededDetailRoutes])]) {
+            for (const source of [...new Set([...group.routes, ...seededDetailRoutes])]) {
+              const route = desktop ? desktopDestination(group.workspace, source) : source;
               try {
+                const legacyEntry = source === route ? null : await auditLegacyEntry(
+                  page, group, source, route, language, [language.name, viewport.name, group.workspace, source].join(" ")
+                );
                 const status = await openRoute(page, route);
                 await applyLanguage(page, language.code);
                 const state = await readPageState(page);
@@ -709,6 +735,7 @@ for (const language of LANGUAGES) {
                   viewport: viewport.name,
                   workspace: group.workspace,
                   requestedRoute: route,
+                  legacyEntry,
                   selectedWorkspaceCompany,
                   status,
                   state,
@@ -721,10 +748,11 @@ for (const language of LANGUAGES) {
                   failures,
                 });
                 report.failures.push(...failures);
-                if (seededDetailRoutes.includes(route) && !redirected)
+                if (seededDetailRoutes.includes(source) && !redirected && !legacyEntry?.failures.length)
                   report.seededRouteEvidence.push({
                     workspace: group.workspace,
-                    route,
+                    route: source,
+                    renderedRoute: route,
                     language: language.code,
                     viewport: viewport.name,
                     failures,

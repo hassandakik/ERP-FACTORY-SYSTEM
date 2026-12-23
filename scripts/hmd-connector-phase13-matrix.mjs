@@ -22,6 +22,7 @@ const scenarios = Object.freeze([
   ["adjustment-reverse", "tests/hmd-connector-adjustment-reverse.database.test.ts", ["exact approval", "original preservation", "replay", "concurrency", "rollback", "financial parity"]],
   ["container-offload", "tests/hmd-connector-container-offload.database.test.ts", ["exact approval", "company and location scope", "replay", "concurrency", "rollback", "inventory and voucher parity"]],
   ["linked-receipt-reversal", "tests/hmd-connector-linked-receipt-reversal.database.test.ts", ["dual-company authorization", "exact approval", "original preservation", "replay", "concurrency", "rollback", "GIT parity"]],
+  ["periodic-reversal", "tests/hmd-connector-periodic-reversal.database.test.ts", ["liability retirement", "explicit confirmation", "replay"]],
   ["accounting-reads", "tests/hmd-connector-accounting-reads.database.test.ts", ["authorization", "company isolation", "trial-balance totals", "recorded FX"]],
   ["accounting-mutations", "tests/hmd-connector-accounting-mutations.database.test.ts", ["exact approval", "period lock", "role revocation", "replay", "concurrency", "rollback", "balanced vouchers"]],
   ["attendance", "tests/hmd-connector-attendance.database.test.ts", ["authorization", "company isolation", "role revocation", "replay", "concurrency", "rollback"]],
@@ -126,7 +127,10 @@ async function main() {
   const connectorRevision = gitRevision(connectorRoot);
   const name = `hmd_phase13_${process.pid}_${randomBytes(4).toString("hex")}`;
   const adminClient = new Client({ connectionString: admin.toString() });
-  let created = false;
+  let created = false, periodicCreated = false;
+  let modulesCreated = false;
+  const modulesName = name + "_modules";
+  const periodicName = name + "_periodic";
   let evidence;
   await adminClient.connect();
   try {
@@ -153,6 +157,12 @@ async function main() {
     await databaseClient.query(securitySchema);
     const migrationCount = await databaseClient.query("SELECT count(*)::int AS count FROM schema_migrations");
     await databaseClient.end();
+    // Each historical cutover fixture needs its own immutable parent company.
+    await adminClient.query(`CREATE DATABASE "${periodicName}" TEMPLATE "${name}"`);
+    periodicCreated = true;
+    // Factory HTTP fixtures seed their own parent. Keep the protected Properties enrollment intact.
+    await adminClient.query(`CREATE DATABASE "${modulesName}" TEMPLATE "${name}"`);
+    modulesCreated = true;
     const results = [];
     for (const scenario of plan) {
       if (!scenario.applicable) {
@@ -160,8 +170,10 @@ async function main() {
         continue;
       }
       const began = Date.now();
+      const target = scenario.id === "periodic-reversal" ? periodicName :
+        scenario.id === "isolated-modules" ? modulesName : name;
       const executed = run(process.execPath, ["node_modules/vitest/vitest.mjs", "run", scenario.file], {
-        env: { NODE_ENV: "test", DATABASE_URL: db, PGSSLMODE: "disable" },
+        env: { NODE_ENV: "test", DATABASE_URL: databaseUrl(admin, target), PGSSLMODE: "disable" },
       });
       const status = executed.status === 0 ? "passed" : "failed";
       process.stdout.write(`${status.toUpperCase()} ${scenario.id} (${Date.now() - began} ms)\n`);
@@ -197,6 +209,8 @@ async function main() {
     writeFileSync(outputPath, `${JSON.stringify(evidence, null, 2)}\n`, { mode: 0o600 });
     process.stdout.write(`Evidence: ${outputPath}\n${JSON.stringify(evidence.summary)}\n`);
   } finally {
+    if (modulesCreated) await adminClient.query(`DROP DATABASE IF EXISTS "${modulesName}" WITH (FORCE)`);
+    if (periodicCreated) await adminClient.query(`DROP DATABASE IF EXISTS "${periodicName}" WITH (FORCE)`);
     if (created) await adminClient.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
     await adminClient.end();
   }

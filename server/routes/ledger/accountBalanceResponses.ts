@@ -1,13 +1,7 @@
-import { and, eq, isNull } from "drizzle-orm";
-import { db } from "../../db";
-import { bankAccounts } from "@shared/schema";
+import { datedBankBalance } from "../../services/accounting/datedBankBalance";
 import { getCashLedgerAccountSummary } from "../../services/accounting/cashLedgerAccountSummaryService";
-import {
-  getCashBankAccountSummary,
-} from "../../services/accounting/cash-bank-revaluation/cashBankRevaluationService";
-import {
-  getHistoricalLedgerBalance,
-} from "./accountCurrencyRoutesHelpers";
+import { getCashBankAccountSummary } from "../../services/accounting/cash-bank-revaluation/cashBankRevaluationService";
+import { getHistoricalLedgerBalance } from "./accountCurrencyRoutesHelpers";
 
 import type { Response } from "express";
 type BookBalance = (kind: "ledger" | "bank") => Promise<number | null>;
@@ -67,15 +61,9 @@ export async function datedBankResponse(
 ) {
   // The revaluation summary has no date cut: a dated bank balance is the
   // engine's (its own opening and its bank-only lines, historical base).
-  const [bank] = await db
-    .select({ id: bankAccounts.id })
-    .from(bankAccounts)
-    .where(and(eq(bankAccounts.id, id), eq(bankAccounts.companyId, companyId), isNull(bankAccounts.deletedAt)))
-    .limit(1);
-  if (!bank) return res.status(404).json({ message: "Account not found" });
-  // Loaded on demand: the engine is only needed for a dated bank balance.
-  const { getPartyBalance } = await import("../../services/accounting/balances/ledgerBalanceEngine");
-  const party = await getPartyBalance(db, { companyId, kind: "bank", id, asOf });
+  const result = await datedBankBalance(companyId, id, asOf);
+  if (!result) return res.status(404).json({ message: "Account not found" });
+  const { party } = result;
   if (balanceBasis === "book") return res.json({ balance: Number(party?.closing ?? 0), asOf, balanceBasis: "book" });
   return res.json({ balance: Number(party?.historicalBaseClosing ?? 0), asOf });
 }

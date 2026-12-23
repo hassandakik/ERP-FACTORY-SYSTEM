@@ -6,7 +6,7 @@
  */
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { activationProps } from "@/lib/keyboardActivation";
+import { activationProps, shouldIgnoreTableShortcut } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
 
 describe("activationProps", () => {
@@ -141,4 +141,26 @@ describe("StopRowActivation", () => {
     fireEvent.keyDown(screen.getByText("Name"), { key: "Enter" });
     expect(onRow).toHaveBeenCalledTimes(2);
   });
+});
+
+it("keeps table shortcuts off links and nested controls while retaining background navigation", () => {
+  const events: boolean[] = [];
+  const capture = (event: KeyboardEvent) => events.push(shouldIgnoreTableShortcut(event));
+  window.addEventListener("keydown", capture, true);
+  try {
+    render(
+      <>
+        <a href="#main-content">Skip to content</a>
+        <button>
+          <span>Open filter</span>
+        </button>
+      </>
+    );
+    fireEvent.keyDown(screen.getByRole("link"), { key: "Enter" });
+    fireEvent.keyDown(screen.getByText("Open filter"), { key: "ArrowDown" });
+    fireEvent.keyDown(document.body, { key: "ArrowDown" });
+    expect(events).toEqual([true, true, false]);
+  } finally {
+    window.removeEventListener("keydown", capture, true);
+  }
 });

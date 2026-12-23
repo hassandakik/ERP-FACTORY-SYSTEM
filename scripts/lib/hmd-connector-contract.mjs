@@ -1,3 +1,6 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+
 function requireCondition(ok,message){if(!ok)throw new Error(message)}
 
 function reconcileRoutes(baseline,access,ratchets){
@@ -53,3 +56,44 @@ function checkConnectorContract({pin,sourceLock,navigation,permissionSources,rec
 }
 
 export { reconcileRoutes, checkConnectorContract };
+
+function blob(text) {
+  return createHash("sha1").update("blob " + Buffer.byteLength(text) + "\0").update(text).digest("hex");
+}
+
+// Bind the additive, non-tool attendance review to both the historical audit
+// and the exact current files. Removing those entries must restore every byte.
+export function verifyAttendanceDelta(lock, reconciliation, review, read) {
+  assert.equal(review.base, lock.erpCommit);
+  assert.equal(review.enabled, false);
+  assert.equal(review.ids.length, 12);
+  assert.equal(new Set(review.ids).size, 12);
+  for(const id of review.ids) assert.match(id,/^(GET|POST) \/(iclock\/(cdata|getrequest|ping)(\.aspx)?|api\/factory\/settings\/(attendance-devices|machine-attendance))#1$/);
+  for(const kind of ["baseline","access"]){
+    const access=kind==="access";
+    const file=access?"config/route-access-manifest.json":"config/route-manifest.json";
+    const text=read(file);
+    const source=review.sources.find(entry=>entry.path===file);
+    assert.equal(blob(text),source.blobSha);
+    const ids=review.ids.map(id=>access?id:id.slice(0,-2));
+    const removed=[];
+    const lines=text.split("\n").filter(line=>{
+      const value=line.trim();
+      if(!value.endsWith(",") || !(access?value.startsWith('{"id":'):value.startsWith('"GET ')||value.startsWith('"POST ')))return true;
+      const row=JSON.parse(value.slice(0,-1));
+      const key=access?row.id:row.split(" [")[0];
+      if(!ids.includes(key))return true;
+      removed.push(key);
+      return false;
+    });
+    assert.deepEqual(removed,ids);
+    const count=access?"accessRegistrations":"baselineRegistrations";
+    const original=lines.join("\n").replace('"routeCount": '+(reconciliation[count]+ids.length)+',','"routeCount": '+reconciliation[count]+',');
+    for(const evidence of [lock,reconciliation]){
+      const record=evidence.sources.find(entry=>entry.path===file);
+      assert.equal(blob(original),record.blobSha);
+      record.blobSha=source.blobSha;
+    }
+    reconciliation[count]+=ids.length;
+  }
+}

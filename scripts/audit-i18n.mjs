@@ -57,7 +57,7 @@ const compatibilityTranslationFiles = [
 ];
 
 const reviewedTechnicalValues = new Set([
-  // Two-step sign-in (3.35.0): internal faults in decoding or decrypting a stored
+  // Two-step sign-in (3.36.0): internal faults in decoding or decrypting a stored
   // authenticator secret. They surface only as a logged 500, never as interface text.
   "Invalid base32 character",
   "TWO_FACTOR_ENCRYPTION_KEY or SESSION_SECRET is required for two-factor sign-in",

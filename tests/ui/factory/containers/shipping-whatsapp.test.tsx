@@ -63,6 +63,9 @@ describe("WhatsApp package", () => {
     expect(within(dialog).getByText("(not uploaded)")).toBeInTheDocument();
     const message = within(dialog).getByRole("textbox", { name: "WhatsApp Message" });
     expect(message).toHaveValue(PREVIEW.defaultMessage);
+    await page.user.clear(message);
+    await page.user.type(message, "Please review");
+    expect(message).toHaveValue("Please review");
 
     await page.user.click(within(dialog).getByRole("checkbox", { name: "Packing list.pdf" }));
     expect(within(dialog).getByText("Files to Include (1 selected)")).toBeInTheDocument();
@@ -150,4 +153,18 @@ describe("WhatsApp package", () => {
     await page.user.click(await within(dialog).findByRole("button", { name: "Try again" }));
     expect(await within(dialog).findByText("Kasama Traders")).toBeInTheDocument();
   });
+});
+
+it("handles a non-JSON ZIP error and closes the preview", async () => {
+  const { page, dialog } = await openWhatsApp();
+  const download = await within(dialog).findByRole("button", { name: "Download ZIP Package" });
+  const request = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("Unavailable", { status: 503 }));
+  try {
+    await page.user.click(download);
+    expect(await screen.findByText("Download failed")).toBeInTheDocument();
+  } finally {
+    request.mockRestore();
+  }
+  await page.user.click(within(dialog).getByRole("button", { name: "Close dialog" }));
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
 });

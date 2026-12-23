@@ -264,6 +264,7 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [module-recomposition.md](engineering/module-recomposition.md) | How Payroll, POS, Location Inventory and Stock Items were split into feature modules |
 | [module-recomposition-settings-vouchers-offload.md](engineering/module-recomposition-settings-vouchers-offload.md) | The same recomposition for Settings, Vouchers and container offload |
 | [multi-instance.md](engineering/multi-instance.md) | Running more than one server instance: locks, schedulers and realtime |
+| [Phase 5 architecture review](engineering/phase-five/README.md) | Structural review and dependency analysis |
 | [single-masters.md](engineering/single-masters.md) | One definition per table and the shared supplier master |
 | [code-shape-baseline-exception-20261210.md](engineering/code-shape-baseline-exception-20261210.md) | Function-size maxima raised after the audit merges (for review) |
 | [code-shape-baseline-main-merge-20261210.md](engineering/code-shape-baseline-main-merge-20261210.md) | Code-shape and raw-literal growth taken in from the main merge, per file |

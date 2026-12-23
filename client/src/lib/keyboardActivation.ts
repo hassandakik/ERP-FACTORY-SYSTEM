@@ -1,3 +1,4 @@
+import { hasAnyOpenDialog } from "./escape-overlays";
 import type { AriaRole, KeyboardEvent, MouseEvent } from "react";
 
 /** The event an activation handler receives: the click, or the Enter/Space keydown. */
@@ -50,4 +51,18 @@ export function activationProps<E extends Element = HTMLElement>(
       }
     },
   };
+}
+
+// Capture-phase shortcuts run before a focused link or field can consume the key.
+export function shouldIgnoreTableShortcut(event: globalThis.KeyboardEvent) {
+  return (
+    hasAnyOpenDialog() ||
+    event.defaultPrevented ||
+    (event.target instanceof Element &&
+      Boolean(
+        event.target.closest(
+          'a[href], button, input, select, textarea, [contenteditable="true"], [role="button"], [role="combobox"]'
+        )
+      ))
+  );
 }

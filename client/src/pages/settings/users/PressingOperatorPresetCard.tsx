@@ -27,16 +27,8 @@ export function PressingOperatorPresetCard({
         onClick={() => {
           setHasErpAccess(false);
           setHasFactoryAccess(true);
-          setPageAccess(new Set(["factory/stock-entry"]));
-          setHiddenCostFields((prev) => {
-            const next = new Set(prev);
-            next.delete("hide_tab_stockentry_entry");
-            next.delete("hide_tab_stockentry_production_targets");
-            next.add("hide_tab_stockentry_history");
-            next.add("hide_tab_stockentry_ground_scan");
-            next.add("hide_tab_stockentry_daily_scan");
-            return [...next];
-          });
+          setPageAccess(new Set(PRESSING_OPERATOR_PAGES));
+          setHiddenCostFields(withPressingOperatorTabs);
         }}
         data-testid="button-apply-pressing-operator-preset"
       >
@@ -45,4 +37,15 @@ export function PressingOperatorPresetCard({
       </Button>
     </div>
   );
+}
+
+export const PRESSING_OPERATOR_PAGES = Object.freeze(["factory/stock-entry"]);
+export function withPressingOperatorTabs(prev: string[]) {
+  const next = new Set(prev);
+  next.delete("hide_tab_stockentry_entry");
+  next.delete("hide_tab_stockentry_production_targets");
+  next.add("hide_tab_stockentry_history");
+  next.add("hide_tab_stockentry_ground_scan");
+  next.add("hide_tab_stockentry_daily_scan");
+  return [...next];
 }

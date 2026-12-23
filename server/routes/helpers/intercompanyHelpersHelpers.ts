@@ -154,9 +154,10 @@ export async function postSaleMirrorTx(tx: DbTransaction, config: IntercompanyPo
 
   // Source voucher: Dr source interco / Cr cash. Skipped for SP companies so
   // Cash in Net Position is not reduced; only the destination side is needed.
+  let src;
   if (!config.skipSourceVoucher) {
     const narration = `Cash transferred to ${dstCompanyName} – ${sale.date}`;
-    await postErpVoucherTx(tx, {
+    src = await postErpVoucherTx(tx, {
       companyId: sourceCompanyId,
       voucherType: "Journal",
       voucherDate: sale.date,
@@ -179,7 +180,7 @@ export async function postSaleMirrorTx(tx: DbTransaction, config: IntercompanyPo
     return;
   }
   const narration = `Cash received from ${srcCompanyName} – ${sale.date}`;
-  await postErpVoucherTx(tx, {
+  const dst = await postErpVoucherTx(tx, {
     companyId: config.destCompanyId,
     voucherType: "Journal",
     voucherDate: sale.date,
@@ -192,6 +193,7 @@ export async function postSaleMirrorTx(tx: DbTransaction, config: IntercompanyPo
     ),
     source: { type: INTERCO_POS_DEST_TYPE, id: `${sourceCompanyId}:${saleKey}` },
   });
+  return { src, dst };
 }
 
 /**

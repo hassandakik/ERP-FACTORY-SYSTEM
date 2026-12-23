@@ -73,7 +73,7 @@ function businessLayers(crypto: SecurityCrypto, vault: IsolatedFileVault, eviden
   const factory = [
     physical.scan,
     ...pressingModules,
-    ...createHmdFactoryMutationBindings(pin),
+    ...createHmdFactoryMutationBindings({ ...pin, physicalEvidence: evidence }),
     ...factoryModules,
     ...dispatchModules,
   ];

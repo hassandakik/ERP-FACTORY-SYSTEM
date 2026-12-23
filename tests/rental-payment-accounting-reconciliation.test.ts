@@ -21,6 +21,15 @@ let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
 let testUnitId: number;
 let testContractId: number;
+let originalStart: string;
+
+// Allocation starts at the first unpaid month. These scenarios assume no prior arrears.
+async function startCurrentMonth() {
+  await q("UPDATE property_contracts SET start_date = date_trunc('month', $1::date)::date WHERE id = $2", [
+    todayStr(),
+    testContractId,
+  ]);
+}
 
 async function q(text: string, params: unknown[] = []) {
   return (await pool.query(text, params)).rows;
@@ -97,10 +106,12 @@ beforeAll(async () => {
     [ctx.companyId, testUnitId, startDate.toISOString().slice(0, 10)]
   );
   testContractId = contract.id;
+  originalStart = startDate.toISOString().slice(0, 10);
 }, 60000);
 
 beforeEach(async () => {
   await resetRentalActivity();
+  await q("UPDATE property_contracts SET start_date = $1 WHERE id = $2", [originalStart, testContractId]);
 });
 
 afterAll(async () => {
@@ -199,6 +210,7 @@ describe("Rental payment accounting and reconciliation", () => {
   });
 
   it("recognizes a partially prepaid month atomically when an additional due payment arrives", async () => {
+    await startCurrentMonth();
     const { createRentalPaymentGroup } = await import("../server/services/rental/rentalPaymentPostingService");
     const [contract] = await q("SELECT start_date::text,rental_amount FROM property_contracts WHERE id=$1", [
       testContractId,
@@ -310,6 +322,7 @@ describe("Rental payment accounting and reconciliation", () => {
   });
 
   it("does not count guarantee-only payments toward a rental month allocation", async () => {
+    await startCurrentMonth();
     await q(
       `INSERT INTO property_payments
          (company_id,module,contract_id,unit_id,ledger_row_id,amount,

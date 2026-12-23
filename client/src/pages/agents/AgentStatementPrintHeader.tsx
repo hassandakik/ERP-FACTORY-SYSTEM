@@ -29,7 +29,7 @@ export function AgentStatementPrintHeader({
       {/* Print-only header */}
       <div className="hidden print:block mb-4">
         <div className="text-center">
-          <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>{companyName}</h1>
+          <p className="m-0 text-[18px] font-bold">{companyName}</p>
           <h2 style={{ fontSize: 14, fontWeight: 600, margin: "4px 0 0" }}>
             {tNode("agents.agentStatementPanelView.agentLedger", { name: selectedAccount.name })}
           </h2>

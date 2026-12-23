@@ -1,4 +1,6 @@
-import { exportRequest, exportAccount } from "./statementExportRequest";
+import { RequestRefusal } from "../../lib/requestRefusal";
+import { exportAccount } from "../../services/accounting/statementExportAccount";
+import { exportRequest } from "./statementExportRequest";
 // Extracted from ./accountStatementRoutes.ts: a stage of accountStatementRoutes.
 import { statementDateKey } from "../../lib/accountStatementExportSafety";
 import { db } from "../../db";
@@ -15,13 +17,11 @@ export async function accountStatementRoutesStep({ req, res }: { req: Request; r
   const companyId = req.session.currentCompanyId as number;
   if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
 
-  const request = exportRequest(req, res);
-  if (request.done) return request;
+  const resolved = await resolveStatementExport(req, res, companyId);
+  if (resolved.done) return resolved;
+  const { request, account } = resolved;
   const { accountId, accountType, startDate, endDate } = request;
-  const account = await exportAccount(companyId, accountType, accountId, res);
-  if (account.done) return account;
   const { company, accountName, ownedCustomerId } = account;
-
   const party = await exportBalance(request, companyId, ownedCustomerId);
   // Dr positive (the worksheet's balance column).
   const masterOpening = toMoney(party?.masterOpening);
@@ -169,7 +169,7 @@ export async function accountStatementRoutesStep({ req, res }: { req: Request; r
 }
 
 async function exportBalance(
-  { accountId, accountType, startDate, endDate }: Extract<ReturnType<typeof exportRequest>, { done: false }>,
+  { accountId, accountType, startDate, endDate }: ReturnType<typeof exportRequest>,
   companyId: number,
   ownedCustomerId: number | null
 ) {
@@ -194,4 +194,16 @@ async function exportBalance(
         asOf: endDate ?? null,
       })
     : null;
+}
+
+async function resolveStatementExport(req: Request, res: Response, companyId: number) {
+  try {
+    const request = exportRequest(req);
+    const account = await exportAccount(companyId, request.accountType, request.accountId);
+    return { done: false, request, account } as const;
+  } catch (error) {
+    if (error instanceof RequestRefusal)
+      return { done: true as const, value: res.status(error.status).json(error.body) };
+    throw error;
+  }
 }

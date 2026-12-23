@@ -1,3 +1,4 @@
+import { formatScanClock } from "@/lib/format/dates";
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
 import { factoryLocalDateFromInstant } from "@shared/factoryLocalDate";
 import type { useContinuousPressingScannerState } from "./useContinuousPressingScannerState";
@@ -5,13 +6,7 @@ type ScannerState = ReturnType<typeof useContinuousPressingScannerState>;
 function capturedTime(iso: string): string {
   const date = new Date(iso);
   if (!Number.isFinite(date.getTime())) return "—";
-  return date.toLocaleTimeString("en-GB", {
-    hourCycle: "h23",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    timeZone: PRESSING_TIME_ZONE,
-  });
+  return formatScanClock(date, PRESSING_TIME_ZONE);
 }
 function capturedDate(iso: string): string {
   return factoryLocalDateFromInstant(iso) ?? "—";
