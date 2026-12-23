@@ -19,11 +19,12 @@ import { sharedRateLimitStore } from "../../security/postgresRateLimitStore";
 import { registerPasskeyRegistrationRoutes } from "./passkeyRegistrationRoutes";
 import { getSessionUserId } from "../../lib/requestContext";
 import { raiseAccountSecurityAlert } from "../../services/security/accountSecurityAlerts";
-import { isTwoFactorRequired } from "../../services/security/twoFactorPolicy";
+import { isTwoFactorEnabled, isTwoFactorRequired } from "../../services/security/twoFactorPolicy";
 import { getTwoFactorEnrollment } from "../../services/security/twoFactorStore";
 import { rolesOfUser } from "../auth/twoFactorChallenge";
 
 async function mustUseSecondFactor(userId: string): Promise<boolean> {
+  if (!isTwoFactorEnabled()) return false;
   const [roles, enrollment] = await Promise.all([rolesOfUser(userId), getTwoFactorEnrollment(userId)]);
   return isTwoFactorRequired({ roles, enrolled: Boolean(enrollment) });
 }
