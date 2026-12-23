@@ -79,7 +79,7 @@ function guardText(id,guards,access){
   return access?'{"id":"'+id+'","guards":"'+guards+'"':'"'+id.slice(0,-2)+" ["+guards+']"';
 }
 
-function undoSignInDelta(text,access,review){
+function undoRouteDelta(text,access,review){
   const additions=review.additions.map(id=>access?id:id.slice(0,-2));
   const removed=[];
   let prior=text.split("\n").filter(line=>{
@@ -101,18 +101,32 @@ function undoSignInDelta(text,access,review){
 // earlier: the older reviewed deltas, newest first. Each manifest must undo to
 // the bytes recorded by the newest earlier review that covers it.
 export function verifySignInDelta(review,earlier,read){
+  return verifyReviewedRouteDelta(review,earlier,read,{pattern:SIGN_IN_ID,additions:3,guardChanges:4});
+}
+
+// Two-step sign-in from My Settings and the admin reset (ERP 3.40.0) are a
+// reviewed, non-tool auth exclusion chained after the sign-in review: six
+// signed-in account routes, no guard changes. Undoing exactly those rows must
+// restore the sign-in-era manifest bytes.
+const ACCOUNT_TWO_FACTOR_ID=/^(GET \/api\/auth\/2fa\/status|POST \/api\/auth\/2fa\/(setup\/start|setup\/confirm|recovery-codes)|DELETE \/api\/auth\/2fa|DELETE \/api\/admin\/users\/:userId\/two-factor)#1$/;
+
+export function verifyAccountTwoFactorDelta(review,earlier,read){
+  return verifyReviewedRouteDelta(review,earlier,read,{pattern:ACCOUNT_TWO_FACTOR_ID,additions:6,guardChanges:0});
+}
+
+function verifyReviewedRouteDelta(review,earlier,read,scope){
   assert.equal(review.enabled,false);
   assert.ok(earlier.length>0&&earlier.every(older=>older.base===review.base),"Reviewed deltas use different ERP bases");
   const ids=[...review.additions,...review.guardChanges.map(change=>change.id)];
-  assert.equal(review.additions.length,3);
-  assert.equal(review.guardChanges.length,4);
+  assert.equal(review.additions.length,scope.additions);
+  assert.equal(review.guardChanges.length,scope.guardChanges);
   assert.equal(new Set(ids).size,ids.length);
-  for(const id of ids)assert.match(id,SIGN_IN_ID);
+  for(const id of ids)assert.match(id,scope.pattern);
   const prior=new Map();
   for(const [file,access] of MANIFESTS){
     const text=read(file);
     assert.equal(blob(text),sourceBlob(review,file));
-    const restored=undoSignInDelta(text,access,review);
+    const restored=undoRouteDelta(text,access,review);
     const previous=earlier.find(older=>older.sources.some(entry=>entry.path===file));
     assert.ok(previous,"No earlier review covers "+file);
     assert.equal(blob(restored),sourceBlob(previous,file));

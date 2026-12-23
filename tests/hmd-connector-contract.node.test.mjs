@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   checkConnectorContract,
   reconcileRoutes,
+  verifyAccountTwoFactorDelta,
   verifyAttendanceDelta,
   verifySignInDelta,
   verifyFactoryIntelligenceDelta,
@@ -163,7 +164,30 @@ const signInReview = {
     { path: "config/route-manifest.json", blobSha: "6d5dc4de76fed64d7334eda9f2583887c42a1d7d" },
   ],
 };
-function check(delta, reader = read, intelligence = intelligenceReview, signIn = signInReview) {
+const accountTwoFactorReview = {
+  base: "fixture",
+  enabled: false,
+  additions: [
+    "GET /api/auth/2fa/status#1",
+    "POST /api/auth/2fa/setup/start#1",
+    "POST /api/auth/2fa/setup/confirm#1",
+    "POST /api/auth/2fa/recovery-codes#1",
+    "DELETE /api/auth/2fa#1",
+    "DELETE /api/admin/users/:userId/two-factor#1",
+  ],
+  guardChanges: [],
+  sources: [
+    { path: "config/route-access-manifest.json", blobSha: "f2f6591d1293aa066a652d3fab74c6002b0908f1" },
+    { path: "config/route-manifest.json", blobSha: "5bb5a591147e39ab0beca0761cfee7bb9ead9bb5" },
+  ],
+};
+function check(
+  delta,
+  reader = read,
+  intelligence = intelligenceReview,
+  signIn = signInReview,
+  account = accountTwoFactorReview
+) {
   const lock = { erpCommit: "fixture", sources: structuredClone(sources) };
   const reconciliation = {
     sources: structuredClone(sources),
@@ -172,19 +196,21 @@ function check(delta, reader = read, intelligence = intelligenceReview, signIn =
     reviewedAdditions: 14,
   };
   const evidence = intelligenceReview.sourceChanges.map(({ path }) => [{ path, blobSha: sha }]);
-  // Newest first: two-step sign-in, then Factory Intelligence, then attendance.
-  const signedIn = verifySignInDelta(signIn, [intelligence, delta], reader);
+  // Newest first: account two-step sign-in, two-step sign-in, then Factory Intelligence, then attendance.
+  const accountSecured = verifyAccountTwoFactorDelta(account, [signIn, intelligence, delta], reader);
+  const signedIn = verifySignInDelta(signIn, [intelligence, delta], accountSecured.read);
   const undone = verifyFactoryIntelligenceDelta(intelligence, delta, signedIn.read);
   verifyAttendanceDelta(lock, reconciliation, delta, undone.read);
   undone.apply({ lock, reconciliation, evidence });
   signedIn.apply(lock, reconciliation);
+  accountSecured.apply(lock, reconciliation);
   return { reconciliation, evidence, lock };
 }
 test("attendance exclusions preserve the original manifests and reject changed scope", () => {
   const { reconciliation, lock } = check(review);
-  assert.equal(reconciliation.accessRegistrations, 2684);
-  assert.equal(reconciliation.baselineRegistrations, 2652);
-  assert.deepEqual(lock.sources, signInReview.sources);
+  assert.equal(reconciliation.accessRegistrations, 2690);
+  assert.equal(reconciliation.baselineRegistrations, 2658);
+  assert.deepEqual(lock.sources, accountTwoFactorReview.sources);
   assert.throws(() => check({ ...review, enabled: true }));
   assert.throws(() => check({ ...review, ids: ids.slice(1) }));
   assert.throws(() => check(review, (file) => read(file).replace("limitAttendancePush", "otherGuard")));
@@ -225,4 +251,23 @@ test("two-step sign-in exclusions undo exactly the reviewed auth route changes",
   assert.throws(() => check(review, read, changed({ guardChanges: signInReview.guardChanges.slice(1) })));
   assert.throws(() => check(review, (file) => read(file).replace("limitPasskeySignIn", "otherGuard")));
   assert.throws(() => check(review, (file) => read(file).replace("limitTwoFactorAttempts", "otherGuard")));
+});
+
+test("account two-step sign-in exclusions undo exactly the six reviewed account routes", () => {
+  const changed = (edit) => ({ ...structuredClone(accountTwoFactorReview), ...edit });
+  const [first, ...rest] = accountTwoFactorReview.additions;
+  for (const edit of [
+    { enabled: true },
+    { base: "other" },
+    { additions: rest },
+    { additions: [...rest, "GET /api/vouchers#1"] },
+    { additions: [...rest, first, first] },
+    { guardChanges: [signInReview.guardChanges[0]] },
+    { sources: [] },
+  ])
+    assert.throws(() => check(review, read, intelligenceReview, signInReview, changed(edit)), JSON.stringify(edit));
+  assert.throws(() => check(review, (file) => read(file).replace("/api/auth/2fa/recovery-codes", "/api/auth/2fa/x")));
+  assert.throws(() =>
+    check(review, (file) => read(file).replace("requireAuth > requireFreshPasswordProof > limitTwoFactorAttempts", "x"))
+  );
 });

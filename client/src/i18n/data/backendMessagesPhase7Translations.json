@@ -6029,5 +6029,45 @@
     "en": "An account is locked after wrong passwords or codes, a recovery code is used, a password is changed or reset, or a passkey or authenticator app is added or removed. The account's own user is always told.",
     "ar": "يُقفل حساب بعد كلمات مرور أو رموز خاطئة، أو يُستخدم رمز استرداد، أو تُغيَّر كلمة مرور أو يُعاد تعيينها، أو يُضاف مفتاح مرور أو تطبيق مصادقة أو يُزال. يتم إبلاغ مستخدم الحساب نفسه دائمًا.",
     "fr": "Un compte est verrouillé après des mots de passe ou des codes incorrects, un code de récupération est utilisé, un mot de passe est modifié ou réinitialisé, ou une clé d’accès ou une application d’authentification est ajoutée ou supprimée. L’utilisateur du compte est toujours prévenu."
+  },
+  {
+    "en": "This account has no authenticator app set up.",
+    "ar": "لا يوجد تطبيق مصادقة معدّ لهذا الحساب.",
+    "fr": "Ce compte n’a pas d’application d’authentification configurée."
+  },
+  {
+    "en": "Use My Settings to remove your own authenticator app.",
+    "ar": "استخدم إعداداتي لإزالة تطبيق المصادقة الخاص بك.",
+    "fr": "Utilisez Mes paramètres pour supprimer votre propre application d’authentification."
+  },
+  {
+    "en": "Authenticator app removed",
+    "ar": "تمت إزالة تطبيق المصادقة",
+    "fr": "Application d’authentification supprimée"
+  },
+  {
+    "en": "Two-step sign-in reset by an admin",
+    "ar": "أعاد مسؤول تعيين تسجيل الدخول بخطوتين",
+    "fr": "Connexion en deux étapes réinitialisée par un administrateur"
+  },
+  {
+    "en": "Recovery codes replaced",
+    "ar": "تم استبدال رموز الاسترداد",
+    "fr": "Codes de récupération remplacés"
+  },
+  {
+    "en": "The authenticator app for two-step sign-in was removed from ${username}. If this was not you, change the password.",
+    "ar": "تمت إزالة تطبيق المصادقة لتسجيل الدخول بخطوتين من الحساب {0}. إذا لم تكن أنت، فغيّر كلمة المرور.",
+    "fr": "L’application d’authentification de la connexion en deux étapes a été supprimée de {0}. Si ce n’était pas vous, changez le mot de passe."
+  },
+  {
+    "en": "An admin removed the authenticator app from ${username}. A new one is set up at the next sign-in that needs it.",
+    "ar": "أزال مسؤول تطبيق المصادقة من الحساب {0}. يُعَدّ تطبيق جديد عند تسجيل الدخول التالي الذي يتطلبه.",
+    "fr": "Un administrateur a supprimé l’application d’authentification de {0}. Une nouvelle sera configurée à la prochaine connexion qui l’exige."
+  },
+  {
+    "en": "New recovery codes were made for ${username}. The old ones no longer work.",
+    "ar": "تم إنشاء رموز استرداد جديدة للحساب {0}. لم تعد الرموز القديمة تعمل.",
+    "fr": "De nouveaux codes de récupération ont été générés pour {0}. Les anciens ne fonctionnent plus."
   }
 ]

@@ -48,6 +48,14 @@ export const API = {
     twoFactorEnrollStart: resource("/api/auth/2fa/enroll/start"),
     twoFactorEnrollConfirm: resource("/api/auth/2fa/enroll/confirm"),
     twoFactorVerify: resource("/api/auth/2fa/verify"),
+    /** GET this account's authenticator status; DELETE removes it. */
+    twoFactor: resource("/api/auth/2fa"),
+    twoFactorStatus: resource("/api/auth/2fa/status"),
+    twoFactorSetupStart: resource("/api/auth/2fa/setup/start"),
+    twoFactorSetupConfirm: resource("/api/auth/2fa/setup/confirm"),
+    twoFactorRecoveryCodes: resource("/api/auth/2fa/recovery-codes"),
+    /** `${path}/:userId/two-factor`: an admin removes another user's authenticator. */
+    adminUsers: resource("/api/admin/users"),
   },
   user: {
     featureOverrides: resource("/api/user-feature-overrides"),
