@@ -55,6 +55,9 @@ How each business module and feature behaves today.
 | [christmas-mode-v2.md](modules/christmas-mode-v2.md) | Christmas Mode 2.0: balanced seasonal experience and per-user opt-out |
 | [Stock Transfer Order charges](modules/stock-transfer-order-charges.md) | Destination cost allocation, linked liabilities, payment and posting safeguards |
 | [containers-flow.md](modules/containers-flow.md) | Import shipments, PO to warehouse receipt |
+| [factory-label-branding-phase-1.md](factory-label-branding-phase-1.md) | Factory label branding, phase 1: shared branded label design and company artwork settings |
+| [factory-branded-bale-labels-phase-2.md](modules/factory-branded-bale-labels-phase-2.md) | Factory branded bale labels, phase 2: sticker, A4 and A5 layouts, and what still needs a physical print check |
+| [factory-dual-printer-setup.md](modules/factory-dual-printer-setup.md) | Setting up separate paper and sticker printers on a factory workstation |
 | [factory-container-planner.md](modules/factory-container-planner.md) | Stock Allocation V5 container planning, saved drafts, and live reconciliation |
 | [factory-flow.md](modules/factory-flow.md) | Bales, production, payroll, raw materials |
 | [factory-master-bales-ref-sacs-phase1.md](modules/factory-master-bales-ref-sacs-phase1.md) | Factory master bales and REF SACs, phase 1: stock foundation: masters, REF SACs, remaining weight and voids |

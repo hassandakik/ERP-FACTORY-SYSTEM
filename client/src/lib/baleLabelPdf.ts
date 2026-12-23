@@ -1,10 +1,11 @@
+import { createPdfExportDocument } from "./exportFile";
 import { prepareBaleLabelAssets } from "./baleLabelPrintWindow";
 import { LABEL_PRINT_MM, type PixelPrintFormat } from "./zebraPrint";
 
 /** Render the very same print document in the current browser, rather than in
  * QZ's older HTML engine. Keep the frame offscreen, but with real layout. */
 export async function buildBaleLabelPdf(html: string, format: PixelPrintFormat, assertCurrent: () => void): Promise<string> {
-  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas-pro"), import("jspdf")]);
+  const { default: html2canvas } = await import("html2canvas-pro");
   assertCurrent();
   const { width, height } = LABEL_PRINT_MM[format];
   const frame = document.createElement("iframe");
@@ -26,7 +27,7 @@ export async function buildBaleLabelPdf(html: string, format: PixelPrintFormat, 
     assertCurrent();
     const pages = Array.from(doc.querySelectorAll<HTMLElement>(".print-page"));
     if (!pages.length) throw new Error("No labels to print.");
-    const pdf = new jsPDF({ orientation: width > height ? "landscape" : "portrait", unit: "mm", format: [width, height], compress: true });
+    const pdf = await createPdfExportDocument({ orientation: width > height ? "landscape" : "portrait", unit: "mm", format: [width, height], compress: true });
     for (const [index, page] of pages.entries()) {
       assertCurrent();
       const rect = page.getBoundingClientRect();

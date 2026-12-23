@@ -23,20 +23,20 @@ describe("branded bale label design", () => {
     expect(html).toContain(".brand-panel {height:100%");
     expect(doc.querySelector(".branded-label > .brand-panel")?.getAttribute("style")).toContain("#5B21B6");
     expect(doc.querySelector(".brand-panel .brand-artwork")?.getAttribute("src")).toBe("/labels/custom.jpg");
-    expect(doc.querySelector(".brand-category")?.textContent).toBe("Purple");
+    // The panel shows the artwork only; the brand name is not printed as a caption.
+    expect(doc.querySelector(".brand-panel")?.textContent).toBe("");
     expect(doc.querySelector(".product-name")?.textContent).toBe(label.productName);
     expect(doc.querySelector(".article-code")?.textContent).toBe(label.articleCode);
     expect(doc.querySelector(".weight")?.textContent).toBe("45.5 KG");
     expect(doc.querySelector(".reference-number")?.textContent).toBe(label.referenceNumber);
     expect(doc.querySelector(".barcode-img")?.getAttribute("src")).toBe("/api/barcode/REF%2F001%20A");
-    expect(doc.querySelector(".brand-panel")?.textContent).not.toMatch(/HMD|H&M/);
   });
 
-  it("expands valid three-digit custom hex colors and fits the complete category", () => {
+  it("expands valid three-digit custom hex colors and never prints the category or pieces", () => {
     const doc = parse(generateBrandedBaleLabelHtml(label, { ...branding, colorHex: "#A0C", category: "SPECIAL CATEGORY" }));
     expect(doc.querySelector(".brand-panel")?.getAttribute("style")).toContain("#AA00CC");
-    expect(doc.querySelector(".brand-category[data-fit-text]")?.textContent).toBe("SPECIAL CATEGORY");
-    expect(doc.querySelector(".metadata .pieces[data-fit-text]")?.textContent).toBe("PIECES: 1");
+    expect(doc.body.textContent).not.toContain("SPECIAL CATEGORY");
+    expect(doc.body.textContent).not.toContain("PIECES");
   });
 
   it("does not synthesize a wordmark when artwork is missing", () => {
