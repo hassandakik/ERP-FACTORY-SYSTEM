@@ -4,12 +4,12 @@
  * both (only the file save mocked), hidden costs, and the access states.
  */
 import { defined } from "@shared/defined";
-import { screen,waitFor,within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { readFromBuffer } from "@/lib/excelHelper";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";
 import { respond } from "../../pageHarness";
-import { REPORT,openOverview } from "./productionOverviewFixtures";
+import { REPORT, openOverview } from "./productionOverviewFixtures";
 
 const mocks = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
 vi.mock("@/lib/downloadBlob", () => ({ downloadBlob: mocks.downloadBlob }));
@@ -49,6 +49,33 @@ describe("Production breakdown", () => {
     expect(within(card).getByTestId("button-toggle-all-categories")).toHaveTextContent("Collapse All");
     await page.user.click(within(card).getByTestId("button-toggle-all-categories"));
     expect(within(card).queryByTestId("row-product-SUM-A")).toBeNull();
+  });
+
+  it("filters categories and their products by column, with totals over the rows shown", async () => {
+    const page = openOverview();
+    await screen.findByTestId("text-production-value");
+    const card = await expand(page, "card-category-breakdown", "Production by Category");
+    const keepOnly = async (testId: string, value: string) => {
+      await page.user.click(within(card).getByTestId(testId));
+      const menu = within(await screen.findByRole("dialog"));
+      await page.user.click(await menu.findByRole("button", { name: "Deselect all" }));
+      await page.user.click(menu.getByRole("checkbox", { name: value }));
+      await page.user.click(menu.getByRole("button", { name: "Apply" }));
+    };
+    for (const [field, value] of [
+      ["quantity", "20"],
+      ["weight", "1800"],
+      ["value", "2400"],
+      ["category", "Summer"],
+    ]) {
+      await keepOnly(`production-categories-desktop-${field}`, value);
+      expect(card).toHaveTextContent("Totals201,800 kg$2,400");
+      expect(within(card).queryByTestId("section-category-wipers-&-garbage")).toBeNull();
+    }
+    await page.user.click(within(card).getByRole("button", { name: /^Summer/ }));
+    await keepOnly("production-category-products-desktop-article", "SUM-A");
+    expect(within(card).getByTestId("row-product-SUM-A")).toBeInTheDocument();
+    expect(within(card).getByTestId("production-category-products-filtered")).toBeInTheDocument();
   });
 
   it("lists the period's mix batches with weight and cost totals", async () => {
