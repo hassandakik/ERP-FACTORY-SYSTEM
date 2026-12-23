@@ -53,8 +53,8 @@ export function useTransferWhatsAppState() {
     enabled: expanded,
   });
 
-  async function loadChats() {
-    if (chats.length > 0) return;
+  async function loadChats({ refresh = false } = {}) {
+    if (chats.length > 0 && !refresh) return;
     setChatsLoading(true);
     try {
       const res = await apiRequest("GET", "/api/whatsapp/chats");

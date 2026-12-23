@@ -94,27 +94,29 @@ export function StockTransferExportWhatsAppSection() {
     const found = chats.find((x) => x.id === nextId);
     if (found) setGroupName(found.name);
   }
-  const renderSavedGroupRow = () => <div className="space-y-2">
-    <Label>Saved WhatsApp groups for {selectedCompany?.name || "current company"}</Label>
-    {groupQuery.isLoading ? (
-      <p className="text-sm text-muted-foreground">Loading groups…</p>
-    ) : groupQuery.isError ? (
-      <p className="text-sm text-destructive">Unable to load groups. Check the connection.</p>
-    ) : (groupQuery.data?.groups.length ?? 0) === 0 ? (
-      <p className="text-sm text-muted-foreground">No groups linked yet.</p>
-    ) : (
-      <div className="space-y-2">
-        {groupQuery.data?.groups.map((group) => (
-          <SavedGroupRow
-            key={group.id}
-            group={group}
-            removing={removeGroup.isPending}
-            onRemove={() => removeGroup.mutate(group.id)}
-          />
-        ))}
-      </div>
-    )}
-  </div>;
+  const renderSavedGroupRow = () => (
+    <div className="space-y-2">
+      <Label>Saved WhatsApp groups for {selectedCompany?.name || "current company"}</Label>
+      {groupQuery.isLoading ? (
+        <p className="text-sm text-muted-foreground">Loading groups…</p>
+      ) : groupQuery.isError ? (
+        <p className="text-sm text-destructive">Unable to load groups. Check the connection.</p>
+      ) : (groupQuery.data?.groups.length ?? 0) === 0 ? (
+        <p className="text-sm text-muted-foreground">No groups linked yet.</p>
+      ) : (
+        <div className="space-y-2">
+          {groupQuery.data?.groups.map((group) => (
+            <SavedGroupRow
+              key={group.id}
+              group={group}
+              removing={removeGroup.isPending}
+              onRemove={() => removeGroup.mutate(group.id)}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
   return (
     <>
       <Card data-testid="stock-transfer-export-whatsapp-settings">
@@ -140,7 +142,7 @@ export function StockTransferExportWhatsAppSection() {
           {renderSavedGroupRow()}
           <div className="space-y-3 rounded-md border p-3">
             <div className="flex items-center justify-between gap-2">
-              <Label>Add a WhatsApp group</Label>
+              <Label htmlFor="transfer-export-group">Add a WhatsApp group</Label>
               <Button
                 variant="outline"
                 size="sm"
@@ -157,7 +159,7 @@ export function StockTransferExportWhatsAppSection() {
               </Button>
             </div>
             <Select value={chatId} onValueChange={chooseChat}>
-              <SelectTrigger data-testid="transfer-export-select-wa-group">
+              <SelectTrigger id="transfer-export-group" data-testid="transfer-export-select-wa-group">
                 <SelectValue placeholder="Choose a WhatsApp group" />
               </SelectTrigger>
               <SelectContent>

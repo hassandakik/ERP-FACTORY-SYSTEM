@@ -46,7 +46,10 @@ export function ResetCompanyDataDialog({ open, onOpenChange, companies }: ResetC
       open={open}
       onOpenChange={(v) => {
         onOpenChange(v);
-        if (!v) setResult(null);
+        if (!v) {
+          setResult(null);
+          setSelected("");
+        }
       }}
     >
       <AlertDialogContent>
@@ -84,7 +87,11 @@ export function ResetCompanyDataDialog({ open, onOpenChange, companies }: ResetC
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={!selected || mutation.isPending}
-              onClick={() => mutation.mutate(parseInt(selected))}
+              onClick={(event) => {
+                // Stay open to show what was cleared; closing would leave the message for the next visit.
+                event.preventDefault();
+                mutation.mutate(parseInt(selected));
+              }}
             >
               Reset All Data
             </AlertDialogAction>

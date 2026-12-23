@@ -121,7 +121,10 @@ export type AuditChangePair = { old?: unknown; new?: unknown };
  */
 export function normalizeAuditChanges(source: unknown): Record<string, AuditChangePair> {
   const sourceRecord = (source && typeof source === "object" ? source : {}) as Record<string, unknown>;
-  const raw = sourceRecord.changes ?? sourceRecord.diff ?? source;
+  const recorded = sourceRecord.changes ?? sourceRecord.diff;
+  // A log row that recorded no changes has none; its own columns are not changes.
+  const isLogRow = "changes" in sourceRecord || "tableName" in sourceRecord;
+  const raw = recorded ?? (isLogRow ? null : source);
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
 
   const normalized: Record<string, AuditChangePair> = {};

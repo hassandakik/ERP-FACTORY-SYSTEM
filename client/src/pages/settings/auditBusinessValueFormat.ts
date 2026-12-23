@@ -23,7 +23,8 @@ function fmtTimestampValue(field: string, value: unknown): string | null {
 
 function fmtDateLikeValue(lowerField: string, value: unknown): string | null {
   if (!(
-    lowerField.includes("date") ||
+    // "updated" is a count of records, not a date
+    /date(?!d)/.test(lowerField) ||
     lowerField.endsWith("at") ||
     (typeof value === "string" && /^\d{4}-\d{2}-\d{2}(?:[T\s]|$)/.test(value))
   )) {

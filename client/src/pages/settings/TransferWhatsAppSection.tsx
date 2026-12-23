@@ -62,46 +62,46 @@ export function TransferWhatsAppSection() {
 
   const locConfiguredCount = locations.filter((l) => l.transferWaGroupChatId).length;
 
-  const renderLoader2 = () => chatsLoading ? (
-              <div className="flex items-center justify-center gap-2 py-6 text-muted-foreground text-sm">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Loading groups…
-              </div>
-            ) : (
-              <>
-                <button
-                  className={`w-full text-start px-3 py-2 text-sm hover-elevate flex items-center gap-2 ${!selectedChatId ? "bg-muted font-medium" : ""}`}
-                  onClick={() => setSelectedChatId("")}
-                  data-testid="option-loc-transfer-no-group"
-                >
-                  <X className="h-3.5 w-3.5 text-muted-foreground" />
-                  Use company fallback
-                  {!selectedChatId && <Check className="h-4 w-4 ms-auto text-success-soft-foreground" />}
-                </button>
-                {filteredChats.length === 0 && (
-                  <p className="text-center text-muted-foreground text-sm py-4 px-3">
-                    {chats.length === 0
-                      ? "No WhatsApp groups found. Make sure the API instance is connected."
-                      : "No groups match your search."}
-                  </p>
-                )}
-                {filteredChats.map((chat) => (
-                  <button
-                    key={chat.id}
-                    className={`w-full text-start px-3 py-2 text-sm hover-elevate flex items-center gap-2 ${selectedChatId === chat.id ? "bg-muted font-medium" : ""}`}
-                    onClick={() => setSelectedChatId(chat.id)}
-                    data-testid={`option-loc-transfer-chat-${chat.id}`}
-                  >
-                    <Users className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                    <span className="truncate">{chat.name}</span>
-                    {selectedChatId === chat.id && (
-                      <Check className="h-4 w-4 ms-auto shrink-0 text-success-soft-foreground" />
-                    )}
-                  </button>
-                ))}
-              </>
-            );
-  const renderCheckCircle = () => settings?.hasCredentials && settings?.waEnabled ? (
+  const renderLoader2 = () =>
+    chatsLoading ? (
+      <div className="flex items-center justify-center gap-2 py-6 text-muted-foreground text-sm">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        Loading groups…
+      </div>
+    ) : (
+      <>
+        <button
+          className={`w-full text-start px-3 py-2 text-sm hover-elevate flex items-center gap-2 ${!selectedChatId ? "bg-muted font-medium" : ""}`}
+          onClick={() => setSelectedChatId("")}
+          data-testid="option-loc-transfer-no-group"
+        >
+          <X className="h-3.5 w-3.5 text-muted-foreground" />
+          Use company fallback
+          {!selectedChatId && <Check className="h-4 w-4 ms-auto text-success-soft-foreground" />}
+        </button>
+        {filteredChats.length === 0 && (
+          <p className="text-center text-muted-foreground text-sm py-4 px-3">
+            {chats.length === 0
+              ? "No WhatsApp groups found. Make sure the API instance is connected."
+              : "No groups match your search."}
+          </p>
+        )}
+        {filteredChats.map((chat) => (
+          <button
+            key={chat.id}
+            className={`w-full text-start px-3 py-2 text-sm hover-elevate flex items-center gap-2 ${selectedChatId === chat.id ? "bg-muted font-medium" : ""}`}
+            onClick={() => setSelectedChatId(chat.id)}
+            data-testid={`option-loc-transfer-chat-${chat.id}`}
+          >
+            <Users className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+            <span className="truncate">{chat.name}</span>
+            {selectedChatId === chat.id && <Check className="h-4 w-4 ms-auto shrink-0 text-success-soft-foreground" />}
+          </button>
+        ))}
+      </>
+    );
+  const renderCheckCircle = () =>
+    settings?.hasCredentials && settings?.waEnabled ? (
       <>
         <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
         <span className="text-muted-foreground">WhatsApp connected and enabled.</span>
@@ -156,9 +156,7 @@ export function TransferWhatsAppSection() {
           ) : (
             <>
               {/* Credential check */}
-              <div className="flex items-center gap-2 text-sm">
-                {renderCheckCircle()}
-              </div>
+              <div className="flex items-center gap-2 text-sm">{renderCheckCircle()}</div>
 
               <Separator />
 
@@ -205,7 +203,7 @@ export function TransferWhatsAppSection() {
                     chats={chats}
                     chatsLoading={chatsLoading}
                     hasCredentials={settings?.hasCredentials ?? false}
-                    onLoadChats={voidAsync(loadChats)}
+                    onLoadChats={() => void loadChats()}
                     onSave={voidAsync(saveCompany)}
                     isSaving={savingCompany === company.companyId}
                   />
@@ -256,7 +254,7 @@ export function TransferWhatsAppSection() {
               variant="ghost"
               onClick={() => {
                 setChats([]);
-                void loadChats();
+                void loadChats({ refresh: true });
               }}
               disabled={chatsLoading}
               data-testid="button-refresh-loc-transfer-chats"
@@ -265,9 +263,7 @@ export function TransferWhatsAppSection() {
               <RefreshCw className={`h-4 w-4 ${chatsLoading ? "animate-spin" : ""}`} />
             </Button>
           </div>
-          <div className="border rounded-md overflow-y-auto max-h-64">
-            {renderLoader2()}
-          </div>
+          <div className="border rounded-md overflow-y-auto max-h-64">{renderLoader2()}</div>
 
           {selectedChatId && (
             <p className="text-xs text-muted-foreground">

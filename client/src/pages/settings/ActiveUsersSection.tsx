@@ -108,7 +108,11 @@ export function ActiveUsersSection() {
                       <TableHead>Role</TableHead>
                       <TableHead>Current Page</TableHead>
                       <TableHead>Last Active</TableHead>
-                      <TableHead className="w-16" />
+                      {canWatchUsers && (
+                        <TableHead className="w-16">
+                          <span className="sr-only">Watch</span>
+                        </TableHead>
+                      )}
                     </TableRow>
                   </TableHeader>
                   <TableBody>

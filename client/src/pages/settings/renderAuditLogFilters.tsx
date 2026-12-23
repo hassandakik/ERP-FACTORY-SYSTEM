@@ -62,7 +62,6 @@ export function renderAuditLogFilters(
       placeholder="Search user, module or action…"
       wrapperClassName={inline ? "flex-1 min-w-[180px]" : undefined}
       className={inline ? "h-8 text-sm" : "text-sm"}
-      disabled={activityLoading}
       data-testid="input-activity-search"
     />
   );

@@ -218,6 +218,7 @@ export function PosWhatsAppSectionCardContentSection({
             />
             <button
               type="button"
+              aria-label={showToken ? "Hide password" : "Show password"}
               onClick={() => setShowToken((v) => !v)}
               className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               data-testid="button-toggle-token-visibility"

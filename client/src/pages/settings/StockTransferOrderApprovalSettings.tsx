@@ -176,21 +176,27 @@ export function StockTransferOrderApprovalSettings() {
         variant: "destructive",
       }),
   });
-  const renderLoader2 = () => <Button
-    disabled={!settings.data?.canConfigure || save.isPending || (enabled && (!group || !phone.trim()))}
-    onClick={() => save.mutate()}
-    data-testid="sto-wa-save-settings"
-  >
-    {save.isPending ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}
-    Save approval settings
-  </Button>;
-  const resolveVariant = () => settings.data?.connected ? "secondary" : "outline";
-  const resolveSettingsConnectedMainCredentials = () => settings.data?.connected ? "Main credentials saved" : "Main WhatsApp not configured";
-  const resolveSettingsWebhookConfiguredErp = () => settings.data?.webhookConfigured ? "ERP webhook token saved" : "ERP webhook token missing";
-  const resolveSettingsDeliveryEnabledFinal = () => settings.data?.deliveryEnabled ? "Final Excel delivery worker enabled" : "Final Excel delivery paused";
-  const resolveSettingsExecutionEnabledAutomatic = () => settings.data?.executionEnabled
-    ? "Automatic batch approval processor enabled"
-    : "Automatic batch approval processor paused";
+  const renderLoader2 = () => (
+    <Button
+      disabled={!settings.data?.canConfigure || save.isPending || (enabled && (!group || !phone.trim()))}
+      onClick={() => save.mutate()}
+      data-testid="sto-wa-save-settings"
+    >
+      {save.isPending ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}
+      Save approval settings
+    </Button>
+  );
+  const resolveVariant = () => (settings.data?.connected ? "secondary" : "outline");
+  const resolveSettingsConnectedMainCredentials = () =>
+    settings.data?.connected ? "Main credentials saved" : "Main WhatsApp not configured";
+  const resolveSettingsWebhookConfiguredErp = () =>
+    settings.data?.webhookConfigured ? "ERP webhook token saved" : "ERP webhook token missing";
+  const resolveSettingsDeliveryEnabledFinal = () =>
+    settings.data?.deliveryEnabled ? "Final Excel delivery worker enabled" : "Final Excel delivery paused";
+  const resolveSettingsExecutionEnabledAutomatic = () =>
+    settings.data?.executionEnabled
+      ? "Automatic batch approval processor enabled"
+      : "Automatic batch approval processor paused";
   return (
     <Card data-testid="stock-transfer-order-wa-approval-settings">
       <CardHeader className="space-y-1">
@@ -210,9 +216,7 @@ export function StockTransferOrderApprovalSettings() {
           <p className="text-sm text-muted-foreground">Loading approval settings…</p>
         ) : (
           <>
-            <Badge variant={resolveVariant()}>
-              {resolveSettingsConnectedMainCredentials()}
-            </Badge>
+            <Badge variant={resolveVariant()}>{resolveSettingsConnectedMainCredentials()}</Badge>
             {settings.data?.connected && <MainConnectionStatus mainConnection={mainConnection} />}
             <Badge variant={settings.data?.webhookConfigured ? "secondary" : "outline"}>
               {resolveSettingsWebhookConfiguredErp()}
@@ -240,9 +244,9 @@ export function StockTransferOrderApprovalSettings() {
               />
             </div>
             <div className="space-y-2">
-              <Label>WhatsApp approval group</Label>
+              <Label htmlFor="sto-wa-group">WhatsApp approval group</Label>
               <Select value={group} disabled={!settings.data?.canConfigure} onValueChange={setGroup}>
-                <SelectTrigger data-testid="sto-wa-approval-group">
+                <SelectTrigger id="sto-wa-group" data-testid="sto-wa-approval-group">
                   <SelectValue placeholder="Choose a linked WhatsApp group" />
                 </SelectTrigger>
                 <SelectContent>

@@ -94,6 +94,7 @@ export function RecipientsTab({
         <div className="flex gap-2">
           <Input
             type="email"
+            aria-label="Email Address"
             placeholder="Add email address..."
             value={newEmail}
             onChange={(e) => setNewEmail(e.target.value)}
@@ -240,17 +241,22 @@ export function RecipientsTab({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label className="text-xs">Gmail Address</Label>
+                  <Label htmlFor="gmail-user" className="text-xs">
+                    Gmail Address
+                  </Label>
                   <Input
                     type="email"
                     placeholder={exportSettings?.gmailUser || "sender@gmail.com"}
                     value={gmailUser}
                     onChange={(e) => setGmailUser(e.target.value)}
+                    id="gmail-user"
                     data-testid="input-gmail-user"
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">App Password</Label>
+                  <Label htmlFor="gmail-password" className="text-xs">
+                    App Password
+                  </Label>
                   <div className="relative">
                     <Input
                       type={showPassword ? "text" : "password"}
@@ -258,6 +264,7 @@ export function RecipientsTab({
                       value={gmailPassword}
                       onChange={(e) => setGmailPassword(e.target.value)}
                       className="pe-10"
+                      id="gmail-password"
                       data-testid="input-gmail-password"
                     />
                     <Button

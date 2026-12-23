@@ -60,63 +60,65 @@ export function DailyExportTab({
   setHistoryFilter,
   filteredRuns,
 }: DailyExportTabProps) {
-  const renderChevronRight = () => <Card>
-        <button
-          type="button"
-          className="flex w-full items-center justify-between gap-3 p-4 text-start hover-elevate"
-          onClick={() => setShowHistory((v) => !v)}
-          data-testid="button-toggle-history"
-        >
-          <span className="flex items-center gap-2">
-            <RefreshCw className="h-4 w-4 text-muted-foreground" />
-            <span>
-              <span className="block text-sm font-medium">Export history</span>
-              <span className="block text-xs text-muted-foreground">
-                {filteredRuns.length} of {(backupStatus?.recentRuns ?? []).length} recent runs
-              </span>
+  const renderChevronRight = () => (
+    <Card>
+      <button
+        type="button"
+        className="flex w-full items-center justify-between gap-3 p-4 text-start hover-elevate"
+        onClick={() => setShowHistory((v) => !v)}
+        data-testid="button-toggle-history"
+      >
+        <span className="flex items-center gap-2">
+          <RefreshCw className="h-4 w-4 text-muted-foreground" />
+          <span>
+            <span className="block text-sm font-medium">Export history</span>
+            <span className="block text-xs text-muted-foreground">
+              {filteredRuns.length} of {(backupStatus?.recentRuns ?? []).length} recent runs
             </span>
           </span>
-          {showHistory ? (
-            <ChevronDown className="h-4 w-4 text-muted-foreground" />
-          ) : (
-            <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
-          )}
-        </button>
-
-        {showHistory && (
-          <div className="border-t p-4 space-y-3">
-            {/* Filter pills */}
-            {(backupStatus?.recentRuns ?? []).length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {["all", "success", "failed", "running"].map((f) => (
-                  <button
-                    key={f}
-                    onClick={() => setHistoryFilter(f)}
-                    className={`px-2.5 py-1 rounded-sm text-xs font-medium transition-colors ${historyFilter === f ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover-elevate"}`}
-                    data-testid={`filter-history-${f}`}
-                  >
-                    {f.charAt(0).toUpperCase() + f.slice(1)}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {filteredRuns.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
-                {(backupStatus?.recentRuns ?? []).length === 0
-                  ? "No backup runs recorded yet. Trigger a manual send or wait for the scheduled run."
-                  : "No runs match this filter."}
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {filteredRuns.map((run) => (
-                  <RunRow key={run.id} run={run} />
-                ))}
-              </div>
-            )}
-          </div>
+        </span>
+        {showHistory ? (
+          <ChevronDown className="h-4 w-4 text-muted-foreground" />
+        ) : (
+          <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
         )}
-      </Card>;
+      </button>
+
+      {showHistory && (
+        <div className="border-t p-4 space-y-3">
+          {/* Filter pills */}
+          {(backupStatus?.recentRuns ?? []).length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {["all", "success", "failed", "running"].map((f) => (
+                <button
+                  key={f}
+                  onClick={() => setHistoryFilter(f)}
+                  className={`px-2.5 py-1 rounded-sm text-xs font-medium transition-colors ${historyFilter === f ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover-elevate"}`}
+                  data-testid={`filter-history-${f}`}
+                >
+                  {f.charAt(0).toUpperCase() + f.slice(1)}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {filteredRuns.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              {(backupStatus?.recentRuns ?? []).length === 0
+                ? "No backup runs recorded yet. Trigger a manual send or wait for the scheduled run."
+                : "No runs match this filter."}
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {filteredRuns.map((run) => (
+                <RunRow key={run.id} run={run} />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </Card>
+  );
   return (
     <div className="space-y-5 mt-4">
       {backupStatus && (
@@ -183,7 +185,9 @@ export function DailyExportTab({
               >
                 <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">From date</Label>
+                    <Label htmlFor="daily-export-from" className="text-xs text-muted-foreground">
+                      From date
+                    </Label>
                     <div className="relative">
                       <Calendar className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       <Input
@@ -191,12 +195,15 @@ export function DailyExportTab({
                         value={fromDate}
                         onChange={(e) => setFromDate(e.target.value)}
                         className="ps-9"
+                        id="daily-export-from"
                         data-testid="input-daily-from"
                       />
                     </div>
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">To date</Label>
+                    <Label htmlFor="daily-export-to" className="text-xs text-muted-foreground">
+                      To date
+                    </Label>
                     <div className="relative">
                       <Calendar className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       <Input
@@ -204,6 +211,7 @@ export function DailyExportTab({
                         value={toDate}
                         onChange={(e) => setToDate(e.target.value)}
                         className="ps-9"
+                        id="daily-export-to"
                         data-testid="input-daily-to"
                       />
                     </div>

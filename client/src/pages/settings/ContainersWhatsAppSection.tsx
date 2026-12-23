@@ -87,77 +87,79 @@ export function ContainersWhatsAppSection() {
         </span>
       </>
     );
-  const renderLoader2 = () => <div className="space-y-2">
-                <Label className="text-sm font-medium flex items-center gap-1.5">
-                  <Users className="h-3.5 w-3.5" /> Target Group
-                </Label>
+  const renderLoader2 = () => (
+    <div className="space-y-2">
+      <Label className="text-sm font-medium flex items-center gap-1.5">
+        <Users className="h-3.5 w-3.5" /> Target Group
+      </Label>
 
-                {groupChatId ? (
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <Badge variant="secondary" className="font-mono text-xs">
-                      {selectedChat?.name ?? groupChatId}
-                    </Badge>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 text-xs"
-                      onClick={() => {
-                        setGroupChatId("");
-                        setShowGroupPicker(false);
-                      }}
-                      data-testid="button-clear-containers-wa-group"
-                    >
-                      Change
-                    </Button>
-                  </div>
-                ) : (
-                  <p className="text-xs text-muted-foreground">No group selected.</p>
-                )}
+      {groupChatId ? (
+        <div className="flex items-center gap-2 flex-wrap">
+          <Badge variant="secondary" className="font-mono text-xs">
+            {selectedChat?.name ?? groupChatId}
+          </Badge>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7 text-xs"
+            onClick={() => {
+              setGroupChatId("");
+              setShowGroupPicker(false);
+            }}
+            data-testid="button-clear-containers-wa-group"
+          >
+            Change
+          </Button>
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">No group selected.</p>
+      )}
 
-                {!showGroupPicker && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={voidAsync(loadChats)}
-                    disabled={chatsLoading || !settings?.hasCredentials}
-                    data-testid="button-load-containers-wa-chats"
-                  >
-                    {chatsLoading ? (
-                      <>
-                        <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" />
-                        Loading groups…
-                      </>
-                    ) : (
-                      <>
-                        <Users className="h-3.5 w-3.5 me-1.5" />
-                        Fetch WhatsApp Groups
-                      </>
-                    )}
-                  </Button>
-                )}
+      {!showGroupPicker && (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={voidAsync(loadChats)}
+          disabled={chatsLoading || !settings?.hasCredentials}
+          data-testid="button-load-containers-wa-chats"
+        >
+          {chatsLoading ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" />
+              Loading groups…
+            </>
+          ) : (
+            <>
+              <Users className="h-3.5 w-3.5 me-1.5" />
+              Fetch WhatsApp Groups
+            </>
+          )}
+        </Button>
+      )}
 
-                {showGroupPicker && chats.length > 0 && (
-                  <div className="space-y-1 max-h-48 overflow-y-auto rounded-md border p-1">
-                    {chats.map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        className={`w-full text-start px-3 py-2 rounded-sm text-xs hover-elevate ${groupChatId === c.id ? "bg-primary/10 text-primary font-medium" : ""}`}
-                        onClick={() => {
-                          setGroupChatId(c.id);
-                          setShowGroupPicker(false);
-                        }}
-                        data-testid={`option-wa-group-${c.id}`}
-                      >
-                        {c.name}
-                        <span className="text-muted-foreground ms-2 font-mono">{c.id}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
+      {showGroupPicker && chats.length > 0 && (
+        <div className="space-y-1 max-h-48 overflow-y-auto rounded-md border p-1">
+          {chats.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className={`w-full text-start px-3 py-2 rounded-sm text-xs hover-elevate ${groupChatId === c.id ? "bg-primary/10 text-primary font-medium" : ""}`}
+              onClick={() => {
+                setGroupChatId(c.id);
+                setShowGroupPicker(false);
+              }}
+              data-testid={`option-wa-group-${c.id}`}
+            >
+              {c.name}
+              <span className="text-muted-foreground ms-2 font-mono">{c.id}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
-                {renderChatPicker(showGroupPicker, chats)}
-              </div>;
+      {renderChatPicker(showGroupPicker, chats)}
+    </div>
+  );
   return (
     <div className="rounded-md border">
       <button
@@ -219,6 +221,7 @@ export function ContainersWhatsAppSection() {
 
                 <div className="flex items-center gap-3">
                   <Switch
+                    aria-label="Daily Schedule"
                     checked={scheduleEnabled}
                     onCheckedChange={setScheduleEnabled}
                     data-testid="switch-containers-wa-schedule"
@@ -228,9 +231,11 @@ export function ContainersWhatsAppSection() {
 
                 {scheduleEnabled && (
                   <div className="flex items-center gap-3 flex-wrap">
-                    <Label className="text-xs text-muted-foreground">Send at</Label>
+                    <Label htmlFor="containers-wa-hour" className="text-xs text-muted-foreground">
+                      Send at
+                    </Label>
                     <Select value={String(scheduleHour)} onValueChange={(v) => setScheduleHour(Number(v))}>
-                      <SelectTrigger className="w-28" data-testid="select-containers-wa-hour">
+                      <SelectTrigger className="w-28" id="containers-wa-hour" data-testid="select-containers-wa-hour">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
