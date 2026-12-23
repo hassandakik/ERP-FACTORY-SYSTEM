@@ -49,7 +49,7 @@ export function PriceBasisSelect({ value, onChange, destinations }: Props) {
           }
         >
           <SelectTrigger
-            className="h-9 w-72 max-w-full"
+            className="h-9 w-full sm:w-72"
             aria-label={t("factory.ownerIntelligence.priceBasis")}
             data-testid="select-price-basis"
           >
