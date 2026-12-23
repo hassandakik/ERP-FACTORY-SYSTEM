@@ -1,4 +1,4 @@
-import { writeBaleLabelPair } from "@/lib/baleLabelPrintWindow";
+import { routeBaleLabelJobs } from "@/lib/baleLabelPrinterRouting";
 import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { needsFactoryBaleBannerPicker, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
@@ -68,17 +68,10 @@ export function useFactoryLocationReprint(selectedLocation: Location | null) {
       return;
     }
 
-    const paperWindow = window.open("", "_blank", "width=800,height=900");
-    const stickerWindow = window.open("", "_blank", "width=400,height=600");
-    const opened = writeBaleLabelPair(
-      paperWindow, stickerWindow,
-      () => format === "A5" ? generateA5LabelsHtml(labels, designColor) : generateCombinedLabelsHtml(labels, designColor),
-      () => generateStickerLabelsHtml(labels, designColor),
-      (message) => toast({ title: "Label printing failed", description: message, variant: "destructive" })
-    );
-    if (!opened) {
-      toast({ title: "Warning", description: "Please allow pop-ups to print labels", variant: "destructive" });
-    }
+    routeBaleLabelJobs([
+      { format, render: () => format === "A5" ? generateA5LabelsHtml(labels, designColor) : generateCombinedLabelsHtml(labels, designColor) },
+      { format: "sticker", render: () => generateStickerLabelsHtml(labels, designColor) },
+    ], { toast });
   };
 
   const handleReprintProduct = async (product: FactoryBaleProduct) => {
