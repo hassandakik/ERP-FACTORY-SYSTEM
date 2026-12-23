@@ -2048,7 +2048,7 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedHost.ts",
-      "blobSha": "fbefd4a45bd7f67299aa4fa57729197ef6aa5355"
+      "blobSha": "2f6be6c39b1beec821f7cd0f911690a2a9ebf176"
     },
     {
       "path": "server/services/hmdConnector/isolatedRegistry.ts",
@@ -2192,7 +2192,7 @@
     },
     {
       "path": "server/services/hmdConnector/accountingMutationSupport.ts",
-      "blobSha": "f4bff40972867fb5f0601713166b08d4439f4dff"
+      "blobSha": "d922106b9e5fb11ca652968b6ea5073f7fe92c69"
     },
     {
       "path": "server/services/hmdConnector/containerOffloadBindingSupport.ts",
@@ -2300,7 +2300,7 @@
     },
     {
       "path": "server/services/hmdConnector/foreignPosting.ts",
-      "blobSha": "bf27c8e2bc78fde0b9ec88811fbaa407b57f62bc"
+      "blobSha": "cb602d8a387348a436bb1dca2c6d595ae76a52da"
     },
     {
       "path": "server/services/hmdConnector/parentSettlement.ts",
@@ -2332,7 +2332,7 @@
     },
     {
       "path": "tests/hmd-connector-accounting-mutations.database.test.ts",
-      "blobSha": "4a267769244b08b494e9f60fe252591b3c3652f0"
+      "blobSha": "7f9056dc8a1d645302867cf7fd95bcb8a212c80b"
     },
     {
       "path": "tests/hmd-connector-linked-purchase.database.test.ts",
@@ -2449,6 +2449,10 @@
     {
       "path": "tests/hmd-connector-accounting-reads.database.test.ts",
       "blobSha": "56375a00c44624582f9383a7422f25d1cce58753"
+    },
+    {
+      "path": "tests/helpers/hmdForeignPostings.ts",
+      "blobSha": "8b45b5f13f7fd2c81125034c72f3084d207644ce"
     }
   ]
 }

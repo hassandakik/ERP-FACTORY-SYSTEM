@@ -1,3 +1,4 @@
+import { exerciseForeignPostings } from "./helpers/hmdForeignPostings";
 import { withConcurrentExecution } from "./helpers/hmdConcurrentExecution";
 import { requirePresent } from "../server/lib/requirePresent";
 import { randomBytes } from "node:crypto";
@@ -13,7 +14,6 @@ import {
   accountingCashBankStatements,
   auditLog,
   companies,
-  exchangeRates,
   ledgerAccounts,
   userCompanyRoles,
   users,
@@ -457,31 +457,17 @@ describe("HMD canonical accounting mutations on PostgreSQL", () => {
       { transaction_credit_amount: "125.000000", base_credit_amount: "5.000000" },
       { transaction_debit_amount: "125.000000", base_debit_amount: "5.000000" },
     ]);
-    for (const [currency, exchangeRate, amount] of [
-      ["CDF", "2800", "14000.00"],
-      ["CFA", "600", "3000.00"],
-      ["XOF", "600", "3000.00"],
-      ["EUR", "0.92", "4.60"],
-      ["AUD", "1.5", "7.50"],
-    ]) {
-      await db.update(companies).set({ displayCurrency: currency }).where(eq(companies.id, companyId));
-      await db
-        .insert(exchangeRates)
-        .values({ companyId, fromCurrency: "USD", toCurrency: currency, rate: exchangeRate, effectiveDate: today });
-      for (const key of ["payment_post", "receipt_post"]) {
-        const clientReference = [key, currency, suffix].join("-");
-        const counterpartId = key === "payment_post" ? expenseAccountId : incomeAccountId;
-        const request = { ...fx, currency, exchangeRate, amount, clientReference, counterpartId };
-        const approved = await approve(key, request, clientReference);
-        expect(approved.exact.plan.effect).toMatchObject({
-          currency,
-          exchangeRate,
-          total: amount,
-          baseTotal: "5.000000",
-        });
-        await execute(key, approved);
-      }
-    }
+    await exerciseForeignPostings({
+      companyId,
+      today,
+      suffix,
+      journalRequest,
+      fx,
+      expenseAccountId,
+      incomeAccountId,
+      approve,
+      execute,
+    });
     await isolated.query(
       `INSERT INTO erp_management_period_events(company_id,revision,locked_through,baseline,snapshot_hash,actor_id,reason)
        VALUES ($1,1,$2,$3::jsonb,$4,$5,'synthetic HMD lock')`,

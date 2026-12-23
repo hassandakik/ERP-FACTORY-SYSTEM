@@ -1,6 +1,7 @@
 import { normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
 import { eq, and } from "drizzle-orm";
 import Decimal from "decimal.js";
+import { normalizeVoucherEntryAmounts } from "../accounting/currencyAmounts";
 import { vouchers, voucherEntries } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import type { PostingEffect } from "./accountingMutationSupport";
@@ -17,13 +18,14 @@ export async function verifyForeignPosting(tx: DbTransaction, c: number, id: num
     .from(voucherEntries)
     .where(and(eq(voucherEntries.companyId, c), eq(voucherEntries.voucherId, id)))
     .orderBy(voucherEntries.id)
-    .limit(3);
-  if (rows.length !== 2 || e.lines.length !== 2) throw Error("Foreign voucher leg count mismatch");
+    .limit(101);
+  if (rows.length !== e.lines.length || rows.length < 2 || rows.length > 100)
+    throw Error("Foreign voucher leg count mismatch");
   for (const [i, row] of rows.entries()) {
     const line = e.lines[i],
       dr = line.side === "debit";
     verifyTarget(row, line, rate, e.currency);
-    verifyAmounts(row, line, dr, base);
+    verifyAmounts(row, line, dr, e.voucherType === "Journal" ? journalBase(line, e.currency, rate) : base);
   }
   return e;
 }
@@ -85,4 +87,15 @@ function matchesVoucher(v: typeof vouchers.$inferSelect, e: PostingEffect) {
     v.voucherDate !== e.businessDate ||
     (v.effectiveDate ?? v.voucherDate) !== e.effectiveDate
   );
+}
+
+function journalBase(line: Line, currency: string, rate: string) {
+  const leg = normalizeVoucherEntryAmounts({
+    transactionCurrency: currency,
+    baseCurrency: "USD",
+    transactionDebitAmount: line.amount,
+    transactionCreditAmount: "0",
+    historicalRate: rate,
+  });
+  return leg.baseDebitAmount;
 }

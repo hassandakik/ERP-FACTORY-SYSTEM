@@ -4,6 +4,7 @@
     "date": "2026-12-23",
     "changes": [
       "The isolated AI connector can read exchange rates recorded directly between two foreign currencies.",
+      "Allow independently approved foreign currency journals when the stored rate and both sides balance exactly.",
       "Verify XOF payments and receipts against the CFA currency code used by ERP.",
       "Linked POS previews and postings check voucher and cost access in both companies."
     ]
