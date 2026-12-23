@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 9855,
+    "scannedFiles": 9865,
     "perRoot": {
       "server": 5275,
       "shared": 366,
       "scripts": 399,
       "migrations": 205,
-      "tests": 3607
+      "tests": 3617
     },
     "totalSites": 1592,
     "byCategory": {
@@ -27803,7 +27803,7 @@
       "findingId": "RSQL-1251",
       "id": "255430a8193d9a6c05d5",
       "path": "tests/helpers/genericCompanyRows.ts",
-      "line": 137,
+      "line": 161,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "genericInsert",

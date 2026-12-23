@@ -7,13 +7,60 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { CalendarClock, Clock, Pencil, Plus, Trash2, MessageSquare } from "lucide-react";
+import { SettingSwitchRow } from "./SettingSwitchRow";
 import { ScheduledWhatsAppGroupPicker } from "./ScheduledWhatsAppGroupPicker";
 import { confirmAction } from "@/components/ConfirmHost";
-import { days, formatDays } from "./ScheduledWhatsAppMessagesTabHelpers";
+import { days, formatDays, type Form } from "./ScheduledWhatsAppMessagesTabHelpers";
 import { useScheduledWhatsAppMessagesTabState } from "./useScheduledWhatsAppMessagesTabState";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { voidAsync } from "@/lib/voidAsync";
 import { DeliveryHistoryCard } from "./DeliveryHistoryCard";
+
+/** One weekday: a switch that skips the day and the time it sends at. */
+function DayTimeRow({
+  day,
+  dayKey,
+  times,
+  setForm,
+}: { day: string; dayKey: string; times: Form["weeklyTimes"] } & Pick<
+  ReturnType<typeof useScheduledWhatsAppMessagesTabState>,
+  "setForm"
+>) {
+  const on = !!times[dayKey];
+  const setTimes = (change: (times: Form["weeklyTimes"]) => void) =>
+    setForm((prev) => {
+      const next = { ...prev.weeklyTimes };
+      change(next);
+      return { ...prev, weeklyTimes: next };
+    });
+  return (
+    <div className="flex items-center gap-3 rounded-lg border p-3">
+      <Switch
+        checked={on}
+        aria-label={"Send on " + day}
+        onCheckedChange={(checked) =>
+          setTimes((next) => {
+            if (checked) next[dayKey] = "09:00";
+            else delete next[dayKey];
+          })
+        }
+      />
+      <span className="text-sm flex-1">{day}</span>
+      <Input
+        aria-label={day + " time"}
+        type="time"
+        className="w-32"
+        disabled={!on}
+        value={times[dayKey] || "09:00"}
+        onChange={(e) => {
+          const { value } = e.target;
+          // A cleared field keeps the day on at its last time.
+          if (value) setTimes((next) => (next[dayKey] = value));
+        }}
+      />
+    </div>
+  );
+}
 
 export function ScheduledWhatsAppMessagesTab() {
   const {
@@ -39,58 +86,60 @@ export function ScheduledWhatsAppMessagesTab() {
     submit,
   } = useScheduledWhatsAppMessagesTabState();
 
-  const renderLoadingState = () => <CardContent className="space-y-3">
-    {loading && <LoadingState title="Loading schedules..." />}
-    {!loading && schedulesError && !schedules.length && (
-      <ErrorState onAction={() => void refetchSchedules()} actionLabel="Try again" />
-    )}
-    {!loading && !schedulesError && !schedules.length && <EmptyState title="No scheduled messages yet." />}
-    {schedules.map((item) => (
-      <div key={item.id} className="rounded-lg border p-4 space-y-2">
-        <div className="flex flex-wrap items-center gap-2 justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold">{item.title}</span>
-            <Badge variant={item.enabled ? "secondary" : "outline"}>{item.enabled ? "Active" : "Paused"}</Badge>
+  const renderLoadingState = () => (
+    <CardContent className="space-y-3">
+      {loading && <LoadingState title="Loading schedules..." />}
+      {!loading && schedulesError && !schedules.length && (
+        <ErrorState onAction={() => void refetchSchedules()} actionLabel="Try again" />
+      )}
+      {!loading && !schedulesError && !schedules.length && <EmptyState title="No scheduled messages yet." />}
+      {schedules.map((item) => (
+        <div key={item.id} className="rounded-lg border p-4 space-y-2">
+          <div className="flex flex-wrap items-center gap-2 justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold">{item.title}</span>
+              <Badge variant={item.enabled ? "secondary" : "outline"}>{item.enabled ? "Active" : "Paused"}</Badge>
+            </div>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => beginEdit(item)}>
+                <Pencil className="w-3 h-3 me-1" /> Edit
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={remove.isPending}
+                onClick={voidAsync(async () => {
+                  const confirmed = await confirmAction({
+                    title: "Delete this scheduled message?",
+                    description: "The message and its history will be deleted.",
+                    confirmText: "Delete",
+                    tone: "destructive",
+                  });
+                  if (confirmed) remove.mutate(item.id);
+                })}
+                aria-label={"Delete " + item.title}
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            </div>
           </div>
-          <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => beginEdit(item)}>
-              <Pencil className="w-3 h-3 me-1" /> Edit
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={remove.isPending}
-              onClick={voidAsync(async () => {
-                const confirmed = await confirmAction({
-                  title: "Delete this scheduled message?",
-                  description: "The message and its history will be deleted.",
-                  confirmText: "Delete",
-                  tone: "destructive",
-                });
-                if (confirmed) remove.mutate(item.id);
-              })}
-              aria-label={"Delete " + item.title}
-            >
-              <Trash2 className="w-4 h-4" />
-            </Button>
-          </div>
-        </div>
-        <p className="text-sm whitespace-pre-wrap break-words">{item.message}</p>
-        <p className="text-xs text-muted-foreground">
-          {formatDays(item.weeklyTimes)} · {item.timezone}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Groups:{" "}
-          {item.recipientIds.map((id) => recipients.find((r) => r.id === id)?.name || "Removed group").join(", ")}
-        </p>
-        {(item.startDate || item.endDate) && (
+          <p className="text-sm whitespace-pre-wrap break-words">{item.message}</p>
           <p className="text-xs text-muted-foreground">
-            Date range: {item.startDate || "Any"} to {item.endDate || "Ongoing"}
+            {formatDays(item.weeklyTimes)} · {item.timezone}
           </p>
-        )}
-      </div>
-    ))}
-  </CardContent>;
+          <p className="text-xs text-muted-foreground">
+            Groups:{" "}
+            {item.recipientIds.map((id) => recipients.find((r) => r.id === id)?.name || "Removed group").join(", ")}
+          </p>
+          {(item.startDate || item.endDate) && (
+            <p className="text-xs text-muted-foreground">
+              Date range: {item.startDate || "Any"} to {item.endDate || "Ongoing"}
+            </p>
+          )}
+        </div>
+      ))}
+    </CardContent>
+  );
   return (
     <div className="space-y-6 max-w-5xl" data-testid="scheduled-whatsapp-messages-settings">
       <div className="flex flex-wrap gap-3 items-start justify-between">
@@ -166,40 +215,9 @@ export function ScheduledWhatsAppMessagesTab() {
                 Switch a day off to skip it. Each active day can have its own time.
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
-                {days.map((day, index) => {
-                  const key = String(index);
-                  const on = !!form.weeklyTimes[key];
-                  return (
-                    <div key={key} className="flex items-center gap-3 rounded-lg border p-3">
-                      <Switch
-                        checked={on}
-                        aria-label={"Send on " + day}
-                        onCheckedChange={(checked) =>
-                          setForm((prev) => {
-                            const times = { ...prev.weeklyTimes };
-                            if (checked) times[key] = "09:00";
-                            else delete times[key];
-                            return { ...prev, weeklyTimes: times };
-                          })
-                        }
-                      />
-                      <span className="text-sm flex-1">{day}</span>
-                      <Input
-                        aria-label={day + " time"}
-                        type="time"
-                        className="w-32"
-                        disabled={!on}
-                        value={form.weeklyTimes[key] || "09:00"}
-                        onChange={(e) =>
-                          setForm((prev) => ({
-                            ...prev,
-                            weeklyTimes: { ...prev.weeklyTimes, [key]: e.target.value },
-                          }))
-                        }
-                      />
-                    </div>
-                  );
-                })}
+                {days.map((day, index) => (
+                  <DayTimeRow key={day} day={day} dayKey={String(index)} times={form.weeklyTimes} setForm={setForm} />
+                ))}
               </div>
             </div>
 
@@ -247,13 +265,15 @@ export function ScheduledWhatsAppMessagesTab() {
               />
             </div>
 
-            <div className="flex items-center justify-between gap-4 border rounded-lg p-3">
-              <div>
-                <p className="text-sm font-medium">Automatic sending enabled</p>
-                <p className="text-xs text-muted-foreground">Switch off to pause this entire message schedule.</p>
-              </div>
-              <Switch checked={form.enabled} onCheckedChange={(value) => setField("enabled", value)} />
-            </div>
+            <SettingSwitchRow
+              id="wa-schedule-enabled"
+              label="Automatic sending enabled"
+              className="border rounded-lg p-3"
+              checked={form.enabled}
+              onCheckedChange={(value) => setField("enabled", value)}
+            >
+              Switch off to pause this entire message schedule.
+            </SettingSwitchRow>
             <div className="flex flex-wrap gap-2">
               <Button disabled={save.isPending} onClick={submit}>
                 {save.isPending ? "Saving..." : "Save schedule"}

@@ -53,6 +53,11 @@ export const API = {
     featureOverrides: resource("/api/user-feature-overrides"),
     rolePermissions: resource("/api/settings/role-permissions"),
     companies: resource("/api/user/companies"),
+    /** Every login, without its access in any company. */
+    logins: resource("/api/users"),
+    /** The session company's users with their role, app access, pages and hidden fields. */
+    companyUsers: resource("/api/factory/users"),
+    locationsBulk: resource("/api/user-locations/bulk"),
     myErpPages: resource("/api/my-erp-pages"),
   },
   accounts: {

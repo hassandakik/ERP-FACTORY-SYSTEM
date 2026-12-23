@@ -34,6 +34,21 @@
     ]
   },
   {
+    "version": "3.38.7",
+    "date": "2026-12-23",
+    "changes": [
+      "Editing a user from ERP Settings no longer resets their page restrictions, app access and hidden cost fields.",
+      "Saving a user no longer clears hidden ERP cost fields that failed to load.",
+      "The user list and the unsaved-changes notice update after saving, and the restrictions panel works by keyboard.",
+      "POS Auto-Transfer settings keep the saved destination account when you open them.",
+      "Replacing only the WhatsApp API token no longer clears the saved Instance ID.",
+      "Clearing a time on a scheduled WhatsApp message no longer switches that day off.",
+      "Editing a POS user's role keeps their primary location, and no longer drops locations when the list fails to load.",
+      "Active Sessions names iPhones, iPads and Opera correctly.",
+      "Switches, dates and tables on several settings pages now have names for screen readers."
+    ]
+  },
+  {
     "version": "3.38.6",
     "date": "2026-12-23",
     "changes": [

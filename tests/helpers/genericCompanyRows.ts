@@ -67,10 +67,19 @@ export async function seedGenericCompanyRows(
      ORDER BY 1`);
   const seeded = new Set<string>(["companies"]);
   const pending = tableRows.map((row) => row.table_name);
+  const schema = await readSchema(client, pending);
   for (let progress = true; progress;) {
     progress = false;
     for (const table of [...pending]) {
-      const insert = await genericInsert(client, table, companyId, seeded, options);
+      const insert = await genericInsert(
+        client,
+        table,
+        companyId,
+        seeded,
+        schema.columns.filter((c) => c.table_name === table),
+        schema.foreignKeys.filter((k) => k.table_name === table),
+        options
+      );
       if (!insert) continue;
       await client.query("SAVEPOINT generic_row");
       try {
@@ -81,6 +90,7 @@ export async function seedGenericCompanyRows(
         progress = true;
       } catch {
         await client.query("ROLLBACK TO SAVEPOINT generic_row");
+        await client.query("RELEASE SAVEPOINT generic_row");
       }
     }
   }
@@ -88,28 +98,42 @@ export async function seedGenericCompanyRows(
   return seeded;
 }
 
+interface ForeignKey {
+  table_name: string;
+  column_name: string;
+  ref_table: string;
+  ref_column: string;
+}
+
+// Schema metadata stays constant while the fixture retries inserts in dependency order.
+async function readSchema(client: PoolClient, tables: string[]) {
+  const { rows: columns } = await client.query<Column & { table_name: string }>(
+    `SELECT table_name, column_name, data_type, udt_name, is_nullable, column_default, character_maximum_length
+       FROM information_schema.columns WHERE table_schema = 'public' AND table_name = ANY($1::text[]) ORDER BY ordinal_position`,
+    [tables]
+  );
+  const { rows: foreignKeys } = await client.query<ForeignKey>(
+    `SELECT tc.table_name, kcu.column_name, ccu.table_name AS ref_table, ccu.column_name AS ref_column
+       FROM information_schema.table_constraints tc
+       JOIN information_schema.key_column_usage kcu
+         ON kcu.constraint_name = tc.constraint_name AND kcu.table_schema = tc.table_schema AND kcu.table_name = tc.table_name
+       JOIN information_schema.constraint_column_usage ccu
+         ON ccu.constraint_name = tc.constraint_name AND ccu.table_schema = tc.table_schema
+      WHERE tc.constraint_type = 'FOREIGN KEY' AND tc.table_schema = 'public' AND tc.table_name = ANY($1::text[])`,
+    [tables]
+  );
+  return { columns, foreignKeys };
+}
+
 async function genericInsert(
   client: PoolClient,
   table: string,
   companyId: number,
   seeded: Set<string>,
+  columns: Column[],
+  foreignKeys: ForeignKey[],
   { id, marker }: GenericRowOptions
 ) {
-  const { rows: columns } = await client.query<Column>(
-    `SELECT column_name, data_type, udt_name, is_nullable, column_default, character_maximum_length
-       FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 ORDER BY ordinal_position`,
-    [table]
-  );
-  const { rows: foreignKeys } = await client.query<{ column_name: string; ref_table: string; ref_column: string }>(
-    `SELECT kcu.column_name, ccu.table_name AS ref_table, ccu.column_name AS ref_column
-       FROM information_schema.table_constraints tc
-       JOIN information_schema.key_column_usage kcu
-         ON kcu.constraint_name = tc.constraint_name AND kcu.table_schema = tc.table_schema
-       JOIN information_schema.constraint_column_usage ccu
-         ON ccu.constraint_name = tc.constraint_name AND ccu.table_schema = tc.table_schema
-      WHERE tc.constraint_type = 'FOREIGN KEY' AND tc.table_schema = 'public' AND tc.table_name = $1`,
-    [table]
-  );
   const references = new Map(foreignKeys.map((key) => [key.column_name, key]));
   const names: string[] = [];
   const values: unknown[] = [];

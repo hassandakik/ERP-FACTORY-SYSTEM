@@ -163,8 +163,8 @@ export function IndividualAccessCard({ userId }: { userId: string | undefined })
   return (
     <Card data-testid="card-individual-access">
       <Collapsible open={open} onOpenChange={setOpen}>
-        <CollapsibleTrigger asChild>
-          <CardHeader className="cursor-pointer select-none pb-3" data-testid="button-toggle-individual-access">
+        <CardHeader className="pb-3">
+          <CollapsibleTrigger className="w-full text-start" data-testid="button-toggle-individual-access">
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 text-sm font-semibold">
                 <UserCog className="h-4 w-4" />
@@ -179,8 +179,8 @@ export function IndividualAccessCard({ userId }: { userId: string | undefined })
                 {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
               </div>
             </div>
-          </CardHeader>
-        </CollapsibleTrigger>
+          </CollapsibleTrigger>
+        </CardHeader>
         <CollapsibleContent>
           <CardContent className="pt-0">
             <IndividualAccessBody state={state} />

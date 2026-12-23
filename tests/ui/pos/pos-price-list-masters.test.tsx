@@ -78,7 +78,13 @@ describe("POS price list – all locations", () => {
       "Ready to update 2 items across 2 location(s)"
     );
     expect(within(dialog).getByText("21.50")).toBeInTheDocument();
-    await page.user.click(within(dialog).getByTestId("button-import-confirm"));
+    const confirmUpload = within(dialog).getByTestId("button-import-confirm");
+    await waitFor(() => {
+      expect(confirmUpload).toBeEnabled();
+      expect(getComputedStyle(dialog).pointerEvents).not.toBe("none");
+      expect(getComputedStyle(confirmUpload).pointerEvents).not.toBe("none");
+    });
+    await page.user.click(confirmUpload);
 
     await waitFor(() => expect(page.sent("POST", "/api/stock-items/bulk-update-prices")).toHaveLength(1));
     expect(page.sent("POST", "/api/stock-items/bulk-update-prices")[0]).toEqual({
@@ -112,7 +118,13 @@ describe("POS price list – all locations", () => {
     });
     await uploadPrices(page, [{ Code: "A101", "Item Name": "Blue Shirt", Main: 25 }]);
     const dialog = await screen.findByRole("dialog");
-    await page.user.click(within(dialog).getByTestId("button-import-confirm"));
+    const confirmUpload = within(dialog).getByTestId("button-import-confirm");
+    await waitFor(() => {
+      expect(confirmUpload).toBeEnabled();
+      expect(getComputedStyle(dialog).pointerEvents).not.toBe("none");
+      expect(getComputedStyle(confirmUpload).pointerEvents).not.toBe("none");
+    });
+    await page.user.click(confirmUpload);
     expect(await screen.findByText("Upload failed")).toBeInTheDocument();
     expect(screen.getByText("Unknown code A101")).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
