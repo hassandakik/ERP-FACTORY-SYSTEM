@@ -142,7 +142,11 @@ describe("two-factor policy", () => {
   });
 
   it("disables second-factor challenges by default even for enrolled and privileged accounts", () => {
-    for (const env of [{}, { NODE_ENV: "production", TWO_FACTOR_REQUIRED_ROLES: "Owner,Admin" }, { TWO_FACTOR_ENABLED: "0", TWO_FACTOR_REQUIRED_ROLES: "Owner" }]) {
+    for (const env of [
+      {},
+      { NODE_ENV: "production", TWO_FACTOR_REQUIRED_ROLES: "Owner,Admin" },
+      { TWO_FACTOR_ENABLED: "0", TWO_FACTOR_REQUIRED_ROLES: "Owner" },
+    ]) {
       expect(isTwoFactorRequired({ roles: ["Owner"], enrolled: true }, env)).toBe(false);
       expect(isTwoFactorRequired({ roles: ["Owner"], enrolled: false }, env)).toBe(false);
     }
@@ -153,11 +157,17 @@ describe("two-factor policy", () => {
     expect(isTwoFactorRequired({ roles: ["Cashier", "Admin"], enrolled: false }, production)).toBe(true);
     expect(isTwoFactorRequired({ roles: ["Cashier", "Manager"], enrolled: false }, production)).toBe(false);
     expect(isTwoFactorRequired({ roles: [], enrolled: true }, production)).toBe(true);
-    expect(isTwoFactorRequired({ roles: ["Owner"], enrolled: false }, { TWO_FACTOR_ENABLED: "1", TWO_FACTOR_REQUIRED_ROLES: "none" })).toBe(
-      false
-    );
-    expect(isTwoFactorRequired({ roles: ["Cashier"], enrolled: true }, { TWO_FACTOR_ENABLED: "1", TWO_FACTOR_REQUIRED_ROLES: "none" })).toBe(
-      true
-    );
+    expect(
+      isTwoFactorRequired(
+        { roles: ["Owner"], enrolled: false },
+        { TWO_FACTOR_ENABLED: "1", TWO_FACTOR_REQUIRED_ROLES: "none" }
+      )
+    ).toBe(false);
+    expect(
+      isTwoFactorRequired(
+        { roles: ["Cashier"], enrolled: true },
+        { TWO_FACTOR_ENABLED: "1", TWO_FACTOR_REQUIRED_ROLES: "none" }
+      )
+    ).toBe(true);
   });
 });

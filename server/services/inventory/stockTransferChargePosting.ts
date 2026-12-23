@@ -228,7 +228,9 @@ export async function postStockTransferChargesTx(tx: DbTransaction, input: Charg
   });
   if (replayed) throw new HttpError(409, "A charge journal already exists for this transfer.");
   // Seal after inserting entries, including journals later detached by a return to Optional.
-  await tx.update(vouchers).set({ sourceModule: "STOCK_TRANSFER_ORDER_CHARGES" })
+  await tx
+    .update(vouchers)
+    .set({ sourceModule: "STOCK_TRANSFER_ORDER_CHARGES" })
     .where(and(eq(vouchers.id, voucher.id), eq(vouchers.companyId, companyId)));
   await capitalizeChargesTx(tx, input, allocation, voucher.voucherNumber);
   return recordChargePostingTx(tx, input, allocation, voucher.id);

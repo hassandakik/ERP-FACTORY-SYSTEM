@@ -140,7 +140,9 @@ function useStockTransferDraftAutosave({
   useEffect(() => {
     if (!draftKey || (editVoucherId !== null && !editDataLoaded)) return;
     try {
-      const unchanged = existingTransfer && matchesSavedCharges(existingTransfer, charges) &&
+      const unchanged =
+        existingTransfer &&
+        matchesSavedCharges(existingTransfer, charges) &&
         orderShape(orderItems) === orderShape(existingTransfer.items ?? []) &&
         destinationLocationId === existingTransfer.destinationLocationId &&
         isOptional === existingVoucher?.optional &&
@@ -149,11 +151,16 @@ function useStockTransferDraftAutosave({
         // Older clients cached even untouched posted orders. Keep any differing local data.
         if (!unchanged || existingTransfer.chargeLifecycleStatus !== "posted") return;
         const cached = JSON.parse(localStorage.getItem(draftKey) ?? "null");
-        if (!cached || cached.destinationLocationId !== destinationLocationId ||
-            cached.isOptional !== isOptional || cached.transferDate !== transferDate.toISOString() ||
-            JSON.stringify(cached.orderItems) !== JSON.stringify(orderItems) ||
-            JSON.stringify(cached.selectedLocationIds) !== JSON.stringify(selectedLocationIds) ||
-            JSON.stringify(cached.charges) !== JSON.stringify(charges)) return;
+        if (
+          !cached ||
+          cached.destinationLocationId !== destinationLocationId ||
+          cached.isOptional !== isOptional ||
+          cached.transferDate !== transferDate.toISOString() ||
+          JSON.stringify(cached.orderItems) !== JSON.stringify(orderItems) ||
+          JSON.stringify(cached.selectedLocationIds) !== JSON.stringify(selectedLocationIds) ||
+          JSON.stringify(cached.charges) !== JSON.stringify(charges)
+        )
+          return;
         setHasDraft(false);
       }
       if (unchanged || (charges.length === 0 && (editVoucherId !== null || orderItems.length === 0))) {
