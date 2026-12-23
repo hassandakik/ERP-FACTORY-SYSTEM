@@ -18,6 +18,7 @@ import { clientAddress, clientAddressRateLimitKey } from "../../security/clientA
 import { sharedRateLimitStore } from "../../security/postgresRateLimitStore";
 import { loginFailureLockout } from "../../security/loginFailureLockout";
 import { isMasterPasswordWindowActive } from "../helpers/masterPasswordPolicy";
+import { raiseAccountSecurityAlert } from "../../services/security/accountSecurityAlerts";
 import { registerCoreAuthSessionRoutes } from "./coreAuthSessionRoutes";
 import { getSessionUserId } from "../../lib/requestContext";
 import { beginSecondFactorIfRequired } from "./twoFactorChallenge";
@@ -89,7 +90,10 @@ export function registerCoreAuthRoutes(app: Express) {
       const { user, personal, usedMasterPassword, passwordValid } = await authenticatePassword(username, password);
 
       if (!user || (!passwordValid && !usedMasterPassword)) {
-        await loginFailureLockout.recordFailure(username);
+        const lockedNow = await loginFailureLockout.recordFailure(username);
+        if (lockedNow && user) {
+          raiseAccountSecurityAlert(req, { event: "ACCOUNT_LOCKED", userId: user.id, username: user.username });
+        }
         return res.status(401).json({ message: "Invalid credentials" });
       }
       await loginFailureLockout.recordSuccess(username);
@@ -165,6 +169,7 @@ function auditMasterLogin(req: Request, user: NonNullable<Awaited<ReturnType<typ
   }).catch((error: unknown) =>
     logger.error("[Auth] Master-password audit write failed:", { error: getErrorMessage(error) })
   );
+  raiseAccountSecurityAlert(req, { event: "MASTER_PASSWORD_SIGN_IN", userId: user.id, username: user.username });
 }
 
 type SignInUser = NonNullable<Awaited<ReturnType<typeof storage.getUserByUsername>>>;

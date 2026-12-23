@@ -10,6 +10,7 @@ import { z } from "zod";
 import { logger } from "../../lib/logger";
 import { SESSION_COOKIE_NAME } from "../../services/security/sessionCookiePolicy";
 import { storage } from "../../storage";
+import { raiseAccountSecurityAlert } from "../../services/security/accountSecurityAlerts";
 import { MIN_PASSWORD_LENGTH, isPasswordTooShort } from "@shared/passwordPolicy";
 import {
   advanceCurrentSessionAfterPasswordChange,
@@ -149,6 +150,7 @@ export function registerCoreAuthSessionRoutes(app: Express) {
         await new Promise<void>((resolve, reject) => {
           req.session.save((error: unknown) => (error ? reject(error) : resolve()));
         });
+        raiseAccountSecurityAlert(req, { event: "PASSWORD_CHANGED", userId: user.id, username: user.username });
 
         res.json({ ok: true });
       } catch (error: unknown) {

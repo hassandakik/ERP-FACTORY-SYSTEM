@@ -2,6 +2,7 @@ import type { PoolClient } from "pg";
 import { vi } from "vitest";
 
 import { pool } from "../../server/db";
+import { settleAccountSecurityAlerts } from "../../server/services/security/accountSecurityAlerts";
 
 /**
  * Sends every `pool.connect` / `pool.query` (and so every drizzle `db` call)
@@ -56,6 +57,9 @@ export async function withRolledBackPool<T>(work: (client: PoolClient) => Promis
     unroute = routePoolToClient(client);
     return await work(client);
   } finally {
+    // Account-security alerts run just after the request that raised them;
+    // let them finish here rather than inside the next test's transaction.
+    await settleAccountSecurityAlerts().catch(() => undefined);
     unroute?.();
     await client.query("ROLLBACK").catch(() => undefined);
     client.release();
