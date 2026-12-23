@@ -3,6 +3,7 @@
     "version": "3.39.0",
     "date": "2026-12-23",
     "changes": [
+      "Review changes to Factory loading proforma links and close verified trips through the isolated connector.",
       "Add separate approvals for individual dispatch barcode scans and scan removals on open trips.",
       "Allow approved Factory daybook description corrections and removal for nonfinancial container document events.",
       "Support separately approved stock item creation, import and unused item removal in the isolated connector.",

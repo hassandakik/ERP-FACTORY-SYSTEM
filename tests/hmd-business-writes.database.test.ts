@@ -165,9 +165,23 @@ describe("ledger actions", () => {
           };
         }
         const scan = resource === "factory.loading.scan";
-        const loading = scan || resource === "factory.loading";
+        const link = resource === "factory.stock-allocation" && action === "edit";
+        const closing = resource === "factory.loading" && action === "finalize";
+        const loading = link || scan || resource === "factory.loading";
         async function loadingInput(): Promise<Record<string, Json>> {
           const { orderId } = await orderInput();
+          if (link) {
+            const customer = (
+              await db.query("update customer_orders set status='LOADING' where id=$1 returning customer_id", [orderId])
+            ).rows[0].customer_id;
+            const target = (
+              await db.query(
+                "insert into customer_proformas(company_id,customer_id,name,is_active) values($1,$2,'New plan',true) returning id",
+                [companyId, customer]
+              )
+            ).rows[0].id;
+            return { orderId, proformaId: target };
+          }
           if (!scan && action === "create") return { orderId, tripNumber: 1, notes: "Fixture" };
           const location = (
             await db.query("insert into locations(company_id,code,name) values($1,'L','Store') returning id", [
@@ -196,13 +210,14 @@ describe("ledger actions", () => {
               [companyId, orderId, employeeId]
             )
           ).rows[0].id;
-          if (scan) {
+          if (scan || closing) {
             const trip = { orderId, dispatchId: Number(dispatchId) };
             if (action === "create") return { ...trip, scanCode: "REF001" };
             const saved = await db.query(
               "insert into factory_loading_dispatch_scans(company_id,order_id,dispatch_id,bale_id,bale_reference,article_code,product_name,weight_kg,scanned_by_user_id,scanned_by_username) values($1,$2,$3,$4,'REF001','B','Sample',45,$5,'Fixture') returning id",
               [companyId, orderId, dispatchId, bale, employeeId]
             );
+            if (closing) return { ...trip, discrepancyReason: "Reviewed physical manifest" };
             return { ...trip, scanId: Number(saved.rows[0].id), reason: "Wrong trip" };
           }
           return { orderId, dispatchId: Number(dispatchId), lines: [{ articleCode: "B", expectedQty: 1 }] };
@@ -324,6 +339,22 @@ describe("ledger actions", () => {
           await expect(post.run()).rejects.toThrow();
           await db.query("rollback to before_write");
           expect(await count()).toBe(action === "delete" ? 1 : 0);
+          return;
+        }
+        if (link) {
+          expect(
+            (await db.query("select proforma_id_used from customer_orders where id=$1", [request.orderId])).rows[0]
+              .proforma_id_used
+          ).toBe(request.proformaId);
+          await expect(post.run()).rejects.toThrow();
+          return;
+        }
+        if (closing) {
+          expect(
+            (await db.query("select status from factory_loading_dispatches where id=$1", [request.dispatchId])).rows[0]
+              .status
+          ).toBe("CLOSED");
+          await expect(post.run()).rejects.toThrow();
           return;
         }
         if (loading) {

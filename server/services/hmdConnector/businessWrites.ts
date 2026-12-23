@@ -1,3 +1,4 @@
+import { linkPlan, linkSchema, closePlan, closeSchema } from "./businessTrip";
 import { scanPlan, scanSchemas } from "./businessScan";
 import { daybookPlan, daybookSchemas } from "./businessDaybook";
 import { stockPlan, stockSchemas } from "./businessStock";
@@ -28,6 +29,20 @@ const version = "ledger-v1";
 const prefix = "business.";
 type Spec = (typeof entries)[number];
 function adapter({ routeId, resource, action }: Spec) {
+  if (resource === "factory.stock-allocation" && action === "edit")
+    return {
+      action: "edit" as const,
+      schema: linkSchema,
+      label: "replace proforma link and clear expected lines (zero unlinks)",
+      plan: linkPlan,
+    };
+  if (resource === "factory.loading" && action === "finalize")
+    return {
+      action: "finalize" as const,
+      schema: closeSchema,
+      label: "close scanned trip and freeze its manifest",
+      plan: closePlan,
+    };
   if ((resource === "erp.stock" || resource === "erp.stock.import") && Object.hasOwn(stockSchemas, action)) {
     const change = action as keyof typeof stockSchemas;
     return {

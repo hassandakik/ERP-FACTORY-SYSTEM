@@ -2484,11 +2484,11 @@
     },
     {
       "path": "server/services/hmdConnector/businessWrites.ts",
-      "blobSha": "711d8bc824feb8d3b3da8ae2485bd7dcb49aaf44"
+      "blobSha": "f9500ceaa8b17e375ade427274781209665e1471"
     },
     {
       "path": "tests/hmd-business-writes.database.test.ts",
-      "blobSha": "330e08e24bd55b613e4453b389d53aa604888251"
+      "blobSha": "4b61ff4cbf343fb7e85b6d7f12ebb7eb8a831edc"
     },
     {
       "path": "server/routes/ledger/ledgerAccountCreate.ts",
@@ -2669,6 +2669,18 @@
     {
       "path": "server/routes/factory/customer-orders/loading-dispatch-scan/loadingDispatchScanRoutes.ts",
       "blobSha": "de0bcb18546220ed9a967ef6359b51420def1494"
+    },
+    {
+      "path": "server/services/hmdConnector/businessTrip.ts",
+      "blobSha": "16c84b8ae50fc5179e48feace490ef7f154d3858"
+    },
+    {
+      "path": "server/routes/factory/customer-orders/loading-dispatch-lifecycle/registerLoadingDispatchCloseRoute.ts",
+      "blobSha": "9ce6eb219fb5ccf7c8362dead29bafd152dbaae2"
+    },
+    {
+      "path": "server/routes/factory/customer-orders/order-crud/linkProformaAtomic.ts",
+      "blobSha": "e4ec9f6da63c3a2e8e802eb5985967a289073ffa"
     }
   ]
 }

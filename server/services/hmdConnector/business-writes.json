@@ -640,5 +640,23 @@
       "mod_factory"
     ],
     "permission": "factory.containers"
+  },
+  {
+    "resource": "factory.stock-allocation",
+    "action": "edit",
+    "routeId": "PATCH /api/factory/customer-orders/:id/link-proforma#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.customer_orders"
+  },
+  {
+    "resource": "factory.loading",
+    "action": "finalize",
+    "routeId": "POST /api/factory/customer-orders/:id/loading-dispatches/:dispatchId/close#1",
+    "features": [
+      "mod_factory"
+    ],
+    "permission": "factory.containers"
   }
 ]
