@@ -1,10 +1,11 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { API } from "@/lib/api/endpoints";
 import { queryClient } from "@/lib/queryClient";
 import type { SettingsUserRow } from "../settingsTypes";
 
-const ALL_USERS = "/api/users";
-const COMPANY_USERS = "/api/factory/users";
+const ALL_USERS = API.user.logins.path;
+const COMPANY_USERS = API.user.companyUsers.path;
 
 /** Reload both user lists after a user is added, changed or removed. */
 export function refreshSettingsUsers() {
@@ -12,7 +13,7 @@ export function refreshSettingsUsers() {
 }
 
 /**
- * The users this screen manages. ERP lists every login, but `/api/users` holds only the login itself:
+ * The users this screen manages. ERP lists every login, but that list holds only the login itself:
  * role, app access, pages and hidden fields come from the company's list. Both must load before a user
  * can be edited, because the editor saves the whole access profile.
  */

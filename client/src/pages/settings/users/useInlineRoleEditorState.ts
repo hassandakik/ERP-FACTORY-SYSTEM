@@ -164,7 +164,7 @@ function useSaveRoleMutation(
     mutationFn: () => saveRoleAssignment(input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [`/api/users/${userId}/company-roles`] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/user-locations/bulk", userId] });
+      void queryClient.invalidateQueries({ queryKey: [API.user.locationsBulk.path, userId] });
       void queryClient.invalidateQueries({ queryKey: ["/api/my-locations"] });
       toast({ title: isEditing ? "Role updated" : "Role assigned" });
       onSaved();
