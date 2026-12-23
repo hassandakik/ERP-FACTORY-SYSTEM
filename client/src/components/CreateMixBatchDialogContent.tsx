@@ -7,6 +7,8 @@ import { useCreateMixBatchDialogState } from "./useCreateMixBatchDialogState";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { formatNumber } from "@/lib/format/numbers";
 
+const ACTIONS_HEADING = <span className="sr-only">Actions</span>;
+
 export function CreateMixBatchDialogContent({
   handleRemoveSource,
   selectedSources,
@@ -22,7 +24,7 @@ export function CreateMixBatchDialogContent({
             <TableHead className="text-end">Weight (kg)</TableHead>
             <TableHead className="text-end">Cost/kg</TableHead>
             <TableHead className="text-end">Total Cost</TableHead>
-            <TableHead className="w-12"></TableHead>
+            <TableHead className="w-12">{ACTIONS_HEADING}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

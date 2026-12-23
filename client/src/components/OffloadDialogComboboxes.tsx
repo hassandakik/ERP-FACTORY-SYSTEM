@@ -55,17 +55,12 @@ export function LocationCombobox({
 }: LocationComboboxProps) {
   const [open, setOpen] = useState(false);
   const selectedLocation = locations.find((location) => location.id.toString() === value);
+  const trigger = { role: "combobox", "aria-expanded": open, "aria-label": "Destination Location" };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className="w-full justify-between"
-          data-testid={testId}
-        >
+        <Button variant="outline" {...trigger} className="w-full justify-between" data-testid={testId}>
           {selectedLocation ? selectedLocation.name : placeholder}
           <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>

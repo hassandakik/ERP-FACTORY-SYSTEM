@@ -110,7 +110,7 @@ export function LabelPrintSettings() {
                 setPaperFormatSetting(f);
               }}
             >
-              <SelectTrigger data-testid="select-paper-format">
+              <SelectTrigger aria-label="Paper Format" data-testid="select-paper-format">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -128,7 +128,7 @@ export function LabelPrintSettings() {
           <div className="space-y-2">
             <Label>Print Mode</Label>
             <Select value={mode} onValueChange={handleModeChange}>
-              <SelectTrigger data-testid="select-print-mode">
+              <SelectTrigger aria-label="Print Mode" data-testid="select-print-mode">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -149,7 +149,7 @@ export function LabelPrintSettings() {
                 <Label>Zebra Printer</Label>
                 <div className="flex gap-2">
                   <Select value={printer} onValueChange={handlePrinterChange}>
-                    <SelectTrigger data-testid="select-zebra-printer" className="flex-1">
+                    <SelectTrigger aria-label="Zebra Printer" data-testid="select-zebra-printer" className="flex-1">
                       <SelectValue placeholder="Select printer..." />
                     </SelectTrigger>
                     <SelectContent>

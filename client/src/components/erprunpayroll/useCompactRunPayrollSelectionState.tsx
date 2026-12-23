@@ -8,6 +8,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { useERPRunPayrollModel } from "./useERPRunPayrollModel";
 
+const ACTIONS_HEADING = <span className="sr-only">Actions</span>;
+
 type PayrollModel = ReturnType<typeof useERPRunPayrollModel>;
 
 type GroupKey = number | "ungrouped";
@@ -112,7 +114,7 @@ export function useCompactRunPayrollSelectionState({ model }: Pick<CompactRunPay
             <Table mobileLayout="cards">
               <TableHeader>
                 <TableRow className="bg-muted/10 hover:bg-muted/10">
-                  <TableHead className="w-12"></TableHead>
+                  <TableHead className="w-12">{ACTIONS_HEADING}</TableHead>
                   <TableHead className="min-w-[220px]">Worker</TableHead>
                   <TableHead className="min-w-[150px]">Department</TableHead>
                   <TableHead className="w-32 text-end">Salary</TableHead>

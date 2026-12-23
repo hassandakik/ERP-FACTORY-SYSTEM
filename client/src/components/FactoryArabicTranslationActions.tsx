@@ -138,7 +138,7 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
                   setPreview(null);
                 }}
               >
-                <SelectTrigger data-testid="select-arabic-import-mode">
+                <SelectTrigger aria-label="Update mode" data-testid="select-arabic-import-mode">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

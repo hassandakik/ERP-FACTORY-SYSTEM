@@ -45,6 +45,7 @@ export function OfflineSavedWorkspace() {
         >
           <h1 className="text-xl font-semibold">Open a prepared company</h1>
           <select
+            aria-label="Prepared company"
             className="w-full border rounded p-2 bg-background"
             value={selected}
             disabled={busy}
@@ -61,6 +62,7 @@ export function OfflineSavedWorkspace() {
             autoComplete="off"
             value={passphrase}
             onChange={(e) => setPassphrase(e.target.value)}
+            aria-label="Offline passphrase"
             placeholder="Offline passphrase"
           />
           <Button disabled={busy || !selected || !passphrase} type="submit">

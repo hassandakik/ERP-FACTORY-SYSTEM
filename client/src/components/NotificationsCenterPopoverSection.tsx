@@ -148,7 +148,7 @@ export function NotificationsCenterPopoverSection({
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-96 p-0" data-testid="popover-notifications">
+      <PopoverContent align="end" className="w-96 p-0" aria-label="Notifications" data-testid="popover-notifications">
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b">
           <div>

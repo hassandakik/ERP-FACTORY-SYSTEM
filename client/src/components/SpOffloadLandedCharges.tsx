@@ -80,7 +80,11 @@ export function SpOffloadLandedCharges({
           <div className="col-span-2 sm:col-span-4">
             <Label className="text-xs">Type</Label>
             <Select value={charge.chargeType} onValueChange={(v) => costs.updateCharge(idx, "chargeType", v)}>
-              <SelectTrigger className="h-8 text-xs mt-1" data-testid={`select-sp-charge-type-${idx}`}>
+              <SelectTrigger
+                aria-label="Type"
+                className="h-8 text-xs mt-1"
+                data-testid={`select-sp-charge-type-${idx}`}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -127,7 +131,11 @@ export function SpOffloadLandedCharges({
                   value={charge.prepaidChargeId}
                   onValueChange={(v) => costs.updateCharge(idx, "prepaidChargeId", v)}
                 >
-                  <SelectTrigger className="h-8 text-xs" data-testid={`select-sp-charge-prepaid-${idx}`}>
+                  <SelectTrigger
+                    aria-label="Prepaid"
+                    className="h-8 text-xs"
+                    data-testid={`select-sp-charge-prepaid-${idx}`}
+                  >
                     <SelectValue placeholder="Select prepaid" />
                   </SelectTrigger>
                   <SelectContent>

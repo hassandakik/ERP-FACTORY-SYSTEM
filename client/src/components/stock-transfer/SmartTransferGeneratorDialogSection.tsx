@@ -9,6 +9,11 @@ import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSmartTransferGeneratorDialogState } from "./useSmartTransferGeneratorDialogState";
 import { SmartTransferGeneratorDialogSectionTableBody } from "./SmartTransferGeneratorDialogSectionTableBody";
 
+const DETAILS_HEADING = <span className="sr-only">Details</span>;
+const ACTIONS_HEADING = <span className="sr-only">Actions</span>;
+
+const QUANTITY_FIELD = { min: "1", step: "1", "aria-label": "Quantity" } as const;
+
 export function SmartTransferGeneratorDialogSection({
   addManualLine,
   editedShortfall,
@@ -110,7 +115,7 @@ export function SmartTransferGeneratorDialogSection({
             <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-20 bg-background">
                 <TableRow>
-                  <TableHead className="w-9"></TableHead>
+                  <TableHead className="w-9">{DETAILS_HEADING}</TableHead>
                   <TableHead className="min-w-[190px]">Item</TableHead>
                   <TableHead className="min-w-[150px]">Source</TableHead>
                   <TableHead className="text-end">Available</TableHead>
@@ -118,7 +123,7 @@ export function SmartTransferGeneratorDialogSection({
                   <TableHead className="text-end">Sold since</TableHead>
                   <TableHead className="text-end">Dest + OTW</TableHead>
                   <TableHead className="w-28 text-end">Suggested</TableHead>
-                  <TableHead className="w-10"></TableHead>
+                  <TableHead className="w-10">{ACTIONS_HEADING}</TableHead>
                 </TableRow>
               </TableHeader>
               <SmartTransferGeneratorDialogSectionTableBody
@@ -135,14 +140,14 @@ export function SmartTransferGeneratorDialogSection({
             </Table>
           </div>
 
-          <div className="border-t p-4">
+          <div className="border-t p-4" data-testid="smart-transfer-manual">
             <div className="mb-2 flex items-center gap-2">
               <Plus className="h-4 w-4" />
               <p className="text-sm font-medium">Add another item manually</p>
             </div>
             <div className="grid gap-2 md:grid-cols-[minmax(180px,1fr)_minmax(150px,220px)_100px_auto]">
               <Select value={manualItemId?.toString() ?? ""} onValueChange={(value) => setManualItemId(Number(value))}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Stock item">
                   <SelectValue placeholder="Stock item" />
                 </SelectTrigger>
                 <SelectContent>
@@ -157,7 +162,7 @@ export function SmartTransferGeneratorDialogSection({
                 value={manualSourceId?.toString() ?? ""}
                 onValueChange={(value) => setManualSourceId(Number(value))}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Source">
                   <SelectValue placeholder="Source" />
                 </SelectTrigger>
                 <SelectContent>
@@ -169,8 +174,7 @@ export function SmartTransferGeneratorDialogSection({
                 </SelectContent>
               </Select>
               <NumericInput
-                min="1"
-                step="1"
+                {...QUANTITY_FIELD}
                 value={manualQuantity}
                 onChange={(event) => setManualQuantity(event.target.value)}
               />

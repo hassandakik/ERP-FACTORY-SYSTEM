@@ -19,6 +19,8 @@ import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { jsonRequest, type FrenchCatalogRow, type PreviewRow } from "./FactoryFrenchCatalogManagerHelpers";
 
+const ACTIONS_HEADING = <span className="sr-only">Actions</span>;
+
 export function FactoryFrenchCatalogManager() {
   const { language } = useApplicationLanguage();
   const { toast } = useToast();
@@ -226,7 +228,7 @@ export function FactoryFrenchCatalogManager() {
               <TableHead>Français</TableHead>
               <TableHead>Catégorie FR</TableHead>
               <TableHead>État</TableHead>
-              <TableHead />
+              <TableHead>{ACTIONS_HEADING}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

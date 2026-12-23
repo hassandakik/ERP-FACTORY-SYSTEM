@@ -23,8 +23,6 @@ interface LocationPrice {
   sellingPrice: string;
 }
 
-export type TransactionUpdates = Partial<Pick<Transaction, "stockItemId" | "quantity" | "rate">>;
-
 export function useStockItemDetailsEditState(
   stockItemId: StockItemDetailsDialogProps["stockItemId"],
   open: StockItemDetailsDialogProps["open"]
@@ -40,11 +38,6 @@ export function useStockItemDetailsEditState(
   const [editedGradeId, setEditedGradeId] = useState<number | null>(null);
   const [editedCategoryId, setEditedCategoryId] = useState<number | null>(null);
   const [editedSellingPrice, setEditedSellingPrice] = useState("");
-
-  const [editingTransaction, setEditingTransaction] = useState<number | null>(null);
-  const [editedStockItemId, setEditedStockItemId] = useState<number | null>(null);
-  const [editedQuantity, setEditedQuantity] = useState("");
-  const [editedRate, setEditedRate] = useState("");
 
   const [newAliasCode, setNewAliasCode] = useState("");
   const [newAliasDescription, setNewAliasDescription] = useState("");
@@ -79,15 +72,6 @@ export function useStockItemDetailsEditState(
       return res.json();
     },
     enabled: open,
-  });
-
-  const { data: allStockItems = [] } = useQuery<StockItem[]>({
-    queryKey: [API.stockItems.light.path],
-    enabled: open && editingTransaction !== null,
-    staleTime: 10 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    refetchOnMount: false,
-    refetchOnReconnect: false,
   });
 
   const { data: transactions = [], isLoading: loadingTransactions } = useQuery<Transaction[]>({
@@ -130,30 +114,6 @@ export function useStockItemDetailsEditState(
       toast({
         title: "Update Failed",
         description: error.message || "Failed to update stock item",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const updateTransactionMutation = useMutation({
-    mutationFn: async ({ id, type, updates }: { id: number; type: string; updates: TransactionUpdates }) => {
-      const endpoint = type === "transfer" ? `/api/stock-transfer-items/${id}` : `/api/stock-adjustment-items/${id}`;
-      const response = await apiRequest("PATCH", endpoint, updates);
-      return response.json();
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}/voucher-history`] });
-      setEditingTransaction(null);
-      toast({
-        title: "Transaction Updated",
-        description: "Transaction updated successfully",
-      });
-    },
-    onError: (error: Error) => {
-      if (error._handledGlobally) return;
-      toast({
-        title: "Update Failed",
-        description: error.message || "Failed to update transaction",
         variant: "destructive",
       });
     },
@@ -224,14 +184,6 @@ export function useStockItemDetailsEditState(
     setEditedCategoryId,
     editedSellingPrice,
     setEditedSellingPrice,
-    editingTransaction,
-    setEditingTransaction,
-    editedStockItemId,
-    setEditedStockItemId,
-    editedQuantity,
-    setEditedQuantity,
-    editedRate,
-    setEditedRate,
     newAliasCode,
     setNewAliasCode,
     newAliasDescription,
@@ -247,7 +199,6 @@ export function useStockItemDetailsEditState(
     stockGroups,
     stockGrades,
     stockCategories,
-    allStockItems,
     transactions,
     loadingTransactions,
     codeAliases,
@@ -256,7 +207,6 @@ export function useStockItemDetailsEditState(
     locationPrices,
     loadingLocationPrices,
     updateItemMutation,
-    updateTransactionMutation,
     createAliasMutation,
     deleteAliasMutation,
   };
