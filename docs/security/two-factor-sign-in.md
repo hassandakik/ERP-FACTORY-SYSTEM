@@ -73,4 +73,4 @@ that works there.
 | Pending step after the password | `server/routes/auth/twoFactorChallenge.ts` |
 | `POST /api/auth/2fa/enroll/start`, `/enroll/confirm`, `/verify` | `server/routes/auth/twoFactorRoutes.ts` |
 | Sign-in dialog | `client/src/pages/LoginTwoFactorDialog.tsx` |
-| Tests | `tests/two-factor-totp.test.ts`, `tests/two-factor-sign-in.test.ts`, `tests/ui/login-two-factor.test.tsx` |
+| Tests | `tests/two-factor-totp.test.ts`, `tests/two-factor-sign-in.test.ts`, `tests/ui/login-behavior.test.tsx` |

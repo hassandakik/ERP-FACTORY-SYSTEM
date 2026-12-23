@@ -68,7 +68,7 @@ describe("two-factor sign-in", () => {
       const start = await browser.post("/api/auth/2fa/enroll/start");
       expect(start.status).toBe(200);
       expect(start.body.secret).toMatch(/^[A-Z2-7]{32}$/);
-      expect(start.body.otpauthUri).toContain(`secret=${start.body.secret}`);
+      expect(new URL(start.body.otpauthUri).searchParams.get("secret")).toBe(start.body.secret);
       expect(start.body.accountName).toBe(w.username);
 
       const wrong = await browser.post("/api/auth/2fa/enroll/confirm", { code: "000000" });
