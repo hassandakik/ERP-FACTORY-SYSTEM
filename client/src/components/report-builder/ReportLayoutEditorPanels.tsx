@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
 import type { TemplateDefinition, TemplateWorksheet } from "@shared/reportBuilder/templateDefinition";
@@ -96,6 +97,24 @@ export function WorksheetTabs({ worksheets, activeKey, disabled, onSelect, onAdd
 function withinLimit(n: number, max: number): boolean {
   return Number.isInteger(n) && n >= 1 && n <= max;
 }
+/** A row or column number. It can be emptied while typing; leaving it unfinished shows the current cell again. */
+function CoordinateInput({ value, max, onChange }: { value: number; max: number; onChange: (n: number) => void }) {
+  const [unfinished, setUnfinished] = useState<string | null>(null);
+  return (
+    <NumericInput
+      min={1}
+      max={max}
+      value={unfinished ?? value}
+      onBlur={() => setUnfinished(null)}
+      onChange={(e) => {
+        const n = Number(e.target.value);
+        const valid = withinLimit(n, max);
+        setUnfinished(valid ? null : e.target.value);
+        if (valid) onChange(n);
+      }}
+    />
+  );
+}
 export type NewSectionKind = "label" | "pending" | "table";
 interface CellToolbarProps {
   definition: TemplateDefinition;
@@ -110,27 +129,11 @@ export function CellToolbar({ definition, selection, disabled, addSection }: Cel
     <div className="flex flex-wrap items-end gap-2">
       <label className="w-28 text-sm">
         Go to row
-        <NumericInput
-          min={1}
-          max={L.rows}
-          value={row}
-          onChange={(e) => {
-            const n = Number(e.target.value);
-            if (withinLimit(n, L.rows)) setRow(n);
-          }}
-        />
+        <CoordinateInput max={L.rows} value={row} onChange={setRow} />
       </label>
       <label className="w-28 text-sm">
         Go to column
-        <NumericInput
-          min={1}
-          max={L.columns}
-          value={column}
-          onChange={(e) => {
-            const n = Number(e.target.value);
-            if (withinLimit(n, L.columns)) setColumn(n);
-          }}
-        />
+        <CoordinateInput max={L.columns} value={column} onChange={setColumn} />
       </label>
       <Button type="button" variant="outline" disabled={disabled} onClick={() => addSection("label")}>
         Add label

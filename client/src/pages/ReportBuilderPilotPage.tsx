@@ -133,9 +133,9 @@ function OpenedTemplateView({
         </details>
       )}
       <ReportLayoutEditor
-        key={opened.version.id}
+        key={editor.start.session}
         templateId={opened.template.id}
-        latestVersionId={opened.version.id}
+        latestVersionId={editor.start.versionId}
         initialDefinition={opened.definition}
         sourceArtifactId={opened.sourceArtifactId}
         sessionScopeKey={actorId + ":" + companyId}
@@ -149,7 +149,7 @@ function OpenedTemplateView({
         historyAdapter={api.history}
         scheduleAdapter={api.schedules}
         deliveryAdapter={api.delivery}
-        onSave={api.save}
+        onSave={editor.saveDraft}
       />
     </>
   );

@@ -32,6 +32,11 @@ export function useEditorHistory(initialDefinition: TemplateDefinition, readOnly
       return false;
     }
   };
+  // The "saved" notice describes the state just left, so stepping through history withdraws it.
+  const step = (move: typeof undoEditor) => {
+    setHistory(move(history));
+    setNotice("");
+  };
   return {
     history,
     definition,
@@ -46,8 +51,8 @@ export function useEditorHistory(initialDefinition: TemplateDefinition, readOnly
     notice,
     setNotice,
     apply,
-    undo: () => setHistory(undoEditor(history)),
-    redo: () => setHistory(redoEditor(history)),
+    undo: () => step(undoEditor),
+    redo: () => step(redoEditor),
   };
 }
 export type EditorHistoryState = ReturnType<typeof useEditorHistory>;

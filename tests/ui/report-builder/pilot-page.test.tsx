@@ -11,6 +11,7 @@ import {
   lastSent,
   openEditor,
   openPilot,
+  saveDraft,
   refused,
   sentCount,
   settled,
@@ -192,6 +193,27 @@ describe("opening a template", () => {
     expect(await screen.findByText("Read only")).toBeVisible();
     expect(screen.getByRole("button", { name: "Add label" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "A1 title" })).toHaveTextContent("Rent roll");
+  });
+
+  it("treats a saved draft as the open version, which is not published", async () => {
+    const template = rent();
+    template.versions[0].state = "published";
+    const page = await openEditor(template);
+    const versions = screen.getByLabelText("Template version");
+    expect(screen.getByRole("button", { name: "Generate validated report" })).toBeInTheDocument();
+    await click(page, "Add worksheet");
+    await saveDraft(page, template);
+    expect(versions).toHaveValue(uuid(102));
+    expect(screen.getByRole("option", { name: "Version 2 · draft" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Generate validated report" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Schedule name")).not.toBeInTheDocument();
+    // Saving does not restart the editor: the step before it can still be undone.
+    expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled();
+    fireEvent.change(versions, { target: { value: uuid(101) } });
+    await click(page, "Confirm", await screen.findByRole("alertdialog"));
+    expect(await screen.findByText("Read only")).toBeVisible();
+    expect(versions).toHaveValue(uuid(101));
+    expect(screen.queryByRole("button", { name: "Sheet 1" })).not.toBeInTheDocument();
   });
 
   it("goes back to the list only after confirming that edits are discarded", async () => {

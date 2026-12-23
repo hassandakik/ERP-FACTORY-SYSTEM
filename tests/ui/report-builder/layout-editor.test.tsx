@@ -275,6 +275,35 @@ describe("history and saving", () => {
     expect(screen.getByRole("button", { name: "Redo" })).toBeDisabled();
   });
 
+  it("withdraws the saved notice once the saved edit is undone", async () => {
+    const { template, page } = await open();
+    await click(page, "Add worksheet");
+    await saveDraft(page, template);
+    expect(screen.getByText("New draft version saved.")).toBeVisible();
+    await click(page, "Undo");
+    expect(screen.getByText("Unsaved changes")).toBeVisible();
+    expect(screen.queryByText("New draft version saved.")).not.toBeInTheDocument();
+  });
+
+  it("lets the row and column be emptied and typed again", async () => {
+    const { page } = await open();
+    for (const [label, typed] of [
+      ["Go to row", "12"],
+      ["Go to column", "3"],
+    ]) {
+      const field = screen.getByLabelText(label);
+      await page.user.type(field, "{Backspace}");
+      expect(field).toHaveValue("");
+      await page.user.type(field, typed);
+      expect(field).toHaveValue(typed);
+      await page.user.type(field, "{Backspace}{Backspace}");
+      expect(field).toHaveValue("");
+      await page.user.tab();
+      // An unfinished number falls back to the cell last reached.
+      expect(field).toHaveValue(typed[0]);
+    }
+  });
+
   it("saves each draft against the version it was based on", async () => {
     const { template, page } = await open();
     await click(page, "Add worksheet");
