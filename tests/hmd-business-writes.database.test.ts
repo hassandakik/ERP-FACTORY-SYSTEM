@@ -14,7 +14,7 @@ afterAll(async () => {
 describe("ledger actions", () => {
   it.each(entries)(
     "scopes $resource $action, rejects altered and stale plans and rolls back",
-    async ({ resource, action }) => {
+    async ({ resource, action, permission }) => {
       const url = new URL(process.env.DATABASE_URL ?? "postgresql://invalid");
       if (process.env.NODE_ENV !== "test" || !["127.0.0.1", "localhost"].includes(url.hostname))
         throw Error("Local test only");
@@ -63,19 +63,44 @@ describe("ledger actions", () => {
           viewOnly: false,
           can: () => true,
         };
-        expect(rule.permission).toBe(resource === "properties.accounts" ? "properties.payments" : resource);
+        expect(rule.permission).toBe(permission);
         expect(permits({ ...access, grant: { ...grant, approve: true } }, rule, true)).toBe(true);
         expect(permits(access, rule, false)).toBe(true);
         expect(permits(access, rule, true)).toBe(false);
         expect(permits({ ...access, companyType: "retail" }, rule, false)).toBe(false);
         expect(permits({ ...access, can: (_, verb) => verb !== action }, rule, false)).toBe(false);
         const actor = { employeeId, authEpoch: "a", enrollmentEpoch: "e", familyId: "f", clientId: "c", resource: "r" };
-        const request: Json =
-          action === "create"
-            ? { name: "Created", code: "NEWLED", accountType: "Asset" }
-            : action === "edit"
-              ? { name: "Renamed", accountId }
-              : { accountId };
+        async function journal(): Promise<Record<string, Json>> {
+          const other = (
+            await db.query(
+              "insert into ledger_accounts(company_id,code,name,account_type) values($1,'TEMP2','Expense','Expense') returning id",
+              [companyId]
+            )
+          ).rows[0].id;
+          const voucherId = Number(
+            (
+              await db.query(
+                "insert into vouchers(company_id,voucher_type,voucher_date,effective_date,voucher_number,total_amount,source_module,currency,optional) values($1,'Journal','2025-01-01','2025-01-01','HMDTEST',10,$2,'USD',$3) returning id",
+                [companyId, companyType === "factory" ? "FACTORY" : "ERP", action === "finalize"]
+              )
+            ).rows[0].id
+          );
+          await db.query(
+            "insert into voucher_entries(company_id,voucher_id,ledger_account_id,debit_amount,credit_amount) values ($1,$2,$3,10,0),($1,$2,$4,0,10)",
+            [companyId, voucherId, accountId, other]
+          );
+          return action === "finalize"
+            ? { voucherId }
+            : { voucherId, reason: "Synthetic correction", reversalDate: "2025-01-02" };
+        }
+        const request: Record<string, Json> =
+          action === "reverse" || action === "finalize"
+            ? await journal()
+            : action === "create"
+              ? { name: "Created", code: "NEWLED", accountType: "Asset" }
+              : action === "edit"
+                ? { name: "Renamed", accountId }
+                : { accountId };
         function invocation(suffix: string, input: Json) {
           const op = layer.tools.find((t) => t.operation.id === base + suffix)?.operation;
           if (!op) throw Error(base);
@@ -101,6 +126,23 @@ describe("ledger actions", () => {
         await expect(invocation(".post", { previewId, request, summary: "altered" }).run()).rejects.toThrow();
         await db.query("savepoint before_write");
         await expect(post.run()).resolves.toHaveProperty("receiptId");
+        if (action === "finalize") {
+          const status = async () =>
+            (await db.query("select optional from vouchers where company_id=$1", [companyId])).rows[0].optional;
+          expect(await status()).toBe(false);
+          await expect(post.run()).rejects.toThrow();
+          await db.query("rollback to before_write");
+          expect(await status()).toBe(true);
+          return;
+        }
+        if (action === "reverse") {
+          const count = async () =>
+            (await db.query("select id from vouchers where company_id=$1", [companyId])).rowCount;
+          expect(await count()).toBe(2);
+          await db.query("rollback to before_write");
+          expect(await count()).toBe(1);
+          return;
+        }
         const audits = async () =>
           (
             await db.query(

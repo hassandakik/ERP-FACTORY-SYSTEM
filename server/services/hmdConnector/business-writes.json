@@ -73,5 +73,105 @@
       "mod_properties"
     ],
     "permission": "properties.payments"
+  },
+  {
+    "resource": "factory.vouchers.create",
+    "action": "reverse",
+    "routeId": "POST /api/vouchers/:voucherId/exact-reversal#1",
+    "features": [
+      "mod_factory",
+      "mod_accounting",
+      "page_accounts"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.vouchers.edit",
+    "action": "reverse",
+    "routeId": "POST /api/vouchers/:voucherId/exact-reversal#1",
+    "features": [
+      "mod_factory",
+      "mod_accounting",
+      "page_accounts"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.daybook",
+    "action": "reverse",
+    "routeId": "POST /api/vouchers/:voucherId/exact-reversal#1",
+    "features": [
+      "mod_factory",
+      "mod_accounting",
+      "page_accounts"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "erp.vouchers.create",
+    "action": "finalize",
+    "routeId": "POST /api/vouchers/:id/finalize#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "erp.vouchers.optional",
+    "action": "finalize",
+    "routeId": "POST /api/vouchers/:id/finalize#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "erp.daybook",
+    "action": "finalize",
+    "routeId": "POST /api/vouchers/:id/finalize#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "factory.vouchers.create",
+    "action": "finalize",
+    "routeId": "POST /api/vouchers/:id/finalize#1",
+    "features": [
+      "mod_accounting",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.daybook",
+    "action": "finalize",
+    "routeId": "POST /api/vouchers/:id/finalize#1",
+    "features": [
+      "mod_accounting",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "properties.daybook",
+    "action": "finalize",
+    "routeId": "POST /api/vouchers/:id/finalize#1",
+    "features": [
+      "mod_accounting",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
+  },
+  {
+    "resource": "properties.vouchers.create",
+    "action": "finalize",
+    "routeId": "POST /api/vouchers/:id/finalize#1",
+    "features": [
+      "mod_accounting",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
   }
 ]

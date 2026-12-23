@@ -33,7 +33,7 @@ function conflict(): never {
 function scope(companyId: number, id: number) {
   return and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.id, id));
 }
-async function administrator(tx: Tx, companyId: number, userId: string) {
+export async function administrator(tx: Tx, companyId: number, userId: string) {
   const [u] = await tx
     .select({ username: users.username })
     .from(users)

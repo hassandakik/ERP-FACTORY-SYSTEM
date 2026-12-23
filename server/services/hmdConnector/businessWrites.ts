@@ -1,3 +1,5 @@
+import { finalizePlan, finalizeSchema } from "./businessFinalize";
+import { reversalPlan, reversalSchema } from "./businessReverse";
 import {
   canonical,
   SecurityFault,
@@ -15,6 +17,13 @@ import entries from "./business-writes.json";
 const version = "ledger-v1";
 const prefix = "business.";
 function operation(b: (typeof entries)[number]) {
+  if (b.action === "finalize" && b.routeId === "POST /api/vouchers/:id/finalize#1")
+    return { ...b, action: "finalize" as const, base: prefix + b.resource + ".finalize" };
+  if (
+    b.action === "reverse" &&
+    ["factory.vouchers.create", "factory.vouchers.edit", "factory.daybook"].includes(b.resource)
+  )
+    return { ...b, action: "reverse" as const, base: prefix + b.resource + ".reverse" };
   if (
     !Object.hasOwn(ledgerSchemas, b.action) ||
     !["erp.accounts", "properties.accounts", "factory.accounting"].includes(b.resource)
@@ -71,7 +80,8 @@ export function businessWrites(crypto: SecurityCrypto) {
     );
   }
   for (const { base, resource, action } of operations) {
-    const schema = ledgerSchemas[action];
+    const schema =
+      action === "finalize" ? finalizeSchema : action === "reverse" ? reversalSchema : ledgerSchemas[action];
     const post = base + ".post";
     for (const commit of [false, true]) {
       const id = commit ? post : base + ".preview";
@@ -90,7 +100,11 @@ export function businessWrites(crypto: SecurityCrypto) {
         name: "hmd_" + id.replaceAll(".", "_"),
         description:
           (commit ? "Apply approved" : "Preview") +
-          " ledger account " +
+          (action === "finalize"
+            ? " optional USD ledger journal "
+            : action === "reverse"
+              ? " Factory USD ledger journal "
+              : " ledger account ") +
           (action === "edit" ? "rename" : action) +
           " for " +
           resource +
@@ -118,7 +132,12 @@ export function businessWrites(crypto: SecurityCrypto) {
             const input = parser.parse(intent.input) as Record<string, Json>;
             if (commit && (!intent.idempotencyKey || !checkApprovalIntent(actor, intent))) deny();
             const request = commit ? input.request : input;
-            const plan = await ledgerPlan(context as PoolClient, actor.employeeId, intent.companyId, action, request);
+            const plan =
+              action === "finalize"
+                ? await finalizePlan(context as PoolClient, actor.employeeId, intent.companyId, resource, request)
+                : action === "reverse"
+                  ? await reversalPlan(context as PoolClient, actor.employeeId, intent.companyId, request)
+                  : await ledgerPlan(context as PoolClient, actor.employeeId, intent.companyId, action, request);
             const revision = crypto.sha256(canonical({ revision: plan.revision, summary: plan.summary }));
             if (commit) {
               const entry = approvals.get(String(input.previewId));
