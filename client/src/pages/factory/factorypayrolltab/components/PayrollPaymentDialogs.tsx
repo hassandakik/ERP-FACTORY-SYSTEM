@@ -151,10 +151,7 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
       <Dialog open={printSummaryOpen} onOpenChange={setPrintSummaryOpen}>
         <DialogContent data-testid="dialog-print-summary">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-success-soft-foreground" />
-              Payment Recorded
-            </DialogTitle>
+            <PaymentSummaryTitle />
             <DialogDescription>
               {paidPayrollIds.length} worker{paidPayrollIds.length !== 1 ? "s" : ""} marked as paid. You can print a
               compact payment summary PDF.
@@ -274,5 +271,14 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
         repairMutation={repairMutation}
       />
     </>
+  );
+}
+
+function PaymentSummaryTitle() {
+  return (
+    <DialogTitle className="flex items-center gap-2">
+      <CheckCircle2 className="h-5 w-5 text-success-soft-foreground" />
+      Payment Recorded
+    </DialogTitle>
   );
 }

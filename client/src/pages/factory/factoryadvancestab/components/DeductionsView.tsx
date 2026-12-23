@@ -130,16 +130,7 @@ export function DeductionsView() {
           <div className="overflow-x-auto">
             <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>{uiLabel("worker")}</TableHead>
-                  <TableHead>{uiLabel("date")}</TableHead>
-                  <TableHead>Reason</TableHead>
-                  <TableHead className="text-end">{uiLabel("amount")}</TableHead>
-                  <TableHead>{uiLabel("status")}</TableHead>
-                  <TableHead>
-                    <span className="sr-only">{uiLabel("actions")}</span>
-                  </TableHead>
-                </TableRow>
+                <DeductionsHeaderRow />
               </TableHeader>
               <TableBody>
                 {isLoading ? (
@@ -222,6 +213,21 @@ export function DeductionsView() {
       <AddDeductionDialog {...{ addOpen, setAddOpen, form, setForm, workers, createMutation }} />
       <DeleteDeductionDialog {...{ deleteTarget, setDeleteTarget, deleteMutation }} />
     </div>
+  );
+}
+
+function DeductionsHeaderRow() {
+  return (
+    <TableRow>
+      <TableHead>{uiLabel("worker")}</TableHead>
+      <TableHead>{uiLabel("date")}</TableHead>
+      <TableHead>Reason</TableHead>
+      <TableHead className="text-end">{uiLabel("amount")}</TableHead>
+      <TableHead>{uiLabel("status")}</TableHead>
+      <TableHead>
+        <span className="sr-only">{uiLabel("actions")}</span>
+      </TableHead>
+    </TableRow>
   );
 }
 

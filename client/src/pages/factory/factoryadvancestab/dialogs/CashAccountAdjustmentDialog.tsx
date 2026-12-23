@@ -47,12 +47,7 @@ export function CashAccountAdjustmentDialog({
       }}
     >
       <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Cash Account Balance Adjustment</DialogTitle>
-          <DialogDescription>
-            Posts a correcting journal entry against the cash account without modifying any existing records.
-          </DialogDescription>
-        </DialogHeader>
+        <CashAdjustmentHeader />
 
         <div className="space-y-4 py-2">
           <div className="space-y-2">
@@ -159,6 +154,17 @@ export function CashAccountAdjustmentDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function CashAdjustmentHeader() {
+  return (
+    <DialogHeader>
+      <DialogTitle>Cash Account Balance Adjustment</DialogTitle>
+      <DialogDescription>
+        Posts a correcting journal entry against the cash account without modifying any existing records.
+      </DialogDescription>
+    </DialogHeader>
   );
 }
 

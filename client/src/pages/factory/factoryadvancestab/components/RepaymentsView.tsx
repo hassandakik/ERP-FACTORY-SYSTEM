@@ -26,6 +26,7 @@ import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRule
 import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
 import { repaymentColumns } from "./repaymentColumns";
 
+const ACTIVE_WORKERS = `${API.factory.workers.path}?active=true`;
 const NO_REPAYMENTS: RepaymentRecord[] = [];
 
 /** Every repayment of the worker selection, read page by page (the legacy array is cut at a ceiling). */
@@ -101,9 +102,9 @@ export function RepaymentsView() {
   const [filterWorker, setFilterWorker] = useState("all");
 
   const { data: workers } = useQuery<FactoryWorker[]>({
-    queryKey: companyQueryKey("/api/factory/workers?active=true", selectedCompany?.id),
+    queryKey: companyQueryKey(ACTIVE_WORKERS, selectedCompany?.id),
     queryFn: async () => {
-      const res = await fetch("/api/factory/workers?active=true", { credentials: "include" });
+      const res = await fetch(ACTIVE_WORKERS, { credentials: "include" });
       return res.json();
     },
     staleTime: 60_000,

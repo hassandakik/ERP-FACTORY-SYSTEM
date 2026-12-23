@@ -62,12 +62,7 @@ export function usePerEmployeeViewState() {
     ),
     queryFn: async () => {
       if (!empIdNum) return [];
-      const res = await fetch(
-        `/api/factory/employee-attendance/employee/${empIdNum}?startDate=${startDate}&endDate=${endDate}`,
-        { credentials: "include" }
-      );
-      if (!res.ok) throw new Error("Failed");
-      return res.json();
+      return readEmployeeAttendance(empIdNum, startDate, endDate);
     },
     enabled: Boolean(selectedCompany?.id) && !!empIdNum && !!startDate && !!endDate,
   });
@@ -144,11 +139,7 @@ export function usePerEmployeeViewState() {
   const markAllDates = (present: boolean) => setCheckedDates(Object.fromEntries(dates.map((d) => [d, present])));
   const selectedEmp = (empList ?? []).find((e) => e.id === empIdNum);
 
-  const weeks = dates.reduce<string[][]>((acc, d) => {
-    if (acc.length === 0 || acc[acc.length - 1].length === 7) acc.push([]);
-    acc[acc.length - 1].push(d);
-    return acc;
-  }, []);
+  const weeks = groupIntoWeeks(dates);
   return {
     approvalRequired,
     attendanceFailed,
@@ -181,4 +172,21 @@ export function usePerEmployeeViewState() {
     startDate,
     weeks,
   };
+}
+
+async function readEmployeeAttendance(employeeId: number, startDate: string, endDate: string): Promise<AttRecord[]> {
+  const res = await fetch(
+    `/api/factory/employee-attendance/employee/${employeeId}?startDate=${startDate}&endDate=${endDate}`,
+    { credentials: "include" }
+  );
+  if (!res.ok) throw new Error("Failed");
+  return res.json();
+}
+
+function groupIntoWeeks(dates: string[]) {
+  return dates.reduce<string[][]>((acc, d) => {
+    if (acc.length === 0 || acc[acc.length - 1].length === 7) acc.push([]);
+    acc[acc.length - 1].push(d);
+    return acc;
+  }, []);
 }

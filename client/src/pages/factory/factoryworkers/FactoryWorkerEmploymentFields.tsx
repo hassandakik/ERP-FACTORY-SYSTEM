@@ -1,9 +1,8 @@
 // Extracted from ./FactoryWorkerFormFields.tsx
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { useFactoryWorkersModel } from "./useFactoryWorkersModel";
+import { PersonField } from "../people/PersonField";
 import { PersonFormSection } from "../people/PersonFormDialog";
 
 export interface FactoryWorkersModelProps {
@@ -19,52 +18,36 @@ export function FactoryWorkerEmploymentFields({
 }) {
   return (
     <PersonFormSection title="Employment">
-      <div className="space-y-1">
-        <Label className="text-xs" htmlFor="input-position">
-          Position
-        </Label>
-        <Input
-          id="input-position"
-          value={formData.position}
-          onChange={(e) => updateField("position", e.target.value)}
-          data-testid="input-position"
-        />
-      </div>
-      <div className="space-y-1">
-        <Label className="text-xs" htmlFor="input-department">
-          Department
-        </Label>
-        <Input
-          id="input-department"
-          value={formData.department}
-          onChange={(e) => updateField("department", e.target.value)}
-          data-testid="input-department"
-        />
-      </div>
-      <div className="space-y-1">
-        <Label className="text-xs" htmlFor="input-dateJoined">
-          Date Joined
-        </Label>
-        <Input
-          id="input-dateJoined"
-          type="date"
-          value={formData.dateJoined}
-          onChange={(e) => updateField("dateJoined", e.target.value)}
-          data-testid="input-dateJoined"
-        />
-      </div>
-      <div className="space-y-1">
-        <Label className="text-xs" htmlFor="input-contractStartDate">
-          Contract Start
-        </Label>
-        <Input
-          id="input-contractStartDate"
-          type="date"
-          value={formData.contractStartDate}
-          onChange={(e) => updateField("contractStartDate", e.target.value)}
-          data-testid="input-contractStartDate"
-        />
-      </div>
+      <PersonField
+        id="input-position"
+        label="Position"
+        value={formData.position}
+        onValueChange={(v) => updateField("position", v)}
+        data-test
+      />
+      <PersonField
+        id="input-department"
+        label="Department"
+        value={formData.department}
+        onValueChange={(v) => updateField("department", v)}
+        data-test
+      />
+      <PersonField
+        id="input-dateJoined"
+        label="Date Joined"
+        type="date"
+        value={formData.dateJoined}
+        onValueChange={(v) => updateField("dateJoined", v)}
+        data-test
+      />
+      <PersonField
+        id="input-contractStartDate"
+        label="Contract Start"
+        type="date"
+        value={formData.contractStartDate}
+        onValueChange={(v) => updateField("contractStartDate", v)}
+        data-test
+      />
       <div className="space-y-1">
         <Label className="text-xs" htmlFor="select-salaryType">
           Salary Type
@@ -81,54 +64,38 @@ export function FactoryWorkerEmploymentFields({
           </SelectContent>
         </Select>
       </div>
-      <div className="space-y-1">
-        <Label className="text-xs" htmlFor="input-baseSalary">
-          Base Salary
-        </Label>
-        <NumericInput
-          id="input-baseSalary"
-          step="0.01"
-          value={formData.baseSalary}
-          onChange={(e) => updateField("baseSalary", e.target.value)}
-          data-testid="input-baseSalary"
-        />
-      </div>
-      <div className="space-y-1">
-        <Label className="text-xs" htmlFor="input-transportAllowance">
-          Transport Allowance (monthly)
-        </Label>
-        <NumericInput
-          id="input-transportAllowance"
-          step="0.01"
-          value={formData.transportAllowance}
-          onChange={(e) => updateField("transportAllowance", e.target.value)}
-          data-testid="input-transportAllowance"
-        />
-      </div>
-      <div className="space-y-1">
-        <Label className="text-xs" htmlFor="input-perBaleRate">
-          Per Bale Rate
-        </Label>
-        <NumericInput
-          id="input-perBaleRate"
-          step="0.0001"
-          value={formData.perBaleRate}
-          onChange={(e) => updateField("perBaleRate", e.target.value)}
-          data-testid="input-perBaleRate"
-        />
-      </div>
-      <div className="space-y-1">
-        <Label className="text-xs" htmlFor="input-perKgRate">
-          Per KG Rate
-        </Label>
-        <NumericInput
-          id="input-perKgRate"
-          step="0.0001"
-          value={formData.perKgRate}
-          onChange={(e) => updateField("perKgRate", e.target.value)}
-          data-testid="input-perKgRate"
-        />
-      </div>
+      <PersonField
+        id="input-baseSalary"
+        label="Base Salary"
+        step="0.01"
+        value={formData.baseSalary}
+        onValueChange={(v) => updateField("baseSalary", v)}
+        data-test
+      />
+      <PersonField
+        id="input-transportAllowance"
+        label="Transport Allowance (monthly)"
+        step="0.01"
+        value={formData.transportAllowance}
+        onValueChange={(v) => updateField("transportAllowance", v)}
+        data-test
+      />
+      <PersonField
+        id="input-perBaleRate"
+        label="Per Bale Rate"
+        step="0.0001"
+        value={formData.perBaleRate}
+        onValueChange={(v) => updateField("perBaleRate", v)}
+        data-test
+      />
+      <PersonField
+        id="input-perKgRate"
+        label="Per KG Rate"
+        step="0.0001"
+        value={formData.perKgRate}
+        onValueChange={(v) => updateField("perKgRate", v)}
+        data-test
+      />
       <div className="space-y-1">
         <Label className="text-xs" htmlFor="select-payFrequency">
           Pay Frequency
@@ -146,46 +113,34 @@ export function FactoryWorkerEmploymentFields({
         </Select>
       </div>
       {formData.payFrequency === "Weekly" && (
-        <div className="space-y-1">
-          <Label className="text-xs" htmlFor="input-weeklySalary">
-            Weekly Salary
-          </Label>
-          <NumericInput
-            id="input-weeklySalary"
-            step="0.01"
-            value={formData.weeklySalary}
-            onChange={(e) => updateField("weeklySalary", e.target.value)}
-            data-testid="input-weeklySalary"
-          />
-        </div>
+        <PersonField
+          id="input-weeklySalary"
+          label="Weekly Salary"
+          step="0.01"
+          value={formData.weeklySalary}
+          onValueChange={(v) => updateField("weeklySalary", v)}
+          data-test
+        />
       )}
       {formData.payFrequency === "Bi-Weekly" && (
-        <div className="space-y-1">
-          <Label className="text-xs" htmlFor="input-biWeeklySalary">
-            Bi-Weekly Salary
-          </Label>
-          <NumericInput
-            id="input-biWeeklySalary"
-            step="0.01"
-            value={formData.biWeeklySalary}
-            onChange={(e) => updateField("biWeeklySalary", e.target.value)}
-            data-testid="input-biWeeklySalary"
-          />
-        </div>
+        <PersonField
+          id="input-biWeeklySalary"
+          label="Bi-Weekly Salary"
+          step="0.01"
+          value={formData.biWeeklySalary}
+          onValueChange={(v) => updateField("biWeeklySalary", v)}
+          data-test
+        />
       )}
       {formData.payFrequency === "Hourly" && (
-        <div className="space-y-1">
-          <Label className="text-xs" htmlFor="input-hourlyRate">
-            Hourly Rate
-          </Label>
-          <NumericInput
-            id="input-hourlyRate"
-            step="0.0001"
-            value={formData.hourlyRate}
-            onChange={(e) => updateField("hourlyRate", e.target.value)}
-            data-testid="input-hourlyRate"
-          />
-        </div>
+        <PersonField
+          id="input-hourlyRate"
+          label="Hourly Rate"
+          step="0.0001"
+          value={formData.hourlyRate}
+          onValueChange={(v) => updateField("hourlyRate", v)}
+          data-test
+        />
       )}
       <div className="space-y-1">
         <Label className="text-xs" htmlFor="select-paymentMethod">

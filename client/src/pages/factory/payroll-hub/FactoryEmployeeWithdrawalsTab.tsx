@@ -127,16 +127,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
           <CardContent className="p-0">
             <div className="hidden sm:block">
               <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 z-30 bg-background">
-                  <TableRow>
-                    <TableHead>Employee</TableHead>
-                    <TableHead>Code</TableHead>
-                    <TableHead className="text-end">Balance</TableHead>
-                    <TableHead>
-                      <span className="sr-only">Actions</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
+                <EmployeeBalancesHeader />
                 {renderTableBody(shown, recordChanges, setSingleForm, setSingleOpen)}
               </Table>
             </div>
@@ -272,5 +263,20 @@ export default function FactoryEmployeeWithdrawalsTab() {
       </Dialog>
       {AdminDialog}
     </div>
+  );
+}
+
+function EmployeeBalancesHeader() {
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead>Employee</TableHead>
+        <TableHead>Code</TableHead>
+        <TableHead className="text-end">Balance</TableHead>
+        <TableHead>
+          <span className="sr-only">Actions</span>
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

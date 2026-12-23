@@ -165,26 +165,7 @@ export function BatchRow({
             minimumWidth="76rem"
             scrollLabel="Payroll batch workers"
           >
-            <TableHeader>
-              <TableRow className="bg-muted/30 hover:bg-muted/30 dark:bg-white/[0.04] dark:hover:bg-white/[0.04]">
-                <TableHead className="h-9 w-10 ps-8 text-xs font-semibold">
-                  <span className="sr-only">Select</span>
-                </TableHead>
-                <TableHead className="h-9 text-xs font-semibold">Worker</TableHead>
-                <TableHead className="h-9 text-center text-xs font-semibold">Present</TableHead>
-                <TableHead className="h-9 text-center text-xs font-semibold">Absent</TableHead>
-                <TableHead className="h-9 text-end text-xs font-semibold">Production Bonus</TableHead>
-                <TableHead className="h-9 text-end text-xs font-semibold">Other Bonus</TableHead>
-                <TableHead className="h-9 text-end text-xs font-semibold">Deductions</TableHead>
-                <TableHead className="h-9 text-end text-xs font-semibold">Advances</TableHead>
-                <TableHead className="h-9 text-end text-xs font-semibold">Net</TableHead>
-                <TableHead className="h-9 text-xs font-semibold">Status</TableHead>
-                <TableHead className="h-9 text-xs font-semibold">Paid On</TableHead>
-                <TableHead className="h-9 text-xs">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
+            <BatchEntriesHeader />
             <DirectoryChunks
               table
               columns={12}
@@ -222,16 +203,7 @@ export function BatchRow({
                           />
                         )}
                       </TableCell>
-                      <TableCell>
-                        <div>
-                          <p className="text-sm font-medium">
-                            {payroll.worker?.fullName || `Worker #${payroll.workerId}`}
-                          </p>
-                          {payroll.worker?.position && (
-                            <p className="text-xs text-muted-foreground">{payroll.worker.position}</p>
-                          )}
-                        </div>
-                      </TableCell>
+                      <BatchWorkerCell worker={payroll.worker} workerId={payroll.workerId} />
                       <BatchPayrollAmounts
                         payroll={payroll}
                         pendingBonus={pendingBonus}
@@ -276,6 +248,31 @@ export function BatchRow({
   );
 }
 
+function BatchEntriesHeader() {
+  return (
+    <TableHeader>
+      <TableRow className="bg-muted/30 hover:bg-muted/30 dark:bg-white/[0.04] dark:hover:bg-white/[0.04]">
+        <TableHead className="h-9 w-10 ps-8 text-xs font-semibold">
+          <span className="sr-only">Select</span>
+        </TableHead>
+        <TableHead className="h-9 text-xs font-semibold">Worker</TableHead>
+        <TableHead className="h-9 text-center text-xs font-semibold">Present</TableHead>
+        <TableHead className="h-9 text-center text-xs font-semibold">Absent</TableHead>
+        <TableHead className="h-9 text-end text-xs font-semibold">Production Bonus</TableHead>
+        <TableHead className="h-9 text-end text-xs font-semibold">Other Bonus</TableHead>
+        <TableHead className="h-9 text-end text-xs font-semibold">Deductions</TableHead>
+        <TableHead className="h-9 text-end text-xs font-semibold">Advances</TableHead>
+        <TableHead className="h-9 text-end text-xs font-semibold">Net</TableHead>
+        <TableHead className="h-9 text-xs font-semibold">Status</TableHead>
+        <TableHead className="h-9 text-xs font-semibold">Paid On</TableHead>
+        <TableHead className="h-9 text-xs">
+          <span className="sr-only">Actions</span>
+        </TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
 function BatchProductionBonusDialog({
   bonusPayrollId,
   setBonusPayrollId,
@@ -300,5 +297,16 @@ function BatchProductionBonusDialog({
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function BatchWorkerCell({ worker, workerId }: Pick<PayrollRecord, "worker" | "workerId">) {
+  return (
+    <TableCell>
+      <div>
+        <p className="text-sm font-medium">{worker?.fullName || `Worker #${workerId}`}</p>
+        {worker?.position && <p className="text-xs text-muted-foreground">{worker.position}</p>}
+      </div>
+    </TableCell>
   );
 }

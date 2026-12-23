@@ -105,16 +105,7 @@ function ExpenseDeductions({ model }: { model: FactoryPosModel }) {
         </div>
       ))}
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={model.addExpenseRow}
-          className="rounded-xl border-warning-soft-border text-warning-soft-foreground hover:border-warning hover:bg-warning-soft"
-          data-testid="button-add-deduction"
-        >
-          <Plus className="h-3.5 w-3.5 me-1" />
-          Add Deduction
-        </Button>
+        <AddExpenseButton model={model} />
         {totalExpenseAmount > 0 && (
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -136,6 +127,21 @@ function ExpenseDeductions({ model }: { model: FactoryPosModel }) {
         {model.paymentType === "CREDIT" && <CreditSaleSummary model={model} />}
       </div>
     </div>
+  );
+}
+
+function AddExpenseButton({ model }: Pick<Parameters<typeof ExpenseDeductions>[0], "model">) {
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={model.addExpenseRow}
+      className="rounded-xl border-warning-soft-border text-warning-soft-foreground hover:border-warning hover:bg-warning-soft"
+      data-testid="button-add-deduction"
+    >
+      <Plus className="h-3.5 w-3.5 me-1" />
+      Add Deduction
+    </Button>
   );
 }
 

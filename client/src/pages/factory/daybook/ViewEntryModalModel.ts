@@ -1,5 +1,5 @@
 // Extracted from ./ViewEntryModal.tsx: state, queries and handlers for ViewEntryModal.
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { companyDataKey } from "@/lib/frontendDataArchitecture";
@@ -78,15 +78,7 @@ export function useViewEntryModalModel({
     enabled: isPayrollPayment,
   });
 
-  const mixBatchQuery = useQuery<MixBatchDetail>({
-    queryKey: [`/api/factory/mix-batches/${entry.referenceId}`],
-    enabled: isMixBatchCreated,
-  });
-
-  const mixSourcesQuery = useQuery<MixBatchSource[]>({
-    queryKey: [`/api/factory/mix-batches/${entry.referenceId}/sources`],
-    enabled: isMixBatchCreated,
-  });
+  const { mixBatchQuery, mixSourcesQuery } = useMixBatchQueries(entry.referenceId, isMixBatchCreated);
 
   const loadingOrderQuery = useQuery<LoadingOrder>({
     queryKey: [`/api/factory/customer-orders/${entry.referenceId}`],
@@ -148,14 +140,14 @@ export function useViewEntryModalModel({
   const displayCurrentBalance = (balance: string | null | undefined) =>
     balancesLoading ? "Loading…" : balance == null ? "Unavailable" : formatCurrentLedgerBalance(balance);
 
+  const { data: mixBatchSources = [] } = mixSourcesQuery;
   const bales = parseBalesMeta(entry);
   const { amt, sym, totalDebit } = calculateEntryTotals(entry, viewEntries);
   const totalCredit = viewEntries.reduce((s, e) => s + apiNumber(e.creditAmount), 0);
 
   const { variant: badgeVariant, className: badgeClass } = getFactoryTxTypeBadge(entry.txType);
 
-  // Without this a failed read looks like one that never finishes.
-  const failedDetails = [
+  const failure = readFailure([
     viewEntriesQuery,
     containerQuery,
     payrollQuery,
@@ -164,11 +156,10 @@ export function useViewEntryModalModel({
     loadingOrderQuery,
     metaContainerQuery,
     otherChargeQuery,
-  ].filter((query) => query.isError && query.data === undefined);
+  ]);
 
   return {
-    detailsFailed: failedDetails.length > 0,
-    retryDetails: () => failedDetails.forEach((query) => void query.refetch()),
+    ...failure,
     isVoucherBacked,
     isBaleStockEntry,
     isBaleRemoval,
@@ -187,7 +178,7 @@ export function useViewEntryModalModel({
     supplierBalance,
     payrollSummary: payrollQuery.data,
     mixBatchDetail: mixBatchQuery.data,
-    mixBatchSources: mixSourcesQuery.data ?? [],
+    mixBatchSources,
     loadingOrder: loadingOrderQuery.data,
     metaContainerDetail: metaContainerQuery.data,
     otherChargeContainerDetail: otherChargeQuery.data,
@@ -238,4 +229,23 @@ function readMetaContainerId(entry: DaybookEntry): number | undefined {
   } catch {
     return undefined;
   }
+}
+
+function useMixBatchQueries(mixBatchId: DaybookEntry["referenceId"], enabled: boolean) {
+  const mixBatchQuery = useQuery<MixBatchDetail>({
+    queryKey: [`/api/factory/mix-batches/${mixBatchId}`],
+    enabled,
+  });
+
+  const mixSourcesQuery = useQuery<MixBatchSource[]>({
+    queryKey: [`/api/factory/mix-batches/${mixBatchId}/sources`],
+    enabled,
+  });
+  return { mixBatchQuery, mixSourcesQuery };
+}
+
+/** Without this a failed read looks like one that never finishes. */
+function readFailure(queries: Pick<UseQueryResult, "isError" | "data" | "refetch">[]) {
+  const failed = queries.filter((query) => query.isError && query.data === undefined);
+  return { detailsFailed: failed.length > 0, retryDetails: () => failed.forEach((query) => void query.refetch()) };
 }

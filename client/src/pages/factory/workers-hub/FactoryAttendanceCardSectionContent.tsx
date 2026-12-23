@@ -41,15 +41,7 @@ export function FactoryAttendanceCardSectionContent({
       {/* Desktop table */}
       <div className="attendance-table-scroll hidden overflow-x-auto sm:block">
         <MobileCardsTable className="attendance-table w-full text-sm">
-          <thead className="sticky top-0 z-30 bg-muted">
-            <tr className="border-b border-border/60">
-              <th className="text-start px-4 py-2 font-medium text-muted-foreground w-8">#</th>
-              <th className="text-start px-4 py-2 font-medium text-muted-foreground w-24">Code</th>
-              <th className="text-start px-4 py-2 font-medium text-muted-foreground">Worker Name</th>
-              <th className="text-start px-4 py-2 font-medium text-muted-foreground w-44">Status</th>
-              <th className="text-start px-4 py-2 font-medium text-muted-foreground">Notes</th>
-            </tr>
-          </thead>
+          <AttendanceTableHeader />
           <tbody>
             {visibleWorkers.map((worker) => {
               const idx = workers.findIndex((item) => item.id === worker.id);
@@ -170,5 +162,19 @@ export function FactoryAttendanceCardSectionContent({
         })}
       </div>
     </>
+  );
+}
+
+function AttendanceTableHeader() {
+  return (
+    <thead className="sticky top-0 z-30 bg-muted">
+      <tr className="border-b border-border/60">
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground w-8">#</th>
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground w-24">Code</th>
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground">Worker Name</th>
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground w-44">Status</th>
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground">Notes</th>
+      </tr>
+    </thead>
   );
 }

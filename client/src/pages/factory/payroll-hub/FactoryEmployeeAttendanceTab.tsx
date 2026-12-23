@@ -120,13 +120,7 @@ export default function FactoryEmployeeAttendanceTab() {
 
           {emps.length > 0 && (
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-              <SummaryCard
-                icon={<Users className="h-5 w-5" />}
-                label="Total"
-                value={counts.total}
-                color="text-blue-800 dark:text-blue-100"
-                testId="stat-total"
-              />
+              <TotalEmployeesCard counts={counts} />
               <SummaryCard
                 icon={<CheckCircle className="h-5 w-5" />}
                 label="Present"
@@ -189,5 +183,17 @@ export default function FactoryEmployeeAttendanceTab() {
         selectedDate={selectedDate}
       />
     </div>
+  );
+}
+
+function TotalEmployeesCard({ counts }: Pick<ReturnType<typeof useFactoryEmployeeAttendanceTabState>, "counts">) {
+  return (
+    <SummaryCard
+      icon={<Users className="h-5 w-5" />}
+      label="Total"
+      value={counts.total}
+      color="text-blue-800 dark:text-blue-100"
+      testId="stat-total"
+    />
   );
 }

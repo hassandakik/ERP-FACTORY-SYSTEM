@@ -76,13 +76,7 @@ export function RepaymentAuditDialog({
       }}
     >
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Repayment Audit — Salary Deduction Advances</DialogTitle>
-          <DialogDescription>
-            Scans every Salary Deduction advance and finds ones where the cash account is missing an entry — either the
-            voucher was deleted (Case A) or the advance was marked paid without any repayment record (Case B).
-          </DialogDescription>
-        </DialogHeader>
+        <RepaymentAuditHeader />
 
         {auditLoading ? (
           <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground justify-center">
@@ -133,29 +127,55 @@ export function RepaymentAuditDialog({
             Cancel
           </Button>
           {recordChanges.allowed && (
-            <Button
-              onClick={() => repayAuditMutation.mutate(repayAuditForm)}
-              disabled={
-                !auditData ||
-                auditData.advances.length === 0 ||
-                !repayAuditForm.cashAccountId ||
-                !repayAuditForm.repaymentDate ||
-                repayAuditMutation.isPending
-              }
-              data-testid="button-audit-confirm"
-            >
-              {repayAuditMutation.isPending ? (
-                <>
-                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                  Posting…
-                </>
-              ) : (
-                <ViewUsd prefix="Post Missing Entries — " value={sumMissingRepayments(auditData?.advances ?? [])} />
-              )}
-            </Button>
+            <PostMissingEntriesButton
+              auditData={auditData}
+              repayAuditForm={repayAuditForm}
+              repayAuditMutation={repayAuditMutation}
+            />
           )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function RepaymentAuditHeader() {
+  return (
+    <DialogHeader>
+      <DialogTitle>Repayment Audit — Salary Deduction Advances</DialogTitle>
+      <DialogDescription>
+        Scans every Salary Deduction advance and finds ones where the cash account is missing an entry — either the
+        voucher was deleted (Case A) or the advance was marked paid without any repayment record (Case B).
+      </DialogDescription>
+    </DialogHeader>
+  );
+}
+
+function PostMissingEntriesButton({
+  auditData,
+  repayAuditForm,
+  repayAuditMutation,
+}: Pick<AdvancesModel, "auditData" | "repayAuditForm" | "repayAuditMutation">) {
+  return (
+    <Button
+      onClick={() => repayAuditMutation.mutate(repayAuditForm)}
+      disabled={
+        !auditData ||
+        auditData.advances.length === 0 ||
+        !repayAuditForm.cashAccountId ||
+        !repayAuditForm.repaymentDate ||
+        repayAuditMutation.isPending
+      }
+      data-testid="button-audit-confirm"
+    >
+      {repayAuditMutation.isPending ? (
+        <>
+          <Loader2 className="h-4 w-4 me-2 animate-spin" />
+          Posting…
+        </>
+      ) : (
+        <ViewUsd prefix="Post Missing Entries — " value={sumMissingRepayments(auditData?.advances ?? [])} />
+      )}
+    </Button>
   );
 }

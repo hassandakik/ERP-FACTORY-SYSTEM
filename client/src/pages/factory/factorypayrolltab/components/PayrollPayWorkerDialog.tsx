@@ -50,12 +50,7 @@ export function PayrollPayWorkerDialog({
       }}
     >
       <DialogContent data-testid="dialog-mark-paid">
-        <DialogHeader>
-          <DialogTitle>Pay Worker</DialogTitle>
-          <DialogDescription>
-            Select the payment date and cash or bank account. This will settle the payroll liability.
-          </DialogDescription>
-        </DialogHeader>
+        <PayWorkerHeader />
         <div className="space-y-3">
           <div className="space-y-1">
             <Label className="text-xs" htmlFor="input-pay-payment-date">
@@ -97,5 +92,16 @@ export function PayrollPayWorkerDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function PayWorkerHeader() {
+  return (
+    <DialogHeader>
+      <DialogTitle>Pay Worker</DialogTitle>
+      <DialogDescription>
+        Select the payment date and cash or bank account. This will settle the payroll liability.
+      </DialogDescription>
+    </DialogHeader>
   );
 }

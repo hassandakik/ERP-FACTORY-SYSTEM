@@ -108,20 +108,7 @@ export function PerWorkerViewCard({
             </Popover>
           </div>
 
-          <div className="flex flex-col gap-1">
-            <Label className="text-xs text-muted-foreground" htmlFor="input-start-date">
-              From
-            </Label>
-            <Input
-              id="input-start-date"
-              type="date"
-              max={attendanceToday()}
-              data-testid="input-start-date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="w-40 rounded-xl bg-background/70"
-            />
-          </div>
+          <StartDateField startDate={startDate} setStartDate={setStartDate} />
 
           <div className="flex flex-col gap-1">
             <Label className="text-xs text-muted-foreground" htmlFor="input-end-date">
@@ -179,5 +166,27 @@ export function PerWorkerViewCard({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function StartDateField({
+  startDate,
+  setStartDate,
+}: Pick<Parameters<typeof PerWorkerViewCard>[0], "startDate" | "setStartDate">) {
+  return (
+    <div className="flex flex-col gap-1">
+      <Label className="text-xs text-muted-foreground" htmlFor="input-start-date">
+        From
+      </Label>
+      <Input
+        id="input-start-date"
+        type="date"
+        max={attendanceToday()}
+        data-testid="input-start-date"
+        value={startDate}
+        onChange={(e) => setStartDate(e.target.value)}
+        className="w-40 rounded-xl bg-background/70"
+      />
+    </div>
   );
 }

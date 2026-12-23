@@ -245,18 +245,22 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
             })}
             data-testid="button-export-payroll-excel"
           />
-          {payroll.canChangeExistingRecords && (
-            <Button
-              onClick={() => payroll.generateMutation.mutate()}
-              disabled={payroll.generateMutation.isPending || payroll.previewRows.length === 0}
-              data-testid="button-confirm-payroll"
-            >
-              {payroll.generateMutation.isPending ? "Generating..." : `Generate ${payroll.previewRows.length} Records`}
-            </Button>
-          )}
+          {payroll.canChangeExistingRecords && <GeneratePayrollsButton payroll={payroll} />}
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function GeneratePayrollsButton({ payroll }: Pick<Parameters<typeof PayrollPreviewDialog>[0], "payroll">) {
+  return (
+    <Button
+      onClick={() => payroll.generateMutation.mutate()}
+      disabled={payroll.generateMutation.isPending || payroll.previewRows.length === 0}
+      data-testid="button-confirm-payroll"
+    >
+      {payroll.generateMutation.isPending ? "Generating..." : `Generate ${payroll.previewRows.length} Records`}
+    </Button>
   );
 }
 

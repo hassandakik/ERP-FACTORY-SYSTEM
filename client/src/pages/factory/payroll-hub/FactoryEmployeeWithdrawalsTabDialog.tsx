@@ -71,18 +71,7 @@ export function FactoryEmployeeWithdrawalsTabDialog({
                 ))}
               </SelectContent>
             </Select>
-            {selectedEmp && (
-              <p className="text-xs text-muted-foreground mt-1">
-                Current balance:{" "}
-                <span
-                  className={
-                    parseFloat(selectedEmp.currentBalance || "0") < 0 ? "text-destructive-soft-foreground" : ""
-                  }
-                >
-                  {fmt(selectedEmp.currentBalance)}
-                </span>
-              </p>
-            )}
+            {selectedEmp && <EmployeeBalance selectedEmp={selectedEmp} />}
           </div>
           <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
             <div>
@@ -147,5 +136,20 @@ export function FactoryEmployeeWithdrawalsTabDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function EmployeeBalance({
+  selectedEmp,
+}: {
+  selectedEmp: NonNullable<Parameters<typeof FactoryEmployeeWithdrawalsTabDialog>[0]["selectedEmp"]>;
+}) {
+  return (
+    <p className="text-xs text-muted-foreground mt-1">
+      Current balance:{" "}
+      <span className={parseFloat(selectedEmp.currentBalance || "0") < 0 ? "text-destructive-soft-foreground" : ""}>
+        {fmt(selectedEmp.currentBalance)}
+      </span>
+    </p>
   );
 }

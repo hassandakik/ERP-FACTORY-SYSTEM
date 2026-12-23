@@ -105,14 +105,7 @@ export function useFactoryWorkerBonusesTabState() {
   } = useQuery<BonusRecord[]>({
     queryKey: qKey,
     enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (workerFilter !== "all") params.set("workerId", workerFilter);
-      if (statusFilter !== "all") params.set("status", statusFilter);
-      const res = await fetch(`/api/factory/worker-bonuses?${params}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed");
-      return res.json();
-    },
+    queryFn: () => readBonuses(workerFilter, statusFilter),
   });
 
   const pendingTotal = useMemo(
@@ -281,14 +274,7 @@ export function FactoryWorkerBonusesTabDialogSection({
           </div>
           <div>
             <Label htmlFor="input-worker-bonus-notes">Notes (optional)</Label>
-            <Textarea
-              id="input-worker-bonus-notes"
-              placeholder="e.g. Production bonus..."
-              value={addForm.notes}
-              onChange={(e) => setAddForm((f) => ({ ...f, notes: e.target.value }))}
-              rows={2}
-              data-testid="input-worker-bonus-notes"
-            />
+            <BonusNotesInput addForm={addForm} setAddForm={setAddForm} />
           </div>
         </div>
         <DialogFooter>
@@ -307,4 +293,29 @@ export function FactoryWorkerBonusesTabDialogSection({
       </DialogContent>
     </Dialog>
   );
+}
+
+function BonusNotesInput({
+  addForm,
+  setAddForm,
+}: Pick<Parameters<typeof FactoryWorkerBonusesTabDialogSection>[0], "addForm" | "setAddForm">) {
+  return (
+    <Textarea
+      id="input-worker-bonus-notes"
+      placeholder="e.g. Production bonus..."
+      value={addForm.notes}
+      onChange={(e) => setAddForm((f) => ({ ...f, notes: e.target.value }))}
+      rows={2}
+      data-testid="input-worker-bonus-notes"
+    />
+  );
+}
+
+async function readBonuses(workerFilter: string, statusFilter: string): Promise<BonusRecord[]> {
+  const params = new URLSearchParams();
+  if (workerFilter !== "all") params.set("workerId", workerFilter);
+  if (statusFilter !== "all") params.set("status", statusFilter);
+  const res = await fetch(`/api/factory/worker-bonuses?${params}`, { credentials: "include" });
+  if (!res.ok) throw new Error("Failed");
+  return res.json();
 }

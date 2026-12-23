@@ -89,14 +89,7 @@ export default function FactoryWorkerBonusesTab() {
         </div>
       </div>
 
-      {!isLoading && pendingTotal > 0 && (
-        <div className="flex items-center gap-2 p-3 rounded-md bg-warning-soft border border-warning-soft-border">
-          <Gift className="h-4 w-4 text-warning-soft-foreground shrink-0" />
-          <span className="text-sm text-warning-soft-foreground">
-            Pending bonuses (unpaid): <strong>{fmt(pendingTotal)}</strong>
-          </span>
-        </div>
-      )}
+      {!isLoading && <PendingBonuses total={pendingTotal} />}
 
       {isLoading ? (
         <div className="space-y-2">
@@ -270,6 +263,18 @@ function WorkerBonusFilters({
           </SelectContent>
         </Select>
       </div>
+    </div>
+  );
+}
+
+function PendingBonuses({ total }: { total: number }) {
+  if (total <= 0) return null;
+  return (
+    <div className="flex items-center gap-2 p-3 rounded-md bg-warning-soft border border-warning-soft-border">
+      <Gift className="h-4 w-4 text-warning-soft-foreground shrink-0" />
+      <span className="text-sm text-warning-soft-foreground">
+        Pending bonuses (unpaid): <strong>{fmt(total)}</strong>
+      </span>
     </div>
   );
 }

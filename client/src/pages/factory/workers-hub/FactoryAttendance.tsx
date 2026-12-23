@@ -73,16 +73,7 @@ export default function FactoryAttendance() {
       <div className="space-y-4">
         <FactoryMachineAttendanceCard date={selectedDate} kind="worker" />
         {/* Workers hub "Attendance" tab: the Payroll hub PageHeader titles the page; keep the date context only. */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline" className="rounded-full bg-background/50 px-2.5 py-1 text-[11px] font-medium">
-            {formatDate(selectedDate)}
-          </Badge>
-          {selectedDate < attendanceToday() && !canEditPastWithoutPassword([selectedDate]) && (
-            <Badge variant="secondary" className="rounded-full">
-              Earlier date — Admin approval required to save
-            </Badge>
-          )}
-        </div>
+        <AttendanceDateBadges selectedDate={selectedDate} canEditPastWithoutPassword={canEditPastWithoutPassword} />
 
         {mode === "perWorker" ? (
           <div className="space-y-3">
@@ -183,6 +174,24 @@ export default function FactoryAttendance() {
           })}
         />
       </div>
+    </div>
+  );
+}
+
+function AttendanceDateBadges({
+  selectedDate,
+  canEditPastWithoutPassword,
+}: Pick<ReturnType<typeof useFactoryAttendanceState>, "selectedDate" | "canEditPastWithoutPassword">) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Badge variant="outline" className="rounded-full bg-background/50 px-2.5 py-1 text-[11px] font-medium">
+        {formatDate(selectedDate)}
+      </Badge>
+      {selectedDate < attendanceToday() && !canEditPastWithoutPassword([selectedDate]) && (
+        <Badge variant="secondary" className="rounded-full">
+          Earlier date — Admin approval required to save
+        </Badge>
+      )}
     </div>
   );
 }

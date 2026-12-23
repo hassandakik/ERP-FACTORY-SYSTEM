@@ -68,18 +68,11 @@ export function PostAccountingPreviewDialog({
         </DialogHeader>
 
         <div className="space-y-4 py-2">
-          <div className="space-y-2">
-            <Label>
-              Cash Account to Credit <span className="text-destructive">*</span>
-            </Label>
-            <UnifiedAccountPicker
-              options={(cashAccounts || []).map((account) => ({ value: String(account.id), name: account.name }))}
-              value={postCashAccountId}
-              onChange={setPostCashAccountId}
-              placeholder={"Select cash account"}
-              testId={"select-post-cash-account"}
-            />
-          </div>
+          <CreditAccountField
+            cashAccounts={cashAccounts}
+            postCashAccountId={postCashAccountId}
+            setPostCashAccountId={setPostCashAccountId}
+          />
 
           {unvoucheredLoading ? (
             <LoadingState className="py-6" />
@@ -207,5 +200,29 @@ export function PostAccountingPreviewDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function CreditAccountField({
+  cashAccounts,
+  postCashAccountId,
+  setPostCashAccountId,
+}: Pick<
+  Parameters<typeof PostAccountingPreviewDialog>[0],
+  "cashAccounts" | "postCashAccountId" | "setPostCashAccountId"
+>) {
+  return (
+    <div className="space-y-2">
+      <Label>
+        Cash Account to Credit <span className="text-destructive">*</span>
+      </Label>
+      <UnifiedAccountPicker
+        options={(cashAccounts || []).map((account) => ({ value: String(account.id), name: account.name }))}
+        value={postCashAccountId}
+        onChange={setPostCashAccountId}
+        placeholder={"Select cash account"}
+        testId={"select-post-cash-account"}
+      />
+    </div>
   );
 }

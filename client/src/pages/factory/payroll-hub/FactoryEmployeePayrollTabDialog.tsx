@@ -143,15 +143,7 @@ export function FactoryEmployeePayrollTabDialog({
 
           <p className="text-xs text-muted-foreground">USD input</p>
           {/* Column headers */}
-          <div className="grid grid-cols-[1fr_80px_80px_80px_24px_80px_80px] gap-x-2 items-center px-3 pb-1 text-xs text-muted-foreground font-medium border-b">
-            <span>Employee</span>
-            <span className="text-end">Days</span>
-            <span className="text-end">Salary</span>
-            <span className="text-end">Advance</span>
-            <span />
-            <span className="text-end">Deduct</span>
-            <span className="text-end">Net</span>
-          </div>
+          <PayrollLinesHeader />
 
           <div className="rounded-md border divide-y">
             {employees.map((emp) => (
@@ -186,6 +178,20 @@ export function FactoryEmployeePayrollTabDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function PayrollLinesHeader() {
+  return (
+    <div className="grid grid-cols-[1fr_80px_80px_80px_24px_80px_80px] gap-x-2 items-center px-3 pb-1 text-xs text-muted-foreground font-medium border-b">
+      <span>Employee</span>
+      <span className="text-end">Days</span>
+      <span className="text-end">Salary</span>
+      <span className="text-end">Advance</span>
+      <span />
+      <span className="text-end">Deduct</span>
+      <span className="text-end">Net</span>
+    </div>
   );
 }
 

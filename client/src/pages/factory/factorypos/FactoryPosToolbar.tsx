@@ -40,17 +40,7 @@ export function FactoryPosToolbar({ model }: { model: FactoryPosModel }) {
         </Select>
       </div>
 
-      {/* Date */}
-      <div className="flex items-center gap-2">
-        <Input
-          type="date"
-          value={model.txDate}
-          onChange={(e) => model.setTxDate(e.target.value)}
-          className="h-10 w-full rounded-xl border-border/70 bg-background/60 sm:w-36"
-          aria-label="Date"
-          data-testid="input-sale-date"
-        />
-      </div>
+      <SaleDateField model={model} />
 
       {/* Currency */}
       <div className="flex items-center gap-2">
@@ -171,6 +161,21 @@ export function FactoryPosToolbar({ model }: { model: FactoryPosModel }) {
           data-testid="input-notes-mobile"
         />
       </div>
+    </div>
+  );
+}
+
+function SaleDateField({ model }: { model: FactoryPosModel }) {
+  return (
+    <div className="flex items-center gap-2">
+      <Input
+        type="date"
+        value={model.txDate}
+        onChange={(e) => model.setTxDate(e.target.value)}
+        className="h-10 w-full rounded-xl border-border/70 bg-background/60 sm:w-36"
+        aria-label="Date"
+        data-testid="input-sale-date"
+      />
     </div>
   );
 }

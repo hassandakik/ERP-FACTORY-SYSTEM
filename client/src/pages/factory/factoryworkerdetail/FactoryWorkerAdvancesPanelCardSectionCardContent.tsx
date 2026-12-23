@@ -165,22 +165,7 @@ export function FactoryWorkerAdvancesPanelCardSectionCardContent({
         </div>
       )}
       <Table mobileLayout="cards">
-        <TableHeader className="sticky top-0 z-30 bg-background">
-          <TableRow>
-            <TableHead className="w-8">
-              <span className="sr-only">Repayment History</span>
-            </TableHead>
-            <TableHead>Date</TableHead>
-            <TableHead className="text-end">Amount</TableHead>
-            <TableHead className="text-end">Remaining</TableHead>
-            <TableHead>Type</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Notes</TableHead>
-            <TableHead className="w-24">
-              <span className="sr-only">Actions</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
+        <AdvancesTableHeader />
         <TableBody>
           {!workerAdvances || workerAdvances.length === 0 ? (
             <TableRow>
@@ -253,5 +238,26 @@ export function FactoryWorkerAdvancesPanelCardSectionCardContent({
         </TableBody>
       </Table>
     </CardContent>
+  );
+}
+
+function AdvancesTableHeader() {
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead className="w-8">
+          <span className="sr-only">Repayment History</span>
+        </TableHead>
+        <TableHead>Date</TableHead>
+        <TableHead className="text-end">Amount</TableHead>
+        <TableHead className="text-end">Remaining</TableHead>
+        <TableHead>Type</TableHead>
+        <TableHead>Status</TableHead>
+        <TableHead>Notes</TableHead>
+        <TableHead className="w-24">
+          <span className="sr-only">Actions</span>
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

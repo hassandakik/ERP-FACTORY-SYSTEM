@@ -93,19 +93,7 @@ export function FactoryEmployeeAdvancesTabSection({
     <div className="border rounded-xl overflow-x-auto">
       <div className="px-3 pt-2">{rules.controls}</div>
       <Table mobileLayout="cards">
-        <TableHeader>
-          <TableRow className="bg-muted/40 hover:bg-muted/40">
-            <TableHead className="text-xs h-9 font-semibold">Employee</TableHead>
-            <TableHead className="text-xs h-9 font-semibold">Date</TableHead>
-            <TableHead className="text-xs h-9 font-semibold text-end">Amount</TableHead>
-            <TableHead className="text-xs h-9 font-semibold text-end">Remaining</TableHead>
-            <TableHead className="text-xs h-9 font-semibold">Status</TableHead>
-            <TableHead className="text-xs h-9 font-semibold">Notes</TableHead>
-            <TableHead className="text-xs h-9 w-24">
-              <span className="sr-only">Actions</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
+        <EmployeeAdvancesHeader />
         <TableBody>
           {isLoading
             ? [...Array(4)].map((_, i) => (
@@ -137,6 +125,25 @@ export function FactoryEmployeeAdvancesTabSection({
     </div>
   );
 }
+
+function EmployeeAdvancesHeader() {
+  return (
+    <TableHeader>
+      <TableRow className="bg-muted/40 hover:bg-muted/40">
+        <TableHead className="text-xs h-9 font-semibold">Employee</TableHead>
+        <TableHead className="text-xs h-9 font-semibold">Date</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end">Amount</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end">Remaining</TableHead>
+        <TableHead className="text-xs h-9 font-semibold">Status</TableHead>
+        <TableHead className="text-xs h-9 font-semibold">Notes</TableHead>
+        <TableHead className="text-xs h-9 w-24">
+          <span className="sr-only">Actions</span>
+        </TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
 function EmployeeAdvanceRow({
   adv,
   recordChanges,

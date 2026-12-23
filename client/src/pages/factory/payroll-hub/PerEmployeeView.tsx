@@ -142,16 +142,7 @@ export function PerEmployeeView() {
                 <UserX className="h-4 w-4 me-1" /> Deselect All
               </Button>
               {recordChanges.allowed && (
-                <Button
-                  onClick={handleSave}
-                  disabled={
-                    !empIdNum || !attendanceLoaded || saveMutation.isPending || dates.some((d) => d > attendanceToday())
-                  }
-                  data-testid="button-save-per-employee"
-                >
-                  <Save className="h-4 w-4 me-1" />
-                  {saveMutation.isPending ? "Saving…" : "Save"}
-                </Button>
+                <SaveAttendanceButton {...{ attendanceLoaded, dates, empIdNum, handleSave, saveMutation }} />
               )}
             </div>
           </div>
@@ -227,5 +218,27 @@ export function PerEmployeeView() {
         dates={approvalDates}
       />
     </div>
+  );
+}
+
+function SaveAttendanceButton({
+  attendanceLoaded,
+  dates,
+  empIdNum,
+  handleSave,
+  saveMutation,
+}: Pick<
+  ReturnType<typeof usePerEmployeeViewState>,
+  "attendanceLoaded" | "dates" | "empIdNum" | "handleSave" | "saveMutation"
+>) {
+  return (
+    <Button
+      onClick={handleSave}
+      disabled={!empIdNum || !attendanceLoaded || saveMutation.isPending || dates.some((d) => d > attendanceToday())}
+      data-testid="button-save-per-employee"
+    >
+      <Save className="h-4 w-4 me-1" />
+      {saveMutation.isPending ? "Saving…" : "Save"}
+    </Button>
   );
 }

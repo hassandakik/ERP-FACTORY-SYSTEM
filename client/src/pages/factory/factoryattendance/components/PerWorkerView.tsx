@@ -148,14 +148,7 @@ export function PerWorkerView() {
           ) : (
             <div className="table-responsive">
               <MobileCardsTable className="w-full text-sm">
-                <thead className="sticky top-0 z-30 bg-muted">
-                  <tr className="border-b border-border/60">
-                    <th className="text-start px-4 py-2 font-medium text-muted-foreground w-8">#</th>
-                    <th className="text-start px-4 py-2 font-medium text-muted-foreground">Date</th>
-                    <th className="text-start px-4 py-2 font-medium text-muted-foreground w-24">Day</th>
-                    <th className="text-start px-4 py-2 font-medium text-muted-foreground w-28">Present</th>
-                  </tr>
-                </thead>
+                <WorkerDaysHeader />
                 <tbody>
                   {dates.map((date, idx) => {
                     const dayName = new Date(date + "T00:00:00").toLocaleDateString(undefined, { weekday: "long" });
@@ -216,6 +209,19 @@ export function PerWorkerView() {
         dates={approvalDates}
       />
     </div>
+  );
+}
+
+function WorkerDaysHeader() {
+  return (
+    <thead className="sticky top-0 z-30 bg-muted">
+      <tr className="border-b border-border/60">
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground w-8">#</th>
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground">Date</th>
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground w-24">Day</th>
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground w-28">Present</th>
+      </tr>
+    </thead>
   );
 }
 

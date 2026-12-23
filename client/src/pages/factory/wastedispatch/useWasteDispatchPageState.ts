@@ -74,8 +74,6 @@ export function useWasteDispatchPageState() {
     placeholderData: (previous) => previous,
   });
 
-  // Load dispatches as the user scrolls; query keys include dates so old results never
-  // appear in a newly filtered history. The server returns grand totals on page 1.
   const {
     data: history,
     isLoading: historyLoading,
@@ -85,26 +83,7 @@ export function useWasteDispatchPageState() {
     hasNextPage: historyHasNextPage,
     fetchNextPage: fetchNextHistoryPage,
     refetch: refetchHistory,
-  } = useInfiniteQuery({
-    queryKey: companyQueryKey(
-      "/api/factory/waste-dispatch/history-summary",
-      companyId,
-      historyStartDate,
-      historyEndDate
-    ),
-    initialPageParam: 1,
-    queryFn: ({ pageParam }) => {
-      const params = new URLSearchParams({ page: String(pageParam), limit: String(HISTORY_PAGE_SIZE) });
-      if (historyStartDate) params.set("startDate", historyStartDate);
-      if (historyEndDate) params.set("endDate", historyEndDate);
-      return readWasteJson<HistoryResponse>(`/api/factory/waste-dispatch/history-summary?${params}`);
-    },
-    getNextPageParam: (lastPage) =>
-      lastPage.pagination.page < lastPage.pagination.totalPages ? lastPage.pagination.page + 1 : undefined,
-    staleTime: 30_000,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
+  } = useWasteDispatchHistory(companyId, historyStartDate, historyEndDate);
 
   useEffect(() => {
     const totalPages = summary?.pagination.totalPages || 1;
@@ -153,4 +132,24 @@ export function useWasteDispatchPageState() {
     fetchNextHistoryPage,
     refetchHistory,
   };
+}
+
+// Load dispatches as the user scrolls; query keys include dates so old results never
+// appear in a newly filtered history. The server returns grand totals on page 1.
+function useWasteDispatchHistory(companyId: number | undefined, startDate: string, endDate: string) {
+  return useInfiniteQuery({
+    queryKey: companyQueryKey("/api/factory/waste-dispatch/history-summary", companyId, startDate, endDate),
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams({ page: String(pageParam), limit: String(HISTORY_PAGE_SIZE) });
+      if (startDate) params.set("startDate", startDate);
+      if (endDate) params.set("endDate", endDate);
+      return readWasteJson<HistoryResponse>(`/api/factory/waste-dispatch/history-summary?${params}`);
+    },
+    getNextPageParam: (lastPage) =>
+      lastPage.pagination.page < lastPage.pagination.totalPages ? lastPage.pagination.page + 1 : undefined,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
 }

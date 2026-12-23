@@ -146,14 +146,7 @@ export function EndContractDialog({
               <Calculator className="h-4 w-4 me-2" />
               {endCalculating ? "Calculating..." : "Calculate Settlement"}
             </Button>
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">or</span>
-              </div>
-            </div>
+            <OrDivider />
             <Button
               variant="outline"
               onClick={voidAsync(handleSkipAndEnd)}
@@ -231,5 +224,18 @@ export function EndContractDialog({
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function OrDivider() {
+  return (
+    <div className="relative">
+      <div className="absolute inset-0 flex items-center">
+        <span className="w-full border-t" />
+      </div>
+      <div className="relative flex justify-center text-xs uppercase">
+        <span className="bg-background px-2 text-muted-foreground">or</span>
+      </div>
+    </div>
   );
 }

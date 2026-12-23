@@ -76,18 +76,7 @@ export function FactoryWorkersDialogs({ model }: FactoryWorkersModelProps) {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="space-y-1">
-              <Label className="text-xs" htmlFor="input-cat-name">
-                Category Name *
-              </Label>
-              <Input
-                id="input-cat-name"
-                value={catName}
-                onChange={(e) => setCatName(e.target.value)}
-                placeholder="e.g. Pressing Team A"
-                data-testid="input-cat-name"
-              />
-            </div>
+            <CategoryNameField catName={catName} setCatName={setCatName} />
             <div className="space-y-2">
               <Label className="text-xs">Workers</Label>
               <div className="border rounded-md divide-y max-h-64 overflow-y-auto">
@@ -183,5 +172,22 @@ export function FactoryWorkersDialogs({ model }: FactoryWorkersModelProps) {
         endSubmitting={endSubmitting}
       />
     </>
+  );
+}
+
+function CategoryNameField({ catName, setCatName }: Pick<FactoryWorkersModelProps["model"], "catName" | "setCatName">) {
+  return (
+    <div className="space-y-1">
+      <Label className="text-xs" htmlFor="input-cat-name">
+        Category Name *
+      </Label>
+      <Input
+        id="input-cat-name"
+        value={catName}
+        onChange={(e) => setCatName(e.target.value)}
+        placeholder="e.g. Pressing Team A"
+        data-testid="input-cat-name"
+      />
+    </div>
   );
 }

@@ -49,12 +49,7 @@ export function FactoryEmployeeBonusesTabSectionContent({
         <Table mobileLayout="cards">
           <TableHeader className="sticky top-0 z-30 bg-slate-100/90 dark:bg-slate-900/90">
             <TableRow>
-              <TableHead className="min-w-40 py-3 text-xs font-semibold uppercase tracking-wide">
-                <span className="flex items-center gap-2">
-                  <UserRound className="h-4 w-4 text-success-soft-foreground" />
-                  Employee Name
-                </span>
-              </TableHead>
+              <EmployeeColumnHeader />
               <TableHead className="min-w-36 py-3 text-xs font-semibold uppercase tracking-wide">
                 <span className="flex items-center gap-2">
                   <CalendarDays className="h-4 w-4 text-success-soft-foreground" />
@@ -151,5 +146,16 @@ export function FactoryEmployeeBonusesTabSectionContent({
         ))}
       </div>
     </>
+  );
+}
+
+function EmployeeColumnHeader() {
+  return (
+    <TableHead className="min-w-40 py-3 text-xs font-semibold uppercase tracking-wide">
+      <span className="flex items-center gap-2">
+        <UserRound className="h-4 w-4 text-success-soft-foreground" />
+        Employee Name
+      </span>
+    </TableHead>
   );
 }

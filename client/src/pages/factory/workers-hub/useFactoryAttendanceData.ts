@@ -86,16 +86,7 @@ export function useFactoryAttendanceData() {
     },
   });
 
-  const { data: attendanceWhatsappSettings } = useQuery<AttendanceWhatsappSettings>({
-    queryKey: companyQueryKey("/api/factory/settings?scope=attendance", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await factoryApiRequest("GET", "/api/factory/settings?scope=attendance");
-      if (!res.ok) throw new Error("Failed to load Attendance WhatsApp settings");
-      return res.json();
-    },
-    staleTime: 30_000,
-  });
+  const { data: attendanceWhatsappSettings } = useAttendanceWhatsappSettings(selectedCompany?.id);
 
   useEffect(() => {
     if (!data) return;
@@ -303,4 +294,17 @@ export function useFactoryAttendanceData() {
     statusFilter,
     workerSearch,
   };
+}
+
+function useAttendanceWhatsappSettings(companyId: number | undefined) {
+  return useQuery<AttendanceWhatsappSettings>({
+    queryKey: companyQueryKey("/api/factory/settings?scope=attendance", companyId),
+    enabled: Boolean(companyId),
+    queryFn: async () => {
+      const res = await factoryApiRequest("GET", "/api/factory/settings?scope=attendance");
+      if (!res.ok) throw new Error("Failed to load Attendance WhatsApp settings");
+      return res.json();
+    },
+    staleTime: 30_000,
+  });
 }

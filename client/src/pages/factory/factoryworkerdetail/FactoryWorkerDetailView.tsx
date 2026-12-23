@@ -29,12 +29,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
     return <div className="flex items-center justify-center py-20 text-muted-foreground">Invalid worker ID</div>;
 
   if (model.workerLoading) {
-    return (
-      <div className="flex gap-6">
-        <Skeleton className="w-72 h-96 shrink-0 rounded-md" />
-        <Skeleton className="flex-1 h-96 rounded-md" />
-      </div>
-    );
+    return <WorkerDetailSkeleton />;
   }
 
   if (model.workerError || !model.worker) {
@@ -293,6 +288,15 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
       />
 
       {model.AdminDialog}
+    </div>
+  );
+}
+
+function WorkerDetailSkeleton() {
+  return (
+    <div className="flex gap-6">
+      <Skeleton className="w-72 h-96 shrink-0 rounded-md" />
+      <Skeleton className="flex-1 h-96 rounded-md" />
     </div>
   );
 }

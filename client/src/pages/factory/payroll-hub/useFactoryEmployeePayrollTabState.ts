@@ -142,22 +142,12 @@ export function useFactoryEmployeePayrollTabState() {
         }))
         .filter((d) => d.amount > 0 || d.deduction > 0);
       if (deposits.length === 0) throw new Error("No amounts entered");
-      const res = await fetch("/api/factory/employees/bulk-payroll", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          deposits,
-          date: payDate,
-          notes: payNotes || null,
-          effectiveDate: payEffectiveDate || null,
-        }),
+      return postBulkPayroll({
+        deposits,
+        date: payDate,
+        notes: payNotes || null,
+        effectiveDate: payEffectiveDate || null,
       });
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message);
-      }
-      return res.json();
     },
     onSuccess: () => {
       toast({ title: "Payroll run complete", description: `Total paid: ${fmt(totalNet)}` });
@@ -253,4 +243,23 @@ function usePayrollEmployeeDirectory(selectedCompany: ReturnType<typeof useCompa
   const listComplete = directory?.complete === true && !isError;
   const employees = useMemo(() => employeesData ?? [], [employeesData]);
   return { employeesData, employees, listComplete, isLoading, isError, refetch };
+}
+
+async function postBulkPayroll(payroll: {
+  deposits: { employeeId: number; amount: number; deduction: number }[];
+  date: string;
+  notes: string | null;
+  effectiveDate: string | null;
+}) {
+  const res = await fetch("/api/factory/employees/bulk-payroll", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(payroll),
+  });
+  if (!res.ok) {
+    const e = await res.json();
+    throw new Error(e.message);
+  }
+  return res.json();
 }

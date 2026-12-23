@@ -69,13 +69,7 @@ export function FactoryEmployeeAttendanceTabCard({
             <div className="hidden overflow-x-auto rounded-xl border border-border sm:block">
               <MobileCardsTable className="w-full min-w-[760px] text-sm">
                 <thead className="sticky top-0 z-30">
-                  <tr className="border-b border-border bg-slate-100/90 dark:bg-[hsl(var(--factory-hue)_43%_23%)]">
-                    <th className="text-start px-4 py-3 font-semibold text-muted-foreground w-8">#</th>
-                    <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Employee</th>
-                    <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Department</th>
-                    <th className="text-start px-4 py-3 font-semibold text-muted-foreground w-44">Status</th>
-                    <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Notes</th>
-                  </tr>
+                  <EmployeeAttendanceHeaderRow />
                 </thead>
                 <tbody>
                   {emps.map((emp, idx) => {
@@ -175,5 +169,17 @@ export function FactoryEmployeeAttendanceTabCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function EmployeeAttendanceHeaderRow() {
+  return (
+    <tr className="border-b border-border bg-slate-100/90 dark:bg-[hsl(var(--factory-hue)_43%_23%)]">
+      <th className="text-start px-4 py-3 font-semibold text-muted-foreground w-8">#</th>
+      <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Employee</th>
+      <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Department</th>
+      <th className="text-start px-4 py-3 font-semibold text-muted-foreground w-44">Status</th>
+      <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Notes</th>
+    </tr>
   );
 }

@@ -153,16 +153,7 @@ export function UnifiedAccountPicker(props: UnifiedAccountPickerProps) {
             )}
           </CommandList>
           {/* Outside the list: a listbox may only hold options. */}
-          {filtered.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-muted-foreground">
-              {props.emptyMessage ?? "No matching accounts."}
-            </p>
-          ) : null}
-          {filtered.length >= (props.maxResults ?? 250) ? (
-            <p className="px-3 pb-2 text-xs text-muted-foreground">
-              Showing first {props.maxResults ?? 250} matches. Refine your search.
-            </p>
-          ) : null}
+          <PickerNotes shown={filtered.length} limit={props.maxResults ?? 250} emptyMessage={props.emptyMessage} />
           {(props.mode === "multiple" ? values.length > 0 : props.allowClear && Boolean(props.value)) && (
             <div className="border-t p-2 text-end">
               <Button type="button" size="sm" variant="ghost" onClick={handleClear}>
@@ -192,4 +183,17 @@ function getLabel(
 function pickerSelection(props: UnifiedAccountPickerProps) {
   if (props.mode === "multiple") return { values: props.selectedValues, selected: null };
   return { values: [props.value], selected: props.options.find((option) => option.value === props.value) };
+}
+
+function PickerNotes({ shown, limit, emptyMessage }: { shown: number; limit: number; emptyMessage?: string }) {
+  return (
+    <>
+      {shown === 0 ? (
+        <p className="px-3 py-6 text-center text-sm text-muted-foreground">{emptyMessage ?? "No matching accounts."}</p>
+      ) : null}
+      {shown >= limit ? (
+        <p className="px-3 pb-2 text-xs text-muted-foreground">Showing first {limit} matches. Refine your search.</p>
+      ) : null}
+    </>
+  );
 }

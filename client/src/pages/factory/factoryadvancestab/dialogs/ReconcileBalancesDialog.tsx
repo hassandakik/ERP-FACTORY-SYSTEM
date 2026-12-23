@@ -44,13 +44,7 @@ export function ReconcileBalancesDialog({
   return (
     <Dialog open={reconcileOpen} onOpenChange={setReconcileOpen}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Reconcile Advance Balances — Preview</DialogTitle>
-          <DialogDescription>
-            Replays all payroll deductions and manual repayments in order to recalculate every Salary Deduction advance
-            balance from scratch. Review the changes below before confirming.
-          </DialogDescription>
-        </DialogHeader>
+        <ReconcileHeader />
 
         {reconcilePreviewLoading ? (
           <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
@@ -78,13 +72,7 @@ export function ReconcileBalancesDialog({
                   </div>
                 ) : (
                   <div className="border rounded-md overflow-hidden">
-                    <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-4 px-4 py-2 text-xs font-medium text-muted-foreground bg-muted/20">
-                      <span>Worker</span>
-                      <span className="text-end">Date</span>
-                      <span className="text-end">Original</span>
-                      <span className="text-end">Current Balance</span>
-                      <span className="text-end">New Balance</span>
-                    </div>
+                    <ReconcileColumns />
                     <div className="divide-y">
                       {dirty.map((c) => (
                         <div
@@ -149,6 +137,30 @@ export function ReconcileBalancesDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ReconcileHeader() {
+  return (
+    <DialogHeader>
+      <DialogTitle>Reconcile Advance Balances — Preview</DialogTitle>
+      <DialogDescription>
+        Replays all payroll deductions and manual repayments in order to recalculate every Salary Deduction advance
+        balance from scratch. Review the changes below before confirming.
+      </DialogDescription>
+    </DialogHeader>
+  );
+}
+
+function ReconcileColumns() {
+  return (
+    <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-4 px-4 py-2 text-xs font-medium text-muted-foreground bg-muted/20">
+      <span>Worker</span>
+      <span className="text-end">Date</span>
+      <span className="text-end">Original</span>
+      <span className="text-end">Current Balance</span>
+      <span className="text-end">New Balance</span>
+    </div>
   );
 }
 

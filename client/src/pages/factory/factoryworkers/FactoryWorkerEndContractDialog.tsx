@@ -77,14 +77,7 @@ export function FactoryWorkerEndContractDialog({
         </Button>
       </>
     ) : (
-      <Button
-        className="flex-1"
-        onClick={voidAsync(() => handleEndContract(false))}
-        disabled={endSubmitting}
-        data-testid="button-end-contract-confirm"
-      >
-        {endSubmitting ? "Processing..." : "End Contract"}
-      </Button>
+      <SaveEndDateButton handleEndContract={handleEndContract} endSubmitting={endSubmitting} />
     );
   return (
     <Dialog
@@ -207,5 +200,21 @@ export function FactoryWorkerEndContractDialog({
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function SaveEndDateButton({
+  handleEndContract,
+  endSubmitting,
+}: Pick<Parameters<typeof FactoryWorkerEndContractDialog>[0], "handleEndContract" | "endSubmitting">) {
+  return (
+    <Button
+      className="flex-1"
+      onClick={voidAsync(() => handleEndContract(false))}
+      disabled={endSubmitting}
+      data-testid="button-end-contract-confirm"
+    >
+      {endSubmitting ? "Processing..." : "End Contract"}
+    </Button>
   );
 }

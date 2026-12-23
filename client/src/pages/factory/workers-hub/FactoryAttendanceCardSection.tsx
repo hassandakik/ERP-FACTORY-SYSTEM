@@ -128,12 +128,7 @@ export function FactoryAttendanceCardSection({
                 >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All statuses</SelectItem>
-                  <SelectItem value="present">Present</SelectItem>
-                  <SelectItem value="absent">Absent</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
+                <AttendanceStatusOptions />
               </Select>
               <span className="text-[11px] text-muted-foreground">
                 Showing {visibleWorkers.length} of {workers.length}
@@ -182,5 +177,16 @@ export function FactoryAttendanceCardSection({
         {workers.length > 0 && renderLoader2()}
       </CardContent>
     </Card>
+  );
+}
+
+function AttendanceStatusOptions() {
+  return (
+    <SelectContent>
+      <SelectItem value="all">All statuses</SelectItem>
+      <SelectItem value="present">Present</SelectItem>
+      <SelectItem value="absent">Absent</SelectItem>
+      <SelectItem value="other">Other</SelectItem>
+    </SelectContent>
   );
 }

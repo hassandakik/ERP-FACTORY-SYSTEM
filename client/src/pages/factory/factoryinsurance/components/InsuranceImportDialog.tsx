@@ -94,12 +94,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
           <div className="rounded-md border bg-muted/30 p-3 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-medium">Workbook format</p>
-              <Button asChild variant="outline" size="sm" data-testid="button-download-insurance-template">
-                <a href="/api/insurance/import/template" download="Insurance_Import_Template.xlsx">
-                  <Download className="h-4 w-4" />
-                  Download Template
-                </a>
-              </Button>
+              <TemplateDownloadButton />
             </div>
             <ul className="mt-1 list-disc space-y-1 ps-5 text-muted-foreground">
               <li>Name sheets “January”, “February”, etc. The selected year below is used for plain month names.</li>
@@ -180,6 +175,17 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function TemplateDownloadButton() {
+  return (
+    <Button asChild variant="outline" size="sm" data-testid="button-download-insurance-template">
+      <a href="/api/insurance/import/template" download="Insurance_Import_Template.xlsx">
+        <Download className="h-4 w-4" />
+        Download Template
+      </a>
+    </Button>
   );
 }
 

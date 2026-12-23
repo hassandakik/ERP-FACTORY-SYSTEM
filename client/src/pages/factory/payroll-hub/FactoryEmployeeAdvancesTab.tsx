@@ -75,11 +75,7 @@ export default function FactoryEmployeeAdvancesTab() {
           <SelectTrigger className="w-36" aria-label="Status" data-testid="select-status-filter">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All</SelectItem>
-            <SelectItem value="open">Open</SelectItem>
-            <SelectItem value="paid">Fully Paid</SelectItem>
-          </SelectContent>
+          <AdvanceStatusOptions />
         </Select>
         {!isLoading && advances.some((a) => !a.fullyPaid) && (
           <div className="flex items-center gap-2 rounded-lg border bg-warning-soft border-warning-soft-border px-3 py-1.5 text-sm">
@@ -235,5 +231,15 @@ export default function FactoryEmployeeAdvancesTab() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function AdvanceStatusOptions() {
+  return (
+    <SelectContent>
+      <SelectItem value="all">All</SelectItem>
+      <SelectItem value="open">Open</SelectItem>
+      <SelectItem value="paid">Fully Paid</SelectItem>
+    </SelectContent>
   );
 }

@@ -21,18 +21,28 @@ import { ViewEntryBaleStockSection } from "./ViewEntryBaleStockSection";
 import { ViewEntryOffloadRawStockSection } from "./ViewEntryOffloadRawStockSection";
 import { ViewEntryTransactionDetailsSection } from "./ViewEntryTransactionDetailsSection";
 
-export function ViewEntryModal({
-  entry,
-  onClose,
-  onNavigate,
-  formatDisplayDate,
-}: {
+interface ViewEntryModalProps {
   entry: DaybookEntry;
   onClose: () => void;
   onNavigate: (path: string) => void;
   formatDisplayDate: (d: string) => string;
-}) {
+}
+
+export function ViewEntryModal(props: ViewEntryModalProps) {
+  const { entry, formatDisplayDate } = props;
   const m = useViewEntryModalModel({ entry });
+  if (m.detailsFailed)
+    return <ViewEntryLoadFailure entry={entry} formatDisplayDate={formatDisplayDate} onRetry={m.retryDetails} />;
+  return <ViewEntryDetails m={m} {...props} />;
+}
+
+function ViewEntryDetails({
+  m,
+  entry,
+  onClose,
+  onNavigate,
+  formatDisplayDate,
+}: ViewEntryModalProps & { m: ReturnType<typeof useViewEntryModalModel> }) {
   const {
     isVoucherBacked,
     isContainerImport,
@@ -59,9 +69,6 @@ export function ViewEntryModal({
     isBaleRemoval,
     hasBalesMeta,
   } = m;
-
-  if (m.detailsFailed)
-    return <ViewEntryLoadFailure entry={entry} formatDisplayDate={formatDisplayDate} onRetry={m.retryDetails} />;
 
   if (isVoucherBacked) {
     return <ViewEntryVoucherView m={m} entry={entry} formatDisplayDate={formatDisplayDate} />;

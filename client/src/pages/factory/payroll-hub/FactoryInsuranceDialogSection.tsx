@@ -80,17 +80,7 @@ export function FactoryInsuranceDialogSection({
               <Label htmlFor="extra-charge-date">Date</Label>
               <Input id="extra-charge-date" type="date" value={ecDate} onChange={(e) => setEcDate(e.target.value)} />
             </div>
-            <div className="space-y-1">
-              <Label htmlFor="extra-charge-amount">Amount</Label>
-              <NumericInput
-                id="extra-charge-amount"
-                min="0"
-                step="0.01"
-                placeholder="0.00"
-                value={ecAmount}
-                onChange={(e) => setEcAmount(e.target.value)}
-              />
-            </div>
+            <ExtraChargeAmountField ecAmount={ecAmount} setEcAmount={setEcAmount} />
           </div>
           {/* DR Account */}
           <div className="space-y-1" ref={ecDrRef}>
@@ -205,6 +195,25 @@ export function FactoryInsuranceDialogSection({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ExtraChargeAmountField({
+  ecAmount,
+  setEcAmount,
+}: Pick<Parameters<typeof FactoryInsuranceDialogSection>[0], "ecAmount" | "setEcAmount">) {
+  return (
+    <div className="space-y-1">
+      <Label htmlFor="extra-charge-amount">Amount</Label>
+      <NumericInput
+        id="extra-charge-amount"
+        min="0"
+        step="0.01"
+        placeholder="0.00"
+        value={ecAmount}
+        onChange={(e) => setEcAmount(e.target.value)}
+      />
+    </div>
   );
 }
 

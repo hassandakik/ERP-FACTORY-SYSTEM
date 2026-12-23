@@ -109,17 +109,7 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
           <>
             <div className="overflow-x-auto rounded-xl">
               <Table mobileLayout="cards" wrapperClassName="rounded-xl border-border" className="text-foreground">
-                <TableHeader className="bg-muted">
-                  <TableRow className="border-b border-border bg-muted">
-                    <ActionsTableHead className="w-8 px-3 py-2" label="Select" />
-                    <TableHead className="px-3 py-2 text-xs">Product</TableHead>
-                    <TableHead className="px-3 py-2 text-xs">Category</TableHead>
-                    <TableHead className="px-3 py-2 text-end text-xs">Bales</TableHead>
-                    <TableHead className="px-3 py-2 text-end text-xs">Weight (kg)</TableHead>
-                    <TableHead className="px-3 py-2 text-end text-xs">Avg Rate</TableHead>
-                    <TableHead className="px-3 py-2 text-end text-xs">Total Cost</TableHead>
-                  </TableRow>
-                </TableHeader>
+                <WasteBaleGroupHeader />
                 <TableBody>
                   {groups.map((group) => (
                     <WasteBaleGroupRow key={group.productId} group={group} model={model} />
@@ -296,5 +286,21 @@ function WasteBaleDetailRow({
         <WasteDispatchViewingAmount value={bale.totalCost} positiveOnly />
       </TableCell>
     </TableRow>
+  );
+}
+
+function WasteBaleGroupHeader() {
+  return (
+    <TableHeader className="bg-muted">
+      <TableRow className="border-b border-border bg-muted">
+        <ActionsTableHead className="w-8 px-3 py-2" label="Select" />
+        <TableHead className="px-3 py-2 text-xs">Product</TableHead>
+        <TableHead className="px-3 py-2 text-xs">Category</TableHead>
+        <TableHead className="px-3 py-2 text-end text-xs">Bales</TableHead>
+        <TableHead className="px-3 py-2 text-end text-xs">Weight (kg)</TableHead>
+        <TableHead className="px-3 py-2 text-end text-xs">Avg Rate</TableHead>
+        <TableHead className="px-3 py-2 text-end text-xs">Total Cost</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

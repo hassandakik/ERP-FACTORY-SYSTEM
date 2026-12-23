@@ -88,16 +88,7 @@ export function BulkAdvanceDialog({
         <div className="space-y-4 py-2">
           {/* Shared fields */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="bulk-advance-date">Date</Label>
-              <Input
-                id="bulk-advance-date"
-                type="date"
-                value={bulkForm.advanceDate}
-                onChange={(e) => setBulkForm((p) => ({ ...p, advanceDate: e.target.value }))}
-                data-testid="input-bulk-advance-date"
-              />
-            </div>
+            <BulkAdvanceDateField bulkForm={bulkForm} setBulkForm={setBulkForm} />
             <div className="space-y-2">
               <Label>Cash Account</Label>
               <UnifiedAccountPicker
@@ -167,5 +158,23 @@ export function BulkAdvanceDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function BulkAdvanceDateField({
+  bulkForm,
+  setBulkForm,
+}: Pick<Parameters<typeof BulkAdvanceDialog>[0], "bulkForm" | "setBulkForm">) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="bulk-advance-date">Date</Label>
+      <Input
+        id="bulk-advance-date"
+        type="date"
+        value={bulkForm.advanceDate}
+        onChange={(e) => setBulkForm((p) => ({ ...p, advanceDate: e.target.value }))}
+        data-testid="input-bulk-advance-date"
+      />
+    </div>
   );
 }

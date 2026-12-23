@@ -77,12 +77,7 @@ export default function FactoryEmployeeBonusesTab() {
 
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add Employee Bonus</DialogTitle>
-            <DialogDescription>
-              The bonus amount will be immediately credited to the employee's account balance.
-            </DialogDescription>
-          </DialogHeader>
+          <AddBonusHeader />
           <div className="space-y-3">
             <div>
               <Label htmlFor="select-bonus-employee">Employee</Label>
@@ -179,5 +174,16 @@ export default function FactoryEmployeeBonusesTab() {
       </Dialog>
       {AdminDialog}
     </div>
+  );
+}
+
+function AddBonusHeader() {
+  return (
+    <DialogHeader>
+      <DialogTitle>Add Employee Bonus</DialogTitle>
+      <DialogDescription>
+        The bonus amount will be immediately credited to the employee's account balance.
+      </DialogDescription>
+    </DialogHeader>
   );
 }

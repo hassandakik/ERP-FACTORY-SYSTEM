@@ -85,16 +85,7 @@ export function BulkAdvanceWorkerAmountsTable({
       </div>
       <div className="border rounded-md overflow-x-auto">
         <Table mobileLayout="cards">
-          <TableHeader className="sticky top-0 z-30 bg-background">
-            <TableRow>
-              <TableHead className="w-10">
-                <span className="sr-only">Select</span>
-              </TableHead>
-              <TableHead>Worker</TableHead>
-              <TableHead className="w-36 text-end">Net Due</TableHead>
-              <TableHead className="w-40">Amount ($)</TableHead>
-            </TableRow>
-          </TableHeader>
+          <WorkerAmountsHeader />
           <TableBody>
             {(workers || []).length === 0 ? (
               <TableRow>
@@ -175,6 +166,21 @@ export function BulkAdvanceWorkerAmountsTable({
         </p>
       )}
     </div>
+  );
+}
+
+function WorkerAmountsHeader() {
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead className="w-10">
+          <span className="sr-only">Select</span>
+        </TableHead>
+        <TableHead>Worker</TableHead>
+        <TableHead className="w-36 text-end">Net Due</TableHead>
+        <TableHead className="w-40">Amount ($)</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }
 

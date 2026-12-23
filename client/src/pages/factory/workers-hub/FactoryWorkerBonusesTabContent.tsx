@@ -26,18 +26,7 @@ export function FactoryWorkerBonusesTabContent({
     <>
       <div className="hidden sm:block rounded-md border">
         <Table mobileLayout="cards">
-          <TableHeader className="sticky top-0 z-30 bg-background">
-            <TableRow>
-              <TableHead>Worker</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead className="text-end">Amount</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Notes</TableHead>
-              <TableHead>
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
+          <WorkerBonusesHeader />
           <TableBody>
             {bonuses.map((b) => (
               <TableRow
@@ -139,5 +128,22 @@ export function FactoryWorkerBonusesTabContent({
         ))}
       </div>
     </>
+  );
+}
+
+function WorkerBonusesHeader() {
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead>Worker</TableHead>
+        <TableHead>Date</TableHead>
+        <TableHead className="text-end">Amount</TableHead>
+        <TableHead>Status</TableHead>
+        <TableHead>Notes</TableHead>
+        <TableHead>
+          <span className="sr-only">Actions</span>
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

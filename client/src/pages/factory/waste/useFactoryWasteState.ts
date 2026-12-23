@@ -36,16 +36,11 @@ export function useFactoryWasteState() {
   const [formSupplierId, setFormSupplierId] = useState("");
   const [formContainerId, setFormContainerId] = useState("");
 
+  const wasteKey = companyQueryKey("/api/factory/waste", selectedCompany?.id, from, to);
   const wasteQuery = useQuery<WasteEntry[]>({
-    queryKey: companyQueryKey("/api/factory/waste", selectedCompany?.id, from, to),
+    queryKey: wasteKey,
     enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/waste?from=${from}&to=${to}`);
-      if (!res.ok) throw new Error("Failed to load waste entries");
-      // The kilos are a database decimal, so they arrive as text.
-      const entries: WasteEntry[] = await res.json();
-      return entries.map((entry) => ({ ...entry, kgWaste: Number(entry.kgWaste) || 0 }));
-    },
+    queryFn: () => readWasteEntries(from, to),
   });
 
   const reportFailure = (title: string) => (error: Error) => {
@@ -66,9 +61,7 @@ export function useFactoryWasteState() {
       return res.json();
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/waste", selectedCompany?.id, from, to),
-      });
+      void queryClient.invalidateQueries({ queryKey: wasteKey });
       setDialogOpen(false);
       resetForm();
     },
@@ -81,9 +74,7 @@ export function useFactoryWasteState() {
       await factoryApiRequest("DELETE", `/api/factory/waste/${id}`);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/waste", selectedCompany?.id, from, to),
-      });
+      void queryClient.invalidateQueries({ queryKey: wasteKey });
       setPendingDeleteId(null);
     },
     onError: reportFailure("Delete failed"),
@@ -129,4 +120,12 @@ export function useFactoryWasteState() {
     createMutation,
     deleteMutation,
   };
+}
+
+async function readWasteEntries(from: string, to: string) {
+  const res = await fetch(`/api/factory/waste?from=${from}&to=${to}`);
+  if (!res.ok) throw new Error("Failed to load waste entries");
+  // The kilos are a database decimal, so they arrive as text.
+  const entries: WasteEntry[] = await res.json();
+  return entries.map((entry) => ({ ...entry, kgWaste: Number(entry.kgWaste) || 0 }));
 }
