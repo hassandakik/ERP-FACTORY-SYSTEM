@@ -49,6 +49,8 @@ export default function FactoryContacts() {
     summaryCards,
     visibility,
     visibleContacts,
+    loadFailed,
+    refetch,
   } = useFactoryContactsState();
 
   const contactFilters = { contactFilter, search, setContactFilter, setSearch };
@@ -61,6 +63,8 @@ export default function FactoryContacts() {
         {...contactFilters}
         filtered={filtered}
         isLoading={isLoading}
+        loadFailed={loadFailed}
+        refetch={refetch}
         openEdit={openEdit}
         openNew={openNew}
         orderedContacts={orderedContacts}

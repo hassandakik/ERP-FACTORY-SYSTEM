@@ -39,7 +39,12 @@ export function useLabelBannersSettingsData() {
   const [addFile, setAddFile] = useState<File | null>(null);
   const [addingColor, setAddingColor] = useState(false);
 
-  const { data: rawColors, isLoading } = useQuery<ColorRow[]>({
+  const {
+    data: rawColors,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<ColorRow[]>({
     queryKey: companyQueryKey("/api/factory/label-design-colors", selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     queryFn: () =>
@@ -162,6 +167,8 @@ export function useLabelBannersSettingsData() {
     }
   };
   return {
+    loadFailed: isError && !rawColors,
+    refetch,
     fileInputRefs,
     addFileInputRef,
     uploadingSlot,

@@ -1633,7 +1633,6 @@
           "client/src/pages/factory/payroll-hub/FactoryEmployeePayrollTabDialog.tsx": 1,
           "client/src/pages/factory/payroll-hub/FactoryEmployeeWithdrawalsTab.tsx": 1,
           "client/src/pages/factory/payroll-hub/FactoryEmployeeWithdrawalsTabDialog.tsx": 1,
-          "client/src/pages/factory/employee-detail/FactoryEmployeeWithdrawDialog.tsx": 1,
           "client/src/pages/factory/factoryinsurance/components/InsuranceImportDialog.tsx": 1,
           "client/src/pages/factory/payroll-hub/FactoryInsuranceDialogSection.tsx": 1,
           "client/src/pages/factory/factoryinvoicedetail/components/FactoryInvoiceDetailDialog5.tsx": 1,

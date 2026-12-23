@@ -1,14 +1,7 @@
 // Extracted from ./FactoryEmployees.tsx to keep that module under the source-size cap.
-import { AlertTriangle, CheckCircle2, Loader2, RefreshCw } from "lucide-react";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useFactoryEmployeesState } from "./useFactoryEmployeesState";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
@@ -50,110 +43,6 @@ export function FactoryEmployeesDialogSection({
             data-testid="button-confirm-end-contract"
           >
             {deactivateMutation.isPending ? "Ending..." : "End Contract Anyway"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-export function FactoryEmployeesRecalculateResultDialog({
-  recalcResult,
-  recalcResultOpen,
-  setRecalcResultOpen,
-}: Pick<ReturnType<typeof useFactoryEmployeesState>, "recalcResult" | "recalcResultOpen" | "setRecalcResultOpen">) {
-  const formatUsd = useDisplayUsdFormatter();
-  return (
-    <Dialog open={recalcResultOpen} onOpenChange={setRecalcResultOpen}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <CheckCircle2 className="h-5 w-5 text-success-soft-foreground" />
-            Balances Recalculated
-          </DialogTitle>
-          <DialogDescription>
-            {recalcResult?.updated ?? 0} employee{recalcResult?.updated !== 1 ? "s" : ""} updated from voucher records.
-          </DialogDescription>
-        </DialogHeader>
-        {recalcResult &&
-        recalcResult.employees.filter((e) => Math.abs(e.oldBalance - e.newBalance) > 0.005).length > 0 ? (
-          <div className="max-h-64 overflow-y-auto border rounded-xl overflow-hidden text-sm">
-            <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere px-3 py-2 bg-muted/40 text-xs font-semibold text-muted-foreground">
-              <span>Employee</span>
-              <span className="text-end">Old Balance</span>
-              <span className="text-end">New Balance</span>
-            </div>
-            {recalcResult.employees
-              .filter((e) => Math.abs(e.oldBalance - e.newBalance) > 0.005)
-              .map((e) => (
-                <div key={e.id} className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere px-3 py-2 border-t">
-                  <span className="truncate">{e.name}</span>
-                  <span className="text-end font-mono text-muted-foreground">{formatUsd(e.oldBalance, 2)}</span>
-                  <span
-                    className={`text-end font-mono font-medium ${e.newBalance >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
-                  >
-                    {formatUsd(e.newBalance, 2)}
-                  </span>
-                </div>
-              ))}
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground text-center py-4">
-            All balances were already correct — no changes needed.
-          </p>
-        )}
-        <DialogFooter>
-          <Button onClick={() => setRecalcResultOpen(false)} data-testid="button-close-recalc-result">
-            Done
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-export function FactoryEmployeesRecalculateConfirmDialog({
-  recalcConfirmOpen,
-  recalcMutation,
-  setRecalcConfirmOpen,
-}: Pick<ReturnType<typeof useFactoryEmployeesState>, "recalcConfirmOpen" | "recalcMutation" | "setRecalcConfirmOpen">) {
-  return (
-    <Dialog open={recalcConfirmOpen} onOpenChange={setRecalcConfirmOpen}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Recalculate All Employee Balances</DialogTitle>
-          <DialogDescription>
-            This will rebuild every employee's current balance, total deposits, and total withdrawals from their actual
-            accounting records. Use this to fix balances that were corrupted by deletions that didn't reverse properly.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="rounded-md border border-warning-soft-border bg-warning-soft p-3 flex items-start gap-2 text-sm text-warning-soft-foreground">
-          <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
-          <span>
-            This will overwrite the stored balances for <strong>all employees</strong> based on surviving voucher
-            records.
-          </span>
-        </div>
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => setRecalcConfirmOpen(false)} disabled={recalcMutation.isPending}>
-            Cancel
-          </Button>
-          <Button
-            onClick={() => recalcMutation.mutate()}
-            disabled={recalcMutation.isPending}
-            data-testid="button-confirm-recalculate"
-          >
-            {recalcMutation.isPending ? (
-              <>
-                <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                Recalculating...
-              </>
-            ) : (
-              <>
-                <RefreshCw className="h-4 w-4 me-2" />
-                Recalculate Now
-              </>
-            )}
           </Button>
         </DialogFooter>
       </DialogContent>

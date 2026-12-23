@@ -43,6 +43,7 @@ export default function FactorySupplierReturns() {
     setPreviewSupplierId,
     setRawRows,
     setReason,
+    setReceipt,
     setRequestKey,
     setReturnDate,
     setSourceFile,
@@ -87,6 +88,7 @@ export default function FactorySupplierReturns() {
         setPreviewSupplierId={setPreviewSupplierId}
         setRawRows={setRawRows}
         setReason={setReason}
+        setReceipt={setReceipt}
         setRequestKey={setRequestKey}
         setReturnDate={setReturnDate}
         setSourceFile={setSourceFile}

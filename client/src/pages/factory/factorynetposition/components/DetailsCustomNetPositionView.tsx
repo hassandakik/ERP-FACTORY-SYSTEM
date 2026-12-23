@@ -28,7 +28,8 @@ export function CustomNetPositionView({
   const showAll = useCallback(() => {
     setHiddenKeys(new Set());
     try {
-      localStorage.removeItem(storageKey);
+      // An empty list, not a missing one: without it the older shared choice would hide the rows again.
+      localStorage.setItem(storageKey, "[]");
     } catch {
       // Storage is unavailable in private mode and can throw on quota; the value is a convenience, not state we need.
     }

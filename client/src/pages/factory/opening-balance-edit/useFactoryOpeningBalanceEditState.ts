@@ -1,4 +1,5 @@
 // Extracted from ./FactoryOpeningBalanceEdit.tsx
+import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useEffect } from "react";
 import { useLocation, useParams } from "wouter";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
@@ -50,7 +51,12 @@ export function useFactoryOpeningBalanceEditState() {
   });
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-  const { data: record, isLoading } = useQuery<OBRecord>({
+  const {
+    data: record,
+    isLoading,
+    error,
+    refetch,
+  } = useQuery<OBRecord>({
     queryKey: companyQueryKey("/api/factory/raw-stock/opening-balance", selectedCompany?.id, id),
     queryFn: async () => {
       const res = await factoryApiRequest("GET", `/api/factory/raw-stock/opening-balance/${id}`);
@@ -106,7 +112,9 @@ export function useFactoryOpeningBalanceEditState() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/by-container"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/opening-balance", id] });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey("/api/factory/raw-stock/opening-balance", selectedCompany?.id, id),
+      });
       toast({ title: "Saved", description: "Opening balance updated successfully." });
     },
     onError: (err: Error) => {
@@ -138,9 +146,16 @@ export function useFactoryOpeningBalanceEditState() {
   });
 
   const handleFieldChange = (field: string, value: string) => {
-    setForm((prev) => ({ ...prev, [field]: value }));
+    setForm((prev) => ({
+      ...prev,
+      [field]: value,
+      // A dollar cost has no exchange rate; the field is locked, so clear the old currency's rate.
+      ...(field === "currencyCode" && value === "USD" ? { fxRateToUsd: "1" } : {}),
+    }));
   };
   return {
+    loadFailed: Boolean(error) && getErrorDetails(error).status !== 404,
+    refetch,
     navigate,
     form,
     setDeleteDialogOpen,

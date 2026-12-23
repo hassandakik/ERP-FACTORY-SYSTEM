@@ -1,3 +1,4 @@
+import { apiRequest } from "@/lib/queryClient";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { BankAccount } from "./voucherTypes";
@@ -104,7 +105,7 @@ export function useAccountBalance({
         return customerBalance(paymentAccountId);
       }
       if (paymentAccountType === "factorySupplier") {
-        const res = await fetch(`/api/factory/suppliers/${paymentAccountId}/balance`);
+        const res = await apiRequest("GET", `/api/factory/suppliers/${paymentAccountId}/balance`);
         const data = await res.json();
         return parseFloat(data.outstandingUsd || "0");
       }

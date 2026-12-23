@@ -126,9 +126,9 @@ export function useNewItemsTabState() {
     }
     setIsProcessing(true);
     try {
-      const stockGroupsData: { id: number; code: string }[] = await fetch(API.stockGroups.list.path, {
-        credentials: "include",
-      }).then((r) => r.json());
+      const stockGroupsData: { id: number; code: string }[] = await apiRequest("GET", API.stockGroups.list.path).then(
+        (r) => r.json()
+      );
       const stockGroupMap = new Map(stockGroupsData.map((sg) => [sg.code, sg.id]));
       const itemsToImport = previewData.map((row) => {
         const item: {

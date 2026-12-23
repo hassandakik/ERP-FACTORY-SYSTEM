@@ -35,8 +35,6 @@ export function useRawStockRecalculateData() {
     setShowReplayConfirmDialog,
     replayConfirmText,
     setReplayConfirmText,
-    includeFinalizedBales,
-    setIncludeFinalizedBales,
     selectedSupplierIds,
     setSelectedSupplierIds,
     preparedReplayToken,
@@ -88,6 +86,7 @@ export function useRawStockRecalculateData() {
     rateAuditLoading,
     refetchRateAudit,
     restorableRows,
+    tabError,
     replayPreview,
     replayLoading,
     isReplayError,
@@ -112,18 +111,11 @@ export function useRawStockRecalculateData() {
   // microtask, so any mid-flight crash left an unconsumed token with no audit log.
 
   const replayPrepareMutation = useMutation({
-    mutationFn: async (opts: {
-      supplierIds: number[];
-      forceSupplierIds: number[];
-      includeCompletedBatches: boolean;
-      includeFinalizedBales: boolean;
-    }) => {
+    mutationFn: async (opts: { supplierIds: number[]; includeCompletedBatches: boolean }) => {
       const res = await modeApiRequest("POST", "/api/factory/raw-stock/recalc/historical-replay/apply", {
         dryRun: true,
         supplierIds: opts.supplierIds,
-        forceSupplierIds: opts.forceSupplierIds,
         includeCompletedBatches: opts.includeCompletedBatches,
-        includeFinalizedBales: opts.includeFinalizedBales,
       });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || "Dry-run failed");
       // DEFECT 9 FIX: return the full dry-run response, not just the token string.
@@ -154,7 +146,6 @@ export function useRawStockRecalculateData() {
     fxUnresolvedRows,
     hiddenHistoricalCount,
     includeCompletedBatches,
-    includeFinalizedBales,
     includeHistoricalContainers,
     isLoading,
     isPreviewError,
@@ -179,6 +170,7 @@ export function useRawStockRecalculateData() {
     replayPrepareMutation,
     replayPreview,
     restorableRows,
+    tabError,
     rows,
     selected,
     selectedIds,
@@ -189,7 +181,6 @@ export function useRawStockRecalculateData() {
     setDetailBatchId,
     setExpandedBatchSources,
     setIncludeCompletedBatches,
-    setIncludeFinalizedBales,
     setIncludeHistoricalContainers,
     setManualRates,
     setPreparedReplayToken,

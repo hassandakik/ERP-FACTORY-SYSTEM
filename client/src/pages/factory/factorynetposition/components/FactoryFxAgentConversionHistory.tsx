@@ -7,11 +7,13 @@ import { voidAsync } from "@/lib/voidAsync";
 
 export function FactoryFxAgentConversionHistory({
   reversalHistory,
+  reversalHistoryFailed,
   canEdit,
   active,
   write,
 }: {
   reversalHistory: ReturnType<typeof useFactoryFxAgentWalletCardState>["reversalHistory"];
+  reversalHistoryFailed: boolean;
   canEdit: boolean;
   active: ReturnType<typeof useFactoryFxAgentWalletCardState>["active"];
   write: ReturnType<typeof useFactoryFxAgentWalletCardState>["write"];
@@ -19,6 +21,11 @@ export function FactoryFxAgentConversionHistory({
   return (
     <section className="space-y-3 rounded-lg border p-3" data-testid="fx-conversion-history">
       <h4 className="text-sm font-semibold">USD → EUR conversions and reversals</h4>
+      {reversalHistoryFailed && (
+        <p role="alert" className="text-sm text-destructive-soft-foreground">
+          Conversions could not be loaded.
+        </p>
+      )}
       {reversalHistory?.migrationRequired && (
         <p className="text-sm text-destructive">
           Apply the 20261020 FX reversal SQL migration before reversing conversions.
@@ -75,10 +82,10 @@ export function FactoryFxAgentConversionHistory({
                     ) {
                       write.mutate({
                         path: "/api/factory/fx-agent-wallets/" + active.wallet.id + "/reverse-conversion",
+                        posts: true,
                         body: {
                           conversionId: item.id,
                           reason: "Factory FX conversion reversal confirmed by the operator",
-                          requestKey: crypto.randomUUID(),
                         },
                       });
                     }

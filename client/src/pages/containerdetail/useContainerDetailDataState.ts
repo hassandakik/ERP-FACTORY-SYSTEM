@@ -99,7 +99,7 @@ export function useContainerDetailDataState(
 
   const { data: spContainerData, isLoading: spDetailLoading } = useQuery<SpContainerDetailResponse>({
     queryKey: [`/api/sp/containers/${containerId}`],
-    queryFn: () => fetch(`/api/sp/containers/${containerId}`, { credentials: "include" }).then((r) => r.json()),
+    queryFn: () => apiRequest("GET", `/api/sp/containers/${containerId}`).then((r) => r.json()),
     enabled: !!containerId && isSupplierPartner,
   });
 

@@ -151,7 +151,7 @@ export function useFactoryInsuranceState() {
   const canClearInsurance = hasRolePermission(selectedCompany?.role, "system.admin");
   return {
     ...dialogs,
-    ...extraCharges,
+    extraCharges,
     canClearInsurance,
     deleteMutation,
     filteredMembers,

@@ -1,4 +1,5 @@
 // Extracted from ./FactoryContacts.tsx to keep that module under the source-size cap.
+import { ErrorState } from "@/components/ui/page-state";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { DataTableToolbar } from "@/components/DataTableToolbar";
@@ -23,6 +24,8 @@ export function FactoryContactsSection({
   contactFilter,
   filtered,
   isLoading,
+  loadFailed,
+  refetch,
   openEdit,
   openNew,
   orderedContacts,
@@ -49,6 +52,8 @@ export function FactoryContactsSection({
   | "contactFilter"
   | "filtered"
   | "isLoading"
+  | "loadFailed"
+  | "refetch"
   | "openEdit"
   | "openNew"
   | "orderedContacts"
@@ -69,7 +74,8 @@ export function FactoryContactsSection({
   | "visibility"
   | "visibleContacts"
 >) {
-  const renderFactoryContactsSectionContent = () => filtered.length === 0 ? (
+  const renderFactoryContactsSectionContent = () =>
+    filtered.length === 0 ? (
       <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-white/80 px-4 py-20 text-center dark:border-indigo-400/20 dark:bg-card">
         <BookMarked className="mb-4 h-12 w-12 text-indigo-300 dark:text-indigo-400/50" />
         <p className="text-sm text-muted-foreground">
@@ -228,7 +234,11 @@ export function FactoryContactsSection({
         />
         {isLoading ? (
           renderContactsLoading()
-        ) : renderFactoryContactsSectionContent()}
+        ) : loadFailed ? (
+          <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+        ) : (
+          renderFactoryContactsSectionContent()
+        )}
 
         <PaginationBar
           page={safePage}

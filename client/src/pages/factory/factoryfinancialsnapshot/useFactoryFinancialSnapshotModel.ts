@@ -3,8 +3,6 @@ import { useMemo } from "react";
 import { computeSnapshotTotals, pickerCandidates, pickerCard } from "./financialSnapshotTotals";
 import { useFactoryFinancialSnapshotData } from "./useFactoryFinancialSnapshotData";
 
-type SnapshotData = ReturnType<typeof useFactoryFinancialSnapshotData>;
-
 export function useFactoryFinancialSnapshotModel() {
   const factoryFinancialSnapshotData = useFactoryFinancialSnapshotData();
   const {

@@ -20,19 +20,8 @@ export default function FactoryInsurance() {
     canClearInsurance,
     deleteMember,
     deleteMutation,
-    ecAmount,
-    ecCrId,
-    ecCrOpen,
-    ecCrRef,
-    ecCrSearch,
-    ecDate,
-    ecDrId,
-    ecDrOpen,
-    ecDrRef,
-    ecDrSearch,
-    ecNotes,
     editMember,
-    extraChargesMutation,
+    extraCharges,
     filteredMembers,
     visibleMembers,
     columnRules,
@@ -41,26 +30,14 @@ export default function FactoryInsurance() {
     genYear,
     generateMutation,
     includeInactive,
-    insExpenseBalance,
-    insuranceExpenseAccount,
     isError,
     isLoading,
-    ledgerAccounts,
     members,
     membersError,
     recordChanges,
     search,
     selectedCompany,
     setDeleteMember,
-    setEcAmount,
-    setEcCrId,
-    setEcCrOpen,
-    setEcCrSearch,
-    setEcDate,
-    setEcDrId,
-    setEcDrOpen,
-    setEcDrSearch,
-    setEcNotes,
     setEditMember,
     setGenMonth,
     setGenYear,
@@ -68,13 +45,11 @@ export default function FactoryInsurance() {
     setSearch,
     setShowAddDialog,
     setShowClearDialog,
-    setShowExtraCharges,
     setShowGenDialog,
     setShowImportDialog,
     setStatementMember,
     showAddDialog,
     showClearDialog,
-    showExtraCharges,
     showGenDialog,
     showImportDialog,
     statementMember,
@@ -90,15 +65,15 @@ export default function FactoryInsurance() {
         canClearInsurance={canClearInsurance}
         setShowClearDialog={setShowClearDialog}
         setShowImportDialog={setShowImportDialog}
-        setShowExtraCharges={setShowExtraCharges}
+        setShowExtraCharges={extraCharges.setShowExtraCharges}
         setShowGenDialog={setShowGenDialog}
         setShowAddDialog={setShowAddDialog}
       />
 
       {/* Stats */}
       <FactoryInsuranceSection
-        insExpenseBalance={insExpenseBalance}
-        insuranceExpenseAccount={insuranceExpenseAccount}
+        insExpenseBalance={extraCharges.insExpenseBalance}
+        insuranceExpenseAccount={extraCharges.insuranceExpenseAccount}
         stats={stats}
       />
 
@@ -192,32 +167,7 @@ export default function FactoryInsurance() {
       </Dialog>
 
       {/* Extra Charges Dialog */}
-      <FactoryInsuranceDialogSection
-        ecAmount={ecAmount}
-        ecCrId={ecCrId}
-        ecCrOpen={ecCrOpen}
-        ecCrRef={ecCrRef}
-        ecCrSearch={ecCrSearch}
-        ecDate={ecDate}
-        ecDrId={ecDrId}
-        ecDrOpen={ecDrOpen}
-        ecDrRef={ecDrRef}
-        ecDrSearch={ecDrSearch}
-        ecNotes={ecNotes}
-        extraChargesMutation={extraChargesMutation}
-        ledgerAccounts={ledgerAccounts}
-        setEcAmount={setEcAmount}
-        setEcCrId={setEcCrId}
-        setEcCrOpen={setEcCrOpen}
-        setEcCrSearch={setEcCrSearch}
-        setEcDate={setEcDate}
-        setEcDrId={setEcDrId}
-        setEcDrOpen={setEcDrOpen}
-        setEcDrSearch={setEcDrSearch}
-        setEcNotes={setEcNotes}
-        setShowExtraCharges={setShowExtraCharges}
-        showExtraCharges={showExtraCharges}
-      />
+      <FactoryInsuranceDialogSection extraCharges={extraCharges} />
 
       {/* Generate Entries Dialog */}
       <FactoryInsuranceGenerateDialog

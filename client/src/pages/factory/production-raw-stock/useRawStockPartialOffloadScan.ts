@@ -13,6 +13,7 @@ export function useRawStockPartialOffloadScan({
   // ── Partial-offload legacy fix scan ──────────────────────────────────────
   const {
     data: partialOffloadScan,
+    error: partialOffloadError,
     isLoading: partialOffloadLoading,
     refetch: refetchPartialOffload,
   } = useQuery<{ affected: RecalcRow[]; skippedFx: RecalcRow[]; totalScanned: number }>({
@@ -58,5 +59,11 @@ export function useRawStockPartialOffloadScan({
       toast({ title: "Fix failed", description: getRawStockErrorMessage(err), variant: "destructive" });
     },
   });
-  return { partialOffloadApplyMutation, partialOffloadLoading, partialOffloadScan, refetchPartialOffload };
+  return {
+    partialOffloadApplyMutation,
+    partialOffloadError,
+    partialOffloadLoading,
+    partialOffloadScan,
+    refetchPartialOffload,
+  };
 }

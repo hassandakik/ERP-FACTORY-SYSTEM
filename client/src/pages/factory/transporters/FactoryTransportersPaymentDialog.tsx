@@ -2,6 +2,7 @@
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
+import { toIsoLocalDate } from "@/lib/format/dates";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useQuery } from "@tanstack/react-query";
@@ -39,7 +40,7 @@ export function ChargeDialog({
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const { toast } = useToast();
   const [amount, setAmount] = useState("");
-  const [txDate, setTxDate] = useState(new Date().toISOString().slice(0, 10));
+  const [txDate, setTxDate] = useState(() => toIsoLocalDate(new Date()));
   const [description, setDescription] = useState("");
   const [expenseAccountId, setExpenseAccountId] = useState("");
 
@@ -82,6 +83,7 @@ export function ChargeDialog({
                 step="0.01"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
+                aria-label="Amount ($)"
                 data-testid="input-charge-amount"
               />
             </div>
@@ -91,6 +93,7 @@ export function ChargeDialog({
                 type="date"
                 value={txDate}
                 onChange={(e) => setTxDate(e.target.value)}
+                aria-label="Date"
                 data-testid="input-charge-date"
               />
             </div>
@@ -111,6 +114,7 @@ export function ChargeDialog({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="e.g. Container offload BL#12345"
+                aria-label="Description"
                 data-testid="input-charge-desc"
               />
             </div>
@@ -150,7 +154,7 @@ export function PaymentDialog({
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const { toast } = useToast();
   const [amount, setAmount] = useState("");
-  const [txDate, setTxDate] = useState(new Date().toISOString().slice(0, 10));
+  const [txDate, setTxDate] = useState(() => toIsoLocalDate(new Date()));
   const [description, setDescription] = useState("");
   const [cashAccountId, setCashAccountId] = useState("");
 
@@ -193,6 +197,7 @@ export function PaymentDialog({
                 step="0.01"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
+                aria-label="Amount ($)"
                 data-testid="input-payment-amount"
               />
             </div>
@@ -202,6 +207,7 @@ export function PaymentDialog({
                 type="date"
                 value={txDate}
                 onChange={(e) => setTxDate(e.target.value)}
+                aria-label="Date"
                 data-testid="input-payment-date"
               />
             </div>
@@ -222,6 +228,7 @@ export function PaymentDialog({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="e.g. Payment for April services"
+                aria-label="Description"
                 data-testid="input-payment-desc"
               />
             </div>

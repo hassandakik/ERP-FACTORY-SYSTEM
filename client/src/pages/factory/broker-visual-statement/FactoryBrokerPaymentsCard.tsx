@@ -4,9 +4,8 @@ import { CreditCard } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
-import { formatNumber } from "@/lib/formatNumber";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
-import { ccySymbol, fmt } from "./useFactoryBrokerVisualStatementState";
+import { fmtSigned, signedTotal } from "./useFactoryBrokerVisualStatementState";
 import type { BrokerPayment } from "./useFactoryBrokerVisualStatementData";
 
 const TYPE_LABEL: Record<string, string> = {
@@ -24,12 +23,6 @@ const TYPE_BADGE: Record<string, "outline" | "secondary" | "default" | "destruct
 
 const typeLabel = (type: string) => TYPE_LABEL[type] || type;
 const orDash = (value: string | null | undefined) => value || "—";
-
-function fmtSigned(n: number, decimals = 2) {
-  if (!n || n === 0) return "";
-  const abs = formatNumber(Math.abs(n), decimals);
-  return n < 0 ? `−${abs}` : abs;
-}
 
 /**
  * Broker payments and conversions rules over the complete statement window.
@@ -78,8 +71,7 @@ function PaymentCurrencyTotals({ paymentTotals }: { paymentTotals: Record<string
         .filter(([, v]) => v !== 0)
         .map(([cc, v]) => (
           <span key={cc} className="block">
-            {ccySymbol(cc)}
-            {fmt(v)}
+            {signedTotal(cc, v)}
           </span>
         ))}
     </>
@@ -163,10 +155,7 @@ function amountColumns(
       numeric: true,
       className: (p) => `py-1.5 tabular-nums font-medium text-xs ${amountColor(p)}`,
       cell: (p) => (
-        <>
-          {p.fromCurrency === "USD" ? "" : ccySymbol(p.fromCurrency)}
-          {fmtSigned(p.fromAmount)}
-        </>
+        <>{p.fromCurrency === "USD" ? fmtSigned(p.fromAmount) : signedTotal(p.fromCurrency, p.fromAmount)}</>
       ),
       footer: <PaymentCurrencyTotals paymentTotals={paymentTotals} />,
       footerClassName: `${totalClass} tabular-nums`,
@@ -185,7 +174,7 @@ function amountColumns(
       numeric: true,
       className: (p) => `py-1.5 tabular-nums font-semibold text-xs ${amountColor(p)}`,
       cell: (p) => fmtSigned(p.usdAmount),
-      footer: fmt(payments.reduce((s: number, p) => s + p.usdAmount, 0)),
+      footer: fmtSigned(payments.reduce((s: number, p) => s + p.usdAmount, 0)),
       footerClassName: `${totalClass} tabular-nums font-bold`,
     },
   ];

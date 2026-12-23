@@ -38,7 +38,7 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
   const { data, isLoading, isError, refetch } = useQuery<TransporterDetail>({
     queryKey: companyQueryKey(API, selectedCompany?.id, transporterId),
     enabled: Boolean(selectedCompany?.id),
-    queryFn: () => fetch(`${API}/${transporterId}`, { credentials: "include" }).then((r) => r.json()),
+    queryFn: async () => (await apiRequest("GET", `${API}/${transporterId}`)).json(),
   });
 
   const deleteTx = useMutation({

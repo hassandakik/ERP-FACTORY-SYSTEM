@@ -48,7 +48,6 @@ export function useRawStockRecalculateApply({
     mutationFn: async (opts: {
       supplierIds: number[];
       includeCompletedBatches: boolean;
-      includeFinalizedBales: boolean;
       confirmationToken: string;
     }) => {
       const applyRes = await modeApiRequest("POST", "/api/factory/raw-stock/recalc/historical-replay/apply", {
@@ -56,7 +55,6 @@ export function useRawStockRecalculateApply({
         confirmationToken: opts.confirmationToken,
         supplierIds: opts.supplierIds,
         includeCompletedBatches: opts.includeCompletedBatches,
-        includeFinalizedBales: opts.includeFinalizedBales,
       });
       if (!applyRes.ok) throw new Error((await applyRes.json().catch(() => ({}))).message || "Apply failed");
       return applyRes.json() as Promise<HistoricalReplayApplyResponse>;

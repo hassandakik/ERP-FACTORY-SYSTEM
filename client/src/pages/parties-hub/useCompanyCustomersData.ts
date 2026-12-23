@@ -2,7 +2,7 @@
 import { defined } from "@shared/defined";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { customersApi } from "@/api/customersApi";
 import { fetchRetailCustomerHistory } from "../pos/retailApi";
 import type { RetailCustomerHistory } from "../pos/retailTypes";
@@ -51,7 +51,7 @@ export function useCompanyCustomersData() {
   const statementUrl = `/api/customers/${statementCustomer?.id ?? "no-customer"}/transactions`;
   const { data: ledgerTxns = [], isLoading: txnsLoading } = useQuery({
     queryKey: erpCompanyDataKey(statementUrl, selectedCompany?.id),
-    queryFn: () => fetch(statementUrl).then((r) => r.json()),
+    queryFn: () => apiRequest("GET", statementUrl).then((r) => r.json()),
     enabled: selectedCompany?.id != null && statementCustomer?.id != null,
   });
 

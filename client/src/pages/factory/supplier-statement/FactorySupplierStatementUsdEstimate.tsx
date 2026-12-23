@@ -47,6 +47,7 @@ export function FactorySupplierStatementUsdEstimate({
               <div key={cc} className="space-y-1">
                 <Label className="text-xs text-muted-foreground">1 {cc} = USD</Label>
                 <NumericInput
+                  aria-label={`1 ${cc} = USD`}
                   placeholder="0.00"
                   value={estimatedRates[cc] || ""}
                   onChange={(e) => setEstimatedRates((prev) => ({ ...prev, [cc]: e.target.value }))}

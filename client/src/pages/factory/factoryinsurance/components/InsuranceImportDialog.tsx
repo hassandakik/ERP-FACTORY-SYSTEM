@@ -135,6 +135,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
                 setFile(event.target.files?.[0] ?? null);
                 setPreview(null);
               }}
+              aria-label="Workbook"
               data-testid="input-insurance-import-file"
             />
             <Button

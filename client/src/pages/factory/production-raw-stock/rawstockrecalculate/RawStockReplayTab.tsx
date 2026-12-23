@@ -13,17 +13,15 @@ import { voidAsync } from "@/lib/voidAsync";
 export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
   const { replayPreview } = m;
   const { selectedSupplierIds } = m;
-  const resolveReplayPreviewSummarySafe = (activeReplayPreview: NonNullable<typeof replayPreview>) => activeReplayPreview.summary.safeSuppliers === 0 &&
-                !activeReplayPreview.supplierRows.some(
-                  (s) => !s.safeToRepair && s.reasons.length === 1 && s.reasons[0] === "TIMELINE_QUANTITY_MISMATCH"
-                ) &&
-                activeReplayPreview.supplierRows.length > 0 && (
-                  <div className="text-sm text-muted-foreground py-8 text-center border rounded-md bg-card">
-                    No suppliers are safe to repair automatically.
-                    {activeReplayPreview.summary.manualReviewSuppliers > 0 &&
-                      ` ${activeReplayPreview.summary.manualReviewSuppliers} supplier(s) require manual review (missing event dates or quantity mismatches).`}
-                  </div>
-                );
+  const resolveReplayPreviewSummarySafe = (activeReplayPreview: NonNullable<typeof replayPreview>) =>
+    activeReplayPreview.summary.safeSuppliers === 0 &&
+    activeReplayPreview.supplierRows.length > 0 && (
+      <div className="text-sm text-muted-foreground py-8 text-center border rounded-md bg-card">
+        No suppliers are safe to repair automatically.
+        {activeReplayPreview.summary.manualReviewSuppliers > 0 &&
+          ` ${activeReplayPreview.summary.manualReviewSuppliers} supplier(s) require manual review (missing event dates or quantity mismatches).`}
+      </div>
+    );
   return (
     <>
       {m.activeTab === "replay" && (
@@ -122,7 +120,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                   <strong>{replayPreview.summary.quantityTimelineMismatches} supplier(s)</strong> have a quantity
                   reconciliation mismatch — the event timeline's total kg doesn't match the raw stock remaining kg. This
                   usually means a batch consumed slightly more or fewer kg than what's recorded in the raw stock row.{" "}
-                  Rows with <em>only</em> this issue can still be force-applied by checking them below.
+                  Correct the raw stock or batch quantities first; these suppliers cannot be replayed until then.
                 </div>
               )}
 
@@ -138,27 +136,14 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                   {/* FIX 11: Select All / Clear controls */}
                   {(() => {
                     const safeIds = replayPreview.supplierRows.filter((s) => s.safeToRepair).map((s) => s.supplierId);
-                    const forceableIds = replayPreview.supplierRows
-                      .filter(
-                        (s) =>
-                          !s.safeToRepair && s.reasons.length === 1 && s.reasons[0] === "TIMELINE_QUANTITY_MISMATCH"
-                      )
-                      .map((s) => s.supplierId);
-                    const totalSelectable = safeIds.length + forceableIds.length;
-                    return totalSelectable > 0 ? (
-                      <RawStockReplaySelectionControls
-                        m={m}
-                        safeIds={safeIds}
-                        forceableIds={forceableIds}
-                        selectedSupplierIds={selectedSupplierIds}
-                        totalSelectable={totalSelectable}
-                      />
-                    ) : null;
+                    return safeIds.length > 0 ? <RawStockReplaySelectionControls m={m} safeIds={safeIds} /> : null;
                   })()}
                   <Table mobileLayout="cards">
                     <TableHeader>
                       <TableRow className="text-xs">
-                        <TableHead className="w-8 ps-3"></TableHead>
+                        <TableHead className="w-8 ps-3">
+                          <span className="sr-only">Select</span>
+                        </TableHead>
                         <TableHead>Supplier</TableHead>
                         <TableHead className="text-end">Current rate</TableHead>
                         <TableHead className="text-end">Replay end rate</TableHead>
@@ -173,31 +158,23 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                       {replayPreview.supplierRows.map((s) => {
                         const delta = s.endingExpectedRate - s.currentStoredRate;
                         const isChecked = selectedSupplierIds.has(s.supplierId);
-                        // A quantity-mismatch-only row can be force-applied (user acknowledges the gap).
-                        const isForceAppliable =
-                          !s.safeToRepair && s.reasons.length === 1 && s.reasons[0] === "TIMELINE_QUANTITY_MISMATCH";
+                        const hasQuantityGap = s.reasons.includes("TIMELINE_QUANTITY_MISMATCH");
                         const kgGap = Math.abs((s.replayRemainingKg ?? 0) - (s.authoritativeRemainingKg ?? 0));
-                        const renderTableCell = () => <TableCell
-                              className={`text-end font-mono ${Math.abs(delta) > 0.000001 ? (delta > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground") : "text-muted-foreground"}`}
-                            >
-                              {delta > 0 ? "+" : ""}
-                              {delta.toFixed(6)}
-                            </TableCell>;
-                        return (
-                          <TableRow
-                            key={s.supplierId}
-                            className={`text-xs ${isForceAppliable && isChecked ? "bg-warning-soft" : ""}`}
+                        const renderTableCell = () => (
+                          <TableCell
+                            className={`text-end font-mono ${Math.abs(delta) > 0.000001 ? (delta > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground") : "text-muted-foreground"}`}
                           >
-                            {/* Checkbox: enabled for safe rows; also enabled (amber) for force-appliable rows */}
+                            {delta > 0 ? "+" : ""}
+                            {delta.toFixed(6)}
+                          </TableCell>
+                        );
+                        return (
+                          <TableRow key={s.supplierId} className="text-xs">
                             <TableCell className="ps-3">
                               <Checkbox
                                 checked={isChecked}
-                                disabled={!s.safeToRepair && !isForceAppliable}
-                                className={
-                                  isForceAppliable
-                                    ? "border-warning data-[state=checked]:bg-amber-500 data-[state=checked]:border-warning"
-                                    : ""
-                                }
+                                disabled={!s.safeToRepair}
+                                aria-label={`Select ${s.supplierName}`}
                                 onCheckedChange={(v) => {
                                   const next = new Set(selectedSupplierIds);
                                   if (v) next.add(s.supplierId);
@@ -221,7 +198,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                                 <Badge variant="success" className="text-[11px]">
                                   Safe
                                 </Badge>
-                              ) : isForceAppliable ? (
+                              ) : hasQuantityGap ? (
                                 <div className="flex flex-col gap-0.5">
                                   <Badge variant="warning" className="text-[11px]">
                                     {s.reasons[0]}
@@ -244,16 +221,8 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                   </Table>
                 </div>
               )}
-              {/* Options and apply — show when there are safe suppliers OR force-appliable ones */}
-              {(replayPreview.summary.safeSuppliers > 0 ||
-                replayPreview.supplierRows.some(
-                  (s) => !s.safeToRepair && s.reasons.length === 1 && s.reasons[0] === "TIMELINE_QUANTITY_MISMATCH"
-                )) && (
-                <RawStockReplayPrepareControls
-                  replayPreview={replayPreview}
-                  m={m}
-                  selectedSupplierIds={selectedSupplierIds}
-                />
+              {replayPreview.summary.safeSuppliers > 0 && (
+                <RawStockReplayPrepareControls m={m} selectedSupplierIds={selectedSupplierIds} />
               )}
               {resolveReplayPreviewSummarySafe(replayPreview)}
 

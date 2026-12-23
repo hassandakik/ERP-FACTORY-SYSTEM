@@ -203,6 +203,7 @@ export function useFactorySupplierReturns() {
     setReturnDate,
     reason,
     setReason,
+    setReceipt,
     preview,
     combined,
     totalBales,

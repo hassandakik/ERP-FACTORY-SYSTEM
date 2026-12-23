@@ -92,7 +92,7 @@ describe("watching a screen", () => {
       act(() =>
         frames.forEach((listener) =>
           listener({
-            header: { type: "screen-feed:frame", userId: "u7", tabId, capturedAt: "2026-05-01T08:00:00Z", metadata },
+            header: { version: 1, type: "screen-feed-frame", tabId, capturedAt: "2026-05-01T08:00:00Z", metadata },
             jpeg: new Uint8Array([1, 2, 3]),
           })
         )

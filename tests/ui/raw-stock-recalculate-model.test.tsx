@@ -190,7 +190,6 @@ describe("raw stock recalculation model", () => {
     // the field — turning the gate into an extra click — fails here.
     expect(result.current.showReplayConfirmDialog).toBe(false);
     expect(result.current.replayConfirmText).toBe("");
-    expect(result.current.includeFinalizedBales).toBe(false);
     expect(result.current.preparedReplayToken).toBeNull();
   });
 });

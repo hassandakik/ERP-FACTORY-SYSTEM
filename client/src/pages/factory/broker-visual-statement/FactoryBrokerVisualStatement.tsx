@@ -1,5 +1,6 @@
 import { PageHeader } from "@/components/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/ui/page-state";
 import { FileText } from "lucide-react";
 import {
   FactoryBrokerVisualStatementCardSection,
@@ -19,6 +20,9 @@ export default function FactoryBrokerVisualStatement() {
     brokers,
     containerTotals,
     error,
+    refetch,
+    suppliersFailed,
+    retrySuppliers,
     formatDisplayDate,
     from,
     isLoading,
@@ -66,7 +70,11 @@ export default function FactoryBrokerVisualStatement() {
         to={to}
       />
 
-      {!brokerId && <p className="text-sm text-muted-foreground">Select a broker to view the statement.</p>}
+      {suppliersFailed && <ErrorState onAction={() => void retrySuppliers()} actionLabel="Try again" />}
+
+      {!brokerId && !suppliersFailed && (
+        <p className="text-sm text-muted-foreground">Select a broker to view the statement.</p>
+      )}
 
       {brokerId && isLoading && (
         <div className="space-y-3">
@@ -76,7 +84,7 @@ export default function FactoryBrokerVisualStatement() {
         </div>
       )}
 
-      {brokerId && error && <p className="text-sm text-destructive">Failed to load statement. Please try again.</p>}
+      {brokerId && error && <ErrorState onAction={() => void refetch()} actionLabel="Try again" />}
 
       {statement && (
         <div className="space-y-6">

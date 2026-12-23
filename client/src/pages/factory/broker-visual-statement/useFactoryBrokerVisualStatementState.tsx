@@ -19,6 +19,15 @@ export function fmt(n: number, decimals = 2) {
   return formatNumber(Math.abs(n), decimals);
 }
 
+export function fmtSigned(n: number) {
+  return n < 0 ? `−${fmt(n)}` : fmt(n);
+}
+
+/** An amount with its currency symbol, keeping the minus sign of money that came back. */
+export function signedTotal(cc: string, n: number) {
+  return `${n < 0 ? "−" : ""}${ccySymbol(cc)}${fmt(n)}`;
+}
+
 export function ccySymbol(cc: string) {
   if (cc === "EUR") return "€";
   if (cc === "AUD") return "A$";
@@ -37,6 +46,9 @@ export function useFactoryBrokerVisualStatementState() {
     to,
     brokers,
     error,
+    refetch,
+    suppliersFailed,
+    retrySuppliers,
     isLoading,
     statement,
     containerTotals,
@@ -49,6 +61,9 @@ export function useFactoryBrokerVisualStatementState() {
     brokers,
     containerTotals,
     error,
+    refetch,
+    suppliersFailed,
+    retrySuppliers,
     formatDisplayDate,
     from,
     isLoading,
@@ -153,7 +168,7 @@ export function FactoryBrokerVisualStatementCardSection({
               cellClassName: () => "font-medium text-success-soft-foreground",
               text: (cc: string) => {
                 const paid = paymentTotals[cc] || 0;
-                return paid !== 0 ? `${paid < 0 ? "−" : ""}${ccySymbol(cc)}${fmt(paid)}` : "—";
+                return paid !== 0 ? signedTotal(cc, paid) : "—";
               },
             },
             {
@@ -165,7 +180,7 @@ export function FactoryBrokerVisualStatementCardSection({
                 `font-bold ${balanceOf(cc) > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`,
               text: (cc: string) => {
                 const bal = balanceOf(cc);
-                return bal !== 0 ? `${bal < 0 ? "−" : ""}${ccySymbol(cc)}${fmt(Math.abs(bal))}` : "—";
+                return bal !== 0 ? signedTotal(cc, bal) : "—";
               },
             },
           ]}
@@ -217,7 +232,7 @@ export function FactoryBrokerStatementFilters({
           <div className="space-y-1 min-w-[220px]">
             <Label>Broker</Label>
             <Select value={brokerId} onValueChange={setBrokerId} disabled={brokers.length === 0}>
-              <SelectTrigger data-testid="select-broker">
+              <SelectTrigger data-testid="select-broker" aria-label="Broker">
                 <SelectValue placeholder={brokers.length === 0 ? "No brokers found" : "Select broker…"} />
               </SelectTrigger>
               <SelectContent>
@@ -246,6 +261,7 @@ export function FactoryBrokerStatementFilters({
                   type="date"
                   value={from}
                   onChange={(e) => setFrom(e.target.value)}
+                  aria-label="From date"
                   data-testid="input-date-from"
                   className="w-full sm:w-[160px]"
                 />
@@ -256,6 +272,7 @@ export function FactoryBrokerStatementFilters({
                   type="date"
                   value={to}
                   onChange={(e) => setTo(e.target.value)}
+                  aria-label="To date"
                   data-testid="input-date-to"
                   className="w-full sm:w-[160px]"
                 />

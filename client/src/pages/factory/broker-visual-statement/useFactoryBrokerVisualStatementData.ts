@@ -52,7 +52,11 @@ export function useFactoryBrokerVisualStatementData() {
   const [to, setTo] = useState<string>("");
 
   // Suppliers for the current factory company (server reads company from session)
-  const { data: suppliers = [] } = useQuery<BrokerSupplier[]>({
+  const {
+    data: suppliers = [],
+    isError: suppliersFailed,
+    refetch: retrySuppliers,
+  } = useQuery<BrokerSupplier[]>({
     queryKey: [API.factory.suppliers.path],
   });
 
@@ -78,6 +82,7 @@ export function useFactoryBrokerVisualStatementData() {
     data: statement,
     isLoading,
     error,
+    refetch,
   } = useQuery<BrokerStatement>({
     queryKey: [API.factory.suppliers.path, brokerId, "broker-visual-statement", from, to],
     queryFn: async () => {
@@ -133,7 +138,10 @@ export function useFactoryBrokerVisualStatementData() {
     setTo,
     to,
     brokers,
+    suppliersFailed,
+    retrySuppliers,
     error,
+    refetch,
     isLoading,
     statement,
     containerTotals,

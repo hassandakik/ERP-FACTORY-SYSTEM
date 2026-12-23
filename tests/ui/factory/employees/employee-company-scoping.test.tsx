@@ -13,7 +13,7 @@
  *   - advances / bonuses / withdrawals: employees key carries the company, never the bare
  *     ["/api/factory/employees"] key, fetch gated on a company, and the advances / bonuses
  *     list keys carry company then filters      -> "Employee advances, bonuses and withdrawals ..."
- *   - FactoryEmployees list key, FactoryEmployeeDetail detail / statement / ledger picker keys,
+ *   - FactoryEmployees list key, FactoryEmployeeDetail detail / statement keys,
  *     detail reads gated on company and employee id -> "Employee list and detail ..."
  *   - companyQueryKey URL prefix and distinct company identities -> last describe
  */
@@ -253,7 +253,6 @@ describe("Employee list and detail are keyed to the company", () => {
   const detailApi = (api: Parameters<NonNullable<RenderPageOptions["api"]>>[0]) => {
     api.get("/api/factory/employees/12", { ...AMINA, id: 12 });
     api.get("/api/factory/employees/12/statement", { employee: { ...AMINA, id: 12 }, rows: [] });
-    api.get("/api/ledger-accounts", [{ id: 3, name: "Cash", code: "1000", accountType: "Cash" }]);
   };
 
   it("caches the employee list under the company", async () => {
@@ -300,25 +299,22 @@ describe("Employee list and detail are keyed to the company", () => {
     expect(screen.queryByTestId("factory-employee-directory-filters")).toBeNull();
   });
 
-  it("caches the employee, statement and ledger picker under the company", async () => {
+  it("caches the employee and statement under the company", async () => {
     const page = renderScreen(<FactoryEmployeeDetail />, COMPANY, {
       route: "/factory/employees/12",
       api: detailApi,
     });
     await expectKey("/api/factory/employees", companyQueryKey("/api/factory/employees", COMPANY, 12));
     await expectKey("/api/factory/employees", companyQueryKey("/api/factory/employees", COMPANY, 12, "statement"));
-    const picker = "/api/ledger-accounts?includeHidden=true&profile=picker";
-    await expectKey(picker, companyQueryKey(picker, COMPANY));
     await waitFor(() => expect(page.api.callsTo("GET", "/api/factory/employees/12")).toHaveLength(1));
     expect(page.api.callsTo("GET", "/api/factory/employees/12/statement")).toHaveLength(1);
   });
 
-  it("reads no employee, statement or picker without a selected company", async () => {
+  it("reads no employee or statement without a selected company", async () => {
     const page = renderScreen(<FactoryEmployeeDetail />, null, { route: "/factory/employees/12", api: detailApi });
     await settle();
     expect(page.api.callsTo("GET", "/api/factory/employees/12")).toHaveLength(0);
     expect(page.api.callsTo("GET", "/api/factory/employees/12/statement")).toHaveLength(0);
-    expect(page.api.callsTo("GET", "/api/ledger-accounts")).toHaveLength(0);
   });
 
   it("reads no employee or statement off an employee route without an id", async () => {

@@ -83,6 +83,14 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
             </DialogDescription>
           </DialogHeader>
 
+          {m.preparedReplayToken?.projectionError && (
+            <div
+              role="alert"
+              className="border border-warning-soft-border bg-warning-soft rounded-md p-3 text-xs text-warning-soft-foreground"
+            >
+              {m.preparedReplayToken.projectionError}
+            </div>
+          )}
           <ConfirmationPhraseField
             id="replay-confirm-input"
             phrase={HISTORICAL_REPLAY_CONFIRM_PHRASE}
@@ -125,7 +133,6 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
                     // supplier guard and could expand scope beyond what was reviewed.
                     supplierIds: m.preparedReplayToken.safeSupplierIds,
                     includeCompletedBatches: m.includeCompletedBatches,
-                    includeFinalizedBales: m.includeFinalizedBales,
                     confirmationToken: m.preparedReplayToken.confirmationToken,
                   },
                   {

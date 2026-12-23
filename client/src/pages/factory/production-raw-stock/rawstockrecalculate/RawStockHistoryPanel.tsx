@@ -114,6 +114,7 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                         <TableHead className="w-8">
                           <input
                             type="checkbox"
+                            aria-label="Select all"
                             className="h-3.5 w-3.5"
                             checked={
                               restorableRows.length > 0 &&
@@ -141,6 +142,7 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                             {row.canRestore && (
                               <input
                                 type="checkbox"
+                                aria-label={`Select ${row.supplierName}`}
                                 className="h-3.5 w-3.5"
                                 checked={selectedRestoreIds.has(row.supplierId)}
                                 onChange={(e) => {

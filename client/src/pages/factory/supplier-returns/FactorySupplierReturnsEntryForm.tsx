@@ -24,6 +24,7 @@ export function FactorySupplierReturnsEntryForm({
   setPreviewSupplierId,
   setRawRows,
   setReason,
+  setReceipt,
   setRequestKey,
   setReturnDate,
   setSourceFile,
@@ -52,6 +53,7 @@ export function FactorySupplierReturnsEntryForm({
   | "setPreviewSupplierId"
   | "setRawRows"
   | "setReason"
+  | "setReceipt"
   | "setRequestKey"
   | "setReturnDate"
   | "setSourceFile"
@@ -71,11 +73,15 @@ export function FactorySupplierReturnsEntryForm({
             type="file"
             accept=".xlsx,.xls"
             className="sr-only"
-            onChange={(event) => void upload(event.currentTarget.files?.[0])}
+            onChange={(event) => {
+              void upload(event.currentTarget.files?.[0]);
+              // Choosing the corrected copy of the same file must be read again.
+              event.currentTarget.value = "";
+            }}
           />
         </label>
         <span className="text-sm text-muted-foreground">{sourceFile || copy.manualEntry}</span>
-        <Button onClick={() => void mapRows()} disabled={busy || !rawRows.length}>
+        <Button onClick={() => void mapRows()} disabled={busy || !!receipt || !rawRows.length}>
           <RefreshCw className="h-4 w-4 me-2" />
           {copy.map}
         </Button>
@@ -141,13 +147,14 @@ export function FactorySupplierReturnsEntryForm({
             <Button
               size="sm"
               variant="ghost"
-              disabled={busy || !!receipt}
+              disabled={busy}
               onClick={() => {
                 setRawRows([]);
                 setPreview([]);
                 setAllocations({});
                 setConfirm(false);
                 setSourceFile("");
+                setReceipt(null);
                 setPreviewSupplierId(null);
                 setRequestKey(crypto.randomUUID());
               }}

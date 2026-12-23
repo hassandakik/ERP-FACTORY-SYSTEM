@@ -77,7 +77,12 @@ export function useFactoryContactsState() {
   const [deleteTarget, setDeleteTarget] = useState<Contact | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
 
-  const { data: contactList, isLoading } = useQuery<CompleteStructuredList<Contact>>({
+  const {
+    data: contactList,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<CompleteStructuredList<Contact>>({
     queryKey: companyQueryKey(API.factory.contacts.path, selectedCompany?.id, "complete"),
     enabled: Boolean(selectedCompany?.id),
     queryFn: ({ signal }) =>
@@ -235,6 +240,8 @@ export function useFactoryContactsState() {
     orderedContacts,
     columnRules,
     ...contactSearch,
+    loadFailed: isError && !contactList,
+    refetch,
     deleteMutation,
     deleteTarget,
     dialogOpen,

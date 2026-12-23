@@ -173,6 +173,7 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
                               type="number"
                               step="0.000001"
                               placeholder="Enter $/kg USD"
+                              aria-label={`Enter $/kg USD ${r.batchCode}`}
                               className="w-28 text-end text-xs border rounded-sm px-1.5 py-0.5 bg-background"
                               value={manualRates[r.sourceId] || ""}
                               onChange={(e) => setManualRates((prev) => ({ ...prev, [r.sourceId]: e.target.value }))}

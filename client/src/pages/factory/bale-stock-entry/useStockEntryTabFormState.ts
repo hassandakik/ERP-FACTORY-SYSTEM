@@ -1,4 +1,5 @@
 // Extracted from ./StockEntryTab.tsx to keep that module under the source-size cap.
+import { apiRequest } from "@/lib/queryClient";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -69,7 +70,7 @@ export function useStockEntryTabFormState() {
   });
   const { data: workerCategoryGroups = [] } = useQuery<WorkerCategoryRow[]>({
     queryKey: ["/api/factory/worker-categories"],
-    queryFn: () => fetch("/api/factory/worker-categories", { credentials: "include" }).then((r) => r.json()),
+    queryFn: () => apiRequest("GET", "/api/factory/worker-categories").then((r) => r.json()),
     enabled: cart.length > 0,
   });
   const { data: productionPositions = [], isLoading: productionPositionsLoading } = useQuery<
@@ -89,7 +90,7 @@ export function useStockEntryTabFormState() {
   });
   const { data: allCustomers = [] } = useQuery({
     queryKey: [API.factory.customers.path],
-    queryFn: () => fetch(API.factory.customers.path, { credentials: "include" }).then((r) => r.json()),
+    queryFn: () => apiRequest("GET", API.factory.customers.path).then((r) => r.json()),
   });
 
   const [workerCategoryFilter, setWorkerCategoryFilter] = useState("all");
@@ -167,23 +168,37 @@ export function useStockEntryTabFormState() {
     toast,
     snapshot: () => ({
       cart: cart.map(({ productId, product, qty, weightPerBaleKg, finalizedBy, overrideLogoId }) => ({
-        productId, productName: product.name, qty, weightPerBaleKg, finalizedBy, overrideLogoId,
+        productId,
+        productName: product.name,
+        qty,
+        weightPerBaleKg,
+        finalizedBy,
+        overrideLogoId,
         productionPositionId: productionPositionByProduct[productId] ?? null,
       })),
-      selectedLocationId, entryDate, selectedCustomerId, selectedLogoId,
+      selectedLocationId,
+      entryDate,
+      selectedCustomerId,
+      selectedLogoId,
     }),
     parse: parseFactoryStockEntryReviewDraft,
     restore: (draft) => {
       const restored = draft.cart.map(({ productName, productionPositionId: _position, ...item }) => {
         const product = baleProducts?.find((candidate) => candidate.id === item.productId);
-        if (!product || product.name !== productName) throw new Error("A saved product is unavailable or renamed. Review the catalogue before restoring.");
+        if (!product || product.name !== productName)
+          throw new Error("A saved product is unavailable or renamed. Review the catalogue before restoring.");
         return { ...item, product };
       });
-      if (draft.selectedLocationId && !locations?.some((location) => String(location.id) === draft.selectedLocationId)) {
+      if (
+        draft.selectedLocationId &&
+        !locations?.some((location) => String(location.id) === draft.selectedLocationId)
+      ) {
         throw new Error("The saved location is unavailable. Load the company locations before restoring.");
       }
       setCart(restored);
-      setProductionPositionByProduct(Object.fromEntries(draft.cart.map((item) => [item.productId, item.productionPositionId])));
+      setProductionPositionByProduct(
+        Object.fromEntries(draft.cart.map((item) => [item.productId, item.productionPositionId]))
+      );
       setEntryDate(draft.entryDate);
       setSelectedLocationId(draft.selectedLocationId);
       setSelectedCustomerId(draft.selectedCustomerId);

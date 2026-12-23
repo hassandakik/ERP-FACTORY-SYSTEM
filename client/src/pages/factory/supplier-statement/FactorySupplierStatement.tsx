@@ -20,9 +20,10 @@ import { brokerCommissionTableColumns } from "./brokerCommissionColumns";
 
 export default function FactorySupplierStatement() {
   const {
+    suppliersFailed,
+    refetchSuppliers,
     statementError,
     refetchStatement,
-    companies,
     companyId,
     currenciesInStatement,
     estimatedRates,
@@ -30,7 +31,6 @@ export default function FactorySupplierStatement() {
     formatDisplayDate,
     getRate,
     isAdmin,
-    setCompanyId,
     setEstimatedRates,
     setSupplierId,
     statement,
@@ -121,46 +121,44 @@ export default function FactorySupplierStatement() {
         )}
       </>
     );
-  const renderRowsExportMenu = () => <PageHeader title="Supplier Statement" subtitle="Multi-currency supplier account statement">
-          {statement && !statementLoading && (
-            <RowsExportMenu
-              title="Supplier Statement"
-              filters={[
-                { label: "Supplier", value: suppliers.find((s) => String(s.id) === supplierId)?.name ?? supplierId },
-              ]}
-              sheetName={`${statement.currencyGroups?.[0]?.currencyCode ?? "USD"} Containers`}
-              rows={(statement.currencyGroups?.[0]?.containers ?? []) as StatementRow[]}
-              columns={statementContainerColumns(formatDisplayDate)}
-              extraSheets={[
-                ...((statement.currencyGroups ?? []) as CurrencyGroup[]).slice(1).map((group) => ({
-                  name: `${group.currencyCode} Containers`,
-                  rows: group.containers as StatementRow[],
-                  columns: statementContainerColumns(formatDisplayDate),
-                })),
-                ...(statement.brokerContainers?.length
-                  ? [
-                      {
-                        name: "Commission Earned",
-                        rows: statement.brokerContainers as StatementRow[],
-                        columns: brokerCommissionColumns(formatDisplayDate),
-                      },
-                    ]
-                  : []),
-              ]}
-              resource="factory.accounting"
-              data-testid="button-export-supplier-statement"
-            />
-          )}
-        </PageHeader>;
+  const renderRowsExportMenu = () => (
+    <PageHeader title="Supplier Statement" subtitle="Multi-currency supplier account statement">
+      {statement && !statementLoading && (
+        <RowsExportMenu
+          title="Supplier Statement"
+          filters={[
+            { label: "Supplier", value: suppliers.find((s) => String(s.id) === supplierId)?.name ?? supplierId },
+          ]}
+          sheetName={`${statement.currencyGroups?.[0]?.currencyCode ?? "USD"} Containers`}
+          rows={(statement.currencyGroups?.[0]?.containers ?? []) as StatementRow[]}
+          columns={statementContainerColumns(formatDisplayDate)}
+          extraSheets={[
+            ...((statement.currencyGroups ?? []) as CurrencyGroup[]).slice(1).map((group) => ({
+              name: `${group.currencyCode} Containers`,
+              rows: group.containers as StatementRow[],
+              columns: statementContainerColumns(formatDisplayDate),
+            })),
+            ...(statement.brokerContainers?.length
+              ? [
+                  {
+                    name: "Commission Earned",
+                    rows: statement.brokerContainers as StatementRow[],
+                    columns: brokerCommissionColumns(formatDisplayDate),
+                  },
+                ]
+              : []),
+          ]}
+          resource="factory.accounting"
+          data-testid="button-export-supplier-statement"
+        />
+      )}
+    </PageHeader>
+  );
   return (
     <div className="space-y-6">
-      <div>
-        {renderRowsExportMenu()}
-      </div>
+      <div>{renderRowsExportMenu()}</div>
       <FactorySupplierStatementCardSection
-        companies={companies}
         companyId={companyId}
-        setCompanyId={setCompanyId}
         setSupplierId={setSupplierId}
         supplierId={supplierId}
         suppliers={suppliers}
@@ -175,13 +173,7 @@ export default function FactorySupplierStatement() {
 
       {renderStatement()}
 
-      {!statement && !statementLoading && supplierId && (
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Failed to load statement.</p>
-          </CardContent>
-        </Card>
-      )}
+      {suppliersFailed && <ErrorState onAction={() => void refetchSuppliers()} actionLabel="Try again" />}
 
       {!supplierId && (
         <Card>

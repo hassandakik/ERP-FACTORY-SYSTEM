@@ -14,13 +14,10 @@ import { EmployeeFormFields, type EmployeeFormValues } from "@/pages/factory/peo
 import { exportPeopleTableExcel, exportPeopleTablePdf } from "@/pages/factory/people/peopleExport";
 import { emptyForm, useFactoryEmployeesState, type Employee } from "./useFactoryEmployeesState";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
-import {
-  FactoryEmployeesDialogSection,
-  FactoryEmployeesRecalculateResultDialog,
-  FactoryEmployeesRecalculateConfirmDialog,
-} from "./FactoryEmployeesDialogSection";
+import { FactoryEmployeesDialogSection } from "./FactoryEmployeesDialogSection";
 import { FactoryEmployeesToolbar } from "./FactoryEmployeesToolbar";
 import { FactoryEmployeesTable } from "./FactoryEmployeesTable";
+import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { employeeDirectoryExportSpec } from "./employeeDirectoryExportSpec";
 
@@ -50,18 +47,12 @@ export default function FactoryEmployees() {
     isLoading,
     navigate,
     reactivateMutation,
-    recalcConfirmOpen,
-    recalcMutation,
-    recalcResult,
-    recalcResultOpen,
     recordChanges,
     search,
     setCreateOpen,
     setEditingEmployee,
     setEndingContractEmployee,
     setFormData,
-    setRecalcConfirmOpen,
-    setRecalcResultOpen,
     setSearch,
     setStatusFilter,
     statusFilter,
@@ -92,7 +83,7 @@ export default function FactoryEmployees() {
     .reduce((s, e) => s + parseFloat(e.monthlySalary || "0"), 0);
 
   function openCreate() {
-    setFormData({ ...emptyForm });
+    setFormData({ ...emptyForm, joinDate: toIsoLocalDate(new Date()) });
     setCreateOpen(true);
   }
 
@@ -242,20 +233,6 @@ export default function FactoryEmployees() {
         employees={employees}
         endingContractEmployee={endingContractEmployee}
         setEndingContractEmployee={setEndingContractEmployee}
-      />
-
-      {/* Recalculate Balances — Confirmation */}
-      <FactoryEmployeesRecalculateConfirmDialog
-        recalcConfirmOpen={recalcConfirmOpen}
-        recalcMutation={recalcMutation}
-        setRecalcConfirmOpen={setRecalcConfirmOpen}
-      />
-
-      {/* Recalculate Balances — Results */}
-      <FactoryEmployeesRecalculateResultDialog
-        recalcResult={recalcResult}
-        recalcResultOpen={recalcResultOpen}
-        setRecalcResultOpen={setRecalcResultOpen}
       />
     </div>
   );

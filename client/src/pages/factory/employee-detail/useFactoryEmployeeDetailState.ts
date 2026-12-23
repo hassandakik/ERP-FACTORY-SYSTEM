@@ -1,9 +1,10 @@
 // Extracted from ./FactoryEmployeeDetail.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
+import { formatUsd } from "@/lib/moneyDisplay";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useFactoryEmployeeDetailData } from "./useFactoryEmployeeDetailData";
-import { invalidateFactoryEmployee, invalidateFactoryEmployeeWithStatement } from "./factoryEmployeeDetailQueries";
+import { invalidateFactoryEmployeeWithStatement } from "./factoryEmployeeDetailQueries";
 
 export function useFactoryEmployeeDetailState() {
   const factoryEmployeeDetailData = useFactoryEmployeeDetailData();
@@ -21,34 +22,14 @@ export function useFactoryEmployeeDetailState() {
     setEditOpen,
     editForm,
     setEditForm,
-    depositOpen,
-    setDepositOpen,
-    depositAmount,
-    setDepositAmount,
-    depositDate,
-    setDepositDate,
-    depositNotes,
-    setDepositNotes,
-    depositEffectiveDate,
-    setDepositEffectiveDate,
-    withdrawOpen,
-    setWithdrawOpen,
-    withdrawAmount,
-    setWithdrawAmount,
-    withdrawDate,
-    setWithdrawDate,
-    withdrawNotes,
-    setWithdrawNotes,
-    withdrawCashAccountId,
-    setWithdrawCashAccountId,
     employee,
     empLoading,
     empError,
+    refetchEmployee,
     statement,
     stmtLoading,
     stmtError,
     refetchStatement,
-    cashAccounts,
     showAdvancesTab,
     showAttendanceTab,
     setRequestedTab,
@@ -70,8 +51,8 @@ export function useFactoryEmployeeDetailState() {
       return res.json();
     },
     onSuccess: (data) => {
-      invalidateFactoryEmployee(selectedCompany?.id, employeeId);
-      toast({ title: "Balance recalculated", description: `New balance: $${data.newBalance?.toFixed(2)}` });
+      invalidateFactoryEmployeeWithStatement(selectedCompany?.id, employeeId);
+      toast({ title: "Balance recalculated", description: `New balance: ${formatUsd(data.newBalance, 2)}` });
     },
     onError: (e: ClientErrorLike) => {
       if (e?._handledGlobally) return;
@@ -79,63 +60,6 @@ export function useFactoryEmployeeDetailState() {
     },
   });
 
-  const depositMutation = useMutation({
-    mutationFn: async () => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const res = await factoryApiRequest("POST", `/api/factory/employees/${employeeId}/deposit`, {
-        amount: depositAmount,
-        date: depositDate,
-        notes: depositNotes,
-        effectiveDate: depositEffectiveDate || null,
-      });
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message);
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      invalidateFactoryEmployeeWithStatement(selectedCompany?.id, employeeId);
-      toast({ title: "Deposit recorded" });
-      setDepositOpen(false);
-      setDepositAmount("");
-      setDepositNotes("");
-      setDepositEffectiveDate("");
-    },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ variant: "destructive", title: e.message });
-    },
-  });
-
-  const withdrawMutation = useMutation({
-    mutationFn: async () => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const res = await factoryApiRequest("POST", `/api/factory/employees/${employeeId}/withdraw`, {
-        amount: withdrawAmount,
-        date: withdrawDate,
-        notes: withdrawNotes,
-        cashAccountId: withdrawCashAccountId,
-      });
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message);
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      invalidateFactoryEmployeeWithStatement(selectedCompany?.id, employeeId);
-      toast({ title: "Withdrawal recorded" });
-      setWithdrawOpen(false);
-      setWithdrawAmount("");
-      setWithdrawNotes("");
-      setWithdrawCashAccountId("");
-    },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ variant: "destructive", title: e.message });
-    },
-  });
   return {
     activeTab,
     exportBusy,
@@ -147,16 +71,10 @@ export function useFactoryEmployeeDetailState() {
     stmtError,
     refetchStatement,
     AdminDialog,
-    cashAccounts,
-    depositAmount,
-    depositDate,
-    depositEffectiveDate,
-    depositMutation,
-    depositNotes,
-    depositOpen,
     editForm,
     editOpen,
     empError,
+    refetchEmployee,
     empLoading,
     employee,
     employeeId,
@@ -165,27 +83,11 @@ export function useFactoryEmployeeDetailState() {
     navigate,
     recalcMutation,
     recordChanges,
-    setDepositAmount,
-    setDepositDate,
-    setDepositEffectiveDate,
-    setDepositNotes,
-    setDepositOpen,
     setEditForm,
     setEditOpen,
-    setWithdrawAmount,
-    setWithdrawCashAccountId,
-    setWithdrawDate,
-    setWithdrawNotes,
-    setWithdrawOpen,
     statement,
     stmtLoading,
     updateMutation,
-    withdrawAmount,
-    withdrawCashAccountId,
-    withdrawDate,
-    withdrawMutation,
-    withdrawNotes,
-    withdrawOpen,
     wrapAdminAction,
   };
 }

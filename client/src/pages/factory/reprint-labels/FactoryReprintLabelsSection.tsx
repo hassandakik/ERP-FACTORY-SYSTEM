@@ -60,27 +60,28 @@ export function FactoryReprintLabelsSection({
   | "balesError"
   | "refetchBales"
 >) {
-  const renderFactoryReprintLabelsSectionContent = () => balesLoading ? (
-        <div className="space-y-2">
-          {[...Array(6)].map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full" />
-          ))}
-        </div>
-      ) : balesError && balesData.length === 0 ? (
-        <ErrorState onAction={() => void refetchBales()} actionLabel="Try again" />
-      ) : filteredBales.length === 0 ? (
-        <Card className="p-8 text-center text-muted-foreground">
-          <Package className="h-8 w-8 mx-auto mb-2 opacity-40" />
-          {balesData.length === 0 ? "No bales in stock at this location." : `No bales match "${search}".`}
-        </Card>
-      ) : (
-        <FactoryReprintLabelsSectionContent
-          balesData={balesData}
-          filteredBales={filteredBales}
-          selectedIds={selectedIds}
-          toggleSelect={toggleSelect}
-        />
-      );
+  const renderFactoryReprintLabelsSectionContent = () =>
+    balesLoading ? (
+      <div className="space-y-2">
+        {[...Array(6)].map((_, i) => (
+          <Skeleton key={i} className="h-12 w-full" />
+        ))}
+      </div>
+    ) : balesError && balesData.length === 0 ? (
+      <ErrorState onAction={() => void refetchBales()} actionLabel="Try again" />
+    ) : filteredBales.length === 0 ? (
+      <Card className="p-8 text-center text-muted-foreground">
+        <Package className="h-8 w-8 mx-auto mb-2 opacity-40" />
+        {balesData.length === 0 ? "No bales in stock at this location." : "No bales match the filter."}
+      </Card>
+    ) : (
+      <FactoryReprintLabelsSectionContent
+        balesData={balesData}
+        filteredBales={filteredBales}
+        selectedIds={selectedIds}
+        toggleSelect={toggleSelect}
+      />
+    );
   return (
     <>
       {/* Search bar + actions */}
@@ -105,6 +106,7 @@ export function FactoryReprintLabelsSection({
             <div className="relative mb-2">
               <Search className="absolute start-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
               <Input
+                aria-label="Search article codes"
                 placeholder="Search article codes…"
                 value={articleCodeSearch}
                 onChange={(e) => setArticleCodeSearch(e.target.value)}
@@ -113,6 +115,8 @@ export function FactoryReprintLabelsSection({
               />
               {articleCodeSearch && (
                 <button
+                  type="button"
+                  aria-label="Clear article code search"
                   onClick={() => setArticleCodeSearch("")}
                   className="absolute end-2 top-1/2 -translate-y-1/2 text-muted-foreground"
                 >
@@ -141,6 +145,7 @@ export function FactoryReprintLabelsSection({
                     data-testid={`option-article-${code}`}
                   >
                     <Checkbox
+                      aria-label={code}
                       checked={articleCodeFilters.has(code)}
                       onCheckedChange={(checked) => {
                         setArticleCodeFilters((prev) => {

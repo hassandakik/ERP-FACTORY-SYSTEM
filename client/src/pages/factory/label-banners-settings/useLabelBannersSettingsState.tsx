@@ -40,6 +40,8 @@ export function useLabelBannersSettingsState() {
     setAddFile,
     addingColor,
     isLoading,
+    loadFailed,
+    refetch,
     colors,
     uploadMutation,
     revertMutation,
@@ -71,6 +73,8 @@ export function useLabelBannersSettingsState() {
     fileInputRefs,
     handleAddSubmit,
     isLoading,
+    loadFailed,
+    refetch,
     revertMutation,
     revertingSlot,
     setAddColorHex,
@@ -135,8 +139,9 @@ export function LabelBannersSettingsCardAddColorForm({
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-1">
-          <Label className="text-xs">Name</Label>
+          <Label htmlFor="add-color-name" className="text-xs">Name</Label>
           <Input
+            id="add-color-name"
             placeholder="e.g. Blue Ocean"
             value={addLabel}
             onChange={(e) => setAddLabel(e.target.value)}
@@ -150,9 +155,10 @@ export function LabelBannersSettingsCardAddColorForm({
         </div>
 
         <div className="space-y-1">
-          <Label className="text-xs">Dot Color</Label>
+          <Label htmlFor="add-color-dot" className="text-xs">Dot Color</Label>
           <div className="flex items-center gap-2">
             <input
+              id="add-color-dot"
               type="color"
               value={addColorHex}
               onChange={(e) => setAddColorHex(e.target.value)}

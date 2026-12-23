@@ -26,7 +26,6 @@ export function useRawStockRecalculateState() {
   // ── Historical Replay confirmation dialog (requires typing "APPLY HISTORICAL REPLAY") ──
   const [showReplayConfirmDialog, setShowReplayConfirmDialog] = useState(false);
   const [replayConfirmText, setReplayConfirmText] = useState("");
-  const [includeFinalizedBales, setIncludeFinalizedBales] = useState(false);
 
   // FIX 11: Per-supplier selection for Historical Replay. Only safe suppliers that
   // are selected will be included in the Prepare call.
@@ -85,8 +84,6 @@ export function useRawStockRecalculateState() {
     setShowReplayConfirmDialog,
     replayConfirmText,
     setReplayConfirmText,
-    includeFinalizedBales,
-    setIncludeFinalizedBales,
     selectedSupplierIds,
     setSelectedSupplierIds,
     preparedReplayToken,

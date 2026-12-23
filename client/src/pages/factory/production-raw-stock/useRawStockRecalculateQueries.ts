@@ -47,7 +47,11 @@ export function useRawStockRecalculateQueries({
   const selectedIds = useMemo(() => Array.from(selected).sort((a, b) => a - b), [selected]);
 
   // ── Affected mix batches ──────────────────────────────────────────────────
-  const { data: affectedBatches, isLoading: batchesLoading } = useQuery<AffectedMixBatchRow[]>({
+  const {
+    data: affectedBatches,
+    isLoading: batchesLoading,
+    error: batchesError,
+  } = useQuery<AffectedMixBatchRow[]>({
     queryKey: ["/api/factory/raw-stock/recalc/mix-batches-preview", selectedIds, includeCompletedBatches],
     queryFn: async () => {
       const res = await modeApiRequest("POST", "/api/factory/raw-stock/recalc/mix-batches-preview", {
@@ -63,6 +67,7 @@ export function useRawStockRecalculateQueries({
   // ── Source cost mismatches (full scan, replaces zero-cost-only) ───────────
   const {
     data: sourceMismatches,
+    error: sourcesError,
     isLoading: sourceMismatchLoading,
     refetch: refetchSources,
   } = useQuery<SourceMismatchRow[]>({
@@ -86,6 +91,7 @@ export function useRawStockRecalculateQueries({
   // ── Full audit ────────────────────────────────────────────────────────────
   const {
     data: fullAudit,
+    error: auditError,
     isLoading: auditLoading,
     refetch: refetchAudit,
   } = useQuery<FullAuditResult>({
@@ -101,6 +107,7 @@ export function useRawStockRecalculateQueries({
   // ── Undo log ──────────────────────────────────────────────────────────────
   const {
     data: undoLog,
+    error: undoLogError,
     isLoading: undoLogLoading,
     refetch: refetchUndoLog,
   } = useQuery<UndoLogRow[]>({
@@ -116,6 +123,7 @@ export function useRawStockRecalculateQueries({
   // ── Rate recompute audit (what did "Recompute Supplier Rates" overwrite?) ──
   const {
     data: rateAuditRows,
+    error: rateAuditError,
     isLoading: rateAuditLoading,
     refetch: refetchRateAudit,
   } = useQuery<SupplierRateAuditRow[]>({
@@ -148,7 +156,15 @@ export function useRawStockRecalculateQueries({
     enabled: activeTab === "replay",
     retry: false,
   });
+  /** Why the open tab has nothing to show, when its figures could not be loaded. */
+  const tabError =
+    (activeTab === "recalc" && batchesError) ||
+    (activeTab === "sources" && sourcesError) ||
+    (activeTab === "audit" && auditError) ||
+    (activeTab === "history" && (undoLogError ?? rateAuditError)) ||
+    null;
   return {
+    tabError,
     fxUnresolvedRows,
     unchangedCount,
     visibleChangedRows,
