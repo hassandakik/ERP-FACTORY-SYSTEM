@@ -1,4 +1,7 @@
 // Extracted from ./useStockTransferOrderSelection.ts
+import { matchesSavedDraft } from "./stockTransferChargeGuards";
+import { orderShape } from "./stockTransferChargeActions";
+import { toIsoLocalDate } from "@/lib/format/dates";
 import { useEffect } from "react";
 import type { ExistingStockTransfer, OrderItem } from "../stocktransferorder/types";
 import type { StockTransferCharge } from "./stockTransferCharges";
@@ -29,7 +32,7 @@ type DraftEffectsInput = Pick<
 >;
 
 /** Saved charges in editor form, with stable row ids for the transfer being edited. */
-function savedChargesForEditing(transfer: ExistingStockTransfer): StockTransferCharge[] {
+export function savedChargesForEditing(transfer: ExistingStockTransfer): StockTransferCharge[] {
   return (transfer.charges ?? []).map((charge, index) => ({
     ...charge,
     id: `saved-${transfer.id}-${index}`,
@@ -118,6 +121,8 @@ function useEditTransferPreload({
 
 /** Keep this company's draft in local storage; an edit keeps one only while it has charges. */
 function useStockTransferDraftAutosave({
+  existingTransfer,
+  existingVoucher,
   charges,
   draftKey,
   hasDraft,
@@ -133,7 +138,12 @@ function useStockTransferDraftAutosave({
   useEffect(() => {
     if (!draftKey || hasDraft || (editVoucherId !== null && !editDataLoaded)) return;
     try {
-      if ((editVoucherId !== null && charges.length === 0) || (orderItems.length === 0 && charges.length === 0)) {
+      const unchanged = existingTransfer && matchesSavedDraft(existingTransfer, charges) &&
+        orderShape(orderItems) === orderShape(existingTransfer.items ?? []) &&
+        destinationLocationId === existingTransfer.destinationLocationId &&
+        isOptional === existingVoucher?.optional &&
+        toIsoLocalDate(transferDate) === existingVoucher?.voucherDate?.slice(0, 10);
+      if (unchanged || (charges.length === 0 && (editVoucherId !== null || orderItems.length === 0))) {
         localStorage.removeItem(draftKey);
         setAutosaveStatus("idle");
         return;
@@ -155,6 +165,8 @@ function useStockTransferDraftAutosave({
       setAutosaveStatus("failed");
     }
   }, [
+    existingTransfer,
+    existingVoucher,
     draftKey,
     hasDraft,
     editVoucherId,

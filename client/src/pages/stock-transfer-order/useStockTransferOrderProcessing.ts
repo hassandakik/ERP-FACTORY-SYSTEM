@@ -8,7 +8,8 @@ import { useStockTransferOrderSelection } from "./useStockTransferOrderSelection
 import { useStockTransferOrderItemActions } from "./useStockTransferOrderItemActions";
 import { confirmAction } from "@/components/ConfirmHost";
 import type { ExistingStockTransfer } from "../stocktransferorder/types";
-import type { ChargeOrderForm } from "./stockTransferChargeActions";
+import { matchesSavedDraft } from "./stockTransferChargeGuards";
+import { orderShape, type ChargeOrderForm } from "./stockTransferChargeActions";
 import {
   clearSubmittedDraft,
   invalidateSavedOrderQueries,
@@ -215,10 +216,37 @@ export function useStockTransferOrderSubmission({
     }
     if (!destinationLocationId) return;
 
+    const draft = existingTransfer?.chargeLifecycleStatus === "draft";
+    if (draft && orderShape(orderItems) !== orderShape(existingTransfer.items ?? [])) {
+      if (matchesSavedDraft(existingTransfer, charges) && isOptional &&
+          destinationLocationId === existingTransfer.destinationLocationId &&
+          toIsoLocalDate(transferDate) === existingVoucher?.voucherDate?.slice(0, 10)) {
+        await workflows.handleSaveAsRevision();
+      } else {
+        toast({
+          title: "Save item changes separately",
+          description: "Restore the saved charges, date and destination, then use Save as Revision before changing charges.",
+          variant: "destructive",
+        });
+      }
+      return;
+    }
+    const clearDraftCharges = draft && charges.length === 0;
+    if (clearDraftCharges) {
+      const confirmed = await confirmAction({
+        title: "Remove all draft charges?",
+        description: isOptional
+          ? "This saves the optional order without charges. Stock and accounts remain unchanged."
+          : "This finalizes the transfer and moves stock without posting any additional charges.",
+        confirmText: isOptional ? "Remove and save" : "Remove and finalize",
+        tone: "destructive",
+      });
+      if (!confirmed) return;
+    }
     setIsProcessing(true);
     // A failed save is reported by the mutation's onError and keeps the order for another try.
     processOrderMutation.mutate(
-      { orderItems, destinationLocationId, voucherDate: toIsoLocalDate(transferDate), optional: isOptional },
+      { orderItems, destinationLocationId, voucherDate: toIsoLocalDate(transferDate), optional: isOptional, clearDraftCharges },
       {
         onSuccess: () => {
           if (!editVoucherId) setOrderItems([]);
