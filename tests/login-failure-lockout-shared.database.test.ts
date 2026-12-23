@@ -95,7 +95,9 @@ describe("withMemoryFallback", () => {
 
   it("still locks the account in this process when the database cannot answer", async () => {
     const errors: unknown[] = [];
-    const lockout = withMemoryFallback(failing, createLoginFailureLockout(options), (error) => errors.push(error));
+    // A fixed clock: on the real one a millisecond can pass before the lock is read.
+    const memory = createLoginFailureLockout({ ...options, now: () => 0 });
+    const lockout = withMemoryFallback(failing, memory, (error) => errors.push(error));
     for (let attempt = 0; attempt < options.maxFailures; attempt += 1) await lockout.recordFailure("judy");
     expect(await lockout.remainingLockMs("judy")).toBe(options.lockMs);
     expect(errors.length).toBeGreaterThan(0);
