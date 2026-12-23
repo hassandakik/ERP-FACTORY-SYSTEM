@@ -1,3 +1,4 @@
+import { readServedBuild } from "./api/buildInfoReads";
 import { readReleaseBuild } from "./releaseBuild";
 
 /**
@@ -33,14 +34,7 @@ export async function checkForNewerBuild(loadedCommit: string = readReleaseBuild
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), BUILD_CHECK_TIMEOUT_MS);
   try {
-    const response = await fetch("/api/build-info", {
-      credentials: "same-origin",
-      cache: "no-store",
-      signal: controller.signal,
-    });
-    if (!response.ok) return false;
-    const body = (await response.json()) as { version?: unknown };
-    const served = typeof body.version === "string" ? body.version : "";
+    const served = await readServedBuild(controller.signal);
     if (!served || served === "dev") return false;
     // The server reports a shortened commit; the page carries the full one.
     if (loadedCommit.startsWith(served)) return false;
