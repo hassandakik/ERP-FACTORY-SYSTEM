@@ -109,7 +109,7 @@ function scopeFromRequest(req: Request, payload: unknown, requestPath: string): 
     }
   }
 
-  return bulkBaleEditScope(requestPath, req.body) ?? matchPathRule(requestPath, responseId);
+  return bulkBaleEditScope(requestPath, req.body, matchPathRule(requestPath, responseId));
 }
 
 async function populateAfterSuccessfulWrite(req: Request, payload: unknown, requestPath: string): Promise<void> {

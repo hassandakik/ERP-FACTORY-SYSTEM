@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
-import { BONUS_CATEGORY_COUNTED_BALE_STATUSES } from "../productionBonusCategoryCapture";
+import { countedBonusBales, plannerWorkersCte } from "./bonusSourceFragments";
 import type { TargetBonusRow, TargetBonusStatus } from "./targetBonusReview";
 
 type LiveRow = {
@@ -46,14 +46,7 @@ export async function loadLiveTargetBonusRows(
       SELECT b.stock_entry_date AS work_date, b.finalized_by AS worker_id,
         COUNT(*)::integer AS bales
       FROM factory_bales b
-      WHERE b.company_id = ${companyId}
-        AND b.finalized_by IS NOT NULL
-        AND b.stock_entry_date BETWEEN ${start}::date AND ${end}::date
-        AND COALESCE(b.stock_entry_date, b.created_at::date) BETWEEN ${start}::date AND ${end}::date
-        AND b.status IN (${sql.join(
-          BONUS_CATEGORY_COUNTED_BALE_STATUSES.map((status) => sql`${status}`),
-          sql`, `
-        )})
+      WHERE ${countedBonusBales(companyId, sql`${start}::date`, sql`${end}::date`)}
       GROUP BY b.stock_entry_date, b.finalized_by
       UNION ALL
       SELECT (b.stock_entry_date + 1) AS work_date, b.finalized_by AS worker_id,
@@ -63,14 +56,7 @@ export async function loadLiveTargetBonusRows(
         ON c.company_id = b.company_id
        AND c.page_type = 'production' AND c.period_type = 'daily'
        AND c.period_start = b.stock_entry_date AND c.period_end = b.stock_entry_date
-      WHERE b.company_id = ${companyId}
-        AND b.finalized_by IS NOT NULL
-        AND b.stock_entry_date BETWEEN (${start}::date - 1) AND (${end}::date - 1)
-        AND COALESCE(b.stock_entry_date, b.created_at::date) BETWEEN (${start}::date - 1) AND (${end}::date - 1)
-        AND b.status IN (${sql.join(
-          BONUS_CATEGORY_COUNTED_BALE_STATUSES.map((status) => sql`${status}`),
-          sql`, `
-        )})
+      WHERE ${countedBonusBales(companyId, sql`(${start}::date - 1)`, sql`(${end}::date - 1)`)}
         AND COALESCE(b.finalized_at,b.created_at) > c.ended_at
       GROUP BY b.stock_entry_date, b.finalized_by
     ),
@@ -78,16 +64,7 @@ export async function loadLiveTargetBonusRows(
       SELECT work_date, worker_id, SUM(bales)::integer AS bales
       FROM bale_work_days GROUP BY work_date, worker_id
     ),
-    planner_workers AS MATERIALIZED (
-      -- Workers in a saved Production Planner group, checked once per worker.
-      SELECT member.id FROM factory_workers member
-      WHERE member.company_id = ${companyId} AND EXISTS (
-        SELECT 1 FROM factory_worker_categories planner
-        WHERE planner.company_id=member.company_id
-          AND (planner.worker_ids @> jsonb_build_array(member.id)
-            OR planner.worker_ids @> jsonb_build_array(member.id::text))
-      )
-    )
+    ${plannerWorkersCte(companyId)}
     SELECT d.work_date::text AS date, w.id AS "workerId",
       w.full_name AS "workerName",
       COALESCE(CASE WHEN saved.category_overridden THEN saved.category

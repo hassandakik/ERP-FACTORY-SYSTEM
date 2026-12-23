@@ -3,7 +3,7 @@ import type { DatabaseOrTransaction } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
 import { loadLiveTargetBonusRows } from "./targetBonusLivePreview";
 import { isProductionWorkday } from "@shared/productionTargetBonusWeeklyMethod";
-import { BONUS_CATEGORY_COUNTED_BALE_STATUSES } from "../productionBonusCategoryCapture";
+import { countedBonusBales } from "./bonusSourceFragments";
 
 export type TargetBonusStatus = "pending" | "approved" | "rejected";
 
@@ -74,13 +74,7 @@ export async function loadTargetBonusRows(
         ON c.company_id = b.company_id AND c.page_type = 'production'
        AND c.period_type = 'daily' AND c.period_start = b.stock_entry_date
        AND c.period_end = b.stock_entry_date
-      WHERE b.company_id = ${companyId} AND b.finalized_by IS NOT NULL
-        AND b.stock_entry_date BETWEEN ${start}::date AND ${end}::date
-        AND COALESCE(b.stock_entry_date, b.created_at::date) BETWEEN ${start}::date AND ${end}::date
-        AND b.status IN (${sql.join(
-          BONUS_CATEGORY_COUNTED_BALE_STATUSES.map((status) => sql`${status}`),
-          sql`, `
-        )})
+      WHERE ${countedBonusBales(companyId, sql`${start}::date`, sql`${end}::date`)}
         AND (c.ended_at IS NULL OR COALESCE(b.finalized_at,b.created_at) <= c.ended_at)
       GROUP BY b.stock_entry_date, b.finalized_by
       UNION ALL
@@ -91,13 +85,7 @@ export async function loadTargetBonusRows(
         ON c.company_id = b.company_id AND c.page_type = 'production'
        AND c.period_type = 'daily' AND c.period_start = b.stock_entry_date
        AND c.period_end = b.stock_entry_date
-      WHERE b.company_id = ${companyId} AND b.finalized_by IS NOT NULL
-        AND b.stock_entry_date BETWEEN (${start}::date - 1) AND (${end}::date - 1)
-        AND COALESCE(b.stock_entry_date, b.created_at::date) BETWEEN (${start}::date - 1) AND (${end}::date - 1)
-        AND b.status IN (${sql.join(
-          BONUS_CATEGORY_COUNTED_BALE_STATUSES.map((status) => sql`${status}`),
-          sql`, `
-        )})
+      WHERE ${countedBonusBales(companyId, sql`(${start}::date - 1)`, sql`(${end}::date - 1)`)}
         AND COALESCE(b.finalized_at,b.created_at) > c.ended_at
       GROUP BY b.stock_entry_date, b.finalized_by
     ),

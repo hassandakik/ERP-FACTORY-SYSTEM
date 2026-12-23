@@ -6,6 +6,7 @@ import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { sqlArray } from "../../lib/sqlArray";
+import { plannerWorkersCte } from "./target-bonus-review/bonusSourceFragments";
 import { loadTargetBonusRows, type TargetBonusRow } from "./target-bonus-review/targetBonusReview";
 import { isProductionWorkday } from "@shared/productionTargetBonusWeeklyMethod";
 
@@ -108,16 +109,7 @@ export async function loadProductionPeriodSummary(
         SELECT day::date AS work_date
         FROM generate_series(${start}::date,${end}::date,'1 day'::interval) dates(day)
         WHERE EXTRACT(ISODOW FROM day::date) <> 7
-      ), planner_workers AS MATERIALIZED (
-        -- Workers in a saved Production Planner group, checked once per worker.
-        SELECT member.id FROM factory_workers member
-        WHERE member.company_id = ${companyId} AND EXISTS (
-          SELECT 1 FROM factory_worker_categories planner
-          WHERE planner.company_id=member.company_id
-            AND (planner.worker_ids @> jsonb_build_array(member.id)
-              OR planner.worker_ids @> jsonb_build_array(member.id::text))
-        )
-      )
+      ), ${plannerWorkersCte(companyId)}
       SELECT d.work_date::text AS date, w.id AS "workerId",
         CASE
           WHEN closed.ended_at IS NOT NULL THEN saved.target_bales

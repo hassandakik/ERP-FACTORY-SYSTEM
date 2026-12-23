@@ -203,8 +203,7 @@ export async function runPhase3PayrollDaybookRepair(): Promise<Phase3PayrollDayb
   // Every company is checked by one read; only those with something to repair,
   // or an invariant broken, run the per-company transaction (which fails closed).
   const needsRepair = await companiesNeedingPayrollDaybookRepair();
-  for (const company of companies.rows) {
-    if (!needsRepair.has(Number(company.id))) continue;
+  for (const company of companies.rows.filter((row) => needsRepair.has(Number(row.id)))) {
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
