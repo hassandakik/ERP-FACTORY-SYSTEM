@@ -49,20 +49,7 @@ export default function FactoryOpeningBalanceEdit() {
   }
 
   if (!record) {
-    return (
-      <div className="max-w-2xl mx-auto text-center py-12">
-        <AlertTriangle className="mx-auto h-10 w-10 text-muted-foreground mb-4" />
-        {loadFailed ? (
-          <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
-        ) : (
-          <p className="text-lg font-semibold">Record not found</p>
-        )}
-        <Button className="mt-4" variant="outline" onClick={() => navigate("/factory/raw-materials")}>
-          <ArrowLeft className="h-4 w-4 me-2 rtl:-scale-x-100" />
-          Back to Raw Materials
-        </Button>
-      </div>
-    );
+    return <OpeningBalanceMissing loadFailed={loadFailed} refetch={refetch} navigate={navigate} />;
   }
 
   const usedKg = parseFloat(record.usedKg) || 0;
@@ -292,5 +279,30 @@ function BackToRawStockButton({ navigate }: { navigate: (path: string) => void }
     >
       <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
     </Button>
+  );
+}
+
+function OpeningBalanceMissing({
+  loadFailed,
+  refetch,
+  navigate,
+}: {
+  loadFailed: boolean;
+  refetch: () => unknown;
+  navigate: (path: string) => void;
+}) {
+  return (
+    <div className="max-w-2xl mx-auto text-center py-12">
+      <AlertTriangle className="mx-auto h-10 w-10 text-muted-foreground mb-4" />
+      {loadFailed ? (
+        <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+      ) : (
+        <p className="text-lg font-semibold">Record not found</p>
+      )}
+      <Button className="mt-4" variant="outline" onClick={() => navigate("/factory/raw-materials")}>
+        <ArrowLeft className="h-4 w-4 me-2 rtl:-scale-x-100" />
+        Back to Raw Materials
+      </Button>
+    </div>
   );
 }

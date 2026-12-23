@@ -72,9 +72,7 @@ export default function FactoryBrokerVisualStatement() {
 
       {suppliersFailed && <ErrorState onAction={() => void retrySuppliers()} actionLabel="Try again" />}
 
-      {!brokerId && !suppliersFailed && (
-        <p className="text-sm text-muted-foreground">Select a broker to view the statement.</p>
-      )}
+      {!brokerId && !suppliersFailed && <ChooseBrokerHint />}
 
       {brokerId && isLoading && <StatementSkeleton />}
 
@@ -121,4 +119,8 @@ function StatementSkeleton() {
       ))}
     </div>
   );
+}
+
+function ChooseBrokerHint() {
+  return <p className="text-sm text-muted-foreground">Select a broker to view the statement.</p>;
 }

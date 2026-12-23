@@ -34,8 +34,7 @@ export function useFilePreview() {
         const text = await res.text();
         show({ file, type, text, loading: false });
       } else if (type === "excel") {
-        const rows = await readExcelPreviewRows(await res.arrayBuffer());
-        show(rows ? { file, type, rows, loading: false } : { file, type: "unsupported", loading: false });
+        show(await excelPreview(file, await res.arrayBuffer()));
       } else {
         show({ file, type: "unsupported", loading: false });
       }
@@ -68,8 +67,8 @@ export function useFilePreview() {
   return { preview, openPreview, closePreview };
 }
 
-/** The first sheet's cells as text, or null for a workbook that cannot be read. */
-async function readExcelPreviewRows(content: ArrayBuffer): Promise<string[][] | null> {
+/** The first sheet's cells as text; a workbook that cannot be read has no preview. */
+async function excelPreview(file: StoredFile, content: ArrayBuffer): Promise<PreviewState> {
   try {
     const { readFromBuffer } = await import("@/lib/excelHelper");
     const rows: string[][] = [];
@@ -78,9 +77,9 @@ async function readExcelPreviewRows(content: ArrayBuffer): Promise<string[][] | 
       row.eachCell({ includeEmpty: true }, (cell) => cells.push(cell.text));
       rows.push(cells);
     });
-    return rows;
+    return { file, type: "excel", rows, loading: false };
   } catch {
-    return null;
+    return { file, type: "unsupported", loading: false };
   }
 }
 

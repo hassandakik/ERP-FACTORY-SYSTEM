@@ -66,12 +66,7 @@ export function WipersReEntryCardSection({
 >) {
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base flex items-center gap-2">
-          <Package className="h-4 w-4" />
-          Wipers Products
-        </CardTitle>
-      </CardHeader>
+      <BalesCardHeader />
       <CardContent className="space-y-4">
         {/* Product search */}
         <div className="relative">
@@ -284,5 +279,16 @@ function CartTableHeader() {
         </TableHead>
       </TableRow>
     </TableHeader>
+  );
+}
+
+function BalesCardHeader() {
+  return (
+    <CardHeader className="pb-3">
+      <CardTitle className="text-base flex items-center gap-2">
+        <Package className="h-4 w-4" />
+        Wipers Products
+      </CardTitle>
+    </CardHeader>
   );
 }

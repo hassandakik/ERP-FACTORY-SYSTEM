@@ -14,7 +14,7 @@ import type { useRawStockRecalculateState } from "./useRawStockRecalculateState"
 type ModeApiRequest = ReturnType<typeof useRawStockRecalculateState>["modeApiRequest"];
 
 async function readRecalc(modeApiRequest: ModeApiRequest, report: string, failure: string) {
-  const res = await modeApiRequest("GET", `/api/factory/raw-stock/recalc/${report}`);
+  const res = await modeApiRequest("GET", `/api/factory/raw-stock/${report}`);
   if (!res.ok) throw new Error(failure);
   return res.json();
 }
@@ -85,7 +85,7 @@ export function useRawStockRecalculateQueries({
     refetch: refetchSources,
   } = useQuery<SourceMismatchRow[]>({
     queryKey: ["/api/factory/raw-stock/recalc/source-cost-mismatches"],
-    queryFn: () => readRecalc(modeApiRequest, "source-cost-mismatches", "Failed to load source cost mismatches"),
+    queryFn: () => readRecalc(modeApiRequest, "recalc/source-cost-mismatches", "Failed to load source cost mismatches"),
     enabled: activeTab === "sources",
   });
 
@@ -105,7 +105,7 @@ export function useRawStockRecalculateQueries({
     refetch: refetchAudit,
   } = useQuery<FullAuditResult>({
     queryKey: ["/api/factory/raw-stock/recalc/full-audit"],
-    queryFn: () => readRecalc(modeApiRequest, "full-audit", "Failed to run full audit"),
+    queryFn: () => readRecalc(modeApiRequest, "recalc/full-audit", "Failed to run full audit"),
     enabled: activeTab === "audit",
   });
 
@@ -117,7 +117,7 @@ export function useRawStockRecalculateQueries({
     refetch: refetchUndoLog,
   } = useQuery<UndoLogRow[]>({
     queryKey: ["/api/factory/raw-stock/recalc/undo-log"],
-    queryFn: () => readRecalc(modeApiRequest, "undo-log", "Failed to load undo log"),
+    queryFn: () => readRecalc(modeApiRequest, "recalc/undo-log", "Failed to load undo log"),
     enabled: activeTab === "history",
   });
 
@@ -129,11 +129,7 @@ export function useRawStockRecalculateQueries({
     refetch: refetchRateAudit,
   } = useQuery<SupplierRateAuditRow[]>({
     queryKey: ["/api/factory/raw-stock/supplier-rate/recompute-audit"],
-    queryFn: async () => {
-      const res = await modeApiRequest("GET", "/api/factory/raw-stock/supplier-rate/recompute-audit");
-      if (!res.ok) throw new Error("Failed to load rate audit");
-      return res.json();
-    },
+    queryFn: () => readRecalc(modeApiRequest, "supplier-rate/recompute-audit", "Failed to load rate audit"),
     enabled: activeTab === "history",
   });
 

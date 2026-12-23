@@ -51,12 +51,7 @@ export function PinnedAccountsCard(props: PinnedAccountsCardProps) {
                   usd(signed ? group.net : Math.abs(group.net))
                 )}
               </p>
-              {count > 0 && (
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {count} account{count !== 1 ? "s" : ""}
-                  {hint && ` · ${hint}`}
-                </p>
-              )}
+              {count > 0 && <PinnedCount count={count} hint={hint} />}
             </div>
             <div className="mt-1 text-muted-foreground shrink-0">
               {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -84,6 +79,15 @@ export function PinnedAccountsCard(props: PinnedAccountsCardProps) {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function PinnedCount({ count, hint }: { count: number; hint?: string }) {
+  return (
+    <p className="text-xs text-muted-foreground mt-0.5">
+      {count} account{count !== 1 ? "s" : ""}
+      {hint && ` · ${hint}`}
+    </p>
   );
 }
 

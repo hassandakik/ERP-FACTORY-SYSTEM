@@ -167,7 +167,7 @@ function SaveGroupButton({
   picked,
   name,
 }: {
-  mutation: UseMutationResult<unknown, Error, string>;
+  mutation: UseMutationResult<unknown, Error, string | null>;
   picked: string | null;
   name: string;
 }) {

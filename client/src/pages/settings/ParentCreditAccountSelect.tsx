@@ -169,7 +169,7 @@ function CancelNewAccountButton({
 }: {
   setIsCreating: (value: boolean) => void;
   setNewAccountName: (value: string) => void;
-  company: Company;
+  company: Pick<Company, "id">;
 }) {
   return (
     <Button

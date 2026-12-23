@@ -28,6 +28,21 @@ export interface SilentAdjustmentImportController {
   apply: () => Promise<void>;
 }
 
+/** Post one direction of the import; the server's count of applied lines, or all of them. */
+async function postSilentLines(locationId: string, type: "Production" | "Consumption", rows: SilentImportRow[]) {
+  const res = await apiRequest("POST", "/api/inventory/silent-production", {
+    locationId,
+    type,
+    items: rows.map((row) => ({
+      stockItemId: String(row.stockItemId),
+      quantity: String(Math.abs(row.change)),
+      rate: type === "Production" ? String(row.rate) : "0",
+    })),
+  });
+  const data = await res.json();
+  return Number(data.applied) || rows.length;
+}
+
 /** Excel import mode of the silent production / consumption dialog. */
 export function useSilentAdjustmentImport({
   locationId,
@@ -83,32 +98,12 @@ export function useSilentAdjustmentImport({
     try {
       let totalApplied = 0;
       if (productions.length > 0) {
-        const res = await apiRequest("POST", "/api/inventory/silent-production", {
-          locationId,
-          type: "Production",
-          items: productions.map((row) => ({
-            stockItemId: String(row.stockItemId),
-            quantity: String(Math.abs(row.change)),
-            rate: String(row.rate),
-          })),
-        });
-        const data = await res.json();
-        totalApplied += data.applied || productions.length;
+        totalApplied += await postSilentLines(locationId, "Production", productions);
         // Already posted: a retry after a failed consumption must not add this stock again.
         setPreview(preview.filter((row) => !productions.includes(row)));
       }
       if (consumptions.length > 0) {
-        const res = await apiRequest("POST", "/api/inventory/silent-production", {
-          locationId,
-          type: "Consumption",
-          items: consumptions.map((row) => ({
-            stockItemId: String(row.stockItemId),
-            quantity: String(Math.abs(row.change)),
-            rate: "0",
-          })),
-        });
-        const data = await res.json();
-        totalApplied += data.applied || consumptions.length;
+        totalApplied += await postSilentLines(locationId, "Consumption", consumptions);
       }
       onApplied(totalApplied);
       setPreview([]);

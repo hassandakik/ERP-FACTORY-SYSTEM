@@ -83,14 +83,7 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
             </DialogDescription>
           </DialogHeader>
 
-          {m.preparedReplayToken?.projectionError && (
-            <div
-              role="alert"
-              className="border border-warning-soft-border bg-warning-soft rounded-md p-3 text-xs text-warning-soft-foreground"
-            >
-              {m.preparedReplayToken.projectionError}
-            </div>
-          )}
+          {m.preparedReplayToken?.projectionError && <ProjectionWarning m={m} />}
           <ConfirmationPhraseField
             id="replay-confirm-input"
             phrase={HISTORICAL_REPLAY_CONFIRM_PHRASE}
@@ -258,5 +251,16 @@ function ReplayDialogHeader() {
         </span>
       </DialogDescription>
     </DialogHeader>
+  );
+}
+
+function ProjectionWarning({ m }: { m: RawStockRecalculateModel }) {
+  return (
+    <div
+      role="alert"
+      className="border border-warning-soft-border bg-warning-soft rounded-md p-3 text-xs text-warning-soft-foreground"
+    >
+      {m.preparedReplayToken.projectionError}
+    </div>
   );
 }
