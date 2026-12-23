@@ -56,7 +56,10 @@ describe("shared production label documents", () => {
   it("retains name-only paper sections, the A5 preprinted gap, and uncut logo artwork", () => {
     const a4 = generateCombinedLabelsHtml([label({ designColor: "purple" })]);
     const a5 = generateA5LabelsHtml([label({ designColor: "purple" })]);
-    expect(parse(a4).querySelector(".a4-top-half .barcode-img")).not.toBeNull();
+    expect(parse(a4).querySelector(".a4-top-half .a4-detail-row > .a4-sticker-detail .barcode-img")).not.toBeNull();
+    expect(parse(a4).querySelectorAll(".a4-page .barcode-img")).toHaveLength(1);
+    expect(parse(a4).querySelectorAll(".a4-logo-block .brand-artwork")).toHaveLength(2);
+    expect(parse(a4).querySelector(".a4-sticker-detail .brand-artwork")).toBeNull();
     expect(parse(a4).querySelector(".a4-bottom-half .name-only-text")?.textContent).toBe("Rice 5kg");
     expect(parse(a4).querySelector(".a4-bottom-half .barcode-img")).toBeNull();
     expect(parse(a5).querySelector(".a5-page1 .barcode-img")).not.toBeNull();
@@ -69,6 +72,14 @@ describe("shared production label documents", () => {
     expect(a4).toContain("grid-template-columns:25.6% minmax(0,1fr)");
     expect(parse(a4).querySelectorAll(".brand-artwork")).toHaveLength(2);
     expect(parse(a5).querySelectorAll(".brand-artwork")).toHaveLength(2);
+  });
+
+  it("does not duplicate the REF prefix, and leaves the encoded scan identity unchanged", () => {
+    for (const print of printers) {
+      const doc = parse(print([label({ referenceNumber: "REF315086" }), label({ referenceNumber: "00084721" })]));
+      expect(Array.from(doc.querySelectorAll(".reference"), (node) => node.textContent)).toEqual(["REF315086", "REF 00084721"]);
+      expect(doc.querySelector(".barcode-img")?.getAttribute("src")).toBe("/api/barcode/REF315086");
+    }
   });
 
   it("preserves encoded and prefetched reference barcodes on all three formats", () => {
@@ -86,7 +97,7 @@ describe("shared production label documents", () => {
     const [first, second] = A4_DESIGN_OPTIONS;
     for (const print of printers) {
       const mixed = parse(print([label({ designColor: second.value }), label({ referenceNumber: "R2" })], first.value));
-      const cards = Array.from(mixed.querySelectorAll(".branded-label:not(.name-only-label)"));
+      const cards = Array.from(mixed.querySelectorAll(".print-page")).filter((page) => page.querySelector(".barcode-img"));
       expect(cards[0]?.querySelector(".brand-artwork")?.getAttribute("src")).toContain("/labels/hmd-" + second.value + ".jpg");
       expect(cards[1]?.querySelector(".brand-artwork")?.getAttribute("src")).toContain("/labels/hmd-" + first.value + ".jpg");
       const customer = parse(print([label({ customerLogoUrl: "/customer/logo.png", designColor: first.value })], second.value));

@@ -1,11 +1,19 @@
 [
   {
-    "version": "3.40.1",
+    "version": "3.40.2",
     "date": "2026-12-23",
     "changes": [
       "Forms, reports and export file names now use your company's date. Just after midnight, some showed the day before.",
       "Maintenance: an automatic check now stops new copies of shared code (money, dates, company selection, error messages) from being added.",
       "Maintenance: updated the internal guide to where each module lives."
+    ]
+  },
+  {
+    "version": "3.40.1",
+    "date": "2026-12-24",
+    "changes": [
+      "Print large logo artwork on the top and bottom of A4 with one separate reference label on the right; trim empty logo banner space and remove duplicate REF display prefixes.",
+      "Keep the separate sticker print accessible when mobile browsers block the second printing window, without changing Priority Scan assignments or barcode data."
     ]
   },
   {

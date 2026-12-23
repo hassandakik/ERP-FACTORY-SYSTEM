@@ -5,6 +5,7 @@ import {
   type BaleLabelBranding,
   type BrandedLabelFormat,
 } from "@/lib/brandedBaleLabelHtml";
+import { trimBaleLabelArtwork } from "@/lib/baleLabelArtwork";
 import { fitBaleLabelText } from "@/lib/baleLabelTextFit";
 import type { LabelData } from "@/lib/labelHtmlHelpers";
 
@@ -26,6 +27,7 @@ export function BrandedBaleLabelPreview({
     const doc = frameRef.current?.contentDocument;
     if (!doc) return;
     try {
+      trimBaleLabelArtwork(doc);
       fitBaleLabelText(doc);
       setFitError(false);
     } catch {

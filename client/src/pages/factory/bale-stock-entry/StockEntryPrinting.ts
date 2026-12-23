@@ -1,4 +1,4 @@
-import { writeBaleLabelWindow } from "@/lib/baleLabelPrintWindow";
+import { writeBaleLabelPair } from "@/lib/baleLabelPrintWindow";
 import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { getErrorDetails } from "@shared/errorUtils";
 import {
@@ -55,19 +55,21 @@ export const openBrowserPrint = (
   const preOpened = preOpenedWindowsRef.current;
   preOpenedWindowsRef.current = null;
 
-  if (labelsForA4.length > 0) {
-    const a4Window = preOpened?.a4 && !preOpened.a4.closed ? preOpened.a4 : window.open("", "_blank");
-    if (a4Window) {
-      writeBaleLabelWindow(a4Window, () => paperFormat === "A5" ? generateA5LabelsHtml(labelsForA4, designColor) : generateCombinedLabelsHtml(labelsForA4, designColor), toast ? (message) => toast({ title: "Label printing failed", description: message, variant: "destructive" }) : undefined);
-    }
-  } else {
+  if (!labelsForA4.length) {
     if (preOpened?.a4 && !preOpened.a4.closed) preOpened.a4.close();
+    if (preOpened?.sticker && !preOpened.sticker.closed) preOpened.sticker.close();
+    return;
   }
-
+  const paperWindow = preOpened?.a4 && !preOpened.a4.closed ? preOpened.a4 : window.open("", "_blank");
   const stickerWindow = preOpened?.sticker && !preOpened.sticker.closed ? preOpened.sticker : window.open("", "_blank");
-  if (stickerWindow) {
-    writeBaleLabelWindow(stickerWindow, () => generateStickerLabelsHtml(labels, designColor), toast ? (message) => toast({ title: "Label printing failed", description: message, variant: "destructive" }) : undefined);
-  }
+  const opened = writeBaleLabelPair(
+    paperWindow,
+    stickerWindow,
+    () => paperFormat === "A5" ? generateA5LabelsHtml(labelsForA4, designColor) : generateCombinedLabelsHtml(labelsForA4, designColor),
+    () => generateStickerLabelsHtml(labels, designColor),
+    toast ? (message) => toast({ title: "Label printing failed", description: message, variant: "destructive" }) : undefined
+  );
+  if (!opened) toast?.({ title: "Print popup blocked", description: "Allow pop-ups to print the paper and sticker labels.", variant: "destructive" });
 };
 
 export const printLabels = async (

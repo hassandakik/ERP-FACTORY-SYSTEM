@@ -1,4 +1,4 @@
-import { writeBaleLabelWindow } from "@/lib/baleLabelPrintWindow";
+import { writeBaleLabelPair, writeBaleLabelWindow } from "@/lib/baleLabelPrintWindow";
 import { needsFactoryBaleBannerPicker } from "@/lib/germanGoodsBaleLabels";
 import { getErrorDetails } from "@shared/errorUtils";
 import {
@@ -58,11 +58,16 @@ export function printLabelsInBrowser(
   if (needsFactoryBaleBannerPicker(format, designColor, labels)) return false;
 
   const popup = window.open("", "_blank");
-  if (!popup) return true;
-  writeBaleLabelWindow(popup, () => format === "sticker"
-    ? generateStickerLabelsHtml(labels, designColor)
-    : format === "A5"
-      ? generateA5LabelsHtml(labels, designColor)
-      : generateCombinedLabelsHtml(labels, designColor));
+  if (format === "sticker") {
+    if (popup) writeBaleLabelWindow(popup, () => generateStickerLabelsHtml(labels, designColor));
+  } else {
+    const stickerWindow = window.open("", "_blank");
+    writeBaleLabelPair(
+      popup,
+      stickerWindow,
+      () => format === "A5" ? generateA5LabelsHtml(labels, designColor) : generateCombinedLabelsHtml(labels, designColor),
+      () => generateStickerLabelsHtml(labels, designColor),
+    );
+  }
   return true;
 }
