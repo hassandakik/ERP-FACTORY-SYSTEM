@@ -8,6 +8,8 @@
 import {
   FACTORY_LANDING_PAGES,
   factoryPageAllowsRole,
+  factoryPageFeatureEnabled,
+  hasFactoryPageGrant,
   hasFactoryPageKey,
   resolveFactoryPage,
   resolveFactoryPageKey,
@@ -85,12 +87,8 @@ export function computeFactoryGuardRedirect(params: {
     return factoryDefaultPage;
   }
 
-  if (page?.featureFlag && factorySettings) {
-    const defaultOn = !!page.featureFlagDefaultOn;
-    const enabled = defaultOn
-      ? factorySettings[page.featureFlag] !== false
-      : factorySettings[page.featureFlag] === true;
-    if (!enabled) return factoryDefaultPage;
+  if (page?.featureFlag && factorySettings && !factoryPageFeatureEnabled(page, factorySettings, userRole)) {
+    return factoryDefaultPage;
   }
 
   // Admin/Owner/Developer keep their established page allow-list bypass after
@@ -100,10 +98,7 @@ export function computeFactoryGuardRedirect(params: {
   // Restricted Factory users are default-deny. Every current Factory route is
   // represented in the registry; an unknown future route cannot bypass an
   // existing allow-list.
-  if (!myAccess.fullAccess) {
-    if (!page) return factoryDefaultPage;
-    if (!hasFactoryPageKey(page, myAccess.pageKeys)) return factoryDefaultPage;
-  }
+  if (page ? !hasFactoryPageGrant(page, myAccess) : !myAccess.fullAccess) return factoryDefaultPage;
 
   // Some legacy/detail URLs render content owned by a tab outside its hub.
   // Apply the same hidden-tab rule to those direct URLs so a bookmark cannot

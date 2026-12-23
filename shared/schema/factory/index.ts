@@ -30,3 +30,4 @@ export * from "./row-history";
 export * from "./master-bales-ref-sacs";
 export * from "./attendance-devices";
 export * from "./attendance-shift-days";
+export * from "./intelligence";

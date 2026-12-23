@@ -17,6 +17,7 @@ import { registerFactorySupplierScoreRoutes } from "./supplier-score";
 import { registerFactoryMixOptimizeRoutes } from "./mix-optimize";
 import { registerFactoryBaleTracePhotoRoutes } from "./bale-trace-photos";
 import { registerFactoryCashflowRoutes } from "./cashflow";
+import { registerIntelligenceSuiteRoutes } from "./suite";
 
 export function registerFactoryIntelligenceRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   registerFactorySettingsRoutes(app, requireAuth, db);
@@ -29,4 +30,5 @@ export function registerFactoryIntelligenceRoutes(app: Express, requireAuth: Req
   registerFactoryMixOptimizeRoutes(app, requireAuth, db);
   registerFactoryBaleTracePhotoRoutes(app, requireAuth, db);
   registerFactoryCashflowRoutes(app, requireAuth, db);
+  registerIntelligenceSuiteRoutes(app, requireAuth);
 }

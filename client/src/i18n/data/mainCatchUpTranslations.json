@@ -11325,6 +11325,1436 @@
     "fr": "Justificatifs comptables historiques et pièces de garantie"
   },
   {
+    "en": "% of KG",
+    "ar": "% من الوزن",
+    "fr": "% du poids"
+  },
+  {
+    "en": "% of value",
+    "ar": "% من القيمة",
+    "fr": "% de la valeur"
+  },
+  {
+    "en": "Above break-even",
+    "ar": "فوق نقطة التعادل",
+    "fr": "Au-dessus du seuil de rentabilité"
+  },
+  {
+    "en": "Achievement %",
+    "ar": "نسبة الإنجاز %",
+    "fr": "Taux de réalisation %"
+  },
+  {
+    "en": "Achievement by day",
+    "ar": "الإنجاز حسب اليوم",
+    "fr": "Réalisation par jour"
+  },
+  {
+    "en": "Active pressing machines",
+    "ar": "مكابس نشطة",
+    "fr": "Presses actives"
+  },
+  {
+    "en": "Actual KG",
+    "ar": "الوزن الفعلي (كغ)",
+    "fr": "KG réels"
+  },
+  {
+    "en": "Actual and target by day",
+    "ar": "الفعلي والهدف حسب اليوم",
+    "fr": "Réel et objectif par jour"
+  },
+  {
+    "en": "Actual bales",
+    "ar": "البالات الفعلية",
+    "fr": "Balles réelles"
+  },
+  {
+    "en": "Actual value",
+    "ar": "القيمة الفعلية",
+    "fr": "Valeur réelle"
+  },
+  {
+    "en": "Age in days",
+    "ar": "العمر بالأيام",
+    "fr": "Âge en jours"
+  },
+  {
+    "en": "Aging status",
+    "ar": "حالة التقادم",
+    "fr": "Statut d’ancienneté"
+  },
+  {
+    "en": "All destinations together",
+    "ar": "كل الوجهات معًا",
+    "fr": "Toutes les destinations réunies"
+  },
+  {
+    "en": "At-risk items",
+    "ar": "أصناف معرضة للخطر",
+    "fr": "Articles à risque"
+  },
+  {
+    "en": "Average KG per hour",
+    "ar": "متوسط كغ في الساعة",
+    "fr": "KG moyens par heure"
+  },
+  {
+    "en": "Average age",
+    "ar": "متوسط العمر",
+    "fr": "Âge moyen"
+  },
+  {
+    "en": "Average monthly demand (bales)",
+    "ar": "متوسط الطلب الشهري (بالات)",
+    "fr": "Demande mensuelle moyenne (balles)"
+  },
+  {
+    "en": "Average monthly sales",
+    "ar": "متوسط المبيعات الشهرية",
+    "fr": "Ventes mensuelles moyennes"
+  },
+  {
+    "en": "Average value per KG",
+    "ar": "متوسط القيمة لكل كغ",
+    "fr": "Valeur moyenne par KG"
+  },
+  {
+    "en": "Backdated production",
+    "ar": "إنتاج بتاريخ سابق",
+    "fr": "Production antidatée"
+  },
+  {
+    "en": "Balance on Table value",
+    "ar": "قيمة الرصيد على الطاولة",
+    "fr": "Valeur du solde sur table"
+  },
+  {
+    "en": "Bales difference",
+    "ar": "فرق البالات",
+    "fr": "Écart de balles"
+  },
+  {
+    "en": "Bales from factory stock",
+    "ar": "بالات من مخزون المصنع",
+    "fr": "Balles du stock usine"
+  },
+  {
+    "en": "Bales in stock",
+    "ar": "بالات في المخزون",
+    "fr": "Balles en stock"
+  },
+  {
+    "en": "Bales in those items",
+    "ar": "بالات هذه الأصناف",
+    "fr": "Balles de ces articles"
+  },
+  {
+    "en": "Bales marked lost",
+    "ar": "بالات مسجلة كمفقودة",
+    "fr": "Balles déclarées perdues"
+  },
+  {
+    "en": "Bales on more than one active order",
+    "ar": "بالات على أكثر من طلب نشط",
+    "fr": "Balles sur plusieurs commandes actives"
+  },
+  {
+    "en": "Bales over 180 days",
+    "ar": "بالات تجاوزت 180 يومًا",
+    "fr": "Balles de plus de 180 jours"
+  },
+  {
+    "en": "Bales over 90 days",
+    "ar": "بالات تجاوزت 90 يومًا",
+    "fr": "Balles de plus de 90 jours"
+  },
+  {
+    "en": "Bales produced",
+    "ar": "البالات المنتجة",
+    "fr": "Balles produites"
+  },
+  {
+    "en": "Bales to produce",
+    "ar": "بالات مطلوب إنتاجها",
+    "fr": "Balles à produire"
+  },
+  {
+    "en": "Bales without a production date",
+    "ar": "بالات بلا تاريخ إنتاج",
+    "fr": "Balles sans date de production"
+  },
+  {
+    "en": "Bales without price",
+    "ar": "بالات بلا سعر",
+    "fr": "Balles sans prix"
+  },
+  {
+    "en": "Barcode or reference",
+    "ar": "الباركود أو المرجع",
+    "fr": "Code-barres ou référence"
+  },
+  {
+    "en": "Batches with more output than input",
+    "ar": "دفعات مخرجاتها أكثر من مدخلاتها",
+    "fr": "Lots avec plus de sorties que d’entrées"
+  },
+  {
+    "en": "Break-even KG",
+    "ar": "كغ نقطة التعادل",
+    "fr": "KG au seuil de rentabilité"
+  },
+  {
+    "en": "Break-even achievement",
+    "ar": "بلوغ نقطة التعادل",
+    "fr": "Atteinte du seuil de rentabilité"
+  },
+  {
+    "en": "Break-even bales",
+    "ar": "بالات نقطة التعادل",
+    "fr": "Balles au seuil de rentabilité"
+  },
+  {
+    "en": "Break-even value",
+    "ar": "قيمة نقطة التعادل",
+    "fr": "Valeur au seuil de rentabilité"
+  },
+  {
+    "en": "Break-even scenarios",
+    "ar": "سيناريوهات نقطة التعادل",
+    "fr": "Scénarios de seuil de rentabilité"
+  },
+  {
+    "en": "By age",
+    "ar": "حسب العمر",
+    "fr": "Par âge"
+  },
+  {
+    "en": "By classification",
+    "ar": "حسب التصنيف",
+    "fr": "Par classement"
+  },
+  {
+    "en": "By date",
+    "ar": "حسب التاريخ",
+    "fr": "Par date"
+  },
+  {
+    "en": "By day",
+    "ar": "حسب اليوم",
+    "fr": "Par jour"
+  },
+  {
+    "en": "By department",
+    "ar": "حسب القسم",
+    "fr": "Par service"
+  },
+  {
+    "en": "By destination",
+    "ar": "حسب الوجهة",
+    "fr": "Par destination"
+  },
+  {
+    "en": "By employee",
+    "ar": "حسب الموظف",
+    "fr": "Par employé"
+  },
+  {
+    "en": "By hour",
+    "ar": "حسب الساعة",
+    "fr": "Par heure"
+  },
+  {
+    "en": "By item",
+    "ar": "حسب الصنف",
+    "fr": "Par article"
+  },
+  {
+    "en": "By category",
+    "ar": "حسب الفئة",
+    "fr": "Par catégorie"
+  },
+  {
+    "en": "By grade",
+    "ar": "حسب الدرجة",
+    "fr": "Par qualité"
+  },
+  {
+    "en": "By mix batch",
+    "ar": "حسب دفعة الخلط",
+    "fr": "Par lot de mélange"
+  },
+  {
+    "en": "By month",
+    "ar": "حسب الشهر",
+    "fr": "Par mois"
+  },
+  {
+    "en": "By pressing machine",
+    "ar": "حسب المكبس",
+    "fr": "Par presse"
+  },
+  {
+    "en": "By raw material supplier",
+    "ar": "حسب مورد المواد الخام",
+    "fr": "Par fournisseur de matière première"
+  },
+  {
+    "en": "By week",
+    "ar": "حسب الأسبوع",
+    "fr": "Par semaine"
+  },
+  {
+    "en": "By worker",
+    "ar": "حسب العامل",
+    "fr": "Par ouvrier"
+  },
+  {
+    "en": "Classification",
+    "ar": "التصنيف",
+    "fr": "Classement"
+  },
+  {
+    "en": "Compared with",
+    "ar": "بالمقارنة مع",
+    "fr": "Comparé à"
+  },
+  {
+    "en": "Compared with Production Profit on the Factory Overview",
+    "ar": "بالمقارنة مع ربح الإنتاج في نظرة المصنع العامة",
+    "fr": "Comparé au bénéfice de production de la vue d’ensemble"
+  },
+  {
+    "en": "Contribution per KG",
+    "ar": "هامش المساهمة لكل كغ",
+    "fr": "Contribution par KG"
+  },
+  {
+    "en": "Cost per bale",
+    "ar": "التكلفة لكل بالة",
+    "fr": "Coût par balle"
+  },
+  {
+    "en": "Cost tied up",
+    "ar": "تكلفة مجمدة",
+    "fr": "Coût immobilisé"
+  },
+  {
+    "en": "Cost value",
+    "ar": "قيمة التكلفة",
+    "fr": "Valeur au coût"
+  },
+  {
+    "en": "Counts entered by owners",
+    "ar": "الجرد المُدخل من المالكين",
+    "fr": "Comptages saisis par les propriétaires"
+  },
+  {
+    "en": "Data checks",
+    "ar": "فحوصات البيانات",
+    "fr": "Contrôles des données"
+  },
+  {
+    "en": "Days attended",
+    "ar": "أيام الحضور",
+    "fr": "Jours de présence"
+  },
+  {
+    "en": "Days of stock",
+    "ar": "أيام تغطية المخزون",
+    "fr": "Jours de stock"
+  },
+  {
+    "en": "Days without demand",
+    "ar": "أيام بلا طلب",
+    "fr": "Jours sans demande"
+  },
+  {
+    "en": "Deleted bales still on an active order",
+    "ar": "بالات محذوفة ما زالت على طلب نشط",
+    "fr": "Balles supprimées encore sur une commande active"
+  },
+  {
+    "en": "Destination stock",
+    "ar": "مخزون الوجهة",
+    "fr": "Stock à destination"
+  },
+  {
+    "en": "Destinations sold to",
+    "ar": "الوجهات المباع إليها",
+    "fr": "Destinations de vente"
+  },
+  {
+    "en": "Duplicate barcodes",
+    "ar": "باركود مكرر",
+    "fr": "Codes-barres en double"
+  },
+  {
+    "en": "Employees absent",
+    "ar": "الموظفون الغائبون",
+    "fr": "Employés absents"
+  },
+  {
+    "en": "Employees present",
+    "ar": "الموظفون الحاضرون",
+    "fr": "Employés présents"
+  },
+  {
+    "en": "End-of-day surplus or shortfall",
+    "ar": "فائض أو عجز نهاية اليوم",
+    "fr": "Excédent ou déficit en fin de journée"
+  },
+  {
+    "en": "Entered by",
+    "ar": "أدخله",
+    "fr": "Saisi par"
+  },
+  {
+    "en": "Estimated end of day KG",
+    "ar": "كغ متوقعة بنهاية اليوم",
+    "fr": "KG estimés en fin de journée"
+  },
+  {
+    "en": "Estimated hours",
+    "ar": "الساعات التقديرية",
+    "fr": "Heures estimées"
+  },
+  {
+    "en": "Estimated margin",
+    "ar": "الهامش التقديري",
+    "fr": "Marge estimée"
+  },
+  {
+    "en": "Estimated production profit",
+    "ar": "ربح الإنتاج التقديري",
+    "fr": "Bénéfice de production estimé"
+  },
+  {
+    "en": "Expected KG",
+    "ar": "الوزن المتوقع (كغ)",
+    "fr": "KG attendus"
+  },
+  {
+    "en": "Expected KG by now",
+    "ar": "كغ متوقعة حتى الآن",
+    "fr": "KG attendus à ce stade"
+  },
+  {
+    "en": "Expected bales by now",
+    "ar": "بالات متوقعة حتى الآن",
+    "fr": "Balles attendues à ce stade"
+  },
+  {
+    "en": "Expected to reach at",
+    "ar": "الوقت المتوقع للوصول",
+    "fr": "Atteinte prévue à"
+  },
+  {
+    "en": "Expected value",
+    "ar": "القيمة المتوقعة",
+    "fr": "Valeur attendue"
+  },
+  {
+    "en": "Factory invoices without a ledger journal",
+    "ar": "فواتير مصنع بلا قيد محاسبي",
+    "fr": "Factures usine sans écriture comptable"
+  },
+  {
+    "en": "Factory stock",
+    "ar": "مخزون المصنع",
+    "fr": "Stock usine"
+  },
+  {
+    "en": "Fast-moving items",
+    "ar": "أصناف سريعة الحركة",
+    "fr": "Articles à rotation rapide"
+  },
+  {
+    "en": "Finished KG",
+    "ar": "الوزن المنجز (كغ)",
+    "fr": "KG finis"
+  },
+  {
+    "en": "Finished bales",
+    "ar": "البالات الجاهزة",
+    "fr": "Balles finies"
+  },
+  {
+    "en": "Finished stock",
+    "ar": "المخزون الجاهز",
+    "fr": "Stock fini"
+  },
+  {
+    "en": "Finished stock KG",
+    "ar": "وزن المخزون الجاهز (كغ)",
+    "fr": "KG du stock fini"
+  },
+  {
+    "en": "Finished stock cost",
+    "ar": "تكلفة المخزون الجاهز",
+    "fr": "Coût du stock fini"
+  },
+  {
+    "en": "Fixed and variable cost",
+    "ar": "التكلفة الثابتة والمتغيرة",
+    "fr": "Coûts fixes et variables"
+  },
+  {
+    "en": "Fixed cost per month",
+    "ar": "التكلفة الثابتة شهريًا",
+    "fr": "Coût fixe par mois"
+  },
+  {
+    "en": "Fixed cost per working day",
+    "ar": "التكلفة الثابتة ليوم العمل",
+    "fr": "Coût fixe par jour ouvré"
+  },
+  {
+    "en": "Fixed per working day",
+    "ar": "ثابت ليوم العمل",
+    "fr": "Fixe par jour ouvré"
+  },
+  {
+    "en": "Forecast demand",
+    "ar": "الطلب المتوقع",
+    "fr": "Demande prévue"
+  },
+  {
+    "en": "Forecast end of day KG",
+    "ar": "توقع كغ نهاية اليوم",
+    "fr": "KG prévus en fin de journée"
+  },
+  {
+    "en": "Free factory stock",
+    "ar": "مخزون المصنع المتاح",
+    "fr": "Stock usine disponible"
+  },
+  {
+    "en": "From factory stock",
+    "ar": "من مخزون المصنع",
+    "fr": "Depuis le stock usine"
+  },
+  {
+    "en": "Full target KG",
+    "ar": "كامل الهدف (كغ)",
+    "fr": "Objectif total en KG"
+  },
+  {
+    "en": "Gross production profit",
+    "ar": "إجمالي ربح الإنتاج",
+    "fr": "Bénéfice brut de production"
+  },
+  {
+    "en": "High-priority lines",
+    "ar": "بنود عالية الأولوية",
+    "fr": "Lignes prioritaires"
+  },
+  {
+    "en": "Hours",
+    "ar": "الساعات",
+    "fr": "Heures"
+  },
+  {
+    "en": "Indirect labor",
+    "ar": "عمالة غير مباشرة",
+    "fr": "Main-d’œuvre indirecte"
+  },
+  {
+    "en": "Direct labor",
+    "ar": "عمالة مباشرة",
+    "fr": "Main-d’œuvre directe"
+  },
+  {
+    "en": "Invalid bale weights",
+    "ar": "أوزان بالات غير صالحة",
+    "fr": "Poids de balles non valides"
+  },
+  {
+    "en": "Items in stock",
+    "ar": "أصناف في المخزون",
+    "fr": "Articles en stock"
+  },
+  {
+    "en": "Items to check",
+    "ar": "أصناف تحتاج إلى مراجعة",
+    "fr": "Articles à vérifier"
+  },
+  {
+    "en": "KG / hour",
+    "ar": "كغ / ساعة",
+    "fr": "KG / heure"
+  },
+  {
+    "en": "KG by age in days",
+    "ar": "الوزن حسب العمر بالأيام",
+    "fr": "KG par âge en jours"
+  },
+  {
+    "en": "KG by classification",
+    "ar": "الوزن حسب التصنيف",
+    "fr": "KG par classement"
+  },
+  {
+    "en": "KG difference",
+    "ar": "فرق الوزن (كغ)",
+    "fr": "Écart en KG"
+  },
+  {
+    "en": "KG in stock",
+    "ar": "كغ في المخزون",
+    "fr": "KG en stock"
+  },
+  {
+    "en": "KG in those items",
+    "ar": "وزن هذه الأصناف (كغ)",
+    "fr": "KG de ces articles"
+  },
+  {
+    "en": "KG per employee",
+    "ar": "كغ لكل موظف",
+    "fr": "KG par employé"
+  },
+  {
+    "en": "KG per labor hour",
+    "ar": "كغ لكل ساعة عمل",
+    "fr": "KG par heure de travail"
+  },
+  {
+    "en": "KG to produce",
+    "ar": "كغ مطلوب إنتاجها",
+    "fr": "KG à produire"
+  },
+  {
+    "en": "KG to produce by destination",
+    "ar": "كغ مطلوب إنتاجها حسب الوجهة",
+    "fr": "KG à produire par destination"
+  },
+  {
+    "en": "Labor / KG",
+    "ar": "العمالة / كغ",
+    "fr": "Main-d’œuvre / KG"
+  },
+  {
+    "en": "Labor / bale",
+    "ar": "العمالة / بالة",
+    "fr": "Main-d’œuvre / balle"
+  },
+  {
+    "en": "Labor as % of production value",
+    "ar": "العمالة كنسبة % من قيمة الإنتاج",
+    "fr": "Main-d’œuvre en % de la valeur produite"
+  },
+  {
+    "en": "Labor cost",
+    "ar": "تكلفة العمالة",
+    "fr": "Coût de main-d’œuvre"
+  },
+  {
+    "en": "Labor cost per KG",
+    "ar": "تكلفة العمالة لكل كغ",
+    "fr": "Coût de main-d’œuvre par KG"
+  },
+  {
+    "en": "Labor cost per bale",
+    "ar": "تكلفة العمالة لكل بالة",
+    "fr": "Coût de main-d’œuvre par balle"
+  },
+  {
+    "en": "Labor hours",
+    "ar": "ساعات العمل",
+    "fr": "Heures de travail"
+  },
+  {
+    "en": "Labor share",
+    "ar": "حصة العمالة",
+    "fr": "Part de main-d’œuvre"
+  },
+  {
+    "en": "Last dispatch",
+    "ar": "آخر إرسالية",
+    "fr": "Dernière expédition"
+  },
+  {
+    "en": "Last movement",
+    "ar": "آخر حركة",
+    "fr": "Dernier mouvement"
+  },
+  {
+    "en": "Last production",
+    "ar": "آخر إنتاج",
+    "fr": "Dernière production"
+  },
+  {
+    "en": "Ledger stock accounts",
+    "ar": "حسابات المخزون في دفتر الأستاذ",
+    "fr": "Comptes de stock du grand livre"
+  },
+  {
+    "en": "Likely cause",
+    "ar": "السبب المرجح",
+    "fr": "Cause probable"
+  },
+  {
+    "en": "Line",
+    "ar": "البند",
+    "fr": "Ligne"
+  },
+  {
+    "en": "Machine",
+    "ar": "الآلة",
+    "fr": "Machine"
+  },
+  {
+    "en": "Margin %",
+    "ar": "الهامش %",
+    "fr": "Marge %"
+  },
+  {
+    "en": "Material",
+    "ar": "المواد",
+    "fr": "Matière"
+  },
+  {
+    "en": "Material flow",
+    "ar": "حركة المواد",
+    "fr": "Flux de matière"
+  },
+  {
+    "en": "Mix batch",
+    "ar": "دفعة الخلط",
+    "fr": "Lot de mélange"
+  },
+  {
+    "en": "Mix batches that differ from their sources",
+    "ar": "دفعات خلط تختلف عن مصادرها",
+    "fr": "Lots de mélange différents de leurs sources"
+  },
+  {
+    "en": "Months of coverage",
+    "ar": "أشهر التغطية",
+    "fr": "Mois de couverture"
+  },
+  {
+    "en": "Movements of bales that do not exist",
+    "ar": "حركات لبالات غير موجودة",
+    "fr": "Mouvements de balles inexistantes"
+  },
+  {
+    "en": "Negative raw material stock",
+    "ar": "مخزون مواد خام سالب",
+    "fr": "Stock de matière première négatif"
+  },
+  {
+    "en": "Not verifiable",
+    "ar": "لا يمكن التحقق منه",
+    "fr": "Non vérifiable"
+  },
+  {
+    "en": "Oldest",
+    "ar": "الأقدم",
+    "fr": "La plus ancienne"
+  },
+  {
+    "en": "Oldest bale",
+    "ar": "أقدم بالة",
+    "fr": "Balle la plus ancienne"
+  },
+  {
+    "en": "Older than 30 days",
+    "ar": "أقدم من 30 يومًا",
+    "fr": "Plus de 30 jours"
+  },
+  {
+    "en": "Older than 60 days",
+    "ar": "أقدم من 60 يومًا",
+    "fr": "Plus de 60 jours"
+  },
+  {
+    "en": "Older than 90 days",
+    "ar": "أقدم من 90 يومًا",
+    "fr": "Plus de 90 jours"
+  },
+  {
+    "en": "Older than 180 days",
+    "ar": "أقدم من 180 يومًا",
+    "fr": "Plus de 180 jours"
+  },
+  {
+    "en": "Open orders",
+    "ar": "طلبات مفتوحة",
+    "fr": "Commandes ouvertes"
+  },
+  {
+    "en": "Operating margin",
+    "ar": "هامش التشغيل",
+    "fr": "Marge d’exploitation"
+  },
+  {
+    "en": "Operating profit",
+    "ar": "الربح التشغيلي",
+    "fr": "Résultat d’exploitation"
+  },
+  {
+    "en": "Original production date",
+    "ar": "تاريخ الإنتاج الأصلي",
+    "fr": "Date de production d’origine"
+  },
+  {
+    "en": "Other output KG",
+    "ar": "مخرجات أخرى (كغ)",
+    "fr": "Autres sorties en KG"
+  },
+  {
+    "en": "Plan by destination",
+    "ar": "الخطة حسب الوجهة",
+    "fr": "Plan par destination"
+  },
+  {
+    "en": "Possible duplicate production records",
+    "ar": "سجلات إنتاج مكررة محتملة",
+    "fr": "Enregistrements de production peut-être en double"
+  },
+  {
+    "en": "Potential dead stock",
+    "ar": "مخزون راكد محتمل",
+    "fr": "Stock mort potentiel"
+  },
+  {
+    "en": "Potential dead stock items",
+    "ar": "أصناف راكدة محتملة",
+    "fr": "Articles en stock mort potentiel"
+  },
+  {
+    "en": "Previous KG",
+    "ar": "الوزن السابق (كغ)",
+    "fr": "KG précédents"
+  },
+  {
+    "en": "Problem",
+    "ar": "المشكلة",
+    "fr": "Problème"
+  },
+  {
+    "en": "Produced KG",
+    "ar": "الوزن المنتج (كغ)",
+    "fr": "KG produits"
+  },
+  {
+    "en": "Produced bales with no daily scan",
+    "ar": "بالات منتجة بلا مسح يومي",
+    "fr": "Balles produites sans scan quotidien"
+  },
+  {
+    "en": "Produced bales without a cost",
+    "ar": "بالات منتجة بلا تكلفة",
+    "fr": "Balles produites sans coût"
+  },
+  {
+    "en": "Produced bales without a price",
+    "ar": "بالات منتجة بلا سعر",
+    "fr": "Balles produites sans prix"
+  },
+  {
+    "en": "Production KG",
+    "ar": "وزن الإنتاج (كغ)",
+    "fr": "KG produits au total"
+  },
+  {
+    "en": "Production KG and Balance on Table",
+    "ar": "وزن الإنتاج والرصيد على الطاولة",
+    "fr": "KG de production et solde sur table"
+  },
+  {
+    "en": "Production Profit (Overview)",
+    "ar": "ربح الإنتاج (النظرة العامة)",
+    "fr": "Bénéfice de production (vue d’ensemble)"
+  },
+  {
+    "en": "Production and break-even by day",
+    "ar": "الإنتاج ونقطة التعادل حسب اليوم",
+    "fr": "Production et seuil de rentabilité par jour"
+  },
+  {
+    "en": "Production by category",
+    "ar": "الإنتاج حسب الفئة",
+    "fr": "Production par catégorie"
+  },
+  {
+    "en": "Production by day",
+    "ar": "الإنتاج حسب اليوم",
+    "fr": "Production par jour"
+  },
+  {
+    "en": "Production by department",
+    "ar": "الإنتاج حسب القسم",
+    "fr": "Production par service"
+  },
+  {
+    "en": "Production by hour",
+    "ar": "الإنتاج حسب الساعة",
+    "fr": "Production par heure"
+  },
+  {
+    "en": "Production by hour of the day (whole period)",
+    "ar": "الإنتاج حسب ساعة اليوم (الفترة كاملة)",
+    "fr": "Production par heure de la journée (toute la période)"
+  },
+  {
+    "en": "Production by item",
+    "ar": "الإنتاج حسب الصنف",
+    "fr": "Production par article"
+  },
+  {
+    "en": "Production by pressing machine",
+    "ar": "الإنتاج حسب المكبس",
+    "fr": "Production par presse"
+  },
+  {
+    "en": "Production by worker",
+    "ar": "الإنتاج حسب العامل",
+    "fr": "Production par ouvrier"
+  },
+  {
+    "en": "Production cost",
+    "ar": "تكلفة الإنتاج",
+    "fr": "Coût de production"
+  },
+  {
+    "en": "Production material cost",
+    "ar": "تكلفة مواد الإنتاج",
+    "fr": "Coût matière de la production"
+  },
+  {
+    "en": "Production target",
+    "ar": "هدف الإنتاج",
+    "fr": "Objectif de production"
+  },
+  {
+    "en": "Production value",
+    "ar": "قيمة الإنتاج",
+    "fr": "Valeur de la production"
+  },
+  {
+    "en": "Profit / KG",
+    "ar": "الربح / كغ",
+    "fr": "Bénéfice / KG"
+  },
+  {
+    "en": "Profit above break-even",
+    "ar": "الربح فوق نقطة التعادل",
+    "fr": "Bénéfice au-dessus du seuil"
+  },
+  {
+    "en": "Profit calculation",
+    "ar": "حساب الربح",
+    "fr": "Calcul du bénéfice"
+  },
+  {
+    "en": "Profit per KG",
+    "ar": "الربح لكل كغ",
+    "fr": "Bénéfice par KG"
+  },
+  {
+    "en": "Profit per bale",
+    "ar": "الربح لكل بالة",
+    "fr": "Bénéfice par balle"
+  },
+  {
+    "en": "Progress to break-even",
+    "ar": "التقدم نحو نقطة التعادل",
+    "fr": "Progression vers le seuil de rentabilité"
+  },
+  {
+    "en": "Raw material KG",
+    "ar": "وزن المواد الخام (كغ)",
+    "fr": "KG de matière première"
+  },
+  {
+    "en": "Raw material introduced",
+    "ar": "المواد الخام المُدخلة",
+    "fr": "Matière première introduite"
+  },
+  {
+    "en": "Raw material needed",
+    "ar": "المواد الخام المطلوبة",
+    "fr": "Matière première nécessaire"
+  },
+  {
+    "en": "Raw mix and other output",
+    "ar": "الخليط الخام والمخرجات الأخرى",
+    "fr": "Mélange brut et autres sorties"
+  },
+  {
+    "en": "Reconciliation differences",
+    "ar": "فروقات المطابقة",
+    "fr": "Écarts de rapprochement"
+  },
+  {
+    "en": "Reconciliation summary",
+    "ar": "ملخص المطابقة",
+    "fr": "Résumé du rapprochement"
+  },
+  {
+    "en": "Recorded cost",
+    "ar": "التكلفة المسجلة",
+    "fr": "Coût enregistré"
+  },
+  {
+    "en": "Recorded waste",
+    "ar": "الهدر المسجل",
+    "fr": "Déchets enregistrés"
+  },
+  {
+    "en": "Records to check",
+    "ar": "سجلات تحتاج إلى مراجعة",
+    "fr": "Enregistrements à vérifier"
+  },
+  {
+    "en": "Remaining KG",
+    "ar": "الوزن المتبقي (كغ)",
+    "fr": "KG restants"
+  },
+  {
+    "en": "Remaining raw material",
+    "ar": "المواد الخام المتبقية",
+    "fr": "Matière première restante"
+  },
+  {
+    "en": "Responsible",
+    "ar": "المسؤول",
+    "fr": "Responsable"
+  },
+  {
+    "en": "Safety stock",
+    "ar": "مخزون الأمان",
+    "fr": "Stock de sécurité"
+  },
+  {
+    "en": "Salary accrual per day",
+    "ar": "استحقاق الرواتب اليومي",
+    "fr": "Salaires courus par jour"
+  },
+  {
+    "en": "Sell-through %",
+    "ar": "نسبة البيع %",
+    "fr": "Taux d’écoulement %"
+  },
+  {
+    "en": "Slow-moving items",
+    "ar": "أصناف بطيئة الحركة",
+    "fr": "Articles à rotation lente"
+  },
+  {
+    "en": "Sold bales with no sale behind them",
+    "ar": "بالات مباعة بلا عملية بيع",
+    "fr": "Balles vendues sans vente associée"
+  },
+  {
+    "en": "Step",
+    "ar": "الخطوة",
+    "fr": "Étape"
+  },
+  {
+    "en": "Stock older than 90 days",
+    "ar": "مخزون أقدم من 90 يومًا",
+    "fr": "Stock de plus de 90 jours"
+  },
+  {
+    "en": "Subject",
+    "ar": "الموضوع",
+    "fr": "Objet"
+  },
+  {
+    "en": "Suggested action",
+    "ar": "الإجراء المقترح",
+    "fr": "Action suggérée"
+  },
+  {
+    "en": "Suggested bales",
+    "ar": "البالات المقترحة",
+    "fr": "Balles suggérées"
+  },
+  {
+    "en": "Target KG",
+    "ar": "الهدف (كغ)",
+    "fr": "Objectif en KG"
+  },
+  {
+    "en": "Target achievement",
+    "ar": "تحقيق الهدف",
+    "fr": "Réalisation de l’objectif"
+  },
+  {
+    "en": "Target source",
+    "ar": "مصدر الهدف",
+    "fr": "Source de l’objectif"
+  },
+  {
+    "en": "Target stock",
+    "ar": "المخزون المستهدف",
+    "fr": "Stock cible"
+  },
+  {
+    "en": "Total labor cost",
+    "ar": "إجمالي تكلفة العمالة",
+    "fr": "Coût total de main-d’œuvre"
+  },
+  {
+    "en": "Total production cost",
+    "ar": "إجمالي تكلفة الإنتاج",
+    "fr": "Coût total de production"
+  },
+  {
+    "en": "Transfers linked to the wrong company",
+    "ar": "تحويلات مرتبطة بشركة خاطئة",
+    "fr": "Transferts liés à la mauvaise société"
+  },
+  {
+    "en": "Type of difference",
+    "ar": "نوع الفرق",
+    "fr": "Type d’écart"
+  },
+  {
+    "en": "Unexplained",
+    "ar": "غير مبرر",
+    "fr": "Inexpliqué"
+  },
+  {
+    "en": "Usual share %",
+    "ar": "الحصة المعتادة %",
+    "fr": "Part habituelle %"
+  },
+  {
+    "en": "Value and cost",
+    "ar": "القيمة والتكلفة",
+    "fr": "Valeur et coût"
+  },
+  {
+    "en": "Value and cost by KG produced",
+    "ar": "القيمة والتكلفة حسب الوزن المنتج",
+    "fr": "Valeur et coût par KG produit"
+  },
+  {
+    "en": "Value difference",
+    "ar": "فرق القيمة",
+    "fr": "Écart de valeur"
+  },
+  {
+    "en": "Variable",
+    "ar": "متغير",
+    "fr": "Variable"
+  },
+  {
+    "en": "Variable cost per KG",
+    "ar": "التكلفة المتغيرة لكل كغ",
+    "fr": "Coût variable par KG"
+  },
+  {
+    "en": "Variance KG",
+    "ar": "الفرق (كغ)",
+    "fr": "Variation en KG"
+  },
+  {
+    "en": "Wanted KG",
+    "ar": "الوزن المطلوب (كغ)",
+    "fr": "KG souhaités"
+  },
+  {
+    "en": "Warehouse or location",
+    "ar": "المستودع أو الموقع",
+    "fr": "Entrepôt ou emplacement"
+  },
+  {
+    "en": "What to do",
+    "ar": "ما يجب فعله",
+    "fr": "Que faire"
+  },
+  {
+    "en": "Working days needed",
+    "ar": "أيام العمل المطلوبة",
+    "fr": "Jours ouvrés nécessaires"
+  },
+  {
+    "en": "Yield",
+    "ar": "المردود",
+    "fr": "Rendement"
+  },
+  {
+    "en": "Potential Dead Stock",
+    "ar": "مخزون راكد محتمل",
+    "fr": "Stock mort potentiel"
+  },
+  {
+    "en": "Confirmed by Owner",
+    "ar": "مؤكد من المالك",
+    "fr": "Confirmé par le propriétaire"
+  },
+  {
+    "en": "At Risk",
+    "ar": "معرض للخطر",
+    "fr": "À risque"
+  },
+  {
+    "en": "Slow Moving",
+    "ar": "بطيء الحركة",
+    "fr": "Rotation lente"
+  },
+  {
+    "en": "Fast Moving",
+    "ar": "سريع الحركة",
+    "fr": "Rotation rapide"
+  },
+  {
+    "en": "Insufficient Data",
+    "ar": "بيانات غير كافية",
+    "fr": "Données insuffisantes"
+  },
+  {
+    "en": "🟢 Reconciled",
+    "ar": "🟢 مطابق",
+    "fr": "🟢 Rapproché"
+  },
+  {
+    "en": "🟡 Warning",
+    "ar": "🟡 تحذير",
+    "fr": "🟡 Avertissement"
+  },
+  {
+    "en": "🔴 Unexplained",
+    "ar": "🔴 غير مبرر",
+    "fr": "🔴 Inexpliqué"
+  },
+  {
+    "en": "⚪ Insufficient information",
+    "ar": "⚪ معلومات غير كافية",
+    "fr": "⚪ Informations insuffisantes"
+  },
+  {
+    "en": "Independent verification unavailable",
+    "ar": "لا يوجد تحقق مستقل",
+    "fr": "Vérification indépendante indisponible"
+  },
+  {
+    "en": "Internal consistency check",
+    "ar": "فحص اتساق داخلي",
+    "fr": "Contrôle de cohérence interne"
+  },
+  {
+    "en": "Expected valuation difference",
+    "ar": "فرق تقييم متوقع",
+    "fr": "Écart de valorisation attendu"
+  },
+  {
+    "en": "Actual discrepancy",
+    "ar": "فرق فعلي",
+    "fr": "Écart réel"
+  },
+  {
+    "en": "Production is below target",
+    "ar": "الإنتاج أقل من الهدف",
+    "fr": "La production est sous l’objectif"
+  },
+  {
+    "en": "Waste is high",
+    "ar": "الهدر مرتفع",
+    "fr": "Les déchets sont élevés"
+  },
+  {
+    "en": "Raw material is low",
+    "ar": "المواد الخام منخفضة",
+    "fr": "La matière première est basse"
+  },
+  {
+    "en": "Raw material stock is negative",
+    "ar": "مخزون المواد الخام سالب",
+    "fr": "Le stock de matière première est négatif"
+  },
+  {
+    "en": "Attendance is not entered",
+    "ar": "لم يتم إدخال الحضور",
+    "fr": "La présence n’est pas saisie"
+  },
+  {
+    "en": "Production time is missing",
+    "ar": "وقت الإنتاج مفقود",
+    "fr": "L’heure de production manque"
+  },
+  {
+    "en": "Selling prices are missing",
+    "ar": "أسعار البيع مفقودة",
+    "fr": "Des prix de vente manquent"
+  },
+  {
+    "en": "Cost information is missing",
+    "ar": "معلومات التكلفة مفقودة",
+    "fr": "Des informations de coût manquent"
+  },
+  {
+    "en": "Break-even is not reached yet",
+    "ar": "لم يتم بلوغ نقطة التعادل بعد",
+    "fr": "Le seuil de rentabilité n’est pas encore atteint"
+  },
+  {
+    "en": "Owner Control Dashboard",
+    "ar": "لوحة تحكم المالك",
+    "fr": "Tableau de bord du propriétaire"
+  },
+  {
+    "en": "Live Factory Profit",
+    "ar": "ربح المصنع المباشر",
+    "fr": "Bénéfice de l’usine en direct"
+  },
+  {
+    "en": "Break-even Calculator",
+    "ar": "حاسبة نقطة التعادل",
+    "fr": "Calculateur de seuil de rentabilité"
+  },
+  {
+    "en": "Expected vs Actual Production",
+    "ar": "الإنتاج المتوقع مقابل الفعلي",
+    "fr": "Production attendue et réelle"
+  },
+  {
+    "en": "Price Simulator",
+    "ar": "محاكي الأسعار",
+    "fr": "Simulateur de prix"
+  },
+  {
+    "en": "Stock Aging",
+    "ar": "تقادم المخزون",
+    "fr": "Ancienneté du stock"
+  },
+  {
+    "en": "Dead Stock Detection",
+    "ar": "كشف المخزون الراكد",
+    "fr": "Détection du stock mort"
+  },
+  {
+    "en": "Smart Production Planning",
+    "ar": "تخطيط الإنتاج الذكي",
+    "fr": "Planification intelligente de la production"
+  },
+  {
+    "en": "Factory Reconciliation Dashboard",
+    "ar": "لوحة مطابقة المصنع",
+    "fr": "Tableau de rapprochement de l’usine"
+  },
+  {
+    "en": "Factory Intelligence",
+    "ar": "ذكاء المصنع",
+    "fr": "Intelligence de l’usine"
+  },
+  {
+    "en": "Factory Intelligence Settings",
+    "ar": "إعدادات ذكاء المصنع",
+    "fr": "Paramètres d’intelligence de l’usine"
+  },
+  {
+    "en": "One page for owners: production, stock, attendance, alerts and the KPIs of the other enabled features.",
+    "ar": "صفحة واحدة للمالكين: الإنتاج والمخزون والحضور والتنبيهات ومؤشرات الميزات الأخرى المفعّلة.",
+    "fr": "Une page pour les propriétaires : production, stock, présence, alertes et indicateurs des autres fonctions activées."
+  },
+  {
+    "en": "Estimated operating profit of production after material, labor, energy, packaging and indirect costs.",
+    "ar": "الربح التشغيلي التقديري للإنتاج بعد تكاليف المواد والعمالة والطاقة والتغليف والتكاليف غير المباشرة.",
+    "fr": "Résultat d’exploitation estimé de la production après matière, main-d’œuvre, énergie, emballage et coûts indirects."
+  },
+  {
+    "en": "The KG and bales needed to cover fixed costs, and when today's production should reach them.",
+    "ar": "الوزن والبالات اللازمة لتغطية التكاليف الثابتة، ومتى يُتوقع أن يبلغها إنتاج اليوم.",
+    "fr": "Les KG et balles nécessaires pour couvrir les coûts fixes, et quand la production du jour devrait les atteindre."
+  },
+  {
+    "en": "Targets against output by item, category, worker, machine, hour and day, adjusted to the time of day.",
+    "ar": "الأهداف مقابل الإنتاج حسب الصنف والفئة والعامل والآلة والساعة واليوم، معدّلة حسب وقت اليوم.",
+    "fr": "Objectifs et production par article, catégorie, ouvrier, machine, heure et jour, ajustés à l’heure du jour."
+  },
+  {
+    "en": "What-if prices, quantities and costs. Results stay in the simulator; actual prices never change.",
+    "ar": "أسعار وكميات وتكاليف افتراضية. تبقى النتائج في المحاكي ولا تتغير الأسعار الفعلية أبدًا.",
+    "fr": "Prix, quantités et coûts hypothétiques. Les résultats restent dans le simulateur ; les prix réels ne changent jamais."
+  },
+  {
+    "en": "Accrued and payroll labor cost against KG, bales and hours, by employee, department and period.",
+    "ar": "تكلفة العمالة المستحقة والمسجلة في الرواتب مقابل الوزن والبالات والساعات، حسب الموظف والقسم والفترة.",
+    "fr": "Coût de main-d’œuvre couru et de paie rapporté aux KG, balles et heures, par employé, service et période."
+  },
+  {
+    "en": "Finished bales by age since their original production date.",
+    "ar": "البالات الجاهزة حسب عمرها منذ تاريخ إنتاجها الأصلي.",
+    "fr": "Balles finies par âge depuis leur date de production d’origine."
+  },
+  {
+    "en": "Items with little or no outside demand, with the reason and a suggested action.",
+    "ar": "أصناف عليها طلب خارجي قليل أو معدوم، مع السبب وإجراء مقترح.",
+    "fr": "Articles avec peu ou pas de demande externe, avec la raison et une action suggérée."
+  },
+  {
+    "en": "Suggested production per destination from sales, stock, goods in transit and open requirements.",
+    "ar": "الإنتاج المقترح لكل وجهة بناءً على المبيعات والمخزون والبضائع في الطريق والاحتياجات المفتوحة.",
+    "fr": "Production suggérée par destination selon les ventes, le stock, les marchandises en transit et les besoins ouverts."
+  },
+  {
+    "en": "Raw material, production, bales and valuation checks, showing every difference as it is.",
+    "ar": "فحوصات المواد الخام والإنتاج والبالات والتقييم، مع عرض كل فرق كما هو.",
+    "fr": "Contrôles de matière première, production, balles et valorisation, montrant chaque écart tel quel."
+  },
+  {
+    "en": "Actual closing",
+    "ar": "الرصيد الختامي الفعلي",
+    "fr": "Clôture réelle"
+  },
+  {
+    "en": "Added or returned",
+    "ar": "مضاف أو مرتجع",
+    "fr": "Ajouté ou retourné"
+  },
+  {
+    "en": "Break-even cannot be reached",
+    "ar": "لا يمكن بلوغ نقطة التعادل",
+    "fr": "Le seuil de rentabilité ne peut pas être atteint"
+  },
+  {
+    "en": "Expected closing",
+    "ar": "الرصيد الختامي المتوقع",
+    "fr": "Clôture attendue"
+  },
+  {
+    "en": "Introduced to mix batches",
+    "ar": "مُدخل إلى دفعات الخلط",
+    "fr": "Introduit dans les lots de mélange"
+  },
+  {
+    "en": "Labor cost per KG is unusual",
+    "ar": "تكلفة العمالة لكل كغ غير معتادة",
+    "fr": "Le coût de main-d’œuvre par KG est inhabituel"
+  },
+  {
+    "en": "Raw material",
+    "ar": "المواد الخام",
+    "fr": "Matière première"
+  },
+  {
+    "en": "Removed or repacked",
+    "ar": "مُزال أو مُعاد تغليفه",
+    "fr": "Retiré ou reconditionné"
+  },
+  {
+    "en": "Sold and dispatched",
+    "ar": "مباع ومُرسل",
+    "fr": "Vendu et expédié"
+  },
+  {
+    "en": "Stock by bale status",
+    "ar": "المخزون حسب حالة البالة",
+    "fr": "Stock par statut de balle"
+  },
+  {
+    "en": "Waste dispatch",
+    "ar": "إرسالية هدر",
+    "fr": "Expédition de déchets"
+  },
+  {
     "en": "This page did not load",
     "ar": "لم يتم تحميل هذه الصفحة",
     "fr": "Cette page ne s’est pas chargée"

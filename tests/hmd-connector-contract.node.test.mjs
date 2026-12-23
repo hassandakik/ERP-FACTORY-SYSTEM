@@ -5,6 +5,7 @@ import {
   checkConnectorContract,
   reconcileRoutes,
   verifyAttendanceDelta,
+  verifyFactoryIntelligenceDelta,
 } from "../scripts/lib/hmd-connector-contract.mjs";
 
 const sha = "a".repeat(40);
@@ -126,16 +127,60 @@ const review = {
     { path: "config/route-manifest.json", blobSha: "af8fdd2f34420a3594d9462a60f940266135d5b0" },
   ],
 };
-function check(delta, reader = read) {
+const intelligenceReview = {
+  base: "fixture",
+  enabled: false,
+  ids: JSON.parse(read("config/route-access-manifest.json"))
+    .routes.map((r) => r.id)
+    .filter((id) => id.includes("/api/factory/intelligence-suite/")),
+  sources: [{ path: "config/route-access-manifest.json", blobSha: "1a0462b5191926f75533fb118f56385a1e448b37" }],
+  sourceChanges: [
+    { path: "client/src/components/FactoryPartiesAndAdminRoutes.tsx", previousBlobSha: sha, blobSha: "b".repeat(40) },
+    { path: "shared/factoryAccessRegistry.ts", previousBlobSha: sha, blobSha: "c".repeat(40) },
+  ],
+};
+function check(delta, reader = read, intelligence = intelligenceReview) {
   const lock = { erpCommit: "fixture", sources: structuredClone(sources) };
-  const counts = { sources: structuredClone(sources), baselineRegistrations: 2637, accessRegistrations: 2651 };
-  verifyAttendanceDelta(lock, counts, delta, reader);
-  return counts;
+  const reconciliation = {
+    sources: structuredClone(sources),
+    baselineRegistrations: 2637,
+    accessRegistrations: 2651,
+    reviewedAdditions: 14,
+  };
+  const evidence = intelligenceReview.sourceChanges.map(({ path }) => [{ path, blobSha: sha }]);
+  const undone = verifyFactoryIntelligenceDelta(intelligence, delta, reader);
+  verifyAttendanceDelta(lock, reconciliation, delta, undone.read);
+  undone.apply({ lock, reconciliation, evidence });
+  return { reconciliation, evidence };
 }
 test("attendance exclusions preserve the original manifests and reject changed scope", () => {
-  assert.equal(check(review).accessRegistrations, 2663);
+  assert.equal(check(review).reconciliation.accessRegistrations, 2681);
   assert.throws(() => check({ ...review, enabled: true }));
   assert.throws(() => check({ ...review, ids: ids.slice(1) }));
   assert.throws(() => check(review, (file) => read(file).replace("limitAttendancePush", "otherGuard")));
   assert.throws(() => check(review, (file) => read(file).replace("validateRequest", "otherGuard")));
+});
+
+test("Factory Intelligence exclusions undo exactly the reviewed routes and page sources", () => {
+  const { reconciliation, evidence } = check(review);
+  assert.equal(reconciliation.reviewedAdditions, 32);
+  assert.deepEqual(
+    evidence.flat().map((entry) => entry.blobSha),
+    ["b".repeat(40), "c".repeat(40)]
+  );
+  const [route, ...rest] = intelligenceReview.ids;
+  const [page, registry] = intelligenceReview.sourceChanges;
+  for (const edit of [
+    { enabled: true },
+    { base: "other" },
+    { ids: rest },
+    { ids: ["GET /api/vouchers#1", ...rest] },
+    { ids: [...rest, route] },
+    { sources: [] },
+    { sourceChanges: [page] },
+    { sourceChanges: [page, { ...registry, path: "shared/effectivePermissions.ts" }] },
+    { sourceChanges: [page, { ...registry, previousBlobSha: "d".repeat(40) }] },
+  ])
+    assert.throws(() => check(review, read, { ...intelligenceReview, ...edit }), JSON.stringify(edit));
+  assert.throws(() => check(review, (file) => read(file).replace("intelligence-suite/settings", "other/settings")));
 });
