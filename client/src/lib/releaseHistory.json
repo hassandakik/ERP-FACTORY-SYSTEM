@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.38.5",
+    "date": "2026-12-23",
+    "changes": [
+      "Authenticator two-step verification is disabled by default, including for previously enrolled accounts. The owner can re-enable it through deployment configuration."
+    ]
+  },
+  {
     "version": "3.38.4",
     "date": "2026-12-23",
     "changes": [
