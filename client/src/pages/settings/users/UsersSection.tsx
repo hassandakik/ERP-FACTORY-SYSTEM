@@ -6,7 +6,7 @@ import { UserPlus } from "lucide-react";
 import { UserListTable } from "./UserListTable";
 import { UserManagementDrawer } from "./UserManagementDrawer";
 import { AddUserDialog } from "./AddUserDialog";
-import type { SettingsUserRow } from "../settingsTypes";
+import { useSettingsUsers } from "./useSettingsUsers";
 import type { Company } from "@shared/schema";
 import { API } from "@/lib/api/endpoints";
 
@@ -15,36 +15,18 @@ interface UsersSectionProps {
 }
 
 export function UsersSection({ appMode }: UsersSectionProps) {
-  const [selectedUser, setSelectedUser] = useState<SettingsUserRow | null>(null);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
 
-  const usersEndpoint = appMode === "factory" ? "/api/factory/users" : "/api/users";
-  const {
-    data: rawUsers = [],
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery<SettingsUserRow[]>({
-    queryKey: [usersEndpoint],
-  });
-  const users = [...rawUsers].sort((a, b) =>
-    (a.displayName || a.username || "").localeCompare(b.displayName || b.username || "")
-  );
+  const { users, failed, isLoading, refetch } = useSettingsUsers(appMode);
+  // Always the current row, so the drawer compares against what is saved now.
+  const selectedUser = users.find((user) => user.id === selectedUserId);
 
   const { data: companies = [] } = useQuery<Company[]>({
     queryKey: [API.companies.list.path],
   });
 
-  const openDrawer = (user: SettingsUserRow) => {
-    setSelectedUser(user);
-    setDrawerOpen(true);
-  };
-
-  const closeDrawer = () => {
-    setDrawerOpen(false);
-    setSelectedUser(null);
-  };
+  const closeDrawer = () => setSelectedUserId(null);
 
   return (
     <div className="space-y-6">
@@ -59,14 +41,14 @@ export function UsersSection({ appMode }: UsersSectionProps) {
         </Button>
       </div>
 
-      {isError && rawUsers.length === 0 ? (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-12" />
+      {failed ? (
+        <ErrorState onAction={refetch} actionLabel="Try again" className="py-12" />
       ) : (
         <UserListTable
           users={users}
           isLoading={isLoading}
-          selectedUserId={selectedUser?.id}
-          onSelectUser={openDrawer}
+          selectedUserId={selectedUserId}
+          onSelectUser={(user) => setSelectedUserId(user.id)}
         />
       )}
 
@@ -74,7 +56,7 @@ export function UsersSection({ appMode }: UsersSectionProps) {
       {selectedUser && (
         <UserManagementDrawer
           user={selectedUser}
-          open={drawerOpen}
+          open
           onClose={closeDrawer}
           companies={companies}
           onUserDeleted={closeDrawer}

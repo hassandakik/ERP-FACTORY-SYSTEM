@@ -1,9 +1,9 @@
 // Extracted from ./InlineRoleEditor.tsx to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Button } from "@/components/ui/button";
-import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { RoleNumberField } from "./RoleNumberField";
+import { SettingSwitchRow } from "../SettingSwitchRow";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Check, X, Zap } from "lucide-react";
 import { ConfirmPasswordDialog, PermissionSummaryCard } from "./InlineRoleEditorSections";
@@ -50,20 +50,20 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
     saveMutation,
   } = useInlineRoleEditorState({ userId, companies, editingRole, onSaved });
 
-  const renderButton = () => <Button
-    type="button"
-    size="sm"
-    onClick={handleSave}
-    disabled={
-      saveMutation.isPending ||
-      outsideActiveCompany ||
-      (isPOS && selectedLocationIds.length === 0 && !posViewOnly)
-    }
-    data-testid="button-save-role"
-  >
-    <Check className="h-3.5 w-3.5 me-1" />
-    {saveMutation.isPending ? "Saving…" : isEditing ? "Save Changes" : "Add Role"}
-  </Button>;
+  const renderButton = () => (
+    <Button
+      type="button"
+      size="sm"
+      onClick={handleSave}
+      disabled={
+        saveMutation.isPending || outsideActiveCompany || (isPOS && selectedLocationIds.length === 0 && !posViewOnly)
+      }
+      data-testid="button-save-role"
+    >
+      <Check className="h-3.5 w-3.5 me-1" />
+      {saveMutation.isPending ? "Saving…" : isEditing ? "Save Changes" : "Add Role"}
+    </Button>
+  );
   return (
     <div
       className="min-w-0 space-y-4 rounded-xl border border-primary/30 bg-card p-3 sm:p-4"
@@ -73,9 +73,11 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="min-w-0 space-y-1.5">
-          <Label className="text-sm">Company</Label>
+          <Label htmlFor="role-company" className="text-sm">
+            Company
+          </Label>
           <Select value={companyId.toString()} onValueChange={(v) => setCompanyId(parseInt(v))} disabled={isEditing}>
-            <SelectTrigger className="h-11 text-base sm:text-sm" data-testid="select-role-company">
+            <SelectTrigger id="role-company" className="h-11 text-base sm:text-sm" data-testid="select-role-company">
               <SelectValue placeholder="Select company" />
             </SelectTrigger>
             <SelectContent>
@@ -89,7 +91,9 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
         </div>
 
         <div className="min-w-0 space-y-1.5">
-          <Label className="text-sm">Role</Label>
+          <Label htmlFor="role-type" className="text-sm">
+            Role
+          </Label>
           <Select
             value={role}
             onValueChange={(v) => {
@@ -103,7 +107,7 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
               setLocationCashAccounts({});
             }}
           >
-            <SelectTrigger className="h-11 text-base sm:text-sm" data-testid="select-role-type">
+            <SelectTrigger id="role-type" className="h-11 text-base sm:text-sm" data-testid="select-role-type">
               <SelectValue placeholder="Select role" />
             </SelectTrigger>
             <SelectContent>
@@ -142,38 +146,32 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
       )}
 
       {canManageCompany(isPOS, role) && (
-          <div className="min-w-0 space-y-1.5">
-            <Label className="text-sm">Daybook Edit Days</Label>
-            <NumericInput
-              min={0}
-              placeholder="0 = today only"
-              value={daybookEditDays}
-              onChange={(e) => setDaybookEditDays(parseInt(e.target.value) || 0)}
-              className="h-11 text-base sm:text-sm"
-              data-testid="input-daybook-edit-days"
-            />
-            <p className="text-sm text-muted-foreground">
-              {hasRolePermission(role, "company.owner")
-                ? "How many past days this Owner can edit records. 0 = today only."
-                : "How many past days this user can edit records. 0 = today only."}
-            </p>
-          </div>
-        )}
+        <RoleNumberField
+          id="role-daybook-days"
+          label="Daybook Edit Days"
+          min={0}
+          placeholder="0 = today only"
+          value={daybookEditDays}
+          onChange={(days) => setDaybookEditDays(days || 0)}
+          data-testid="input-daybook-edit-days"
+        >
+          {hasRolePermission(role, "company.owner")
+            ? "How many past days this Owner can edit records. 0 = today only."
+            : "How many past days this user can edit records. 0 = today only."}
+        </RoleNumberField>
+      )}
 
       {(hasRolePermission(role, "company.manager") || isTester) && (
-        <div className="flex min-w-0 items-start gap-3 rounded-lg border border-border/60 bg-background p-3">
-          <Switch
-            checked={canDeleteRecords}
-            onCheckedChange={setCanDeleteRecords}
-            data-testid="switch-can-delete-records"
-          />
-          <div className="min-w-0 space-y-1">
-            <Label className="cursor-pointer text-sm">Allow Delete / Void / Archive</Label>
-            <p className="text-sm text-muted-foreground">
-              When enabled, this user can delete, void, and archive records within their assigned company.
-            </p>
-          </div>
-        </div>
+        <SettingSwitchRow
+          id="role-can-delete"
+          label="Allow Delete / Void / Archive"
+          className="rounded-lg border border-border/60 bg-background p-3"
+          checked={canDeleteRecords}
+          onCheckedChange={setCanDeleteRecords}
+          data-testid="switch-can-delete-records"
+        >
+          When enabled, this user can delete, void, and archive records within their assigned company.
+        </SettingSwitchRow>
       )}
 
       {activePresets.length > 0 && (
