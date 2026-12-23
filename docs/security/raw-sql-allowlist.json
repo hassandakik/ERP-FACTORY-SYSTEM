@@ -14503,6 +14503,32 @@
         }
       ],
       "reason": "Only a column id written in detailRows.ts can become the ORDER BY identifier; page and size are bound parameters."
+    },
+    {
+      "id": "a03446a05fcd7cb8430c",
+      "path": "tests/foreign-record-read-sweep.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "genericInsert",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "table names from information_schema.columns in seedForeignCompany() tests/foreign-record-read-sweep.test.ts (public base tables with company_id and integer id).",
+          "validation": "Catalog identifier read from the test database itself, double-quoted; never request data."
+        },
+        {
+          "expression": "names.join(\", \")",
+          "source": "column_name values from information_schema.columns for that table in genericInsert().",
+          "validation": "Catalog identifiers, each double-quoted; values are bound as $n parameters."
+        },
+        {
+          "expression": "values.map((_, i) => `$${i + 1}`).join(\", \")",
+          "source": "Positional placeholders generated from the values array length.",
+          "validation": "Placeholder text only; values bound."
+        }
+      ],
+      "reason": "Generic seeding of one foreign-company row per table inside a rolled-back test transaction. Identifiers come from the test database catalog and values are bound; test file run only by vitest against the disposable test database (server/db.ts NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     }
   ]
 }
