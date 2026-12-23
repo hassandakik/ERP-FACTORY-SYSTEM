@@ -1,3 +1,4 @@
+import { businessRules } from "./businessReadPolicy";
 import { isolatedReports } from "./isolatedReports";
 import type { HmdAccountPeriodReportConfig } from "./accountPeriodReportBinding";
 import { pressingModules } from "./modulePressing";
@@ -35,12 +36,13 @@ import type { IsolatedGrant } from "./isolatedIdentity";
 const erpCommit = "b22b2d1ce2e434656546a8f80a3966c745b8d647";
 export type Rule = (typeof catalog.operations)[number];
 function reviewedCatalog() {
-  const rules = new Map(catalog.operations.map((rule) => [rule.id, rule]));
+  const reviewed: Rule[] = [...catalog.operations, ...businessRules];
+  const rules = new Map(reviewed.map((rule) => [rule.id, rule]));
   if (
     catalog.schemaVersion !== 1 ||
     catalog.productionEnabled !== false ||
     catalog.defaultDecision !== "deny" ||
-    rules.size !== catalog.operations.length
+    rules.size !== reviewed.length
   )
     throw Error("Invalid operation catalog");
   return rules;

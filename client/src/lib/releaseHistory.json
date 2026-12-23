@@ -3,6 +3,7 @@
     "version": "3.39.0",
     "date": "2026-12-23",
     "changes": [
+      "Added 32 permission-scoped read and export tools to the isolated connector.",
       "The isolated AI connector can read exchange rates recorded directly between two foreign currencies.",
       "Allow independently approved foreign currency journals when the stored rate and both sides balance exactly.",
       "Reverse eligible foreign ledger vouchers at their original rates and honor explicit custom export restrictions.",

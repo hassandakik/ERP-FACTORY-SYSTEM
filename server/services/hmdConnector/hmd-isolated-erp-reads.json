@@ -2044,7 +2044,7 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedErpReads.ts",
-      "blobSha": "19fba16c3707d2e20fef182d73ff60409fd6a5d6"
+      "blobSha": "9deb395ea32bf3c3c1cdab8317df4726ff1620fb"
     },
     {
       "path": "server/services/hmdConnector/isolatedHost.ts",
@@ -2052,7 +2052,7 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedRegistry.ts",
-      "blobSha": "57cf4d514258df1ee3022c78624ed5d2555d0fe8"
+      "blobSha": "e1fb6bffb99c88dad9d8f91c5dc57aa3572bddcb"
     },
     {
       "path": "server/services/hmdConnector/isolatedPolicy.ts",
@@ -2465,6 +2465,18 @@
     {
       "path": "server/services/accounting/databaseVoucherReversalLoader.ts",
       "blobSha": "5053cf5c3280083c852a8827dd18b2ec820ec512"
+    },
+    {
+      "path": "server/services/hmdConnector/businessReadPolicy.ts",
+      "blobSha": "5d4b6a98b76f501be3c37c9a7fc2f728cdc36834"
+    },
+    {
+      "path": "server/services/hmdConnector/businessReadQueries.ts",
+      "blobSha": "e15db05e3f33a1e265445255d13c4ccb30875cb9"
+    },
+    {
+      "path": "tests/hmd-business-reads.database.test.ts",
+      "blobSha": "6f0df50fe169c486d6c3df90a03ff0ff448ac51e"
     }
   ]
 }
