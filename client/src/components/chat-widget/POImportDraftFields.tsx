@@ -38,8 +38,8 @@ export function POImportDraftFields({
 }) {
   return (
     <div className="px-3 pt-2 pb-1 grid grid-cols-1 min-[480px]:grid-cols-2 gap-x-3 gap-y-1.5">
-      <div>
-        <p className="text-[11px] text-muted-foreground mb-0.5">PO Number</p>
+      <label className="block">
+        <span className="block text-[11px] text-muted-foreground mb-0.5">PO Number</span>
         <Input
           value={poNumber}
           onChange={(e) => setPoNumber(e.target.value)}
@@ -47,9 +47,9 @@ export function POImportDraftFields({
           placeholder="PO-2024-001"
           data-testid="input-po-number"
         />
-      </div>
-      <div>
-        <p className="text-[11px] text-muted-foreground mb-0.5">Container</p>
+      </label>
+      <label className="block">
+        <span className="block text-[11px] text-muted-foreground mb-0.5">Container</span>
         <Input
           value={containerNumber}
           onChange={(e) => setContainerNumber(e.target.value)}
@@ -57,9 +57,9 @@ export function POImportDraftFields({
           placeholder="CONT-001"
           data-testid="input-container-number"
         />
-      </div>
-      <div>
-        <p className="text-[11px] text-muted-foreground mb-0.5">Import Date</p>
+      </label>
+      <label className="block">
+        <span className="block text-[11px] text-muted-foreground mb-0.5">Import Date</span>
         <Input
           type="date"
           value={importDate}
@@ -67,7 +67,7 @@ export function POImportDraftFields({
           className="h-7 text-xs"
           data-testid="input-import-date"
         />
-      </div>
+      </label>
       {requiresCurrencyConfirmation && (
         <div>
           <p className="text-[11px] text-muted-foreground mb-0.5">
@@ -80,7 +80,7 @@ export function POImportDraftFields({
               setCurrencyConfirmed(true);
             }}
           >
-            <SelectTrigger className="h-7 text-xs" data-testid="select-po-draft-currency">
+            <SelectTrigger className="h-7 text-xs" aria-label="Invoice Currency" data-testid="select-po-draft-currency">
               <SelectValue placeholder={`Sheet says ${draft.currency}; confirm USD or ZMW`} />
             </SelectTrigger>
             <SelectContent>
@@ -95,7 +95,7 @@ export function POImportDraftFields({
           Supplier {draft.unresolvedSupplier && <span className="text-warning-soft-foreground">(not matched)</span>}
         </p>
         <Select value={supplierId ? String(supplierId) : ""} onValueChange={(v) => setSupplierId(Number(v))}>
-          <SelectTrigger className="h-7 text-xs" data-testid="select-supplier">
+          <SelectTrigger className="h-7 text-xs" aria-label="Supplier" data-testid="select-supplier">
             <SelectValue placeholder={draft.supplierRaw || "Pick supplier"} />
           </SelectTrigger>
           <SelectContent>

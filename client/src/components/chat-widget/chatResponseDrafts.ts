@@ -33,8 +33,8 @@ function applyPendingDraft(data: ChatResponse, state: DraftSetters) {
     setPendingVoucher(null);
     setPendingStockAdj(null);
   } else {
+    // A plain reply (including the one to "transfer created") keeps the batch: its other drafts still await review.
     setPendingStockTransfer(null);
-    setPendingStockTransferBatch(null);
   }
 }
 
@@ -153,17 +153,18 @@ function transferCreatedMessage(resolved: StockTransferDraft, optional: boolean,
     : `Stock transfer created from "${resolved.sourceLocationName}" to "${resolved.destinationLocationName}" on ${resolved.date}. ${resolved.items.length} item(s) transferred.`;
 }
 
+/** Resolves true once the server has created the transfer. */
 export async function confirmStockTransferDraft(
   resolved: StockTransferDraft,
   sessionId: string,
   setPendingStockTransfer: ChatActionsState["setPendingStockTransfer"],
   send: SendChatMessage
-) {
+): Promise<boolean> {
   if (isIncompleteTransferDraft(resolved)) {
     send(
       "This draft is incomplete (missing a resolved source/destination location or item quantities), so I didn't submit it. Please provide the exact source location, destination location, and item(s)/quantities."
     );
-    return;
+    return false;
   }
   try {
     // AI-suggested analysis drafts default to optional=true (no inventory movement
@@ -192,7 +193,9 @@ export async function confirmStockTransferDraft(
     setPendingStockTransfer(null);
     const voucherRef = data.voucher?.voucherNumber ? ` (voucher ${data.voucher.voucherNumber})` : "";
     send(transferCreatedMessage(resolved, optional, voucherRef));
+    return true;
   } catch (err) {
     send(`Stock transfer failed: ${getErrorDetails(err).message}`);
+    return false;
   }
 }

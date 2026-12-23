@@ -104,7 +104,7 @@ export function EditMixBatchDialogSection({
           </Select>
         ) : (
           <Select value={selectedSourceId} disabled={historicalSourcesLocked} onValueChange={handleSourceIdChange}>
-            <SelectTrigger data-testid="select-batch-source">
+            <SelectTrigger aria-label="Existing Batch" data-testid="select-batch-source">
               <SelectValue placeholder="Select batch" />
             </SelectTrigger>
             <SelectContent>

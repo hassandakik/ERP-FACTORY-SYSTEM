@@ -51,7 +51,7 @@ export function StockItemDetailsDialogViewTabsContentSection({
             <div className="space-y-2">
               <Label htmlFor="locationSelect">Location *</Label>
               <Select value={newLocationId} onValueChange={setNewLocationId}>
-                <SelectTrigger data-testid="select-location-price">
+                <SelectTrigger aria-label="Location" data-testid="select-location-price">
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
                 <SelectContent>

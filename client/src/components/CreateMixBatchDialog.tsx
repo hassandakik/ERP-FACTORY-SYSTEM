@@ -150,7 +150,7 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
             <div className="space-y-2">
               <Label>Select Batch to Add To</Label>
               <Select value={targetBatchId} onValueChange={setTargetBatchId}>
-                <SelectTrigger data-testid="select-target-batch">
+                <SelectTrigger aria-label="Select Batch to Add To" data-testid="select-target-batch">
                   <SelectValue placeholder="Pick a batch..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -189,7 +189,7 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
               <div className="space-y-2">
                 <Label>Batch Date</Label>
                 <Input
-                  type="date"
+                  type="date" aria-label="Batch Date"
                   value={batchDate}
                   onChange={(e) => setBatchDate(e.target.value)}
                   data-testid="input-batch-date"
@@ -203,7 +203,7 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
             <div className="space-y-2">
               <Label>Operation Date</Label>
               <Input
-                type="date"
+                type="date" aria-label="Operation Date"
                 value={batchDate}
                 onChange={(e) => setBatchDate(e.target.value)}
                 data-testid="input-topup-date"

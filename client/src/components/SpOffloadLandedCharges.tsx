@@ -27,6 +27,9 @@ const CHARGE_TYPES = [
   { value: "parent_agent", label: "Agent via HADI L'SHI" },
 ];
 
+const TYPE_TRIGGER = { "aria-label": "Type", className: "h-8 text-xs mt-1" };
+const PREPAID_TRIGGER = { "aria-label": "Prepaid", className: "h-8 text-xs" };
+
 export function SpOffloadLandedCharges({
   costs,
   sp,
@@ -80,7 +83,7 @@ export function SpOffloadLandedCharges({
           <div className="col-span-2 sm:col-span-4">
             <Label className="text-xs">Type</Label>
             <Select value={charge.chargeType} onValueChange={(v) => costs.updateCharge(idx, "chargeType", v)}>
-              <SelectTrigger className="h-8 text-xs mt-1" data-testid={`select-sp-charge-type-${idx}`}>
+              <SelectTrigger {...TYPE_TRIGGER} data-testid={`select-sp-charge-type-${idx}`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -127,7 +130,7 @@ export function SpOffloadLandedCharges({
                   value={charge.prepaidChargeId}
                   onValueChange={(v) => costs.updateCharge(idx, "prepaidChargeId", v)}
                 >
-                  <SelectTrigger className="h-8 text-xs" data-testid={`select-sp-charge-prepaid-${idx}`}>
+                  <SelectTrigger {...PREPAID_TRIGGER} data-testid={`select-sp-charge-prepaid-${idx}`}>
                     <SelectValue placeholder="Select prepaid" />
                   </SelectTrigger>
                   <SelectContent>

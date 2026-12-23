@@ -76,7 +76,7 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }) {
             srcDoc={getPreviewSrcdoc()}
             className="w-full bg-white"
             style={{ height: "280px", border: "none" }}
-            sandbox="allow-scripts allow-same-origin"
+            sandbox="allow-scripts"
             title="Code preview"
           />
         </div>
@@ -175,70 +175,71 @@ export function FileDiffCard({ draft }: FileDiffCardProps) {
     if (trailingSkip > 0) segments.push({ isSkip: true, count: trailingSkip });
   }
 
-  const resolveHasChangesClassName = () => hasChanges ? (
-        <div className="overflow-hidden">
-          <pre
-            className={cn(
-              "overflow-x-auto text-xs font-mono leading-5 overflow-y-auto transition-all",
-              showFullDiff ? "max-h-[480px]" : "max-h-64"
-            )}
-          >
-            {segments.length === 0
-              ? diffLines.map((dl, idx) => (
+  const resolveHasChangesClassName = () =>
+    hasChanges ? (
+      <div className="overflow-hidden">
+        <pre
+          className={cn(
+            "overflow-x-auto text-xs font-mono leading-5 overflow-y-auto transition-all",
+            showFullDiff ? "max-h-[480px]" : "max-h-64"
+          )}
+        >
+          {segments.length === 0
+            ? diffLines.map((dl, idx) => (
+                <div
+                  key={idx}
+                  className={cn(
+                    "px-3 py-px whitespace-pre",
+                    dl.type === "add" && "bg-green-950/40 dark:bg-green-900/30 text-green-300",
+                    dl.type === "remove" && "bg-red-950/40 dark:bg-red-900/30 text-red-300",
+                    dl.type === "same" && "text-muted-foreground"
+                  )}
+                >
+                  <span className="select-none opacity-50 me-2 w-3 inline-block">
+                    {dl.type === "add" ? "+" : dl.type === "remove" ? "-" : " "}
+                  </span>
+                  {dl.line}
+                </div>
+              ))
+            : segments.map((seg, si) =>
+                seg.isSkip ? (
                   <div
-                    key={idx}
+                    key={`skip-${si}`}
+                    className="px-3 py-0.5 text-muted-foreground/50 bg-muted/20 text-xs select-none"
+                  >
+                    ... {seg.count} unchanged {seg.count === 1 ? "line" : "lines"} ...
+                  </div>
+                ) : (
+                  <div
+                    key={seg.item.idx}
                     className={cn(
                       "px-3 py-px whitespace-pre",
-                      dl.type === "add" && "bg-green-950/40 dark:bg-green-900/30 text-green-300",
-                      dl.type === "remove" && "bg-red-950/40 dark:bg-red-900/30 text-red-300",
-                      dl.type === "same" && "text-muted-foreground"
+                      seg.item.type === "add" && "bg-green-950/40 dark:bg-green-900/30 text-green-300",
+                      seg.item.type === "remove" && "bg-red-950/40 dark:bg-red-900/30 text-red-300",
+                      seg.item.type === "same" && "text-muted-foreground"
                     )}
                   >
                     <span className="select-none opacity-50 me-2 w-3 inline-block">
-                      {dl.type === "add" ? "+" : dl.type === "remove" ? "-" : " "}
+                      {seg.item.type === "add" ? "+" : seg.item.type === "remove" ? "-" : " "}
                     </span>
-                    {dl.line}
+                    {seg.item.line}
                   </div>
-                ))
-              : segments.map((seg, si) =>
-                  seg.isSkip ? (
-                    <div
-                      key={`skip-${si}`}
-                      className="px-3 py-0.5 text-muted-foreground/50 bg-muted/20 text-xs select-none"
-                    >
-                      ... {seg.count} unchanged {seg.count === 1 ? "line" : "lines"} ...
-                    </div>
-                  ) : (
-                    <div
-                      key={seg.item.idx}
-                      className={cn(
-                        "px-3 py-px whitespace-pre",
-                        seg.item.type === "add" && "bg-green-950/40 dark:bg-green-900/30 text-green-300",
-                        seg.item.type === "remove" && "bg-red-950/40 dark:bg-red-900/30 text-red-300",
-                        seg.item.type === "same" && "text-muted-foreground"
-                      )}
-                    >
-                      <span className="select-none opacity-50 me-2 w-3 inline-block">
-                        {seg.item.type === "add" ? "+" : seg.item.type === "remove" ? "-" : " "}
-                      </span>
-                      {seg.item.line}
-                    </div>
-                  )
-                )}
-          </pre>
-          {diffLines.length > 20 && (
-            <button
-              type="button"
-              className="w-full text-xs text-muted-foreground py-1 bg-muted/20 border-t border-border hover:bg-muted/40 transition-colors"
-              onClick={() => setShowFullDiff((v) => !v)}
-            >
-              {showFullDiff ? "Collapse diff" : `Show full diff (${diffLines.length} lines)`}
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="px-3 py-3 text-xs text-muted-foreground">No changes detected.</div>
-      );
+                )
+              )}
+        </pre>
+        {diffLines.length > 20 && (
+          <button
+            type="button"
+            className="w-full text-xs text-muted-foreground py-1 bg-muted/20 border-t border-border hover:bg-muted/40 transition-colors"
+            onClick={() => setShowFullDiff((v) => !v)}
+          >
+            {showFullDiff ? "Collapse diff" : `Show full diff (${diffLines.length} lines)`}
+          </button>
+        )}
+      </div>
+    ) : (
+      <div className="px-3 py-3 text-xs text-muted-foreground">No changes detected.</div>
+    );
   return (
     <div className="rounded-md border border-border bg-background mt-3 overflow-hidden text-start">
       <div className="flex items-center justify-between px-3 py-2 bg-muted/50 border-b border-border gap-2 flex-wrap">

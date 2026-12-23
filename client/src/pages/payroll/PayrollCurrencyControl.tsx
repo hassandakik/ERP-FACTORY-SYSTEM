@@ -48,7 +48,7 @@ export function PayrollCurrencyControl({
     <div className="space-y-2">
       <Label>Payment currency</Label>
       <Select value={fx.currency} onValueChange={(v) => fx.setChoice(v === "ZMW" ? "ZMW" : "USD")}>
-        <SelectTrigger data-testid="select-payroll-currency">
+        <SelectTrigger aria-label="Payment currency" data-testid="select-payroll-currency">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

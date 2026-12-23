@@ -49,7 +49,7 @@ export function CostCenterHistoricalContent({
             setSelectedAccounts([]);
           }}
         >
-          <SelectTrigger>
+          <SelectTrigger aria-label="Historical Source">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

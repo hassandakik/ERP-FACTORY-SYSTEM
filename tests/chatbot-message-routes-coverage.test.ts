@@ -62,6 +62,7 @@ describe("POST /api/chatbot/message", () => {
       const res = await w.agent.post("/api/chatbot/message").send({ message: "hello there", sessionId: `${w.tag}S` });
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ response: expect.any(String), voucherDraft: null, stockTransferDraft: null });
+      expect(res.body.stockTransferDrafts).toBeNull();
       const saved = await w.q(`SELECT role FROM chat_messages WHERE session_id = $1 ORDER BY id`, [`${w.tag}S`]);
       expect(saved.map((r) => r.role)).toEqual(["user", "assistant"]);
     }));

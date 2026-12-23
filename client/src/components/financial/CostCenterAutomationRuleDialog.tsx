@@ -91,7 +91,7 @@ export function CostCenterAutomationRuleDialog({
                 disabled={editing}
                 onValueChange={(v) => setForm({ ...initialForm(), sourceKind: v as FormState["sourceKind"] })}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Source">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -120,7 +120,7 @@ export function CostCenterAutomationRuleDialog({
                   disabled={editing}
                   onValueChange={(v) => setForm((p) => ({ ...p, sourceModule: v }))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Source Module">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -139,7 +139,7 @@ export function CostCenterAutomationRuleDialog({
                 disabled={editing}
                 onValueChange={(v) => setForm((p) => ({ ...p, factoryTxType: v }))}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Standalone Daybook Expense Type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -159,7 +159,7 @@ export function CostCenterAutomationRuleDialog({
                 <div className="w-full flex-1">
                   <Label className="text-xs">Cost Center</Label>
                   <Select value={split.costCenterId} onValueChange={(v) => editSplit(index, { costCenterId: v })}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Cost Center">
                       <SelectValue placeholder="Select center" />
                     </SelectTrigger>
                     <SelectContent>
@@ -173,14 +173,14 @@ export function CostCenterAutomationRuleDialog({
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="w-full sm:w-28">
-                  <Label className="text-xs">Percent</Label>
+                <label className="w-full sm:w-28">
+                  <span className="text-sm font-medium leading-none">Percent</span>
                   <Input
                     inputMode="decimal"
                     value={split.percent}
                     onChange={(e) => editSplit(index, { percent: e.target.value })}
                   />
-                </div>
+                </label>
                 <Button
                   title="Remove split"
                   size="icon"

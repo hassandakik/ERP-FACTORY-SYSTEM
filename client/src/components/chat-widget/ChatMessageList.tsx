@@ -95,7 +95,7 @@ export function ChatMessageList({
         </p>
         {pendingStockTransferBatch.map((draft, idx) => (
           <StockTransferConfirmCard
-            key={`${draft.sourceLocationId}-${draft.destinationLocationId}-${idx}`}
+            key={`${draft.sourceLocationId}-${draft.destinationLocationId}`}
             draft={draft}
             onConfirm={(resolved) => handleConfirmStockTransferBatchItem(idx, resolved)}
             onDismiss={() => handleDismissStockTransferBatchItem(idx)}

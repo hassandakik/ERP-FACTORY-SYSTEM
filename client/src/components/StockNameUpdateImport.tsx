@@ -48,6 +48,8 @@ function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Unknown file import error";
 }
 
+const SPREADSHEET_FILE = { type: "file", accept: ".xlsx,.xls,.csv" } as const;
+
 export function StockNameUpdateImport() {
   const { t, tNode } = useModuleTranslation(stockItemsCatalog);
 
@@ -193,10 +195,10 @@ export function StockNameUpdateImport() {
         <div className="space-y-2">
           <label className="text-sm font-medium">{t("stock.rename.excelCsvFile")}</label>
           <Input
-            type="file"
-            accept=".xlsx,.xls,.csv"
+            {...SPREADSHEET_FILE}
             onChange={voidAsync(handleFileChange)}
             disabled={itemsLoading || isReading || mutation.isPending}
+            aria-label={t("stock.rename.excelCsvFile")}
             data-testid="input-update-stock-names-file"
           />
           <p className="text-xs text-muted-foreground">

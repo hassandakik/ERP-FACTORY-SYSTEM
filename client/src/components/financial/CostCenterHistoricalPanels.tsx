@@ -134,7 +134,7 @@ export function CostCenterHistoricalPanels({
           <div className="space-y-1 flex-1 min-w-[160px]">
             <Label>Cost Center</Label>
             <Select value={split.costCenterId} onValueChange={(v) => changeSplit(index, { costCenterId: v })}>
-              <SelectTrigger>
+              <SelectTrigger aria-label="Cost Center">
                 <SelectValue placeholder="Choose active center" />
               </SelectTrigger>
               <SelectContent>
@@ -148,14 +148,14 @@ export function CostCenterHistoricalPanels({
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1 w-28">
-            <Label>Percent</Label>
+          <label className="space-y-1 w-28">
+            <span className="text-sm font-medium leading-none">Percent</span>
             <Input
               inputMode="decimal"
               value={split.percent}
               onChange={(e) => changeSplit(index, { percent: e.target.value })}
             />
-          </div>
+          </label>
           <Button
             title="Remove split"
             size="icon"

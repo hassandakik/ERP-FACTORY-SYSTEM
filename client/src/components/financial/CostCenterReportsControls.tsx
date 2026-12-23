@@ -60,7 +60,7 @@ export function CostCenterReportsControls({
               setBudgetNotes(existing?.notes || "");
             }}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label="Cost Center">
               <SelectValue placeholder="Choose a center" />
             </SelectTrigger>
             <SelectContent>
@@ -220,7 +220,7 @@ export function CostCenterReportsFilters({
         <div className="space-y-1">
           <Label>Cost Center</Label>
           <Select value={centerFilter} onValueChange={(v) => changeFilter(setCenterFilter, v)} disabled={consolidated}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Cost Center">
               <SelectValue placeholder="All centers" />
             </SelectTrigger>
             <SelectContent>
@@ -236,7 +236,7 @@ export function CostCenterReportsFilters({
         <div className="space-y-1">
           <Label>Cost Treatment</Label>
           <Select value={treatment} onValueChange={(v) => changeFilter(setTreatment, v)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Cost Treatment">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -271,7 +271,7 @@ export function CostCenterReportsFilters({
                 setOffset(0);
               }}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label="Company Scope">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -91,7 +91,7 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
                   value={destinationLocationId?.toString() ?? ""}
                   onValueChange={(value) => setDestinationLocationId(Number(value))}
                 >
-                  <SelectTrigger data-testid="smart-transfer-destination">
+                  <SelectTrigger aria-label="Destination" data-testid="smart-transfer-destination">
                     <SelectValue placeholder="Select destination" />
                   </SelectTrigger>
                   <SelectContent>
@@ -181,7 +181,7 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
                   <p className="text-sm font-medium">Include Stock OTW</p>
                   <p className="text-xs text-muted-foreground">Reduces suggestions already covered on the way</p>
                 </div>
-                <Switch checked={includeOtw} onCheckedChange={setIncludeOtw} />
+                <Switch aria-label="Include Stock OTW" checked={includeOtw} onCheckedChange={setIncludeOtw} />
               </div>
 
               <Button

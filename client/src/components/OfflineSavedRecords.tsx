@@ -36,6 +36,7 @@ export function OfflineSavedRecords({ companyId, reads, index, setIndex, search,
   return (
     <>
       <select
+        aria-label="Saved records"
         className="w-full border rounded p-2 bg-background"
         value={index}
         onChange={(e) => {
@@ -55,6 +56,7 @@ export function OfflineSavedRecords({ companyId, reads, index, setIndex, search,
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label={browserText("searchRecords")}
             placeholder={browserText("searchRecords")}
           />
           <p>{tNode("offline.records.matches", { count: filtered.length })}</p>

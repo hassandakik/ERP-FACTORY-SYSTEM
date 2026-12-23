@@ -35,6 +35,7 @@ export function ChatWidgetInput({
           type="file"
           accept=".pdf,.xlsx,.xls,.csv"
           className="hidden"
+          aria-label="Import PO from file"
           onChange={handleFileSelect}
           data-testid="input-po-file"
         />

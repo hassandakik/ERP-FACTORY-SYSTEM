@@ -101,7 +101,7 @@ export function StockTransferConfirmCard({
         </div>
       )}
       <div className="px-3 py-2 space-y-1.5 text-xs">
-        <div className="flex justify-between gap-2 text-muted-foreground items-center">
+        <label className="flex justify-between gap-2 text-muted-foreground items-center">
           <span className="shrink-0">Date</span>
           <input
             type="date"
@@ -110,7 +110,7 @@ export function StockTransferConfirmCard({
             className="text-xs font-medium text-foreground bg-background border rounded-sm px-1.5 py-0.5"
             data-testid="input-transfer-date"
           />
-        </div>
+        </label>
         <div className="flex justify-between gap-2 text-muted-foreground items-center">
           <span className="shrink-0">From</span>
           <span className="font-medium text-foreground truncate max-w-[170px]">{draft.sourceLocationName}</span>
@@ -127,7 +127,7 @@ export function StockTransferConfirmCard({
             </span>
           </div>
         )}
-        <div className="flex justify-between gap-2 text-muted-foreground items-center">
+        <label className="flex justify-between gap-2 text-muted-foreground items-center">
           <span className="shrink-0">Notes</span>
           <input
             type="text"
@@ -137,7 +137,7 @@ export function StockTransferConfirmCard({
             className="text-xs font-medium text-foreground bg-background border rounded-sm px-1.5 py-0.5 max-w-[170px] w-full"
             data-testid="input-transfer-notes"
           />
-        </div>
+        </label>
         {hasNoSuggestions ? (
           <p className="text-[11px] text-muted-foreground border-t pt-1.5">
             No items currently qualify for transfer based on stock and sales data.
@@ -186,7 +186,7 @@ export function StockTransferConfirmCard({
                       </span>
                     )}
                     <input
-                      type="number"
+                      type="number" aria-label="Qty"
                       min="0"
                       value={item.qtyStr}
                       onChange={(e) =>
