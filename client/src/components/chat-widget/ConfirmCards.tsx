@@ -99,7 +99,6 @@ export function StockItemConfirmCard({
                 value={groupName}
                 aria-label="Stock Group"
                 readOnly
-                data-testid="input-stock-item-group"
               />
             )}
           </div>
