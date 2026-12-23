@@ -9,6 +9,7 @@ import { Route } from "wouter";
 import FactoryStockAllocationV5CreateProforma from "@/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5CreateProforma";
 import FactoryStockAllocationV5EditProforma from "@/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5EditProforma";
 import { API } from "@/lib/api/endpoints";
+import type { FakeHandler } from "../../fakeApi";
 import { renderPage, respond, type HarnessRole } from "../../pageHarness";
 
 const ALLOCATION = "/api/factory/v5/stock-allocation";
@@ -16,7 +17,7 @@ const PROFORMA = "/api/factory/customer-proformas/9";
 const NEW = "/factory/stock-allocation-v5/proformas/new";
 const EDIT = "/factory/stock-allocation-v5/proformas/9/edit";
 
-function open(route: string, role: HarnessRole, customers: unknown = []) {
+function open(route: string, role: HarnessRole, customers: FakeHandler = []) {
   let answerAllocation: () => void = () => undefined;
   const page = renderPage(
     <>

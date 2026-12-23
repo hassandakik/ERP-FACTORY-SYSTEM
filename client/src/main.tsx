@@ -13,6 +13,7 @@ import App from "./App";
 import "./styles/foundation/fonts.css";
 import "./index.css";
 import "./styles/mobile/mobile-browser-compat.css";
+import "./styles/workspace-page-table.css";
 import "./styles/mobile/factory-mobile-touch-targets.css";
 import "./styles/mobile/mobile-touch-targets.css";
 import "./styles/voucher-narration-cleanup.css";
