@@ -1,15 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
 import type { ProductionRow } from "../factoryProductionTargetsModel";
 import {
+  type ProductionTargetField,
   buildProductionTargetFilterRows,
   productionTargetFields,
   productionTargetKinds,
   productionTargetValues,
   regroupProductionTargetRows,
 } from "./productionTargetTableFilters";
-
-vi.mock("@/lib/factoryApi", () => ({ factoryApiRequest: vi.fn() }));
 
 const tr = (key: string) => key;
 const worker = (id: number, overrides: Partial<ProductionRow> = {}): ProductionRow => ({
@@ -64,7 +63,7 @@ describe("production target column filters", () => {
   });
   it("uses numeric sorting and conditions without splitting category groups", () => {
     const rows = buildProductionTargetFilterRows(groups, notes, "daily", tr);
-    const filtered = applyLoadedColumnHeaders(
+    const filtered = applyLoadedColumnHeaders<(typeof rows)[number], ProductionTargetField>(
       rows,
       {
         filters: {},

@@ -154,3 +154,75 @@ export function assertDesktopSurface(surface, label) {
   }
   return [...new Set(failures)];
 }
+
+// Retired entry points and workspace-specific fallbacks in the disposable desktop companies.
+// Check the old link AND open its destination directly, including the selected tab.
+const desktopLinks = {
+  erp: {
+    "/location-inventory": "/inventory?tab=by-location",
+    "/stock-items": "/stock?tab=items",
+    "/stock-otw": "/inventory?tab=on-the-way",
+    "/sold-containers": "/containers",
+    "/suppliers": "/parties?tab=suppliers",
+    "/customers": "/parties?tab=customers",
+    "/stock-query": "/stock?tab=query",
+    "/offload-item-search": "/stock?tab=offload",
+    "/location-summary": "/stock?tab=query",
+    "/stock-transfers": "/sales-tools?tab=transfers",
+    "/combined-inventory": "/inventory?tab=on-the-way&view=combined",
+    "/pos-daybook": "/sales-tools?tab=transfers",
+    "/pos-price-list": "/sales-tools?tab=pricelist",
+    "/price-list": "/sales-tools?tab=pricelist",
+    // The ERP fixture cannot enter Factory mode. Factory pages are audited in PHASE9-FACTORY.
+    "/factory-production": "/", "/bales": "/", "/production-bales": "/", "/bale-products": "/",
+    "/intercompany/payments": "/vouchers?tab=payment",
+  },
+  factory: {
+    "/factory/production-bonuses": "/factory/production-report?section=production",
+    "/factory/finance": "/factory/payroll-hub?section=workers&tab=workers",
+    "/factory/suppliers": "/factory/parties?section=suppliers",
+    "/factory/containers": "/factory/containers-hub",
+    "/factory/pressing": "/factory/stock-entry",
+    "/factory/finalize": "/factory/stock-entry",
+    "/factory/stock-otw": "/factory/containers-hub",
+    "/factory/production-summary": "/factory/intelligence/production-hub?section=production-summary",
+    "/factory/sales/loading/pending": "/factory/sales/loadings?tab=pending",
+    "/factory/stock-allocation": "/factory/stock-allocation-v5",
+    "/factory/stock-allocation-v3": "/factory/stock-allocation-v5",
+    "/factory/customers": "/factory/parties?section=customers",
+    "/factory/insurance": "/factory/payroll-hub?section=insurance",
+    "/factory/employees": "/factory/payroll-hub?section=employees&tab=employees",
+    "/factory/workers": "/factory/payroll-hub?section=workers&tab=workers",
+    "/factory/worker-payroll": "/factory/payroll-hub?section=workers&tab=payroll",
+    "/factory/supplier-report": "/factory/intelligence/supplier-hub?section=report",
+    "/factory/supplier-statement": "/factory/intelligence/supplier-hub?section=statement",
+    "/factory/users": "/factory/settings",
+    "/factory/intelligence/profitability": "/factory/intelligence/financial-hub",
+    "/factory/intelligence/supplier-scores": "/factory/intelligence/supplier-hub?section=scores",
+    "/factory/intelligence/mix-optimizer": "/factory/intelligence/production-hub?section=mix-optimizer",
+    "/factory/intelligence/cashflow": "/factory/intelligence/financial-hub",
+    "/factory/intelligence/waste": "/factory/intelligence/production-hub?section=waste",
+    "/factory/bale-ledger": "/factory/others?tab=product-comparison",
+    "/factory/net-profit-analytics": "/factory/intelligence/financial-hub",
+    "/factory/net-position": "/factory/intelligence/financial-hub",
+  },
+  properties: {
+    "/properties/container-trading": "/properties/po-import",
+    "/properties/linked-trades": "/properties/containers",
+    "/properties/intercompany-payments": "/properties/vouchers?tab=payment",
+    "/properties/intercompany-lifecycle": "/properties/containers",
+  },
+  "supplier-partner": {
+    "/sp": "/sp/reports", "/sp/opening-stock": "/sp/reports", "/sp/aliases": "/sp/reports",
+    "/sp/golden-coast": "/sp/reports", "/sp/migration": "/sp/setup", "/sp/gc-migration": "/sp/setup",
+  },
+  pos: { "/pos": "/", "/pos-dashboard": "/", "/pos-import": "/", "/pos-settings": "/my-settings" },
+  "retail-pos": { "/": "/retail/pos", "/pos": "/retail/pos" },
+};
+
+export function desktopDestination(workspace, route) {
+  const base = { erp: "/vouchers", factory: "/factory/vouchers", properties: "/properties/vouchers" }[workspace];
+  const edit = route.match(/^(.*\/vouchers)\/([1-9]\d*)\/edit$/);
+  if (edit && edit[1] === base) return base + "?edit=" + edit[2] + "&tab=journal&from=daybook";
+  return desktopLinks[workspace]?.[route] ?? route;
+}

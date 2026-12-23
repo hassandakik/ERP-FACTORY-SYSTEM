@@ -1,3 +1,5 @@
+import { CUSTOM_BASE } from "@shared/customUserTypes";
+import { assignedType } from "../security/customUserTypes";
 import { createHash } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import type { PoolClient } from "pg";
@@ -91,7 +93,9 @@ export function isolatedIdentity(grants: readonly IsolatedGrant[], enabled: () =
     if (!matrix.role || row.role !== matrix.role || matrix.userId !== employeeId || matrix.companyId !== companyId)
       return null;
     const can = (resource: string, action: string) => effectiveDecisionFor(matrix, resource, action)?.allowed === true;
-    return { ...row, employeeId, companyId, grant, can };
+    const customType =
+      row.role === CUSTOM_BASE ? (await assignedType(tx, companyId, employeeId, true))?.entry : undefined;
+    return { ...row, employeeId, companyId, grant, can, ...(customType ? { customType } : {}) };
   }
   function managesEnrollment(access: Awaited<ReturnType<typeof resolve>>) {
     return !(

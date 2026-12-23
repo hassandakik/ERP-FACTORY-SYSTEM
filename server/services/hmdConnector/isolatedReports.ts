@@ -1,3 +1,5 @@
+import { selectedReportBindings, readHeldSource } from "./reportSelections";
+import { renderRows } from "./reportFiles";
 import { randomUUID } from "node:crypto";
 import { createPhase11Reporting, type ReportBinding } from "hmd-system-connector/reports";
 import { createIsolatedFileVault } from "hmd-system-connector/mcp/isolated-files";
@@ -24,7 +26,7 @@ function reportStorage(ids: ReadonlySet<string>, crypto: SecurityCrypto, config?
     clock: { now: Date.now },
     crypto,
     digestBytes: digestFileBytes,
-    authorize: (actor, company) => !!financial && !!actor.employeeId && company === config?.ownerCompanyId,
+    authorize: (actor, company) => !!actor.employeeId && Number.isSafeInteger(company) && company > 0,
   });
   const financial =
     ids.has(period) && config?.erpCommit === erpCommit
@@ -34,11 +36,18 @@ function reportStorage(ids: ReadonlySet<string>, crypto: SecurityCrypto, config?
     const opts = { principalUserId, erpCommit, apiGrant };
     const bindings: ReportBinding<unknown>[] = [
       createHmdReportHistoryBinding(opts),
-      ...createHmdCurrentStateSourceBindings(opts),
+      ...createHmdCurrentStateSourceBindings({ ...opts, readHeld: readHeldSource }),
+      ...selectedReportBindings(erpCommit, apiGrant),
       ...(financial ? [financial] : []),
     ];
-    return createPhase11Reporting({ environment: "isolated", productionEnabled: false, erpCommit, bindings, vault })
-      .tools;
+    return createPhase11Reporting({
+      environment: "isolated",
+      productionEnabled: false,
+      erpCommit,
+      bindings,
+      vault,
+      renderRows,
+    }).tools;
   }
   function sweep() {
     for (const [key, row] of pending) if (row.expires <= Date.now()) pending.delete(key);
@@ -76,7 +85,7 @@ function reportTools(
                 )
               : d.version,
           risk: "sensitive",
-          financial: d.id === period,
+          financial: d.id === period || d.resource.startsWith("accounting.") || d.resource === "properties.payments",
           async execute(ctx, actor, intent) {
             if (intent.risk !== "sensitive" || intent.operationId !== d.id || !intent.idempotencyKey)
               throw Error("Approval required");

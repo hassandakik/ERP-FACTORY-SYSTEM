@@ -1,10 +1,12 @@
+import { getRentalBillingDay, rentalBillingTerms } from "../rental/rentalPeriodService";
+import { buildAllocationsForPayment, findEarliestOutstandingMonth } from "../rental/rentalPaymentAllocationService";
 import Decimal from "decimal.js";
 import { and, eq } from "drizzle-orm";
 import { propertyContracts, propertyUnits } from "@shared/schema";
 import type { RemainingBinding } from "hmd-system-connector/remaining";
 import type { PoolClient } from "pg";
 import { connectorTransaction } from "./connectorTransaction";
-import { contract, payment } from "./moduleProperties";
+import { localContract, payment } from "./moduleProperties";
 import { digest, exact, mutation, one, propertiesAdmin } from "./moduleSupport";
 import { pair, journal } from "./modulePosting";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
@@ -28,7 +30,7 @@ async function due(db: PoolClient, c: number, r: Row) {
   const day = await companyBusinessDate(c, tx);
   if (r.paymentDate > day) throw Error("Future receipt");
   const periodRevision = digest(await openPeriodRevision(tx, c, r.paymentDate));
-  const t = await contract(db, c, r.contractId, false);
+  const t = await localContract(db, c, r.contractId);
   if (!t || t.unit_id !== r.unitId) throw Error("Contract changed");
   const { paid, expected } = await one<{ paid: string; expected: string }>(
     db,
@@ -58,14 +60,41 @@ async function due(db: PoolClient, c: number, r: Row) {
 function entries(key: string, r: Row, income: number) {
   return pair(key, r.accountId, income, exact(r.amount)).map((j) => ({ ...j, accountKind: "ledger" }));
 }
+async function schedule(db: PoolClient, c: number, r: Row) {
+  const tx = connectorTransaction(db);
+  const [lease] = await tx
+    .select()
+    .from(propertyContracts)
+    .where(and(eq(propertyContracts.companyId, c), eq(propertyContracts.id, r.contractId)));
+  if (!lease) throw Error("Missing lease");
+  const billing = getRentalBillingDay(lease.startDate, lease.id, rentalBillingTerms(lease));
+  const start = await findEarliestOutstandingMonth(lease.id, billing, r.paymentDate, tx);
+  await one(
+    db,
+    "select id from property_monthly_ledger where company_id=$1 and contract_id=$2 and id=$3 and year=$4 and month=$5",
+    [c, lease.id, r.ledgerRowId, start.year, start.month]
+  );
+  const rows = await buildAllocationsForPayment(
+    lease.id,
+    start.year,
+    start.month,
+    r.amount,
+    lease.rentalAmount,
+    billing,
+    r.paymentDate,
+    tx
+  );
+  return rows.map(({ year, month, chunk }) => ({ year, month, amount: exact(chunk) }));
+}
 const receive = mutation(
   "rental_receive",
   propertiesAdmin,
-  async (db, c, r: Row & { clientReference: string; reason: string }, actor) => {
+  async (db, c, r: Row & { allocateMonths?: boolean; clientReference: string; reason: string }, actor) => {
     const { day, periodRevision, revision, tx, beforePaid, expected, incomeAccountId } = await due(db, c, r);
     const { contractId, unitId, ledgerRowId, accountId, paymentDate } = r;
+    const allocations = r.allocateMonths ? await schedule(db, c, r) : undefined;
     const amount = exact(r.amount),
-      afterPaid = new Decimal(beforePaid).plus(amount).toFixed(2);
+      afterPaid = new Decimal(beforePaid).plus(allocations?.[0]?.amount ?? amount).toFixed(2);
     if (new Decimal(afterPaid).gt(expected)) return null;
     const sourceKey = "rental-receipt:" + c + ":" + r.clientReference;
     const journals = entries(sourceKey, r, incomeAccountId);
@@ -75,6 +104,7 @@ const receive = mutation(
         companyId: c,
         revision,
         sourceKey,
+        ...(allocations ? { allocations } : {}),
         module: "properties",
         contractId,
         unitId,
@@ -94,15 +124,7 @@ const receive = mutation(
         journals,
       },
       async save() {
-        const [lease] = await tx
-          .select()
-          .from(propertyContracts)
-          .where(and(eq(propertyContracts.companyId, c), eq(propertyContracts.id, contractId)));
-        const [unit] = await tx
-          .select()
-          .from(propertyUnits)
-          .where(and(eq(propertyUnits.companyId, c), eq(propertyUnits.id, unitId)));
-        if (!lease || !unit) throw Error("Local lease required");
+        const { lease, unit } = await leaseDetails(tx, c, contractId, unitId);
         const group = await allocateRentalPaymentGroup(
           {
             companyId: c,
@@ -125,9 +147,10 @@ const receive = mutation(
           tx
         );
         const row = group.scheduledRows[0];
-        if (group.replayed || !group.postedNow || group.scheduledRows.length !== 1 || !row)
+        if (group.replayed || !group.postedNow || group.scheduledRows.length !== (allocations?.length ?? 1) || !row)
           throw Error("Unexpected allocation");
-        await verifyReceipt(db, c, r, row.id, { amount, afterPaid, journals });
+        await verifyAllocations(db, c, r, allocations, group);
+        await verifyReceipt(db, c, r, row.id, { amount: allocations?.[0]?.amount ?? amount, afterPaid, journals });
 
         return row.id;
       },
@@ -138,7 +161,9 @@ const reverse = mutation(
   "rental_reverse",
   propertiesAdmin,
   async (db, c, r: { paymentId: number; reason: string }, actor) => {
-    const original = await payment(db, c, r);
+    const receipt = await payment(db, c, r);
+    if (!receipt.accountId) return null;
+    const original = { ...receipt, accountId: receipt.accountId };
     const voucherId = original.voucherId;
     if (
       !voucherId ||
@@ -228,4 +253,43 @@ function receiptDetailsChanged(saved: Awaited<ReturnType<typeof payment>>, r: Ro
     saved.unitId !== unitId ||
     saved.paymentDate !== paymentDate
   );
+}
+
+async function leaseDetails(
+  tx: ReturnType<typeof connectorTransaction>,
+  c: number,
+  contractId: number,
+  unitId: number
+) {
+  const [lease] = await tx
+    .select()
+    .from(propertyContracts)
+    .where(and(eq(propertyContracts.companyId, c), eq(propertyContracts.id, contractId)));
+  const [unit] = await tx
+    .select()
+    .from(propertyUnits)
+    .where(and(eq(propertyUnits.companyId, c), eq(propertyUnits.id, unitId)));
+  if (!lease || !unit) throw Error("Local lease required");
+
+  return { lease, unit };
+}
+
+async function verifyAllocations(
+  db: PoolClient,
+  c: number,
+  { contractId, unitId, accountId }: Row,
+  allocations: Awaited<ReturnType<typeof schedule>> | undefined,
+  group: Awaited<ReturnType<typeof allocateRentalPaymentGroup>>
+) {
+  const row = group.scheduledRows[0];
+  if (allocations) {
+    for (const [i, a] of allocations.entries()) {
+      const item = group.scheduledRows[i];
+      await one(
+        db,
+        `select p.id from property_payments p join property_monthly_ledger l on l.company_id=p.company_id and l.id=p.ledger_row_id and l.contract_id=p.contract_id and l.unit_id=p.unit_id and l.year=p.for_year and l.month=p.for_month where p.company_id=$1 and p.contract_id=$2 and p.unit_id=$3 and p.id=$4 and p.for_year=$5 and p.for_month=$6 and p.amount=$7 and p.posting_status='POSTED' and p.cash_account_id=$8 and p.voucher_id=(select voucher_id from property_payments where id=$9 and company_id=$1)`,
+        [c, contractId, unitId, item.id, a.year, a.month, a.amount, accountId, row.id]
+      );
+    }
+  }
 }

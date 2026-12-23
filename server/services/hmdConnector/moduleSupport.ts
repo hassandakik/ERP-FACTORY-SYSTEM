@@ -123,6 +123,10 @@ function mutationAction(key: string) {
       ? "reverse"
       : [
             "bale_batch_create",
+            "proforma_create",
+            "payroll_draft",
+            "guarantee_receive",
+            "trip_invoice",
             "bonus_pay",
             "pressing_confirm",
             "invoice_generate",

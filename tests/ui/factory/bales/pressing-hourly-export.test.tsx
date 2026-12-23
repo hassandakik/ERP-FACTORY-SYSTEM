@@ -3,7 +3,7 @@
  * exact requests, and the Excel export carries each hour's target and every
  * worker's KG / target / result as the table judges them.
  */
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import ExcelJS from "exceljs";
 import { vi } from "vitest";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";
@@ -65,11 +65,11 @@ describe("Pressing hourly targets — header and export", () => {
     const date = await screen.findByLabelText("Hourly target date");
     expect(date).toHaveAttribute("max", "2026-11-09");
     await waitFor(() => expect(date).toHaveValue("2026-11-09"));
-    await page.user.clear(date);
-    await page.user.type(date, "2026-11-07");
+    fireEvent.change(date, { target: { value: "2026-11-07" } });
     await waitFor(() =>
       expect(page.api.callsTo("GET", ENDPOINT).some((c) => c.query.get("day") === "2026-11-07")).toBe(true)
     );
+    await waitFor(() => expect(screen.getByRole("button", { name: "Refresh hourly targets" })).toBeEnabled());
     const before = page.api.callsTo("GET", ENDPOINT).length;
     await page.user.click(screen.getByRole("button", { name: "Refresh hourly targets" }));
     await waitFor(() => expect(page.api.callsTo("GET", ENDPOINT).length).toBe(before + 1));

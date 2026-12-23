@@ -78,9 +78,6 @@ async function call<TBody = unknown>(path: string, companyId: number, query: Rec
       body = payload;
       return res;
     },
-    setHeader() {
-      return res;
-    },
   };
   const handler = handlers.get(path);
   if (!handler) throw new Error(`route not registered: ${path}`);

@@ -1,3 +1,4 @@
+import { HttpError } from "../../lib/httpError";
 /**
  * Replaces a voucher's lines with `entries`, touching only what changed.
  *
@@ -128,4 +129,25 @@ export async function restateVoucherEntryAmountsTx(
     .where(and(eq(voucherEntries.voucherId, input.voucherId), eq(voucherEntries.id, input.entryId)))
     .returning({ id: voucherEntries.id });
   return changed.length === 1;
+}
+
+/** A goods import can change its supplier as well as the amounts on its credit line. */
+export async function restateImportCreditTx(
+  tx: DbTransaction,
+  entry: VoucherEntry,
+  amounts: Partial<NewEntry>,
+  supplierId: number
+) {
+  const changed = await tx
+    .update(voucherEntries)
+    .set({ ...amounts, factorySupplierId: supplierId, ledgerAccountId: null })
+    .where(
+      and(
+        eq(voucherEntries.voucherId, entry.voucherId),
+        eq(voucherEntries.id, entry.id),
+        gt(voucherEntries.creditAmount, "0")
+      )
+    )
+    .returning({ id: voucherEntries.id });
+  if (changed.length !== 1) throw HttpError.coded(409, "VOUCHER_LINE_CHANGED");
 }

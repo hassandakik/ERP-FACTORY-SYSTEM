@@ -10,9 +10,8 @@ import { toMoney } from "../../lib/money";
 import type { resolveIntercoParentVoucher } from "./resolveIntercoParentVoucher";
 import { type IntercoFreightOpts, type SyncIntercoResult } from "./resolveIntercoParentVoucher";
 
-/** Differs by more than a tenth of a cent, the tolerance the PO voucher repairs use. */
-export const differsByMoreThanTolerance = (a: Decimal, b: Decimal) => a.minus(b).abs().gt("0.001");
-
+import { differsByMoreThanTolerance } from "../../services/containers/poAmounts";
+export { differsByMoreThanTolerance } from "../../services/containers/poAmounts";
 export async function updateIntercoParentVoucherAmount(
   {
     parentVoucher,

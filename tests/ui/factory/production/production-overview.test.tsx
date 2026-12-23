@@ -4,11 +4,11 @@
  * valuation, the summary, payroll and KPI figures as rendered, and
  * what a role without cost access sees.
  */
-import { fireEvent,screen,waitFor,within } from "@testing-library/react";
-import { addDays,format } from "date-fns";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { addDays, format } from "date-fns";
 import { respond } from "../../pageHarness";
 import { choose } from "../invoices/factoryTestKit";
-import { REPORT,lastReportQuery,openOverview } from "./productionOverviewFixtures";
+import { REPORT, lastReportQuery, openOverview } from "./productionOverviewFixtures";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const shift = (iso: string, days: number) => format(addDays(new Date(iso + "T00:00:00"), days), "yyyy-MM-dd");
@@ -52,9 +52,20 @@ describe("Production overview period", () => {
     fireEvent.keyDown(window, { key: "=" });
     fireEvent.keyDown(window, { key: "+", shiftKey: true });
     await waitFor(() => expect(lastReportQuery(page)).toMatchObject({ from: shift(today(), 1) }));
+    // A complete browse date accepts shortcuts, while text editing must keep the keystroke.
+    const from = screen.getByLabelText("From");
+    fireEvent.keyDown(from, { key: "=" });
+    await waitFor(() => expect(lastReportQuery(page)).toMatchObject({ from: shift(today(), 2) }));
     const calls = page.api.callsTo("GET", "/api/factory/production-value-report").length;
-    fireEvent.keyDown(screen.getByLabelText("From"), { key: "-" });
-    expect(page.api.callsTo("GET", "/api/factory/production-value-report")).toHaveLength(calls);
+    const text = document.createElement("input");
+    document.body.append(text);
+    try {
+      text.focus();
+      expect(fireEvent.keyDown(text, { key: "-" })).toBe(true);
+      expect(page.api.callsTo("GET", "/api/factory/production-value-report")).toHaveLength(calls);
+    } finally {
+      text.remove();
+    }
   });
 
   it("asks for every period without dates for All Time", async () => {

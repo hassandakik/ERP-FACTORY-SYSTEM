@@ -135,5 +135,4 @@ async function finishOrderBaleScan(
       priorityScanAdvance,
     }),
   };
-  return { done: false as const };
 }

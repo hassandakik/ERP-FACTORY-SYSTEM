@@ -13,6 +13,7 @@ async function read(relativePath) {
 
 const [
   routes,
+  comparisonService,
   statsRegistry,
   applicationRoutes,
   client,
@@ -24,6 +25,7 @@ const [
   reportAccess,
 ] = await Promise.all([
   read("server/routes/stats/salesReportBandwidthRoutes.ts"),
+  read("server/services/reports/salesComparisonRows.ts"),
   read("server/routes/stats/statsRoutes.ts"),
   read("server/routes/applicationRoutes.ts"),
   read("client/src/lib/salesReportBandwidthClient.ts"),
@@ -49,6 +51,11 @@ assert.match(
 assert.match(routes, /GROUP BY \$\{dateKey\}/, "main report aggregation must happen in SQL");
 assert.match(
   routes,
+  /import\s*\{[^}]*\bbuildComparisonRows\b[^}]*\}\s*from\s*"\.\.\/\.\.\/services\/reports\/salesComparisonRows"/,
+  "the report route must import the verified comparison service"
+);
+assert.match(
+  comparisonService,
   /COALESCE\(SUM\(COALESCE\(sales\.total_sales/,
   "summary totals must be calculated server-side with null-safe aggregation"
 );
@@ -65,6 +72,9 @@ for (const endpoint of ["/api/dashboard/sales-report-all/summary", "/api/dashboa
   assert.ok(start >= 0, "missing " + endpoint);
   const next = routes.indexOf("\n  app.get(", start + 1);
   const handler = routes.slice(start, next < 0 ? routes.length : next);
+  if (endpoint.endsWith("-comparison")) {
+    assert.match(handler, /buildComparisonRows\(selectedCompanies, req\.query\)/, "comparison must use the scoped selection");
+  }
   assert.match(handler, /requireErpFinancialReportAccess\(req, res, "sales", true\)/, endpoint + " must authorize company-wide sales access");
   assert.match(handler, /const accessibleCompanies = await getAccessibleCompanies\(req\)/, endpoint + " must resolve accessible companies");
   assert.match(handler, /filterCompaniesByCodes\(accessibleCompanies, req\.query\.companyFilter\)/, endpoint + " must restrict requested companies");

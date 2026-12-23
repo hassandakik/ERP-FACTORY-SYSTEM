@@ -17,11 +17,10 @@ import { VoucherWhatsAppPromptDialog } from "@/pages/vouchers/VoucherWhatsAppPro
 export default function Vouchers({ posUser }: VouchersProps = {}) {
   const m = useVoucherWorkspaceShell(posUser);
   const editor = usePaymentReceiptEditor(m);
-  const resolveClassName = () => `space-y-4 md:space-y-5 ${m.isPOS ? "pos-stock-transfer-page" : ""} ${!m.isPOS && (m.activeTab === "payment" || m.activeTab === "receipt" || m.activeTab === "journal") ? `voucher-workspace voucher-workspace--${m.activeTab}` : ""}`;
+  const resolveClassName = () =>
+    `space-y-4 md:space-y-5 ${m.isPOS ? "pos-stock-transfer-page" : ""} ${!m.isPOS && (m.activeTab === "payment" || m.activeTab === "receipt" || m.activeTab === "journal") ? `voucher-workspace voucher-workspace--${m.activeTab}` : ""}`;
   return (
-    <div
-      className={resolveClassName()}
-    >
+    <div className={resolveClassName()}>
       {m.isPOS ? (
         <PageHeader
           title="Stock Transfer"

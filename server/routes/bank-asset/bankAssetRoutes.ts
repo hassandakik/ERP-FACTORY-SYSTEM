@@ -1,4 +1,5 @@
-import type { Request as HttpRequest, Response as HttpResponse } from "express";
+import { RequestRefusal } from "../../lib/requestRefusal";
+import type { Request as HttpRequest } from "express";
 import type { Express } from "express";
 import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -107,9 +108,7 @@ export function registerBankAssetRoutes(app: Express) {
     validateRequest(poImportParseInput),
     async (req, res) => {
       try {
-        const inputCheck = await preparePurchaseOrderImport(req, res);
-        if (inputCheck.done) return inputCheck.value;
-        const { companyId, file, rawData, fileHash, parsed } = inputCheck;
+        const { companyId, file, rawData, fileHash, parsed } = await preparePurchaseOrderImport(req);
         const preview = parsed.preview;
 
         // Exact Factory dispatch PO identities are checked at the very first
@@ -150,11 +149,7 @@ export function registerBankAssetRoutes(app: Express) {
           preview,
         });
       } catch (error: unknown) {
-        if (error instanceof FactoryTripPoReceiptError) {
-          return res.status(error.status).json({ code: error.code, message: error.message });
-        }
-        logger.error("PO Import parse error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        return sendImportError(res, error);
       }
     }
   );
@@ -162,14 +157,14 @@ export function registerBankAssetRoutes(app: Express) {
   // PO Import - Validate data before import
 }
 
-async function preparePurchaseOrderImport(req: HttpRequest, res: HttpResponse) {
+async function preparePurchaseOrderImport(req: HttpRequest) {
   const companyId = req.session.currentCompanyId;
   if (!companyId) {
-    return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+    throw new RequestRefusal(400, { message: "No company selected" });
   }
 
   if (!req.file) {
-    return { done: true as const, value: res.status(400).json({ message: "No file uploaded" }) };
+    throw new RequestRefusal(400, { message: "No file uploaded" });
   }
 
   const workbook = await readExcel(req.file.buffer);
@@ -178,7 +173,7 @@ async function preparePurchaseOrderImport(req: HttpRequest, res: HttpResponse) {
   const rawData = sheetToJson(worksheet);
 
   if (rawData.length === 0) {
-    return { done: true as const, value: res.status(400).json({ message: "Excel file is empty" }) };
+    throw new RequestRefusal(400, { message: "Excel file is empty" });
   }
 
   // Calculate file hash for idempotency
@@ -187,14 +182,11 @@ async function preparePurchaseOrderImport(req: HttpRequest, res: HttpResponse) {
   // Check if file already imported
   const existingImport = await storage.getImportLogByHash(fileHash);
   if (existingImport) {
-    return {
-      done: true as const,
-      value: res.status(400).json({
-        message: "This file has already been imported",
-        importedAt: existingImport.createdAt,
-        containerId: existingImport.containerId,
-      }),
-    };
+    throw new RequestRefusal(400, {
+      message: "This file has already been imported",
+      importedAt: existingImport.createdAt,
+      containerId: existingImport.containerId,
+    });
   }
 
   // Parse and structure the data. The sheet reader is shared with the
@@ -208,12 +200,18 @@ async function preparePurchaseOrderImport(req: HttpRequest, res: HttpResponse) {
   // Basic structural errors only (validation of item existence happens in validate step)
   if (!parsed.ok) {
     if (parsed.kind === "row-errors") {
-      return {
-        done: true as const,
-        value: res.status(400).json({ message: "Validation errors", errors: parsed.errors }),
-      };
+      throw new RequestRefusal(400, { message: "Validation errors", errors: parsed.errors });
     }
-    return { done: true as const, value: res.status(400).json({ message: "No valid item rows found" }) };
+    throw new RequestRefusal(400, { message: "No valid item rows found" });
   }
-  return { done: false as const, companyId, file: req.file, rawData, fileHash, parsed };
+  return { companyId, file: req.file, rawData, fileHash, parsed };
+}
+
+function sendImportError(res: import("express").Response, error: unknown) {
+  if (error instanceof RequestRefusal) return res.status(error.status).json(error.body);
+  if (error instanceof FactoryTripPoReceiptError) {
+    return res.status(error.status).json({ code: error.code, message: error.message });
+  }
+  logger.error("PO Import parse error:", { error: error });
+  res.status(500).json({ message: getErrorMessage(error) });
 }
