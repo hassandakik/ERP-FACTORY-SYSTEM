@@ -89,9 +89,26 @@ export function NonBalePriorityManager() {
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2 sm:grid-cols-3">
-            <Input placeholder="Search name or code" value={search} onChange={(e) => setSearch(e.target.value)} />
-            <NumericInput min="0" placeholder="Minimum KG" value={minKg} onChange={(e) => setMinKg(e.target.value)} />
-            <NumericInput min="0" placeholder="Maximum KG" value={maxKg} onChange={(e) => setMaxKg(e.target.value)} />
+            <Input
+              aria-label="Search name or code"
+              placeholder="Search name or code"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <NumericInput
+              min="0"
+              aria-label="Minimum KG"
+              placeholder="Minimum KG"
+              value={minKg}
+              onChange={(e) => setMinKg(e.target.value)}
+            />
+            <NumericInput
+              min="0"
+              aria-label="Maximum KG"
+              placeholder="Maximum KG"
+              value={maxKg}
+              onChange={(e) => setMaxKg(e.target.value)}
+            />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button

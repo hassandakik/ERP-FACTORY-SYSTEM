@@ -71,25 +71,12 @@ export interface WaChat {
 
 export type PersistenceOptions = Pick<
   Awaited<ReturnType<typeof useFactorySettingsMaintenanceTools>>,
-  | "attendanceWaPickerOpen"
-  | "attendanceWaSearch"
-  | "prodWaPickerOpen"
-  | "prodWaSearch"
   | "selectedCompany"
-  | "setAttendanceWaGroupId"
-  | "setAttendanceWaPickerOpen"
-  | "setAttendanceWaSearch"
   | "setCodePrefix"
   | "setFindStr"
-  | "setProdWaGroupId"
-  | "setProdWaPickerOpen"
   | "setRenamePreview"
   | "setReplaceStr"
   | "setSettings"
-  | "setWeeklyWaGroupId"
-  | "setWeeklyWaPickerOpen"
   | "settings"
   | "toast"
-  | "weeklyWaPickerOpen"
-  | "weeklyWaSearch"
 >;

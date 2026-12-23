@@ -1,12 +1,23 @@
 // Extracted from ./FactorySettingsAdminTools.tsx to keep that module under the source-size cap.
+import { voidAsync } from "@/lib/voidAsync";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CheckCircle, Download, Loader2, Search, Upload } from "lucide-react";
-import { downloadBlob } from "@/lib/downloadBlob";
 import { useFactorySettingsAdminToolsState } from "./useFactorySettingsAdminToolsState";
+
+/** The upload accepts .xlsx and .csv, so the template must be one of them. */
+async function downloadBaleTemplate() {
+  const { ExcelJS, writeFile } = await import("@/lib/excelHelper");
+  const workbook = new ExcelJS.Workbook();
+  workbook.addWorksheet("Bales").addRows([
+    ["ITEM BARCODE", "QUANTITY", "PRODUCTION DATE"],
+    ["HMD11298", 1, "2/11/2026"],
+  ]);
+  await writeFile(workbook, "bale_import_template.xlsx");
+}
 
 export function FactorySettingsAdminToolsCardSection({
   baleFileInputRef,
@@ -36,36 +47,38 @@ export function FactorySettingsAdminToolsCardSection({
   | "setBaleImportResult"
   | "setBaleValidationResult"
 >) {
-  const renderLoader2 = (activeBaleValidationResult: NonNullable<typeof baleValidationResult>) => <div className="flex items-center gap-3 flex-wrap pt-2">
-                <Button
-                  onClick={() => baleImportFile && baleImportMutation.mutate(baleImportFile)}
-                  disabled={!baleImportFile || baleImportMutation.isPending || !baleImportLocationId}
-                  data-testid="button-finalize-import-bales"
-                >
-                  {baleImportMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin me-2" />
-                  ) : (
-                    <Upload className="h-4 w-4 me-2" />
-                  )}
-                  {baleImportMutation.isPending
-                    ? "Importing..."
-                    : `Finalize Import (${activeBaleValidationResult.totalBales} bales)`}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setBaleValidationResult(null);
-                    setBaleImportFile(null);
-                    if (baleFileInputRef.current) baleFileInputRef.current.value = "";
-                  }}
-                  data-testid="button-cancel-import"
-                >
-                  Cancel
-                </Button>
-                {!baleImportLocationId && (
-                  <span className="text-xs text-destructive">Please select a location above before finalizing</span>
-                )}
-              </div>;
+  const renderLoader2 = (activeBaleValidationResult: NonNullable<typeof baleValidationResult>) => (
+    <div className="flex items-center gap-3 flex-wrap pt-2">
+      <Button
+        onClick={() => baleImportFile && baleImportMutation.mutate(baleImportFile)}
+        disabled={!baleImportFile || baleImportMutation.isPending || !baleImportLocationId}
+        data-testid="button-finalize-import-bales"
+      >
+        {baleImportMutation.isPending ? (
+          <Loader2 className="h-4 w-4 animate-spin me-2" />
+        ) : (
+          <Upload className="h-4 w-4 me-2" />
+        )}
+        {baleImportMutation.isPending
+          ? "Importing..."
+          : `Finalize Import (${activeBaleValidationResult.totalBales} bales)`}
+      </Button>
+      <Button
+        variant="outline"
+        onClick={() => {
+          setBaleValidationResult(null);
+          setBaleImportFile(null);
+          if (baleFileInputRef.current) baleFileInputRef.current.value = "";
+        }}
+        data-testid="button-cancel-import"
+      >
+        Cancel
+      </Button>
+      {!baleImportLocationId && (
+        <span className="text-xs text-destructive">Please select a location above before finalizing</span>
+      )}
+    </div>
+  );
   return (
     <Card className="md:col-span-2">
       <CardHeader>
@@ -98,9 +111,9 @@ export function FactorySettingsAdminToolsCardSection({
           </p>
         </div>
         <div className="space-y-2">
-          <Label>Location / Warehouse</Label>
+          <Label htmlFor="bale-import-location">Location / Warehouse</Label>
           <Select value={baleImportLocationId} onValueChange={setBaleImportLocationId}>
-            <SelectTrigger className="w-64" data-testid="select-bale-import-location">
+            <SelectTrigger className="w-64" id="bale-import-location" data-testid="select-bale-import-location">
               <SelectValue placeholder="Select location..." />
             </SelectTrigger>
             <SelectContent>
@@ -115,12 +128,7 @@ export function FactorySettingsAdminToolsCardSection({
         <div className="flex items-center gap-3 flex-wrap">
           <Button
             variant="outline"
-            onClick={() => {
-              const header = "ITEM BARCODE\tQUANTITY\tPRODUCTION DATE\n";
-              const example = "HMD11298\t1\t2/11/2026\n";
-              const blob = new Blob([header + example], { type: "application/vnd.ms-excel" });
-              downloadBlob(blob, "bale_import_template.xls");
-            }}
+            onClick={voidAsync(downloadBaleTemplate)}
             data-testid="button-download-bale-template"
           >
             <Download className="h-4 w-4 me-2" />
@@ -138,6 +146,7 @@ export function FactorySettingsAdminToolsCardSection({
               setBaleValidationResult(null);
             }}
             className="text-sm file:me-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90 cursor-pointer"
+            aria-label="Import Historical Bales"
             data-testid="input-bale-import-file"
           />
           <Button
@@ -216,9 +225,7 @@ export function FactorySettingsAdminToolsCardSection({
                 ))}
               </div>
             )}
-            {baleValidationResult.validRows.length > 0 && (
-              renderLoader2(baleValidationResult)
-            )}
+            {baleValidationResult.validRows.length > 0 && renderLoader2(baleValidationResult)}
           </div>
         )}
 

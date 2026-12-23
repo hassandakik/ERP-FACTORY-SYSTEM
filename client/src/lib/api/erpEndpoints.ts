@@ -1,4 +1,8 @@
 export const erpEndpoints = {
+  attendanceSettings: "/api/factory/settings?scope=attendance",
+  weeklyReportWhatsApp: "/api/factory/weekly-report-wa-settings",
+  whatsappChats: "/api/whatsapp/chats",
+  posWhatsappChats: "/api/whatsapp/chats/pos",
   importBaleProducts: "/api/factory/bale-products/import-excel",
   pressingMachineActor: "/api/factory/pressing-machines/me",
   parsePosImport: "/api/pos-import/parse",

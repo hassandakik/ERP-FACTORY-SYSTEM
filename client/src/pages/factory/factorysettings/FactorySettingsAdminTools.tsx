@@ -156,7 +156,7 @@ export function FactorySettingsAdminTools(props: Props) {
         </CardContent>
       </Card>
 
-      <Card className="md:col-span-2">
+      <Card data-testid="card-product-import" className="md:col-span-2">
         <CardHeader>
           <div className="flex items-center gap-2">
             <Upload className="h-5 w-5 text-muted-foreground" />
@@ -197,6 +197,7 @@ export function FactorySettingsAdminTools(props: Props) {
                 setExcelResult(null);
               }}
               className="text-sm file:me-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90 cursor-pointer"
+              aria-label="Excel Product Import"
               data-testid="input-excel-file"
             />
             <Button

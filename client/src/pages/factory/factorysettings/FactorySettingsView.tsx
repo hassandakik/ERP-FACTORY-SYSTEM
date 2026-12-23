@@ -1,7 +1,8 @@
 import { BalePrefixCard } from "./BalePrefixCard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { LoadingState } from "@/components/ui/page-state";
+import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { SectionSaveBar } from "@/components/SectionSaveBar";
 import { Switch } from "@/components/ui/switch";
 import type { FactorySettingsData } from "./types";
@@ -9,30 +10,17 @@ import { FactorySettingsAdminTools } from "./FactorySettingsAdminTools";
 import { FactorySettingsDeviceCards } from "./FactorySettingsDeviceCards";
 import { RecalculateBaleCostsCard } from "./components/RecalculateBaleCostsCard";
 import { DeveloperChristmasModePanel } from "@/pages/settings/DeveloperChristmasModePanel";
-import {
-  FactorySettingsCostConfigCard,
-  FactorySettingsAttendanceWaGroupCard,
-  type Props,
-} from "./FactorySettingsCostAndAttendanceCards";
-import { FactorySettingsWeeklyReportWaGroupCard } from "./FactorySettingsWaGroupCards";
+import { FactorySettingsCostConfigCard, type Props } from "./FactorySettingsCostAndAttendanceCards";
+import { FactorySettingsWaGroupCards } from "./FactorySettingsWaGroupCards";
 import { useFactorySettingsViewBindings } from "./useFactorySettingsViewBindings";
 import { FactorySettingsEnableAllButton } from "./FactorySettingsEnableAllButton";
 import { FactorySettingsLabelBannersCard } from "./FactorySettingsLabelBannersCard";
 import { FactorySettingsProductImagesCard } from "./FactorySettingsProductImagesCard";
-import { FactorySettingsProductionWaGroupPanel } from "./FactorySettingsProductionWaGroupPanel";
 import { FactorySettingsOfflineModeCard } from "./FactorySettingsOfflineModeCard";
 
 export function FactorySettingsView(props: Props) {
   const factorySettingsViewBindings = useFactorySettingsViewBindings(props);
   const {
-    attendanceWaChats,
-    attendanceWaChatsLoading,
-    attendanceWaGroupId,
-    attendanceWaPickerOpen,
-    attendanceWaSearch,
-    filteredAttendanceWaChats,
-    filteredWaChats,
-    filteredWeeklyWaChats,
     handleEnableAll,
     handleNumberChange,
     handleReset,
@@ -40,36 +28,28 @@ export function FactorySettingsView(props: Props) {
     handleToggle,
     isDirty,
     isLoading,
+    loadError,
+    retryLoad,
     model,
     mutation,
     navigate,
-    prodWaGroupId,
-    prodWaPickerOpen,
-    prodWaSearch,
-    saveAttendanceWaGroupMutation,
-    saveProdWaGroupMutation,
-    saveWeeklyWaGroupMutation,
-    setAttendanceWaGroupId,
-    setAttendanceWaPickerOpen,
-    setAttendanceWaSearch,
-    setProdWaGroupId,
-    setProdWaPickerOpen,
-    setProdWaSearch,
-    setWeeklyWaGroupId,
-    setWeeklyWaPickerOpen,
-    setWeeklyWaSearch,
     settings,
-    waChats,
-    waChatsLoading,
-    weeklyWaChats,
-    weeklyWaChatsLoading,
-    weeklyWaGroupId,
-    weeklyWaPickerOpen,
-    weeklyWaSearch,
   } = factorySettingsViewBindings;
 
   if (isLoading) {
     return <LoadingState title="Loading factory settings..." className="py-12" data-testid="loading-spinner" />;
+  }
+
+  // Saving defaults over settings that could not be read would reset them for every user.
+  if (loadError) {
+    return (
+      <ErrorState
+        title="Could not load factory settings"
+        description={loadError.message}
+        action={<Button onClick={retryLoad}>Try again</Button>}
+        data-testid="factory-settings-error"
+      />
+    );
   }
 
   const toggleItem = (label: string, key: keyof FactorySettingsData) => (
@@ -236,44 +216,7 @@ export function FactorySettingsView(props: Props) {
 
       <FactorySettingsProductImagesCard navigate={navigate} />
 
-      <FactorySettingsProductionWaGroupPanel
-        filteredWaChats={filteredWaChats}
-        prodWaGroupId={prodWaGroupId}
-        prodWaPickerOpen={prodWaPickerOpen}
-        prodWaSearch={prodWaSearch}
-        saveProdWaGroupMutation={saveProdWaGroupMutation}
-        setProdWaGroupId={setProdWaGroupId}
-        setProdWaPickerOpen={setProdWaPickerOpen}
-        setProdWaSearch={setProdWaSearch}
-        waChats={waChats}
-        waChatsLoading={waChatsLoading}
-      />
-
-      <FactorySettingsAttendanceWaGroupCard
-        attendanceWaChats={attendanceWaChats}
-        attendanceWaChatsLoading={attendanceWaChatsLoading}
-        attendanceWaGroupId={attendanceWaGroupId}
-        attendanceWaPickerOpen={attendanceWaPickerOpen}
-        attendanceWaSearch={attendanceWaSearch}
-        filteredAttendanceWaChats={filteredAttendanceWaChats}
-        saveAttendanceWaGroupMutation={saveAttendanceWaGroupMutation}
-        setAttendanceWaGroupId={setAttendanceWaGroupId}
-        setAttendanceWaPickerOpen={setAttendanceWaPickerOpen}
-        setAttendanceWaSearch={setAttendanceWaSearch}
-      />
-
-      <FactorySettingsWeeklyReportWaGroupCard
-        filteredWeeklyWaChats={filteredWeeklyWaChats}
-        saveWeeklyWaGroupMutation={saveWeeklyWaGroupMutation}
-        setWeeklyWaGroupId={setWeeklyWaGroupId}
-        setWeeklyWaPickerOpen={setWeeklyWaPickerOpen}
-        setWeeklyWaSearch={setWeeklyWaSearch}
-        weeklyWaChats={weeklyWaChats}
-        weeklyWaChatsLoading={weeklyWaChatsLoading}
-        weeklyWaGroupId={weeklyWaGroupId}
-        weeklyWaPickerOpen={weeklyWaPickerOpen}
-        weeklyWaSearch={weeklyWaSearch}
-      />
+      <FactorySettingsWaGroupCards />
 
       <FactorySettingsOfflineModeCard />
 

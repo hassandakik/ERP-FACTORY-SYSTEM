@@ -199,7 +199,16 @@ export function CompaniesTabAlertDialogSection({
         <AlertDialogFooter>
           <AlertDialogCancel data-testid="button-cancel-delete-company">Cancel</AlertDialogCancel>
           <AlertDialogAction
-            onClick={() => companyToDelete && deleteCompanyMutation.mutate(companyToDelete.id)}
+            onClick={(event) => {
+              // Stay open until the server answers, so a refusal can be read and retried.
+              event.preventDefault();
+              if (!companyToDelete) return;
+              deleteCompanyMutation.mutate({
+                id: companyToDelete.id,
+                forceDeleteWithHistory,
+                confirmedCompanyCode: deleteConfirmationCode,
+              });
+            }}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             disabled={
               deleteCompanyMutation.isPending ||
