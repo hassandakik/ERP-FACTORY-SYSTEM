@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { writeBaleLabelWindow } from "./baleLabelPrintWindow";
+import { writeBaleLabelPair, writeBaleLabelWindow } from "./baleLabelPrintWindow";
 import { setLabelBannerCompanyScope } from "./labelBannerCompanyState";
 
 const harness = vi.hoisted(() => ({
@@ -69,6 +69,24 @@ describe("actual branded-label print window", () => {
     barcode.dispatchEvent(new Event("error"));
     await vi.waitFor(() => expect(error).toHaveBeenCalledWith(expect.stringContaining("barcode")));
     expect(target.print).not.toHaveBeenCalled();
+  });
+
+  it("offers a separate sticker in the paper tab when the second popup is blocked", async () => {
+    const { doc, target, win } = printTarget();
+    vi.spyOn(doc, "write").mockImplementation((...html) => {
+      const parsed = new DOMParser().parseFromString(html.join(""), "text/html");
+      doc.body.innerHTML = parsed.body.innerHTML;
+    });
+    vi.spyOn(doc, "open").mockImplementation(() => doc);
+    vi.spyOn(doc, "close").mockImplementation(() => undefined);
+    writeBaleLabelPair(win, null, () => "<html><body>Paper job</body></html>", () => "<html><body>Sticker job</body></html>");
+    await vi.waitFor(() => expect(target.print).toHaveBeenCalledOnce());
+    const stickerControl = Array.from(doc.querySelectorAll("button")).find((button) => button.textContent === "Print separate sticker");
+    expect(stickerControl).toBeDefined();
+    stickerControl?.click();
+    await vi.waitFor(() => expect(doc.body.textContent).toContain("Sticker job"));
+    await vi.waitFor(() => expect(target.print).toHaveBeenCalledTimes(2));
+    expect(doc.body.textContent).not.toContain("Paper job");
   });
 
   it("does not print when a popup closes after loading a document", async () => {

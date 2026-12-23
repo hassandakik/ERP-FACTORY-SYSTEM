@@ -1,4 +1,4 @@
-import { writeBaleLabelWindow } from "@/lib/baleLabelPrintWindow";
+import { writeBaleLabelPair } from "@/lib/baleLabelPrintWindow";
 import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { needsFactoryBaleBannerPicker, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
@@ -69,16 +69,14 @@ export function useFactoryLocationReprint(selectedLocation: Location | null) {
     }
 
     const paperWindow = window.open("", "_blank", "width=800,height=900");
-    if (paperWindow) {
-      writeBaleLabelWindow(paperWindow, () => format === "A5" ? generateA5LabelsHtml(labels, designColor) : generateCombinedLabelsHtml(labels, designColor), (message) => toast({ title: "Label printing failed", description: message, variant: "destructive" }));
-    }
-
     const stickerWindow = window.open("", "_blank", "width=400,height=600");
-    if (stickerWindow) {
-      writeBaleLabelWindow(stickerWindow, () => generateStickerLabelsHtml(labels, designColor), (message) => toast({ title: "Label printing failed", description: message, variant: "destructive" }));
-    }
-
-    if (!paperWindow && !stickerWindow) {
+    const opened = writeBaleLabelPair(
+      paperWindow, stickerWindow,
+      () => format === "A5" ? generateA5LabelsHtml(labels, designColor) : generateCombinedLabelsHtml(labels, designColor),
+      () => generateStickerLabelsHtml(labels, designColor),
+      (message) => toast({ title: "Label printing failed", description: message, variant: "destructive" })
+    );
+    if (!opened) {
       toast({ title: "Warning", description: "Please allow pop-ups to print labels", variant: "destructive" });
     }
   };

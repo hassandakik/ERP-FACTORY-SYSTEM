@@ -120,7 +120,7 @@ export function LabelPrintSettings() {
             </Select>
             <p className="text-xs text-muted-foreground">
               {paperFormat === "A4"
-                ? "Each A4 sheet prints the branded detail label in the top half and a matching name-only label in the bottom half."
+                ? "Each A4 sheet prints the logo at the top and bottom, one barcode label at the right, and a separate sticker print job."
                 : "Each bale prints 2 A5 portrait pages, preserving the preprinted space above the first label and the separate name-only page. Select A5, Portrait and 100% scale."}
             </p>
           </div>

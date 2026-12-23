@@ -1,5 +1,5 @@
 import { NO_LABEL_BRANDING } from "@/lib/labelPrintBranding";
-import { writeBaleLabelWindow } from "@/lib/baleLabelPrintWindow";
+import { writeBaleLabelPair, writeBaleLabelWindow } from "@/lib/baleLabelPrintWindow";
 import { withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./FactoryBaleRelabeling.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
@@ -165,14 +165,29 @@ export function useFactoryBaleRelabelingState() {
 
     prefetchBannersForPrint();
     const formatsToOpen = Array.from(printFormats);
+    const onError = (message: string) => toast({ title: "Label printing failed", description: message, variant: "destructive" });
+    const paper = formatsToOpen.find((format) => format !== "STICKER");
+    if (paper && printFormats.has("STICKER")) {
+      const paperWindow = window.open("", "_blank");
+      const stickerWindow = window.open("", "_blank");
+      const opened = writeBaleLabelPair(
+        paperWindow,
+        stickerWindow,
+        () => paper === "A4" ? generateCombinedLabelsHtml(preparedLabels, designColor) : generateA5LabelsHtml(preparedLabels, designColor),
+        () => generateStickerLabelsHtml(preparedLabels, designColor),
+        onError,
+      );
+      if (!opened) toast({ title: "Popup blocked", description: "Allow popups to print labels", variant: "destructive" });
+    }
     for (const fmt of formatsToOpen) {
+      if (paper && printFormats.has("STICKER") && (fmt === paper || fmt === "STICKER")) continue;
       const win = window.open("", "_blank");
       if (!win) {
         toast({ title: "Popup blocked", description: "Allow popups to print labels", variant: "destructive" });
-        return;
+        continue;
       }
       writeBaleLabelWindow(win, () => fmt === "A4" ? generateCombinedLabelsHtml(preparedLabels, designColor)
-        : fmt === "A5" ? generateA5LabelsHtml(preparedLabels, designColor) : generateStickerLabelsHtml(preparedLabels, designColor), (message) => toast({ title: "Label printing failed", description: message, variant: "destructive" }));
+        : fmt === "A5" ? generateA5LabelsHtml(preparedLabels, designColor) : generateStickerLabelsHtml(preparedLabels, designColor), onError);
     }
   };
 

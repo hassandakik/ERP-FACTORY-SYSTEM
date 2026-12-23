@@ -1,4 +1,4 @@
-import { writeBaleLabelWindow } from "@/lib/baleLabelPrintWindow";
+import { writeBaleLabelPair } from "@/lib/baleLabelPrintWindow";
 import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { needsFactoryBaleBannerPicker, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./useFactoryReprintLabelsState.ts: bale filtering, label preparation and browser/Zebra printing of reprints.
@@ -87,14 +87,14 @@ export function filterReprintBales(
 function openLabelPrintWindows(labels: LabelData[], fmt: string, toast: Toast, designColor?: A4DesignColor): boolean {
 
   const w1 = window.open("", "_blank", "width=800,height=900");
-  if (w1) {
-    writeBaleLabelWindow(w1, () => fmt === "A5" ? generateA5LabelsHtml(labels, designColor) : generateCombinedLabelsHtml(labels, designColor), (message) => toast({ title: "Label printing failed", description: message, variant: "destructive" }));
-  }
   const w2 = window.open("", "_blank", "width=400,height=600");
-  if (w2) {
-    writeBaleLabelWindow(w2, () => generateStickerLabelsHtml(labels, designColor), (message) => toast({ title: "Label printing failed", description: message, variant: "destructive" }));
-  }
-  return Boolean(w1 || w2);
+  return writeBaleLabelPair(
+    w1, w2,
+    () => fmt === "A5" ? generateA5LabelsHtml(labels, designColor) : generateCombinedLabelsHtml(labels, designColor),
+    () => generateStickerLabelsHtml(labels, designColor),
+    (message) => toast({ title: "Label printing failed", description: message, variant: "destructive" })
+  );
+
 }
 
 export function createOpenBrowserPrint(
