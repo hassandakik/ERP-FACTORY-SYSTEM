@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -33,6 +34,29 @@ function getSavedPos(): { x: number; y: number } {
   return { x: 20, y: window.innerHeight - 170 };
 }
 
+/** Saves the notes text; `needsSaving` stays true after a refused save, so closing the panel tries again. */
+function useSaveNotes(loadedContent: string) {
+  const { toast } = useToast();
+  const [savedRecently, setSavedRecently] = useState(false);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveMutation = useMutation({
+    mutationFn: (content: string) => apiRequest("PUT", NOTES_KEY, { content }),
+    // Reopening the panel must show what was just typed; a stale copy would be edited and saved over it.
+    onMutate: (content) => {
+      queryClient.setQueryData<NotesData>([NOTES_KEY], (old) => ({ updatedAt: old?.updatedAt ?? null, content }));
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [NOTES_KEY] });
+      setSavedRecently(true);
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = setTimeout(() => setSavedRecently(false), 2000);
+    },
+    onError: (error: Error) => toast({ title: "Save failed", description: error.message, variant: "destructive" }),
+  });
+  const needsSaving = (content: string) => saveMutation.isError || content !== loadedContent;
+  return { saveMutation, savedRecently, needsSaving };
+}
+
 /** Opens the notes panel from other surfaces (the ERP phone workspace menu). */
 export const USER_NOTES_OPEN_EVENT = "user-notes:open";
 
@@ -51,7 +75,6 @@ export function UserNotesPanel() {
     };
   }, []);
   const [draft, setDraft] = useState<string | null>(null);
-  const [savedRecently, setSavedRecently] = useState(false);
   const [pos, setPos] = useState<{ x: number; y: number }>(getSavedPos);
   // Hidden until the workspace exists, so it never floats over the app loading screen.
   const [anchored, setAnchored] = useState(false);
@@ -101,7 +124,6 @@ export function UserNotesPanel() {
   }, [currentLocation]);
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dragState = useRef<{ startMouseX: number; startMouseY: number; startBtnX: number; startBtnY: number } | null>(
     null
   );
@@ -118,15 +140,7 @@ export function UserNotesPanel() {
     if (data && draft === null) setDraft(data.content);
   }, [data, draft]);
 
-  const saveMutation = useMutation({
-    mutationFn: (content: string) => apiRequest("PUT", NOTES_KEY, { content }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [NOTES_KEY] });
-      setSavedRecently(true);
-      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
-      savedTimerRef.current = setTimeout(() => setSavedRecently(false), 2000);
-    },
-  });
+  const { saveMutation, savedRecently, needsSaving } = useSaveNotes(data?.content ?? "");
 
   const scheduleSave = useCallback(
     (value: string) => {
@@ -146,7 +160,7 @@ export function UserNotesPanel() {
     setOpen(next);
     if (!next) {
       if (debounceRef.current) clearTimeout(debounceRef.current);
-      if (draft !== null && draft !== (data?.content ?? "")) saveMutation.mutate(draft);
+      if (draft !== null && needsSaving(draft)) saveMutation.mutate(draft);
       setDraft(null);
     }
   }

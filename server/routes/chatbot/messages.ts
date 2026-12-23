@@ -38,6 +38,8 @@ function hasChatDraft(result: ChatResult): boolean {
   ].some(Boolean);
 }
 
+const orNull = <T>(value: T | null | undefined): T | null => value ?? null;
+
 // The assistant reply with every optional result field present (null when absent).
 function chatMessageResponse(result: ChatResult) {
   return {
@@ -47,7 +49,7 @@ function chatMessageResponse(result: ChatResult) {
     voucherDraft: result.voucherDraft ?? null,
     stockAdjustmentDraft: result.stockAdjustmentDraft ?? null,
     stockTransferDraft: result.stockTransferDraft ?? null,
-    stockTransferDrafts: result.stockTransferDrafts ?? null,
+    stockTransferDrafts: orNull(result.stockTransferDrafts),
     voucherSearchResults: result.voucherSearchResults ?? null,
     stockItemDraft: result.stockItemDraft ?? null,
     priceUpdateDraft: result.priceUpdateDraft ?? null,
