@@ -13163,5 +13163,40 @@
     "en": "Actual and target, last 14 days",
     "ar": "الفعلي والهدف، آخر 14 يوماً",
     "fr": "Réel et objectif, 14 derniers jours"
+  },
+  {
+    "en": "Below target",
+    "ar": "أقل من الهدف",
+    "fr": "Sous l’objectif"
+  },
+  {
+    "en": "Near target",
+    "ar": "قريب من الهدف",
+    "fr": "Proche de l’objectif"
+  },
+  {
+    "en": "On target",
+    "ar": "ضمن الهدف",
+    "fr": "Objectif atteint"
+  },
+  {
+    "en": "No target",
+    "ar": "لا يوجد هدف",
+    "fr": "Pas d’objectif"
+  },
+  {
+    "en": "Insufficient information",
+    "ar": "معلومات غير كافية",
+    "fr": "Informations insuffisantes"
+  },
+  {
+    "en": "Hour",
+    "ar": "الساعة",
+    "fr": "Heure"
+  },
+  {
+    "en": "Suggestions only",
+    "ar": "اقتراحات فقط",
+    "fr": "Suggestions uniquement"
   }
 ]

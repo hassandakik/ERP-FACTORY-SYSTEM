@@ -35,7 +35,9 @@ export function ReportTables({ tables, scope, choice, rowActions, onDrill }: Pro
         {tables.map((table) => (
           <TabsContent key={table.id} value={table.id} className="mt-3 min-w-0 space-y-2">
             <div className="flex items-start justify-between gap-3">
-              <p className="min-w-0 text-sm text-muted-foreground">{table.note}</p>
+              <p className="min-w-0 text-sm text-muted-foreground">
+                <bdi>{table.note}</bdi>
+              </p>
               <span className="shrink-0 print:hidden">{choice.options(table.id, table.columns)}</span>
             </div>
             <ReportTableView

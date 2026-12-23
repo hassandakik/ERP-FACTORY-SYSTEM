@@ -173,7 +173,8 @@ export function ReportChartView({ chart }: { chart: ReportChart }) {
     </>
   );
   return (
-    <ChartContainer config={config} chartLabel={chart.title} className="aspect-auto! h-72!">
+    // Mirrored text anchors would put the axis figures on top of the marks.
+    <ChartContainer dir="ltr" config={config} chartLabel={chart.title} className="aspect-auto! h-72!">
       {plot(chart, data, shared)}
     </ChartContainer>
   );

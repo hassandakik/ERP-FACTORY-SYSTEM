@@ -82,7 +82,9 @@ export function ReportHeadline({ headline }: { headline: Headline }) {
                 <span className="ms-1.5 text-lg font-medium text-muted-foreground">{UNIT[headline.kind]}</span>
               )}
             </p>
-            <p className="mt-1 text-sm">{headline.text}</p>
+            <p className="mt-1 text-sm">
+              <bdi>{headline.text}</bdi>
+            </p>
           </div>
         </div>
         {headline.progress && <Goal progress={headline.progress} bar={bar} />}
