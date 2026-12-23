@@ -50,51 +50,45 @@ export function useViewEntryModalModel({
   const isWasteDisposal = entry.txType === "WASTE_DISPOSAL";
   const isOtherCharge = entry.txType === "OTHER_CHARGE";
 
-  const entryMeta = (() => {
-    try {
-      return JSON.parse(entry.metaJson || "{}");
-    } catch {
-      return {};
-    }
-  })();
-  const metaContainerId: number | undefined = entryMeta.containerId;
+  const metaContainerId = readMetaContainerId(entry);
 
   const viewEntriesPath = `/api/vouchers/${entry.referenceId}/view-entries`;
-  const { data: rawViewEntries } = useQuery<VoucherViewEntry[] | { entries?: VoucherViewEntry[] }>({
+  const viewEntriesQuery = useQuery<VoucherViewEntry[] | { entries?: VoucherViewEntry[] }>({
     queryKey: companyDataKey(viewEntriesPath, selectedCompany?.id, "factory-daybook-view"),
     enabled: isVoucherBacked && !!entry.referenceId && !!selectedCompany?.id,
     // A voucher may have been revised since it was last viewed.
     staleTime: 0,
     refetchOnMount: "always",
   });
+  const rawViewEntries = viewEntriesQuery.data;
   const viewEntries = Array.isArray(rawViewEntries) ? rawViewEntries : (rawViewEntries?.entries ?? NO_VIEW_ENTRIES);
 
-  const { data: containerDetail } = useQuery<ContainerImportDetail>({
+  const containerQuery = useQuery<ContainerImportDetail>({
     queryKey: [`/api/factory/containers/${entry.referenceId}`],
     enabled: isContainerImport,
   });
 
   const { data: supplierBalance } = useQuery<SupplierBalance>({
-    queryKey: [`/api/factory/suppliers/${containerDetail?.supplierId}/balance`],
-    enabled: isContainerImport && !!containerDetail?.supplierId,
+    queryKey: [`/api/factory/suppliers/${containerQuery.data?.supplierId}/balance`],
+    enabled: isContainerImport && !!containerQuery.data?.supplierId,
   });
 
-  const { data: payrollSummary } = useQuery<PayrollSummary>({
+  const payrollQuery = useQuery<PayrollSummary>({
     queryKey: [`/api/factory/payroll/${entry.referenceId}/summary`],
     enabled: isPayrollPayment,
   });
 
-  const { data: mixBatchDetail } = useQuery<MixBatchDetail>({
+  const mixBatchQuery = useQuery<MixBatchDetail>({
     queryKey: [`/api/factory/mix-batches/${entry.referenceId}`],
     enabled: isMixBatchCreated,
   });
 
-  const { data: mixBatchSources = [] } = useQuery<MixBatchSource[]>({
+  const mixSourcesQuery = useQuery<MixBatchSource[]>({
     queryKey: [`/api/factory/mix-batches/${entry.referenceId}/sources`],
     enabled: isMixBatchCreated,
   });
 
-  const { data: loadingOrder } = useQuery<LoadingOrder>({
+  const loadingOrderQuery = useQuery<LoadingOrder>({
     queryKey: [`/api/factory/customer-orders/${entry.referenceId}`],
     enabled: isLoadingCreated,
     // Only while this detail dialog is open: keep scanned bales and totals live.
@@ -103,12 +97,12 @@ export function useViewEntryModalModel({
     refetchOnWindowFocus: false,
   });
 
-  const { data: metaContainerDetail } = useQuery<ContainerDetail>({
+  const metaContainerQuery = useQuery<ContainerDetail>({
     queryKey: [`/api/factory/containers/${metaContainerId}`],
     enabled: (isOffloadRawStock || isCommission) && !!metaContainerId,
   });
 
-  const { data: otherChargeContainerDetail } = useQuery<ContainerDetail>({
+  const otherChargeQuery = useQuery<ContainerDetail>({
     queryKey: [`/api/factory/containers/${entry.referenceId}`],
     enabled: isOtherCharge && !!entry.referenceId,
   });
@@ -160,7 +154,21 @@ export function useViewEntryModalModel({
 
   const { variant: badgeVariant, className: badgeClass } = getFactoryTxTypeBadge(entry.txType);
 
+  // Without this a failed read looks like one that never finishes.
+  const failedDetails = [
+    viewEntriesQuery,
+    containerQuery,
+    payrollQuery,
+    mixBatchQuery,
+    mixSourcesQuery,
+    loadingOrderQuery,
+    metaContainerQuery,
+    otherChargeQuery,
+  ].filter((query) => query.isError && query.data === undefined);
+
   return {
+    detailsFailed: failedDetails.length > 0,
+    retryDetails: () => failedDetails.forEach((query) => void query.refetch()),
     isVoucherBacked,
     isBaleStockEntry,
     isBaleRemoval,
@@ -175,14 +183,14 @@ export function useViewEntryModalModel({
     isOtherCharge,
     metaContainerId,
     viewEntries,
-    containerDetail,
+    containerDetail: containerQuery.data,
     supplierBalance,
-    payrollSummary,
-    mixBatchDetail,
-    mixBatchSources,
-    loadingOrder,
-    metaContainerDetail,
-    otherChargeContainerDetail,
+    payrollSummary: payrollQuery.data,
+    mixBatchDetail: mixBatchQuery.data,
+    mixBatchSources: mixSourcesQuery.data ?? [],
+    loadingOrder: loadingOrderQuery.data,
+    metaContainerDetail: metaContainerQuery.data,
+    otherChargeContainerDetail: otherChargeQuery.data,
     sourceBalance,
     entryBalances,
     displayCurrentBalance,
@@ -222,4 +230,12 @@ function resolveEntryBalances(
   const entryBalances = currentBalances?.entryBalances ?? {};
   const balancesLoading = isBalanceVoucher && (currentBalancesPending || currentBalancesFetching);
   return { balancesLoading, entryBalances };
+}
+
+function readMetaContainerId(entry: DaybookEntry): number | undefined {
+  try {
+    return JSON.parse(entry.metaJson || "{}").containerId;
+  } catch {
+    return undefined;
+  }
 }
