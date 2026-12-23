@@ -1,0 +1,168 @@
+import { supplier } from "./suppliersPage";
+
+/** One currency pool of GET /api/factory/suppliers/:id/statement. */
+export const pool = (currencyCode: string, extra: object = {}) => ({
+  currencyCode,
+  containers: [{}],
+  totalKg: "1000",
+  totalValue: "900",
+  totalCommission: "0",
+  remainingCommission: "0",
+  totalDirectCommission: "0",
+  totalPaid: "0",
+  netPayable: "900",
+  totalOwed: "900",
+  ...extra,
+});
+
+export const statement = (extra: object = {}) => ({
+  supplier: supplier(2, "Lyon Textiles", {
+    parentId: 1,
+    contactPerson: "Ines",
+    phone: "111",
+    email: "i@l.fr",
+    address: "Rue 1",
+    notes: "VIP",
+  }),
+  statement: [
+    {
+      id: 31,
+      containerNumber: "CONT-31",
+      date: "2026-02-01",
+      status: "OTW",
+      totalKg: "500",
+      actualReceivedKg: null,
+      value: "400",
+    },
+    {
+      id: 32,
+      containerNumber: "CONT-32",
+      date: "2026-01-01",
+      status: "OFFLOADED",
+      totalKg: "700",
+      actualReceivedKg: "690",
+      value: "100",
+    },
+  ],
+  currencyGroups: [pool("EUR")],
+  obCommissions: [
+    {
+      rawStockId: 81,
+      containerId: 40,
+      containerNumber: "OB-40",
+      date: "2026-01-05",
+      personName: "Rami",
+      amount: "25",
+      currencyCode: "EUR",
+      fxRateToUsd: "1.2",
+      amountUsd: "30",
+      ledgerAccountId: null,
+    },
+  ],
+  payments: [
+    {
+      id: 51,
+      supplierId: 2,
+      date: "2026-02-10",
+      amount: "80",
+      currencyCode: "EUR",
+      fxRateToUsd: "0.8",
+      amountUsd: "100",
+      paidFromAccountId: 7,
+      notes: "deposit",
+    },
+  ],
+  voucherPayments: [
+    {
+      id: 61,
+      voucherNumber: "PV-61",
+      voucherDate: "2026-02-11",
+      currency: "USD",
+      debitAmount: "50",
+      description: "Bank",
+    },
+    {
+      id: 62,
+      voucherNumber: "PV-62",
+      voucherDate: "2026-02-12",
+      currency: "GBP",
+      debitAmount: "10",
+      exchangeRate: "1.3",
+      optional: true,
+    },
+    {
+      id: 63,
+      voucherNumber: "PV-63",
+      voucherDate: "2026-02-13",
+      currency: "GBP",
+      debitAmount: "10",
+      exchangeRate: "1",
+    },
+    {
+      id: 64,
+      voucherNumber: "PV-64",
+      voucherDate: "2026-02-14",
+      transactionCurrency: "EUR",
+      baseDebitAmount: "20",
+      baseCreditAmount: "0",
+    },
+  ],
+  fxTransfers: [
+    {
+      id: 71,
+      fromSupplierId: 2,
+      toSupplierId: 1,
+      date: "2026-02-15",
+      fromCurrencyCode: "EUR",
+      fromAmount: "60",
+      fxRateToUsd: "0.8",
+      toAmountUsd: "75",
+      notes: "Feb",
+      sourceType: "supplier",
+    },
+  ],
+  linkedSupplierGroups: [],
+  summary: {
+    totalContainers: 2,
+    totalKg: "1200",
+    totalValue: "500",
+    totalCommissions: "0",
+    totalDirectCommissions: "0",
+    totalObCommissions: "30",
+    totalPayments: "100",
+    netPayable: "400",
+    totalOwed: "500",
+  },
+  ...extra,
+});
+
+export const brokerStatement = () =>
+  statement({
+    supplier: supplier(1, "Atlas Brokers", { isBroker: true }),
+    statement: [],
+    obCommissions: [],
+    payments: [],
+    voucherPayments: [],
+    fxTransfers: [],
+    currencyGroups: [pool("USD", { netPayable: "-40" })],
+    linkedSupplierGroups: [
+      {
+        supplierId: 2,
+        supplierName: "Lyon Textiles",
+        containerCount: 3,
+        lastActivity: "2026-03-01",
+        currencyGroups: [
+          { ...pool("EUR", { netPayable: "300", totalCommission: "15" }), containerCount: 3 },
+          { ...pool("USD", { netPayable: "-20" }), containerCount: 0 },
+          { ...pool("GBP", { netPayable: "0" }), containerCount: 0 },
+        ],
+      },
+      {
+        supplierId: 3,
+        supplierName: "Porto Rags",
+        containerCount: 0,
+        lastActivity: null,
+        currencyGroups: [pool("CHF", { netPayable: "0", totalCommission: "9" })],
+      },
+    ],
+  });

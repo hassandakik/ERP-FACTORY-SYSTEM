@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 
 import { ExportButton } from "@/components/export/ReportExportMenu";
-import { useExportAccountsSectionState } from "./useExportAccountsSectionState";
+import { accountKey, useExportAccountsSectionState } from "./useExportAccountsSectionState";
 import { formatNumber } from "@/lib/format/numbers";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { voidAsync } from "@/lib/voidAsync";
@@ -35,12 +35,7 @@ export function ExportAccountsSection() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <SectionHeading>Export Accounts</SectionHeading>
-        <p className="text-sm text-muted-foreground mt-1">
-          Select accounts and an optional date range. Each account gets its own sheet in a single Excel workbook.
-        </p>
-      </div>
+      <ExportAccountsHeading />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <Card>
@@ -78,13 +73,13 @@ export function ExportAccountsSection() {
                   </div>
                   {grouped[type].map((acc) => (
                     <label
-                      key={acc.accountId}
+                      key={accountKey(acc)}
                       className="flex items-center gap-3 px-3 py-2 cursor-pointer hover-elevate"
                       data-testid={`label-account-${acc.accountId}`}
                     >
                       <Checkbox
-                        checked={selectedIds.has(acc.accountId)}
-                        onCheckedChange={() => toggleAccount(acc.accountId)}
+                        checked={selectedIds.has(accountKey(acc))}
+                        onCheckedChange={() => toggleAccount(accountKey(acc))}
                         data-testid={`checkbox-account-${acc.accountId}`}
                       />
                       <span className="text-sm flex-1">{acc.name}</span>
@@ -120,20 +115,22 @@ export function ExportAccountsSection() {
               >
                 <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label>From</Label>
+                    <Label htmlFor="export-from-date">From</Label>
                     <Input
                       type="date"
                       value={fromDate}
                       onChange={(e) => setFromDate(e.target.value)}
+                      id="export-from-date"
                       data-testid="input-export-from-date"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>To</Label>
+                    <Label htmlFor="export-to-date">To</Label>
                     <Input
                       type="date"
                       value={toDate}
                       onChange={(e) => setToDate(e.target.value)}
+                      id="export-to-date"
                       data-testid="input-export-to-date"
                     />
                   </div>
@@ -179,6 +176,17 @@ export function ExportAccountsSection() {
           </Card>
         </div>
       </div>
+    </div>
+  );
+}
+
+function ExportAccountsHeading() {
+  return (
+    <div>
+      <SectionHeading>Export Accounts</SectionHeading>
+      <p className="text-sm text-muted-foreground mt-1">
+        Select accounts and an optional date range. Each account gets its own sheet in a single Excel workbook.
+      </p>
     </div>
   );
 }

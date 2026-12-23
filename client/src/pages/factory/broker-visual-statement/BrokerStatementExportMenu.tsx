@@ -1,7 +1,6 @@
 import { RowsExportMenu, type RowsExportSheet } from "@/components/export/RowsExportMenu";
 import {
-  ccySymbol,
-  fmt,
+  signedTotal,
   useFactoryBrokerVisualStatementState,
   type BrokerContainer,
   type BrokerPayment,
@@ -115,7 +114,7 @@ export function BrokerStatementExportMenu({
             // Per-currency totals as the page shows them (text, several currencies).
             Object.entries(paymentTotals)
               .filter(([, v]) => v !== 0)
-              .map(([cc, v]) => `${ccySymbol(cc)}${fmt(v)}`)
+              .map(([cc, v]) => signedTotal(cc, v))
               .join(" / "),
             null,
             null,

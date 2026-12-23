@@ -94,6 +94,7 @@ export function RecipientsTab({
         <div className="flex gap-2">
           <Input
             type="email"
+            aria-label="Email Address"
             placeholder="Add email address..."
             value={newEmail}
             onChange={(e) => setNewEmail(e.target.value)}
@@ -186,24 +187,7 @@ export function RecipientsTab({
         {waRecipients.length > 0 && (
           <div className="rounded-md border divide-y">
             {waRecipients.map((r) => (
-              <div key={r.id} className="flex items-center gap-2 px-3 py-2" data-testid={`row-wa-recipient-${r.id}`}>
-                {r.isGroup ? (
-                  <Users className="h-3.5 w-3.5 shrink-0 text-blue-500" />
-                ) : (
-                  <MessageSquare className="h-3.5 w-3.5 shrink-0 text-success-soft-foreground" />
-                )}
-                <span className="text-sm font-medium truncate">{r.name}</span>
-                {r.isGroup && (
-                  <Badge variant="secondary" className="text-xs shrink-0">
-                    Group
-                  </Badge>
-                )}
-                {r.active ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground ms-auto shrink-0" />
-                ) : (
-                  <XCircle className="h-3.5 w-3.5 text-muted-foreground ms-auto shrink-0" />
-                )}
-              </div>
+              <RecipientRow key={r.id} r={r} />
             ))}
           </div>
         )}
@@ -240,17 +224,22 @@ export function RecipientsTab({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label className="text-xs">Gmail Address</Label>
+                  <Label htmlFor="gmail-user" className="text-xs">
+                    Gmail Address
+                  </Label>
                   <Input
                     type="email"
                     placeholder={exportSettings?.gmailUser || "sender@gmail.com"}
                     value={gmailUser}
                     onChange={(e) => setGmailUser(e.target.value)}
+                    id="gmail-user"
                     data-testid="input-gmail-user"
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">App Password</Label>
+                  <Label htmlFor="gmail-password" className="text-xs">
+                    App Password
+                  </Label>
                   <div className="relative">
                     <Input
                       type={showPassword ? "text" : "password"}
@@ -258,6 +247,7 @@ export function RecipientsTab({
                       value={gmailPassword}
                       onChange={(e) => setGmailPassword(e.target.value)}
                       className="pe-10"
+                      id="gmail-password"
                       data-testid="input-gmail-password"
                     />
                     <Button
@@ -281,6 +271,29 @@ export function RecipientsTab({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function RecipientRow({ r }: { r: WaRecipient }) {
+  return (
+    <div className="flex items-center gap-2 px-3 py-2" data-testid={`row-wa-recipient-${r.id}`}>
+      {r.isGroup ? (
+        <Users className="h-3.5 w-3.5 shrink-0 text-blue-500" />
+      ) : (
+        <MessageSquare className="h-3.5 w-3.5 shrink-0 text-success-soft-foreground" />
+      )}
+      <span className="text-sm font-medium truncate">{r.name}</span>
+      {r.isGroup && (
+        <Badge variant="secondary" className="text-xs shrink-0">
+          Group
+        </Badge>
+      )}
+      {r.active ? (
+        <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground ms-auto shrink-0" />
+      ) : (
+        <XCircle className="h-3.5 w-3.5 text-muted-foreground ms-auto shrink-0" />
+      )}
     </div>
   );
 }

@@ -53,31 +53,26 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
     weightInput,
   } = useCreateMixBatchDialogState(props);
 
-  const renderButton = () => <div className="flex justify-end gap-2">
-    <Button type="button" variant="outline" onClick={handleClose} data-testid="button-cancel">
-      Cancel
-    </Button>
-    {canSubmitMode && (
-      <Button
-        onClick={() => (mode === "topup" ? topUpMutation.mutate() : createMutation.mutate())}
-        disabled={isPending || !hasAnySources || (mode === "topup" && !targetBatchId)}
-        data-testid="button-submit"
-      >
-        {submissionLabel(isPending, mode)}
+  const renderButton = () => (
+    <div className="flex justify-end gap-2">
+      <Button type="button" variant="outline" onClick={handleClose} data-testid="button-cancel">
+        Cancel
       </Button>
-    )}
-  </div>;
+      {canSubmitMode && (
+        <Button
+          onClick={() => (mode === "topup" ? topUpMutation.mutate() : createMutation.mutate())}
+          disabled={isPending || !hasAnySources || (mode === "topup" && !targetBatchId)}
+          data-testid="button-submit"
+        >
+          {submissionLabel(isPending, mode)}
+        </Button>
+      )}
+    </div>
+  );
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{mode === "topup" ? "Add to Existing Batch" : "Create Mix Batch"}</DialogTitle>
-          <DialogDescription>
-            {mode === "topup"
-              ? "Select which batch to add stock to, then choose your sources below."
-              : "Combine supplier raw stock and/or existing batches into a new batch."}
-          </DialogDescription>
-        </DialogHeader>
+        <BatchDialogHeader mode={mode} />
 
         <div className="space-y-6">
           {/* Mode toggle */}
@@ -150,7 +145,7 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
             <div className="space-y-2">
               <Label>Select Batch to Add To</Label>
               <Select value={targetBatchId} onValueChange={setTargetBatchId}>
-                <SelectTrigger data-testid="select-target-batch">
+                <SelectTrigger aria-label="Select Batch to Add To" data-testid="select-target-batch">
                   <SelectValue placeholder="Pick a batch..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -190,6 +185,7 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
                 <Label>Batch Date</Label>
                 <Input
                   type="date"
+                  aria-label="Batch Date"
                   value={batchDate}
                   onChange={(e) => setBatchDate(e.target.value)}
                   data-testid="input-batch-date"
@@ -204,6 +200,7 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
               <Label>Operation Date</Label>
               <Input
                 type="date"
+                aria-label="Operation Date"
                 value={batchDate}
                 onChange={(e) => setBatchDate(e.target.value)}
                 data-testid="input-topup-date"
@@ -278,4 +275,17 @@ function submissionLabel(isPending: boolean, mode: DialogMode) {
     : mode === "topup"
       ? "Add to Batch"
       : "Create Batch";
+}
+
+function BatchDialogHeader({ mode }: { mode: DialogMode }) {
+  return (
+    <DialogHeader>
+      <DialogTitle>{mode === "topup" ? "Add to Existing Batch" : "Create Mix Batch"}</DialogTitle>
+      <DialogDescription>
+        {mode === "topup"
+          ? "Select which batch to add stock to, then choose your sources below."
+          : "Combine supplier raw stock and/or existing batches into a new batch."}
+      </DialogDescription>
+    </DialogHeader>
+  );
 }

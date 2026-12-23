@@ -26,7 +26,6 @@ export function useRawStockRecalculateState() {
   // ── Historical Replay confirmation dialog (requires typing "APPLY HISTORICAL REPLAY") ──
   const [showReplayConfirmDialog, setShowReplayConfirmDialog] = useState(false);
   const [replayConfirmText, setReplayConfirmText] = useState("");
-  const [includeFinalizedBales, setIncludeFinalizedBales] = useState(false);
 
   // FIX 11: Per-supplier selection for Historical Replay. Only safe suppliers that
   // are selected will be included in the Prepare call.
@@ -55,7 +54,6 @@ export function useRawStockRecalculateState() {
     queryKey: ["/api/factory/raw-stock/recalc/preview"],
     queryFn: async () => {
       const res = await modeApiRequest("GET", "/api/factory/raw-stock/recalc/preview");
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || "Failed to load recalc preview");
       return res.json();
     },
     retry: false,
@@ -85,8 +83,6 @@ export function useRawStockRecalculateState() {
     setShowReplayConfirmDialog,
     replayConfirmText,
     setReplayConfirmText,
-    includeFinalizedBales,
-    setIncludeFinalizedBales,
     selectedSupplierIds,
     setSelectedSupplierIds,
     preparedReplayToken,

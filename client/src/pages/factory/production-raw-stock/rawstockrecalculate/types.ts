@@ -189,7 +189,10 @@ export interface HistoricalReplayResult {
 }
 
 export interface PreparedReplayData {
-  confirmationToken: string;
+  /** Null when later production or accounting records block this replay. */
+  confirmationToken: string | null;
+  /** Why it is blocked. */
+  projectionError?: string;
   summary: Record<string, unknown>;
   safeSupplierIds: number[];
   suppliersToApply: unknown[];

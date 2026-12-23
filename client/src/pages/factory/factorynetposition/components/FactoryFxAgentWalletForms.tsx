@@ -81,10 +81,10 @@ export function FactoryFxAgentWalletForms({
           onClick={() =>
             write.mutate({
               path: "/api/factory/fx-agent-wallets/" + active.wallet.id + "/convert",
+              posts: true,
               body: {
                 usdAmount,
                 rateUsdPerEur: convertRate,
-                requestKey: crypto.randomUUID(),
                 narration: notes,
               },
             })
@@ -169,12 +169,12 @@ export function FactoryFxAgentWalletForms({
             ) {
               write.mutate({
                 path: "/api/factory/fx-agent-wallets/" + active.wallet.id + "/settle",
+                posts: true,
                 body: {
                   eurAmount,
                   rateUsdPerEur: settleRate,
                   targetKind,
                   targetId: Number(targetId),
-                  requestKey: crypto.randomUUID(),
                   narration: notes,
                 },
               });

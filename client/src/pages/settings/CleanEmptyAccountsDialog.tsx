@@ -11,6 +11,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { ErrorState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -28,10 +29,15 @@ interface CleanEmptyAccountsDialogProps {
 
 export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: CleanEmptyAccountsDialogProps) {
   const { toast } = useToast();
-  const [selected, setSelected] = useState<number[]>([]);
+  const [ticked, setSelected] = useState<number[]>([]);
   const [filter, setFilter] = useState("");
 
-  const { data: emptyAccounts = [], isLoading } = useQuery<LedgerAccount[]>({
+  const {
+    data: emptyAccounts = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<LedgerAccount[]>({
     queryKey: ["/api/ledger-accounts/empty", companyId],
     enabled: open && !!companyId,
   });
@@ -39,10 +45,6 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
   const deleteMutation = useMutation({
     mutationFn: async (ids: number[]) => {
       const res = await apiRequest("POST", "/api/ledger-accounts/bulk-delete", { accountIds: ids });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to delete accounts");
-      }
       return res.json();
     },
     onSuccess: (data) => {
@@ -60,17 +62,13 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
   });
 
   const filtered = emptyAccounts.filter((a) => searchAny(filter, a.name, a.code));
+  // Only accounts on screen are deleted: a search must not leave hidden ones ticked.
+  const selected = filtered.filter((a) => ticked.includes(a.id)).map((a) => a.id);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Eraser className="h-5 w-5 text-destructive-soft-foreground" />
-            Clean Empty Accounts
-          </DialogTitle>
-          <DialogDescription>Delete ledger accounts with zero transactions across all vouchers.</DialogDescription>
-        </DialogHeader>
+        <CleanAccountsHeader />
 
         <div className="flex-1 overflow-hidden flex flex-col gap-4 mt-2">
           <SearchField placeholder="Search empty accounts..." value={filter} onValueChange={setFilter} />
@@ -81,6 +79,7 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
                 <TableRow>
                   <TableHead className="w-12">
                     <Checkbox
+                      aria-label="Select all"
                       checked={filtered.length > 0 && selected.length === filtered.length}
                       onCheckedChange={(checked) => {
                         if (checked) setSelected(filtered.map((a) => a.id));
@@ -94,22 +93,17 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
-                      Loading accounts...
-                    </TableCell>
-                  </TableRow>
+                  <LoadingAccountsRow />
+                ) : isError ? (
+                  <AccountsErrorRow refetch={refetch} />
                 ) : filtered.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
-                      No empty accounts found
-                    </TableCell>
-                  </TableRow>
+                  <NoEmptyAccountsRow />
                 ) : (
                   filtered.map((account) => (
                     <TableRow key={account.id}>
                       <TableCell>
                         <Checkbox
+                          aria-label={`Select ${account.name}`}
                           checked={selected.includes(account.id)}
                           onCheckedChange={(checked) => {
                             if (checked) setSelected([...selected, account.id]);
@@ -145,5 +139,47 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function CleanAccountsHeader() {
+  return (
+    <DialogHeader>
+      <DialogTitle className="flex items-center gap-2">
+        <Eraser className="h-5 w-5 text-destructive-soft-foreground" />
+        Clean Empty Accounts
+      </DialogTitle>
+      <DialogDescription>Delete ledger accounts with zero transactions across all vouchers.</DialogDescription>
+    </DialogHeader>
+  );
+}
+
+function LoadingAccountsRow() {
+  return (
+    <TableRow>
+      <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
+        Loading accounts...
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function NoEmptyAccountsRow() {
+  return (
+    <TableRow>
+      <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
+        No empty accounts found
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function AccountsErrorRow({ refetch }: { refetch: () => unknown }) {
+  return (
+    <TableRow>
+      <TableCell colSpan={3}>
+        <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+      </TableCell>
+    </TableRow>
   );
 }

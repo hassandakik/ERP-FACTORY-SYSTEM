@@ -77,8 +77,9 @@ export function FactoryEmployeePayrollTabDialog({
         <div className="space-y-4">
           <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-3 items-end">
             <div>
-              <Label>Period Start</Label>
+              <Label htmlFor="input-payroll-start">Period Start</Label>
               <Input
+                id="input-payroll-start"
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
@@ -86,8 +87,9 @@ export function FactoryEmployeePayrollTabDialog({
               />
             </div>
             <div>
-              <Label>Period End</Label>
+              <Label htmlFor="input-payroll-end">Period End</Label>
               <Input
+                id="input-payroll-end"
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
@@ -95,8 +97,9 @@ export function FactoryEmployeePayrollTabDialog({
               />
             </div>
             <div>
-              <Label>Payment Date</Label>
+              <Label htmlFor="input-payroll-date">Payment Date</Label>
               <Input
+                id="input-payroll-date"
                 type="date"
                 value={payDate}
                 onChange={(e) => setPayDate(e.target.value)}
@@ -115,10 +118,11 @@ export function FactoryEmployeePayrollTabDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>
+              <Label htmlFor="input-payroll-effective-date">
                 Effective Date <span className="text-muted-foreground">(optional)</span>
               </Label>
               <Input
+                id="input-payroll-effective-date"
                 type="date"
                 value={payEffectiveDate}
                 onChange={(e) => setPayEffectiveDate(e.target.value)}
@@ -126,8 +130,9 @@ export function FactoryEmployeePayrollTabDialog({
               />
             </div>
             <div>
-              <Label>Notes</Label>
+              <Label htmlFor="input-payroll-notes">Notes</Label>
               <Input
+                id="input-payroll-notes"
                 placeholder="e.g. March 2026..."
                 value={payNotes}
                 onChange={(e) => setPayNotes(e.target.value)}
@@ -138,15 +143,7 @@ export function FactoryEmployeePayrollTabDialog({
 
           <p className="text-xs text-muted-foreground">USD input</p>
           {/* Column headers */}
-          <div className="grid grid-cols-[1fr_80px_80px_80px_24px_80px_80px] gap-x-2 items-center px-3 pb-1 text-xs text-muted-foreground font-medium border-b">
-            <span>Employee</span>
-            <span className="text-end">Days</span>
-            <span className="text-end">Salary</span>
-            <span className="text-end">Advance</span>
-            <span />
-            <span className="text-end">Deduct</span>
-            <span className="text-end">Net</span>
-          </div>
+          <PayrollLinesHeader />
 
           <div className="rounded-md border divide-y">
             {employees.map((emp) => (
@@ -181,6 +178,20 @@ export function FactoryEmployeePayrollTabDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function PayrollLinesHeader() {
+  return (
+    <div className="grid grid-cols-[1fr_80px_80px_80px_24px_80px_80px] gap-x-2 items-center px-3 pb-1 text-xs text-muted-foreground font-medium border-b">
+      <span>Employee</span>
+      <span className="text-end">Days</span>
+      <span className="text-end">Salary</span>
+      <span className="text-end">Advance</span>
+      <span />
+      <span className="text-end">Deduct</span>
+      <span className="text-end">Net</span>
+    </div>
   );
 }
 

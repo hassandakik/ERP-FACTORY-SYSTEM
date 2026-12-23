@@ -137,7 +137,6 @@ export function PosTransferApprovalSettingsCard() {
     retry: false,
     queryFn: async () => {
       const response = await apiRequest("GET", url);
-      if (!response.ok) throw new Error("Could not load POS transfer approval settings.");
       return response.json();
     },
   });
@@ -148,7 +147,6 @@ export function PosTransferApprovalSettingsCard() {
     setCheckingHealth(true);
     try {
       const response = await apiRequest("GET", "/api/settings/pos-transfer-approval/delivery-health");
-      if (!response.ok) throw new Error("Could not check WhatsApp connection.");
       const result: DeliveryHealth = await response.json();
       setHealth(result);
     } catch (error) {
@@ -169,7 +167,6 @@ export function PosTransferApprovalSettingsCard() {
         userId: userId === "none" ? null : userId,
         groupId: groupId === "none" ? null : Number(groupId),
       });
-      if (!response.ok) throw new Error("Could not save the approval delegate.");
       return response.json();
     },
     onSuccess: () => {

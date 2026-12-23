@@ -104,6 +104,7 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
         <Input
           value={newAccountName}
           onChange={(e) => setNewAccountName(e.target.value)}
+          aria-label="Account name"
           placeholder="Account name..."
           className="h-8 w-32 text-xs"
           data-testid={`input-new-credit-account-${company.id}`}
@@ -121,18 +122,7 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
             <Plus className="h-3 w-3" />
           )}
         </Button>
-        <Button
-          aria-label="Cancel"
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            setIsCreating(false);
-            setNewAccountName("");
-          }}
-          data-testid={`button-cancel-credit-account-${company.id}`}
-        >
-          <Trash2 className="h-3 w-3" />
-        </Button>
+        <CancelNewAccountButton setIsCreating={setIsCreating} setNewAccountName={setNewAccountName} company={company} />
       </div>
     );
   }
@@ -150,7 +140,11 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
       }}
       disabled={updateSettingsMutation.isPending}
     >
-      <SelectTrigger className="w-40 h-8 text-xs" data-testid={`select-credit-account-${company.id}`}>
+      <SelectTrigger
+        aria-label="Parent Credit Account"
+        className="w-40 h-8 text-xs"
+        data-testid={`select-credit-account-${company.id}`}
+      >
         <SelectValue placeholder="Not Set">{currentAccount ? currentAccount.name : "Not Set"}</SelectValue>
       </SelectTrigger>
       <SelectContent>
@@ -165,5 +159,30 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
         </SelectItem>
       </SelectContent>
     </Select>
+  );
+}
+
+function CancelNewAccountButton({
+  setIsCreating,
+  setNewAccountName,
+  company,
+}: {
+  setIsCreating: (value: boolean) => void;
+  setNewAccountName: (value: string) => void;
+  company: Pick<Company, "id">;
+}) {
+  return (
+    <Button
+      aria-label="Cancel"
+      size="sm"
+      variant="ghost"
+      onClick={() => {
+        setIsCreating(false);
+        setNewAccountName("");
+      }}
+      data-testid={`button-cancel-credit-account-${company.id}`}
+    >
+      <Trash2 className="h-3 w-3" />
+    </Button>
   );
 }

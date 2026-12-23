@@ -68,10 +68,6 @@ export function useBalesHistoryRowActions({
     mutationFn: async (baleId: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await modeApiRequest("POST", `/api/factory/bales/${baleId}/return-to-stock`, {});
-      if (!res.ok) {
-        const err = await res.json();
-        throw Object.assign(new Error(err.message || "Failed to return bale to stock"), { isLastBale: err.isLastBale });
-      }
       return res.json();
     },
     onSuccess: (data) => {
@@ -180,7 +176,6 @@ export function useBalesHistoryRowActions({
 
     try {
       const response = await modeApiRequest("POST", "/api/bale-label-prints/reprint", { baleId: baleRow.bale.id });
-      if (!response.ok) throw new Error("Could not prepare reprint");
       const result = (await response.json()) as {
         priorityAllocation?: { color: string; orderId: number; priority: number } | null;
       };

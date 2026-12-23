@@ -13,7 +13,9 @@ import { RawStockOperationsPanel } from "./rawstockrecalculate/RawStockOperation
 import { RawStockPartialFixPanel } from "./rawstockrecalculate/RawStockPartialFixPanel";
 import { RawStockReplayPanel } from "./rawstockrecalculate/RawStockReplayPanel";
 import { BatchDetail } from "./rawstockrecalculate/utils";
-import { useRawStockRecalculate } from "./useRawStockRecalculate";
+import { getRawStockErrorMessage, useRawStockRecalculate } from "./useRawStockRecalculate";
+import { ErrorState } from "@/components/ui/page-state";
+import { queryClient } from "@/lib/queryClient";
 
 const tabs = [
   { id: "recalc" as const, label: "Container Cost Recalc" },
@@ -44,6 +46,7 @@ export default function RawStockRecalculate() {
     recomputeDryRunMutation,
     handleRecomputeSupplierRates,
     partialOffloadScan,
+    tabError,
   } = rawStock;
 
   return (
@@ -137,27 +140,49 @@ export default function RawStockRecalculate() {
         </div>
       )}
 
-      <RawStockOperationsPanel rawStock={rawStock} />
-      <RawStockHistoryPanel rawStock={rawStock} />
+      {tabError && (
+        <ErrorState
+          description={getRawStockErrorMessage(tabError)}
+          actionLabel="Try again"
+          onAction={() =>
+            void queryClient.refetchQueries({ type: "active", predicate: (query) => query.state.status === "error" })
+          }
+        />
+      )}
+      {/* A tab that could not load must not claim it found nothing. */}
+      {(!tabError || activeTab === "recalc") && <RawStockOperationsPanel rawStock={rawStock} />}
+      {!tabError && <RawStockHistoryPanel rawStock={rawStock} />}
       <RawStockReplayPanel rawStock={rawStock} />
-      <RawStockPartialFixPanel rawStock={rawStock} />
+      {!tabError && <RawStockPartialFixPanel rawStock={rawStock} />}
 
       {/* Batch detail dialog */}
-      <Dialog open={detailBatchId !== null} onOpenChange={(open) => !open && setDetailBatchId(null)}>
-        <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
-          <DialogHeader className="sr-only">
-            <DialogTitle>Mix Batch Detail</DialogTitle>
-            <DialogDescription>Sources, bales, and cost breakdown for this mix batch.</DialogDescription>
-          </DialogHeader>
-          {detailBatchId !== null && (
-            <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-              <BatchDetail batchId={detailBatchId} onBack={() => setDetailBatchId(null)} />
-            </Suspense>
-          )}
-        </DialogContent>
-      </Dialog>
+      <BatchDetailDialog detailBatchId={detailBatchId} setDetailBatchId={setDetailBatchId} />
 
       {AdminDialog}
     </div>
+  );
+}
+
+function BatchDetailDialog({
+  detailBatchId,
+  setDetailBatchId,
+}: {
+  detailBatchId: number | null;
+  setDetailBatchId: (id: number | null) => void;
+}) {
+  return (
+    <Dialog open={detailBatchId !== null} onOpenChange={(open) => !open && setDetailBatchId(null)}>
+      <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
+        <DialogHeader className="sr-only">
+          <DialogTitle>Mix Batch Detail</DialogTitle>
+          <DialogDescription>Sources, bales, and cost breakdown for this mix batch.</DialogDescription>
+        </DialogHeader>
+        {detailBatchId !== null && (
+          <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+            <BatchDetail batchId={detailBatchId} onBack={() => setDetailBatchId(null)} />
+          </Suspense>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -29,8 +29,16 @@ import { apiError } from "@shared/i18n/serverMessages";
 type ChatResult = Awaited<ReturnType<typeof chat>>;
 
 function hasChatDraft(result: ChatResult): boolean {
-  return !!(result.voucherDraft || result.stockTransferDraft || result.stockItemDraft || result.stockAdjustmentDraft);
+  return [
+    result.voucherDraft,
+    result.stockTransferDraft,
+    result.stockTransferDrafts,
+    result.stockItemDraft,
+    result.stockAdjustmentDraft,
+  ].some(Boolean);
 }
+
+const orNull = <T>(value: T | null | undefined): T | null => value ?? null;
 
 // The assistant reply with every optional result field present (null when absent).
 function chatMessageResponse(result: ChatResult) {
@@ -41,6 +49,7 @@ function chatMessageResponse(result: ChatResult) {
     voucherDraft: result.voucherDraft ?? null,
     stockAdjustmentDraft: result.stockAdjustmentDraft ?? null,
     stockTransferDraft: result.stockTransferDraft ?? null,
+    stockTransferDrafts: orNull(result.stockTransferDrafts),
     voucherSearchResults: result.voucherSearchResults ?? null,
     stockItemDraft: result.stockItemDraft ?? null,
     priceUpdateDraft: result.priceUpdateDraft ?? null,

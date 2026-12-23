@@ -142,9 +142,9 @@ export function SilentProductionDialog({ openRequest, locations, allStockItems }
             </div>
 
             <div className="space-y-1">
-              <Label>Location</Label>
+              <Label htmlFor="silent-prod-location">Location</Label>
               <Select value={silentProdLocId} onValueChange={setSilentProdLocId}>
-                <SelectTrigger data-testid="select-silent-prod-location">
+                <SelectTrigger id="silent-prod-location" data-testid="select-silent-prod-location">
                   <SelectValue placeholder="Select location..." />
                 </SelectTrigger>
                 <SelectContent>

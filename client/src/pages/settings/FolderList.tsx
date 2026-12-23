@@ -63,11 +63,7 @@ export function FolderList({
 
       {/* Created folders */}
       {foldersLoading ? (
-        <div className="space-y-1 px-1">
-          {[1, 2].map((i) => (
-            <Skeleton key={i} className="h-7 w-full" />
-          ))}
-        </div>
+        <FoldersLoading />
       ) : (
         folders.map((folder) => (
           <div key={folder.id} className="group flex items-center gap-1 w-full">
@@ -90,6 +86,7 @@ export function FolderList({
                 onClick={() => onRename(folder.id, folder.name)}
                 data-testid={`button-rename-folder-${folder.id}`}
                 title="Rename folder"
+                aria-label={`Rename folder ${folder.name}`}
               >
                 <Pencil className="h-3 w-3" />
               </Button>
@@ -100,6 +97,7 @@ export function FolderList({
                 onClick={() => onDelete(folder.id, folder.name, fileCountForFolder(folder.id) > 0)}
                 data-testid={`button-delete-folder-${folder.id}`}
                 title="Delete folder"
+                aria-label={`Delete folder ${folder.name}`}
               >
                 <Trash2 className="h-3 w-3 text-destructive" />
               </Button>
@@ -112,6 +110,16 @@ export function FolderList({
         <FolderPlus className="h-4 w-4 me-2" />
         New Folder
       </Button>
+    </div>
+  );
+}
+
+function FoldersLoading() {
+  return (
+    <div className="space-y-1 px-1">
+      {[1, 2].map((i) => (
+        <Skeleton key={i} className="h-7 w-full" />
+      ))}
     </div>
   );
 }

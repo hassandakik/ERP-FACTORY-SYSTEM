@@ -23,60 +23,62 @@ import { SearchField } from "@/components/ui/search-field";
 import { useFactoryFinancialSnapshotPageModel } from "./FactoryFinancialSnapshotPageModel";
 import { FactoryFinancialSnapshotAccounts } from "./FactoryFinancialSnapshotAccounts";
 import { FactoryFinancialSnapshotSupplierCard } from "./FactoryFinancialSnapshotSupplierCard";
-import { FactoryFinancialSnapshotAdvanceCard } from "./FactoryFinancialSnapshotAdvanceCard";
+import { ErrorState } from "@/components/ui/page-state";
+import { pinKey } from "./financialSnapshotTotals";
+import { PinnedAccountsCard } from "./PinnedAccountsCard";
 export default function FactoryFinancialSnapshot() {
   const m = useFactoryFinancialSnapshotPageModel();
   // Local aliases keep TypeScript's narrowing of computed through allLoading.
   const { computed } = m;
   const allLoading = m.isLoading || !computed;
 
-  const renderCardContent = (activeComputed: NonNullable<typeof computed>) => <CardContent className="p-4">
-                    <button
-                      className="w-full text-start"
-                      onClick={() => m.setCustomerExpanded((v) => !v)}
-                      data-testid="button-expand-customer"
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className="mt-0.5 p-2 rounded-md bg-muted shrink-0 text-success-soft-foreground">
-                          <TrendingUp className="h-4 w-4" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs text-muted-foreground font-medium">Customer Credit</p>
-                          <p
-                            className="text-lg font-semibold font-mono mt-0.5 text-success-soft-foreground"
-                            data-testid="value-customer"
-                          >
-                            {usd(activeComputed.customerNet)}
-                          </p>
-                          <p className="text-xs text-muted-foreground mt-0.5">
-                            {activeComputed.customerCount === 0
-                              ? "No customer balances"
-                              : `${activeComputed.customerCount} customer${activeComputed.customerCount !== 1 ? "s" : ""} · Total owed by customers`}
-                          </p>
-                        </div>
-                        <div className="mt-1 text-muted-foreground shrink-0">
-                          {m.customerExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                        </div>
-                      </div>
-                    </button>
-                    {m.customerExpanded && activeComputed.customerList.length > 0 && (
-                      <div className="mt-3 pt-3 border-t space-y-1">
-                        {activeComputed.customerList.map((c, i) => (
-                          <div key={i} className="flex items-center justify-between gap-2 py-1.5 px-2 rounded-md">
-                            <span className="text-sm text-foreground truncate">{c.name}</span>
-                            <span className="text-sm font-mono font-medium text-success-soft-foreground shrink-0">
-                              {usd(c.value)}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {m.customerExpanded && activeComputed.customerList.length === 0 && (
-                      <p className="mt-3 pt-3 border-t text-xs text-muted-foreground text-center">
-                        No customer balances found
-                      </p>
-                    )}
-                  </CardContent>;
+  const renderCardContent = (activeComputed: NonNullable<typeof computed>) => (
+    <CardContent className="p-4">
+      <button
+        className="w-full text-start"
+        onClick={() => m.setCustomerExpanded((v) => !v)}
+        data-testid="button-expand-customer"
+      >
+        <div className="flex items-start gap-3">
+          <div className="mt-0.5 p-2 rounded-md bg-muted shrink-0 text-success-soft-foreground">
+            <TrendingUp className="h-4 w-4" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs text-muted-foreground font-medium">Customer Credit</p>
+            <p
+              className="text-lg font-semibold font-mono mt-0.5 text-success-soft-foreground"
+              data-testid="value-customer"
+            >
+              {usd(activeComputed.customerNet)}
+            </p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {activeComputed.customerCount === 0
+                ? "No customer balances"
+                : `${activeComputed.customerCount} customer${activeComputed.customerCount !== 1 ? "s" : ""} · Total owed by customers`}
+            </p>
+          </div>
+          <div className="mt-1 text-muted-foreground shrink-0">
+            {m.customerExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          </div>
+        </div>
+      </button>
+      {m.customerExpanded && activeComputed.customerList.length > 0 && (
+        <div className="mt-3 pt-3 border-t space-y-1">
+          {activeComputed.customerList.map((c, i) => (
+            <div key={i} className="flex items-center justify-between gap-2 py-1.5 px-2 rounded-md">
+              <span className="text-sm text-foreground truncate">{c.name}</span>
+              <span className="text-sm font-mono font-medium text-success-soft-foreground shrink-0">
+                {usd(c.value)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      {m.customerExpanded && activeComputed.customerList.length === 0 && (
+        <p className="mt-3 pt-3 border-t text-xs text-muted-foreground text-center">No customer balances found</p>
+      )}
+    </CardContent>
+  );
   return (
     <>
       <div className="flex flex-col h-full">
@@ -105,6 +107,14 @@ export default function FactoryFinancialSnapshot() {
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-6">
+          {m.isError && (
+            <ErrorState
+              title="Part of the snapshot could not be loaded"
+              description="The figures below may be missing or out of date."
+              actionLabel="Try again"
+              onAction={m.handleRefresh}
+            />
+          )}
           {/* ── Section 1: Factory Floor ─────────────────────────────────── */}
           <div>
             <SectionHeader title="Factory Floor" color="#10b981" />
@@ -152,16 +162,25 @@ export default function FactoryFinancialSnapshot() {
               {allLoading ? (
                 <KpiCard icon={TrendingUp} title="Customer Credit" value="—" color="green" loading />
               ) : (
-                <Card data-testid="kpi-card-customer">
-                  {renderCardContent(computed)}
-                </Card>
+                <Card data-testid="kpi-card-customer">{renderCardContent(computed)}</Card>
               )}
 
               {/* ── Worker Advances Outstanding (pinned) ── */}
               {allLoading ? (
                 <KpiCard icon={HardHat} title="Worker Advances Outstanding" value="—" color="amber" loading />
               ) : (
-                <FactoryFinancialSnapshotAdvanceCard m={m} computed={computed} />
+                <PinnedAccountsCard
+                  m={m}
+                  cardKey="advance"
+                  group={computed.advances}
+                  icon={HardHat}
+                  title="Worker Advances Outstanding"
+                  empty="Click + to add advance accounts"
+                  hint="Outstanding advances"
+                  tone={() => "text-warning-soft-foreground"}
+                  expanded={m.advanceExpanded}
+                  onToggle={() => m.setAdvanceExpanded((v) => !v)}
+                />
               )}
             </div>
           </div>
@@ -172,15 +191,7 @@ export default function FactoryFinancialSnapshot() {
           <FactoryFinancialSnapshotAccounts m={m} />
 
           {/* ── Disclaimer ───────────────────────────────────────────────── */}
-          <div className="flex items-start gap-2 rounded-md border border-muted bg-muted/30 p-3 text-xs text-muted-foreground">
-            <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-            <span>
-              Values are sourced from the Net Position. Raw material value uses the Factory Raw Material Stock figure.
-              Mix batches on table uses the Balance on Table figure. Supplier balances is the sum of all suppliers in
-              USD including brokers. Customer credit is the sum of all customer balances. Cash &amp; Bank and Freight /
-              Embassy / Shipping accounts are manually configured using the + button.
-            </span>
-          </div>
+          <SnapshotSourceNote />
         </div>
       </div>
 
@@ -205,51 +216,70 @@ export default function FactoryFinancialSnapshot() {
               data-testid="input-picker-search"
             />
           </div>
-          <div className="overflow-y-auto flex-1 p-2">
-            {m.pickerAccounts.length === 0 && (
-              <p className="text-xs text-muted-foreground text-center py-6">
-                {m.pickerSearch ? "No accounts match your search" : "All accounts already selected"}
-              </p>
-            )}
-            {m.pickerAccounts.map((acct, i) => {
-              const acctId = acct.id;
-              const compositeId = `ledger-${acctId}`;
-              const side = acct.side;
-              const signedBal = side === "forUs" ? acct.value : -acct.value;
-              return (
-                <button
-                  key={acctId ?? i}
-                  className="w-full flex items-center justify-between gap-3 py-2 px-3 rounded-md hover-elevate text-start"
-                  onClick={() => {
-                    if (!m.pickerFor) return;
-                    m.addAccountMutation.mutate({
-                      type: m.pickerFor,
-                      body: { accountId: compositeId, accountType: "ledger", accountName: acct.name },
-                    });
-                    m.setPickerFor(null);
-                  }}
-                  disabled={m.addAccountMutation.isPending}
-                  data-testid={`button-picker-account-${acctId}`}
-                >
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-foreground truncate">{acct.name}</p>
-                    {acct.code && (
-                      <p className="text-xs text-muted-foreground">
-                        {acct.code} · {acct.category}
-                      </p>
-                    )}
-                  </div>
-                  <span
-                    className={`text-sm font-mono shrink-0 ${signedBal >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
-                  >
-                    {usd(signedBal)}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <PickerAccountList m={m} />
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function SnapshotSourceNote() {
+  return (
+    <div className="flex items-start gap-2 rounded-md border border-muted bg-muted/30 p-3 text-xs text-muted-foreground">
+      <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+      <span>
+        Values are sourced from the Net Position. Raw material value uses the Factory Raw Material Stock figure. Mix
+        batches on table uses the Balance on Table figure. Supplier balances is the sum of all suppliers in USD
+        including brokers. Customer credit is the sum of all customer balances. Cash &amp; Bank and Freight / Embassy /
+        Shipping accounts are manually configured using the + button.
+      </span>
+    </div>
+  );
+}
+
+function PickerAccountList({ m }: { m: ReturnType<typeof useFactoryFinancialSnapshotPageModel> }) {
+  return (
+    <div className="overflow-y-auto flex-1 p-2">
+      {m.pickerAccounts.length === 0 && (
+        <p className="text-xs text-muted-foreground text-center py-6">
+          {m.pickerSearch ? "No accounts match your search" : "All accounts already selected"}
+        </p>
+      )}
+      {m.pickerAccounts.map((acct, i) => {
+        const accountId = pinKey(acct);
+        const side = acct.side;
+        const signedBal = side === "forUs" ? acct.value : -acct.value;
+        return (
+          <button
+            key={`${accountId}-${i}`}
+            className="w-full flex items-center justify-between gap-3 py-2 px-3 rounded-md hover-elevate text-start"
+            onClick={() => {
+              if (!m.pickerFor) return;
+              m.addAccountMutation.mutate({
+                type: m.pickerFor,
+                body: { accountId, accountType: "ledger", accountName: acct.name },
+              });
+              m.setPickerFor(null);
+            }}
+            disabled={m.addAccountMutation.isPending}
+            data-testid={`button-picker-account-${accountId}`}
+          >
+            <div className="flex-1 min-w-0">
+              <p className="text-sm text-foreground truncate">{acct.name}</p>
+              {acct.code && (
+                <p className="text-xs text-muted-foreground">
+                  {acct.code} · {acct.category}
+                </p>
+              )}
+            </div>
+            <span
+              className={`text-sm font-mono shrink-0 ${signedBal >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
+            >
+              {usd(signedBal)}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

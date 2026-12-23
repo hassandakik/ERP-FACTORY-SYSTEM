@@ -50,12 +50,13 @@ export function StockItemDetailsDialogDetailsTab({
   | "stockItem"
   | "updateItemMutation"
 >) {
-  const renderStockGroup = (item: NonNullable<typeof stockItem>) => isEditingDetails ? (
+  const renderStockGroup = (item: NonNullable<typeof stockItem>) =>
+    isEditingDetails ? (
       <Select
         value={editedStockGroupId?.toString() || ""}
         onValueChange={(value) => setEditedStockGroupId(value ? parseInt(value) : null)}
       >
-        <SelectTrigger data-testid="select-stock-group">
+        <SelectTrigger aria-label="Stock Group" data-testid="select-stock-group">
           <SelectValue placeholder="Select stock group" />
         </SelectTrigger>
         <SelectContent>
@@ -71,21 +72,19 @@ export function StockItemDetailsDialogDetailsTab({
         {stockGroups.find((g) => g.id === item.stockGroupId)?.name || "Uncategorized"}
       </p>
     );
-  const renderArticleCode = (item: NonNullable<typeof stockItem>) => isEditingDetails ? (
-      <Input
-        id="code"
-        value={editedCode}
-        onChange={(e) => setEditedCode(e.target.value)}
-        data-testid="input-code"
-      />
+  const renderArticleCode = (item: NonNullable<typeof stockItem>) =>
+    isEditingDetails ? (
+      <Input id="code" value={editedCode} onChange={(e) => setEditedCode(e.target.value)} data-testid="input-code" />
     ) : (
       <p className="text-sm font-mono p-2 bg-muted rounded-sm" data-testid="text-code">
         {item.code}
       </p>
     );
-  const renderCategory = (item: NonNullable<typeof stockItem>) => <p className="text-sm p-2 bg-muted rounded-sm" data-testid="text-category">
-    {stockCategories.find((c) => c.id === item.categoryId)?.name || "—"}
-  </p>;
+  const renderCategory = (item: NonNullable<typeof stockItem>) => (
+    <p className="text-sm p-2 bg-muted rounded-sm" data-testid="text-category">
+      {stockCategories.find((c) => c.id === item.categoryId)?.name || "—"}
+    </p>
+  );
   return (
     <TabsContent value="details" className="space-y-4 mt-4">
       <div className="border-b pb-6">
@@ -172,7 +171,7 @@ export function StockItemDetailsDialogDetailsTab({
                     value={editedCategoryId?.toString() || "none"}
                     onValueChange={(value) => setEditedCategoryId(value === "none" ? null : parseInt(value))}
                   >
-                    <SelectTrigger data-testid="select-category">
+                    <SelectTrigger aria-label="Category" data-testid="select-category">
                       <SelectValue placeholder="Select category" />
                     </SelectTrigger>
                     <SelectContent>

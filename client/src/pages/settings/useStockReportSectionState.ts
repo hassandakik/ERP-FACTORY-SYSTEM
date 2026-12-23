@@ -65,15 +65,14 @@ export function useStockReportSectionState() {
   });
 
   const sendNow = useMutation({
-    mutationFn: () =>
-      apiRequest("POST", "/api/whatsapp/send-stock-report", {
+    mutationFn: async (): Promise<SettingsMessageResult> => {
+      const res = await apiRequest("POST", "/api/whatsapp/send-stock-report", {
         companyId: rCompanyId,
         recipientId: rRecipientId,
-      }),
-    onSuccess: (data: unknown) => {
-      const message = (data as SettingsMessageResult | null)?.message;
-      toast({ title: "Reports sent", description: message || "Done" });
+      });
+      return res.json();
     },
+    onSuccess: (data) => toast({ title: "Reports sent", description: data.message || "Done" }),
     onError: (e: ClientErrorLike) => toast({ title: "Send failed", description: e.message, variant: "destructive" }),
   });
 

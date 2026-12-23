@@ -221,7 +221,6 @@ export const FactoryFinancialHub = lazy(() => import("@/pages/factory/FactoryFin
 export const FactoryProductionIntelHub = lazy(
   () => import("@/pages/factory/production-intel-hub/FactoryProductionIntelHub")
 );
-export const WasteDispatchPage = lazy(() => import("@/pages/factory/wastedispatch/WasteDispatch"));
 export const FactoryIntelligenceFeature = lazy(() => import("@/pages/factory/owner-intelligence/FeaturePages"));
 export const FactoryIntelligenceSettings = lazy(
   () => import("@/pages/factory/owner-intelligence/settings/IntelligenceSettings")

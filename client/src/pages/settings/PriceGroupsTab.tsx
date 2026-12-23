@@ -1,3 +1,4 @@
+import { ErrorState } from "@/components/ui/page-state";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -32,7 +33,12 @@ export function PriceGroupsTab() {
     queryKey: [API.locations.list.path],
   });
 
-  const { data: savedGroups = NO_SAVED_GROUPS, isLoading: groupsLoading } = useQuery<PriceGroup[]>({
+  const {
+    data: savedGroups = NO_SAVED_GROUPS,
+    isLoading: groupsLoading,
+    isError: groupsFailed,
+    refetch: refetchGroups,
+  } = useQuery<PriceGroup[]>({
     queryKey: ["/api/location-price-groups"],
   });
 
@@ -46,10 +52,6 @@ export function PriceGroupsTab() {
   const saveMutation = useMutation({
     mutationFn: async (g: PriceGroup[]) => {
       const res = await apiRequest("PUT", "/api/location-price-groups", { groups: g });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({ message: "Failed to save" }));
-        throw new Error(body.message);
-      }
       return res.json();
     },
     onSuccess: () => {
@@ -98,14 +100,12 @@ export function PriceGroupsTab() {
   const usedMasters = new Set(groups.map((g) => g.masterLocationId).filter(Boolean));
 
   if (locLoading || groupsLoading) {
-    return (
-      <div className="space-y-3 p-4">
-        {[1, 2].map((i) => (
-          <Skeleton key={i} className="h-24 w-full" />
-        ))}
-      </div>
-    );
+    return <PriceGroupsLoading />;
   }
+
+  // Saving replaces every group, so never offer the editor over groups that failed to load.
+  if (groupsFailed && savedGroups === NO_SAVED_GROUPS)
+    return <ErrorState onAction={() => void refetchGroups()} actionLabel="Try again" />;
 
   return (
     <div className="space-y-6 p-4 max-w-2xl">
@@ -136,9 +136,7 @@ export function PriceGroupsTab() {
                     value={group.masterLocationId ? String(group.masterLocationId) : ""}
                     onValueChange={(v) => setMaster(idx, parseInt(v))}
                   >
-                    <SelectTrigger data-testid={`select-master-location-${idx}`} className="w-48">
-                      <SelectValue placeholder="Select master…" />
-                    </SelectTrigger>
+                    <MasterLocationTrigger idx={idx} />
                     <SelectContent>
                       {availableMasters.map((l) => (
                         <SelectItem key={l.id} value={String(l.id)}>
@@ -173,6 +171,7 @@ export function PriceGroupsTab() {
                       return (
                         <button
                           key={l.id}
+                          aria-pressed={selected}
                           data-testid={`toggle-follower-${idx}-${l.id}`}
                           onClick={() => toggleFollower(idx, l.id)}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs border transition-colors hover-elevate"
@@ -204,16 +203,7 @@ export function PriceGroupsTab() {
       </div>
 
       <div className="flex items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          data-testid="button-add-price-group"
-          onClick={addGroup}
-          disabled={locations.length === 0}
-        >
-          <Plus className="w-3.5 h-3.5 me-1.5" />
-          Add Group
-        </Button>
+        <AddGroupButton addGroup={addGroup} locations={locations} />
 
         {dirty && (
           <Button
@@ -228,5 +218,38 @@ export function PriceGroupsTab() {
         )}
       </div>
     </div>
+  );
+}
+
+function PriceGroupsLoading() {
+  return (
+    <div className="space-y-3 p-4">
+      {[1, 2].map((i) => (
+        <Skeleton key={i} className="h-24 w-full" />
+      ))}
+    </div>
+  );
+}
+
+function AddGroupButton({ addGroup, locations }: { addGroup: () => void; locations: Location[] }) {
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      data-testid="button-add-price-group"
+      onClick={addGroup}
+      disabled={locations.length === 0}
+    >
+      <Plus className="w-3.5 h-3.5 me-1.5" />
+      Add Group
+    </Button>
+  );
+}
+
+function MasterLocationTrigger({ idx }: { idx: number }) {
+  return (
+    <SelectTrigger aria-label="Master Location" data-testid={`select-master-location-${idx}`} className="w-48">
+      <SelectValue placeholder="Select master…" />
+    </SelectTrigger>
   );
 }

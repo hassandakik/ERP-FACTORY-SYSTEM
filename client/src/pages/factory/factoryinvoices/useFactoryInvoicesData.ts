@@ -177,10 +177,6 @@ export function useFactoryInvoicesData() {
       const response = await modeApiRequest("PATCH", `/api/factory/customer-orders/${orderId}/change-customer`, {
         customerId,
       });
-      if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(error.message || "Could not change loading customer");
-      }
       return response.json();
     },
     onSuccess: () => {
@@ -202,10 +198,6 @@ export function useFactoryInvoicesData() {
       const response = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/assign-container`, {
         [field]: value,
       });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.message || "Could not update container details");
-      }
       return response.json();
     },
     onSuccess: (_saved, { orderId, field, value }) => {
@@ -236,7 +228,6 @@ export function useFactoryInvoicesData() {
   const hideMutation = useMutation({
     mutationFn: async ({ orderId, isHidden }: { orderId: number; isHidden: boolean }) => {
       const res = await modeApiRequest("PATCH", `/api/factory/customer-orders/${orderId}/hidden`, { isHidden });
-      if (!res.ok) throw new Error("Failed to update");
       return res.json();
     },
     onSuccess: () => {

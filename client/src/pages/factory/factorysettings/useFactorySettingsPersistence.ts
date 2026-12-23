@@ -1,44 +1,41 @@
 import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 // Extracted from ./useFactorySettingsModel.ts to keep that module under the source-size cap.
-import { searchAny } from "@shared/searchNormalization";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
-import type { FactorySettingsData, Location, WaChat, PersistenceOptions } from "./types";
+import type { FactorySettingsData, Location, PersistenceOptions } from "./types";
 import { defaultSettings } from "./utils";
 import { type FactoryCompanyUiSettings, factoryRenameDefaults } from "@shared/factoryUiDefaults";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { API } from "@/lib/api/endpoints";
 
+/** The settings in `edited` that differ from `before`. */
+function changedSince(before: FactorySettingsData, edited: FactorySettingsData): Partial<FactorySettingsData> {
+  const original = new Map<string, unknown>(Object.entries(before));
+  return Object.fromEntries(Object.entries(edited).filter(([key, value]) => original.get(key) !== value));
+}
+
 export function useFactorySettingsPersistence({
-  attendanceWaPickerOpen,
-  attendanceWaSearch,
-  prodWaPickerOpen,
-  prodWaSearch,
   selectedCompany,
-  setAttendanceWaGroupId,
-  setAttendanceWaPickerOpen,
-  setAttendanceWaSearch,
   setCodePrefix,
   setFindStr,
-  setProdWaGroupId,
-  setProdWaPickerOpen,
   setRenamePreview,
   setReplaceStr,
   setSettings,
-  setWeeklyWaGroupId,
-  setWeeklyWaPickerOpen,
   settings,
   toast,
-  weeklyWaPickerOpen,
-  weeklyWaSearch,
 }: PersistenceOptions) {
   const { data: locations } = useQuery<Location[]>({
     queryKey: companyQueryKey(API.locations.list.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
-  const { data, isLoading } = useQuery<FactorySettingsData & FactoryCompanyUiSettings>({
+  const {
+    data,
+    isLoading,
+    error: loadError,
+    refetch,
+  } = useQuery<FactorySettingsData & FactoryCompanyUiSettings>({
     queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
@@ -52,6 +49,8 @@ export function useFactorySettingsPersistence({
     setRenamePreview(null);
   }, [selectedCompany?.id, setCodePrefix, setFindStr, setRenamePreview, setReplaceStr]);
 
+  // The automatic allocation flag has its own protected editor and must
+  // never leak into the generic bulk settings Save payload.
   // The bulk settings as last saved, so the page can show unsaved changes and discard them.
   const savedSettings = useMemo<FactorySettingsData>(() => {
     if (!data) return defaultSettings;
@@ -74,161 +73,19 @@ export function useFactorySettingsPersistence({
       setFindStr(factoryRenameDefaults(data).find);
       setReplaceStr(factoryRenameDefaults(data).replace);
       setRenamePreview(null);
-      // The automatic allocation flag has its own protected editor and must
-      // never leak into the generic bulk settings Save payload.
-      const {
-        automaticPriorityPrintingEnabled: _automaticMode,
-        monthlyProductionRowOrder: _rowOrder,
-        ...bulkSettings
-      } = data as FactorySettingsData & {
-        automaticPriorityPrintingEnabled?: boolean;
-        monthlyProductionRowOrder?: unknown;
-      };
-      setSettings({ ...defaultSettings, ...bulkSettings });
-      const waGroupId = (data as FactorySettingsData & { productionWorkerMatrixWhatsappGroupId?: string | null })
-        .productionWorkerMatrixWhatsappGroupId;
-      setProdWaGroupId(waGroupId ?? "");
     }
-  }, [data, setCodePrefix, setFindStr, setProdWaGroupId, setRenamePreview, setReplaceStr, setSettings]);
+  }, [data, setCodePrefix, setFindStr, setRenamePreview, setReplaceStr]);
 
-  const { data: waChats = [], isLoading: waChatsLoading } = useQuery<WaChat[]>({
-    queryKey: companyQueryKey("/api/whatsapp/chats/pos", selectedCompany?.id),
-    queryFn: async () => {
-      const res = await factoryApiRequest("GET", "/api/whatsapp/chats/pos");
-      if (!res.ok) throw new Error("Failed to load chats");
-      return res.json();
-    },
-    enabled: prodWaPickerOpen && Boolean(selectedCompany?.id),
-    staleTime: 60_000,
-    retry: false,
-  });
-
-  const { data: weeklyWaChats = [], isLoading: weeklyWaChatsLoading } = useQuery<WaChat[]>({
-    queryKey: companyQueryKey("/api/whatsapp/chats", selectedCompany?.id),
-    queryFn: async () => {
-      const res = await factoryApiRequest("GET", "/api/whatsapp/chats");
-      if (!res.ok) throw new Error("Failed to load chats");
-      return res.json();
-    },
-    enabled: weeklyWaPickerOpen && Boolean(selectedCompany?.id),
-    staleTime: 60_000,
-    retry: false,
-  });
-
-  const { data: attendanceWaSettings } = useQuery<{ attendanceWhatsappGroupId?: string | null }>({
-    queryKey: companyQueryKey("/api/factory/settings?scope=attendance", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await factoryApiRequest("GET", "/api/factory/settings?scope=attendance");
-      if (!res.ok) throw new Error("Failed to load Attendance WhatsApp settings");
-      return res.json();
-    },
-    staleTime: 30_000,
-  });
-
-  const { data: attendanceWaChats = [], isLoading: attendanceWaChatsLoading } = useQuery<WaChat[]>({
-    queryKey: companyQueryKey("/api/whatsapp/chats", selectedCompany?.id),
-    queryFn: async () => {
-      const res = await factoryApiRequest("GET", "/api/whatsapp/chats");
-      if (!res.ok) throw new Error("Failed to load chats");
-      return res.json();
-    },
-    enabled: attendanceWaPickerOpen && Boolean(selectedCompany?.id),
-    staleTime: 60_000,
-    retry: false,
-  });
-
-  const { data: weeklyWaSettings } = useQuery<{ groupChatId: string; hasCredentials: boolean }>({
-    queryKey: companyQueryKey("/api/factory/weekly-report-wa-settings", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-  });
-
+  // Saving something else on this page (a WhatsApp group, automatic printing) reloads the settings.
+  // Switches the user has changed but not saved yet must survive that.
+  const loaded = useRef<{ companyId?: number; saved: FactorySettingsData } | null>(null);
   useEffect(() => {
-    if (weeklyWaSettings?.groupChatId) setWeeklyWaGroupId(weeklyWaSettings.groupChatId);
-  }, [weeklyWaSettings, setWeeklyWaGroupId]);
-
-  useEffect(() => {
-    setAttendanceWaGroupId(attendanceWaSettings?.attendanceWhatsappGroupId ?? "");
-  }, [attendanceWaSettings, setAttendanceWaGroupId]);
-
-  const saveWeeklyWaGroupMutation = useMutation({
-    mutationFn: async (chatId: string) => {
-      const res = await factoryApiRequest("PATCH", "/api/factory/weekly-report-wa-settings", { groupChatId: chatId });
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Save failed");
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/weekly-report-wa-settings"] });
-      setWeeklyWaPickerOpen(false);
-      toast({ title: "Saved", description: "Weekly report WhatsApp group updated." });
-    },
-    onError: (error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
-  });
-
-  const filteredWeeklyWaChats = weeklyWaChats.filter(
-    (chat) => !weeklyWaSearch || chat.name?.toLowerCase().includes(weeklyWaSearch.toLowerCase())
-  );
-
-  const saveAttendanceWaGroupMutation = useMutation({
-    mutationFn: async (chatId: string) => {
-      const res = await factoryApiRequest("PUT", "/api/factory/settings?scope=attendance", {
-        attendanceWhatsappGroupId: chatId,
-      });
-      if (!res.ok) {
-        const error = await res.json().catch(() => ({}));
-        throw new Error(error.message || "Save failed");
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/settings?scope=attendance"] });
-      setAttendanceWaPickerOpen(false);
-      setAttendanceWaSearch("");
-      toast({ title: "Saved", description: "Attendance WhatsApp group updated." });
-    },
-    onError: (error: Error & { _handledGlobally?: boolean }) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
-  });
-
-  const filteredAttendanceWaChats = attendanceWaChats.filter((chat) => {
-    const isGroup = chat.id.endsWith("@g.us") || chat.type?.toLowerCase().includes("group");
-    const matches = searchAny(attendanceWaSearch, chat.name, chat.id);
-    return isGroup && matches;
-  });
-
-  const saveProdWaGroupMutation = useMutation({
-    mutationFn: async (chatId: string) => {
-      const res = await factoryApiRequest("PUT", API.factory.settings.path, {
-        productionWorkerMatrixWhatsappGroupId: chatId,
-      });
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Save failed");
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.settings.path] });
-      setProdWaPickerOpen(false);
-      toast({ title: "Saved", description: "Production WhatsApp group updated." });
-    },
-    onError: (error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
-  });
-
-  const filteredWaChats = waChats.filter(
-    (chat) => !prodWaSearch || chat.name?.toLowerCase().includes(prodWaSearch.toLowerCase())
-  );
+    if (!data) return;
+    const companyId = selectedCompany?.id;
+    const before = loaded.current?.companyId === companyId ? loaded.current?.saved : undefined;
+    loaded.current = { companyId, saved: savedSettings };
+    setSettings((edited) => (before ? { ...savedSettings, ...changedSince(before, edited) } : savedSettings));
+  }, [data, savedSettings, selectedCompany?.id, setSettings]);
 
   const mutation = useMutation({
     mutationFn: async (updated: FactorySettingsData) => {
@@ -260,25 +117,15 @@ export function useFactorySettingsPersistence({
   );
   const handleReset = () => setSettings(savedSettings);
   return {
-    attendanceWaChats,
-    attendanceWaChatsLoading,
-    filteredAttendanceWaChats,
-    filteredWaChats,
-    filteredWeeklyWaChats,
     handleNumberChange,
     handleReset,
     handleSave,
     handleToggle,
     isDirty,
     isLoading,
+    loadError,
+    retryLoad: () => void refetch(),
     locations,
     mutation,
-    saveAttendanceWaGroupMutation,
-    saveProdWaGroupMutation,
-    saveWeeklyWaGroupMutation,
-    waChats,
-    waChatsLoading,
-    weeklyWaChats,
-    weeklyWaChatsLoading,
   };
 }

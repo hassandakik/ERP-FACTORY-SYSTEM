@@ -1,10 +1,21 @@
 import type { HistoryBale, WasteBale } from "./optimizedTypes";
 
+/** The reason inside the server's `{ message }` answer, or the answer itself when it is plain text. */
+function serverMessage(text: string): string {
+  try {
+    const body: unknown = JSON.parse(text);
+    if (typeof body === "object" && body !== null && "message" in body) return String(body.message);
+  } catch {
+    // Not JSON: the text is the reason.
+  }
+  return text;
+}
+
 export async function readWasteJson<T>(url: string): Promise<T> {
   const response = await fetch(url, { credentials: "include" });
   if (!response.ok) {
-    const message = await response.text();
-    throw new Error(message || `${response.status} ${response.statusText}`);
+    const text = await response.text();
+    throw new Error(serverMessage(text) || `${response.status} ${response.statusText}`);
   }
   return response.json() as Promise<T>;
 }

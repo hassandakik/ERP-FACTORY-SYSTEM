@@ -9,6 +9,8 @@ import { StockNameUpdateImport } from "@/components/StockNameUpdateImport";
 import { useCombinedImportDialogState, type CombinedImportDialogProps } from "./useCombinedImportDialogState";
 import { voidAsync } from "@/lib/voidAsync";
 
+const SPREADSHEET_FILE = { type: "file", accept: ".xlsx,.xls,.csv", "aria-label": "File" } as const;
+
 export function CombinedImportDialog({ open, onOpenChange }: CombinedImportDialogProps) {
   const {
     pricesFile,
@@ -55,8 +57,7 @@ export function CombinedImportDialog({ open, onOpenChange }: CombinedImportDialo
               <div className="space-y-2">
                 <label className="text-sm font-medium">File</label>
                 <Input
-                  type="file"
-                  accept=".xlsx,.xls,.csv"
+                  {...SPREADSHEET_FILE}
                   onChange={handleOpeningFileChange}
                   data-testid="input-import-opening-file"
                 />
@@ -97,7 +98,7 @@ export function CombinedImportDialog({ open, onOpenChange }: CombinedImportDialo
               <div className="space-y-2">
                 <label className="text-sm font-medium">Location</label>
                 <Select value={selectedLocation} onValueChange={setSelectedLocation}>
-                  <SelectTrigger data-testid="select-location-import">
+                  <SelectTrigger aria-label="Location" data-testid="select-location-import">
                     <SelectValue placeholder="Select a location" />
                   </SelectTrigger>
                   <SelectContent>
@@ -113,12 +114,7 @@ export function CombinedImportDialog({ open, onOpenChange }: CombinedImportDialo
 
               <div className="space-y-2">
                 <label className="text-sm font-medium">File</label>
-                <Input
-                  type="file"
-                  accept=".xlsx,.xls,.csv"
-                  onChange={handlePricesFileChange}
-                  data-testid="input-import-prices-file"
-                />
+                <Input {...SPREADSHEET_FILE} onChange={handlePricesFileChange} data-testid="input-import-prices-file" />
                 <p className="text-xs text-muted-foreground">
                   Excel columns: "Barcode (Item Code)" and "Selling Price". Use the item's code (e.g. ITEM-001) as the
                   barcode.

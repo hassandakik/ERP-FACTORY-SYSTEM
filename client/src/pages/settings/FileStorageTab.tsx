@@ -84,17 +84,7 @@ export function FileStorageTab() {
                 </>
               )}
             </Button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              className="hidden"
-              accept=".pdf,.jpg,.jpeg,.png,.webp,.xls,.xlsx,.csv,.doc,.docx,.txt,.gif,.bmp,.svg"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) upload(file);
-              }}
-              data-testid="input-file-picker"
-            />
+            <HiddenFileInput fileInputRef={fileInputRef} upload={upload} />
           </div>
 
           {/* File list */}
@@ -120,5 +110,28 @@ export function FileStorageTab() {
       />
       <FileStorageFileDialogs request={fileRequest} folders={folders} />
     </div>
+  );
+}
+
+function HiddenFileInput({
+  fileInputRef,
+  upload,
+}: {
+  fileInputRef: React.RefObject<HTMLInputElement | null>;
+  upload: (file: File) => void;
+}) {
+  return (
+    <input
+      ref={fileInputRef}
+      type="file"
+      className="hidden"
+      accept=".pdf,.jpg,.jpeg,.png,.webp,.xls,.xlsx,.csv,.doc,.docx,.txt,.gif,.bmp,.svg"
+      onChange={(e) => {
+        const file = e.target.files?.[0];
+        if (file) upload(file);
+      }}
+      aria-label="Upload"
+      data-testid="input-file-picker"
+    />
   );
 }

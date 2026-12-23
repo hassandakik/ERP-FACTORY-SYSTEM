@@ -44,7 +44,7 @@ export function SelectedSectionPanel({
   return (
     <div className="space-y-2">
       <SectionEditor
-        key={JSON.stringify([sheet.key, section])}
+        key={JSON.stringify(["placement", sheet.key, section])}
         sheet={sheet}
         section={section}
         disabled={disabled}
@@ -62,7 +62,7 @@ export function SelectedSectionPanel({
       )}
       {section.kind === "financial" && (
         <FinancialMappingEditor
-          key={JSON.stringify([sheet.key, section])}
+          key={JSON.stringify(["financial", sheet.key, section])}
           definition={definition}
           section={section}
           disabled={disabled}

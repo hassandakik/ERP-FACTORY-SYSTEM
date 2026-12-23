@@ -1,4 +1,5 @@
 // Extracted from ./RawStockOperationsPanel.tsx to keep that module under the source-size cap.
+import { Fragment } from "react";
 import { ChevronDown, ChevronRight, Layers } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -66,57 +67,58 @@ export function RawStockOperationsPanelSection({
   | "unchangedCount"
   | "visibleChangedRows"
 >) {
-  const renderRawStockRecalcContainersHeader = () => visibleChangedRows.length === 0 && rows !== undefined ? (
-            <div className="text-sm text-muted-foreground py-12 text-center border rounded-md bg-card">
-              Nothing to fix — every container's cost/kg already matches its stored charges.
-              {unchangedCount > 0 && ` (${unchangedCount} container(s) checked, all correct.)`}
-            </div>
-          ) : (
-            <>
-              <div className="text-xs text-muted-foreground">
-                {visibleChangedRows.length} container(s) have a mismatch
-                {unchangedCount > 0 ? ` — ${unchangedCount} other container(s) are already correct and hidden.` : "."}
-              </div>
-              <div className="border rounded-md overflow-hidden bg-card shadow-xs">
-                <Table mobileLayout="cards">
-                  <RawStockRecalcContainersHeader allSelected={allSelected} toggleAll={toggleAll} />
-                  <TableBody>
-                    {visibleChangedRows.map((row) => (
-                      <TableRow key={row.containerId} className="group">
-                        <TableCell>
-                          <Checkbox
-                            checked={selected.has(row.containerId)}
-                            onCheckedChange={() => toggleOne(row.containerId)}
-                            {...labelled(`Select ${row.containerNumber}`, `checkbox-row-${row.containerId}`)}
-                          />
-                        </TableCell>
-                        <TableCell className="font-mono text-xs">{row.containerNumber}</TableCell>
-                        <TableCell>{statusBadge(row.containerStatus)}</TableCell>
-                        <TableCell className="text-sm">{row.supplierName}</TableCell>
-                        <TableCell className="text-end font-mono text-xs text-muted-foreground">
-                          {formatNumber(row.receivedKg)}
-                        </TableCell>
-                        <TableCell className="text-end font-mono text-xs text-muted-foreground">
-                          {row.fullyUsed ? (
-                            <span className="text-warning-soft-foreground">fully used</span>
-                          ) : (
-                            formatNumber(row.remainingKg)
-                          )}
-                        </TableCell>
-                        <TableCell className="text-end font-mono text-xs text-muted-foreground">
-                          ${(row.old?.costPerKgUsd ?? 0).toFixed(6)}
-                        </TableCell>
-                        <TableCell className="text-end font-mono text-xs font-medium text-foreground">
-                          ${(row.next?.costPerKgUsd ?? 0).toFixed(6)}
-                        </TableCell>
-                        <TableCell className="text-end">{badgePct(row.diffPct)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </>
-          );
+  const renderRawStockRecalcContainersHeader = () =>
+    visibleChangedRows.length === 0 && rows !== undefined ? (
+      <div className="text-sm text-muted-foreground py-12 text-center border rounded-md bg-card">
+        Nothing to fix — every container's cost/kg already matches its stored charges.
+        {unchangedCount > 0 && ` (${unchangedCount} container(s) checked, all correct.)`}
+      </div>
+    ) : (
+      <>
+        <div className="text-xs text-muted-foreground">
+          {visibleChangedRows.length} container(s) have a mismatch
+          {unchangedCount > 0 ? ` — ${unchangedCount} other container(s) are already correct and hidden.` : "."}
+        </div>
+        <div className="border rounded-md overflow-hidden bg-card shadow-xs">
+          <Table mobileLayout="cards">
+            <RawStockRecalcContainersHeader allSelected={allSelected} toggleAll={toggleAll} />
+            <TableBody>
+              {visibleChangedRows.map((row) => (
+                <TableRow key={row.containerId} className="group">
+                  <TableCell>
+                    <Checkbox
+                      checked={selected.has(row.containerId)}
+                      onCheckedChange={() => toggleOne(row.containerId)}
+                      {...labelled(`Select ${row.containerNumber}`, `checkbox-row-${row.containerId}`)}
+                    />
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">{row.containerNumber}</TableCell>
+                  <TableCell>{statusBadge(row.containerStatus)}</TableCell>
+                  <TableCell className="text-sm">{row.supplierName}</TableCell>
+                  <TableCell className="text-end font-mono text-xs text-muted-foreground">
+                    {formatNumber(row.receivedKg)}
+                  </TableCell>
+                  <TableCell className="text-end font-mono text-xs text-muted-foreground">
+                    {row.fullyUsed ? (
+                      <span className="text-warning-soft-foreground">fully used</span>
+                    ) : (
+                      formatNumber(row.remainingKg)
+                    )}
+                  </TableCell>
+                  <TableCell className="text-end font-mono text-xs text-muted-foreground">
+                    ${(row.old?.costPerKgUsd ?? 0).toFixed(6)}
+                  </TableCell>
+                  <TableCell className="text-end font-mono text-xs font-medium text-foreground">
+                    ${(row.next?.costPerKgUsd ?? 0).toFixed(6)}
+                  </TableCell>
+                  <TableCell className="text-end">{badgePct(row.diffPct)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </>
+    );
   const matchesBatchesLoadingAffectedBatches = () => !batchesLoading && (affectedBatches || []).length === 0;
   return (
     <>
@@ -183,9 +185,8 @@ export function RawStockOperationsPanelSection({
                     <RawStockRecalcBatchesHeader />
                     <TableBody>
                       {(affectedBatches || []).map((b) => (
-                        <>
+                        <Fragment key={b.batchId}>
                           <TableRow
-                            key={b.batchId}
                             className="cursor-pointer hover:bg-muted/40"
                             onClick={() => toggleBatchSourcesExpanded(b.batchId)}
                             data-testid={`row-affected-batch-${b.batchId}`}
@@ -266,7 +267,7 @@ export function RawStockOperationsPanelSection({
                                 <TableCell colSpan={4} />
                               </TableRow>
                             ))}
-                        </>
+                        </Fragment>
                       ))}
                     </TableBody>
                   </Table>

@@ -61,10 +61,6 @@ function useUserUpdateAndDeleteMutations({
   const updateMutation = useMutation({
     mutationFn: async (data: unknown) => {
       const res = await factoryApiRequest("PUT", `/api/factory/users/${user.id}`, data);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to update user");
-      }
       return res.json();
     },
     onSuccess: () => {
@@ -81,10 +77,6 @@ function useUserUpdateAndDeleteMutations({
   const deleteMutation = useMutation({
     mutationFn: async () => {
       const res = await factoryApiRequest("DELETE", `/api/factory/users/${user.id}`, {});
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to remove user");
-      }
       return res.json();
     },
     onSuccess: () => {
@@ -112,10 +104,6 @@ function useSaveErpRestrictionsMutation(
       const res = await apiRequest("PUT", `/api/erp-user-hidden-costs/${user.id}`, {
         hiddenCostFields: isPrivileged ? [] : hiddenErpCostFields,
       });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to save ERP restrictions");
-      }
       return res.json();
     },
     onSuccess: () => {

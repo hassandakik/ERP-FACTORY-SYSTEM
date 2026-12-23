@@ -8,6 +8,9 @@ import { Label } from "@/components/ui/label";
 import type { CurrencyGroup } from "../factory-suppliers/factorySupplierTypes";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ApiListRow, AuthMe } from "@shared/apiTypes";
+import { useCompany } from "@/contexts/CompanyContext";
+import { companyQueryKey } from "@/lib/companyQueryScope";
+import { factoryApiRequest } from "@/lib/factoryApi";
 import { API } from "@/lib/api/endpoints";
 
 // ─── Row-total helpers ───────────────────────────────────────────────────────
@@ -80,24 +83,21 @@ export function rowCommissionDisplay(c: StatementRow): { amount: number; currenc
 
 export function useFactorySupplierStatementState() {
   const { formatDisplayDate } = useDateFormat();
-  const [companyId, setCompanyId] = useState<number | null>(null);
+  // The server reads suppliers and statements of the company in use, whatever a request names.
+  const companyId = useCompany().selectedCompany?.id;
   const [supplierId, setSupplierId] = useState<string>("");
   const [estimatedRates, setEstimatedRates] = useState<Record<string, string>>({});
-
-  const { data: companies = [] } = useQuery<ApiListRow[]>({
-    queryKey: ["/api/user/companies"],
-  });
 
   const { data: me } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const isAdmin = hasRolePermission(me?.role, "company.privileged");
 
-  const { data: suppliers = [], isLoading: suppliersLoading } = useQuery<ApiListRow[]>({
-    queryKey: [API.factory.suppliers.path, companyId],
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/suppliers?companyId=${companyId}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch suppliers");
-      return res.json();
-    },
+  const {
+    data: suppliers = [],
+    isLoading: suppliersLoading,
+    isError: suppliersFailed,
+    refetch: refetchSuppliers,
+  } = useQuery<ApiListRow[]>({
+    queryKey: companyQueryKey(API.factory.suppliers.path, companyId),
     enabled: !!companyId,
   });
   const {
@@ -106,13 +106,9 @@ export function useFactorySupplierStatementState() {
     isError: statementError,
     refetch: refetchStatement,
   } = useQuery({
-    queryKey: [API.factory.suppliers.path, supplierId, "statement"],
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/suppliers/${supplierId}/statement`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch statement");
-      return res.json();
-    },
-    enabled: !!supplierId,
+    queryKey: companyQueryKey(API.factory.suppliers.path, companyId, supplierId, "statement"),
+    queryFn: async () => (await factoryApiRequest("GET", `/api/factory/suppliers/${supplierId}/statement`)).json(),
+    enabled: !!companyId && !!supplierId,
   });
 
   const getRate = (cc: string) => parseFloat(estimatedRates[cc] || (cc === "USD" ? "1" : "0")) || 0;
@@ -138,9 +134,10 @@ export function useFactorySupplierStatementState() {
       )
     : [];
   return {
+    suppliersFailed,
+    refetchSuppliers,
     statementError,
     refetchStatement,
-    companies,
     companyId,
     currenciesInStatement,
     estimatedRates,
@@ -148,7 +145,6 @@ export function useFactorySupplierStatementState() {
     formatDisplayDate,
     getRate,
     isAdmin,
-    setCompanyId,
     setEstimatedRates,
     setSupplierId,
     statement,
@@ -160,16 +156,14 @@ export function useFactorySupplierStatementState() {
 }
 
 export function FactorySupplierStatementCardSection({
-  companies,
   companyId,
-  setCompanyId,
   setSupplierId,
   supplierId,
   suppliers,
   suppliersLoading,
 }: Pick<
   ReturnType<typeof useFactorySupplierStatementState>,
-  "companies" | "companyId" | "setCompanyId" | "setSupplierId" | "supplierId" | "suppliers" | "suppliersLoading"
+  "companyId" | "setSupplierId" | "supplierId" | "suppliers" | "suppliersLoading"
 >) {
   return (
     <Card>
@@ -178,30 +172,6 @@ export function FactorySupplierStatementCardSection({
       </CardHeader>
       <CardContent>
         <div className="flex items-end gap-4 flex-wrap">
-          {companies.length > 1 && (
-            <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Company</Label>
-              <Select
-                value={companyId ? String(companyId) : ""}
-                onValueChange={(val) => {
-                  setCompanyId(Number(val));
-                  setSupplierId("");
-                }}
-              >
-                <SelectTrigger className="w-48" data-testid="select-company" aria-label="Company">
-                  <SelectValue placeholder="Select company" />
-                </SelectTrigger>
-                <SelectContent>
-                  {companies.map((c) => (
-                    <SelectItem key={c.id} value={String(c.id)}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Supplier</Label>
             <Select

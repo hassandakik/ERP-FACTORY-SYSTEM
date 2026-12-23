@@ -71,7 +71,12 @@ export function useFactoryAttendanceData() {
   const [statusFilter, setStatusFilter] = useState<"all" | "present" | "absent" | "other">("all");
   const attendanceReportRef = useRef<HTMLDivElement>(null);
 
-  const { data, isLoading } = useQuery<{ workers: WorkerRow[]; attendance: AttendanceRecord[] }>({
+  const {
+    data,
+    isLoading,
+    isError: attendanceFailed,
+    refetch: reloadAttendance,
+  } = useQuery<{ workers: WorkerRow[]; attendance: AttendanceRecord[] }>({
     queryKey: companyQueryKey("/api/factory/attendance", selectedCompany?.id, selectedDate),
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
@@ -81,16 +86,7 @@ export function useFactoryAttendanceData() {
     },
   });
 
-  const { data: attendanceWhatsappSettings } = useQuery<AttendanceWhatsappSettings>({
-    queryKey: companyQueryKey("/api/factory/settings?scope=attendance", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await factoryApiRequest("GET", "/api/factory/settings?scope=attendance");
-      if (!res.ok) throw new Error("Failed to load Attendance WhatsApp settings");
-      return res.json();
-    },
-    staleTime: 30_000,
-  });
+  const { data: attendanceWhatsappSettings } = useAttendanceWhatsappSettings(selectedCompany?.id);
 
   useEffect(() => {
     if (!data) return;
@@ -129,10 +125,6 @@ export function useFactoryAttendanceData() {
         reportLabel: title,
         destination: "attendance",
       });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.message || "Failed to send attendance image");
-      }
       return res.json();
     },
     onSuccess: () => {
@@ -256,6 +248,8 @@ export function useFactoryAttendanceData() {
     printDocument(html, { onBlocked: () => toast(POPUP_BLOCKED_TOAST) });
   };
   return {
+    attendanceFailed: attendanceFailed && !data,
+    reloadAttendance,
     approvalDates,
     approvalOpen,
     approveAttendanceSave,
@@ -296,4 +290,16 @@ export function useFactoryAttendanceData() {
     statusFilter,
     workerSearch,
   };
+}
+
+function useAttendanceWhatsappSettings(companyId: number | undefined) {
+  return useQuery<AttendanceWhatsappSettings>({
+    queryKey: companyQueryKey("/api/factory/settings?scope=attendance", companyId),
+    enabled: Boolean(companyId),
+    queryFn: async () => {
+      const res = await factoryApiRequest("GET", "/api/factory/settings?scope=attendance");
+      return res.json();
+    },
+    staleTime: 30_000,
+  });
 }

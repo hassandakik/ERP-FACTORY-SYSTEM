@@ -191,39 +191,31 @@ describe("Factory supplier statement Commission Earned table", () => {
       appMode: "factory",
       route: "/factory/intelligence/supplier-hub?section=statement",
       api: (api) =>
-        api
-          .get("/api/user/companies", [
-            { id: 1, name: "Factory A", companyType: "factory" },
-            { id: 2, name: "Factory B", companyType: "factory" },
-          ])
-          .get("/api/factory/suppliers", [{ id: 9, name: "Broker Nine" }])
-          .get("/api/factory/suppliers/9/statement", {
-            currencyGroups: [],
-            summary: { totalBrokerCommission: "150" },
-            brokerContainers: [
-              {
-                id: 1,
-                containerNumber: "BRK-1",
-                supplierName: "Mill A",
-                arrivalDate: "2026-03-01",
-                status: "OFFLOADED",
-                commissionAmount: "100",
-                commissionCurrencyCode: "USD",
-              },
-              {
-                id: 2,
-                containerNumber: "BRK-2",
-                supplierName: "Mill B",
-                arrivalDate: "2026-04-01",
-                status: "OTW",
-                commissionAmount: "50",
-                commissionCurrencyCode: "EUR",
-              },
-            ],
-          }),
+        api.get("/api/factory/suppliers", [{ id: 9, name: "Broker Nine" }]).get("/api/factory/suppliers/9/statement", {
+          currencyGroups: [],
+          summary: { totalBrokerCommission: "150" },
+          brokerContainers: [
+            {
+              id: 1,
+              containerNumber: "BRK-1",
+              supplierName: "Mill A",
+              arrivalDate: "2026-03-01",
+              status: "OFFLOADED",
+              commissionAmount: "100",
+              commissionCurrencyCode: "USD",
+            },
+            {
+              id: 2,
+              containerNumber: "BRK-2",
+              supplierName: "Mill B",
+              arrivalDate: "2026-04-01",
+              status: "OTW",
+              commissionAmount: "50",
+              commissionCurrencyCode: "EUR",
+            },
+          ],
+        }),
     });
-    fireEvent.keyDown(await screen.findByTestId("select-company"), { key: "Enter" });
-    await page.user.click(await screen.findByRole("option", { name: "Factory A" }));
     await waitFor(() => expect(screen.getByTestId("select-supplier")).toBeEnabled());
     fireEvent.keyDown(screen.getByTestId("select-supplier"), { key: "Enter" });
     await page.user.click(await screen.findByRole("option", { name: "Broker Nine" }));

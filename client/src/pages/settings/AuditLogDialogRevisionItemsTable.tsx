@@ -88,9 +88,22 @@ function entryChanged(old: AuditEntry, entry: AuditEntry): boolean {
   );
 }
 
+/** Entries by account; a voucher can post several lines to one account, so repeats keep their own key. */
+function entriesByAccount(entries: AuditEntry[]): Map<string, AuditEntry> {
+  const seen = new Map<string, number>();
+  return new Map(
+    entries.map((entry) => {
+      const account = String(entry.account || "Unknown account");
+      const line = (seen.get(account) ?? 0) + 1;
+      seen.set(account, line);
+      return [line === 1 ? account : `${account} (${line})`, entry];
+    })
+  );
+}
+
 export function compareEntries(oldArr: AuditEntry[], newArr: AuditEntry[]) {
-  const oldMap = new Map(oldArr.map((entry) => [String(entry.account || "Unknown account"), entry]));
-  const newMap = new Map(newArr.map((entry) => [String(entry.account || "Unknown account"), entry]));
+  const oldMap = entriesByAccount(oldArr);
+  const newMap = entriesByAccount(newArr);
   const added = [];
   const removed = [];
   const changed: Array<{ account: string; old: AuditEntry; new: AuditEntry }> = [];

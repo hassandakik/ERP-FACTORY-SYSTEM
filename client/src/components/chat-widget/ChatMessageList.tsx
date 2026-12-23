@@ -89,13 +89,10 @@ export function ChatMessageList({
     pendingStockTransferBatch.length > 0 &&
     !isPending && (
       <div className="space-y-2">
-        <p className="text-xs text-muted-foreground px-1">
-          {pendingStockTransferBatch.length} pending transfer draft{pendingStockTransferBatch.length > 1 ? "s" : ""} —
-          review each below.
-        </p>
+        <PendingTransfersNote count={pendingStockTransferBatch.length} />
         {pendingStockTransferBatch.map((draft, idx) => (
           <StockTransferConfirmCard
-            key={`${draft.sourceLocationId}-${draft.destinationLocationId}-${idx}`}
+            key={`${draft.sourceLocationId}-${draft.destinationLocationId}`}
             draft={draft}
             onConfirm={(resolved) => handleConfirmStockTransferBatchItem(idx, resolved)}
             onDismiss={() => handleDismissStockTransferBatchItem(idx)}
@@ -104,12 +101,14 @@ export function ChatMessageList({
         ))}
       </div>
     );
-  const renderChatEmptyState = () => history.length === 0 && !isPending && (
+  const renderChatEmptyState = () =>
+    history.length === 0 &&
+    !isPending && (
       <ChatEmptyState displaySuggestions={displaySuggestions} handleSuggestionClick={handleSuggestionClick} />
     );
-  const renderAccountQueryResultCard = () => accountQueryResult && !isPending && (
-      <AccountQueryResultCard result={accountQueryResult} onDismiss={() => setAccountQueryResult(null)} />
-    );
+  const renderAccountQueryResultCard = () =>
+    accountQueryResult &&
+    !isPending && <AccountQueryResultCard result={accountQueryResult} onDismiss={() => setAccountQueryResult(null)} />;
   return (
     <ScrollArea ref={scrollAreaRef as React.RefObject<HTMLDivElement>} className="flex-1 px-4 py-3">
       {renderChatEmptyState()}
@@ -235,5 +234,13 @@ function renderPendingMessage(isPending: boolean) {
         </div>
       </div>
     )
+  );
+}
+
+function PendingTransfersNote({ count }: { count: number }) {
+  return (
+    <p className="text-xs text-muted-foreground px-1">
+      {count} pending transfer draft{count > 1 ? "s" : ""} — review each below.
+    </p>
   );
 }

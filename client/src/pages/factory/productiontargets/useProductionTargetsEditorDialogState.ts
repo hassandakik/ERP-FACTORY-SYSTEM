@@ -146,10 +146,6 @@ export function useProductionTargetsEditorDialogState({
           status: row.status,
         })),
       });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.message || tr("saveDataFailed"));
-      }
       return response.json();
     },
     onSuccess: () => {

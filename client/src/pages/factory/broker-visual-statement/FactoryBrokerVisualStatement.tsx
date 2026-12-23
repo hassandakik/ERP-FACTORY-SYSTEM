@@ -1,5 +1,6 @@
 import { PageHeader } from "@/components/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/ui/page-state";
 import { FileText } from "lucide-react";
 import {
   FactoryBrokerVisualStatementCardSection,
@@ -19,6 +20,9 @@ export default function FactoryBrokerVisualStatement() {
     brokers,
     containerTotals,
     error,
+    refetch,
+    suppliersFailed,
+    retrySuppliers,
     formatDisplayDate,
     from,
     isLoading,
@@ -66,17 +70,13 @@ export default function FactoryBrokerVisualStatement() {
         to={to}
       />
 
-      {!brokerId && <p className="text-sm text-muted-foreground">Select a broker to view the statement.</p>}
+      {suppliersFailed && <ErrorState onAction={() => void retrySuppliers()} actionLabel="Try again" />}
 
-      {brokerId && isLoading && (
-        <div className="space-y-3">
-          {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-10 w-full" />
-          ))}
-        </div>
-      )}
+      {!brokerId && !suppliersFailed && <ChooseBrokerHint />}
 
-      {brokerId && error && <p className="text-sm text-destructive">Failed to load statement. Please try again.</p>}
+      {brokerId && isLoading && <StatementSkeleton />}
+
+      {brokerId && error && <ErrorState onAction={() => void refetch()} actionLabel="Try again" />}
 
       {statement && (
         <div className="space-y-6">
@@ -109,4 +109,18 @@ export default function FactoryBrokerVisualStatement() {
       )}
     </div>
   );
+}
+
+function StatementSkeleton() {
+  return (
+    <div className="space-y-3">
+      {[1, 2, 3, 4].map((i) => (
+        <Skeleton key={i} className="h-10 w-full" />
+      ))}
+    </div>
+  );
+}
+
+function ChooseBrokerHint() {
+  return <p className="text-sm text-muted-foreground">Select a broker to view the statement.</p>;
 }

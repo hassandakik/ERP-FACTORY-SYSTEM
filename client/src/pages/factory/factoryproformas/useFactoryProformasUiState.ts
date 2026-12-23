@@ -104,7 +104,6 @@ export function useFactoryProformasUiState() {
         "GET",
         `/api/factory/customer-proformas?customerId=${customerId}&profile=summary`
       );
-      if (!response.ok) throw new Error("Failed to load proformas");
       return response.json();
     },
     enabled: !!customerId && Boolean(selectedCompany?.id),
@@ -125,7 +124,6 @@ export function useFactoryProformasUiState() {
       placeholderData: () => undefined,
       queryFn: async () => {
         const response = await modeApiRequest("GET", `/api/factory/customer-proformas/${proformaId}`);
-        if (!response.ok) throw new Error("Failed to load proforma items");
         return response.json() as Promise<Proforma>;
       },
       enabled: Boolean(selectedCompany?.id),

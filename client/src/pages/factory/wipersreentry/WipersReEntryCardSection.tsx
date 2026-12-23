@@ -66,12 +66,7 @@ export function WipersReEntryCardSection({
 >) {
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base flex items-center gap-2">
-          <Package className="h-4 w-4" />
-          Wipers Products
-        </CardTitle>
-      </CardHeader>
+      <BalesCardHeader />
       <CardContent className="space-y-4">
         {/* Product search */}
         <div className="relative">
@@ -128,17 +123,7 @@ export function WipersReEntryCardSection({
         {cart.length > 0 ? (
           <div className="table-responsive">
             <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>Product</TableHead>
-                  <TableHead>Article Code</TableHead>
-                  <TableHead className="w-32 text-end">Qty</TableHead>
-                  <TableHead className="w-32 text-end">Weight/Bale (kg)</TableHead>
-                  <TableHead className="text-end">Total Weight</TableHead>
-                  <TableHead>Worker</TableHead>
-                  <TableHead className="w-10"></TableHead>
-                </TableRow>
-              </TableHeader>
+              <CartTableHeader />
               <TableBody>
                 {cart.map((item) => (
                   <TableRow key={item.productId} data-testid={`row-cart-${item.productId}`}>
@@ -161,6 +146,7 @@ export function WipersReEntryCardSection({
                           className="w-14 text-center font-mono"
                           value={item.qty}
                           onChange={(e) => setQtyDirect(item.productId, e.target.value)}
+                          aria-label="Qty"
                           data-testid={`input-qty-${item.productId}`}
                         />
                         <Button
@@ -179,6 +165,7 @@ export function WipersReEntryCardSection({
                         className="w-24 text-end font-mono ms-auto"
                         defaultValue={item.weightPerBaleKg}
                         onBlur={(e) => updateWeight(item.productId, e.target.value)}
+                        aria-label="Weight/Bale (kg)"
                         data-testid={`input-weight-${item.productId}`}
                       />
                     </TableCell>
@@ -190,7 +177,11 @@ export function WipersReEntryCardSection({
                         value={item.finalizedBy?.toString() || "none"}
                         onValueChange={(v) => assignWorker(item.productId, v === "none" ? null : parseInt(v))}
                       >
-                        <SelectTrigger className="h-8 w-28" data-testid={`select-worker-${item.productId}`}>
+                        <SelectTrigger
+                          className="h-8 w-28"
+                          aria-label="Worker"
+                          data-testid={`select-worker-${item.productId}`}
+                        >
                           <SelectValue placeholder="None" />
                         </SelectTrigger>
                         <SelectContent>
@@ -270,5 +261,34 @@ export function WipersReEntryCardSection({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function CartTableHeader() {
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead>Product</TableHead>
+        <TableHead>Article Code</TableHead>
+        <TableHead className="w-32 text-end">Qty</TableHead>
+        <TableHead className="w-32 text-end">Weight/Bale (kg)</TableHead>
+        <TableHead className="text-end">Total Weight</TableHead>
+        <TableHead>Worker</TableHead>
+        <TableHead className="w-10">
+          <span className="sr-only">Actions</span>
+        </TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
+function BalesCardHeader() {
+  return (
+    <CardHeader className="pb-3">
+      <CardTitle className="text-base flex items-center gap-2">
+        <Package className="h-4 w-4" />
+        Wipers Products
+      </CardTitle>
+    </CardHeader>
   );
 }

@@ -67,9 +67,7 @@ export interface LoadingLine {
   id?: ApiValue;
   quantity?: ApiValue;
   pricePerBale?: ApiValue;
-  unitPrice?: ApiValue;
-  totalAmount?: ApiValue;
-  lineTotal?: ApiValue;
+  totalPrice?: ApiValue;
   articleCode?: string | null;
   productName?: string | null;
 }

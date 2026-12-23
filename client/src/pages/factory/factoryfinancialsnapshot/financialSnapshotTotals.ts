@@ -9,44 +9,48 @@ type SidedAccount = NetPositionAccount & { side: "forUs" | "onUs" };
 
 const signedValue = (a: { value: number; side: "forUs" | "onUs" }) => (a.side === "forUs" ? a.value : -a.value);
 
-/** Ledger ids taken from the "<prefix>-<id>" account ids of pinned rows. */
-function pinnedLedgerIds(rows: PinnedRow[]): Set<number> {
-  return new Set(
-    rows
-      .map((a) => {
-        const parts = a.accountId.split("-");
-        return parseInt(parts[parts.length - 1] || "0");
-      })
-      .filter(Boolean)
-  );
+/** The ledger account a pin points at, or null when it names a line without an account (stock, advances, a supplier). */
+function pinnedLedgerId(row: PinnedRow): number | null {
+  const match = /^(?:ledger-)?(\d+)$/.exec(row.accountId);
+  return match ? Number(match[1]) : null;
 }
 
-/** Net-position accounts that match the pinned rows by name or ledger id. */
-function matchPinned(allAccounts: SidedAccount[], rows: PinnedRow[]): SidedAccount[] {
-  const ids = pinnedLedgerIds(rows);
-  const names = new Set(rows.map((a) => a.accountName.toLowerCase().trim()));
-  return allAccounts.filter((a) => names.has(a.name.toLowerCase().trim()) || ids.has(Number(a.id)));
+/** How a net-position line is saved when it is pinned. */
+export function pinKey(account: Pick<NetPositionAccount, "id" | "code" | "name">): string {
+  return account.id != null ? `ledger-${account.id}` : `line-${account.code}:${account.name}`;
 }
 
-function ledgerList(items: SidedAccount[]) {
-  return items
-    .map((a) => ({
-      id: a.id as number,
-      compositeId: `ledger-${a.id}`,
-      name: a.name,
-      code: a.code,
-      signedBalance: signedValue(a),
-    }))
-    .sort((x, y) => Math.abs(y.signedBalance) - Math.abs(x.signedBalance));
+const sameName = (a: string, b: string) => a.toLowerCase().trim() === b.toLowerCase().trim();
+
+/**
+ * The lines one pin stands for. An account pinned by its number matches only that account, so another party with the
+ * same name is never added in; the name is used only for lines that have no account number.
+ */
+function matchPin(allAccounts: SidedAccount[], pin: PinnedRow): SidedAccount[] {
+  const ledgerId = pinnedLedgerId(pin);
+  if (ledgerId !== null) return allAccounts.filter((a) => Number(a.id) === ledgerId);
+  const exact = allAccounts.filter((a) => pinKey(a) === pin.accountId);
+  return exact.length > 0 ? exact : allAccounts.filter((a) => sameName(a.name, pin.accountName));
 }
 
-/** Matched items, their signed net and the card list (empty when nothing is pinned). */
+/** The pinned accounts of one card with their signed balances (zero when nothing is outstanding) and net. */
 function pinnedGroup(allAccounts: SidedAccount[], pinned: PinnedRow[] | undefined) {
-  if (!pinned || pinned.length === 0) return { items: [], net: 0, list: [] };
-  const items = matchPinned(allAccounts, pinned);
-  const net = items.reduce((sum, a) => sum + signedValue(a), 0);
-  return { items, net, list: ledgerList(items) };
+  const list = (pinned ?? [])
+    .map((pin) => {
+      const lines = matchPin(allAccounts, pin);
+      return {
+        id: pinnedLedgerId(pin) ?? lines[0]?.id ?? null,
+        pinId: pin.accountId,
+        name: lines[0]?.name ?? pin.accountName,
+        code: lines[0]?.code ?? "",
+        signedBalance: lines.reduce((sum, line) => sum + signedValue(line), 0),
+      };
+    })
+    .sort((x, y) => Math.abs(y.signedBalance) - Math.abs(x.signedBalance));
+  return { net: list.reduce((sum, a) => sum + a.signedBalance, 0), list };
 }
+
+export type PinnedGroup = ReturnType<typeof pinnedGroup>;
 
 // ── Supplier Balances (auto: all suppliers from net position) ──
 function supplierBalances(netPosition: NetPosition) {
@@ -90,15 +94,6 @@ export function computeSnapshotTotals({
     ...(netPosition.forUs?.accounts || []).map((a) => ({ ...a, side: "forUs" as const })),
     ...(netPosition.onUs?.accounts || []).map((a) => ({ ...a, side: "onUs" as const })),
   ];
-  // ── Agent Accounts ──
-  const agents = pinnedGroup(allAccounts, agentAccounts);
-  // ── Freight Accounts ──
-  const freight = pinnedGroup(allAccounts, freightAccountRows);
-  // ── Cash & Bank (manual pinned) ──
-  const cashBank = pinnedGroup(allAccounts, cashbankPinned);
-  // ── Worker Advances (pinned) ──
-  const advanceData = pinnedGroup(allAccounts, advancePinned);
-
   return {
     // ── Raw Material Value — from net position "Factory Raw Material Stock" top-level field ──
     rawMaterialValue: netPosition.rawMaterialValue ?? 0,
@@ -106,18 +101,10 @@ export function computeSnapshotTotals({
     mixBatchValue: netPosition.balanceOnTableValue ?? 0,
     ...supplierBalances(netPosition),
     ...customerCredit(netPosition),
-    cashBankTotal: cashBank.net,
-    cashBankCount: cashBank.items.length,
-    cashBankList: cashBank.list,
-    freightNet: freight.net,
-    freightCount: freight.items.length,
-    freightList: freight.list,
-    agentNet: agents.net,
-    agentCount: agents.items.length,
-    agentList: agents.list,
-    advanceNet: advanceData.net,
-    advanceCount: advanceData.items.length,
-    advanceList: advanceData.list,
+    cashBank: pinnedGroup(allAccounts, cashbankPinned),
+    freight: pinnedGroup(allAccounts, freightAccountRows),
+    agents: pinnedGroup(allAccounts, agentAccounts),
+    advances: pinnedGroup(allAccounts, advancePinned),
     allAccounts,
   };
 }
@@ -147,16 +134,9 @@ export function pickerCard(
 
 /** Up to 80 unpinned accounts matching the picker search by name or code. */
 export function pickerCandidates(allAccounts: SidedAccount[], pinnedRows: PinnedRow[], pickerSearch: string) {
-  const pickerSelectedIds = new Set(pinnedRows.map((a) => a.accountId));
+  const pinned = new Set(pinnedRows.flatMap((pin) => matchPin(allAccounts, pin)));
+  const search = pickerSearch.trim().toLowerCase();
   return allAccounts
-    .filter((a) => {
-      const compositeId = `ledger-${a.id}`;
-      if (pickerSelectedIds.has(compositeId)) return false;
-      if (!pickerSearch.trim()) return true;
-      return (
-        a.name.toLowerCase().includes(pickerSearch.toLowerCase()) ||
-        (a.code || "").toLowerCase().includes(pickerSearch.toLowerCase())
-      );
-    })
+    .filter((a) => !pinned.has(a) && (a.name.toLowerCase().includes(search) || a.code.toLowerCase().includes(search)))
     .slice(0, 80);
 }

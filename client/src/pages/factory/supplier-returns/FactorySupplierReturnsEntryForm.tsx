@@ -24,6 +24,7 @@ export function FactorySupplierReturnsEntryForm({
   setPreviewSupplierId,
   setRawRows,
   setReason,
+  setReceipt,
   setRequestKey,
   setReturnDate,
   setSourceFile,
@@ -52,6 +53,7 @@ export function FactorySupplierReturnsEntryForm({
   | "setPreviewSupplierId"
   | "setRawRows"
   | "setReason"
+  | "setReceipt"
   | "setRequestKey"
   | "setReturnDate"
   | "setSourceFile"
@@ -64,18 +66,9 @@ export function FactorySupplierReturnsEntryForm({
   return (
     <div className="rounded-lg border p-4 space-y-4">
       <div className="flex items-center gap-3 flex-wrap">
-        <label className="cursor-pointer inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium">
-          <Upload className="h-4 w-4" />
-          {copy.upload}
-          <input
-            type="file"
-            accept=".xlsx,.xls"
-            className="sr-only"
-            onChange={(event) => void upload(event.currentTarget.files?.[0])}
-          />
-        </label>
+        <UploadReturnsButton copy={copy} upload={upload} />
         <span className="text-sm text-muted-foreground">{sourceFile || copy.manualEntry}</span>
-        <Button onClick={() => void mapRows()} disabled={busy || !rawRows.length}>
+        <Button onClick={() => void mapRows()} disabled={busy || !!receipt || !rawRows.length}>
           <RefreshCw className="h-4 w-4 me-2" />
           {copy.map}
         </Button>
@@ -141,13 +134,14 @@ export function FactorySupplierReturnsEntryForm({
             <Button
               size="sm"
               variant="ghost"
-              disabled={busy || !!receipt}
+              disabled={busy}
               onClick={() => {
                 setRawRows([]);
                 setPreview([]);
                 setAllocations({});
                 setConfirm(false);
                 setSourceFile("");
+                setReceipt(null);
                 setPreviewSupplierId(null);
                 setRequestKey(crypto.randomUUID());
               }}
@@ -174,5 +168,30 @@ export function FactorySupplierReturnsEntryForm({
       </div>
       <p className="text-xs text-muted-foreground">{copy.warning}</p>
     </div>
+  );
+}
+
+function UploadReturnsButton({
+  copy,
+  upload,
+}: {
+  copy: ReturnType<typeof useFactorySupplierReturnsState>["copy"];
+  upload: ReturnType<typeof useFactorySupplierReturnsState>["upload"];
+}) {
+  return (
+    <label className="cursor-pointer inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium">
+      <Upload className="h-4 w-4" />
+      {copy.upload}
+      <input
+        type="file"
+        accept=".xlsx,.xls"
+        className="sr-only"
+        onChange={(event) => {
+          void upload(event.currentTarget.files?.[0]);
+          // Choosing the corrected copy of the same file must be read again.
+          event.currentTarget.value = "";
+        }}
+      />
+    </label>
   );
 }

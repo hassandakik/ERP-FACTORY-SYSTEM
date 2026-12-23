@@ -38,10 +38,6 @@ function useWorkerSaveMutations({
   const createMutation = useMutation({
     mutationFn: async (data: WorkerForm) => {
       const res = await factoryApiRequest("POST", API.factory.workers.path, { ...data });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed");
-      }
       return res.json();
     },
     onSuccess: () => {
@@ -59,10 +55,6 @@ function useWorkerSaveMutations({
     mutationFn: async ({ id, data }: { id: number; data: WorkerForm }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await factoryApiRequest("PATCH", `/api/factory/workers/${id}`, { ...data });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed");
-      }
       return res.json();
     },
     onSuccess: () => {

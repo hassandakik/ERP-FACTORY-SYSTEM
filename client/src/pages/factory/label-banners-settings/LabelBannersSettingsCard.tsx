@@ -18,7 +18,8 @@ export function LabelBannersSettingsCard() {
         </p>
         <p>
           Built-in colors (purple, green, gold, white, red) cannot be deleted, but you can upload a custom banner for
-          any of them. Only uploaded images are used. Empty slots have no banner artwork. Custom colors you add here appear in the design picker on all product forms.
+          any of them. Only uploaded images are used. Empty slots have no banner artwork. Custom colors you add here
+          appear in the design picker on all product forms.
         </p>
         <p>
           Recommended banner size: <strong>1240 × 350 px</strong> · JPG gives the best file size for photos.

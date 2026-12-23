@@ -1,3 +1,5 @@
+import { ErrorState } from "@/components/ui/page-state";
+import { activationProps } from "@/lib/keyboardActivation";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/PageHeader";
 import { Loader2, Plus } from "lucide-react";
@@ -17,6 +19,8 @@ export default function LabelBannersSettings() {
     colors,
     handleAddSubmit,
     isLoading,
+    loadFailed,
+    refetch,
     setAddColorHex,
     setAddFile,
     setAddLabel,
@@ -39,7 +43,9 @@ export default function LabelBannersSettings() {
         </div>
       )}
 
-      {!isLoading && (
+      {loadFailed && <ErrorState onAction={() => void refetch()} actionLabel="Try again" />}
+
+      {!isLoading && !loadFailed && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {colors.map((c) => (
             <LabelBannerColorCard key={c.slug} c={c} state={state} />
@@ -47,16 +53,7 @@ export default function LabelBannersSettings() {
 
           {/* Add New Color card */}
           {!addOpen ? (
-            <Card
-              className="border-dashed flex items-center justify-center cursor-pointer hover-elevate min-h-[220px]"
-              onClick={() => setAddOpen(true)}
-              data-testid="card-add-color"
-            >
-              <div className="flex flex-col items-center gap-2 text-muted-foreground p-6">
-                <Plus className="h-8 w-8" />
-                <span className="text-sm font-medium">Add Color</span>
-              </div>
-            </Card>
+            <AddColorCard setAddOpen={setAddOpen} />
           ) : (
             <LabelBannersSettingsCardAddColorForm
               addColorHex={addColorHex}
@@ -77,5 +74,20 @@ export default function LabelBannersSettings() {
 
       <LabelBannersSettingsCard />
     </div>
+  );
+}
+
+function AddColorCard({ setAddOpen }: { setAddOpen: (open: boolean) => void }) {
+  return (
+    <Card
+      className="border-dashed flex items-center justify-center cursor-pointer hover-elevate min-h-[220px]"
+      {...activationProps(() => setAddOpen(true))}
+      data-testid="card-add-color"
+    >
+      <div className="flex flex-col items-center gap-2 text-muted-foreground p-6">
+        <Plus className="h-8 w-8" />
+        <span className="text-sm font-medium">Add Color</span>
+      </div>
+    </Card>
   );
 }

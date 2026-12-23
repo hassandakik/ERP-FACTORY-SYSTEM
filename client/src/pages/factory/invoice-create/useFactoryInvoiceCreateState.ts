@@ -87,10 +87,6 @@ export function useFactoryInvoiceCreateState() {
   const updateDateMutation = useMutation({
     mutationFn: async (newDate: string) => {
       const res = await modeApiRequest("PATCH", `/api/factory/customer-orders/${orderId}/date`, { orderDate: newDate });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || "Failed to update date");
-      }
       return res.json();
     },
     onError: (error: Error) => {
@@ -112,10 +108,6 @@ export function useFactoryInvoiceCreateState() {
   const repriceMutation = useMutation({
     mutationFn: async () => {
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/reprice`);
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Failed to apply prices");
-      }
       return res.json();
     },
     onSuccess: (data) => {

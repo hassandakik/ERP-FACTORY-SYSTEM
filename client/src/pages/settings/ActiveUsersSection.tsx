@@ -102,15 +102,7 @@ export function ActiveUsersSection() {
               {/* Desktop table */}
               <div className="hidden sm:block">
                 <Table mobileLayout="cards">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>User</TableHead>
-                      <TableHead>Role</TableHead>
-                      <TableHead>Current Page</TableHead>
-                      <TableHead>Last Active</TableHead>
-                      <TableHead className="w-16" />
-                    </TableRow>
-                  </TableHeader>
+                  <PresenceTableHeader canWatchUsers={canWatchUsers} />
                   <TableBody>
                     {users.map((presence) => (
                       <TableRow key={presence.id} data-testid={`row-presence-${presence.id}`}>
@@ -193,3 +185,21 @@ export function ActiveUsersSection() {
 }
 
 // Data Tools Tab component - consolidates administrative utilities
+
+function PresenceTableHeader({ canWatchUsers }: { canWatchUsers: boolean }) {
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead>User</TableHead>
+        <TableHead>Role</TableHead>
+        <TableHead>Current Page</TableHead>
+        <TableHead>Last Active</TableHead>
+        {canWatchUsers && (
+          <TableHead className="w-16">
+            <span className="sr-only">Watch</span>
+          </TableHead>
+        )}
+      </TableRow>
+    </TableHeader>
+  );
+}

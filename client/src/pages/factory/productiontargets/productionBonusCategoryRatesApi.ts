@@ -24,9 +24,5 @@ export const categoryRatesEndpoint = API.factory.productionTargetBonusCategoryRa
 
 export async function categoryRatesApi<T>(method: "GET" | "POST", url: string, body?: unknown): Promise<T> {
   const response = await factoryApiRequest(method, url, body);
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    throw new Error(error.message || "Category bonus settings request failed");
-  }
   return response.json() as Promise<T>;
 }

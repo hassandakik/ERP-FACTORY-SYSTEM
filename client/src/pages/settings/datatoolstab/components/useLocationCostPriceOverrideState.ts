@@ -6,6 +6,7 @@ import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useToast } from "@/hooks/use-toast";
 import { getApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
+import { parseNumericText } from "@/components/ui/numeric-input-value";
 
 interface CostPriceSpreadsheetRow {
   barcode?: unknown;
@@ -96,9 +97,8 @@ export function useLocationCostPriceOverrideState() {
           );
           return;
         }
-        const numericCost =
-          typeof row.costPrice === "number" ? row.costPrice : Number.parseFloat(String(row.costPrice ?? "0"));
-        if (!Number.isFinite(numericCost) || numericCost <= 0) {
+        const numericCost = parseNumericText(String(row.costPrice ?? "0"));
+        if (numericCost === null || numericCost <= 0) {
           validationErrors.push(
             `${t("settings.dataTools.costOverride.row")} ${rowNumber}: ${t("settings.dataTools.costOverride.costPositive")}`
           );

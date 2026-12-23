@@ -67,14 +67,10 @@ export function MergeStockItemsCard({ embedded: _embedded }: { embedded?: boolea
     if (!keptItem || !dupItem || confirmText !== "MERGE") return;
     setIsMerging(true);
     try {
-      const res = await apiRequest("POST", `/api/stock-items/${keptItem.id}/merge`, {
+      await apiRequest("POST", `/api/stock-items/${keptItem.id}/merge`, {
         duplicateId: dupItem.id,
         confirm: "MERGE",
       });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Merge failed");
-      }
       toast({ title: "Merge complete", description: `"${dupItem.name}" has been merged into "${keptItem.name}".` });
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });

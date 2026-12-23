@@ -103,47 +103,49 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
   const skipped = results?.filter((r) => r.status === "skipped").length ?? 0;
   const errored = results?.filter((r) => r.status === "error").length ?? 0;
 
-  const renderTableHeader = () => <div className="space-y-3">
-          <p className="text-sm font-medium">
-            {parsedRows.length} pair{parsedRows.length !== 1 ? "s" : ""} ready to merge
-          </p>
-          <div className="border rounded-md overflow-hidden">
-            <Table mobileLayout="cards">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-8">#</TableHead>
-                  <TableHead>Old code (to remove)</TableHead>
-                  <TableHead>Keep code</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {parsedRows.slice(0, 20).map((row, i) => (
-                  <TableRow key={i}>
-                    <TableCell className="text-muted-foreground tabular-nums">{i + 1}</TableCell>
-                    <TableCell className="font-mono text-sm">{row.oldCode}</TableCell>
-                    <TableCell className="font-mono text-sm">{row.keepCode}</TableCell>
-                  </TableRow>
-                ))}
-                {parsedRows.length > 20 && (
-                  <TableRow>
-                    <TableCell colSpan={3} className="text-center text-sm text-muted-foreground">
-                      …and {parsedRows.length - 20} more rows
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={voidAsync(handleRun)} disabled={isRunning} data-testid="button-bulk-merge-run">
-              {isRunning && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
-              {isRunning ? "Merging…" : `Merge ${parsedRows.length} pair${parsedRows.length !== 1 ? "s" : ""}`}
-            </Button>
-            <Button variant="outline" onClick={reset} disabled={isRunning} data-testid="button-bulk-merge-reset">
-              Clear
-            </Button>
-          </div>
-        </div>;
+  const renderTableHeader = () => (
+    <div className="space-y-3">
+      <p className="text-sm font-medium">
+        {parsedRows.length} pair{parsedRows.length !== 1 ? "s" : ""} ready to merge
+      </p>
+      <div className="border rounded-md overflow-hidden">
+        <Table mobileLayout="cards">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-8">#</TableHead>
+              <TableHead>Old code (to remove)</TableHead>
+              <TableHead>Keep code</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {parsedRows.slice(0, 20).map((row, i) => (
+              <TableRow key={i}>
+                <TableCell className="text-muted-foreground tabular-nums">{i + 1}</TableCell>
+                <TableCell className="font-mono text-sm">{row.oldCode}</TableCell>
+                <TableCell className="font-mono text-sm">{row.keepCode}</TableCell>
+              </TableRow>
+            ))}
+            {parsedRows.length > 20 && (
+              <TableRow>
+                <TableCell colSpan={3} className="text-center text-sm text-muted-foreground">
+                  …and {parsedRows.length - 20} more rows
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={voidAsync(handleRun)} disabled={isRunning} data-testid="button-bulk-merge-run">
+          {isRunning && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
+          {isRunning ? "Merging…" : `Merge ${parsedRows.length} pair${parsedRows.length !== 1 ? "s" : ""}`}
+        </Button>
+        <Button variant="outline" onClick={reset} disabled={isRunning} data-testid="button-bulk-merge-reset">
+          Clear
+        </Button>
+      </div>
+    </div>
+  );
   const bulkContent = (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
@@ -168,6 +170,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
         <input
           ref={fileInputRef}
           type="file"
+          aria-label="Excel File"
           accept=".xlsx,.xls"
           className="hidden"
           onChange={voidAsync(handleFileChange)}
@@ -183,9 +186,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
           <AlertDescription>{parseError}</AlertDescription>
         </Alert>
       )}
-      {parsedRows.length > 0 && !results && (
-        renderTableHeader()
-      )}
+      {parsedRows.length > 0 && !results && renderTableHeader()}
 
       {results && (
         <div className="space-y-3">
@@ -253,19 +254,25 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
 
   return (
     <Card className="col-span-1 md:col-span-2">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FileSpreadsheet className="h-4 w-4" />
-          Bulk Merge via Excel
-        </CardTitle>
-        <CardDescription>
-          Upload a two-column Excel file (old_code → keep_code) to merge many duplicate items at once. Each pair runs
-          the same safe merge logic as the single-item merge above.
-        </CardDescription>
-      </CardHeader>
+      <BulkMergeHeader />
       <CardContent className="space-y-4">{bulkContent}</CardContent>
     </Card>
   );
 }
 
 // ── Merge History / Unmerge Card ─────────────────────────────────────────────
+
+function BulkMergeHeader() {
+  return (
+    <CardHeader>
+      <CardTitle className="flex items-center gap-2">
+        <FileSpreadsheet className="h-4 w-4" />
+        Bulk Merge via Excel
+      </CardTitle>
+      <CardDescription>
+        Upload a two-column Excel file (old_code → keep_code) to merge many duplicate items at once. Each pair runs the
+        same safe merge logic as the single-item merge above.
+      </CardDescription>
+    </CardHeader>
+  );
+}

@@ -51,32 +51,35 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
     username,
     viewerSurfaceRef,
   } = useScreenFeedDialogState(props);
-  const renderWifiOff = () => <div className="min-w-0">
-              <div className="flex min-w-0 items-center gap-2">
-                <h2 className="truncate text-base font-bold tracking-tight lg:text-lg" data-watch-username={username}>
-                  {t("Watching")} {username}
-                </h2>
-                <span
-                  className={`hidden shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex ${frame ? "bg-success-soft text-emerald-300" : "bg-slate-700/70 text-slate-300"}`}
-                  data-testid="screen-feed-connection-badge"
-                >
-                  <span className={`h-1.5 w-1.5 rounded-full ${frame ? "bg-emerald-400" : "bg-amber-400"}`} />
-                  {frame ? t("Live") : connected ? t("Connected") : t("Connecting…")}
-                </span>
-              </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                {connected ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
-                <span>{connected ? t("Binary live feed") : t("Connecting…")}</span>
-                {presence?.lastSeen ? (
-                  <span>
-                    · {t("last seen")} {fmtTime(presence.lastSeen)}
-                  </span>
-                ) : null}
-              </div>
-            </div>;
+  const renderWifiOff = () => (
+    <div className="min-w-0">
+      <div className="flex min-w-0 items-center gap-2">
+        <h2 className="truncate text-base font-bold tracking-tight lg:text-lg" data-watch-username={username}>
+          {t("Watching")} {username}
+        </h2>
+        <span
+          className={`hidden shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex ${frame ? "bg-success-soft text-emerald-300" : "bg-slate-700/70 text-slate-300"}`}
+          data-testid="screen-feed-connection-badge"
+        >
+          <span className={`h-1.5 w-1.5 rounded-full ${frame ? "bg-emerald-400" : "bg-amber-400"}`} />
+          {frame ? t("Live") : connected ? t("Connected") : t("Connecting…")}
+        </span>
+      </div>
+      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+        {connected ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
+        <span>{connected ? t("Binary live feed") : t("Connecting…")}</span>
+        {presence?.lastSeen ? (
+          <span>
+            · {t("last seen")} {fmtTime(presence.lastSeen)}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
+        aria-label={`${t("Watching")} ${username}`}
         className="dark fixed! inset-0! left-0! top-0! flex h-dvh! w-screen! max-w-none! translate-x-0! translate-y-0! flex-col gap-0! overflow-hidden rounded-none! border-0! bg-card p-0! text-slate-100 [&>button.absolute]:hidden"
         data-testid="dialog-watch-user"
         data-watched-user-id={userId}
@@ -102,15 +105,7 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
                 {frame.viewport.width} × {frame.viewport.height}
               </span>
             ) : null}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="shrink-0 text-slate-300 hover:bg-slate-800 hover:text-white"
-              aria-label={t("Close viewer")}
-              onClick={onClose}
-            >
-              <X className="h-5 w-5" />
-            </Button>
+            <CloseViewerButton t={t} onClose={onClose} />
           </div>
         </header>
 
@@ -135,7 +130,9 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
             className="hidden min-w-0 flex-1 gap-2 overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex"
             data-testid="screen-feed-tab-strip"
           >
-            {tabs.length === 0 ? <span className="px-3 py-2 text-xs text-muted-foreground">{t("No active tabs")}</span> : null}
+            {tabs.length === 0 ? (
+              <span className="px-3 py-2 text-xs text-muted-foreground">{t("No active tabs")}</span>
+            ) : null}
             {tabs.map((tab, index) => (
               <button
                 key={tab.tabId}
@@ -228,6 +225,7 @@ function RuntimeLoadingDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
+        aria-label={t("Preparing remote viewer…")}
         className="fixed! inset-0! left-0! top-0! h-dvh! w-screen! max-w-none! translate-x-0! translate-y-0! rounded-none! p-0 overflow-hidden flex items-center justify-center bg-background"
         data-screenfeed-ignore="true"
       >
@@ -245,6 +243,7 @@ function RuntimeDisabledDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
+        aria-label={t("Remote screen feed is disabled.")}
         className="fixed! inset-0! left-0! top-0! h-dvh! w-screen! max-w-none! translate-x-0! translate-y-0! rounded-none! p-0 overflow-hidden flex items-center justify-center bg-background"
         data-screenfeed-ignore="true"
       >
@@ -276,4 +275,18 @@ export function RemoteSupportWatchDialog(props: { userId: string; username: stri
   if (isLoading) return <RuntimeLoadingDialog onClose={props.onClose} />;
   if (!isError && runtime?.flags?.screenFeedEnabled === false) return <RuntimeDisabledDialog onClose={props.onClose} />;
   return <ScreenFeedDialog {...props} fastMode={runtime?.flags?.fastScreenFeed} />;
+}
+
+function CloseViewerButton({ t, onClose }: { t: (key: string) => string; onClose: () => void }) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="shrink-0 text-slate-300 hover:bg-slate-800 hover:text-white"
+      aria-label={t("Close viewer")}
+      onClick={onClose}
+    >
+      <X className="h-5 w-5" />
+    </Button>
+  );
 }

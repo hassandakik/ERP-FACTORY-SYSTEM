@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { formatNum } from "./utils";
 import type { FactoryPosModel } from "./useFactoryPosModel";
 import { phoneActionBarClasses } from "@/components/ui/phone-action-bar";
@@ -23,7 +23,7 @@ function MobileBrowseSheet({ model }: { model: FactoryPosModel }) {
     <Sheet open={model.mobileBrowseOpen} onOpenChange={model.setMobileBrowseOpen}>
       <SheetContent side="bottom" className="h-[80vh] flex flex-col">
         <div className="pb-3 border-b">
-          <div className="text-base font-semibold mb-3">Add Product</div>
+          <SheetTitle className="text-base mb-3">Add Product</SheetTitle>
           <div className="flex items-center gap-2">
             <div className="relative min-w-0 flex-1">
               <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -82,13 +82,16 @@ function MobileRowEditSheet({ model }: { model: FactoryPosModel }) {
         {mobileRow && mobileRowEditIdx !== null && (
           <>
             <div className="pb-3 border-b">
-              <div className="text-base font-semibold truncate">{mobileRow.productName}</div>
+              <SheetTitle className="text-base truncate">{mobileRow.productName}</SheetTitle>
               {mobileRow.articleCode && <div className="text-xs text-muted-foreground">{mobileRow.articleCode}</div>}
             </div>
             <div className="space-y-4 pt-4">
               <div className="space-y-1.5">
-                <Label className="text-sm font-medium">Quantity (max {mobileRow.availableQty || "∞"})</Label>
+                <Label htmlFor="mobile-row-quantity" className="text-sm font-medium">
+                  Quantity (max {mobileRow.availableQty || "∞"})
+                </Label>
                 <NumericInput
+                  id="mobile-row-quantity"
                   inputMode="decimal"
                   value={mobileRow.quantity}
                   readOnly={!!mobileRow.refSacReference}
@@ -98,8 +101,11 @@ function MobileRowEditSheet({ model }: { model: FactoryPosModel }) {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-sm font-medium">Unit Price ({model.currencyCode})</Label>
+                <Label htmlFor="mobile-row-price" className="text-sm font-medium">
+                  Unit Price ({model.currencyCode})
+                </Label>
                 <NumericInput
+                  id="mobile-row-price"
                   inputMode="decimal"
                   value={mobileRow.unitPrice}
                   readOnly={!!mobileRow.refSacReference}

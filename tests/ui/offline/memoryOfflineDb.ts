@@ -114,6 +114,16 @@ function memoryTable<T extends Row>(keyOf: (row: T) => string) {
     },
     where: (index: string) => ({ equals: (value: unknown) => collection(indexMatcher<T>(index, value)) }),
     filter: (predicate: Predicate<T>) => collection(predicate),
+    orderBy: (index: string) => {
+      const ordered = (direction: 1 | -1) => ({
+        reverse: () => ordered(direction === 1 ? -1 : 1),
+        toArray: async () =>
+          [...state.rows.values()]
+            .sort((a, b) => direction * (Number(Reflect.get(a, index)) - Number(Reflect.get(b, index))))
+            .map((row) => structuredClone(row)),
+      });
+      return ordered(1);
+    },
     toArray: async () => [...state.rows.values()].map((row) => structuredClone(row)),
   };
   /** Copy the rows now; the returned function puts that copy back. */

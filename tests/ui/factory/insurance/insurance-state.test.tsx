@@ -1,10 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import {
-  emptyExtraChargeForm,
-  extraChargeReducer,
-  localToday,
-} from "@/pages/factory/factoryinsurance/useInsuranceExtraCharges";
+import { emptyExtraChargeForm, localToday } from "@/pages/factory/factoryinsurance/useInsuranceExtraCharges";
 import {
   initialInsuranceDialogs,
   insuranceDialogsReducer,
@@ -21,28 +17,10 @@ describe("Insurance extra-charge form state", () => {
     expect(emptyExtraChargeForm()).toEqual({
       date: "2026-06-15",
       amount: "",
-      drId: null,
-      crId: null,
-      drSearch: "",
-      crSearch: "",
-      drOpen: false,
-      crOpen: false,
+      debitAccountId: "",
+      creditAccountId: "",
       notes: "",
     });
-  });
-
-  it("changes one field at a time and resets every field after posting", () => {
-    let form = emptyExtraChargeForm();
-    form = extraChargeReducer(form, { type: "set", field: "amount", value: "12.50" });
-    form = extraChargeReducer(form, { type: "set", field: "drId", value: 3 });
-    form = extraChargeReducer(form, { type: "set", field: "crOpen", value: true });
-    expect(form).toMatchObject({ amount: "12.50", drId: 3, crOpen: true, crId: null, notes: "" });
-    expect(extraChargeReducer(form, { type: "reset" })).toEqual(emptyExtraChargeForm());
-  });
-
-  it("keeps the same state object when a field is set to its current value", () => {
-    const form = emptyExtraChargeForm();
-    expect(extraChargeReducer(form, { type: "set", field: "notes", value: "" })).toBe(form);
   });
 });
 

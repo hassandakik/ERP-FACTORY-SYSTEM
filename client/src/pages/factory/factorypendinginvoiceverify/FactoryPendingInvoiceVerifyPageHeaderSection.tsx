@@ -52,7 +52,6 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
 }: Pick<
   ReturnType<typeof useFactoryPendingInvoiceVerifyState>,
   | "applyProformaMutation"
-  | "applyProductionPricesMutation"
   | "applySellingPricesMutation"
   | "canChange"
   | "handleExportExcel"

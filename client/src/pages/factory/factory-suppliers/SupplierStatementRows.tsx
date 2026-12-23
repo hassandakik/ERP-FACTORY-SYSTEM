@@ -1,3 +1,4 @@
+import type { StatementDisplayRow } from "./factorySupplierTypes";
 import { amountPresentation, rowClass } from "./supplierStatementPresentation";
 
 import { useMemo } from "react";
@@ -70,7 +71,8 @@ export function SupplierStatementRows({
 }: SupplierStatementRowsProps) {
   const columns = useMemo(() => supplierLedgerColumns(statusDisplayLabel), [statusDisplayLabel]);
   const rules = useToolbarColumnRules(displayedRows, columns, filterScope, "factory-supplier-ledger", "Account Ledger");
-  if (displayedRows.length === 0) return <EmptyState icon={Package} title="No activity yet" />;
+  if (displayedRows.length === 0 && statDateFilter === "all")
+    return <EmptyState icon={Package} title="No activity yet" />;
 
   const fmtCcAmt = (cc: string, amt: number) =>
     cc !== "USD" ? `${cc} ${formatNum(String(Math.abs(amt).toFixed(2)))}` : formatUsd(Math.abs(amt), 2);
@@ -126,7 +128,7 @@ export function SupplierStatementRows({
                   : row.type === "payment"
                     ? " DR"
                     : "";
-              const resolveBalCrDr = () => bal > 0 ? " CR" : bal < 0 ? " DR" : "";
+              const resolveBalCrDr = () => (bal > 0 ? " CR" : bal < 0 ? " DR" : "");
               return {
                 date: formatDate(row.date || ""),
                 type: row.type.toUpperCase(),
@@ -137,7 +139,7 @@ export function SupplierStatementRows({
                   (!ledgerSide && row.amountIsNeg ? "−" : "") +
                   row.amount +
                   (row.optional ? " (Optional)" : ledgerSide),
-                balance: fmtCcAmt(balEntry?.cc ?? row.rowCc, bal) + (resolveBalCrDr()),
+                balance: fmtCcAmt(balEntry?.cc ?? row.rowCc, bal) + resolveBalCrDr(),
               };
             }),
             ...Object.entries(currencyTotals)
@@ -170,7 +172,7 @@ export function SupplierStatementRows({
       <div className="table-responsive">
         <Table mobileLayout="cards">
           <SupplierStatementHeaders />
-          {rules.noMatches && (
+          {(rules.noMatches || displayedRows.length === 0) && (
             <TableBody>
               <NoMatches colSpan={6} />
             </TableBody>
@@ -184,18 +186,20 @@ export function SupplierStatementRows({
                 const balEntry = balanceByKey[row.key];
                 const balCc = balEntry?.cc ?? row.rowCc;
                 const bal = balEntry?.bal ?? 0;
-                const renderTableCell = () => <TableCell className={`text-end text-sm tabular-nums font-medium ${rowClass(row)}`}>
-                      {amountPresentation(row)}
-                      {row.amount}
-                      {!row.optional &&
-                        (row.type === "purchase" || row.type === "freight" || row.type === "commission") && (
-                          <span className="ms-1 text-xs font-normal opacity-70">CR</span>
-                        )}
-                      {!row.optional && row.type === "payment" && (
-                        <span className="ms-1 text-xs font-normal opacity-70">DR</span>
+                const renderTableCell = () => (
+                  <TableCell className={`text-end text-sm tabular-nums font-medium ${rowClass(row)}`}>
+                    {amountPresentation(row)}
+                    {row.amount}
+                    {!row.optional &&
+                      (row.type === "purchase" || row.type === "freight" || row.type === "commission") && (
+                        <span className="ms-1 text-xs font-normal opacity-70">CR</span>
                       )}
-                      {row.optional && <span className="ms-1 text-xs font-normal opacity-70">(Optional)</span>}
-                    </TableCell>;
+                    {!row.optional && row.type === "payment" && (
+                      <span className="ms-1 text-xs font-normal opacity-70">DR</span>
+                    )}
+                    {row.optional && <span className="ms-1 text-xs font-normal opacity-70">(Optional)</span>}
+                  </TableCell>
+                );
                 return (
                   <TableRow key={row.key} data-testid={`row-ledger-${row.key}`}>
                     <TableCell className="whitespace-nowrap text-sm">{formatDate(row.date || "")}</TableCell>
@@ -223,25 +227,7 @@ export function SupplierStatementRows({
                       {fmtCcAmt(balCc, bal)}
                       {bal > 0 ? " CR" : bal < 0 ? " DR" : ""}
                     </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1">
-                        {row.onMove && (
-                          <Button variant="ghost" size="icon" title="Move to another supplier" onClick={row.onMove}>
-                            <ArrowRightLeft className="h-3.5 w-3.5 text-blue-500" />
-                          </Button>
-                        )}
-                        {row.onEdit && (
-                          <Button aria-label="Edit" variant="ghost" size="icon" onClick={row.onEdit}>
-                            <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
-                          </Button>
-                        )}
-                        {row.onDelete && (
-                          <Button aria-label="Delete" variant="ghost" size="icon" onClick={row.onDelete}>
-                            <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
+                    <StatementRowActions row={row} />
                   </TableRow>
                 );
               })
@@ -281,5 +267,29 @@ export function SupplierStatementRows({
         </div>
       )}
     </div>
+  );
+}
+
+function StatementRowActions({ row }: { row: StatementDisplayRow }) {
+  return (
+    <TableCell>
+      <div className="flex items-center gap-1">
+        {row.onMove && (
+          <Button variant="ghost" size="icon" title="Move to another supplier" onClick={row.onMove}>
+            <ArrowRightLeft className="h-3.5 w-3.5 text-blue-500" />
+          </Button>
+        )}
+        {row.onEdit && (
+          <Button aria-label="Edit" variant="ghost" size="icon" onClick={row.onEdit}>
+            <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+          </Button>
+        )}
+        {row.onDelete && (
+          <Button aria-label="Delete" variant="ghost" size="icon" onClick={row.onDelete}>
+            <Trash2 className="h-3.5 w-3.5 text-destructive" />
+          </Button>
+        )}
+      </div>
+    </TableCell>
   );
 }

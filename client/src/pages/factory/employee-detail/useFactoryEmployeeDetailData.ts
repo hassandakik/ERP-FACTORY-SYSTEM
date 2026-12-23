@@ -26,11 +26,9 @@ import {
   EMPLOYEE_DETAIL_TABS,
   type EmployeeDetailTab,
   type Employee,
-  type LedgerAccount,
   type StatementRow,
 } from "./FactoryEmployeeDetailTypes";
 
-import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { invalidateFactoryEmployee } from "./factoryEmployeeDetailQueries";
 export function useFactoryEmployeeDetailData() {
@@ -66,30 +64,16 @@ export function useFactoryEmployeeDetailData() {
     monthlySalary: "",
   });
 
-  // Deposit form
-  const [depositOpen, setDepositOpen] = useState(false);
-  const [depositAmount, setDepositAmount] = useState("");
-  const [depositDate, setDepositDate] = useState(toIsoLocalDate(new Date()));
-  const [depositNotes, setDepositNotes] = useState("");
-  const [depositEffectiveDate, setDepositEffectiveDate] = useState("");
-
-  // Withdrawal form
-  const [withdrawOpen, setWithdrawOpen] = useState(false);
-  const [withdrawAmount, setWithdrawAmount] = useState("");
-  const [withdrawDate, setWithdrawDate] = useState(toIsoLocalDate(new Date()));
-  const [withdrawNotes, setWithdrawNotes] = useState("");
-  const [withdrawCashAccountId, setWithdrawCashAccountId] = useState("");
-
   // Queries
   const {
     data: employee,
     isLoading: empLoading,
     error: empError,
+    refetch: refetchEmployee,
   } = useQuery<Employee>({
     queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, employeeId),
     queryFn: async () => {
       const res = await factoryApiRequest("GET", `/api/factory/employees/${employeeId}`);
-      if (!res.ok) throw new Error("Employee not found");
       return res.json();
     },
     enabled: Boolean(selectedCompany?.id) && !!employeeId,
@@ -103,25 +87,9 @@ export function useFactoryEmployeeDetailData() {
     queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, employeeId, "statement"),
     queryFn: async () => {
       const res = await factoryApiRequest("GET", `/api/factory/employees/${employeeId}/statement`);
-      if (!res.ok) throw new Error("Failed to fetch statement");
       return res.json();
     },
     enabled: Boolean(selectedCompany?.id) && !!employeeId,
-  });
-
-  const { data: cashAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: companyQueryKey(API.ledgerAccounts.pickerWithHidden.path, selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await fetch(API.ledgerAccounts.pickerWithHidden.path, { credentials: "include" });
-      if (!res.ok) return [];
-      const data = await res.json();
-      return (data || []).filter(
-        (a: LedgerAccount) => a.accountType === "Cash" || a.accountType?.toLowerCase().includes("cash")
-      );
-    },
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
   });
 
   // Tabs reuse the Employees hub access keys for Advances and Attendance.
@@ -182,10 +150,6 @@ export function useFactoryEmployeeDetailData() {
     mutationFn: async (data: typeof editForm) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await factoryApiRequest("PATCH", `/api/factory/employees/${employeeId}`, data);
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message);
-      }
       return res.json();
     },
     onSuccess: () => {
@@ -212,34 +176,14 @@ export function useFactoryEmployeeDetailData() {
     setEditOpen,
     editForm,
     setEditForm,
-    depositOpen,
-    setDepositOpen,
-    depositAmount,
-    setDepositAmount,
-    depositDate,
-    setDepositDate,
-    depositNotes,
-    setDepositNotes,
-    depositEffectiveDate,
-    setDepositEffectiveDate,
-    withdrawOpen,
-    setWithdrawOpen,
-    withdrawAmount,
-    setWithdrawAmount,
-    withdrawDate,
-    setWithdrawDate,
-    withdrawNotes,
-    setWithdrawNotes,
-    withdrawCashAccountId,
-    setWithdrawCashAccountId,
     employee,
     empLoading,
     empError,
+    refetchEmployee,
     statement,
     stmtLoading,
     stmtError,
     refetchStatement,
-    cashAccounts,
     showAdvancesTab,
     showAttendanceTab,
     setRequestedTab,

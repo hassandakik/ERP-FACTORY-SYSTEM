@@ -1,3 +1,4 @@
+import { ErrorState } from "@/components/ui/page-state";
 import { ArrowLeft, Save, Trash2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +35,8 @@ export default function FactoryOpeningBalanceEdit() {
     updateMutation,
     deleteMutation,
     handleFieldChange,
+    loadFailed,
+    refetch,
   } = useFactoryOpeningBalanceEditState();
 
   if (isLoading) {
@@ -46,16 +49,7 @@ export default function FactoryOpeningBalanceEdit() {
   }
 
   if (!record) {
-    return (
-      <div className="max-w-2xl mx-auto text-center py-12">
-        <AlertTriangle className="mx-auto h-10 w-10 text-muted-foreground mb-4" />
-        <p className="text-lg font-semibold">Record not found</p>
-        <Button className="mt-4" variant="outline" onClick={() => navigate("/factory/raw-materials")}>
-          <ArrowLeft className="h-4 w-4 me-2 rtl:-scale-x-100" />
-          Back to Raw Materials
-        </Button>
-      </div>
-    );
+    return <OpeningBalanceMissing loadFailed={loadFailed} refetch={refetch} navigate={navigate} />;
   }
 
   const usedKg = parseFloat(record.usedKg) || 0;
@@ -65,15 +59,7 @@ export default function FactoryOpeningBalanceEdit() {
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
       <div className="flex items-center gap-3">
-        <Button
-          aria-label="Back"
-          variant="ghost"
-          size="icon"
-          onClick={() => navigate("/factory/raw-materials")}
-          data-testid="button-back"
-        >
-          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
-        </Button>
+        <BackToRawStockButton navigate={navigate} />
         <div>
           <PageHeader title="Factory Opening Balance" />
           <p className="text-sm text-muted-foreground">{record.containerNumber}</p>
@@ -102,7 +88,7 @@ export default function FactoryOpeningBalanceEdit() {
                 }
               }}
             >
-              <SelectTrigger data-testid="select-supplier">
+              <SelectTrigger aria-label="Supplier" data-testid="select-supplier">
                 <SelectValue placeholder="Select supplier" />
               </SelectTrigger>
               <SelectContent>
@@ -117,6 +103,7 @@ export default function FactoryOpeningBalanceEdit() {
             </Select>
             {!form.supplierId && (
               <Input
+                aria-label="Supplier name"
                 placeholder="Custom supplier name (e.g. Cyprus)"
                 value={form.supplierName}
                 onChange={(e) => handleFieldChange("supplierName", e.target.value)}
@@ -127,8 +114,9 @@ export default function FactoryOpeningBalanceEdit() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Received (kg)</Label>
+              <Label htmlFor="opening-received-kg">Received (kg)</Label>
               <NumericInput
+                id="opening-received-kg"
                 step="0.001"
                 value={form.receivedKg}
                 onChange={(e) => handleFieldChange("receivedKg", e.target.value)}
@@ -136,8 +124,9 @@ export default function FactoryOpeningBalanceEdit() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Used (kg)</Label>
+              <Label htmlFor="opening-used-kg">Used (kg)</Label>
               <Input
+                id="opening-used-kg"
                 value={formatNumber(parseFloat(record.usedKg))}
                 readOnly
                 className="bg-muted"
@@ -157,21 +146,16 @@ export default function FactoryOpeningBalanceEdit() {
             <div className="space-y-2">
               <Label>Currency</Label>
               <Select value={form.currencyCode} onValueChange={(v) => handleFieldChange("currencyCode", v)}>
-                <SelectTrigger data-testid="select-currency">
+                <SelectTrigger aria-label="Currency" data-testid="select-currency">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  {CURRENCIES.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {c}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
+                <CurrencyOptions />
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Cost / kg ({form.currencyCode})</Label>
+              <Label htmlFor="opening-cost-per-kg">Cost / kg ({form.currencyCode})</Label>
               <NumericInput
+                id="opening-cost-per-kg"
                 step="0.0001"
                 value={form.costPerKg}
                 onChange={(e) => handleFieldChange("costPerKg", e.target.value)}
@@ -179,8 +163,9 @@ export default function FactoryOpeningBalanceEdit() {
               />
             </div>
             <div className="space-y-2">
-              <Label>FX Rate to USD</Label>
+              <Label htmlFor="opening-fx-rate">FX Rate to USD</Label>
               <NumericInput
+                id="opening-fx-rate"
                 step="0.0001"
                 value={form.fxRateToUsd}
                 onChange={(e) => handleFieldChange("fxRateToUsd", e.target.value)}
@@ -200,8 +185,9 @@ export default function FactoryOpeningBalanceEdit() {
           )}
 
           <div className="space-y-2">
-            <Label>Notes</Label>
+            <Label htmlFor="opening-notes">Notes</Label>
             <Textarea
+              id="opening-notes"
               value={form.notes}
               onChange={(e) => handleFieldChange("notes", e.target.value)}
               placeholder="Optional notes..."
@@ -239,12 +225,7 @@ export default function FactoryOpeningBalanceEdit() {
               <span className="font-semibold">{record.containerNumber}</span>.
             </DialogDescription>
           </DialogHeader>
-          <div className="rounded-md bg-muted p-3 text-sm space-y-1">
-            <p className="font-medium">What happens:</p>
-            <p>The opening balance entry will be removed from raw stock.</p>
-            <p>Any bales linked through this entry will remain fully intact.</p>
-            <p>Raw stock linkage will be safely detached without data loss.</p>
-          </div>
+          <DeletionConsequences />
           <DialogFooter className="gap-2 flex-wrap">
             <Button variant="outline" onClick={() => setDeleteDialogOpen(false)} data-testid="button-delete-cancel">
               Cancel
@@ -260,6 +241,68 @@ export default function FactoryOpeningBalanceEdit() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function CurrencyOptions() {
+  return (
+    <SelectContent>
+      {CURRENCIES.map((c) => (
+        <SelectItem key={c} value={c}>
+          {c}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  );
+}
+
+function DeletionConsequences() {
+  return (
+    <div className="rounded-md bg-muted p-3 text-sm space-y-1">
+      <p className="font-medium">What happens:</p>
+      <p>The opening balance entry will be removed from raw stock.</p>
+      <p>Any bales linked through this entry will remain fully intact.</p>
+      <p>Raw stock linkage will be safely detached without data loss.</p>
+    </div>
+  );
+}
+
+function BackToRawStockButton({ navigate }: { navigate: (path: string) => void }) {
+  return (
+    <Button
+      aria-label="Back"
+      variant="ghost"
+      size="icon"
+      onClick={() => navigate("/factory/raw-materials")}
+      data-testid="button-back"
+    >
+      <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
+    </Button>
+  );
+}
+
+function OpeningBalanceMissing({
+  loadFailed,
+  refetch,
+  navigate,
+}: {
+  loadFailed: boolean;
+  refetch: () => unknown;
+  navigate: (path: string) => void;
+}) {
+  return (
+    <div className="max-w-2xl mx-auto text-center py-12">
+      <AlertTriangle className="mx-auto h-10 w-10 text-muted-foreground mb-4" />
+      {loadFailed ? (
+        <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+      ) : (
+        <p className="text-lg font-semibold">Record not found</p>
+      )}
+      <Button className="mt-4" variant="outline" onClick={() => navigate("/factory/raw-materials")}>
+        <ArrowLeft className="h-4 w-4 me-2 rtl:-scale-x-100" />
+        Back to Raw Materials
+      </Button>
     </div>
   );
 }

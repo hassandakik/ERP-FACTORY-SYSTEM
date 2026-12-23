@@ -36,10 +36,6 @@ export function SupplierDialogs({
   setPaymentForm,
   ledgerAccounts,
   paymentMutation,
-  paymentAmtUsd,
-  paymentBalanceUsd,
-  isOverpayment,
-  overpaymentUsd,
   fxConversionOpen,
   setFxConversionOpen,
   fxConversionForm,
@@ -57,14 +53,6 @@ export function SupplierDialogs({
   setBulkFxPreview,
   bulkFxPreviewMutation,
   bulkFxMutation,
-  obEditSupplier,
-  setObEditSupplier,
-  obEditValue,
-  setObEditValue,
-  obEditMutation,
-  dueDialogSupplier,
-  setDueDialogSupplier,
-  formatDate,
   formatNum,
   editObComm,
   setEditObComm,
@@ -98,10 +86,6 @@ export function SupplierDialogs({
         allSuppliers={allSuppliers}
         ledgerAccounts={ledgerAccounts}
         paymentMutation={paymentMutation}
-        paymentAmtUsd={paymentAmtUsd}
-        paymentBalanceUsd={paymentBalanceUsd}
-        isOverpayment={isOverpayment}
-        overpaymentUsd={overpaymentUsd}
         formatNum={formatNum}
         fxConversionOpen={fxConversionOpen}
         setFxConversionOpen={setFxConversionOpen}
@@ -142,14 +126,20 @@ export function SupplierDialogs({
                   <span className="text-muted-foreground">Total to settle</span>
                   <span className="font-semibold tabular-nums">
                     {bulkFxForm.fromCurrencyCode}{" "}
-                    {formatNumber(parseFloat(bulkFxPreview.totalAllocated), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {formatNumber(parseFloat(bulkFxPreview.totalAllocated), {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">≈ USD equivalent</span>
                   <span className="font-semibold tabular-nums text-success-soft-foreground">
                     $
-                    {formatNumber(parseFloat(bulkFxPreview.totalUsd || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {formatNumber(parseFloat(bulkFxPreview.totalUsd || "0"), {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
                   </span>
                 </div>
               </div>
@@ -172,7 +162,10 @@ export function SupplierDialogs({
                             {overpaid && (
                               <div className="text-xs text-warning-soft-foreground">
                                 incl. {bulkFxForm.fromCurrencyCode}{" "}
-                                {formatNumber(parseFloat(t.overpayment || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
+                                {formatNumber(parseFloat(t.overpayment || "0"), {
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2,
+                                })}{" "}
                                 overpayment (will show as CR)
                               </div>
                             )}
@@ -180,11 +173,17 @@ export function SupplierDialogs({
                           <div className="text-end space-y-0.5">
                             <div className="tabular-nums font-medium">
                               {bulkFxForm.fromCurrencyCode}{" "}
-                              {formatNumber(parseFloat(t.allocated), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              {formatNumber(parseFloat(t.allocated), {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })}
                             </div>
                             <div className="text-xs text-muted-foreground">
                               ≈ $
-                              {formatNumber(parseFloat(t.toAmountUsd), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
+                              {formatNumber(parseFloat(t.toAmountUsd), {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })}{" "}
                               USD
                             </div>
                           </div>
@@ -219,14 +218,6 @@ export function SupplierDialogs({
       </Dialog>
 
       <SupplierOtherDialogs
-        obEditSupplier={obEditSupplier}
-        setObEditSupplier={setObEditSupplier}
-        obEditValue={obEditValue}
-        setObEditValue={setObEditValue}
-        obEditMutation={obEditMutation}
-        dueDialogSupplier={dueDialogSupplier}
-        setDueDialogSupplier={setDueDialogSupplier}
-        formatDate={formatDate}
         editObComm={editObComm}
         setEditObComm={setEditObComm}
         updateObCommissionMutation={updateObCommissionMutation}

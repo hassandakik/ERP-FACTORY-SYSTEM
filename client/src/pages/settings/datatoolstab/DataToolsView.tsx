@@ -73,20 +73,22 @@ export function DataToolsView({
 
   const workspaceLabel = appMode === "factory" ? "Factory workspace" : "ERP workspace";
 
-  const renderLocations = () => <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3 sm:min-w-[330px]">
-    <div className="rounded-xl border border-border/60 bg-background/70 p-3">
-      <p className="text-2xl font-semibold tabular-nums">{locations.length}</p>
-      <p className="mt-1 text-xs text-muted-foreground">Locations</p>
+  const renderLocations = () => (
+    <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3 sm:min-w-[330px]">
+      <div className="rounded-xl border border-border/60 bg-background/70 p-3">
+        <p className="text-2xl font-semibold tabular-nums">{locations.length}</p>
+        <p className="mt-1 text-xs text-muted-foreground">Locations</p>
+      </div>
+      <div className="rounded-xl border border-border/60 bg-background/70 p-3">
+        <p className="text-2xl font-semibold tabular-nums">{canManageData ? "Full" : "Standard"}</p>
+        <p className="mt-1 text-xs text-muted-foreground">Access level</p>
+      </div>
+      <div className="rounded-xl border border-border/60 bg-background/70 p-3">
+        <p className="text-2xl font-semibold tabular-nums">{appMode === "factory" ? "Factory" : "ERP"}</p>
+        <p className="mt-1 text-xs text-muted-foreground">Mode</p>
+      </div>
     </div>
-    <div className="rounded-xl border border-border/60 bg-background/70 p-3">
-      <p className="text-2xl font-semibold tabular-nums">{canManageData ? "Full" : "Standard"}</p>
-      <p className="mt-1 text-xs text-muted-foreground">Access level</p>
-    </div>
-    <div className="rounded-xl border border-border/60 bg-background/70 p-3">
-      <p className="text-2xl font-semibold tabular-nums">{appMode === "factory" ? "Factory" : "ERP"}</p>
-      <p className="mt-1 text-xs text-muted-foreground">Mode</p>
-    </div>
-  </div>;
+  );
   return (
     <div className="space-y-8">
       <header className="relative overflow-hidden rounded-2xl border border-primary/15 bg-card p-5 shadow-xs sm:p-6">
@@ -117,30 +119,7 @@ export function DataToolsView({
         </div>
       </header>
 
-      {appMode === "factory" && (
-        <Card className="overflow-hidden border-primary/20 bg-primary/3 shadow-xs">
-          <CardContent className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <Upload className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-primary">Factory setup</p>
-                <h3 className="mt-1 text-base font-semibold tracking-tight">Import factory data</h3>
-                <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-                  Import bales, raw stock, opening balances, and production records from one dedicated tool.
-                </p>
-              </div>
-            </div>
-            <Link href="/factory/import">
-              <Button data-testid="button-go-to-import" className="w-full shrink-0 sm:w-auto">
-                <Upload className="me-2 h-4 w-4" />
-                Open Import Tool
-              </Button>
-            </Link>
-          </CardContent>
-        </Card>
-      )}
+      {appMode === "factory" && <DataToolsIntro />}
 
       <section className="space-y-4">
         <SectionHeading
@@ -166,9 +145,9 @@ export function DataToolsView({
             }
           >
             <div className="space-y-2">
-              <Label>Select location</Label>
+              <Label htmlFor="stock-import-location">Select location</Label>
               <Select value={stockLocationId} onValueChange={onStockLocationChange}>
-                <SelectTrigger data-testid="select-location-stock-import">
+                <SelectTrigger id="stock-import-location" data-testid="select-location-stock-import">
                   <SelectValue placeholder="Choose location..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -275,5 +254,32 @@ export function DataToolsView({
 
       {children}
     </div>
+  );
+}
+
+function DataToolsIntro() {
+  return (
+    <Card className="overflow-hidden border-primary/20 bg-primary/3 shadow-xs">
+      <CardContent className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Upload className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-primary">Factory setup</p>
+            <h3 className="mt-1 text-base font-semibold tracking-tight">Import factory data</h3>
+            <p className="mt-1 max-w-xl text-sm text-muted-foreground">
+              Import bales, raw stock, opening balances, and production records from one dedicated tool.
+            </p>
+          </div>
+        </div>
+        <Link href="/factory/import">
+          <Button data-testid="button-go-to-import" className="w-full shrink-0 sm:w-auto">
+            <Upload className="me-2 h-4 w-4" />
+            Open Import Tool
+          </Button>
+        </Link>
+      </CardContent>
+    </Card>
   );
 }

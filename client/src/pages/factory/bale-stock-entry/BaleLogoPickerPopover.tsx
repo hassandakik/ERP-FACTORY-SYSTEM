@@ -1,3 +1,4 @@
+import { apiRequest } from "@/lib/queryClient";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -26,8 +27,7 @@ export function BaleLogoPickerPopover({
   const [pickerCustomerId, setPickerCustomerId] = useState("none");
   const { data: logos = [] } = useQuery<CustomerLogoRow[]>({
     queryKey: [API.factory.customers.path, pickerCustomerId, "logos"],
-    queryFn: () =>
-      fetch(`/api/factory/customers/${pickerCustomerId}/logos`, { credentials: "include" }).then((r) => r.json()),
+    queryFn: () => apiRequest("GET", `/api/factory/customers/${pickerCustomerId}/logos`).then((r) => r.json()),
     enabled: pickerCustomerId !== "none",
   });
   const activeCustomers = allCustomers.filter((c) => c.active);

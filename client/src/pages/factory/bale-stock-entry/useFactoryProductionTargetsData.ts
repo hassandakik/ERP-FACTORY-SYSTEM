@@ -118,7 +118,7 @@ export function useFactoryProductionTargetsData() {
       logging: false,
     });
     const title = `${tr("productionTargets")} — ${reportDate}`;
-    const response = await factoryApiRequest("POST", "/api/factory/send-mix-batch-image-whatsapp", {
+    await factoryApiRequest("POST", "/api/factory/send-mix-batch-image-whatsapp", {
       imageBase64: canvas.toDataURL("image/png"),
       date: reportDate,
       fileName: `Production_${reportDate}.png`,
@@ -126,11 +126,6 @@ export function useFactoryProductionTargetsData() {
       reportLabel: title,
       recipient: "production",
     });
-
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({}));
-      throw new Error(body.message || tr("productionWhatsappImageFailed"));
-    }
   };
 
   const sendWhatsappMutation = useMutation({
@@ -157,10 +152,6 @@ export function useFactoryProductionTargetsData() {
         finalize: true,
         records: buildRecords(),
       });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.message || tr("endProductionFailed"));
-      }
       return response.json();
     },
     onSuccess: () => {

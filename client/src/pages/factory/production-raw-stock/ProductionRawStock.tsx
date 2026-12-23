@@ -90,7 +90,6 @@ export default function ProductionRawStock() {
         date: mixBatchDate,
         fileName: `MixBatch_${mixBatchDate}.png`,
       });
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to send");
       return res.json();
     },
     onSuccess: () => {

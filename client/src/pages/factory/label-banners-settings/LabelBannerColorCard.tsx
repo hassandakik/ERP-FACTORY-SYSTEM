@@ -63,6 +63,7 @@ function BannerCardHeader({ c, isEditing, state }: { c: BannerColor; isEditing: 
           />
           {isEditing ? (
             <Input
+              aria-label="Color name"
               value={editLabel}
               onChange={(e) => setEditLabel(e.target.value)}
               className="h-7 text-sm font-semibold"
@@ -86,6 +87,7 @@ function BannerCardHeader({ c, isEditing, state }: { c: BannerColor; isEditing: 
         <div className="flex items-center gap-2 mt-1">
           <Label className="text-xs text-muted-foreground shrink-0">Color</Label>
           <input
+            aria-label="Color"
             type="color"
             value={editColorHex}
             onChange={(e) => setEditColorHex(e.target.value)}
@@ -187,6 +189,7 @@ function BannerUploadControls({
   return (
     <div className="flex gap-2 flex-wrap">
       <input
+        aria-label={`${c.label} banner file`}
         ref={(el) => {
           fileInputRefs.current[c.slug] = el;
         }}

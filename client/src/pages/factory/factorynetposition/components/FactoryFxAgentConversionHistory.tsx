@@ -7,11 +7,13 @@ import { voidAsync } from "@/lib/voidAsync";
 
 export function FactoryFxAgentConversionHistory({
   reversalHistory,
+  reversalHistoryFailed,
   canEdit,
   active,
   write,
 }: {
   reversalHistory: ReturnType<typeof useFactoryFxAgentWalletCardState>["reversalHistory"];
+  reversalHistoryFailed: boolean;
   canEdit: boolean;
   active: ReturnType<typeof useFactoryFxAgentWalletCardState>["active"];
   write: ReturnType<typeof useFactoryFxAgentWalletCardState>["write"];
@@ -19,6 +21,11 @@ export function FactoryFxAgentConversionHistory({
   return (
     <section className="space-y-3 rounded-lg border p-3" data-testid="fx-conversion-history">
       <h4 className="text-sm font-semibold">USD → EUR conversions and reversals</h4>
+      {reversalHistoryFailed && (
+        <p role="alert" className="text-sm text-destructive-soft-foreground">
+          Conversions could not be loaded.
+        </p>
+      )}
       {reversalHistory?.migrationRequired && (
         <p className="text-sm text-destructive">
           Apply the 20261020 FX reversal SQL migration before reversing conversions.
@@ -36,22 +43,7 @@ export function FactoryFxAgentConversionHistory({
           !reversalHistory.migrationRequired;
         return (
           <div key={item.id} className="space-y-2 rounded-md border p-3">
-            <div className="flex flex-wrap justify-between gap-2 text-sm">
-              <div>
-                <p className="font-medium">
-                  USD {fmt(item.usdAmount)} → EUR {fmt(item.eurAmount)}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {item.date.slice(0, 10)} · 1 EUR = USD {item.rate}
-                  {item.actor ? " · " + item.actor : ""}
-                </p>
-              </div>
-              {item.reversed ? (
-                <span className="text-xs text-muted-foreground">Reversed</span>
-              ) : item.hasLaterSettlement ? (
-                <span className="text-xs text-destructive">EUR used in a later payment — reversal blocked</span>
-              ) : null}
-            </div>
+            <ConversionSummary item={item} />
             {reversible && (
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button
@@ -75,10 +67,10 @@ export function FactoryFxAgentConversionHistory({
                     ) {
                       write.mutate({
                         path: "/api/factory/fx-agent-wallets/" + active.wallet.id + "/reverse-conversion",
+                        posts: true,
                         body: {
                           conversionId: item.id,
                           reason: "Factory FX conversion reversal confirmed by the operator",
-                          requestKey: crypto.randomUUID(),
                         },
                       });
                     }
@@ -92,5 +84,30 @@ export function FactoryFxAgentConversionHistory({
         );
       })}
     </section>
+  );
+}
+
+function ConversionSummary({
+  item,
+}: {
+  item: NonNullable<ReturnType<typeof useFactoryFxAgentWalletCardState>["reversalHistory"]>["conversions"][number];
+}) {
+  return (
+    <div className="flex flex-wrap justify-between gap-2 text-sm">
+      <div>
+        <p className="font-medium">
+          USD {fmt(item.usdAmount)} → EUR {fmt(item.eurAmount)}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {item.date.slice(0, 10)} · 1 EUR = USD {item.rate}
+          {item.actor ? " · " + item.actor : ""}
+        </p>
+      </div>
+      {item.reversed ? (
+        <span className="text-xs text-muted-foreground">Reversed</span>
+      ) : item.hasLaterSettlement ? (
+        <span className="text-xs text-destructive">EUR used in a later payment — reversal blocked</span>
+      ) : null}
+    </div>
   );
 }

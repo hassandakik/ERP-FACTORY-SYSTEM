@@ -19,7 +19,6 @@ export async function replenishPool(count = POOL_FETCH_SIZE): Promise<void> {
   _replenishing = true;
   try {
     const res = await apiRequest("POST", "/api/bale-label-prints/allocate-pool", { count });
-    if (!res.ok) return;
     const { refs } = (await res.json()) as { refs: string[] };
     if (!refs?.length) return;
     const now = Date.now();

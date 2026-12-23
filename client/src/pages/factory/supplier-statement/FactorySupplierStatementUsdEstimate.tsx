@@ -25,15 +25,7 @@ export function FactorySupplierStatementUsdEstimate({
 }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <TrendingUp className="h-5 w-5" />
-          Estimated USD Outstanding
-          <Badge variant="outline" className="ms-1">
-            Admin Only
-          </Badge>
-        </CardTitle>
-      </CardHeader>
+      <UsdEstimateHeader />
       <CardContent>
         <p className="text-sm text-muted-foreground mb-4">
           Approximate USD equivalent of what is still outstanding to this supplier (after commission deduction and
@@ -47,6 +39,7 @@ export function FactorySupplierStatementUsdEstimate({
               <div key={cc} className="space-y-1">
                 <Label className="text-xs text-muted-foreground">1 {cc} = USD</Label>
                 <NumericInput
+                  aria-label={`1 ${cc} = USD`}
                   placeholder="0.00"
                   value={estimatedRates[cc] || ""}
                   onChange={(e) => setEstimatedRates((prev) => ({ ...prev, [cc]: e.target.value }))}
@@ -86,5 +79,19 @@ export function FactorySupplierStatementUsdEstimate({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function UsdEstimateHeader() {
+  return (
+    <CardHeader>
+      <CardTitle className="flex items-center gap-2">
+        <TrendingUp className="h-5 w-5" />
+        Estimated USD Outstanding
+        <Badge variant="outline" className="ms-1">
+          Admin Only
+        </Badge>
+      </CardTitle>
+    </CardHeader>
   );
 }

@@ -20,16 +20,6 @@ export function useFactorySettingsMaintenanceTools() {
   const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
   const [settings, setSettings] = useState<FactorySettingsData>(defaultSettings);
 
-  const [prodWaGroupId, setProdWaGroupId] = useState("");
-  const [prodWaSearch, setProdWaSearch] = useState("");
-  const [prodWaPickerOpen, setProdWaPickerOpen] = useState(false);
-  const [weeklyWaGroupId, setWeeklyWaGroupId] = useState("");
-  const [weeklyWaSearch, setWeeklyWaSearch] = useState("");
-  const [weeklyWaPickerOpen, setWeeklyWaPickerOpen] = useState(false);
-  const [attendanceWaGroupId, setAttendanceWaGroupId] = useState("");
-  const [attendanceWaSearch, setAttendanceWaSearch] = useState("");
-  const [attendanceWaPickerOpen, setAttendanceWaPickerOpen] = useState(false);
-
   const initialRenameDefaults = factoryRenameDefaults();
   const [codePrefix, setCodePrefix] = useState(initialRenameDefaults.codePrefix);
   const [findStr, setFindStr] = useState(initialRenameDefaults.find);
@@ -60,10 +50,6 @@ export function useFactorySettingsMaintenanceTools() {
   const ocPreviewMutation = useMutation({
     mutationFn: async () => {
       const res = await factoryApiRequest("GET", "/api/factory/admin/other-charges-currency-preview");
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Failed");
-      }
       return res.json() as Promise<{ containers: OcContainer[] }>;
     },
     onSuccess: (data) => {
@@ -82,10 +68,6 @@ export function useFactorySettingsMaintenanceTools() {
   const ocFixMutation = useMutation({
     mutationFn: async (containerIds: number[]) => {
       const res = await factoryApiRequest("POST", "/api/factory/admin/fix-other-charges-currency", { containerIds });
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Failed");
-      }
       return res.json() as Promise<{ fixed: number }>;
     },
     onSuccess: (data) => {
@@ -232,9 +214,6 @@ export function useFactorySettingsMaintenanceTools() {
   });
   return {
     applyMutation,
-    attendanceWaGroupId,
-    attendanceWaPickerOpen,
-    attendanceWaSearch,
     baleFileInputRef,
     baleImportFile,
     baleImportLocationId,
@@ -254,15 +233,9 @@ export function useFactorySettingsMaintenanceTools() {
     ocPreview,
     ocPreviewMutation,
     previewMutation,
-    prodWaGroupId,
-    prodWaPickerOpen,
-    prodWaSearch,
     renamePreview,
     replaceStr,
     selectedCompany,
-    setAttendanceWaGroupId,
-    setAttendanceWaPickerOpen,
-    setAttendanceWaSearch,
     setBaleImportFile,
     setBaleImportLocationId,
     setBaleImportResult,
@@ -271,19 +244,10 @@ export function useFactorySettingsMaintenanceTools() {
     setExcelFile,
     setExcelResult,
     setFindStr,
-    setProdWaGroupId,
-    setProdWaPickerOpen,
-    setProdWaSearch,
     setRenamePreview,
     setReplaceStr,
     setSettings,
-    setWeeklyWaGroupId,
-    setWeeklyWaPickerOpen,
-    setWeeklyWaSearch,
     settings,
     toast,
-    weeklyWaGroupId,
-    weeklyWaPickerOpen,
-    weeklyWaSearch,
   };
 }

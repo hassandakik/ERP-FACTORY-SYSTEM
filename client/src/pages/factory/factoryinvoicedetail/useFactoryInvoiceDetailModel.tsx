@@ -69,7 +69,6 @@ export function useFactoryInvoiceDetailModel() {
     getStatusBadge,
     repriceArticleMutation,
     repriceMutation,
-    repriceProductionMutation,
     unfinalizeMutation,
   } = useFactoryInvoiceDetailOrderMutations({
     assertCanChange,
@@ -170,7 +169,6 @@ export function useFactoryInvoiceDetailModel() {
     repriceMutation,
     repriceArticleMutation,
     unfinalizeMutation,
-    repriceProductionMutation,
     applyProformaMutation,
     exchangeMutation,
     removeBaleMutation,

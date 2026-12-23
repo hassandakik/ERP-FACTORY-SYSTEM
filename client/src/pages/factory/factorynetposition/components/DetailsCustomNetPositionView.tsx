@@ -28,7 +28,8 @@ export function CustomNetPositionView({
   const showAll = useCallback(() => {
     setHiddenKeys(new Set());
     try {
-      localStorage.removeItem(storageKey);
+      // An empty list, not a missing one: without it the older shared choice would hide the rows again.
+      localStorage.setItem(storageKey, "[]");
     } catch {
       // Storage is unavailable in private mode and can throw on quota; the value is a convenience, not state we need.
     }
@@ -58,11 +59,12 @@ export function CustomNetPositionView({
 
   // Count only hidden keys that match a row on screen for this date.
   const shownKeys = useMemo(
-    () => new Set([
-      ...forUsAccounts.map((a) => a.key),
-      ...onUsAccounts.map((a) => a.key),
-      ...payrollEmployees.map((e) => `payroll:${e.id}`),
-    ]),
+    () =>
+      new Set([
+        ...forUsAccounts.map((a) => a.key),
+        ...onUsAccounts.map((a) => a.key),
+        ...payrollEmployees.map((e) => `payroll:${e.id}`),
+      ]),
     [forUsAccounts, onUsAccounts, payrollEmployees]
   );
   const hiddenShownCount = [...shownKeys].filter((key) => hiddenKeys.has(key)).length;
@@ -99,10 +101,7 @@ export function CustomNetPositionView({
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
           {/* What We Have */}
           <div className="space-y-1">
-            <div className="flex items-center gap-1.5 mb-2">
-              <Plus className="h-3.5 w-3.5 text-success-soft-foreground shrink-0" />
-              <span className="text-xs font-semibold text-success-soft-foreground uppercase tracking-wide">What We Have</span>
-            </div>
+            <AssetsHeading />
             {forUsAccounts.map((a) => {
               const key = a.key;
               const hidden = hiddenKeys.has(key);
@@ -169,10 +168,7 @@ export function CustomNetPositionView({
 
           {/* What We Owe */}
           <div className="space-y-1">
-            <div className="flex items-center gap-1.5 mb-2">
-              <Minus className="h-3.5 w-3.5 text-destructive-soft-foreground shrink-0" />
-              <span className="text-xs font-semibold text-destructive-soft-foreground uppercase tracking-wide">What We Owe</span>
-            </div>
+            <LiabilitiesHeading />
 
             {payrollRow && !payrollMatchesReport && (isPayrollError || !!payrollData) && (
               <p role="status" className="text-xs text-warning-soft-foreground px-3 py-1">
@@ -258,5 +254,25 @@ export function CustomNetPositionView({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function AssetsHeading() {
+  return (
+    <div className="flex items-center gap-1.5 mb-2">
+      <Plus className="h-3.5 w-3.5 text-success-soft-foreground shrink-0" />
+      <span className="text-xs font-semibold text-success-soft-foreground uppercase tracking-wide">What We Have</span>
+    </div>
+  );
+}
+
+function LiabilitiesHeading() {
+  return (
+    <div className="flex items-center gap-1.5 mb-2">
+      <Minus className="h-3.5 w-3.5 text-destructive-soft-foreground shrink-0" />
+      <span className="text-xs font-semibold text-destructive-soft-foreground uppercase tracking-wide">
+        What We Owe
+      </span>
+    </div>
   );
 }

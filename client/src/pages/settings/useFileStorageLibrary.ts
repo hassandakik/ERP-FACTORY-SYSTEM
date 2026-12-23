@@ -47,8 +47,11 @@ export function useFileUpload(selectedFolderId: FolderSelection) {
     },
     onSuccess: () => {
       toast({ title: "File uploaded" });
-      if (fileInputRef.current) fileInputRef.current.value = "";
       void queryClient.invalidateQueries({ queryKey: ["/api/files"] });
+    },
+    // Also after a failure, so choosing the same file again retries it.
+    onSettled: () => {
+      if (fileInputRef.current) fileInputRef.current.value = "";
     },
     onError: (e: ClientErrorLike) => {
       if (!e?._handledGlobally) toast({ title: "Upload failed", description: e.message, variant: "destructive" });
@@ -61,6 +64,13 @@ export function useFileUpload(selectedFolderId: FolderSelection) {
   };
 }
 
+/** The visible name, keeping the stored file's extension when a rename left it out. */
+function downloadName(file: StoredFile): string {
+  const extension = /\.[a-z0-9]+$/i.exec(file.fileName)?.[0] ?? "";
+  const name = visibleName(file);
+  return name.toLowerCase().endsWith(extension.toLowerCase()) ? name : name + extension;
+}
+
 /** Download a stored file under its visible name. */
 export function useFileDownload() {
   const { toast } = useToast();
@@ -69,7 +79,7 @@ export function useFileDownload() {
       const res = await fetch(`/api/files/${file.id}/download`, { credentials: "include" });
       if (!res.ok) throw new Error("Download failed");
       const blob = await res.blob();
-      downloadBlob(blob, visibleName(file));
+      downloadBlob(blob, downloadName(file));
     } catch {
       toast({ title: "Download failed", variant: "destructive" });
     }

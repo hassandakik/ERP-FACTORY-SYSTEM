@@ -102,10 +102,6 @@ export function useFactoryPendingInvoicesState() {
   const deleteMutation = useMutation({
     mutationFn: async (orderId: number) => {
       const res = await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}`);
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Failed to delete");
-      }
       return res.json();
     },
     onSuccess: () => {
@@ -125,13 +121,13 @@ export function useFactoryPendingInvoicesState() {
   const allOrders = [...pendingOrders, ...verifiedOrders, ...finalizedOrders];
   const isLoading = pendingLoading || verifiedLoading || finalizedLoading;
   const hasLoadError = pendingError || verifiedError || finalizedError;
-  const resolveFilteredOrders = () => statusFilter === "ALL"
-    ? allOrders
-    : statusFilter === "PENDING_VERIFIED"
-      ? allOrders.filter((o) => o.status === "PENDING_VERIFICATION" || o.status === "VERIFIED")
-      : allOrders.filter((o) => o.status === statusFilter);
-  const filteredOrders =
-    resolveFilteredOrders();
+  const resolveFilteredOrders = () =>
+    statusFilter === "ALL"
+      ? allOrders
+      : statusFilter === "PENDING_VERIFIED"
+        ? allOrders.filter((o) => o.status === "PENDING_VERIFICATION" || o.status === "VERIFIED")
+        : allOrders.filter((o) => o.status === statusFilter);
+  const filteredOrders = resolveFilteredOrders();
 
   const ready = listComplete && !isLoading && !hasLoadError;
   const columnRules = usePendingInvoiceColumnRules(filteredOrders, statusFilter, ready);

@@ -1,5 +1,23 @@
 [
   {
+    "version": "3.39.1",
+    "date": "2026-12-23",
+    "changes": [
+      "Blank cells in a price import no longer set prices to zero.",
+      "Attendance that failed to load is no longer saved as absent, and the payroll preview leaves out deductions you removed.",
+      "Retrying a failed FX wallet save no longer posts it twice.",
+      "Factory POS refreshes stock after each sale, and phone sales can no longer exceed the stock.",
+      "Fixed crashes or endless loading on the Waste, Daybook and transporter statement pages, and the supplier statement for users with one company.",
+      "Factory snapshot, net position, broker statement and waste percentages now show correct amounts and signs.",
+      "Supplier and commission deletes say exactly what they do, and lists refresh after each change.",
+      "Reconciling worker balances now requires a successful preview first.",
+      "Stock item history opens the real voucher, and unsaved transfer drafts and notes stay on screen when saving fails.",
+      "Pages that failed to load now say so and offer a retry instead of looking empty, and refused actions show the server's reason.",
+      "Many buttons, fields and progress bars now have names for screen readers.",
+      "Added more than a thousand automatic checks for the Factory, payroll, settings and report screens."
+    ]
+  },
+  {
     "version": "3.39.0",
     "date": "2026-12-23",
     "changes": [

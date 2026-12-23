@@ -20,7 +20,6 @@ export function useRawStockRecalculate() {
     fxUnresolvedRows,
     hiddenHistoricalCount,
     includeCompletedBatches,
-    includeFinalizedBales,
     includeHistoricalContainers,
     isLoading,
     isPreviewError,
@@ -55,7 +54,6 @@ export function useRawStockRecalculate() {
     setDetailBatchId,
     setExpandedBatchSources,
     setIncludeCompletedBatches,
-    setIncludeFinalizedBales,
     setIncludeHistoricalContainers,
     setManualRates,
     setPreparedReplayToken,
@@ -71,6 +69,7 @@ export function useRawStockRecalculate() {
     showReplayConfirmDialog,
     sourceMismatchLoading,
     sourceMismatches,
+    tabError,
     toast,
     unchangedCount,
     undoLog,
@@ -140,10 +139,14 @@ export function useRawStockRecalculate() {
     toast,
     wrapAdminAction,
   });
-  const { partialOffloadApplyMutation, partialOffloadLoading, partialOffloadScan, refetchPartialOffload } =
-    useRawStockPartialOffloadScan({ activeTab, modeApiRequest, toast });
+  const { partialOffloadError, ...partialOffload } = useRawStockPartialOffloadScan({
+    activeTab,
+    modeApiRequest,
+    toast,
+  });
 
   return {
+    tabError: tabError ?? (activeTab === "partialfix" ? partialOffloadError : null),
     wrapAdminAction,
     AdminDialog,
     selected,
@@ -163,8 +166,6 @@ export function useRawStockRecalculate() {
     setShowReplayConfirmDialog,
     replayConfirmText,
     setReplayConfirmText,
-    includeFinalizedBales,
-    setIncludeFinalizedBales,
     selectedSupplierIds,
     setSelectedSupplierIds,
     preparedReplayToken,
@@ -234,9 +235,6 @@ export function useRawStockRecalculate() {
     handleFixAllSources,
     sourceMismatchFixMutation,
     handleFixSourceMismatches,
-    partialOffloadScan,
-    partialOffloadLoading,
-    refetchPartialOffload,
-    partialOffloadApplyMutation,
+    ...partialOffload,
   };
 }

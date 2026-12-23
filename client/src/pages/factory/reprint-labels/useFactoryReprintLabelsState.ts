@@ -108,6 +108,12 @@ export function useFactoryReprintLabelsState() {
     return filterReprintBales(balesData, search, articleCodeFilters);
   }, [balesData, search, articleCodeFilters]);
 
+  // Only ticked bales the filter still shows are counted and printed.
+  const printableIds = useMemo(
+    () => new Set(filteredBales.filter((row) => selectedIds.has(row.bale.id)).map((row) => row.bale.id)),
+    [filteredBales, selectedIds]
+  );
+
   const selectedLocation = locations.find((l) => String(l.id) === selectedLocationId);
 
   const companyName = useOptionalCompany()?.selectedCompany?.name;
@@ -122,11 +128,11 @@ export function useFactoryReprintLabelsState() {
 
   const handlePrint = async () => {
     if (!recordChanges.allowed) return;
-    const rowsToPrint = filteredBales.filter((r) => selectedIds.has(r.bale.id));
+    const rowsToPrint = filteredBales.filter((r) => printableIds.has(r.bale.id));
     await reprintSelectedBales({ rowsToPrint, modeApiRequest, toast, openBrowserPrint });
   };
 
-  const allFilteredSelected = filteredBales.length > 0 && filteredBales.every((r) => selectedIds.has(r.bale.id));
+  const allFilteredSelected = filteredBales.length > 0 && printableIds.size === filteredBales.length;
   return {
     ...bales,
     ...filterState,
@@ -139,6 +145,7 @@ export function useFactoryReprintLabelsState() {
     openBrowserPrint,
     pendingLabels,
     recordChanges,
+    selectedIds: printableIds,
     selectedLocation,
     setDesignPickerOpen,
     uniqueArticleCodes,

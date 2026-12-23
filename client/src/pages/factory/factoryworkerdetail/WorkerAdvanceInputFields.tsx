@@ -18,8 +18,11 @@ export function WorkerAdvanceInputFields({
   return (
     <div className="flex items-center gap-3 flex-wrap">
       <div className="space-y-1">
-        <Label className="text-xs">Date</Label>
+        <Label className="text-xs" htmlFor="new-advance-date">
+          Date
+        </Label>
         <Input
+          id="new-advance-date"
           type="date"
           value={advanceDate}
           onChange={(e) => setAdvanceDate(e.target.value)}
@@ -28,8 +31,11 @@ export function WorkerAdvanceInputFields({
         />
       </div>
       <div className="space-y-1">
-        <Label className="text-xs">Amount ($)</Label>
+        <Label className="text-xs" htmlFor="new-advance-amount">
+          Amount ($)
+        </Label>
         <NumericInput
+          id="new-advance-amount"
           min="0"
           step="0.01"
           placeholder="0.00"
@@ -40,8 +46,11 @@ export function WorkerAdvanceInputFields({
         />
       </div>
       <div className="space-y-1">
-        <Label className="text-xs">Notes</Label>
+        <Label className="text-xs" htmlFor="new-advance-notes">
+          Notes
+        </Label>
         <Input
+          id="new-advance-notes"
           placeholder="Optional"
           value={advanceNotes}
           onChange={(e) => setAdvanceNotes(e.target.value)}

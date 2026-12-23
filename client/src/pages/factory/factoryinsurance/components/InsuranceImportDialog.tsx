@@ -91,24 +91,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="rounded-md border bg-muted/30 p-3 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-medium">Workbook format</p>
-              <Button asChild variant="outline" size="sm" data-testid="button-download-insurance-template">
-                <a href="/api/insurance/import/template" download="Insurance_Import_Template.xlsx">
-                  <Download className="h-4 w-4" />
-                  Download Template
-                </a>
-              </Button>
-            </div>
-            <ul className="mt-1 list-disc space-y-1 ps-5 text-muted-foreground">
-              <li>Name sheets “January”, “February”, etc. The selected year below is used for plain month names.</li>
-              <li>Sheet names such as “January 2026” or “2026-01” keep their own year.</li>
-              <li>Each sheet needs columns named “Name” and “Monthly Amount”.</li>
-              <li>Optional columns: Start Date, Insurance Number, Nationality, Position, Date of Birth, Notes.</li>
-              <li>Existing names are updated without replacing their saved personal details.</li>
-            </ul>
-          </div>
+          <WorkbookFormatHelp />
 
           <div className="grid gap-3 sm:grid-cols-[140px_1fr_auto] sm:items-end">
             <div className="space-y-1">
@@ -135,6 +118,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
                 setFile(event.target.files?.[0] ?? null);
                 setPreview(null);
               }}
+              aria-label="Workbook"
               data-testid="input-insurance-import-file"
             />
             <Button
@@ -179,6 +163,17 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function TemplateDownloadButton() {
+  return (
+    <Button asChild variant="outline" size="sm" data-testid="button-download-insurance-template">
+      <a href="/api/insurance/import/template" download="Insurance_Import_Template.xlsx">
+        <Download className="h-4 w-4" />
+        Download Template
+      </a>
+    </Button>
   );
 }
 
@@ -250,5 +245,23 @@ function renderPreview(preview: InsuranceImportPreview | null) {
         )}
       </div>
     )
+  );
+}
+
+function WorkbookFormatHelp() {
+  return (
+    <div className="rounded-md border bg-muted/30 p-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-medium">Workbook format</p>
+        <TemplateDownloadButton />
+      </div>
+      <ul className="mt-1 list-disc space-y-1 ps-5 text-muted-foreground">
+        <li>Name sheets “January”, “February”, etc. The selected year below is used for plain month names.</li>
+        <li>Sheet names such as “January 2026” or “2026-01” keep their own year.</li>
+        <li>Each sheet needs columns named “Name” and “Monthly Amount”.</li>
+        <li>Optional columns: Start Date, Insurance Number, Nationality, Position, Date of Birth, Notes.</li>
+        <li>Existing names are updated without replacing their saved personal details.</li>
+      </ul>
+    </div>
   );
 }

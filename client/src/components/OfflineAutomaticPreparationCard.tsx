@@ -81,12 +81,16 @@ function AutomaticPreparationProgress({
 }: {
   status: NonNullable<ReturnType<typeof getOfflineBackgroundStatus>>;
 }) {
-  const { tNode } = useModuleTranslation(offlineWorkspaceCatalog);
+  const { t, tNode } = useModuleTranslation(offlineWorkspaceCatalog);
   return (
     <>
       {status.total > 0 && (
         <>
-          <Progress value={(100 * status.completed) / status.total} className="h-2" />
+          <Progress
+            aria-label={t("offline.auto.title")}
+            value={(100 * status.completed) / status.total}
+            className="h-2"
+          />
           <p className="text-xs text-muted-foreground">
             {tNode("offline.auto.progress", {
               completed: status.completed,

@@ -1,8 +1,9 @@
 // Extracted from ./useAdvancesModel.tsx to keep that module under the source-size cap.
+import { assertRecordChange } from "../utils";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useAdvancesDataModel, wasHandledGlobally } from "./useAdvancesDataModel";
+import { useAdvancesDataModel, readAdvances, wasHandledGlobally } from "./useAdvancesDataModel";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 export function useAdvancesMutations({
@@ -27,6 +28,7 @@ export function useAdvancesMutations({
   setReverseTarget,
   setSelectedIds,
   toast,
+  keyOf,
 }: Pick<
   Awaited<ReturnType<typeof useAdvancesDataModel>>,
   | "advances"
@@ -51,17 +53,16 @@ export function useAdvancesMutations({
   | "setReverseTarget"
   | "setSelectedIds"
   | "toast"
+  | "keyOf"
 >) {
   const repayAuditMutation = useMutation({
     mutationFn: async (form: ReturnType<typeof useAdvancesDataModel>["repayAuditForm"]) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      assertRecordChange(recordChanges);
       const res = await apiRequest("POST", "/api/factory/advances/post-repayment-vouchers", {
         cashAccountId: parseInt(form.cashAccountId),
         repaymentDate: form.repaymentDate,
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || "Failed");
-      return json;
+      return res.json();
     },
     onSuccess: (data) => {
       toast({ title: "Repayment entries posted", description: data.message });
@@ -89,28 +90,26 @@ export function useAdvancesMutations({
     changed: boolean;
   }
 
-  const { data: reconcilePreview, isLoading: reconcilePreviewLoading } = useQuery<{
+  const {
+    data: reconcilePreview,
+    isLoading: reconcilePreviewLoading,
+    isError: reconcilePreviewFailed,
+    refetch: refetchReconcilePreview,
+  } = useQuery<{
     changes: ReconcileChange[];
     totalAdvances: number;
   }>({
-    queryKey: ["/api/factory/advances/reconcile/preview"],
-    queryFn: async () => {
-      const res = await fetch("/api/factory/advances/reconcile/preview", { credentials: "include" });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || "Preview failed");
-      return json;
-    },
+    queryKey: keyOf("/api/factory/advances/reconcile/preview"),
+    queryFn: () => readAdvances("/api/factory/advances/reconcile/preview"),
     enabled: reconcileOpen,
     staleTime: 15000,
   });
 
   const reconcileMutation = useMutation({
     mutationFn: async () => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      assertRecordChange(recordChanges);
       const res = await apiRequest("POST", "/api/factory/advances/reconcile", {});
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || "Reconciliation failed");
-      return json;
+      return res.json();
     },
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
@@ -127,7 +126,7 @@ export function useAdvancesMutations({
 
   const createMutation = useMutation({
     mutationFn: async (values: typeof form = form) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      assertRecordChange(recordChanges);
       const res = await apiRequest("POST", `/api/factory/workers/${values.workerId}/advances`, {
         advanceDate: values.advanceDate,
         amount: values.amount,
@@ -135,9 +134,7 @@ export function useAdvancesMutations({
         notes: values.notes || undefined,
         repaymentType: values.repaymentType,
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to create advance");
-      return data;
+      return res.json();
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
@@ -161,7 +158,7 @@ export function useAdvancesMutations({
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      assertRecordChange(recordChanges);
       const res = await fetch(`/api/factory/advances/${id}`, { method: "DELETE", credentials: "include" });
       if (!res.ok) {
         const err = await res.json();
@@ -183,11 +180,9 @@ export function useAdvancesMutations({
 
   const reverseMutation = useMutation({
     mutationFn: async (id: number) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      assertRecordChange(recordChanges);
       const res = await apiRequest("POST", `/api/factory/advances/${id}/reverse`, {});
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to reverse advance");
-      return data;
+      return res.json();
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
@@ -203,7 +198,7 @@ export function useAdvancesMutations({
 
   const bulkMutation = useMutation({
     mutationFn: async () => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      assertRecordChange(recordChanges);
       const items = Array.from(bulkSelected)
         .map((wid) => ({ workerId: wid, amount: bulkAmounts[wid] || "" }))
         .filter((i) => parseFloat(i.amount) > 0);
@@ -214,9 +209,7 @@ export function useAdvancesMutations({
         repaymentType: bulkForm.repaymentType,
         notes: bulkForm.notes || undefined,
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to create bulk advances");
-      return data;
+      return res.json();
     },
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
@@ -240,14 +233,12 @@ export function useAdvancesMutations({
 
   const bulkUpdateCashAccountMutation = useMutation({
     mutationFn: async () => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      assertRecordChange(recordChanges);
       const res = await apiRequest("POST", "/api/factory/advances/bulk-update-cash-account", {
         advanceIds: Array.from(selectedIds),
         cashAccountId: parseInt(bulkCashAccountId),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to update cash accounts");
-      return data;
+      return res.json();
     },
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
@@ -286,6 +277,8 @@ export function useAdvancesMutations({
     reconcileOpen,
     reconcilePreview,
     reconcilePreviewLoading,
+    reconcilePreviewFailed,
+    refetchReconcilePreview,
     repayAuditMutation,
     reverseMutation,
     setReconcileOpen,

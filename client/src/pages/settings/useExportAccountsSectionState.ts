@@ -1,10 +1,10 @@
 // Extracted from ./ExportAccountsSection.tsx
+import { addSheetForChunk, MAX_ROWS_PER_SHEET, type AccountTransactionRow } from "./accountExportSheets";
 import { searchAny } from "@shared/searchNormalization";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
-import type { ExcelJS } from "@/lib/excelHelper";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import { selectAccountsArray, type AccountsAllPayload } from "@/lib/accountsAllPayload";
@@ -20,18 +20,13 @@ interface ExportAccount {
   balanceSide?: string | null;
 }
 
-interface AccountTransactionRow {
-  debitAmount?: string | number | null;
-  creditAmount?: string | number | null;
-  voucherDate?: string | null;
-  voucherNumber?: string | null;
-  voucherType?: string | null;
-  narration?: string | null;
-  voucherDescription?: string | null;
+/** Ids repeat between account types: ledger account 5 and customer 5 are different accounts. */
+export function accountKey(account: Pick<ExportAccount, "type" | "accountId">): string {
+  return `${account.type || "ledger"}:${account.accountId}`;
 }
 
 export function useExportAccountsSectionState() {
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [exporting, setExporting] = useState(false);
@@ -72,7 +67,7 @@ export function useExportAccountsSectionState() {
       (typeOrder.indexOf(b) === -1 ? 99 : typeOrder.indexOf(b))
   );
 
-  const toggleAccount = (id: number) => {
+  const toggleAccount = (id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -83,7 +78,7 @@ export function useExportAccountsSectionState() {
 
   const selectAll = () =>
     setSelectedIds(
-      new Set(filtered.filter((a) => a.type !== "customer" && Number(a.balance ?? 0) !== 0).map((a) => a.accountId))
+      new Set(filtered.filter((a) => a.type !== "customer" && Number(a.balance ?? 0) !== 0).map(accountKey))
     );
   const clearAll = () => setSelectedIds(new Set());
 
@@ -98,73 +93,8 @@ export function useExportAccountsSectionState() {
     if (acc.type === "factoryWorker") {
       return `/api/factory/workers/${acc.accountId}/statement${qs}`;
     }
-    const accountType = (acc.type || "").toLowerCase().replace(/ /g, "-");
+    const accountType = (acc.type || "ledger").toLowerCase().replace(/ /g, "-");
     return `/api/accounts/${accountType}/${acc.accountId}/transactions${qs}`;
-  };
-
-  const MAX_ROWS_PER_SHEET = 60000;
-
-  const addSheetForChunk = (
-    wb: ExcelJS.Workbook,
-    { baseName, part, totalParts, txnsChunk, startBalance }: AccountSheetChunk
-  ) => {
-    const suffix = totalParts > 1 ? ` ${part}` : "";
-    const rawName = `${baseName}${suffix}`;
-    const sheetName = rawName.replace(/[\\/?*[\]:]/g, "").substring(0, 31);
-    const ws = wb.addWorksheet(sheetName);
-
-    ws.columns = [
-      { header: "Date", key: "date", width: 14 },
-      { header: "Voucher No.", key: "voucherNo", width: 16 },
-      { header: "Type", key: "type", width: 16 },
-      { header: "Description", key: "description", width: 40 },
-      { header: "Debit", key: "debit", width: 14 },
-      { header: "Credit", key: "credit", width: 14 },
-      { header: "Balance", key: "balance", width: 14 },
-    ];
-
-    const headerRow = ws.getRow(1);
-    headerRow.font = { bold: true, size: 11 };
-    headerRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE8EAF6" } };
-    headerRow.alignment = { horizontal: "center" };
-    let runningBalance = startBalance;
-    for (const txn of txnsChunk) {
-      const debit = parseFloat(String(txn.debitAmount || "0"));
-      const credit = parseFloat(String(txn.creditAmount || "0"));
-      runningBalance += debit - credit;
-      const buildAddRowInput = () => ({
-        date: txn.voucherDate ? new Date(txn.voucherDate).toLocaleDateString("en-GB") : "",
-        voucherNo: txn.voucherNumber || "",
-        type: txn.voucherType || "",
-        description: txn.narration || txn.voucherDescription || "",
-        debit: debit > 0 ? debit : null,
-        credit: credit > 0 ? credit : null,
-        balance: runningBalance,
-      });
-      const row = ws.addRow(buildAddRowInput());
-      row.getCell("balance").font = { color: { argb: runningBalance >= 0 ? "FF1B5E20" : "FFB71C1C" } };
-    }
-
-    if (txnsChunk.length > 0) {
-      const totalRow = ws.addRow({
-        date: "",
-        voucherNo: "",
-        type: "",
-        description: "TOTAL",
-        debit: { formula: `SUM(E2:E${txnsChunk.length + 1})` },
-        credit: { formula: `SUM(F2:F${txnsChunk.length + 1})` },
-        balance: "",
-      });
-      totalRow.font = { bold: true };
-      totalRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF5F5F5" } };
-    }
-
-    ["debit", "credit", "balance"].forEach((key) => {
-      ws.getColumn(key).numFmt = "#,##0.00";
-      ws.getColumn(key).alignment = { horizontal: "right" };
-    });
-
-    return runningBalance;
   };
 
   const handleExport = async () => {
@@ -183,19 +113,15 @@ export function useExportAccountsSectionState() {
       wb.creator = "ERP System";
       wb.created = new Date();
 
-      for (const accId of selectedIds) {
-        const acc = allAccounts.find((a) => a.accountId === accId);
+      for (const key of selectedIds) {
+        const acc = allAccounts.find((a) => accountKey(a) === key);
         if (!acc) continue;
 
-        let txns = [];
-        try {
-          const res = await fetch(getTransactionUrl(acc), { credentials: "include" });
-          if (res.ok) txns = await res.json();
-        } catch {
-          // Best-effort side request; the user-visible flow does not depend on it completing.
-        }
-
-        const baseName = acc.name.replace(/[\\/?*[\]:]/g, "").substring(0, 28) || `Acct_${accId}`;
+        const res = await fetch(getTransactionUrl(acc), { credentials: "include" });
+        // An empty sheet would read as "no transactions", so a failed account stops the export.
+        if (!res.ok) throw new Error(`${acc.name}: HTTP ${res.status}`);
+        const txns: AccountTransactionRow[] = await res.json();
+        const baseName = acc.name.replace(/[\\/?*[\]:]/g, "").substring(0, 28) || `Acct_${acc.accountId}`;
 
         if (txns.length <= MAX_ROWS_PER_SHEET) {
           addSheetForChunk(wb, { baseName, part: 1, totalParts: 1, txnsChunk: txns, startBalance: 0 });
@@ -246,14 +172,6 @@ export function useExportAccountsSectionState() {
     handleExport,
   };
 }
-
-type AccountSheetChunk = {
-  baseName: string;
-  part: number;
-  totalParts: number;
-  txnsChunk: AccountTransactionRow[];
-  startBalance: number;
-};
 
 const typeOrder = [
   "ledger",

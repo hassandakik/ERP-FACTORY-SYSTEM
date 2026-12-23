@@ -20,7 +20,7 @@ export function PreparationProgress({ state }: { state: ReturnType<typeof useOff
               <span className="truncate max-w-[70%]">{progress.currentLabel}</span>
               <span>{progress.percent}%</span>
             </div>
-            <Progress value={progress.percent} className="h-2" />
+            <Progress aria-label={progress.currentLabel} value={progress.percent} className="h-2" />
             <div className="flex gap-4 text-xs text-muted-foreground">
               <span>
                 {mtNode("offline-workspace.offlinePrepPanelContent.completed", {

@@ -142,7 +142,6 @@ export function useFactoryDispatchBatchScanState() {
   const removeMutation = useMutation({
     mutationFn: async (scanId: number) => {
       const res = await apiRequest("DELETE", `/api/factory/dispatch-bale-scans/${scanId}`, {});
-      if (!res.ok) throw new Error((await res.json()).message);
       return res.json();
     },
     onSuccess: () => {
@@ -163,7 +162,6 @@ export function useFactoryDispatchBatchScanState() {
     mutationFn: async () => {
       if (OFFLINE_MODE_ENABLED) await assertFactoryScansConfirmed();
       const res = await apiRequest("POST", `/api/factory/dispatch-truck-rides/${rideId}/dispatch`, {});
-      if (!res.ok) throw new Error((await res.json()).message);
       return res.json();
     },
     onSuccess: () => {

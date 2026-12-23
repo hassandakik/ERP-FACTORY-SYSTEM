@@ -84,7 +84,6 @@ export function useAccountDisplayOrder(enabled = true) {
   const save = useMutation({
     mutationFn: async (nodes: DisplayNode[]) => {
       const r = await apiRequest("PUT", url, { nodes });
-      if (!r.ok) throw new Error("Unable to save account order");
       return r.json() as Promise<DisplayLayout>;
     },
     onMutate: async (nodes) => {

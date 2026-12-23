@@ -233,7 +233,7 @@ export function ProductionBonusCheckoutPeriodControls({
             setSelected([]);
           }}
         >
-          <SelectTrigger className="h-10">
+          <SelectTrigger className="h-10" aria-label={t("method")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

@@ -92,6 +92,7 @@ export function UserPicker({
                 handleSelect(filtered[0]);
               }
             }}
+            aria-label="Search user to add…"
             placeholder="Search user to add…"
             className="h-8 text-sm"
             disabled={disabled}
@@ -116,23 +117,28 @@ export function UserPicker({
       {open && filtered.length > 0 && search.trim() !== "" && (
         <div className="absolute start-0 end-0 top-full mt-1 z-50 rounded-md border bg-popover shadow-md overflow-hidden">
           {filtered.slice(0, 8).map((u) => (
-            <button
-              key={u.id}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-sm hover-elevate text-start"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                handleSelect(u);
-              }}
-              data-testid={`option-user-${u.id}`}
-            >
-              <span className="flex items-center justify-center h-6 w-6 rounded-full bg-muted text-[11px] font-semibold shrink-0">
-                {initials(u.username)}
-              </span>
-              <span>{u.username}</span>
-            </button>
+            <UserSuggestion key={u.id} u={u} handleSelect={handleSelect} />
           ))}
         </div>
       )}
     </div>
+  );
+}
+
+function UserSuggestion({ u, handleSelect }: { u: UserItem; handleSelect: (user: UserItem) => void }) {
+  return (
+    <button
+      className="w-full flex items-center gap-2.5 px-3 py-2 text-sm hover-elevate text-start"
+      onMouseDown={(e) => {
+        e.preventDefault();
+        handleSelect(u);
+      }}
+      data-testid={`option-user-${u.id}`}
+    >
+      <span className="flex items-center justify-center h-6 w-6 rounded-full bg-muted text-[11px] font-semibold shrink-0">
+        {initials(u.username)}
+      </span>
+      <span>{u.username}</span>
+    </button>
   );
 }

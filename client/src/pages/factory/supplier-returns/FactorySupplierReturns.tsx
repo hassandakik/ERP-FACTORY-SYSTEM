@@ -43,6 +43,7 @@ export default function FactorySupplierReturns() {
     setPreviewSupplierId,
     setRawRows,
     setReason,
+    setReceipt,
     setRequestKey,
     setReturnDate,
     setSourceFile,
@@ -56,13 +57,7 @@ export default function FactorySupplierReturns() {
   return (
     <div className="space-y-5 max-w-full" data-testid="factory-supplier-returns">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-semibold flex items-center gap-2">
-            <PackageMinus className="h-5 w-5" />
-            {copy.header}
-          </h2>
-          <p className="text-sm text-muted-foreground mt-1">{copy.intro}</p>
-        </div>
+        <ReturnsTitle copy={copy} />
         <Button variant="outline" onClick={() => void downloadTemplate()}>
           <Download className="h-4 w-4 me-2" />
           {copy.template}
@@ -87,6 +82,7 @@ export default function FactorySupplierReturns() {
         setPreviewSupplierId={setPreviewSupplierId}
         setRawRows={setRawRows}
         setReason={setReason}
+        setReceipt={setReceipt}
         setRequestKey={setRequestKey}
         setReturnDate={setReturnDate}
         setSourceFile={setSourceFile}
@@ -165,6 +161,18 @@ export default function FactorySupplierReturns() {
         openBatch={openBatch}
         selectedBatch={selectedBatch}
       />
+    </div>
+  );
+}
+
+function ReturnsTitle({ copy }: { copy: ReturnType<typeof useFactorySupplierReturnsState>["copy"] }) {
+  return (
+    <div>
+      <h2 className="text-xl font-semibold flex items-center gap-2">
+        <PackageMinus className="h-5 w-5" />
+        {copy.header}
+      </h2>
+      <p className="text-sm text-muted-foreground mt-1">{copy.intro}</p>
     </div>
   );
 }

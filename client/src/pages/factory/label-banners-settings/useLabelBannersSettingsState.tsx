@@ -18,73 +18,15 @@ function slugify(label: string): string {
 }
 
 export function useLabelBannersSettingsState() {
-  const labelBannersSettingsData = useLabelBannersSettingsData();
-  const {
-    fileInputRefs,
-    addFileInputRef,
-    uploadingSlot,
-    revertingSlot,
-    editingSlug,
-    setEditingSlug,
-    editLabel,
-    setEditLabel,
-    editColorHex,
-    setEditColorHex,
-    addOpen,
-    setAddOpen,
-    addLabel,
-    setAddLabel,
-    addColorHex,
-    setAddColorHex,
-    addFile,
-    setAddFile,
-    addingColor,
-    isLoading,
-    colors,
-    uploadMutation,
-    revertMutation,
-    editMutation,
-    deleteMutation,
-    handleAddSubmit,
-  } = labelBannersSettingsData;
+  const data = useLabelBannersSettingsData();
 
   const startEdit = (c: ColorRow) => {
-    setEditingSlug(c.slug);
-    setEditLabel(c.label);
-    setEditColorHex(c.colorHex);
+    data.setEditingSlug(c.slug);
+    data.setEditLabel(c.label);
+    data.setEditColorHex(c.colorHex);
   };
 
-  const slugPreview = slugify(addLabel);
-  return {
-    addColorHex,
-    addFile,
-    addFileInputRef,
-    addLabel,
-    addOpen,
-    addingColor,
-    colors,
-    deleteMutation,
-    editColorHex,
-    editLabel,
-    editMutation,
-    editingSlug,
-    fileInputRefs,
-    handleAddSubmit,
-    isLoading,
-    revertMutation,
-    revertingSlot,
-    setAddColorHex,
-    setAddFile,
-    setAddLabel,
-    setAddOpen,
-    setEditColorHex,
-    setEditLabel,
-    setEditingSlug,
-    slugPreview,
-    startEdit,
-    uploadMutation,
-    uploadingSlot,
-  };
+  return { ...data, startEdit, slugPreview: slugify(data.addLabel) };
 }
 
 export function LabelBannersSettingsCardAddColorForm({
@@ -135,8 +77,11 @@ export function LabelBannersSettingsCardAddColorForm({
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-1">
-          <Label className="text-xs">Name</Label>
+          <Label htmlFor="add-color-name" className="text-xs">
+            Name
+          </Label>
           <Input
+            id="add-color-name"
             placeholder="e.g. Blue Ocean"
             value={addLabel}
             onChange={(e) => setAddLabel(e.target.value)}
@@ -149,19 +94,7 @@ export function LabelBannersSettingsCardAddColorForm({
           )}
         </div>
 
-        <div className="space-y-1">
-          <Label className="text-xs">Dot Color</Label>
-          <div className="flex items-center gap-2">
-            <input
-              type="color"
-              value={addColorHex}
-              onChange={(e) => setAddColorHex(e.target.value)}
-              className="h-8 w-14 rounded-sm cursor-pointer border border-border bg-transparent p-0.5"
-              data-testid="input-add-color-hex"
-            />
-            <span className="text-xs text-muted-foreground font-mono">{addColorHex}</span>
-          </div>
-        </div>
+        <DotColorField addColorHex={addColorHex} setAddColorHex={setAddColorHex} />
 
         <LabelBannersAddColorFileField addFileInputRef={addFileInputRef} setAddFile={setAddFile} addFile={addFile} />
 
@@ -181,5 +114,32 @@ export function LabelBannersSettingsCardAddColorForm({
         </Button>
       </CardContent>
     </Card>
+  );
+}
+
+function DotColorField({
+  addColorHex,
+  setAddColorHex,
+}: {
+  addColorHex: string;
+  setAddColorHex: (value: string) => void;
+}) {
+  return (
+    <div className="space-y-1">
+      <Label htmlFor="add-color-dot" className="text-xs">
+        Dot Color
+      </Label>
+      <div className="flex items-center gap-2">
+        <input
+          id="add-color-dot"
+          type="color"
+          value={addColorHex}
+          onChange={(e) => setAddColorHex(e.target.value)}
+          className="h-8 w-14 rounded-sm cursor-pointer border border-border bg-transparent p-0.5"
+          data-testid="input-add-color-hex"
+        />
+        <span className="text-xs text-muted-foreground font-mono">{addColorHex}</span>
+      </div>
+    </div>
   );
 }

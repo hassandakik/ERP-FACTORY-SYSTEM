@@ -1,4 +1,5 @@
 // Extracted from ./StockEntryTab.tsx to keep that module under the source-size cap.
+import { apiRequest } from "@/lib/queryClient";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -36,6 +37,24 @@ export interface StockEntryTabProps {
   onOpenHistory?: () => void;
 }
 
+async function fetchProductionPositions(entryDate: string): Promise<StockEntryProductionPosition[]> {
+  const response = await fetch(`/api/factory/production-positions?asOf=${encodeURIComponent(entryDate)}`, {
+    credentials: "include",
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(payload?.message || "Failed to load production positions");
+  return payload as StockEntryProductionPosition[];
+}
+
+/** Active workers of the chosen category; everyone active when it is "all" or no longer exists. */
+function workersInCategory(workers: WorkerOption[], categories: WorkerCategoryRow[], chosen: string) {
+  const active = workers.filter((w) => w.active !== false);
+  const category = categories.find((c) => String(c.id) === chosen);
+  if (!category) return active;
+  const ids = Array.isArray(category.workerIds) ? category.workerIds : [];
+  return active.filter((w) => ids.includes(w.id));
+}
+
 export function useStockEntryTabFormState() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [scanInput, setScanInput] = useState("");
@@ -69,27 +88,20 @@ export function useStockEntryTabFormState() {
   });
   const { data: workerCategoryGroups = [] } = useQuery<WorkerCategoryRow[]>({
     queryKey: ["/api/factory/worker-categories"],
-    queryFn: () => fetch("/api/factory/worker-categories", { credentials: "include" }).then((r) => r.json()),
+    queryFn: () => apiRequest("GET", "/api/factory/worker-categories").then((r) => r.json()),
     enabled: cart.length > 0,
   });
   const { data: productionPositions = [], isLoading: productionPositionsLoading } = useQuery<
     StockEntryProductionPosition[]
   >({
     queryKey: ["/api/factory/production-positions", entryDate],
-    queryFn: async () => {
-      const response = await fetch(`/api/factory/production-positions?asOf=${encodeURIComponent(entryDate)}`, {
-        credentials: "include",
-      });
-      const payload = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(payload?.message || "Failed to load production positions");
-      return payload as StockEntryProductionPosition[];
-    },
+    queryFn: () => fetchProductionPositions(entryDate),
     enabled: cart.length > 0,
     staleTime: 30000,
   });
   const { data: allCustomers = [] } = useQuery({
     queryKey: [API.factory.customers.path],
-    queryFn: () => fetch(API.factory.customers.path, { credentials: "include" }).then((r) => r.json()),
+    queryFn: () => apiRequest("GET", API.factory.customers.path).then((r) => r.json()),
   });
 
   const [workerCategoryFilter, setWorkerCategoryFilter] = useState("all");
@@ -104,15 +116,7 @@ export function useStockEntryTabFormState() {
     }
   }, [workerCategoryGroups, workerCategoryFilterManual]);
 
-  const filteredWorkers =
-    workerCategoryFilter === "all"
-      ? workers.filter((w) => w.active !== false)
-      : (() => {
-          const cat = workerCategoryGroups.find((c) => String(c.id) === workerCategoryFilter);
-          if (!cat) return workers.filter((w) => w.active !== false);
-          const ids = Array.isArray(cat.workerIds) ? cat.workerIds : [];
-          return workers.filter((w) => w.active !== false && ids.includes(w.id));
-        })();
+  const filteredWorkers = workersInCategory(workers, workerCategoryGroups, workerCategoryFilter);
 
   // Keep attribution valid when the entry date, membership configuration, cart,
   // or selected worker changes. While a new date is loading we preserve the
@@ -167,23 +171,37 @@ export function useStockEntryTabFormState() {
     toast,
     snapshot: () => ({
       cart: cart.map(({ productId, product, qty, weightPerBaleKg, finalizedBy, overrideLogoId }) => ({
-        productId, productName: product.name, qty, weightPerBaleKg, finalizedBy, overrideLogoId,
+        productId,
+        productName: product.name,
+        qty,
+        weightPerBaleKg,
+        finalizedBy,
+        overrideLogoId,
         productionPositionId: productionPositionByProduct[productId] ?? null,
       })),
-      selectedLocationId, entryDate, selectedCustomerId, selectedLogoId,
+      selectedLocationId,
+      entryDate,
+      selectedCustomerId,
+      selectedLogoId,
     }),
     parse: parseFactoryStockEntryReviewDraft,
     restore: (draft) => {
       const restored = draft.cart.map(({ productName, productionPositionId: _position, ...item }) => {
         const product = baleProducts?.find((candidate) => candidate.id === item.productId);
-        if (!product || product.name !== productName) throw new Error("A saved product is unavailable or renamed. Review the catalogue before restoring.");
+        if (!product || product.name !== productName)
+          throw new Error("A saved product is unavailable or renamed. Review the catalogue before restoring.");
         return { ...item, product };
       });
-      if (draft.selectedLocationId && !locations?.some((location) => String(location.id) === draft.selectedLocationId)) {
+      if (
+        draft.selectedLocationId &&
+        !locations?.some((location) => String(location.id) === draft.selectedLocationId)
+      ) {
         throw new Error("The saved location is unavailable. Load the company locations before restoring.");
       }
       setCart(restored);
-      setProductionPositionByProduct(Object.fromEntries(draft.cart.map((item) => [item.productId, item.productionPositionId])));
+      setProductionPositionByProduct(
+        Object.fromEntries(draft.cart.map((item) => [item.productId, item.productionPositionId]))
+      );
       setEntryDate(draft.entryDate);
       setSelectedLocationId(draft.selectedLocationId);
       setSelectedCustomerId(draft.selectedCustomerId);

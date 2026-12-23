@@ -142,7 +142,7 @@ describe("Factory proforma bulk import", () => {
 
   it("shows the server's reason when the import is refused", async () => {
     const { run, modeApiRequest, toast, params } = renderPricing(async () =>
-      jsonResponse({ message: "Unknown article K-1" }, 400)
+      Promise.reject(new Error("Unknown article K-1"))
     );
     await run((hook) => hook.bulkImportMutation.mutateAsync(IMPORT));
 

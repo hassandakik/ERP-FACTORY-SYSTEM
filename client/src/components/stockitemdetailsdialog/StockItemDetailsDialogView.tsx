@@ -17,7 +17,6 @@ import { StockItemDetailsDialogViewTabsContent } from "./StockItemDetailsDialogV
 
 export function StockItemDetailsDialogView(props: { dialog: StockItemDetailsDialogModel }) {
   const {
-    allStockItems,
     codeAliases,
     createAliasMutation,
     deleteAliasMutation,
@@ -25,20 +24,13 @@ export function StockItemDetailsDialogView(props: { dialog: StockItemDetailsDial
     editedCategoryId,
     editedCode,
     editedName,
-    editedQuantity,
-    editedRate,
     editedStockGroupId,
-    editedStockItemId,
     editedUom,
     editingLocationPriceId,
-    editingTransaction,
     handleAddAlias,
-    handleCancelTransactionEdit,
     handleDeleteAlias,
     handleEditDetails,
-    handleEditTransaction,
     handleSaveDetails,
-    handleSaveTransaction,
     isEditingDetails,
     loadingAliases,
     loadingItem,
@@ -57,10 +49,7 @@ export function StockItemDetailsDialogView(props: { dialog: StockItemDetailsDial
     setEditedCategoryId,
     setEditedCode,
     setEditedName,
-    setEditedQuantity,
-    setEditedRate,
     setEditedStockGroupId,
-    setEditedStockItemId,
     setEditedUom,
     setEditingLocationPriceId,
     setIsEditingDetails,
@@ -76,7 +65,6 @@ export function StockItemDetailsDialogView(props: { dialog: StockItemDetailsDial
     toast,
     transactions,
     updateItemMutation,
-    updateTransactionMutation,
     upsertLocationPriceMutation,
   } = useStockItemDetailsDialogViewState(props);
 
@@ -216,21 +204,9 @@ export function StockItemDetailsDialogView(props: { dialog: StockItemDetailsDial
             </TabsContent>
 
             <StockItemDetailsDialogViewTabsContent
-              allStockItems={allStockItems}
-              editedQuantity={editedQuantity}
-              editedRate={editedRate}
-              editedStockItemId={editedStockItemId}
-              editingTransaction={editingTransaction}
-              handleCancelTransactionEdit={handleCancelTransactionEdit}
-              handleEditTransaction={handleEditTransaction}
-              handleSaveTransaction={handleSaveTransaction}
               loadingTransactions={loadingTransactions}
               navigate={navigate}
-              setEditedQuantity={setEditedQuantity}
-              setEditedRate={setEditedRate}
-              setEditedStockItemId={setEditedStockItemId}
               transactions={transactions}
-              updateTransactionMutation={updateTransactionMutation}
             />
           </Tabs>
         </DialogContent>

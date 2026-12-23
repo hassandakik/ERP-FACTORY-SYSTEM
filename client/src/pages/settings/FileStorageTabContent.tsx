@@ -44,15 +44,7 @@ export function FileStorageTabContent({
         </div>
       ) : (
         <Table mobileLayout="cards">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-8"></TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead className="w-24">Size</TableHead>
-              <TableHead className="w-32">Uploaded</TableHead>
-              <TableHead className="text-end w-40">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
+          <FilesTableHeader />
           <TableBody>
             {folderFiles.map((file) => (
               <TableRow key={file.id} data-testid={`row-file-${file.id}`}>
@@ -130,5 +122,21 @@ export function FileStorageTabContent({
         </Table>
       )}
     </div>
+  );
+}
+
+function FilesTableHeader() {
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead className="w-8">
+          <span className="sr-only">Type</span>
+        </TableHead>
+        <TableHead>Name</TableHead>
+        <TableHead className="w-24">Size</TableHead>
+        <TableHead className="w-32">Uploaded</TableHead>
+        <TableHead className="text-end w-40">Actions</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

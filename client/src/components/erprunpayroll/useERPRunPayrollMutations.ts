@@ -58,11 +58,7 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
   const deleteRunMutation = useMutation({
     mutationFn: async (runId: number) => {
       if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
-      const res = await apiRequest("DELETE", `/api/payroll/runs/${runId}`, undefined);
-      if (!res.ok) {
-        const d = await res.json();
-        throw new Error(d.message || "Failed to delete");
-      }
+      await apiRequest("DELETE", `/api/payroll/runs/${runId}`, undefined);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/payroll/runs"] });
@@ -75,11 +71,7 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
   const undoRunMutation = useMutation({
     mutationFn: async (runId: number) => {
       if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
-      const res = await apiRequest("POST", `/api/payroll/runs/${runId}/undo`, {});
-      if (!res.ok) {
-        const d = await res.json();
-        throw new Error(d.message || "Failed to undo");
-      }
+      await apiRequest("POST", `/api/payroll/runs/${runId}/undo`, {});
     },
     onSuccess: () => {
       invalidateUndonePayrollQueries();

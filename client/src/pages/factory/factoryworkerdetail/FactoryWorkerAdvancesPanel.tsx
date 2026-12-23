@@ -186,12 +186,7 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                   }}
                 >
                   <DialogContent className="max-w-lg" data-testid="dialog-bulk-repay">
-                    <DialogHeader>
-                      <DialogTitle>Repay All Outstanding Loans</DialogTitle>
-                      <DialogDescription>
-                        Each loan is repaid on the last day of its own month. Adjust any date if needed, then confirm.
-                      </DialogDescription>
-                    </DialogHeader>
+                    <RepayAllLoansHeader />
                     <div className="space-y-4 py-2">
                       {/* Per-loan preview with individual editable dates */}
                       <div className="rounded-md border overflow-hidden">
@@ -217,6 +212,7 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                                   value={repayDate}
                                   onChange={(e) => setBulkRepayDates((prev) => ({ ...prev, [a.id]: e.target.value }))}
                                   className="h-7 rounded-sm border border-input bg-transparent px-2 text-xs w-32"
+                                  aria-label="Repay On"
                                   data-testid={`input-bulk-repay-date-${a.id}`}
                                 />
                               </div>
@@ -283,5 +279,16 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
         </TabsContent>
       )}
     </>
+  );
+}
+
+function RepayAllLoansHeader() {
+  return (
+    <DialogHeader>
+      <DialogTitle>Repay All Outstanding Loans</DialogTitle>
+      <DialogDescription>
+        Each loan is repaid on the last day of its own month. Adjust any date if needed, then confirm.
+      </DialogDescription>
+    </DialogHeader>
   );
 }

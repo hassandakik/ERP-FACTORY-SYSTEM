@@ -1,3 +1,4 @@
+import { parseNumericText } from "@/components/ui/numeric-input-value";
 import { useState, type ChangeEvent } from "react";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useToast } from "@/hooks/use-toast";
@@ -135,15 +136,19 @@ export function validateStockImportRows(jsonData: Record<string, unknown>[]) {
       errors.push(`Row ${rowNumber}: Item_barcode is required`);
       return;
     }
-    const quantity = parseFloat(String(row.quantity ?? "0"));
-    const rate = parseFloat(String(row.rate ?? "0"));
-    const value = parseFloat(String(row.value ?? "0"));
-    if (isNaN(quantity) || quantity === 0) {
+    const quantity = parseNumericText(String(row.quantity ?? "0"));
+    const rate = parseNumericText(String(row.rate ?? "0"));
+    const value = parseNumericText(String(row.value ?? "0"));
+    if (!quantity) {
       errors.push(`Row ${rowNumber}: Quantity must be a non-zero number (negative quantities are allowed)`);
       return;
     }
-    if (isNaN(rate) || rate < 0) {
+    if (rate === null || rate < 0) {
       errors.push(`Row ${rowNumber}: Rate must be >= 0`);
+      return;
+    }
+    if (value === null) {
+      errors.push(`Row ${rowNumber}: Value must be a number`);
       return;
     }
     rows.push({

@@ -33,43 +33,45 @@ export function StockReportSection() {
     label,
   } = useStockReportSectionState();
 
-  const renderLoader2 = () => <div className="flex flex-wrap items-center gap-3">
-    <Button
-      variant="outline"
-      onClick={() => saveSettings.mutate(undefined)}
-      disabled={!canSend || saveSettings.isPending}
-      data-testid="button-stock-save"
-    >
-      {saveSettings.isPending ? (
-        <>
-          <Loader2 className="h-4 w-4 me-2 animate-spin" />
-          Saving…
-        </>
-      ) : (
-        "Save Settings"
-      )}
-    </Button>
+  const renderLoader2 = () => (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button
+        variant="outline"
+        onClick={() => saveSettings.mutate(undefined)}
+        disabled={!canSend || saveSettings.isPending}
+        data-testid="button-stock-save"
+      >
+        {saveSettings.isPending ? (
+          <>
+            <Loader2 className="h-4 w-4 me-2 animate-spin" />
+            Saving…
+          </>
+        ) : (
+          "Save Settings"
+        )}
+      </Button>
 
-    <Button
-      onClick={() => sendNow.mutate()}
-      disabled={!canSend || sendNow.isPending}
-      data-testid="button-stock-send-now"
-    >
-      {sendNow.isPending ? (
-        <>
-          <Loader2 className="h-4 w-4 me-2 animate-spin" />
-          Sending…
-        </>
-      ) : (
-        <>
-          <Send className="h-4 w-4 me-2" />
-          Send Now
-        </>
-      )}
-    </Button>
+      <Button
+        onClick={() => sendNow.mutate()}
+        disabled={!canSend || sendNow.isPending}
+        data-testid="button-stock-send-now"
+      >
+        {sendNow.isPending ? (
+          <>
+            <Loader2 className="h-4 w-4 me-2 animate-spin" />
+            Sending…
+          </>
+        ) : (
+          <>
+            <Send className="h-4 w-4 me-2" />
+            Send Now
+          </>
+        )}
+      </Button>
 
-    {!canSend && <p className="text-xs text-muted-foreground">Select a company and group first.</p>}
-  </div>;
+      {!canSend && <p className="text-xs text-muted-foreground">Select a company and group first.</p>}
+    </div>
+  );
   return (
     <div className="border rounded-md">
       <button
@@ -96,10 +98,12 @@ export function StockReportSection() {
         <div className="border-t p-4 space-y-5">
           {/* ── Company ──────────────────────────────────────────────────── */}
           <div className="space-y-1">
-            <Label className="text-sm font-medium">Company</Label>
+            <Label htmlFor="stock-company" className="text-sm font-medium">
+              Company
+            </Label>
             <p className="text-xs text-muted-foreground">Which company's stock and net position to report on</p>
             <Select value={String(rCompanyId ?? "")} onValueChange={(v) => setCompanyId(v ? parseInt(v) : null)}>
-              <SelectTrigger data-testid="select-stock-company" className="w-full sm:w-72">
+              <SelectTrigger id="stock-company" data-testid="select-stock-company" className="w-full sm:w-72">
                 <SelectValue placeholder="Select a company…" />
               </SelectTrigger>
               <SelectContent>
@@ -114,7 +118,9 @@ export function StockReportSection() {
 
           {/* ── WhatsApp Group ───────────────────────────────────────────── */}
           <div className="space-y-1">
-            <Label className="text-sm font-medium">WhatsApp Group</Label>
+            <Label htmlFor="stock-recipient" className="text-sm font-medium">
+              WhatsApp Group
+            </Label>
             <p className="text-xs text-muted-foreground">
               Reports are sent to this group. Only active groups you've added appear here.
             </p>
@@ -124,7 +130,7 @@ export function StockReportSection() {
               </p>
             ) : (
               <Select value={String(rRecipientId ?? "")} onValueChange={(v) => setRecipientId(v ? parseInt(v) : null)}>
-                <SelectTrigger data-testid="select-stock-recipient" className="w-full sm:w-72">
+                <SelectTrigger id="stock-recipient" data-testid="select-stock-recipient" className="w-full sm:w-72">
                   <SelectValue placeholder="Select a group…" />
                 </SelectTrigger>
                 <SelectContent>
@@ -153,9 +159,11 @@ export function StockReportSection() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {/* Frequency */}
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Frequency</Label>
+                <Label htmlFor="stock-frequency" className="text-xs text-muted-foreground">
+                  Frequency
+                </Label>
                 <Select value={rFrequency} onValueChange={(v) => setFrequency(v)}>
-                  <SelectTrigger data-testid="select-stock-frequency">
+                  <SelectTrigger id="stock-frequency" data-testid="select-stock-frequency">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -169,9 +177,11 @@ export function StockReportSection() {
               {/* Day of week — only for weekly */}
               {rFrequency === "weekly" && (
                 <div className="space-y-1">
-                  <Label className="text-xs text-muted-foreground">Day of Week</Label>
+                  <Label htmlFor="stock-day" className="text-xs text-muted-foreground">
+                    Day of Week
+                  </Label>
                   <Select value={String(rSendDayOfWeek)} onValueChange={(v) => setSendDayOfWeek(parseInt(v))}>
-                    <SelectTrigger data-testid="select-stock-day">
+                    <SelectTrigger id="stock-day" data-testid="select-stock-day">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -187,14 +197,14 @@ export function StockReportSection() {
 
               {/* Time */}
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">
+                <Label htmlFor="stock-hour" className="text-xs text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <Clock className="h-3 w-3" />
                     Send Time (EST)
                   </span>
                 </Label>
                 <Select value={String(rSendHour)} onValueChange={(v) => setSendHour(parseInt(v))}>
-                  <SelectTrigger data-testid="select-stock-hour">
+                  <SelectTrigger id="stock-hour" data-testid="select-stock-hour">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="max-h-60">
@@ -221,6 +231,7 @@ export function StockReportSection() {
               <p className="text-xs text-muted-foreground">Automatically send reports on the schedule above</p>
             </div>
             <Switch
+              aria-label="Auto-Send"
               data-testid="switch-stock-auto-send"
               checked={cfg?.autoSend ?? false}
               disabled={!canSend || saveSettings.isPending}
@@ -237,19 +248,7 @@ export function StockReportSection() {
           {renderLoader2()}
 
           {/* ── What gets sent ───────────────────────────────────────────── */}
-          <div className="rounded-md bg-muted/40 p-3 space-y-1">
-            <p className="text-xs font-medium text-muted-foreground">What gets sent:</p>
-            <ul className="text-xs text-muted-foreground list-disc list-inside space-y-0.5">
-              <li>
-                <span className="font-medium text-foreground">Stock PDF</span> — current inventory with cost (code,
-                name, group, location, qty, unit cost, total value)
-              </li>
-              <li>
-                <span className="font-medium text-foreground">Net Position Excel</span> — 01 Jan{" "}
-                {new Date().getFullYear()} → today (revenue, expenses, net profit by month)
-              </li>
-            </ul>
-          </div>
+          <StockReportNotes />
         </div>
       )}
     </div>
@@ -273,5 +272,23 @@ function renderRecipientCompany(
         {rFrequency === "monthly" && `Sends on the 1st of each month at ${formatHour(rSendHour)} EST`}
       </p>
     )
+  );
+}
+
+function StockReportNotes() {
+  return (
+    <div className="rounded-md bg-muted/40 p-3 space-y-1">
+      <p className="text-xs font-medium text-muted-foreground">What gets sent:</p>
+      <ul className="text-xs text-muted-foreground list-disc list-inside space-y-0.5">
+        <li>
+          <span className="font-medium text-foreground">Stock PDF</span> — current inventory with cost (code, name,
+          group, location, qty, unit cost, total value)
+        </li>
+        <li>
+          <span className="font-medium text-foreground">Net Position Excel</span> — 01 Jan {new Date().getFullYear()} →
+          today (revenue, expenses, net profit by month)
+        </li>
+      </ul>
+    </div>
   );
 }

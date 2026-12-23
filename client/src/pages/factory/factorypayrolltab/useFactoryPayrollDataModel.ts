@@ -142,7 +142,6 @@ export function useFactoryPayrollDataModel() {
       if (runForm.useApprovedMachineHours) body.useApprovedMachineHours = true;
       const res = await apiRequest("POST", "/api/factory/payrolls/preview", body);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to load preview");
       return data as PreviewWorkerRow[];
     },
     onSuccess: (data) => {
@@ -195,7 +194,6 @@ export function useFactoryPayrollDataModel() {
       }
       const res = await apiRequest("POST", "/api/factory/payrolls/generate-bulk", body);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to generate payroll");
       return data;
     },
     onSuccess: (data) => {

@@ -21,6 +21,7 @@ export function LabelBannersAddColorFileField({
         Banner Image <span className="text-muted-foreground">(optional)</span>
       </Label>
       <input
+        aria-label="Banner Image"
         ref={addFileInputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"

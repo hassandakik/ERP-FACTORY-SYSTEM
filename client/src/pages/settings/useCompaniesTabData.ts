@@ -12,6 +12,9 @@ import { API } from "@/lib/api/endpoints";
 
 export type CompanyFormValues = z.infer<typeof insertCompanySchema>;
 
+/** Passed with the request: the dialog's own state may be cleared while it is being sent. */
+type CompanyDeletion = { id: number; forceDeleteWithHistory: boolean; confirmedCompanyCode: string };
+
 export function useCompaniesTabData() {
   const { toast } = useToast();
   const [isCompanyDialogOpen, setIsCompanyDialogOpen] = useState(false);
@@ -96,11 +99,8 @@ export function useCompaniesTabData() {
   });
 
   const deleteCompanyMutation = useMutation({
-    mutationFn: async (id: number) => {
-      const res = await apiRequest("DELETE", `/api/companies/${id}`, {
-        forceDeleteWithHistory,
-        confirmedCompanyCode: deleteConfirmationCode,
-      });
+    mutationFn: async ({ id, ...confirmation }: CompanyDeletion) => {
+      const res = await apiRequest("DELETE", `/api/companies/${id}`, confirmation);
       return res.json();
     },
     onSuccess: () => {

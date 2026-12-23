@@ -47,6 +47,8 @@ function useOpenedTemplate(api: PilotApi, work: PanelWork) {
   const [opened, setOpened] = useState<OpenTemplate | null>(null),
     [versions, setVersions] = useState<VersionSummary[]>([]),
     [inspection, setInspection] = useState<unknown>(null);
+  // The version the editor started from: saving moves `opened` on without restarting the editor.
+  const [start, setStart] = useState({ versionId: "", session: 0 });
   async function open(templateId: string, versionId?: string) {
     const page = await api.versions(templateId);
     const chosen = versionId ?? page.items[0]?.id;
@@ -56,14 +58,26 @@ function useOpenedTemplate(api: PilotApi, work: PanelWork) {
     if (work.alive.current) {
       setVersions(page.items);
       setOpened(value);
+      setStart(({ session }) => ({
+        versionId: chosen,
+        session: opened?.version.id === chosen ? session : session + 1,
+      }));
     }
+  }
+  async function saveDraft(command: Parameters<PilotApi["save"]>[0]) {
+    const saved = await api.save(command);
+    if (work.alive.current && !versions.some((v) => v.id === saved.id)) {
+      setVersions([saved, ...versions]);
+      setOpened((current) => current && { ...current, version: saved });
+    }
+    return saved;
   }
   function changeVersion(templateId: string, id: string) {
     void confirmAction({ title: "Change version?", description: "Uncommitted edits are discarded." }).then((ok) => {
       if (ok) void work.run(() => open(templateId, id));
     });
   }
-  return { opened, setOpened, versions, inspection, setInspection, open, changeVersion };
+  return { opened, setOpened, start, versions, inspection, setInspection, open, saveDraft, changeVersion };
 }
 
 export function usePilotWorkspace(companyId: number) {

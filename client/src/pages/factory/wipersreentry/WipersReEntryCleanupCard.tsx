@@ -1,5 +1,6 @@
 // Extracted from ./WipersReEntry.tsx to keep that module under the source-size cap.
 import { AlertTriangle, CalendarDays, CheckSquare, ChevronDown, ChevronUp, Square, Trash2 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -41,49 +42,50 @@ export function WipersReEntryCleanupCard({
   | "toggleCleanupSelect"
   | "toggleSelectAll"
 >) {
-  const renderAlertTriangle = () => cleanupSelectedIds.size > 0 && (
-                <div className="border rounded-md p-4 space-y-3 bg-destructive/5">
-                  <p className="text-sm font-medium text-destructive flex items-center gap-2">
-                    <AlertTriangle className="h-4 w-4" />
-                    Removing {cleanupSelectedIds.size} bale{cleanupSelectedIds.size !== 1 ? "s" : ""} — supervisor
-                    authorization required
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <Label htmlFor="sup-user">Supervisor Username</Label>
-                      <Input
-                        id="sup-user"
-                        value={supervisorUsername}
-                        onChange={(e) => setSupervisorUsername(e.target.value)}
-                        placeholder="Username"
-                        data-testid="input-supervisor-username"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="sup-pass">Supervisor Password</Label>
-                      <Input
-                        id="sup-pass"
-                        type="password"
-                        value={supervisorPassword}
-                        onChange={(e) => setSupervisorPassword(e.target.value)}
-                        placeholder="Password"
-                        data-testid="input-supervisor-password"
-                      />
-                    </div>
-                  </div>
-                  <Button
-                    variant="destructive"
-                    disabled={!supervisorUsername || !supervisorPassword || cleanupMutation.isPending}
-                    onClick={() => cleanupMutation.mutate()}
-                    data-testid="button-remove-selected"
-                  >
-                    <Trash2 className="h-4 w-4 me-2" />
-                    {cleanupMutation.isPending
-                      ? "Removing..."
-                      : `Remove ${cleanupSelectedIds.size} Bale${cleanupSelectedIds.size !== 1 ? "s" : ""}`}
-                  </Button>
-                </div>
-              );
+  const renderAlertTriangle = () =>
+    cleanupSelectedIds.size > 0 && (
+      <div className="border rounded-md p-4 space-y-3 bg-destructive/5">
+        <p className="text-sm font-medium text-destructive flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4" />
+          Removing {cleanupSelectedIds.size} bale{cleanupSelectedIds.size !== 1 ? "s" : ""} — supervisor authorization
+          required
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <Label htmlFor="sup-user">Supervisor Username</Label>
+            <Input
+              id="sup-user"
+              value={supervisorUsername}
+              onChange={(e) => setSupervisorUsername(e.target.value)}
+              placeholder="Username"
+              data-testid="input-supervisor-username"
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="sup-pass">Supervisor Password</Label>
+            <Input
+              id="sup-pass"
+              type="password"
+              value={supervisorPassword}
+              onChange={(e) => setSupervisorPassword(e.target.value)}
+              placeholder="Password"
+              data-testid="input-supervisor-password"
+            />
+          </div>
+        </div>
+        <Button
+          variant="destructive"
+          disabled={!supervisorUsername || !supervisorPassword || cleanupMutation.isPending}
+          onClick={() => cleanupMutation.mutate()}
+          data-testid="button-remove-selected"
+        >
+          <Trash2 className="h-4 w-4 me-2" />
+          {cleanupMutation.isPending
+            ? "Removing..."
+            : `Remove ${cleanupSelectedIds.size} Bale${cleanupSelectedIds.size !== 1 ? "s" : ""}`}
+        </Button>
+      </div>
+    );
   return (
     <Card>
       <CardHeader className="pb-3 cursor-pointer" onClick={() => setCleanupOpen((o) => !o)}>
@@ -131,15 +133,7 @@ export function WipersReEntryCleanupCard({
               </div>
               <div className="overflow-x-auto max-h-64 overflow-y-auto">
                 <Table mobileLayout="cards">
-                  <TableHeader className="sticky top-0 z-30 bg-background">
-                    <TableRow>
-                      <TableHead className="w-10"></TableHead>
-                      <TableHead>Reference</TableHead>
-                      <TableHead>Product</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-end">Weight (kg)</TableHead>
-                    </TableRow>
-                  </TableHeader>
+                  <CleanupTableHeader />
                   <TableBody>
                     {currentWipersBales.map((bale) => (
                       <TableRow
@@ -150,11 +144,10 @@ export function WipersReEntryCleanupCard({
                       >
                         <TableCell>
                           <div className="flex items-center justify-center">
-                            {cleanupSelectedIds.has(bale.id) ? (
-                              <CheckSquare className="h-4 w-4 text-primary" />
-                            ) : (
-                              <Square className="h-4 w-4 text-muted-foreground" />
-                            )}
+                            <Checkbox
+                              checked={cleanupSelectedIds.has(bale.id)}
+                              aria-label={`Select ${bale.referenceNumber}`}
+                            />
                           </div>
                         </TableCell>
                         <TableCell className="font-mono text-sm">{bale.referenceNumber}</TableCell>
@@ -199,12 +192,7 @@ export function WipersReEntryEntrySettings({
 >) {
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base flex items-center gap-2">
-          <CalendarDays className="h-4 w-4" />
-          Entry Settings
-        </CardTitle>
-      </CardHeader>
+      <EntrySettingsHeader />
       <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="space-y-1">
           <Label htmlFor="entry-date">
@@ -245,7 +233,7 @@ export function WipersReEntryEntrySettings({
               setCart((prev) => prev.map((i) => ({ ...i, finalizedBy: id })));
             }}
           >
-            <SelectTrigger data-testid="select-default-worker">
+            <SelectTrigger aria-label="Default Worker (optional)" data-testid="select-default-worker">
               <SelectValue placeholder="Apply worker to all rows..." />
             </SelectTrigger>
             <SelectContent>
@@ -260,5 +248,32 @@ export function WipersReEntryEntrySettings({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function CleanupTableHeader() {
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead className="w-10">
+          <span className="sr-only">Select</span>
+        </TableHead>
+        <TableHead>Reference</TableHead>
+        <TableHead>Product</TableHead>
+        <TableHead>Status</TableHead>
+        <TableHead className="text-end">Weight (kg)</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
+function EntrySettingsHeader() {
+  return (
+    <CardHeader className="pb-3">
+      <CardTitle className="text-base flex items-center gap-2">
+        <CalendarDays className="h-4 w-4" />
+        Entry Settings
+      </CardTitle>
+    </CardHeader>
   );
 }

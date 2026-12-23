@@ -50,12 +50,6 @@ export interface BulkFxForm {
   order: "oldest" | "newest";
 }
 
-export interface OpeningBalanceEdit {
-  id: number;
-  name: string;
-  currentBalance: string;
-}
-
 export interface OpeningCommissionEdit {
   rawStockId: number;
   amount: string;
@@ -69,16 +63,7 @@ export interface OpeningCommissionUpdatePayload {
   commissionAmount: string;
   commissionCurrencyCode: string;
   commissionPersonName: string;
-  commissionNotes: string;
-}
-
-export interface DueContainer {
-  id: number;
-  containerNumber: string;
-  offloadDate: string;
-  currencyCode: string;
-  value: string;
-  daysPastDue: number;
+  commissionNotes?: string;
 }
 
 export interface MoveContainerState {
@@ -97,12 +82,6 @@ export interface SupplierPatch extends Partial<SupplierFormData> {
   isBroker?: boolean;
 }
 
-export function responseMessage(body: unknown, fallback: string): string {
-  return typeof body === "object" && body !== null && "message" in body && typeof body.message === "string"
-    ? body.message
-    : fallback;
-}
-
 /**
  * Deactivate is the soft DELETE /api/factory/suppliers/:id; reactivate is
  * PATCH .../reactivate. The server serves no POST .../deactivate or
@@ -112,4 +91,17 @@ export function factorySupplierStatusRequest(id: number, active: boolean): { met
   return active
     ? { method: "PATCH", url: `/api/factory/suppliers/${id}/reactivate` }
     : { method: "DELETE", url: `/api/factory/suppliers/${id}` };
+}
+
+export function blankPaymentForm(date: string, supplierId = 0): PaymentForm {
+  return {
+    supplierId,
+    date,
+    amount: "",
+    currencyCode: "USD",
+    fxRateToUsd: "1",
+    paidFromAccountId: "",
+    notes: "",
+    effectiveDate: "",
+  };
 }

@@ -36,6 +36,8 @@ function memoryStorage(initial: Record<string, string> = {}) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  // Only a browser environment has storage of its own; the identity must not leak into the next test.
+  if (typeof localStorage !== "undefined") localStorage.removeItem(STORAGE_KEY);
 });
 
 describe("isProtectedAccountingRequest", () => {

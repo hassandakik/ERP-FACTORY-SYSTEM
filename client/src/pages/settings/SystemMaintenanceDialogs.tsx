@@ -31,7 +31,6 @@ export function ResetCompanyDataDialog({ open, onOpenChange, companies }: ResetC
   const mutation = useMutation({
     mutationFn: async (id: number) => {
       const res = await apiRequest("POST", `/api/companies/${id}/reset-data`, {});
-      if (!res.ok) throw new Error("Reset failed");
       return res.json();
     },
     onSuccess: (data) => {
@@ -46,7 +45,10 @@ export function ResetCompanyDataDialog({ open, onOpenChange, companies }: ResetC
       open={open}
       onOpenChange={(v) => {
         onOpenChange(v);
-        if (!v) setResult(null);
+        if (!v) {
+          setResult(null);
+          setSelected("");
+        }
       }}
     >
       <AlertDialogContent>
@@ -60,16 +62,10 @@ export function ResetCompanyDataDialog({ open, onOpenChange, companies }: ResetC
                     Clear all vouchers and entries for a company. This is IRREVERSIBLE.
                   </p>
                   <Select value={selected} onValueChange={setSelected}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Select company">
                       <SelectValue placeholder="Select company..." />
                     </SelectTrigger>
-                    <SelectContent>
-                      {companies.map((c) => (
-                        <SelectItem key={c.id} value={c.id.toString()}>
-                          {c.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
+                    <CompanyChoices companies={companies} />
                   </Select>
                 </>
               ) : (
@@ -84,7 +80,11 @@ export function ResetCompanyDataDialog({ open, onOpenChange, companies }: ResetC
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={!selected || mutation.isPending}
-              onClick={() => mutation.mutate(parseInt(selected))}
+              onClick={(event) => {
+                // Stay open to show what was cleared; closing would leave the message for the next visit.
+                event.preventDefault();
+                mutation.mutate(parseInt(selected));
+              }}
             >
               Reset All Data
             </AlertDialogAction>
@@ -92,5 +92,17 @@ export function ResetCompanyDataDialog({ open, onOpenChange, companies }: ResetC
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  );
+}
+
+function CompanyChoices({ companies }: { companies: Company[] }) {
+  return (
+    <SelectContent>
+      {companies.map((c) => (
+        <SelectItem key={c.id} value={c.id.toString()}>
+          {c.name}
+        </SelectItem>
+      ))}
+    </SelectContent>
   );
 }

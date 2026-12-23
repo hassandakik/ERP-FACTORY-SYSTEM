@@ -11,7 +11,6 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { formatUsd } from "@/lib/moneyDisplay";
 
-import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { readEmployeeDirectory } from "./readEmployeeDirectory";
 export interface Employee {
@@ -37,7 +36,7 @@ export const emptyForm = {
   department: "",
   phone: "",
   monthlySalary: "",
-  joinDate: toIsoLocalDate(new Date()),
+  joinDate: "",
 };
 
 export function fmt(val: string | number | null | undefined) {
@@ -54,12 +53,8 @@ function readFactoryEmployeeDirectory(signal: AbortSignal) {
   return readEmployeeDirectory<Employee>(API.factory.employees.path, (path) => factoryApiRequest("GET", path), signal);
 }
 
-async function setEmployeeActive(id: number, active: boolean, failureMessage: string) {
+async function setEmployeeActive(id: number, active: boolean) {
   const res = await factoryApiRequest("PATCH", `/api/factory/employees/${id}`, { active });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || failureMessage);
-  }
   return res.json();
 }
 
@@ -78,12 +73,6 @@ export function useFactoryEmployeesState() {
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [endingContractEmployee, setEndingContractEmployee] = useState<Employee | null>(null);
   const [formData, setFormData] = useState({ ...emptyForm });
-  const [recalcConfirmOpen, setRecalcConfirmOpen] = useState(false);
-  const [recalcResultOpen, setRecalcResultOpen] = useState(false);
-  const [recalcResult, setRecalcResult] = useState<{
-    updated: number;
-    employees: Array<{ id: number; name: string; oldBalance: number; newBalance: number }>;
-  } | null>(null);
   const {
     data: directory,
     isLoading,
@@ -115,10 +104,6 @@ export function useFactoryEmployeesState() {
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
       const res = await factoryApiRequest("POST", API.factory.employees.path, data);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to create employee");
-      }
       return res.json();
     },
     onSuccess: () => {
@@ -138,7 +123,7 @@ export function useFactoryEmployeesState() {
   const deactivateMutation = useMutation({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      return setEmployeeActive(id, false, "Failed to end contract");
+      return setEmployeeActive(id, false);
     },
     onSuccess: () => {
       invalidateEmployeeList(selectedCompany?.id);
@@ -154,7 +139,7 @@ export function useFactoryEmployeesState() {
   const reactivateMutation = useMutation({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      return setEmployeeActive(id, true, "Failed to reactivate employee");
+      return setEmployeeActive(id, true);
     },
     onSuccess: () => {
       invalidateEmployeeList(selectedCompany?.id);
@@ -166,27 +151,6 @@ export function useFactoryEmployeesState() {
     },
   });
 
-  const recalcMutation = useMutation({
-    mutationFn: async () => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const res = await factoryApiRequest("POST", "/api/factory/employees/recalculate-balances", {});
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || "Failed to recalculate balances");
-      }
-      return res.json();
-    },
-    onSuccess: (data) => {
-      invalidateEmployeeList(selectedCompany?.id);
-      setRecalcConfirmOpen(false);
-      setRecalcResult(data);
-      setRecalcResultOpen(true);
-    },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ variant: "destructive", title: "Recalculation failed", description: e.message });
-    },
-  });
   const departmentControls = { departmentFilter, filtersOpen, setDepartmentFilter, setFiltersOpen };
   return {
     ...departmentControls,
@@ -208,18 +172,12 @@ export function useFactoryEmployeesState() {
     isLoading,
     navigate,
     reactivateMutation,
-    recalcConfirmOpen,
-    recalcMutation,
-    recalcResult,
-    recalcResultOpen,
     recordChanges,
     search,
     setCreateOpen,
     setEditingEmployee,
     setEndingContractEmployee,
     setFormData,
-    setRecalcConfirmOpen,
-    setRecalcResultOpen,
     setSearch,
     setStatusFilter,
     statusFilter,
@@ -246,10 +204,6 @@ function useUpdateMutation(
     mutationFn: async ({ id, data }: { id: number; data: Partial<typeof formData> }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await factoryApiRequest("PATCH", `/api/factory/employees/${id}`, data);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to update employee");
-      }
       return res.json();
     },
     onSuccess: (emp: Employee) => {

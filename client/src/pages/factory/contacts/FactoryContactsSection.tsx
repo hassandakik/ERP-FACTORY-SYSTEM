@@ -1,4 +1,5 @@
 // Extracted from ./FactoryContacts.tsx to keep that module under the source-size cap.
+import { ErrorState } from "@/components/ui/page-state";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { DataTableToolbar } from "@/components/DataTableToolbar";
@@ -23,6 +24,8 @@ export function FactoryContactsSection({
   contactFilter,
   filtered,
   isLoading,
+  loadFailed,
+  refetch,
   openEdit,
   openNew,
   orderedContacts,
@@ -49,6 +52,8 @@ export function FactoryContactsSection({
   | "contactFilter"
   | "filtered"
   | "isLoading"
+  | "loadFailed"
+  | "refetch"
   | "openEdit"
   | "openNew"
   | "orderedContacts"
@@ -69,7 +74,8 @@ export function FactoryContactsSection({
   | "visibility"
   | "visibleContacts"
 >) {
-  const renderFactoryContactsSectionContent = () => filtered.length === 0 ? (
+  const renderFactoryContactsSectionContent = () =>
+    filtered.length === 0 ? (
       <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-white/80 px-4 py-20 text-center dark:border-indigo-400/20 dark:bg-card">
         <BookMarked className="mb-4 h-12 w-12 text-indigo-300 dark:text-indigo-400/50" />
         <p className="text-sm text-muted-foreground">
@@ -130,17 +136,7 @@ export function FactoryContactsSection({
           showBackButton
         >
           {renderContacts(orderedContacts, show)}
-          {canCreateContact && (
-            <Button
-              size="sm"
-              onClick={openNew}
-              data-testid="button-add-contact"
-              className="gap-2 rounded-lg border border-indigo-500/40 bg-blue-600 font-semibold text-white shadow-md shadow-indigo-600/20 hover:bg-blue-700 dark:border-violet-400/40"
-            >
-              <Plus className="h-4 w-4" />
-              Add Contact
-            </Button>
-          )}
+          {canCreateContact && <NewContactButton openNew={openNew} />}
         </PageHeader>
       </div>
 
@@ -212,23 +208,17 @@ export function FactoryContactsSection({
                 onVisibilityChange={(key, value) => setPrefs({ columns: { ...visibility, [key]: value } })}
                 onDensityChange={(value) => setPrefs({ density: value })}
               />
-              <Button
-                type="button"
-                size="icon"
-                variant="outline"
-                aria-label="Refresh contacts"
-                title="Refresh contacts"
-                className="h-9 w-9 rounded-lg dark:border-indigo-400/30 dark:bg-muted"
-                onClick={() => void queryClient.invalidateQueries({ queryKey: ["/api/factory/contacts"] })}
-              >
-                <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              </Button>
+              <RefreshContactsButton queryClient={queryClient} />
             </>
           }
         />
         {isLoading ? (
           renderContactsLoading()
-        ) : renderFactoryContactsSectionContent()}
+        ) : loadFailed ? (
+          <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+        ) : (
+          renderFactoryContactsSectionContent()
+        )}
 
         <PaginationBar
           page={safePage}
@@ -277,5 +267,39 @@ function renderContactsLoading() {
         />
       ))}
     </div>
+  );
+}
+
+function NewContactButton({ openNew }: { openNew: () => void }) {
+  return (
+    <Button
+      size="sm"
+      onClick={openNew}
+      data-testid="button-add-contact"
+      className="gap-2 rounded-lg border border-indigo-500/40 bg-blue-600 font-semibold text-white shadow-md shadow-indigo-600/20 hover:bg-blue-700 dark:border-violet-400/40"
+    >
+      <Plus className="h-4 w-4" />
+      Add Contact
+    </Button>
+  );
+}
+
+function RefreshContactsButton({
+  queryClient,
+}: {
+  queryClient: ReturnType<typeof useFactoryContactsState>["queryClient"];
+}) {
+  return (
+    <Button
+      type="button"
+      size="icon"
+      variant="outline"
+      aria-label="Refresh contacts"
+      title="Refresh contacts"
+      className="h-9 w-9 rounded-lg dark:border-indigo-400/30 dark:bg-muted"
+      onClick={() => void queryClient.invalidateQueries({ queryKey: ["/api/factory/contacts"] })}
+    >
+      <RefreshCw className="h-4 w-4" aria-hidden="true" />
+    </Button>
   );
 }

@@ -28,44 +28,39 @@ export function ChatbotSettingsCard({
   | "setShowToken"
   | "showToken"
 >) {
-  const renderEyeOff = () => <div className="space-y-2">
-    <label className="text-xs font-medium text-muted-foreground">
-      Personal Access Token
-      {githubSettings?.hasToken && (
-        <span className="ms-2 text-success-soft-foreground">(currently set — enter new to replace)</span>
-      )}
-    </label>
-    <div className="relative">
-      <input
-        type={showToken ? "text" : "password"}
-        className="w-full h-9 rounded-md border border-border bg-background px-3 pe-9 text-sm font-mono focus:outline-hidden focus:ring-1 focus:ring-ring"
-        placeholder={githubSettings?.hasToken ? "Enter new token to replace…" : "ghp_xxxxxxxxxxxx"}
-        value={githubToken}
-        onChange={(e) => setGithubToken(e.target.value)}
-        data-testid="input-github-token"
-      />
-      <button
-        type="button"
-        className="absolute end-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-        onClick={() => setShowToken((v) => !v)}
-        tabIndex={-1}
-      >
-        {showToken ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-      </button>
+  const renderEyeOff = () => (
+    <div className="space-y-2">
+      <label htmlFor="github-token" className="text-xs font-medium text-muted-foreground">
+        Personal Access Token
+        {githubSettings?.hasToken && (
+          <span className="ms-2 text-success-soft-foreground">(currently set — enter new to replace)</span>
+        )}
+      </label>
+      <div className="relative">
+        <input
+          type={showToken ? "text" : "password"}
+          className="w-full h-9 rounded-md border border-border bg-background px-3 pe-9 text-sm font-mono focus:outline-hidden focus:ring-1 focus:ring-ring"
+          placeholder={githubSettings?.hasToken ? "Enter new token to replace…" : "ghp_xxxxxxxxxxxx"}
+          value={githubToken}
+          onChange={(e) => setGithubToken(e.target.value)}
+          id="github-token"
+          data-testid="input-github-token"
+        />
+        <button
+          type="button"
+          className="absolute end-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+          onClick={() => setShowToken((v) => !v)}
+          tabIndex={-1}
+          aria-label={showToken ? "Hide password" : "Show password"}
+        >
+          {showToken ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+        </button>
+      </div>
     </div>
-  </div>;
+  );
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <GitBranch className="h-5 w-5" />
-          GitHub Integration
-        </CardTitle>
-        <CardDescription>
-          Store your repository URL and a GitHub token separately — the token is never returned to the browser and is
-          composed server-side when pushing.
-        </CardDescription>
-      </CardHeader>
+      <GithubCardHeader />
       <CardContent className="space-y-4">
         {githubLoading ? (
           <LoadingState />
@@ -89,7 +84,9 @@ export function ChatbotSettingsCard({
             )}
 
             <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground">Repository URL</label>
+              <label htmlFor="github-repo-url" className="text-xs font-medium text-muted-foreground">
+                Repository URL
+              </label>
               <input
                 type="text"
                 className="w-full h-9 rounded-md border border-border bg-background px-3 text-sm font-mono focus:outline-hidden focus:ring-1 focus:ring-ring"
@@ -98,6 +95,7 @@ export function ChatbotSettingsCard({
                 }
                 value={githubRepoUrl}
                 onChange={(e) => setGithubRepoUrl(e.target.value)}
+                id="github-repo-url"
                 data-testid="input-github-repo-url"
               />
             </div>
@@ -122,5 +120,20 @@ export function ChatbotSettingsCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function GithubCardHeader() {
+  return (
+    <CardHeader className="pb-3">
+      <CardTitle className="flex items-center gap-2 text-lg">
+        <GitBranch className="h-5 w-5" />
+        GitHub Integration
+      </CardTitle>
+      <CardDescription>
+        Store your repository URL and a GitHub token separately — the token is never returned to the browser and is
+        composed server-side when pushing.
+      </CardDescription>
+    </CardHeader>
   );
 }

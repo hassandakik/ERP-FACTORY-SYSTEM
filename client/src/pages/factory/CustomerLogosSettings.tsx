@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCompanyScopedSelection } from "@/hooks/useCompanyScopedSelection";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -42,7 +42,7 @@ export default function CustomerLogosSettings() {
   const { data: allCustomers = [] } = useQuery<CustomerOption[]>({
     queryKey: companyQueryKey(API.factory.customers.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
-    queryFn: () => fetch(API.factory.customers.path, { credentials: "include" }).then((r) => r.json()),
+    queryFn: () => apiRequest("GET", API.factory.customers.path).then((r) => r.json()),
   });
 
   const logosKey = companyQueryKey(API.factory.customers.path, selectedCompany?.id, selectedCustomerId, "logos");
@@ -53,8 +53,7 @@ export default function CustomerLogosSettings() {
     refetch,
   } = useQuery<CustomerLogo[]>({
     queryKey: logosKey,
-    queryFn: () =>
-      fetch(`/api/factory/customers/${selectedCustomerId}/logos`, { credentials: "include" }).then((r) => r.json()),
+    queryFn: () => apiRequest("GET", `/api/factory/customers/${selectedCustomerId}/logos`).then((r) => r.json()),
     enabled: Boolean(selectedCompany?.id) && !!selectedCustomerId,
   });
   const logos = logosData ?? [];

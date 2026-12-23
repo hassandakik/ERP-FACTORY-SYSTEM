@@ -27,8 +27,8 @@ const unpinAccountInput = {
 } satisfies RequestSchemas;
 
 export function registerSnapshotPinnedAccountRoutes(app: Express) {
-  // ── SNAPSHOT PINNED ACCOUNTS (supplier / customer / advance + future cards) ─
-  const ALLOWED_CARD_KEYS = new Set(["supplier", "customer", "advance"]);
+  // ── SNAPSHOT PINNED ACCOUNTS (supplier / customer / advance / cash & bank + future cards) ─
+  const ALLOWED_CARD_KEYS = new Set(["supplier", "customer", "advance", "cashbank"]);
 
   app.get(
     "/api/snapshot-pinned-accounts/:cardKey",

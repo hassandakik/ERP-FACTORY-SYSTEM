@@ -32,7 +32,6 @@ export function useFactoryPosSaleActions({
   setMobileBrowseOpen,
   setMobileRowEditIdx,
   setMobileRowEditOpen,
-  setMobileRowTarget,
   setNotes,
   setPaymentType,
   setRows,
@@ -67,7 +66,6 @@ export function useFactoryPosSaleActions({
   | "setMobileBrowseOpen"
   | "setMobileRowEditIdx"
   | "setMobileRowEditOpen"
-  | "setMobileRowTarget"
   | "setNotes"
   | "setPaymentType"
   | "setRows"
@@ -108,7 +106,6 @@ export function useFactoryPosSaleActions({
   };
 
   const openMobileBrowse = () => {
-    setMobileRowTarget(rows.length);
     setMobileBrowseOpen(true);
   };
 
@@ -181,7 +178,8 @@ export function useFactoryPosSaleActions({
   const handleSubmit = () => {
     if (refSacCheckoutGate.pending)
       return toast({ title: "Wait for the REF SAC barcode lookup to finish.", variant: "destructive" });
-    const matchesRefSacCheckoutGate = () => refSacCheckoutGate.checkoutLocked || saleMutation.isPending || editMutation.isPending;
+    const matchesRefSacCheckoutGate = () =>
+      refSacCheckoutGate.checkoutLocked || saleMutation.isPending || editMutation.isPending;
     if (matchesRefSacCheckoutGate()) return;
     if (editSaleData?.hasRefSacs)
       return toast({

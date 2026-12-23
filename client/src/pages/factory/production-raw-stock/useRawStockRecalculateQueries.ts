@@ -11,6 +11,18 @@ import type {
 } from "./rawstockrecalculate/types";
 import type { useRawStockRecalculateState } from "./useRawStockRecalculateState";
 
+type ModeApiRequest = ReturnType<typeof useRawStockRecalculateState>["modeApiRequest"];
+
+async function readRecalc(modeApiRequest: ModeApiRequest, report: string) {
+  const res = await modeApiRequest("GET", `/api/factory/raw-stock/${report}`);
+  return res.json();
+}
+
+/** Why the open tab has nothing to show, when its figures could not be loaded. */
+function errorOfTab(errors: Record<string, Error | null>, tab: string): Error | null {
+  return errors[tab] ?? null;
+}
+
 export function useRawStockRecalculateQueries({
   rows,
   includeHistoricalContainers,
@@ -47,14 +59,17 @@ export function useRawStockRecalculateQueries({
   const selectedIds = useMemo(() => Array.from(selected).sort((a, b) => a - b), [selected]);
 
   // ── Affected mix batches ──────────────────────────────────────────────────
-  const { data: affectedBatches, isLoading: batchesLoading } = useQuery<AffectedMixBatchRow[]>({
+  const {
+    data: affectedBatches,
+    isLoading: batchesLoading,
+    error: batchesError,
+  } = useQuery<AffectedMixBatchRow[]>({
     queryKey: ["/api/factory/raw-stock/recalc/mix-batches-preview", selectedIds, includeCompletedBatches],
     queryFn: async () => {
       const res = await modeApiRequest("POST", "/api/factory/raw-stock/recalc/mix-batches-preview", {
         containerIds: selectedIds,
         includeCompletedBatches,
       });
-      if (!res.ok) throw new Error("Failed to load affected mix batches");
       return res.json();
     },
     enabled: selectedIds.length > 0,
@@ -63,15 +78,12 @@ export function useRawStockRecalculateQueries({
   // ── Source cost mismatches (full scan, replaces zero-cost-only) ───────────
   const {
     data: sourceMismatches,
+    error: sourcesError,
     isLoading: sourceMismatchLoading,
     refetch: refetchSources,
   } = useQuery<SourceMismatchRow[]>({
     queryKey: ["/api/factory/raw-stock/recalc/source-cost-mismatches"],
-    queryFn: async () => {
-      const res = await modeApiRequest("GET", "/api/factory/raw-stock/recalc/source-cost-mismatches");
-      if (!res.ok) throw new Error("Failed to load source cost mismatches");
-      return res.json();
-    },
+    queryFn: () => readRecalc(modeApiRequest, "recalc/source-cost-mismatches"),
     enabled: activeTab === "sources",
   });
 
@@ -86,45 +98,36 @@ export function useRawStockRecalculateQueries({
   // ── Full audit ────────────────────────────────────────────────────────────
   const {
     data: fullAudit,
+    error: auditError,
     isLoading: auditLoading,
     refetch: refetchAudit,
   } = useQuery<FullAuditResult>({
     queryKey: ["/api/factory/raw-stock/recalc/full-audit"],
-    queryFn: async () => {
-      const res = await modeApiRequest("GET", "/api/factory/raw-stock/recalc/full-audit");
-      if (!res.ok) throw new Error("Failed to run full audit");
-      return res.json();
-    },
+    queryFn: () => readRecalc(modeApiRequest, "recalc/full-audit"),
     enabled: activeTab === "audit",
   });
 
   // ── Undo log ──────────────────────────────────────────────────────────────
   const {
     data: undoLog,
+    error: undoLogError,
     isLoading: undoLogLoading,
     refetch: refetchUndoLog,
   } = useQuery<UndoLogRow[]>({
     queryKey: ["/api/factory/raw-stock/recalc/undo-log"],
-    queryFn: async () => {
-      const res = await modeApiRequest("GET", "/api/factory/raw-stock/recalc/undo-log");
-      if (!res.ok) throw new Error("Failed to load undo log");
-      return res.json();
-    },
+    queryFn: () => readRecalc(modeApiRequest, "recalc/undo-log"),
     enabled: activeTab === "history",
   });
 
   // ── Rate recompute audit (what did "Recompute Supplier Rates" overwrite?) ──
   const {
     data: rateAuditRows,
+    error: rateAuditError,
     isLoading: rateAuditLoading,
     refetch: refetchRateAudit,
   } = useQuery<SupplierRateAuditRow[]>({
     queryKey: ["/api/factory/raw-stock/supplier-rate/recompute-audit"],
-    queryFn: async () => {
-      const res = await modeApiRequest("GET", "/api/factory/raw-stock/supplier-rate/recompute-audit");
-      if (!res.ok) throw new Error("Failed to load rate audit");
-      return res.json();
-    },
+    queryFn: () => readRecalc(modeApiRequest, "supplier-rate/recompute-audit"),
     enabled: activeTab === "history",
   });
 
@@ -141,14 +144,19 @@ export function useRawStockRecalculateQueries({
     queryKey: ["/api/factory/raw-stock/recalc/historical-replay"],
     queryFn: async () => {
       const res = await modeApiRequest("GET", "/api/factory/raw-stock/recalc/historical-replay");
-      if (!res.ok)
-        throw new Error((await res.json().catch(() => ({}))).message || "Failed to load historical replay preview");
       return res.json();
     },
     enabled: activeTab === "replay",
     retry: false,
   });
+  const tabErrors = {
+    recalc: batchesError,
+    sources: sourcesError,
+    audit: auditError,
+    history: undoLogError ?? rateAuditError,
+  };
   return {
+    tabError: errorOfTab(tabErrors, activeTab),
     fxUnresolvedRows,
     unchangedCount,
     visibleChangedRows,

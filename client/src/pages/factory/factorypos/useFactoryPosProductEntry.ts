@@ -1,6 +1,6 @@
 // Extracted from ./useFactoryPosModel.ts to keep that module under the source-size cap.
 import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useState } from "react";
-import type { CartRow, InventoryItem } from "./types";
+import type { InventoryItem } from "./types";
 import { useFactoryPosFormState } from "./useFactoryPosFormState";
 import { isRefSacScan } from "@shared/factoryRefSacPos";
 import { useRefSacPosScan } from "./useRefSacPosScan";
@@ -80,8 +80,6 @@ export function useFactoryPosProductEntry() {
     setMobileBrowseOpen,
     mobileBrowseSearch,
     setMobileBrowseSearch,
-    mobileRowTarget,
-    setMobileRowTarget,
     locations,
     allCustomers,
     inventory,
@@ -175,34 +173,14 @@ export function useFactoryPosProductEntry() {
     }
   };
 
+  /** Same stock check as the desktop search, then opens the line for its quantity and price. */
   const addProductFromMobile = (item: InventoryItem) => {
-    const targetIdx = mobileRowTarget ?? (rows.length > 0 ? rows.length - 1 : 0);
-    setRows((prev) => {
-      const existingIdx = prev.findIndex((r) => !r.refSacReference && r.productId === item.productId);
-      if (existingIdx !== -1) {
-        return prev.map((r, i) => (i === existingIdx ? { ...r, quantity: r.quantity + 1 } : r));
-      }
-      const newRow: CartRow = {
-        id: String(Date.now()),
-        productId: item.productId,
-        productName: item.productName,
-        articleCode: item.articleCode,
-        availableQty: item.quantity,
-        quantity: 1,
-        unitPrice: parseFloat(item.sellingPrice || "0"),
-        weightPerBale: item.quantity > 0 ? (item.totalWeight || 0) / item.quantity : 0,
-      };
-      const arr = [...prev];
-      arr.splice(targetIdx, 0, newRow);
-      return arr;
-    });
+    const existingIdx = rows.findIndex((r) => !r.refSacReference && r.productId === item.productId);
+    const newIdx = rows.length > 0 && !rows[rows.length - 1].productId ? rows.length - 1 : rows.length;
+    addOrIncrementProduct(item);
     setMobileBrowseOpen(false);
     setMobileBrowseSearch("");
-    setMobileRowEditIdx(
-      rows.findIndex((r) => !r.refSacReference && r.productId === item.productId) !== -1
-        ? rows.findIndex((r) => !r.refSacReference && r.productId === item.productId)
-        : targetIdx
-    );
+    setMobileRowEditIdx(existingIdx !== -1 ? existingIdx : newIdx);
     setMobileRowEditOpen(true);
   };
   const accountStatus = { accountOptionsError, accountOptionsLoading, cashAccounts, ledgerAccounts };
@@ -258,7 +236,6 @@ export function useFactoryPosProductEntry() {
     setMobileBrowseSearch,
     setMobileRowEditIdx,
     setMobileRowEditOpen,
-    setMobileRowTarget,
     setNotes,
     setPaymentType,
     setRows,

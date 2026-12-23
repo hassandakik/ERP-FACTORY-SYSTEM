@@ -49,16 +49,7 @@ export function FactoryReprintLabelsSectionContent({
       {/* Desktop table */}
       <div className="hidden sm:block rounded-md border overflow-x-auto">
         <table className="text-sm w-full">
-          <thead className="sticky top-0 z-30 bg-muted">
-            <tr className="h-10">
-              <th className="w-10 px-3"></th>
-              <th className="text-start px-3 font-medium">Reference No.</th>
-              <th className="text-start px-3 font-medium">Bale Name</th>
-              <th className="text-start px-3 font-medium">Article Code</th>
-              <th className="text-end px-3 font-medium">Weight (KG)</th>
-              <th className="text-end px-3 font-medium">Pcs</th>
-            </tr>
-          </thead>
+          <ReprintTableHead />
           <tbody>
             {filteredBales.map((row) => {
               const checked = selectedIds.has(row.bale.id);
@@ -73,6 +64,7 @@ export function FactoryReprintLabelsSectionContent({
                 >
                   <td className="px-3 text-center">
                     <Checkbox
+                      aria-label={row.bale.referenceNumber || row.bale.baleCode}
                       checked={checked}
                       onCheckedChange={() => toggleSelect(row.bale.id)}
                       data-testid={`checkbox-bale-${row.bale.id}`}
@@ -85,7 +77,10 @@ export function FactoryReprintLabelsSectionContent({
                   <td className="px-3 font-medium">{prodName}</td>
                   <td className="px-3 font-mono text-xs text-muted-foreground">{articleCode}</td>
                   <td className="px-3 text-end font-mono">
-                    {formatNumber(parseFloat(row.bale.weightKg), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+                    {formatNumber(parseFloat(row.bale.weightKg), {
+                      minimumFractionDigits: 1,
+                      maximumFractionDigits: 1,
+                    })}
                   </td>
                   <td className="px-3 text-end font-mono">{row.bale.quantity}</td>
                 </tr>
@@ -110,6 +105,7 @@ export function FactoryReprintLabelsSectionContent({
             >
               <div className="flex items-start gap-2">
                 <Checkbox
+                  aria-label={row.bale.referenceNumber || row.bale.baleCode}
                   checked={checked}
                   onCheckedChange={() => toggleSelect(row.bale.id)}
                   data-testid={`checkbox-bale-mobile-${row.bale.id}`}
@@ -124,7 +120,10 @@ export function FactoryReprintLabelsSectionContent({
                   <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
                     <span>{articleCode}</span>
                     <span>
-                      {formatNumber(parseFloat(row.bale.weightKg), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}{" "}
+                      {formatNumber(parseFloat(row.bale.weightKg), {
+                        minimumFractionDigits: 1,
+                        maximumFractionDigits: 1,
+                      })}{" "}
                       KG
                     </span>
                     <span>{row.bale.quantity} pc(s)</span>
@@ -136,5 +135,22 @@ export function FactoryReprintLabelsSectionContent({
         })}
       </div>
     </>
+  );
+}
+
+function ReprintTableHead() {
+  return (
+    <thead className="sticky top-0 z-30 bg-muted">
+      <tr className="h-10">
+        <th className="w-10 px-3">
+          <span className="sr-only">Select</span>
+        </th>
+        <th className="text-start px-3 font-medium">Reference No.</th>
+        <th className="text-start px-3 font-medium">Bale Name</th>
+        <th className="text-start px-3 font-medium">Article Code</th>
+        <th className="text-end px-3 font-medium">Weight (KG)</th>
+        <th className="text-end px-3 font-medium">Pcs</th>
+      </tr>
+    </thead>
   );
 }

@@ -40,7 +40,7 @@ function mount(customerId: number | null = 5, initialName = "") {
       } satisfies Input;
       return { ...useFactoryProformasPricingImport(input), excelImportName, destination, errors, lines, loading, open };
     },
-    { wrapper },
+    { wrapper }
   );
   return { ...hook, request, toast, invalidate };
 }
@@ -58,7 +58,7 @@ describe("factory proforma spreadsheet and price operations", () => {
     const { result } = mount();
     const file = csv(
       "mali-special.csv",
-      "SKU,Description,Bales,Rate\nA,Shirts,3,12\nB,Jeans,2,\n,No code,1,8\nC,,2,8\n,,4,8\nD,Coat,0,5\nE,Hat,n/a,5",
+      "SKU,Description,Bales,Rate\nA,Shirts,3,12\nB,Jeans,2,\n,No code,1,8\nC,,2,8\n,,4,8\nD,Coat,0,5\nE,Hat,n/a,5"
     );
     await act(async () => result.current.handleExcelFile(file));
     expect(result.current.lines).toEqual([
@@ -72,7 +72,7 @@ describe("factory proforma spreadsheet and price operations", () => {
         expect.stringContaining("Missing article code and product name"),
         expect.stringContaining('Invalid quantity "0"'),
         expect.stringContaining('Invalid quantity "n/a"'),
-      ]),
+      ])
     );
     expect(result.current.excelImportName).toBe("mali special");
     expect(result.current.loading).toBe(false);
@@ -81,11 +81,11 @@ describe("factory proforma spreadsheet and price operations", () => {
   it("preserves an entered import name and reports an empty, invalid or unreadable file", async () => {
     const { result } = mount(5, "Owner name");
     await act(async () =>
-      result.current.handleExcelFile(csv("file.csv", "Article Code,Product Name,Quantity\nA,Shirt,2")),
+      result.current.handleExcelFile(csv("file.csv", "Article Code,Product Name,Quantity\nA,Shirt,2"))
     );
     expect(result.current.excelImportName).toBe("Owner name");
     await act(async () =>
-      result.current.handleExcelFile(csv("invalid.csv", "Article Code,Product Name,Quantity\nA,Shirt,-2")),
+      result.current.handleExcelFile(csv("invalid.csv", "Article Code,Product Name,Quantity\nA,Shirt,-2"))
     );
     expect(result.current.errors).toEqual(expect.arrayContaining([expect.stringContaining("No valid rows found")]));
     expect(result.current.lines).toEqual([]);
@@ -106,7 +106,7 @@ describe("factory proforma spreadsheet and price operations", () => {
     expect(write).toHaveBeenCalledWith(expect.anything(), "proforma_template.xlsx");
     const workbook = write.mock.calls[0][0];
     expect(workbook.getWorksheet("Proforma")?.rowCount).toBe(4);
-    request.mockResolvedValueOnce(Response.json({ message: "Invalid destination" }, { status: 400 }));
+    request.mockRejectedValueOnce(new Error("Invalid destination"));
     await act(async () => {
       await expect(result.current.bulkImportMutation.mutateAsync(payload)).rejects.toThrow("Invalid destination");
     });
@@ -144,7 +144,7 @@ describe("factory proforma spreadsheet and price operations", () => {
       expect(toast).toHaveBeenCalledWith(
         expect.objectContaining({
           description: expect.stringContaining(saved === 1 ? "1 price saved" : "2 prices saved"),
-        }),
+        })
       );
     }
     expect(request).toHaveBeenCalledWith("POST", "/api/factory/customer-price-lists/5/from-proforma/9", {});
@@ -161,7 +161,7 @@ describe("factory proforma spreadsheet and price operations", () => {
         expect.objectContaining({
           title: "Selling Prices Applied",
           description: expect.stringContaining(skipped ? "2 skipped" : "with selling prices"),
-        }),
+        })
       );
       request.mockResolvedValueOnce(Response.json({ updated: 3, skipped }));
       await act(async () => {
@@ -171,7 +171,7 @@ describe("factory proforma spreadsheet and price operations", () => {
         expect.objectContaining({
           title: "Production Prices Applied",
           description: expect.stringContaining(skipped ? "2 skipped" : "with production prices"),
-        }),
+        })
       );
     }
     expect(request).toHaveBeenCalledWith("POST", "/api/factory/customer-proformas/9/apply-catalog-prices", {});

@@ -30,6 +30,7 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
     open,
     rebaselineReason,
     reversalHistory,
+    reversalHistoryFailed,
     scopeAccountId,
     setAccountId,
     setAccountSearch,
@@ -51,17 +52,18 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
     write,
   } = useFactoryFxAgentWalletCardState(props);
   if (error) return <p className="text-sm text-destructive">FX agent account data could not be loaded.</p>;
-  const renderButton = () => active.hasOperations ? (
+  const renderButton = () =>
+    active.hasOperations ? (
       <p className="text-sm text-destructive">
-        FX conversions or payouts already exist. Review the ledger changes before any new operation; an
-        existing wallet with movements cannot be reset.
+        FX conversions or payouts already exist. Review the ledger changes before any new operation; an existing wallet
+        with movements cannot be reset.
       </p>
     ) : (
       <>
         <p className="text-sm text-muted-foreground">
-          This wallet has no FX transactions. If the posted ledger is still entirely USD, you can restart
-          the wallet from today's posted USD balance. This does not change vouchers, and the previous
-          baseline remains in the audit history. Older dates use the ordinary posted ledger balance.
+          This wallet has no FX transactions. If the posted ledger is still entirely USD, you can restart the wallet
+          from today's posted USD balance. This does not change vouchers, and the previous baseline remains in the audit
+          history. Older dates use the ordinary posted ledger balance.
         </p>
         {canEdit && (
           <>
@@ -109,12 +111,7 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
     <Card data-testid="factory-fx-agent-wallets">
       <CardHeader className="pb-3">
         <div className="flex justify-between items-center gap-2">
-          <div>
-            <CardTitle className="text-base">FX Agent Accounts (USD / EUR)</CardTitle>
-            <CardDescription>
-              Native EUR held by an agent; Net Position values it at the dated Settings rate.
-            </CardDescription>
-          </div>
+          <WalletCardTitle />
           {renderWalletToggle(scopeAccountId, setOpen, open)}
         </div>
       </CardHeader>
@@ -193,6 +190,7 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
             {!!active && (
               <FactoryFxAgentConversionHistory
                 reversalHistory={reversalHistory}
+                reversalHistoryFailed={reversalHistoryFailed}
                 canEdit={canEdit}
                 active={active}
                 write={write}
@@ -268,5 +266,14 @@ function renderWalletToggle(
         {open ? "Hide" : "Manage"}
       </Button>
     )
+  );
+}
+
+function WalletCardTitle() {
+  return (
+    <div>
+      <CardTitle className="text-base">FX Agent Accounts (USD / EUR)</CardTitle>
+      <CardDescription>Native EUR held by an agent; Net Position values it at the dated Settings rate.</CardDescription>
+    </div>
   );
 }

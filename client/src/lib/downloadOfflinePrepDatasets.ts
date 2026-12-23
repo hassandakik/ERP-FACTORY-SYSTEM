@@ -126,7 +126,7 @@ const offlineFactoryPages = [
   { label: "Bale Product History", loader: () => import("@/pages/factory/FactoryBaleProductHistory") },
   { label: "Bale Relabeling", loader: () => import("@/pages/factory/factorybalerelabeling/FactoryBaleRelabeling") },
   { label: "Wipers Re-Entry", loader: () => import("@/pages/factory/wipersreentry/WipersReEntry") },
-  { label: "Waste Dispatch", loader: () => import("@/pages/factory/wastedispatch/WasteDispatch") },
+  { label: "Waste Dispatch", loader: () => import("@/pages/factory/WasteDispatchOptimized") },
   // ── Inventory & stock queries ────────────────────────────────────────
   {
     label: "Location Inventory",

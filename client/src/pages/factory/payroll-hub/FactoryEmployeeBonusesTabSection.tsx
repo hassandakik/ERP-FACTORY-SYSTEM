@@ -83,7 +83,7 @@ export function FactoryEmployeeBonusesTabSection(
           <div>
             <Label className="text-xs text-muted-foreground mb-1 block">Employee</Label>
             <Select value={props.empFilter} onValueChange={props.setEmpFilter}>
-              <SelectTrigger className="w-48 bg-background" data-testid="select-bonus-emp-filter">
+              <SelectTrigger className="w-48 bg-background" aria-label="Employee" data-testid="select-bonus-emp-filter">
                 <SelectValue placeholder="All employees" />
               </SelectTrigger>
               <SelectContent>

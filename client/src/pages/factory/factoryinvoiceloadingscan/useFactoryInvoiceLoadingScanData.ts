@@ -126,7 +126,6 @@ export function useFactoryInvoiceLoadingScanData() {
         driverName: driverName || undefined,
         notes: notes || undefined,
       });
-      if (!res.ok) throw new Error((await res.json()).message);
       return res.json();
     },
     onSuccess: (data) => {

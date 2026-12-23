@@ -79,7 +79,6 @@ export function useFactoryPendingInvoiceVerifyModel() {
     viewedMasterProforma,
   } = useFactoryPendingInvoiceVerifyData();
   const {
-    applyProductionPricesMutation,
     applyProformaMutation,
     applySellingPricesMutation,
     autoRecoverMutation,
@@ -89,7 +88,6 @@ export function useFactoryPendingInvoiceVerifyModel() {
     handleAddCharge,
     recoverBalesMutation,
     removeChargeMutation,
-    repairPerKgMutation,
   } = useFactoryPendingInvoiceVerifyMutations({
     addChargeMutation,
     chargeAmount,
@@ -210,9 +208,7 @@ export function useFactoryPendingInvoiceVerifyModel() {
     recoverBalesMutation,
     autoRecoverMutation,
     applyProformaMutation,
-    applyProductionPricesMutation,
     applySellingPricesMutation,
-    repairPerKgMutation,
     fetchFinalizePreview,
     handleAddCharge,
     getStatusBadge,

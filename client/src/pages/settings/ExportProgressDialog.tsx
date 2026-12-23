@@ -1,3 +1,4 @@
+import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -33,8 +34,12 @@ export function ExportProgressDialog({
         const data = (await (await apiRequest("GET", `/api/export/job/${jobId}`)).json()) as JobStatus;
         setJob(data);
         if (data.status !== "running" && intervalRef.current) clearInterval(intervalRef.current);
-      } catch {
-        /* ignore */
+      } catch (error) {
+        // A dropped connection is retried by the next poll. A job the server no longer knows
+        // (it restarted) will never finish: report it, or this dialog could never be closed.
+        if ((error as { status?: unknown } | null)?.status !== 404) return;
+        if (intervalRef.current) clearInterval(intervalRef.current);
+        setJob({ status: "error", steps: [], hasZip: false, error: getErrorDetails(error).message });
       }
     };
     void poll();
@@ -62,12 +67,14 @@ export function ExportProgressDialog({
   const isDone = job?.status === "done";
   const isError = job?.status === "error";
   const isRunning = !job || job.status === "running";
-  const renderCheckCircle2 = () => <DialogTitle className="flex items-center gap-2">
-    {isRunning && <Loader2 className="h-4 w-4 animate-spin text-blue-500" />}
-    {isDone && <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />}
-    {isError && <XCircle className="h-4 w-4 text-destructive" />}
-    {isRunning ? "Exporting..." : isDone ? "Export Succeeded" : "Export Failed"}
-  </DialogTitle>;
+  const renderCheckCircle2 = () => (
+    <DialogTitle className="flex items-center gap-2">
+      {isRunning && <Loader2 className="h-4 w-4 animate-spin text-blue-500" />}
+      {isDone && <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />}
+      {isError && <XCircle className="h-4 w-4 text-destructive" />}
+      {isRunning ? "Exporting..." : isDone ? "Export Succeeded" : "Export Failed"}
+    </DialogTitle>
+  );
   return (
     <Dialog
       open={open}
@@ -76,9 +83,7 @@ export function ExportProgressDialog({
       }}
     >
       <DialogContent className="max-w-lg">
-        <DialogHeader>
-          {renderCheckCircle2()}
-        </DialogHeader>
+        <DialogHeader>{renderCheckCircle2()}</DialogHeader>
         <div
           ref={scrollRef}
           className="bg-muted/50 rounded-md border p-3 h-72 overflow-y-auto font-mono text-xs space-y-1.5"
@@ -111,14 +116,7 @@ export function ExportProgressDialog({
           ))}
           {renderJobSteps(isRunning, job)}
         </div>
-        {isDone && mode === "download" && (
-          <Alert className="border-success-soft-border bg-success-soft">
-            <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
-            <AlertDescription className="text-success-soft-foreground">
-              Export complete — your ZIP file is downloading now.
-            </AlertDescription>
-          </Alert>
-        )}
+        {isDone && mode === "download" && <ExportSavedAlert />}
         {isDone && mode === "email" && (
           <Alert className="border-success-soft-border bg-success-soft">
             <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
@@ -158,5 +156,16 @@ function renderJobSteps(isRunning: boolean, job: JobStatus | null) {
         <span>Working...</span>
       </div>
     )
+  );
+}
+
+function ExportSavedAlert() {
+  return (
+    <Alert className="border-success-soft-border bg-success-soft">
+      <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
+      <AlertDescription className="text-success-soft-foreground">
+        Export complete — your ZIP file is downloading now.
+      </AlertDescription>
+    </Alert>
   );
 }

@@ -70,10 +70,6 @@ export function useFactoryWorkerDetailMutations({
     }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await apiRequest("POST", `/api/factory/workers/${workerId}/advances`, data);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed");
-      }
       return res.json();
     },
     onSuccess: () => {
@@ -106,10 +102,6 @@ export function useFactoryWorkerDetailMutations({
     }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await apiRequest("POST", `/api/factory/workers/${workerId}/bulk-repay-advances`, data);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed");
-      }
       return res.json();
     },
     onSuccess: (data) => {
@@ -132,10 +124,6 @@ export function useFactoryWorkerDetailMutations({
     mutationFn: async (advanceId: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await apiRequest("DELETE", `/api/factory/advances/${advanceId}`);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to delete");
-      }
       return res.json();
     },
     onSuccess: () => {
@@ -152,10 +140,6 @@ export function useFactoryWorkerDetailMutations({
     mutationFn: async (docId: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await apiRequest("DELETE", `/api/factory/workers/${workerId}/documents/${docId}`);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to delete");
-      }
       return res.json();
     },
     onSuccess: () => {
@@ -248,10 +232,6 @@ export function useFactoryWorkerDetailMutations({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await factoryApiRequest("POST", `/api/factory/workers/${workerId}/reactivate`, {});
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed");
-      }
       return res.json();
     },
     onSuccess: (data: FactoryWorker) => {

@@ -130,7 +130,6 @@ export function useProductionRawStockData() {
   const offloadMutation = useMutation({
     mutationFn: async (data: OffloadPayload) => {
       const res = await modeApiRequest("POST", "/api/factory/raw-stock/offload", data);
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to offload");
       return res.json();
     },
     onSuccess: () => {
@@ -152,7 +151,6 @@ export function useProductionRawStockData() {
   const createAdjustmentMutation = useMutation({
     mutationFn: async (payload: StockAdjustmentPayload) => {
       const res = await modeApiRequest("POST", "/api/factory/raw-stock/adjustment", payload);
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to save adjustment");
       return res.json();
     },
     onSuccess: () => {
@@ -165,7 +163,6 @@ export function useProductionRawStockData() {
   const deductReceivedMutation = useMutation({
     mutationFn: async (payload: DeductStockPayload) => {
       const res = await modeApiRequest("POST", "/api/factory/raw-stock/deduct-received", payload);
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to deduct");
       return res.json();
     },
     onSuccess: () => {
@@ -180,7 +177,6 @@ export function useProductionRawStockData() {
       const res = await modeApiRequest("POST", `/api/factory/mix-batches/${data.batchId}/top-up`, {
         supplierSources: [{ supplierId: data.supplierId, weightKg: data.weightKg }],
       });
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to add to batch");
       return res.json();
     },
     onSuccess: () => {
@@ -194,7 +190,6 @@ export function useProductionRawStockData() {
   const deleteMixBatchMutation = useMutation({
     mutationFn: async (id: number) => {
       const res = await modeApiRequest("DELETE", `/api/factory/mix-batches/${id}`);
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to delete batch");
       return res.json();
     },
     onSuccess: () => {

@@ -35,10 +35,6 @@ export function FactorySuppliersDialogBundle({
         setPaymentForm={model.setPaymentForm}
         ledgerAccounts={model.ledgerAccounts}
         paymentMutation={model.paymentMutation}
-        paymentAmtUsd={0}
-        paymentBalanceUsd={0}
-        isOverpayment={false}
-        overpaymentUsd={0}
         fxConversionOpen={model.fxConversionOpen}
         setFxConversionOpen={model.setFxConversionOpen}
         fxConversionForm={model.fxConversionForm}
@@ -57,14 +53,6 @@ export function FactorySuppliersDialogBundle({
         setBulkFxPreview={model.setBulkFxPreview}
         bulkFxPreviewMutation={model.bulkFxPreviewMutation}
         bulkFxMutation={model.bulkFxMutation}
-        obEditSupplier={model.obEditSupplier}
-        setObEditSupplier={model.setObEditSupplier}
-        obEditValue={model.obEditValue}
-        setObEditValue={model.setObEditValue}
-        obEditMutation={model.obEditMutation}
-        dueDialogSupplier={model.dueDialogSupplier}
-        setDueDialogSupplier={model.setDueDialogSupplier}
-        formatDate={model.formatDate}
         formatNum={model.formatNum}
         editObComm={model.editObComm}
         setEditObComm={model.setEditObComm}

@@ -129,7 +129,7 @@ function useSaveDailyNote(
   const { toast } = useToast();
   return useMutation({
     mutationFn: async (notes: string) => {
-      const response = await factoryApiRequest("POST", API.factory.staffTrackingBulk.path, {
+      await factoryApiRequest("POST", API.factory.staffTrackingBulk.path, {
         page: "production",
         periodType: "daily",
         periodStart: day,
@@ -137,7 +137,6 @@ function useSaveDailyNote(
         notesOnly: true,
         records: personIds.map((personId) => ({ personType: "worker", personId, notes })),
       });
-      if (!response.ok) throw new Error("Could not save note");
     },
     onSuccess: async (_, notes) => {
       const queryKey = companyQueryKey(API.factory.staffTracking.path, companyId, "production", "daily", day, day);

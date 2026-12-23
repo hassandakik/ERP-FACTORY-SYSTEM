@@ -70,10 +70,6 @@ export function useFactoryInvoicesGrouping({
   const deleteMutation = useMutation({
     mutationFn: async (orderId: number) => {
       const res = await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}`);
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Failed to delete");
-      }
       return res.json();
     },
     onSuccess: () => {
@@ -96,10 +92,6 @@ export function useFactoryInvoicesGrouping({
   const unfinalizeMutation = useMutation({
     mutationFn: async (orderId: number) => {
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/unfinalize`);
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Failed to revert invoice");
-      }
       return res.json();
     },
     onSuccess: () => {

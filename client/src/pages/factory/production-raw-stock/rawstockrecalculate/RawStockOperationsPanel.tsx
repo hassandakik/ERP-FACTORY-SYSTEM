@@ -102,13 +102,7 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
       {/* ── Tab: Source Cost Mismatches ────────────────────────────────────── */}
       {activeTab === "sources" && (
         <div className="space-y-3">
-          <div>
-            <h2 className="text-sm font-semibold leading-tight">Mix-batch source cost mismatches</h2>
-            <p className="text-xs text-muted-foreground leading-tight">
-              Sources whose recorded cost/kg doesn't match the container's corrected USD cost — includes both zero-cost
-              and nonzero-but-wrong values.
-            </p>
-          </div>
+          <SourceMismatchIntro />
           {sourceMismatchLoading ? (
             <Skeleton className="h-24 w-full" />
           ) : (sourceMismatches || []).length === 0 ? (
@@ -173,6 +167,7 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
                               type="number"
                               step="0.000001"
                               placeholder="Enter $/kg USD"
+                              aria-label={`Enter $/kg USD ${r.batchCode}`}
                               className="w-28 text-end text-xs border rounded-sm px-1.5 py-0.5 bg-background"
                               value={manualRates[r.sourceId] || ""}
                               onChange={(e) => setManualRates((prev) => ({ ...prev, [r.sourceId]: e.target.value }))}
@@ -245,5 +240,17 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
         />
       )}
     </>
+  );
+}
+
+function SourceMismatchIntro() {
+  return (
+    <div>
+      <h2 className="text-sm font-semibold leading-tight">Mix-batch source cost mismatches</h2>
+      <p className="text-xs text-muted-foreground leading-tight">
+        Sources whose recorded cost/kg doesn't match the container's corrected USD cost — includes both zero-cost and
+        nonzero-but-wrong values.
+      </p>
+    </div>
   );
 }

@@ -65,13 +65,15 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
 
   const rejectedRows = preview?.rows.filter((row) => !["update", "unchanged"].includes(row.status));
 
-  const renderButton = () => <Button
-    disabled={!preview || preview.blocked || applyMutation.isPending || previewMutation.isPending}
-    onClick={() => applyMutation.mutate()}
-    data-testid="button-apply-arabic-import"
-  >
-    {applyMutation.isPending ? "Applying…" : "Apply Arabic translations"}
-  </Button>;
+  const renderButton = () => (
+    <Button
+      disabled={!preview || preview.blocked || applyMutation.isPending || previewMutation.isPending}
+      onClick={() => applyMutation.mutate()}
+      data-testid="button-apply-arabic-import"
+    >
+      {applyMutation.isPending ? "Applying…" : "Apply Arabic translations"}
+    </Button>
+  );
   return (
     <>
       <div className={`flex flex-wrap gap-2 ${actionClass(className)}`} data-testid="factory-arabic-actions">
@@ -91,14 +93,7 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
         }}
       >
         <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Import Arabic product and category names</DialogTitle>
-            <DialogDescription>
-              Products are matched only by the normalized exact article code/barcode in the current Factory company.
-              English names, article codes, prices, weights, quantities, stock, costing and accounting records are never
-              changed.
-            </DialogDescription>
-          </DialogHeader>
+          <ImportDialogHeader />
 
           <div className="space-y-4">
             <div className="space-y-2">
@@ -138,7 +133,7 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
                   setPreview(null);
                 }}
               >
-                <SelectTrigger data-testid="select-arabic-import-mode">
+                <SelectTrigger aria-label="Update mode" data-testid="select-arabic-import-mode">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -253,4 +248,16 @@ function actionClass(className: string | undefined) {
 
 function hasFileActions(canImport: boolean, canExport: boolean) {
   return !canImport && !canExport;
+}
+
+function ImportDialogHeader() {
+  return (
+    <DialogHeader>
+      <DialogTitle>Import Arabic product and category names</DialogTitle>
+      <DialogDescription>
+        Products are matched only by the normalized exact article code/barcode in the current Factory company. English
+        names, article codes, prices, weights, quantities, stock, costing and accounting records are never changed.
+      </DialogDescription>
+    </DialogHeader>
+  );
 }

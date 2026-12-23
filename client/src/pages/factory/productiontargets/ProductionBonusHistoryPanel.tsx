@@ -27,11 +27,33 @@ type Award = ProductionTargetBonusReport["rows"][number];
 type WorkerStatement = ProductionTargetBonusReport["workers"][number];
 const awardFilters = defineLoadedTableColumns(
   ["date", "worker", "target", "credited", "extra", "status", "currency"] as const,
-  { date: "Date", worker: "Worker", target: "Target", credited: "Credited", extra: "Extra", status: "Status", currency: "Currency" },
-  { date: "date", worker: "text", target: "number", credited: "number", extra: "number", status: "text", currency: "text" },
-  { date: (r: Award) => r.productionDate, worker: (r: Award) => r.workerNameSnapshot,
-    target: (r: Award) => String(r.targetBales), credited: (r: Award) => String(r.creditedBales),
-    extra: (r: Award) => String(r.excessBales), status: (r: Award) => r.status, currency: (r: Award) => r.currency }
+  {
+    date: "Date",
+    worker: "Worker",
+    target: "Target",
+    credited: "Credited",
+    extra: "Extra",
+    status: "Status",
+    currency: "Currency",
+  },
+  {
+    date: "date",
+    worker: "text",
+    target: "number",
+    credited: "number",
+    extra: "number",
+    status: "text",
+    currency: "text",
+  },
+  {
+    date: (r: Award) => r.productionDate,
+    worker: (r: Award) => r.workerNameSnapshot,
+    target: (r: Award) => String(r.targetBales),
+    credited: (r: Award) => String(r.creditedBales),
+    extra: (r: Award) => String(r.excessBales),
+    status: (r: Award) => r.status,
+    currency: (r: Award) => r.currency,
+  }
 );
 const workerFilters = defineLoadedTableColumns(
   ["worker", "currency"] as const,
@@ -44,6 +66,30 @@ const dateRangeValid = (start: string, end: string) =>
   isBonusReportDate(end) &&
   start <= end &&
   (Date.parse(end + "T12:00:00Z") - Date.parse(start + "T12:00:00Z")) / 86400000 < 366;
+/** The saved bonus ledger between two dates; nothing is asked while the dates are invalid. */
+function useBonusHistoryReport(start: string, end: string, valid: boolean) {
+  const { selectedCompany } = useCompany();
+  return useQuery<ProductionTargetBonusReport>({
+    queryKey: companyQueryKey(
+      "/api/factory/production-target-bonuses/report",
+      selectedCompany?.id,
+      selectedCompany?.role,
+      start,
+      end
+    ),
+    enabled: valid && Boolean(selectedCompany?.id),
+    placeholderData: () => undefined,
+    queryFn: async () => {
+      const params = new URLSearchParams({ start, end });
+      const response = await factoryApiRequest(
+        "GET",
+        "/api/factory/production-target-bonuses/report?" + params.toString()
+      );
+      return response.json();
+    },
+  });
+}
+
 /**
  * Phase 7 standalone report component. Mount inside the privileged Production
  * Targets area during phase 8 after the authoritative bonus ledger/report
@@ -59,23 +105,7 @@ export function ProductionBonusHistoryPanel() {
   const [exporting, setExporting] = useState(false);
   const valid = dateRangeValid(start, end);
 
-  const { data, isLoading, error, refetch } = useQuery<ProductionTargetBonusReport>({
-    queryKey: companyQueryKey("/api/factory/production-target-bonuses/report", selectedCompany?.id, selectedCompany?.role, start, end),
-    enabled: valid && Boolean(selectedCompany?.id),
-    placeholderData: () => undefined,
-    queryFn: async () => {
-      const params = new URLSearchParams({ start, end });
-      const response = await factoryApiRequest(
-        "GET",
-        "/api/factory/production-target-bonuses/report?" + params.toString()
-      );
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.message || "Unable to load bonus history");
-      }
-      return response.json();
-    },
-  });
+  const { data, isLoading, error, refetch } = useBonusHistoryReport(start, end, valid);
 
   const selected = useMemo(() => {
     if (!valid || !data) return null;
@@ -86,8 +116,20 @@ export function ProductionBonusHistoryPanel() {
   }, [data, start, end, status, worker, valid]);
 
   const filterScope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, start, end, worker, status]);
-  const awards = useToolbarColumnRules(!error && selected ? selected.rows : [], awardFilters, filterScope, "production-bonus-history-awards", "Award filters");
-  const statements = useToolbarColumnRules(!error && selected ? selected.workers : [], workerFilters, filterScope, "production-bonus-history-workers", "Worker statement filters");
+  const awards = useToolbarColumnRules(
+    !error && selected ? selected.rows : [],
+    awardFilters,
+    filterScope,
+    "production-bonus-history-awards",
+    "Award filters"
+  );
+  const statements = useToolbarColumnRules(
+    !error && selected ? selected.workers : [],
+    workerFilters,
+    filterScope,
+    "production-bonus-history-workers",
+    "Worker statement filters"
+  );
 
   const exportExcel = async () => {
     if (!selected || exporting) return;
@@ -106,15 +148,17 @@ export function ProductionBonusHistoryPanel() {
     }
   };
 
-  const renderFileDown = () => <div className="flex items-center gap-2">
-    <Button variant="outline" onClick={() => void refetch()} disabled={!valid || isLoading}>
-      Refresh
-    </Button>
-    <Button onClick={() => void exportExcel()} disabled={!selected?.rows.length || exporting || isLoading}>
-      {exporting ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <FileDown className="me-2 h-4 w-4" />}
-      Export formatted Excel
-    </Button>
-  </div>;
+  const renderFileDown = () => (
+    <div className="flex items-center gap-2">
+      <Button variant="outline" onClick={() => void refetch()} disabled={!valid || isLoading}>
+        Refresh
+      </Button>
+      <Button onClick={() => void exportExcel()} disabled={!selected?.rows.length || exporting || isLoading}>
+        {exporting ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <FileDown className="me-2 h-4 w-4" />}
+        Export formatted Excel
+      </Button>
+    </div>
+  );
   return (
     <section className="space-y-4" data-testid="production-bonus-history">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -146,7 +190,9 @@ export function ProductionBonusHistoryPanel() {
           {awards.controls}
           <ProductionBonusHistoryAwards rows={error ? selected.rows : awards.filteredRows} />
           {statements.controls}
-          {statements.noMatches && <p className="text-sm text-muted-foreground">No workers match the column filters.</p>}
+          {statements.noMatches && (
+            <p className="text-sm text-muted-foreground">No workers match the column filters.</p>
+          )}
           <ProductionBonusHistoryWorkers workers={error ? selected.workers : statements.filteredRows} />
           <p className="text-xs text-muted-foreground">
             Totals are for bonuses earned in this date range, with payment status as of{" "}

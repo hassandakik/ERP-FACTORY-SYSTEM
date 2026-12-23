@@ -159,7 +159,7 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
       const prices = data
         .map((row) => ({
           barcode: String(row["Barcode (Item Code)"] || row.Barcode || "").trim(),
-          sellingPrice: String(row["Selling Price"] || "0").trim(),
+          sellingPrice: String(row["Selling Price"] ?? "").trim(),
           locationId: parseInt(selectedLocation),
         }))
         .filter((item) => item.barcode);

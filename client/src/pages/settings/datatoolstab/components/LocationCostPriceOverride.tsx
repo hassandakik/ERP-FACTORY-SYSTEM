@@ -66,9 +66,9 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
         </CardHeader>
         <CardContent className="mt-auto space-y-4 pt-1">
           <div className="space-y-2">
-            <Label>{t("settings.dataTools.costOverride.selectLocation")}</Label>
+            <Label htmlFor="cost-price-location">{t("settings.dataTools.costOverride.selectLocation")}</Label>
             <Select value={locationId} onValueChange={setLocationId}>
-              <SelectTrigger data-testid="select-location-cost-price-import">
+              <SelectTrigger id="cost-price-location" data-testid="select-location-cost-price-import">
                 <SelectValue placeholder={t("settings.dataTools.costOverride.chooseLocation")} />
               </SelectTrigger>
               <SelectContent>

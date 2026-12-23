@@ -76,53 +76,55 @@ export function NotificationsCenterPopoverSection({
   | "unreadData"
   | "unreadInView"
 >) {
-  const renderExternalLink = () => <div className="flex items-center gap-1">
-    {(unreadData?.count ?? unreadInView) > 0 && activeTab !== "intercompany" && (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="text-xs gap-1 h-7"
-        onClick={() => markAllReadMutation.mutate()}
-        disabled={markAllReadMutation.isPending}
-        data-testid="button-mark-all-read"
-        title="Mark all as read"
-      >
-        {markAllReadMutation.isPending ? (
-          <Loader2 className="h-3 w-3 animate-spin" />
-        ) : (
-          <CheckCheck className="h-3 w-3" />
-        )}
-        <span className="hidden sm:inline">Mark all read</span>
-      </Button>
-    )}
-    {activeTab === "intercompany" && (
-      <>
+  const renderExternalLink = () => (
+    <div className="flex items-center gap-1">
+      {(unreadData?.count ?? unreadInView) > 0 && activeTab !== "intercompany" && (
         <Button
           variant="ghost"
           size="sm"
-          className="text-xs h-7 px-2"
-          disabled={icLoading || icRequests.length === 0 || dismissAllICMutation.isPending}
-          onClick={() => setConfirmBulkDismiss(true)}
-          data-testid="button-ic-dismiss-all"
+          className="text-xs gap-1 h-7"
+          onClick={() => markAllReadMutation.mutate()}
+          disabled={markAllReadMutation.isPending}
+          data-testid="button-mark-all-read"
+          title="Mark all as read"
         >
-          {dismissAllICMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : "Dismiss all"}
+          {markAllReadMutation.isPending ? (
+            <Loader2 className="h-3 w-3 animate-spin" />
+          ) : (
+            <CheckCheck className="h-3 w-3" />
+          )}
+          <span className="hidden sm:inline">Mark all read</span>
         </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-xs gap-1 h-7 px-2"
-          onClick={() => {
-            setOpen(false);
-            navigate("/intercompany-requests");
-          }}
-          data-testid="button-ic-view-all"
-        >
-          View all
-          <ExternalLink className="h-3 w-3" />
-        </Button>
-      </>
-    )}
-  </div>;
+      )}
+      {activeTab === "intercompany" && (
+        <>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs h-7 px-2"
+            disabled={icLoading || icRequests.length === 0 || dismissAllICMutation.isPending}
+            onClick={() => setConfirmBulkDismiss(true)}
+            data-testid="button-ic-dismiss-all"
+          >
+            {dismissAllICMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : "Dismiss all"}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs gap-1 h-7 px-2"
+            onClick={() => {
+              setOpen(false);
+              navigate("/intercompany-requests");
+            }}
+            data-testid="button-ic-view-all"
+          >
+            View all
+            <ExternalLink className="h-3 w-3" />
+          </Button>
+        </>
+      )}
+    </div>
+  );
   return (
     <Popover open={open} onOpenChange={setOpen}>
       {/* The button itself is the trigger: Radix puts type/aria-haspopup/aria-expanded on the
@@ -137,18 +139,10 @@ export function NotificationsCenterPopoverSection({
           className="relative"
         >
           <Bell className="h-4 w-4" aria-hidden="true" />
-          {totalBadge > 0 && (
-            <span
-              aria-hidden="true"
-              className="absolute -top-0.5 -end-0.5 h-4 min-w-4 px-0.5 rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold flex items-center justify-center pointer-events-none"
-              data-testid="badge-notif-count"
-            >
-              {totalBadge > 99 ? "99+" : totalBadge}
-            </span>
-          )}
+          {totalBadge > 0 && <UnreadBadge totalBadge={totalBadge} />}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-96 p-0" data-testid="popover-notifications">
+      <PopoverContent align="end" className="w-96 p-0" aria-label="Notifications" data-testid="popover-notifications">
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b">
           <div>
@@ -239,5 +233,17 @@ export function NotificationsCenterPopoverSection({
         )}
       </PopoverContent>
     </Popover>
+  );
+}
+
+function UnreadBadge({ totalBadge }: { totalBadge: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="absolute -top-0.5 -end-0.5 h-4 min-w-4 px-0.5 rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold flex items-center justify-center pointer-events-none"
+      data-testid="badge-notif-count"
+    >
+      {totalBadge > 99 ? "99+" : totalBadge}
+    </span>
   );
 }

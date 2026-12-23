@@ -3,8 +3,8 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
-import type { StockItemDetailsDialogProps, Transaction } from "./types";
-import { useStockItemDetailsEditState, type TransactionUpdates } from "./useStockItemDetailsEditState";
+import type { StockItemDetailsDialogProps } from "./types";
+import { useStockItemDetailsEditState } from "./useStockItemDetailsEditState";
 
 export function useStockItemDetailsDialog({
   open,
@@ -34,14 +34,6 @@ export function useStockItemDetailsDialog({
     setEditedCategoryId,
     editedSellingPrice,
     setEditedSellingPrice,
-    editingTransaction,
-    setEditingTransaction,
-    editedStockItemId,
-    setEditedStockItemId,
-    editedQuantity,
-    setEditedQuantity,
-    editedRate,
-    setEditedRate,
     newAliasCode,
     setNewAliasCode,
     newAliasDescription,
@@ -57,7 +49,6 @@ export function useStockItemDetailsDialog({
     stockGroups,
     stockGrades,
     stockCategories,
-    allStockItems,
     transactions,
     loadingTransactions,
     codeAliases,
@@ -66,7 +57,6 @@ export function useStockItemDetailsDialog({
     locationPrices,
     loadingLocationPrices,
     updateItemMutation,
-    updateTransactionMutation,
     createAliasMutation,
     deleteAliasMutation,
   } = stockItemDetailsEditState;
@@ -150,42 +140,6 @@ export function useStockItemDetailsDialog({
     );
   };
 
-  const handleEditTransaction = (transaction: Transaction) => {
-    setEditingTransaction(transaction.id);
-    setEditedStockItemId(transaction.stockItemId);
-    setEditedQuantity(transaction.quantity);
-    setEditedRate(transaction.rate);
-  };
-
-  const handleSaveTransaction = (transaction: Transaction) => {
-    if (!editedStockItemId) {
-      toast({ title: "Validation Error", description: "Stock item is required", variant: "destructive" });
-      return;
-    }
-    if (!editedQuantity || editedQuantity.trim() === "" || isNaN(parseFloat(editedQuantity))) {
-      toast({ title: "Validation Error", description: "Valid quantity is required", variant: "destructive" });
-      return;
-    }
-    if (!editedRate || editedRate.trim() === "" || isNaN(parseFloat(editedRate))) {
-      toast({ title: "Validation Error", description: "Valid rate is required", variant: "destructive" });
-      return;
-    }
-
-    const updates: TransactionUpdates = {};
-    if (editedStockItemId !== transaction.stockItemId) updates.stockItemId = editedStockItemId;
-    if (editedQuantity !== transaction.quantity) updates.quantity = editedQuantity;
-    if (editedRate !== transaction.rate) updates.rate = editedRate;
-
-    updateTransactionMutation.mutate({ id: transaction.id, type: transaction.type, updates });
-  };
-
-  const handleCancelTransactionEdit = () => {
-    setEditingTransaction(null);
-    setEditedStockItemId(null);
-    setEditedQuantity("");
-    setEditedRate("");
-  };
-
   const handleAddAlias = () => {
     if (!newAliasCode || newAliasCode.trim() === "") {
       toast({ title: "Validation Error", description: "Alias code is required", variant: "destructive" });
@@ -222,13 +176,6 @@ export function useStockItemDetailsDialog({
     setEditedStockGroupId,
     editedCategoryId,
     setEditedCategoryId,
-    editingTransaction,
-    editedStockItemId,
-    setEditedStockItemId,
-    editedQuantity,
-    setEditedQuantity,
-    editedRate,
-    setEditedRate,
     newAliasCode,
     setNewAliasCode,
     newAliasDescription,
@@ -244,7 +191,6 @@ export function useStockItemDetailsDialog({
     stockGroups,
     stockGrades,
     stockCategories,
-    allStockItems,
     transactions,
     loadingTransactions,
     codeAliases,
@@ -253,16 +199,12 @@ export function useStockItemDetailsDialog({
     locationPrices,
     loadingLocationPrices,
     updateItemMutation,
-    updateTransactionMutation,
     createAliasMutation,
     deleteAliasMutation,
     upsertLocationPriceMutation,
     deleteLocationPriceMutation,
     handleEditDetails,
     handleSaveDetails,
-    handleEditTransaction,
-    handleSaveTransaction,
-    handleCancelTransactionEdit,
     handleAddAlias,
     pendingDelete,
     setPendingDelete,

@@ -180,21 +180,6 @@ export function useFactoryPendingInvoiceVerifyMutations({
     },
   });
 
-  const applyProductionPricesMutation = useMutation({
-    mutationFn: async () => {
-      const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/reprice-production`, {});
-      return res.json();
-    },
-    onSuccess: (data) => {
-      toast({ title: "Production Prices Applied", description: repricedBalesDescription(data) });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-    },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
-  });
-
   const applySellingPricesMutation = useMutation({
     mutationFn: async () => {
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/reprice`, {});
@@ -207,35 +192,6 @@ export function useFactoryPendingInvoiceVerifyMutations({
     onError: (error: Error) => {
       if (error?._handledGlobally) return;
       toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
-  });
-
-  const repairPerKgMutation = useMutation({
-    mutationFn: async () => {
-      const res = await modeApiRequest("POST", "/api/factory/repair-perkg-prices", {});
-      return res.json();
-    },
-    onSuccess: (data: {
-      ordersScanned: number;
-      balesRepaired: number;
-      changedOrderIds: number[];
-      errors: string[];
-    }) => {
-      toast({
-        title: `Repair complete: ${data.balesRepaired} bale(s) fixed`,
-        description:
-          data.changedOrderIds.length > 0
-            ? `Orders updated: ${data.changedOrderIds.join(", ")}`
-            : "No bales needed repair.",
-      });
-      if (data.errors.length > 0) {
-        toast({ title: "Repair errors", description: data.errors.join("; "), variant: "destructive" });
-      }
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-    },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Repair failed", description: error.message, variant: "destructive" });
     },
   });
 
@@ -284,7 +240,6 @@ export function useFactoryPendingInvoiceVerifyMutations({
     });
   };
   return {
-    applyProductionPricesMutation,
     applyProformaMutation,
     applySellingPricesMutation,
     autoRecoverMutation,
@@ -294,6 +249,5 @@ export function useFactoryPendingInvoiceVerifyMutations({
     handleAddCharge,
     recoverBalesMutation,
     removeChargeMutation,
-    repairPerKgMutation,
   };
 }

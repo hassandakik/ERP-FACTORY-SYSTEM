@@ -68,7 +68,7 @@ export function VoucherConfirmCard({
         <span className="text-sm font-semibold text-primary">Create {draft.type} Voucher?</span>
       </div>
       <div className="px-3 py-2 space-y-1.5 text-xs">
-        <div className="flex justify-between gap-2 text-muted-foreground items-center">
+        <label className="flex justify-between gap-2 text-muted-foreground items-center">
           <span className="shrink-0">Date</span>
           <input
             type="date"
@@ -77,8 +77,8 @@ export function VoucherConfirmCard({
             className="text-xs font-medium text-foreground bg-background border rounded-sm px-1.5 py-0.5"
             data-testid="input-voucher-date"
           />
-        </div>
-        <div className="flex justify-between gap-2 text-muted-foreground items-center">
+        </label>
+        <label className="flex justify-between gap-2 text-muted-foreground items-center">
           <span className="shrink-0">Description</span>
           <input
             type="text"
@@ -87,7 +87,7 @@ export function VoucherConfirmCard({
             className="flex-1 text-xs font-medium text-foreground bg-background border rounded-sm px-1.5 py-0.5 min-w-0"
             data-testid="input-voucher-desc"
           />
-        </div>
+        </label>
 
         <div className="border-t pt-1.5 mt-0.5 space-y-1.5">
           <div
@@ -108,9 +108,7 @@ export function VoucherConfirmCard({
               </span>
               {hasBalanceBefore && (
                 <span className="text-end text-muted-foreground">
-                  {e.balanceBefore !== undefined
-                    ? formatNumber(e.balanceBefore, { maximumFractionDigits: 0 })
-                    : "—"}
+                  {e.balanceBefore !== undefined ? formatNumber(e.balanceBefore, { maximumFractionDigits: 0 }) : "—"}
                 </span>
               )}
               <input
@@ -119,6 +117,7 @@ export function VoucherConfirmCard({
                 onChange={(ev) => setEntryField(i, "debitStr", ev.target.value)}
                 className="w-full text-end text-xs bg-background border rounded-sm px-1 py-0.5"
                 placeholder="0"
+                aria-label="Debit"
                 data-testid={`input-debit-${i}`}
               />
               <input
@@ -127,6 +126,7 @@ export function VoucherConfirmCard({
                 onChange={(ev) => setEntryField(i, "creditStr", ev.target.value)}
                 className="w-full text-end text-xs bg-background border rounded-sm px-1 py-0.5"
                 placeholder="0"
+                aria-label="Credit"
                 data-testid={`input-credit-${i}`}
               />
             </div>

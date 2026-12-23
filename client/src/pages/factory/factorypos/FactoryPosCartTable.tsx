@@ -63,7 +63,11 @@ function ExpenseDeductions({ model }: { model: FactoryPosModel }) {
       {model.expenseRows.map((exp, idx) => (
         <div key={exp.id} className="flex gap-2 items-center">
           <Select value={exp.accountId} onValueChange={(v) => model.updateExpenseRow(idx, "accountId", v)}>
-            <SelectTrigger className="flex-1 min-w-0" data-testid={`select-expense-account-${idx}`}>
+            <SelectTrigger
+              className="flex-1 min-w-0"
+              aria-label="Expense account"
+              data-testid={`select-expense-account-${idx}`}
+            >
               <SelectValue placeholder="Expense account" />
             </SelectTrigger>
             <SelectContent>
@@ -101,16 +105,7 @@ function ExpenseDeductions({ model }: { model: FactoryPosModel }) {
         </div>
       ))}
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={model.addExpenseRow}
-          className="rounded-xl border-warning-soft-border text-warning-soft-foreground hover:border-warning hover:bg-warning-soft"
-          data-testid="button-add-deduction"
-        >
-          <Plus className="h-3.5 w-3.5 me-1" />
-          Add Deduction
-        </Button>
+        <AddExpenseButton model={model} />
         {totalExpenseAmount > 0 && (
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -132,6 +127,21 @@ function ExpenseDeductions({ model }: { model: FactoryPosModel }) {
         {model.paymentType === "CREDIT" && <CreditSaleSummary model={model} />}
       </div>
     </div>
+  );
+}
+
+function AddExpenseButton({ model }: Pick<Parameters<typeof ExpenseDeductions>[0], "model">) {
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={model.addExpenseRow}
+      className="rounded-xl border-warning-soft-border text-warning-soft-foreground hover:border-warning hover:bg-warning-soft"
+      data-testid="button-add-deduction"
+    >
+      <Plus className="h-3.5 w-3.5 me-1" />
+      Add Deduction
+    </Button>
   );
 }
 
@@ -172,6 +182,7 @@ function CartRows({ model }: { model: FactoryPosModel }) {
                     model.inputRefs.current[`${idx}-${col.key}`] = el;
                   }}
                   type="number"
+                  aria-label={col.label}
                   inputMode="decimal"
                   value={cartInputValue(row, col.key)}
                   onChange={(e) =>
@@ -280,9 +291,7 @@ function CartProductName({ row }: { row: FactoryPosModel["rows"][number] }) {
       {row.productId ? (
         <div className="min-w-0">
           <div className="truncate">{row.productName}</div>
-          {row.articleCode && (
-            <div className="text-xs text-muted-foreground truncate">{row.articleCode}</div>
-          )}
+          {row.articleCode && <div className="text-xs text-muted-foreground truncate">{row.articleCode}</div>}
         </div>
       ) : (
         <span className="text-muted-foreground/50 text-xs">Click a product →</span>

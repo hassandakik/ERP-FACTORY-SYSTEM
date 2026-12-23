@@ -87,7 +87,7 @@ export function useChatWidgetConfirmHandlers({
   const handleConfirmStockTransferBatchItem = async (index: number, resolved: StockTransferDraft) => {
     setStockTransferSubmitting(true);
     try {
-      await _handleConfirmStockTransfer(resolved);
+      if (!(await _handleConfirmStockTransfer(resolved))) return;
       setPendingStockTransferBatch((prev) => {
         if (!prev) return prev;
         const next = prev.filter((_, i) => i !== index);

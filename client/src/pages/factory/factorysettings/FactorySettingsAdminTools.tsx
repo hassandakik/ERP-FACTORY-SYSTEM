@@ -156,7 +156,7 @@ export function FactorySettingsAdminTools(props: Props) {
         </CardContent>
       </Card>
 
-      <Card className="md:col-span-2">
+      <Card data-testid="card-product-import" className="md:col-span-2">
         <CardHeader>
           <div className="flex items-center gap-2">
             <Upload className="h-5 w-5 text-muted-foreground" />
@@ -167,26 +167,7 @@ export function FactorySettingsAdminTools(props: Props) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="text-sm text-muted-foreground space-y-1">
-            <p>Your Excel file should have these column headers:</p>
-            <ul className="list-disc list-inside ms-2 space-y-0.5">
-              <li>
-                <span className="font-mono text-xs">articleCode</span> (required) - matches existing products
-              </li>
-              <li>
-                <span className="font-mono text-xs">name</span> - new product name
-              </li>
-              <li>
-                <span className="font-mono text-xs">weightPerBaleKg</span> - weight per bale in KG
-              </li>
-              <li>
-                <span className="font-mono text-xs">category</span> - product category (auto-created if new)
-              </li>
-              <li>
-                <span className="font-mono text-xs">description</span> - product description (optional)
-              </li>
-            </ul>
-          </div>
+          <WorkerImportHelp />
           <div className="flex items-center gap-3 flex-wrap">
             <input
               ref={fileInputRef}
@@ -197,6 +178,7 @@ export function FactorySettingsAdminTools(props: Props) {
                 setExcelResult(null);
               }}
               className="text-sm file:me-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90 cursor-pointer"
+              aria-label="Excel Product Import"
               data-testid="input-excel-file"
             />
             <Button
@@ -261,5 +243,30 @@ export function FactorySettingsAdminTools(props: Props) {
         </CardContent>
       </Card>
     </>
+  );
+}
+
+function WorkerImportHelp() {
+  return (
+    <div className="text-sm text-muted-foreground space-y-1">
+      <p>Your Excel file should have these column headers:</p>
+      <ul className="list-disc list-inside ms-2 space-y-0.5">
+        <li>
+          <span className="font-mono text-xs">articleCode</span> (required) - matches existing products
+        </li>
+        <li>
+          <span className="font-mono text-xs">name</span> - new product name
+        </li>
+        <li>
+          <span className="font-mono text-xs">weightPerBaleKg</span> - weight per bale in KG
+        </li>
+        <li>
+          <span className="font-mono text-xs">category</span> - product category (auto-created if new)
+        </li>
+        <li>
+          <span className="font-mono text-xs">description</span> - product description (optional)
+        </li>
+      </ul>
+    </div>
   );
 }

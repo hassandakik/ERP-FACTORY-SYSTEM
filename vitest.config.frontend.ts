@@ -2,11 +2,10 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { readFileSync } from "fs";
 import path from "path";
+import { clientLogicTests } from "./scripts/lib/clientLogicTests.mjs";
 import releaseHistory from "./client/src/lib/releaseHistory.json";
 
-const { frontend } = JSON.parse(
-  readFileSync(path.resolve(__dirname, "config/coverage-thresholds.json"), "utf8")
-);
+const { frontend } = JSON.parse(readFileSync(path.resolve(__dirname, "config/coverage-thresholds.json"), "utf8"));
 
 export default defineConfig({
   define: { __DAKZO_RELEASE_VERSION__: JSON.stringify(releaseHistory[0].version) },
@@ -16,7 +15,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["tests/ui/setup.ts"],
     testTimeout: 15000,
-    include: ["tests/ui/**/*.test.{ts,tsx}", "client/src/**/*.test.{ts,tsx}"],
+    include: ["tests/ui/**/*.test.{ts,tsx}", "client/src/**/*.test.{ts,tsx}", ...clientLogicTests(import.meta.dirname)],
     coverage: {
       provider: "v8",
       reporter: ["text", "json-summary"],

@@ -10,7 +10,7 @@
  *   - "scopes FactoryOpeningBalanceEdit.tsx reads" (raw-stock/opening-balance, suppliers)
  *   - "scopes FactoryMixOptimizer.tsx reads" (bale-products?profile=picker, suppliers)
  *   - "scopes FactoryStockBaleList.tsx reads" (bale-stock-list)
- *   - "scopes WasteDispatch.tsx reads" (waste-dispatch/bales, waste-dispatch/history)
+ *   - "scopes WasteDispatch reads" (waste-dispatch/summary, waste-dispatch/history-summary)
  *   - "isolate dispatch batch detail, invoice preview and audit by selected company"
  *   - "uses URL-first company-specific keys without using URL parameters as
  *     authorization": the requests below go to the plain endpoint URL (no
@@ -25,7 +25,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import FactoryOpeningBalanceEdit from "@/pages/factory/opening-balance-edit/FactoryOpeningBalanceEdit";
 import FactoryMixOptimizer from "@/pages/factory/production-intel-hub/FactoryMixOptimizer";
 import FactoryStockBaleList from "@/pages/factory/FactoryStockBaleList";
-import WasteDispatch from "@/pages/factory/wastedispatch/WasteDispatch";
+import WasteDispatchOptimized from "@/pages/factory/WasteDispatchOptimized";
 import { useFactoryDispatchBatchDetailState } from "@/pages/factory/factorydispatchbatchdetail/useFactoryDispatchBatchDetailState";
 import type { FakeApi, FakeHandler } from "../../fakeApi";
 import {
@@ -50,6 +50,21 @@ interface Case {
 }
 
 const supplier = (name: string) => [{ id: 1, name, parentId: null }];
+const onePage = { page: 1, limit: 25, total: 1, totalPages: 1 };
+const wasteSummary = (productName: string) => ({
+  groups: [
+    { productId: 1, productName, categoryName: "Garbage", baleCount: 1, totalWeight: 40, totalCost: 20, avgRate: 0.5 },
+  ],
+  pagination: onePage,
+  totals: { bales: 1, weight: 40, cost: 20 },
+});
+const wasteHistory = (dispatchNumber: string) => ({
+  items: [
+    { id: 5, dispatchNumber, dispatchDate: "2026-06-01", totalBales: 1, totalWeightKg: 40, totalCostWrittenOff: 20 },
+  ],
+  pagination: onePage,
+  totals: { bales: 1, weightKg: 40, amount: 20 },
+});
 const openingBalance = (receivedKg: string) => ({
   id: 5,
   containerId: 3,
@@ -119,12 +134,18 @@ const CASES: Case[] = [
   },
   {
     name: "WasteDispatch",
-    ui: <WasteDispatch />,
+    ui: <WasteDispatchOptimized />,
     route: "/factory/waste-dispatch",
     reads: [
-      { path: "/api/factory/waste-dispatch/bales", a: { bales: [], categories: [] }, b: { bales: [], categories: [] } },
-      { path: "/api/factory/waste-dispatch/history", a: [], b: [] },
+      { path: "/api/factory/waste-dispatch/summary", a: wasteSummary("A rags"), b: wasteSummary("B rags") },
+      { path: "/api/factory/waste-dispatch/history-summary", a: wasteHistory("WD-A"), b: wasteHistory("WD-B") },
     ],
+    shownA: () => expect(screen.queryAllByText("A rags")).not.toHaveLength(0),
+    shownB: () => {
+      expect(screen.queryAllByText("B rags")).not.toHaveLength(0);
+      expect(screen.queryAllByText("WD-B")).not.toHaveLength(0);
+      expect(screen.queryAllByText(/^(A rags|WD-A)$/)).toEqual([]);
+    },
   },
 ];
 

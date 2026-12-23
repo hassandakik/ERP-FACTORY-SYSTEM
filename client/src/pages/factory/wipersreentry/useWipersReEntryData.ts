@@ -173,10 +173,6 @@ export function useWipersReEntryData() {
       }));
       const body = { items, erpLocationId: parseInt(selectedLocationId), entryDate };
       const response = await modeApiRequest("POST", "/api/factory/stock-entry", body);
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.message || "Failed to create bales");
-      }
       return await response.json();
     },
     onSuccess: (data) => {
@@ -203,10 +199,6 @@ export function useWipersReEntryData() {
         supervisorPassword,
         reason: "Wipers stock cleanup before re-entry",
       });
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.message || "Failed to remove bales");
-      }
       return await response.json();
     },
     onSuccess: (data) => {

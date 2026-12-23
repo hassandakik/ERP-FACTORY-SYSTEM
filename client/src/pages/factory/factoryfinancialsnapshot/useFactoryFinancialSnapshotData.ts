@@ -7,6 +7,14 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { CardKey, NetPositionData, PinnedRow, SnapshotData } from "./types";
 
+/** Where each card keeps its pinned accounts. */
+const PINS: Record<CardKey, string> = {
+  agent: "/api/agent-accounts",
+  freight: "/api/freight-accounts",
+  cashbank: "/api/snapshot-pinned-accounts/cashbank",
+  advance: "/api/snapshot-pinned-accounts/advance",
+};
+
 function getFinancialSnapshotErrorMessage(error: unknown): string {
   return error instanceof Error && error.message ? error.message : "An unexpected error occurred";
 }
@@ -26,54 +34,14 @@ export function useFactoryFinancialSnapshotData() {
   const [pickerFor, setPickerFor] = useState<CardKey | null>(null);
   const [pickerSearch, setPickerSearch] = useState("");
 
-  const {
-    data: snapshot,
-    isLoading: loadingSnapshot,
-    isFetching: fetchingSnapshot,
-    refetch: refetchSnapshot,
-    dataUpdatedAt: snapUpdated,
-  } = useQuery<SnapshotData>({
-    queryKey: ["/api/factory/financial-snapshot"],
-    placeholderData: (prev) => prev,
-    refetchInterval: visibleTabInterval(5 * 60_000),
-  });
-
-  const {
-    data: netPosition,
-    isLoading: loadingNP,
-    isFetching: fetchingNP,
-    refetch: refetchNP,
-  } = useQuery<NetPositionData>({
-    queryKey: ["/api/factory/net-position"],
-    placeholderData: (prev) => prev,
-    refetchInterval: visibleTabInterval(5 * 60_000),
-  });
-
-  const {
-    data: agentAccounts,
-    isLoading: loadingAgents,
-    isFetching: fetchingAgents,
-    refetch: refetchAgents,
-  } = useQuery<PinnedRow[]>({
-    queryKey: ["/api/agent-accounts"],
-    placeholderData: (prev) => prev,
-    refetchInterval: visibleTabInterval(5 * 60_000),
-  });
-
-  const { data: freightAccountRows, isLoading: loadingFreight } = useQuery<PinnedRow[]>({
-    queryKey: ["/api/freight-accounts"],
-    placeholderData: (prev) => prev,
-  });
-
-  const { data: cashbankPinned, isLoading: loadingCashbank } = useQuery<PinnedRow[]>({
-    queryKey: ["/api/snapshot-pinned-accounts/cashbank"],
-    placeholderData: (prev) => prev,
-  });
-
-  const { data: advancePinned, isLoading: loadingAdvancePinned } = useQuery<PinnedRow[]>({
-    queryKey: ["/api/snapshot-pinned-accounts/advance"],
-    placeholderData: (prev) => prev,
-  });
+  const live = { refetchInterval: visibleTabInterval(5 * 60_000) };
+  const snapshotQuery = useQuery<SnapshotData>({ queryKey: ["/api/factory/financial-snapshot"], ...live });
+  const netPositionQuery = useQuery<NetPositionData>({ queryKey: ["/api/factory/net-position"], ...live });
+  const agentQuery = useQuery<PinnedRow[]>({ queryKey: [PINS.agent], ...live });
+  const freightQuery = useQuery<PinnedRow[]>({ queryKey: [PINS.freight] });
+  const cashbankQuery = useQuery<PinnedRow[]>({ queryKey: [PINS.cashbank] });
+  const advanceQuery = useQuery<PinnedRow[]>({ queryKey: [PINS.advance] });
+  const queries = [snapshotQuery, netPositionQuery, agentQuery, freightQuery, cashbankQuery, advanceQuery];
 
   const addAccountMutation = useMutation({
     mutationFn: ({
@@ -84,15 +52,9 @@ export function useFactoryFinancialSnapshotData() {
       body: { accountId: string; accountType: string; accountName: string };
     }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      if (type === "agent") return apiRequest("POST", "/api/agent-accounts", body);
-      if (type === "freight") return apiRequest("POST", "/api/freight-accounts", body);
-      return apiRequest("POST", `/api/snapshot-pinned-accounts/${type}`, body);
+      return apiRequest("POST", PINS[type], body);
     },
-    onSuccess: (_data, { type }) => {
-      if (type === "agent") void queryClient.invalidateQueries({ queryKey: ["/api/agent-accounts"] });
-      else if (type === "freight") void queryClient.invalidateQueries({ queryKey: ["/api/freight-accounts"] });
-      else void queryClient.invalidateQueries({ queryKey: [`/api/snapshot-pinned-accounts/${type as string}`] });
-    },
+    onSuccess: (_data, { type }) => queryClient.invalidateQueries({ queryKey: [PINS[type]] }),
     onError: (err: unknown) =>
       toast({ title: "Save failed", description: getFinancialSnapshotErrorMessage(err), variant: "destructive" }),
   });
@@ -100,15 +62,9 @@ export function useFactoryFinancialSnapshotData() {
   const removeAccountMutation = useMutation({
     mutationFn: ({ type, accountId }: { type: CardKey; accountId: string }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      if (type === "agent") return apiRequest("DELETE", `/api/agent-accounts/${encodeURIComponent(accountId)}`);
-      if (type === "freight") return apiRequest("DELETE", `/api/freight-accounts/${encodeURIComponent(accountId)}`);
-      return apiRequest("DELETE", `/api/snapshot-pinned-accounts/${type}/${encodeURIComponent(accountId)}`);
+      return apiRequest("DELETE", `${PINS[type]}/${encodeURIComponent(accountId)}`);
     },
-    onSuccess: (_data, { type }) => {
-      if (type === "agent") void queryClient.invalidateQueries({ queryKey: ["/api/agent-accounts"] });
-      else if (type === "freight") void queryClient.invalidateQueries({ queryKey: ["/api/freight-accounts"] });
-      else void queryClient.invalidateQueries({ queryKey: [`/api/snapshot-pinned-accounts/${type as string}`] });
-    },
+    onSuccess: (_data, { type }) => queryClient.invalidateQueries({ queryKey: [PINS[type]] }),
     onError: (err: unknown) =>
       toast({ title: "Delete failed", description: getFinancialSnapshotErrorMessage(err), variant: "destructive" }),
   });
@@ -130,25 +86,18 @@ export function useFactoryFinancialSnapshotData() {
     setPickerFor,
     pickerSearch,
     setPickerSearch,
-    snapshot,
-    loadingSnapshot,
-    fetchingSnapshot,
-    refetchSnapshot,
-    snapUpdated,
-    netPosition,
-    loadingNP,
-    fetchingNP,
-    refetchNP,
-    agentAccounts,
-    loadingAgents,
-    fetchingAgents,
-    refetchAgents,
-    freightAccountRows,
-    loadingFreight,
-    cashbankPinned,
-    loadingCashbank,
-    advancePinned,
-    loadingAdvancePinned,
+    snapshot: snapshotQuery.data,
+    loadingSnapshot: snapshotQuery.isLoading,
+    snapUpdated: snapshotQuery.dataUpdatedAt,
+    netPosition: netPositionQuery.data,
+    agentAccounts: agentQuery.data,
+    freightAccountRows: freightQuery.data,
+    cashbankPinned: cashbankQuery.data,
+    advancePinned: advanceQuery.data,
+    isLoading: queries.some((query) => query.isLoading),
+    isFetching: queries.some((query) => query.isFetching),
+    isError: queries.some((query) => query.isError),
+    refetchAll: () => queries.forEach((query) => void query.refetch()),
     addAccountMutation,
     removeAccountMutation,
   };

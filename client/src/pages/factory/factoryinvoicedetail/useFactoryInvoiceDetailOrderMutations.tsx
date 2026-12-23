@@ -80,10 +80,6 @@ export function useFactoryInvoiceDetailOrderMutations({
     mutationFn: async (id: number) => {
       assertCanChange();
       const res = await modeApiRequest("DELETE", `/api/factory/customer-orders/${id}`);
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Failed to delete");
-      }
       return res.json();
     },
     onSuccess: () => {
@@ -121,10 +117,6 @@ export function useFactoryInvoiceDetailOrderMutations({
     mutationFn: async () => {
       assertCanChange();
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/reprice`);
-      if (!res.ok) {
-        const data = await res.json();
-        throw Object.assign(new Error(data.message || "Failed to reprice"), { code: data.code });
-      }
       return res.json();
     },
     onSuccess: (data) => {
@@ -158,10 +150,6 @@ export function useFactoryInvoiceDetailOrderMutations({
         articleCode,
         pricePerBale,
       });
-      if (!res.ok) {
-        const data = await res.json();
-        throw Object.assign(new Error(data.message || "Failed to update price"), { code: data.code });
-      }
       return res.json();
     },
     onSuccess: (data) => {
@@ -185,10 +173,6 @@ export function useFactoryInvoiceDetailOrderMutations({
     mutationFn: async () => {
       assertCanChange();
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/unfinalize`);
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Failed to revert invoice");
-      }
       return res.json();
     },
     onSuccess: () => {
@@ -202,50 +186,12 @@ export function useFactoryInvoiceDetailOrderMutations({
     },
   });
 
-  const repriceProductionMutation = useMutation({
-    mutationFn: async () => {
-      assertCanChange();
-      const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/reprice-production`);
-      if (!res.ok) {
-        const data = await res.json();
-        throw Object.assign(new Error(data.message || "Failed to apply production prices"), { code: data.code });
-      }
-      return res.json();
-    },
-    onSuccess: (data) => {
-      if (data?.skippedPosted) {
-        toast({
-          title: "Prices updated",
-          description: `${data.repriced} bale(s) updated; ${data.skippedPosted} protected dispatch bale(s) skipped.`,
-        });
-      } else if (data.repriced === 0) {
-        toast({
-          title: "Already at production prices",
-          description: "All bale prices already match the current production prices — no changes needed.",
-        });
-      } else {
-        toast({
-          title: "Production prices applied",
-          description: `Updated ${data.repriced} bale(s) to production prices.`,
-        });
-      }
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-    },
-    onError: (error: ClientErrorLike) => {
-      showPriceUpdateError(error);
-    },
-  });
-
   const applyProformaMutation = useMutation({
     mutationFn: async (proformaId: number) => {
       assertCanChange();
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/apply-proforma-prices`, {
         proformaId,
       });
-      if (!res.ok) {
-        const data = await res.json();
-        throw Object.assign(new Error(data.message || "Failed to apply proforma prices"), { code: data.code });
-      }
       return res.json();
     },
     onSuccess: (data) => {
@@ -277,7 +223,6 @@ export function useFactoryInvoiceDetailOrderMutations({
     getStatusBadge,
     repriceArticleMutation,
     repriceMutation,
-    repriceProductionMutation,
     unfinalizeMutation,
   };
 }

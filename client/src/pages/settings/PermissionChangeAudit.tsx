@@ -46,15 +46,7 @@ export function PermissionChangeAudit() {
   }, [audit.data, companyId, search]);
   return (
     <Card className="min-w-0">
-      <CardHeader className="space-y-2 px-3 sm:px-6">
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <ClipboardList className="h-5 w-5" aria-hidden="true" /> Permission change audit
-        </CardTitle>
-        <CardDescription>
-          Read-only history of this company's staged role and user permissions. Changes shown here are not live
-          authorization.
-        </CardDescription>
-      </CardHeader>
+      <PermissionAuditHeader />
       <CardContent className="min-w-0 space-y-3 px-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <SearchField
@@ -94,6 +86,7 @@ export function PermissionChangeAudit() {
         )}
         <div
           className="max-h-[480px] max-sm:max-h-none max-sm:overflow-visible space-y-2 overflow-y-auto"
+          role="region"
           aria-label="Permission audit records"
         >
           {records.map((record) => {
@@ -154,5 +147,19 @@ function filterAuditRecords(records: AuditRecord[], search: string) {
     [record.actorId, record.subjectKey, record.subjectType, record.reason, String(record.revision)].some((value) =>
       value.toLowerCase().includes(term)
     )
+  );
+}
+
+function PermissionAuditHeader() {
+  return (
+    <CardHeader className="space-y-2 px-3 sm:px-6">
+      <CardTitle className="flex items-center gap-2 text-lg">
+        <ClipboardList className="h-5 w-5" aria-hidden="true" /> Permission change audit
+      </CardTitle>
+      <CardDescription>
+        Read-only history of this company's staged role and user permissions. Changes shown here are not live
+        authorization.
+      </CardDescription>
+    </CardHeader>
   );
 }

@@ -1,6 +1,6 @@
 // Extracted from ./FactoryFxAgentWalletCard.tsx to keep that module under the source-size cap.
 import { defined } from "@shared/defined";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -49,6 +49,14 @@ type ReversalHistory = {
   }>;
 };
 
+async function fetchWallets(asOf: string): Promise<WalletResponse> {
+  const response = await fetch("/api/factory/fx-agent-wallets?asOf=" + encodeURIComponent(asOf), {
+    credentials: "include",
+  });
+  if (!response.ok) throw new Error(await response.text());
+  return response.json();
+}
+
 async function fetchWalletConversions(active: Wallet | undefined): Promise<ReversalHistory> {
   const res = await fetch(
     "/api/factory/fx-agent-wallets/" + defined(active, "active FX wallet").wallet.id + "/conversions",
@@ -60,7 +68,23 @@ async function fetchWalletConversions(active: Wallet | undefined): Promise<Rever
   return res.json();
 }
 
-type WalletWrite = { path: string; body: Record<string, unknown> };
+/** `posts` marks operations that post a journal and so carry a request key. */
+type WalletWrite = { path: string; body: Record<string, unknown>; posts?: boolean };
+
+/** One key per operation: repeating a request whose answer was lost must not post it twice. */
+function useOperationKey() {
+  const last = useRef<{ operation: string; key: string } | null>(null);
+  return {
+    keyFor: ({ path, body }: WalletWrite) => {
+      const operation = path + JSON.stringify(body);
+      if (last.current?.operation !== operation) last.current = { operation, key: crypto.randomUUID() };
+      return last.current.key;
+    },
+    done: () => {
+      last.current = null;
+    },
+  };
+}
 
 export const fmt = (v: string | number) =>
   formatNumber(Number(v), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -94,13 +118,7 @@ export function useFactoryFxAgentWalletCardState({
 
   const { data, isLoading, error } = useQuery<WalletResponse>({
     queryKey: ["/api/factory/fx-agent-wallets", asOf],
-    queryFn: async () => {
-      const response = await fetch("/api/factory/fx-agent-wallets?asOf=" + encodeURIComponent(asOf), {
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error(await response.text());
-      return response.json();
-    },
+    queryFn: () => fetchWallets(asOf),
     staleTime: 30_000,
   });
   const visibleWallets = (data?.wallets || []).filter(
@@ -118,17 +136,21 @@ export function useFactoryFxAgentWalletCardState({
         .slice(0, 100),
     [data?.candidates, accountSearch, scopeAccountId]
   );
-  const { data: reversalHistory } = useQuery<ReversalHistory>({
+  const { data: reversalHistory, isError: reversalHistoryFailed } = useQuery<ReversalHistory>({
     queryKey: ["/api/factory/fx-agent-wallets", active?.wallet.id, "conversions"],
     enabled: Boolean(active) && open,
     queryFn: () => fetchWalletConversions(active),
   });
+  const operationKey = useOperationKey();
   const write = useMutation({
-    mutationFn: async ({ path, body }: WalletWrite) => {
+    mutationFn: async (operation: WalletWrite) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      return (await apiRequest("POST", path, body)).json();
+      const body = operation.posts ? { ...operation.body, requestKey: operationKey.keyFor(operation) } : operation.body;
+      return (await apiRequest("POST", operation.path, body)).json();
     },
     onSuccess: () => {
+      operationKey.done();
+      setNotes("");
       toast({ title: "FX agent transaction saved" });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
       setRebaselineReason("");
@@ -157,6 +179,7 @@ export function useFactoryFxAgentWalletCardState({
     open,
     rebaselineReason,
     reversalHistory,
+    reversalHistoryFailed,
     scopeAccountId,
     setAccountId,
     setAccountSearch,

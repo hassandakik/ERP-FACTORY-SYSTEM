@@ -54,11 +54,7 @@ export function RepaymentAuditSummary({
       </div>
 
       {auditAdvances.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-8 text-muted-foreground">
-          <CheckCircle2 className="h-8 w-8 text-success-soft-foreground" />
-          <p className="text-sm font-medium">All repayments are fully accounted for</p>
-          <p className="text-xs">Every paid advance has matching voucher entries on the cash account.</p>
-        </div>
+        <NothingMissing />
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -78,10 +74,11 @@ export function RepaymentAuditSummary({
               />
             </div>
             <div className="space-y-2">
-              <Label>
+              <Label htmlFor="audit-repayment-date">
                 Default Repayment Date <span className="text-destructive">*</span>
               </Label>
               <Input
+                id="audit-repayment-date"
                 type="date"
                 value={repayAuditForm.repaymentDate}
                 onChange={(e) => setRepayAuditForm((p) => ({ ...p, repaymentDate: e.target.value }))}
@@ -166,6 +163,16 @@ export function RepaymentAuditSummary({
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+function NothingMissing() {
+  return (
+    <div className="flex flex-col items-center gap-2 py-8 text-muted-foreground">
+      <CheckCircle2 className="h-8 w-8 text-success-soft-foreground" />
+      <p className="text-sm font-medium">All repayments are fully accounted for</p>
+      <p className="text-xs">Every paid advance has matching voucher entries on the cash account.</p>
     </div>
   );
 }

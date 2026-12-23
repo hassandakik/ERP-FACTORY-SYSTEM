@@ -3,6 +3,8 @@ import { EVENT_TYPES } from "./NotificationSettingsEventCatalog";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { PageHeader } from "@/components/PageHeader";
+import { Button } from "@/components/ui/button";
+import { ErrorState } from "@/components/ui/page-state";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
@@ -32,7 +34,12 @@ export default function NotificationSettings() {
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
 
-  const { data: rules = [], isLoading: rulesLoading } = useQuery<NotifRule[]>({
+  const {
+    data: rules = [],
+    isLoading: rulesLoading,
+    error: rulesError,
+    refetch: refetchRules,
+  } = useQuery<NotifRule[]>({
     queryKey: ["/api/notification-rules", companyId],
     enabled: !!companyId,
     queryFn: async () => {
@@ -42,7 +49,12 @@ export default function NotificationSettings() {
     },
   });
 
-  const { data: allUsers = [], isLoading: usersLoading } = useQuery<UserItem[]>({
+  const {
+    data: allUsers = [],
+    isLoading: usersLoading,
+    error: usersError,
+    refetch: refetchUsers,
+  } = useQuery<UserItem[]>({
     queryKey: ["/api/notification-users", companyId],
     enabled: !!companyId,
     queryFn: async () => {
@@ -61,9 +73,8 @@ export default function NotificationSettings() {
   const saveMutation = useMutation({
     mutationFn: ({ eventType, recipientUserIds }: { eventType: string; recipientUserIds: string[] }) =>
       apiRequest("PUT", "/api/notification-rules", { eventType, recipientUserIds }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/notification-rules", companyId] });
-    },
+    // Each save replaces an event's whole list, so the next one must wait for the list just saved.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/notification-rules", companyId] }),
     onError: (err: ClientErrorLike) =>
       toast({ title: "Save failed", description: err.message, variant: "destructive" }),
   });
@@ -91,20 +102,21 @@ export default function NotificationSettings() {
     );
   }
 
+  // Without the saved lists, adding one person would remove everyone else.
+  const loadError = rulesError ?? usersError;
+  if (loadError) {
+    return (
+      <ErrorState
+        description={loadError.message}
+        action={<RetryRulesButton refetchRules={refetchRules} refetchUsers={refetchUsers} />}
+      />
+    );
+  }
+
   return (
     <div className="max-w-2xl mx-auto space-y-6 sm:space-y-8 sm:px-4 sm:py-8">
       {/* Header */}
-      <PageHeader
-        title="Notification Settings"
-        subtitle="Configure which users receive notifications for each system event."
-        icon={<Bell className="h-5 w-5 text-primary" />}
-        meta={
-          <span className="flex items-center gap-1.5">
-            <Shield className="h-3.5 w-3.5" />
-            Admin and Developer only
-          </span>
-        }
-      />
+      <NotificationSettingsHeader />
 
       <Separator />
 
@@ -132,20 +144,7 @@ export default function NotificationSettings() {
                 return (
                   <div key={event.id} className="rounded-lg border bg-card" data-testid={`card-event-${event.id}`}>
                     {/* Event header */}
-                    <div className="flex items-start gap-3 px-4 pt-4 pb-3">
-                      <div
-                        className={`flex items-center justify-center h-7 w-7 rounded-md ${event.bg} shrink-0 mt-0.5`}
-                      >
-                        <EventIcon className={`h-3.5 w-3.5 ${event.color}`} />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium leading-tight">{event.label}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">{event.description}</p>
-                      </div>
-                      <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full shrink-0">
-                        {recipients.length} {recipients.length === 1 ? "user" : "users"}
-                      </span>
-                    </div>
+                    <EventHeader event={event} EventIcon={EventIcon} recipients={recipients} />
 
                     {/* Recipients row */}
                     <div className="px-4 pb-3 space-y-3">
@@ -167,6 +166,7 @@ export default function NotificationSettings() {
                                 className="flex items-center justify-center h-4 w-4 rounded-full hover:bg-destructive/20 hover:text-destructive transition-colors opacity-60 hover:opacity-100"
                                 data-testid={`button-remove-${event.id}-${uid}`}
                                 title="Remove"
+                                aria-label={`Remove ${getUserName(uid)}`}
                               >
                                 <X className="h-2.5 w-2.5" />
                               </button>
@@ -195,5 +195,65 @@ export default function NotificationSettings() {
         );
       })}
     </div>
+  );
+}
+
+function EventHeader({
+  event,
+  EventIcon,
+  recipients,
+}: {
+  event: (typeof EVENT_TYPES)[number];
+  EventIcon: (typeof EVENT_TYPES)[number]["icon"];
+  recipients: string[];
+}) {
+  return (
+    <div className="flex items-start gap-3 px-4 pt-4 pb-3">
+      <div className={`flex items-center justify-center h-7 w-7 rounded-md ${event.bg} shrink-0 mt-0.5`}>
+        <EventIcon className={`h-3.5 w-3.5 ${event.color}`} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium leading-tight">{event.label}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">{event.description}</p>
+      </div>
+      <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full shrink-0">
+        {recipients.length} {recipients.length === 1 ? "user" : "users"}
+      </span>
+    </div>
+  );
+}
+
+function NotificationSettingsHeader() {
+  return (
+    <PageHeader
+      title="Notification Settings"
+      subtitle="Configure which users receive notifications for each system event."
+      icon={<Bell className="h-5 w-5 text-primary" />}
+      meta={
+        <span className="flex items-center gap-1.5">
+          <Shield className="h-3.5 w-3.5" />
+          Admin and Developer only
+        </span>
+      }
+    />
+  );
+}
+
+function RetryRulesButton({
+  refetchRules,
+  refetchUsers,
+}: {
+  refetchRules: () => unknown;
+  refetchUsers: () => unknown;
+}) {
+  return (
+    <Button
+      onClick={() => {
+        void refetchRules();
+        void refetchUsers();
+      }}
+    >
+      Try again
+    </Button>
   );
 }

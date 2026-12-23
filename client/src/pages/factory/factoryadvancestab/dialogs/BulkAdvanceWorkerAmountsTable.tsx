@@ -55,7 +55,6 @@ export function BulkAdvanceWorkerAmountsTable({
   }["workers"];
   bulkSelected: Set<number>;
   amountDue: AmountDueRecord;
-  fmtDue: (n: number) => string;
   fmtDate: (s: string) => string;
   bulkAmounts: Record<number, string>;
   setBulkAmounts: Dispatch<SetStateAction<Record<number, string>>>;
@@ -86,14 +85,7 @@ export function BulkAdvanceWorkerAmountsTable({
       </div>
       <div className="border rounded-md overflow-x-auto">
         <Table mobileLayout="cards">
-          <TableHeader className="sticky top-0 z-30 bg-background">
-            <TableRow>
-              <TableHead className="w-10"></TableHead>
-              <TableHead>Worker</TableHead>
-              <TableHead className="w-36 text-end">Net Due</TableHead>
-              <TableHead className="w-40">Amount ($)</TableHead>
-            </TableRow>
-          </TableHeader>
+          <WorkerAmountsHeader />
           <TableBody>
             {(workers || []).length === 0 ? (
               <TableRow>
@@ -130,6 +122,7 @@ export function BulkAdvanceWorkerAmountsTable({
                             return next;
                           })
                         }
+                        aria-label={w.fullName}
                         data-testid={`checkbox-bulk-worker-${w.id}`}
                       />
                     </TableCell>
@@ -141,6 +134,7 @@ export function BulkAdvanceWorkerAmountsTable({
                         step="0.01"
                         placeholder="0.00"
                         className="h-8 text-sm"
+                        aria-label={`${w.fullName} — Amount ($)`}
                         value={bulkAmounts[w.id] || ""}
                         onChange={(e) => {
                           const val = e.target.value;
@@ -175,6 +169,21 @@ export function BulkAdvanceWorkerAmountsTable({
   );
 }
 
+function WorkerAmountsHeader() {
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead className="w-10">
+          <span className="sr-only">Select</span>
+        </TableHead>
+        <TableHead>Worker</TableHead>
+        <TableHead className="w-36 text-end">Net Due</TableHead>
+        <TableHead className="w-40">Amount ($)</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
 function renderAdvanceDueCell({
   due,
   w,
@@ -204,7 +213,7 @@ function renderAdvanceDueCell({
               <Info className="h-3 w-3 opacity-50 shrink-0" />
             </button>
           </PopoverTrigger>
-          <PopoverContent className="w-64 p-3 text-sm" align="end" side="left">
+          <PopoverContent aria-label="Due Today" className="w-64 p-3 text-sm" align="end" side="left">
             <p className="font-semibold text-foreground mb-1">Due Today</p>
             <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
               Period: {fmtDate(due.periodStart)} → {fmtDate(due.periodEnd)}

@@ -85,7 +85,6 @@ export default function PressingCorrectionReview({
   const mutation = useMutation({
     mutationFn: async ({ id, action }: { id: number; action: "void" | "restore" }) => {
       const response = await apiRequest("POST", ROOT + "/confirmations/" + id + "/" + action, {});
-      if (!response.ok) throw new Error("Server did not accept pressing change");
       return { action, data: (await response.json()) as { confirmationId: number; referenceNumber: string } };
     },
     onSuccess: async ({ action }) => {

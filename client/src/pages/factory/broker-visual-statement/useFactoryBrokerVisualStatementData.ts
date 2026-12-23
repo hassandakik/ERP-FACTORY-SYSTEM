@@ -44,6 +44,30 @@ interface BrokerStatement {
   payments: BrokerPayment[];
 }
 
+function totalContainers(statement: BrokerStatement | undefined) {
+  if (!statement?.containers) return {} as Record<string, { goods: number; freight: number; commission: number }>;
+  const totals: Record<string, { goods: number; freight: number; commission: number }> = {};
+  const add = (cc: string, field: "goods" | "freight" | "commission", amt: number) => {
+    if (!totals[cc]) totals[cc] = { goods: 0, freight: 0, commission: 0 };
+    totals[cc][field] += amt;
+  };
+  for (const c of statement.containers) {
+    if (c.goodsAmount) add(c.goodsCurrency, "goods", c.goodsAmount);
+    if (c.freightAmount) add(c.freightCurrency, "freight", c.freightAmount);
+    if (c.commissionAmount) add(c.commissionCurrency, "commission", c.commissionAmount);
+  }
+  return totals;
+}
+
+function totalPayments(statement: BrokerStatement | undefined) {
+  if (!statement?.payments) return {} as Record<string, number>;
+  const totals: Record<string, number> = {};
+  for (const p of statement.payments) {
+    totals[p.fromCurrency] = (totals[p.fromCurrency] || 0) + p.fromAmount;
+  }
+  return totals;
+}
+
 export function useFactoryBrokerVisualStatementData() {
   const { formatDisplayDate } = useDateFormat();
 
@@ -52,7 +76,11 @@ export function useFactoryBrokerVisualStatementData() {
   const [to, setTo] = useState<string>("");
 
   // Suppliers for the current factory company (server reads company from session)
-  const { data: suppliers = [] } = useQuery<BrokerSupplier[]>({
+  const {
+    data: suppliers = [],
+    isError: suppliersFailed,
+    refetch: retrySuppliers,
+  } = useQuery<BrokerSupplier[]>({
     queryKey: [API.factory.suppliers.path],
   });
 
@@ -78,12 +106,12 @@ export function useFactoryBrokerVisualStatementData() {
     data: statement,
     isLoading,
     error,
+    refetch,
   } = useQuery<BrokerStatement>({
     queryKey: [API.factory.suppliers.path, brokerId, "broker-visual-statement", from, to],
     queryFn: async () => {
       const qs = queryParams ? `?${queryParams}` : "";
       const res = await factoryApiRequest("GET", `/api/factory/suppliers/${brokerId}/broker-visual-statement${qs}`);
-      if (!res.ok) throw new Error("Failed to load statement");
       return res.json();
     },
     enabled: !!brokerId,
@@ -91,29 +119,9 @@ export function useFactoryBrokerVisualStatementData() {
 
   // ── Derived totals ──────────────────────────────────────────────────────────
 
-  const containerTotals = useMemo(() => {
-    if (!statement?.containers) return {} as Record<string, { goods: number; freight: number; commission: number }>;
-    const totals: Record<string, { goods: number; freight: number; commission: number }> = {};
-    const add = (cc: string, field: "goods" | "freight" | "commission", amt: number) => {
-      if (!totals[cc]) totals[cc] = { goods: 0, freight: 0, commission: 0 };
-      totals[cc][field] += amt;
-    };
-    for (const c of statement.containers) {
-      if (c.goodsAmount) add(c.goodsCurrency, "goods", c.goodsAmount);
-      if (c.freightAmount) add(c.freightCurrency, "freight", c.freightAmount);
-      if (c.commissionAmount) add(c.commissionCurrency, "commission", c.commissionAmount);
-    }
-    return totals;
-  }, [statement]);
+  const containerTotals = useMemo(() => totalContainers(statement), [statement]);
 
-  const paymentTotals = useMemo(() => {
-    if (!statement?.payments) return {} as Record<string, number>;
-    const totals: Record<string, number> = {};
-    for (const p of statement.payments) {
-      totals[p.fromCurrency] = (totals[p.fromCurrency] || 0) + p.fromAmount;
-    }
-    return totals;
-  }, [statement]);
+  const paymentTotals = useMemo(() => totalPayments(statement), [statement]);
 
   // All currencies present across containers + payments
   const allCurrencies = useMemo(() => {
@@ -133,7 +141,10 @@ export function useFactoryBrokerVisualStatementData() {
     setTo,
     to,
     brokers,
+    suppliersFailed,
+    retrySuppliers,
     error,
+    refetch,
     isLoading,
     statement,
     containerTotals,

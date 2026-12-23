@@ -52,46 +52,46 @@ export function LoadingCreatedView({
   const subtotalBales = lo ? n(lo.subtotalBales) : 0;
   const freightAmount = lo ? n(lo.freightAmount) : 0;
 
-  const renderButton = (activeLo: NonNullable<typeof lo>) => <div className="rounded-md border p-4 space-y-2">
-              <div className="flex items-start justify-between gap-2 flex-wrap">
-                <div>
-                  <p className="font-semibold text-base">{activeLo.customerName || `Customer #${activeLo.customerId}`}</p>
-                  {activeLo.customerCode && <p className="text-xs text-muted-foreground font-mono">{activeLo.customerCode}</p>}
-                  {activeLo.destination && (
-                    <p className="text-xs text-muted-foreground mt-0.5">Destination: {activeLo.destination}</p>
-                  )}
-                  {activeLo.containerNotes && (
-                    <p className="text-xs text-muted-foreground mt-0.5 italic">{activeLo.containerNotes}</p>
-                  )}
-                </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Badge variant="secondary" className="text-xs">
-                    {activeLo.status}
-                  </Badge>
-                  <Button
-                    size="sm"
-                    variant="default"
-                    onClick={() => {
-                      onClose();
-                      onNavigate(`/factory/customer-orders`);
-                    }}
-                    data-testid="button-open-loading-order"
-                  >
-                    Open
-                  </Button>
-                </div>
-              </div>
-              {activeLo.proformaName && (
-                <p className="text-xs text-muted-foreground">
-                  Proforma: <span className="font-medium text-foreground">{activeLo.proformaName}</span>
-                </p>
-              )}
-              {activeLo.loadingStartedAt && (
-                <p className="text-xs text-muted-foreground">
-                  Loading started: {formatDisplayDate(activeLo.loadingStartedAt)}
-                </p>
-              )}
-            </div>;
+  const renderButton = (activeLo: NonNullable<typeof lo>) => (
+    <div className="rounded-md border p-4 space-y-2">
+      <div className="flex items-start justify-between gap-2 flex-wrap">
+        <div>
+          <p className="font-semibold text-base">{activeLo.customerName || `Customer #${activeLo.customerId}`}</p>
+          {activeLo.customerCode && <p className="text-xs text-muted-foreground font-mono">{activeLo.customerCode}</p>}
+          {activeLo.destination && (
+            <p className="text-xs text-muted-foreground mt-0.5">Destination: {activeLo.destination}</p>
+          )}
+          {activeLo.containerNotes && (
+            <p className="text-xs text-muted-foreground mt-0.5 italic">{activeLo.containerNotes}</p>
+          )}
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Badge variant="secondary" className="text-xs">
+            {activeLo.status}
+          </Badge>
+          <Button
+            size="sm"
+            variant="default"
+            onClick={() => {
+              onClose();
+              onNavigate(`/factory/customer-orders`);
+            }}
+            data-testid="button-open-loading-order"
+          >
+            Open
+          </Button>
+        </div>
+      </div>
+      {activeLo.proformaName && (
+        <p className="text-xs text-muted-foreground">
+          Proforma: <span className="font-medium text-foreground">{activeLo.proformaName}</span>
+        </p>
+      )}
+      {activeLo.loadingStartedAt && (
+        <p className="text-xs text-muted-foreground">Loading started: {formatDisplayDate(activeLo.loadingStartedAt)}</p>
+      )}
+    </div>
+  );
   return (
     <>
       <DialogHeader>
@@ -156,8 +156,8 @@ export function LoadingCreatedView({
                     <tbody>
                       {lines.map((l, i: number) => {
                         const qty = apiNumber(l.quantity);
-                        const price = n(l.pricePerBale || l.unitPrice || "0");
-                        const total = n(l.totalAmount || l.lineTotal || String(qty * price));
+                        const price = n(l.pricePerBale);
+                        const total = n(l.totalPrice) || qty * price;
                         return (
                           <tr key={l.id ?? i} className="border-b last:border-0">
                             <td className="px-3 py-2">

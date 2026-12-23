@@ -42,17 +42,17 @@ export interface StockCategory {
   active: boolean;
 }
 
+/** One row of GET /api/stock-items/:id/voucher-history: what a voucher moved in or out of one location. */
 export interface Transaction {
-  id: number;
-  type: "transfer" | "adjustment";
   voucherId: number;
   voucherNumber: string;
+  voucherType: string;
   voucherDate: string;
-  quantity: string;
+  locationName: string | null;
+  quantityIn: string;
+  quantityOut: string;
   rate: string;
-  totalAmount: string;
-  stockItemId: number;
-  notes: string | null;
+  amount: string;
 }
 
 export interface CodeAlias {

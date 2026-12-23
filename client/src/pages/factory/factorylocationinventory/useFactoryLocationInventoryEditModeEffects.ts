@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryLocationInventoryActions.ts
+import { apiRequest } from "@/lib/queryClient";
 import { useEffect } from "react";
 import type { CustomerProformaRecord } from "./types";
 import { buildEditProformaSelections } from "./inventoryModelHelpers";
@@ -47,7 +48,7 @@ export function useFactoryLocationInventoryEditModeEffects({
       setProformaName(decodeURIComponent(editName));
       setSelectedCustomerId(editCustId);
       setProformaMode(true);
-      fetch(`/api/factory/customer-proformas?customerId=${editCustId}`, { credentials: "include" })
+      apiRequest("GET", `/api/factory/customer-proformas?customerId=${editCustId}`)
         .then((r) => r.json())
         .then((proformas: CustomerProformaRecord[]) => {
           const found = proformas.find((proforma) => proforma.id === proformaId);

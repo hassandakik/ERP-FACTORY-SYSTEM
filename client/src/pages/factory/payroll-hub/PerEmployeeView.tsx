@@ -1,4 +1,5 @@
 // Extracted from ./FactoryEmployeeAttendanceTab.tsx to keep that module under the source-size cap.
+import { ErrorState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +14,10 @@ import { usePerEmployeeViewState } from "./usePerEmployeeViewState";
 
 export function PerEmployeeView() {
   const {
+    attendanceFailed,
+    attendanceLoaded,
+    markAllDates,
+    reloadAttendance,
     approvalRequired,
     absentCount,
     approvalDates,
@@ -52,6 +57,7 @@ export function PerEmployeeView() {
                   <Button
                     variant="outline"
                     role="combobox"
+                    aria-label="Employee"
                     aria-expanded={empComboOpen}
                     className="w-56 justify-between font-normal"
                     data-testid="select-employee"
@@ -91,8 +97,11 @@ export function PerEmployeeView() {
               </Popover>
             </div>
             <div className="flex flex-col gap-1">
-              <Label className="text-xs text-muted-foreground">From</Label>
+              <Label className="text-xs text-muted-foreground" htmlFor="input-start-date">
+                From
+              </Label>
               <Input
+                id="input-start-date"
                 type="date"
                 max={attendanceToday()}
                 value={startDate}
@@ -102,8 +111,11 @@ export function PerEmployeeView() {
               />
             </div>
             <div className="flex flex-col gap-1">
-              <Label className="text-xs text-muted-foreground">To</Label>
+              <Label className="text-xs text-muted-foreground" htmlFor="input-end-date">
+                To
+              </Label>
               <Input
+                id="input-end-date"
                 type="date"
                 max={attendanceToday()}
                 value={endDate}
@@ -115,11 +127,7 @@ export function PerEmployeeView() {
             <div className="flex gap-2 ms-auto items-center flex-wrap">
               <Button
                 variant="outline"
-                onClick={() => {
-                  const n: Record<string, boolean> = {};
-                  for (const d of dates) n[d] = true;
-                  setCheckedDates(n);
-                }}
+                onClick={() => markAllDates(true)}
                 disabled={!empIdNum}
                 data-testid="button-select-all"
               >
@@ -127,32 +135,22 @@ export function PerEmployeeView() {
               </Button>
               <Button
                 variant="outline"
-                onClick={() => {
-                  const n: Record<string, boolean> = {};
-                  for (const d of dates) n[d] = false;
-                  setCheckedDates(n);
-                }}
+                onClick={() => markAllDates(false)}
                 disabled={!empIdNum}
                 data-testid="button-deselect-all"
               >
                 <UserX className="h-4 w-4 me-1" /> Deselect All
               </Button>
               {recordChanges.allowed && (
-                <Button
-                  onClick={handleSave}
-                  disabled={!empIdNum || saveMutation.isPending || dates.some((d) => d > attendanceToday())}
-                  data-testid="button-save-per-employee"
-                >
-                  <Save className="h-4 w-4 me-1" />
-                  {saveMutation.isPending ? "Saving…" : "Save"}
-                </Button>
+                <SaveAttendanceButton {...{ attendanceLoaded, dates, empIdNum, handleSave, saveMutation }} />
               )}
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {empIdNum && (
+      {empIdNum && attendanceFailed && <ErrorState onAction={() => void reloadAttendance()} actionLabel="Try again" />}
+      {empIdNum && !attendanceFailed && (
         <>
           <div className="flex gap-4 text-sm">
             <span className="flex items-center gap-1.5 text-success-soft-foreground">
@@ -220,5 +218,27 @@ export function PerEmployeeView() {
         dates={approvalDates}
       />
     </div>
+  );
+}
+
+function SaveAttendanceButton({
+  attendanceLoaded,
+  dates,
+  empIdNum,
+  handleSave,
+  saveMutation,
+}: Pick<
+  ReturnType<typeof usePerEmployeeViewState>,
+  "attendanceLoaded" | "dates" | "empIdNum" | "handleSave" | "saveMutation"
+>) {
+  return (
+    <Button
+      onClick={handleSave}
+      disabled={!empIdNum || !attendanceLoaded || saveMutation.isPending || dates.some((d) => d > attendanceToday())}
+      data-testid="button-save-per-employee"
+    >
+      <Save className="h-4 w-4 me-1" />
+      {saveMutation.isPending ? "Saving…" : "Save"}
+    </Button>
   );
 }

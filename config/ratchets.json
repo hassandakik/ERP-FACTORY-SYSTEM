@@ -1200,8 +1200,6 @@
           "client/src/pages/factory/factoryattendance/utils.tsx": 3,
           "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchReport.tsx": 1,
           "client/src/pages/factory/people/peopleExport.ts": 1,
-          "client/src/pages/factory/wastedispatch/useWasteDispatchData.tsx": 1,
-          "client/src/pages/factory/wastedispatch/components/WasteDispatchDialogs.tsx": 1,
           "client/src/pages/factory/wastedispatch/optimizedPrint.ts": 1,
           "client/src/pages/LoginLoginSection.tsx": 1,
           "client/src/pages/pos/pos-components/POSDialogs.tsx": 1,
@@ -1456,7 +1454,6 @@
           "client/src/pages/factory/bales-hub/RefSacRows.tsx": 1,
           "client/src/pages/factory/factorydispatchbatchdetail/useFactoryDispatchBatchDetailState.tsx": 1,
           "client/src/pages/factory/wastedispatch/components/WasteBaleGroupTable.tsx": 1,
-          "client/src/pages/factory/wastedispatch/WasteDispatchCardSection.tsx": 1,
           "client/src/pages/factory/wipersreentry/WipersReEntry.tsx": 1,
           "client/src/pages/factory/wipersreentry/WipersReEntryCardSection.tsx": 1,
           "client/src/pages/factory/wipersreentry/WipersReEntryCleanupCard.tsx": 1,
@@ -1633,7 +1630,6 @@
           "client/src/pages/factory/payroll-hub/FactoryEmployeePayrollTabDialog.tsx": 1,
           "client/src/pages/factory/payroll-hub/FactoryEmployeeWithdrawalsTab.tsx": 1,
           "client/src/pages/factory/payroll-hub/FactoryEmployeeWithdrawalsTabDialog.tsx": 1,
-          "client/src/pages/factory/employee-detail/FactoryEmployeeWithdrawDialog.tsx": 1,
           "client/src/pages/factory/factoryinsurance/components/InsuranceImportDialog.tsx": 1,
           "client/src/pages/factory/payroll-hub/FactoryInsuranceDialogSection.tsx": 1,
           "client/src/pages/factory/factoryinvoicedetail/components/FactoryInvoiceDetailDialog5.tsx": 1,
@@ -2187,7 +2183,6 @@
           "client/src/pages/factory/transporters/FactoryTransportersTransporterStatement.tsx": 1,
           "client/src/pages/factory/waste/useFactoryWasteState.ts": 1,
           "client/src/pages/factory/wastedispatch/optimizedData.ts": 1,
-          "client/src/pages/factory/wastedispatch/useWasteDispatchData.tsx": 2,
           "client/src/pages/factory/workers-hub/FactoryAdvancesTab.tsx": 1,
           "client/src/pages/factory/workers-hub/useFactoryAttendanceData.ts": 2,
           "client/src/pages/factory/workers-hub/useFactoryWorkerAttendanceReportData.ts": 1,
@@ -5336,7 +5331,6 @@
         "client/src/pages/factory/bale-stock-entry/usePressingHourlyTargetsState.tsx": 3,
         "client/src/pages/factory/baleshistory/BalesHistorySection.tsx": 2,
         "client/src/pages/factory/baleshistory/BalesHistoryTableBodySection.tsx": 1,
-        "client/src/pages/factory/baleshistory/pagePolicies.ts": 2,
         "client/src/pages/factory/contacts/FactoryContactsSection.tsx": 1,
         "client/src/pages/factory/dailyproductionreport/components/CategoryPieChart.tsx": 1,
         "client/src/pages/factory/dailyproductionreport/components/CategoryProductBreakdown.tsx": 3,
@@ -5498,7 +5492,6 @@
         "client/src/pages/retail/retailSupplierImportSpreadsheet.ts": 1,
         "client/src/pages/sales-report/SalesReportLegacyModel.ts": 1,
         "client/src/pages/salesreportlegacy/exportExcel.ts": 1,
-        "client/src/pages/salesreportlegacy/useSalesReportDateKeyboard.ts": 2,
         "client/src/pages/settings/ActiveSessionRow.tsx": 1,
         "client/src/pages/settings/AuditLogAuditLog.tsx": 1,
         "client/src/pages/settings/AuditLogDayCards.tsx": 1,
@@ -9269,18 +9262,6 @@
             "count": 1,
             "max": 123
           },
-          "client/src/pages/factory/wastedispatch/WasteDispatch.tsx": {
-            "count": 1,
-            "max": 214
-          },
-          "client/src/pages/factory/wastedispatch/WasteDispatchCardSection.tsx": {
-            "count": 1,
-            "max": 213
-          },
-          "client/src/pages/factory/wastedispatch/WasteDispatchHistoryCard.tsx": {
-            "count": 1,
-            "max": 176
-          },
           "client/src/pages/factory/wastedispatch/components/DispatchHistoryItem.tsx": {
             "count": 1,
             "max": 124
@@ -9292,14 +9273,6 @@
           "client/src/pages/factory/wastedispatch/components/WasteBaleGroupTable.tsx": {
             "count": 2,
             "max": 142
-          },
-          "client/src/pages/factory/wastedispatch/components/WasteDispatchDialogs.tsx": {
-            "count": 1,
-            "max": 215
-          },
-          "client/src/pages/factory/wastedispatch/useWasteDispatchData.tsx": {
-            "count": 1,
-            "max": 255
           },
           "client/src/pages/factory/wastedispatch/useWasteDispatchModel.ts": {
             "count": 1,
@@ -21523,10 +21496,6 @@
             "count": 1,
             "max": 28
           },
-          "client/src/pages/factory/wastedispatch/useWasteDispatchData.tsx": {
-            "count": 1,
-            "max": 40
-          },
           "client/src/pages/factory/wastedispatch/useWasteDispatchModel.ts": {
             "count": 1,
             "max": 52
@@ -21534,10 +21503,6 @@
           "client/src/pages/factory/wastedispatch/useWasteDispatchPageState.ts": {
             "count": 1,
             "max": 38
-          },
-          "client/src/pages/factory/wastedispatch/useWasteDispatchState.ts": {
-            "count": 1,
-            "max": 41
           },
           "client/src/pages/factory/wipersreentry/useWipersReEntryData.ts": {
             "count": 1,
@@ -21936,7 +21901,7 @@
     },
     "client-api-url-ratchet": {
       "description": "Per-file count of raw API URL strings (string or template literals starting with /api/) in client/src outside client/src/lib/api. Counts may only fall; lower with node scripts/audit-client-api-urls.mjs --update after moving URLs onto the endpoint registry (client/src/lib/api/endpoints.ts).",
-      "total": 3167,
+      "total": 3156,
       "files": {
         "client/src/App.tsx": 1,
         "client/src/api/accountsApi.ts": 2,
@@ -22494,11 +22459,9 @@
         "client/src/pages/factory/waste/useFactoryWasteState.ts": 7,
         "client/src/pages/factory/wastedispatch/components/DispatchHistoryItem.tsx": 1,
         "client/src/pages/factory/wastedispatch/optimizedData.ts": 2,
-        "client/src/pages/factory/wastedispatch/useWasteDispatchData.tsx": 4,
         "client/src/pages/factory/wastedispatch/useWasteDispatchModel.ts": 3,
         "client/src/pages/factory/wastedispatch/useWasteDispatchPageState.ts": 4,
         "client/src/pages/factory/wastedispatch/useWasteDispatchSelection.ts": 9,
-        "client/src/pages/factory/wastedispatch/useWasteDispatchState.ts": 6,
         "client/src/pages/factory/wipersreentry/useWipersReEntryData.ts": 6,
         "client/src/pages/factory/workers-hub/FactoryWorkerBonusesTab.tsx": 1,
         "client/src/pages/factory/workers-hub/useFactoryAttendanceData.ts": 8,
@@ -22548,7 +22511,6 @@
         "client/src/pages/monetary-fx/useMonetaryFxAccountingState.ts": 11,
         "client/src/pages/net-profit-report/useNetProfitReportState.tsx": 3,
         "client/src/pages/netprofitdetails/ErpInventoryReconciliation.tsx": 1,
-        "client/src/pages/netprofitdetails/GcLshiMovementRow.tsx": 1,
         "client/src/pages/netprofitdetails/NetProfitDetailsPageHeaderSection.tsx": 2,
         "client/src/pages/netprofitdetails/loadNetProfitSnapshots.ts": 1,
         "client/src/pages/netprofitdetails/useNetProfitDetailsState.ts": 1,
@@ -23256,7 +23218,6 @@
           "client/src/pages/netprofitdetails/CategoryGroup.tsx": 8,
           "client/src/pages/netprofitdetails/ErpCustomNetPositionView.tsx": 2,
           "client/src/pages/netprofitdetails/ErpInventoryReconciliation.tsx": 4,
-          "client/src/pages/netprofitdetails/GcLshiMovementRow.tsx": 2,
           "client/src/pages/netprofitdetails/NetPositionSidePanel.tsx": 24,
           "client/src/pages/payroll/AdvanceTableRow.tsx": 2,
           "client/src/pages/payroll/AdvancesTab.tsx": 2,

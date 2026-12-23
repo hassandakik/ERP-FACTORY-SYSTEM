@@ -14,7 +14,6 @@ export function FactorySuppliersMoveContainerDialog({ model }: { model: Supplier
   const form = useFormDialogForm(moveSchema, { targetSupplierId: "" });
   const close = () => {
     model.setMoveContainerDialog((previous) => ({ ...previous, open: false }));
-    model.setMoveTargetSupplierId("");
   };
   return (
     <FormDialog

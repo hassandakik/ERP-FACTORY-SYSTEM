@@ -45,10 +45,6 @@ interface SettingsResponse {
 const endpoint = "/api/factory/production-target-bonuses/weekly-method";
 async function api<T>(method: "GET" | "POST", url: string, body?: unknown): Promise<T> {
   const response = await factoryApiRequest(method, url, body);
-  if (!response.ok) {
-    const detail = await response.json().catch(() => ({}));
-    throw new Error(detail.message || "Could not save weekly bonus settings");
-  }
   return response.json() as Promise<T>;
 }
 
@@ -109,7 +105,8 @@ export function ProductionBonusWeeklyMethodPanel({ initialDate }: { initialDate:
     beginningMonday !== null &&
     (method === "per_extra_bale" || (parsedAmount !== null && Number(parsedAmount) > 0)) &&
     !save.isPending;
-  const resolveClassNameFlexWrap = () => data && (
+  const resolveClassNameFlexWrap = () =>
+    data && (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background p-3">
         <div>
           <p className="text-xs text-muted-foreground">Configured method for week starting {data.weekStart}</p>

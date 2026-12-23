@@ -1,3 +1,4 @@
+import { ErrorState } from "@/components/ui/page-state";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Plus, Gift, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,8 @@ import { FactoryWorkerBonusesTabContent, fmt } from "./FactoryWorkerBonusesTabCo
 
 export default function FactoryWorkerBonusesTab() {
   const {
+    bonusesFailed,
+    reloadBonuses,
     AdminDialog,
     addForm,
     addMutation,
@@ -86,14 +89,7 @@ export default function FactoryWorkerBonusesTab() {
         </div>
       </div>
 
-      {!isLoading && pendingTotal > 0 && (
-        <div className="flex items-center gap-2 p-3 rounded-md bg-warning-soft border border-warning-soft-border">
-          <Gift className="h-4 w-4 text-warning-soft-foreground shrink-0" />
-          <span className="text-sm text-warning-soft-foreground">
-            Pending bonuses (unpaid): <strong>{fmt(pendingTotal)}</strong>
-          </span>
-        </div>
-      )}
+      {!isLoading && <PendingBonuses total={pendingTotal} />}
 
       {isLoading ? (
         <div className="space-y-2">
@@ -101,6 +97,8 @@ export default function FactoryWorkerBonusesTab() {
             <Skeleton key={i} className="h-12 w-full" />
           ))}
         </div>
+      ) : bonusesFailed ? (
+        <ErrorState onAction={() => void reloadBonuses()} actionLabel="Try again" />
       ) : bonuses.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">
@@ -138,8 +136,9 @@ export default function FactoryWorkerBonusesTab() {
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>Payment Date</Label>
+              <Label htmlFor="input-pay-date">Payment Date</Label>
               <Input
+                id="input-pay-date"
                 type="date"
                 value={payForm.paidDate}
                 onChange={(e) => setPayForm((f) => ({ ...f, paidDate: e.target.value }))}
@@ -264,6 +263,18 @@ function WorkerBonusFilters({
           </SelectContent>
         </Select>
       </div>
+    </div>
+  );
+}
+
+function PendingBonuses({ total }: { total: number }) {
+  if (total <= 0) return null;
+  return (
+    <div className="flex items-center gap-2 p-3 rounded-md bg-warning-soft border border-warning-soft-border">
+      <Gift className="h-4 w-4 text-warning-soft-foreground shrink-0" />
+      <span className="text-sm text-warning-soft-foreground">
+        Pending bonuses (unpaid): <strong>{fmt(total)}</strong>
+      </span>
     </div>
   );
 }

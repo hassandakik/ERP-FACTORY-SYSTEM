@@ -8,6 +8,10 @@ import { useEditMixBatchDialogState } from "./useEditMixBatchDialogState";
 import { ViewUsd } from "@/components/ViewUsd";
 import { EditMixBatchSourceRateCell } from "./EditMixBatchSourceRateCell";
 
+const ACTIONS_HEADING = <span className="sr-only">Actions</span>;
+
+const WEIGHT_FIELD = { step: "0.001", min: "0.001", "aria-label": "Weight (kg)" } as const;
+
 export function EditMixBatchDialogContent({
   handleRemoveSource,
   handleUpdateSourceWeight,
@@ -32,7 +36,7 @@ export function EditMixBatchDialogContent({
             <TableHead className="text-end">Weight (kg)</TableHead>
             <TableHead className="text-end">Current cost / kg</TableHead>
             <TableHead className="text-end">Estimated cost</TableHead>
-            <TableHead className="w-12"></TableHead>
+            <TableHead className="w-12">{ACTIONS_HEADING}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -48,8 +52,7 @@ export function EditMixBatchDialogContent({
                 <NumericInput
                   className="h-7 w-28 text-end font-mono text-xs ms-auto"
                   value={sel.weightKg}
-                  step="0.001"
-                  min="0.001"
+                  {...WEIGHT_FIELD}
                   onChange={(e) => handleUpdateSourceWeight(sel.type, sel.sourceId, e.target.value)}
                   disabled={historicalSourcesLocked}
                   data-testid={`input-weight-${sel.type}-${sel.sourceId}`}

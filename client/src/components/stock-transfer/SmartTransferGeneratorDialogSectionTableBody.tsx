@@ -1,4 +1,5 @@
 // Extracted from ./SmartTransferGeneratorDialogSection.tsx
+import { Fragment } from "react";
 import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 import { cn } from "@/lib/utils";
@@ -8,6 +9,8 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { classificationBadge, useSmartTransferGeneratorDialogState } from "./useSmartTransferGeneratorDialogState";
+
+const SUGGESTED_FIELD = { min: "0", step: "1", "aria-label": "Suggested" } as const;
 
 export function SmartTransferGeneratorDialogSectionTableBody({
   expandedLineIds,
@@ -60,8 +63,8 @@ export function SmartTransferGeneratorDialogSectionTableBody({
       {lines.map((line) => {
         const expanded = expandedLineIds.has(line.clientId);
         return (
-          <>
-            <TableRow key={line.clientId}>
+          <Fragment key={line.clientId}>
+            <TableRow>
               <TableCell>
                 <Button
                   aria-label="Details"
@@ -105,7 +108,7 @@ export function SmartTransferGeneratorDialogSectionTableBody({
                   value={line.sourceLocationId.toString()}
                   onValueChange={(value) => updateLineSource(line.clientId, Number(value))}
                 >
-                  <SelectTrigger className="h-8">
+                  <SelectTrigger aria-label="Source" className="h-8">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -129,8 +132,7 @@ export function SmartTransferGeneratorDialogSectionTableBody({
               <TableCell>
                 <NumericInput
                   className="h-8 text-end font-mono"
-                  min="0"
-                  step="1"
+                  {...SUGGESTED_FIELD}
                   value={line.suggestedQuantity}
                   onChange={(event) => updateLineQuantity(line.clientId, event.target.value)}
                 />
@@ -151,7 +153,7 @@ export function SmartTransferGeneratorDialogSectionTableBody({
               </TableCell>
             </TableRow>
             {expanded && (
-              <TableRow key={`${line.clientId}-details`} className="bg-muted/30">
+              <TableRow className="bg-muted/30">
                 <TableCell></TableCell>
                 <TableCell colSpan={8}>
                   <div className="grid gap-3 py-2 text-xs md:grid-cols-4">
@@ -188,7 +190,7 @@ export function SmartTransferGeneratorDialogSectionTableBody({
                 </TableCell>
               </TableRow>
             )}
-          </>
+          </Fragment>
         );
       })}
       {lines.length === 0 && (

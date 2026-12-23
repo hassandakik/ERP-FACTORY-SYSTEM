@@ -108,7 +108,6 @@ export const printLabels = async (
     const assignmentMap = new Map(autoAllocations.map((row) => [row.baleId, row]));
     try {
       const response = await modeApiRequest("POST", "/api/bale-label-prints", printPayload);
-      if (!response.ok) throw new Error("Could not prepare bale label print");
       const result = (await response.json()) as { priorityAllocations?: AutoAssignment[] };
       for (const allocation of result.priorityAllocations ?? []) {
         assignmentMap.set(allocation.baleId, allocation);

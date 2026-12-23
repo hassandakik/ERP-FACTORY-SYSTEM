@@ -36,10 +36,6 @@ export function SingleDeleteDialog({ containerId, onClose }: SingleDeleteDialogP
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
       const res = await factoryApiRequest("DELETE", `/api/factory/containers/${id}`);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to delete container");
-      }
       return res.json();
     },
     onSuccess: () => {

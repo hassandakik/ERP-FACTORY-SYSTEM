@@ -86,17 +86,9 @@ export function usePerWorkerViewState() {
     setCheckedDates((prev) => ({ ...prev, [date]: !prev[date] }));
   };
 
-  const selectAll = () => {
-    const next: Record<string, boolean> = {};
-    for (const d of dates) next[d] = true;
-    setCheckedDates(next);
-  };
-
-  const deselectAll = () => {
-    const next: Record<string, boolean> = {};
-    for (const d of dates) next[d] = false;
-    setCheckedDates(next);
-  };
+  const markAll = (present: boolean) => setCheckedDates(Object.fromEntries(dates.map((d) => [d, present])));
+  const selectAll = () => markAll(true);
+  const deselectAll = () => markAll(false);
 
   const saveMutation = useMutation({
     mutationFn: (payload: { records: AttendanceBulkRecord[]; credentials?: AttendanceAdminCredentials }) => {
@@ -173,6 +165,8 @@ export function usePerWorkerViewState() {
     loadingAttendance,
     attendanceError,
     attendanceRecords,
+    // Saving before the marked days are known would overwrite them as absent.
+    attendanceLoaded: Boolean(attendanceRecords),
     refetchAttendance,
     dates,
     presentCount,

@@ -86,9 +86,7 @@ export function CompanyTimezoneCard() {
             onValueChange={(timezone) => section.update({ timezone })}
             disabled={section.isSaving}
           >
-            <SelectTrigger className="w-full max-w-sm" data-testid="select-company-timezone">
-              <SelectValue placeholder="Select timezone…" />
-            </SelectTrigger>
+            <TimezoneTrigger />
             <SelectContent>
               {TIMEZONE_OPTIONS.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value} data-testid={`option-timezone-${opt.value}`}>
@@ -107,5 +105,13 @@ export function CompanyTimezoneCard() {
         </div>
       </div>
     </Card>
+  );
+}
+
+function TimezoneTrigger() {
+  return (
+    <SelectTrigger aria-label="Company Timezone" className="w-full max-w-sm" data-testid="select-company-timezone">
+      <SelectValue placeholder="Select timezone…" />
+    </SelectTrigger>
   );
 }

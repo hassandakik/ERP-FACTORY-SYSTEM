@@ -80,7 +80,7 @@ export function SupplierFormDialog({
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label>Account Type</Label>
+            <Label htmlFor="factory-supplier-formdialog-15">Account Type</Label>
             <Select
               value={formRole}
               onValueChange={(v) => {
@@ -90,7 +90,7 @@ export function SupplierFormDialog({
               }}
               disabled={!!createSubAccountParentId}
             >
-              <SelectTrigger>
+              <SelectTrigger id="factory-supplier-formdialog-15">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -103,13 +103,13 @@ export function SupplierFormDialog({
 
           {formRole === "linked" && (
             <div className="space-y-2">
-              <Label>Parent Broker</Label>
+              <Label htmlFor="factory-supplier-formdialog-16">Parent Broker</Label>
               <Select
                 value={String(formData.parentId || "")}
                 onValueChange={(v) => setFormData({ ...formData, parentId: parseInt(v) })}
                 disabled={!!createSubAccountParentId}
               >
-                <SelectTrigger>
+                <SelectTrigger id="factory-supplier-formdialog-16">
                   <SelectValue placeholder="Select broker" />
                 </SelectTrigger>
                 <SelectContent>
@@ -124,42 +124,40 @@ export function SupplierFormDialog({
           )}
 
           <div className="space-y-2">
-            <Label>Name</Label>
+            <Label htmlFor="factory-supplier-formdialog-17">Name</Label>
             <Input
+              id="factory-supplier-formdialog-17"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder="Supplier or Broker name"
               data-testid="input-supplier-name"
             />
           </div>
-          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Contact Person</Label>
-              <Input
-                value={formData.contactPerson}
-                onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Phone</Label>
-              <Input value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} />
-            </div>
-          </div>
+          <SupplierFormContactFields formData={formData} setFormData={setFormData} />
           <div className="space-y-2">
-            <Label>Email</Label>
+            <Label htmlFor="factory-supplier-formdialog-20">Email</Label>
             <Input
+              id="factory-supplier-formdialog-20"
               type="email"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
             />
           </div>
           <div className="space-y-2">
-            <Label>Address</Label>
-            <Input value={formData.address} onChange={(e) => setFormData({ ...formData, address: e.target.value })} />
+            <Label htmlFor="factory-supplier-formdialog-21">Address</Label>
+            <Input
+              id="factory-supplier-formdialog-21"
+              value={formData.address}
+              onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+            />
           </div>
           <div className="space-y-2">
-            <Label>Notes</Label>
-            <Input value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} />
+            <Label htmlFor="factory-supplier-formdialog-22">Notes</Label>
+            <Input
+              id="factory-supplier-formdialog-22"
+              value={formData.notes}
+              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+            />
           </div>
         </div>
         <DialogFooter>
@@ -184,5 +182,34 @@ export function SupplierFormDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function SupplierFormContactFields({
+  formData,
+  setFormData,
+}: {
+  formData: SupplierFormDialogProps["formData"];
+  setFormData: SupplierFormDialogProps["setFormData"];
+}) {
+  return (
+    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
+      <div className="space-y-2">
+        <Label htmlFor="factory-supplier-formdialog-18">Contact Person</Label>
+        <Input
+          id="factory-supplier-formdialog-18"
+          value={formData.contactPerson}
+          onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="factory-supplier-formdialog-19">Phone</Label>
+        <Input
+          id="factory-supplier-formdialog-19"
+          value={formData.phone}
+          onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+        />
+      </div>
+    </div>
   );
 }

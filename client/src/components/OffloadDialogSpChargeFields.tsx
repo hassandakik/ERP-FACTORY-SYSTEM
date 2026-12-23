@@ -29,7 +29,7 @@ export function OffloadDialogSpChargeFields({ m }: { m: ReturnType<typeof useOff
                 m.setSpDutiesAgentId("");
               }}
             >
-              <SelectTrigger data-testid="select-sp-duties-method">
+              <SelectTrigger aria-label="Duties" data-testid="select-sp-duties-method">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -45,7 +45,7 @@ export function OffloadDialogSpChargeFields({ m }: { m: ReturnType<typeof useOff
           ) : (
             <div className="col-span-2 sm:col-span-5">
               <Select value={m.spDutiesAgentId} onValueChange={m.setSpDutiesAgentId}>
-                <SelectTrigger data-testid="select-sp-duties-agent">
+                <SelectTrigger aria-label="Agent" data-testid="select-sp-duties-agent">
                   <SelectValue placeholder="Select agent" />
                 </SelectTrigger>
                 <SelectContent>
@@ -83,7 +83,7 @@ export function OffloadDialogSpChargeFields({ m }: { m: ReturnType<typeof useOff
                 m.setSpTransportAgentId("");
               }}
             >
-              <SelectTrigger data-testid="select-sp-transport-method">
+              <SelectTrigger aria-label="Transport" data-testid="select-sp-transport-method">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -99,7 +99,7 @@ export function OffloadDialogSpChargeFields({ m }: { m: ReturnType<typeof useOff
           ) : (
             <div className="col-span-2 sm:col-span-5">
               <Select value={m.spTransportAgentId} onValueChange={m.setSpTransportAgentId}>
-                <SelectTrigger data-testid="select-sp-transport-agent">
+                <SelectTrigger aria-label="Agent" data-testid="select-sp-transport-agent">
                   <SelectValue placeholder="Select agent" />
                 </SelectTrigger>
                 <SelectContent>

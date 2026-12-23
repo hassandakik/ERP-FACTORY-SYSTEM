@@ -1,6 +1,7 @@
 // Extracted from ./FactoryInsurance.tsx to keep that module under the source-size cap.
-import { searchAny } from "@shared/searchNormalization";
-import { BookOpen, DollarSign, Loader2, Search, UserCheck, Users } from "lucide-react";
+import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
+import { activationProps } from "@/lib/keyboardActivation";
+import { BookOpen, DollarSign, Loader2, UserCheck, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -11,58 +12,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { useFactoryInsuranceState } from "./useFactoryInsuranceState";
 import { formatUsd } from "@/lib/moneyDisplay";
 
-export function FactoryInsuranceDialogSection({
-  ecAmount,
-  ecCrId,
-  ecCrOpen,
-  ecCrRef,
-  ecCrSearch,
-  ecDate,
-  ecDrId,
-  ecDrOpen,
-  ecDrRef,
-  ecDrSearch,
-  ecNotes,
-  extraChargesMutation,
-  ledgerAccounts,
-  setEcAmount,
-  setEcCrId,
-  setEcCrOpen,
-  setEcCrSearch,
-  setEcDate,
-  setEcDrId,
-  setEcDrOpen,
-  setEcDrSearch,
-  setEcNotes,
-  setShowExtraCharges,
-  showExtraCharges,
-}: Pick<
-  ReturnType<typeof useFactoryInsuranceState>,
-  | "ecAmount"
-  | "ecCrId"
-  | "ecCrOpen"
-  | "ecCrRef"
-  | "ecCrSearch"
-  | "ecDate"
-  | "ecDrId"
-  | "ecDrOpen"
-  | "ecDrRef"
-  | "ecDrSearch"
-  | "ecNotes"
-  | "extraChargesMutation"
-  | "ledgerAccounts"
-  | "setEcAmount"
-  | "setEcCrId"
-  | "setEcCrOpen"
-  | "setEcCrSearch"
-  | "setEcDate"
-  | "setEcDrId"
-  | "setEcDrOpen"
-  | "setEcDrSearch"
-  | "setEcNotes"
-  | "setShowExtraCharges"
-  | "showExtraCharges"
->) {
+type ExtraCharges = ReturnType<typeof useFactoryInsuranceState>["extraCharges"];
+
+const ACCOUNT_FIELDS = [
+  { field: "debitAccountId", label: "Debit Account (Dr)" },
+  { field: "creditAccountId", label: "Credit Account (Cr)" },
+] as const;
+
+export function FactoryInsuranceDialogSection({ extraCharges }: { extraCharges: ExtraCharges }) {
+  const { form, setField, extraChargesMutation, ledgerAccounts, showExtraCharges, setShowExtraCharges } = extraCharges;
+  const options = ledgerAccounts.map((account) => ({ value: String(account.id), name: account.name }));
   return (
     <Dialog
       open={showExtraCharges}
@@ -78,7 +37,12 @@ export function FactoryInsuranceDialogSection({
           <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label>Date</Label>
-              <Input type="date" value={ecDate} onChange={(e) => setEcDate(e.target.value)} />
+              <Input
+                type="date"
+                aria-label="Date"
+                value={form.date}
+                onChange={(e) => setField("date", e.target.value)}
+              />
             </div>
             <div className="space-y-1">
               <Label>Amount</Label>
@@ -86,93 +50,24 @@ export function FactoryInsuranceDialogSection({
                 min="0"
                 step="0.01"
                 placeholder="0.00"
-                value={ecAmount}
-                onChange={(e) => setEcAmount(e.target.value)}
+                aria-label="Amount"
+                value={form.amount}
+                onChange={(e) => setField("amount", e.target.value)}
               />
             </div>
           </div>
-          {/* DR Account */}
-          <div className="space-y-1" ref={ecDrRef}>
-            <Label>Debit Account (Dr)</Label>
-            <div className="relative">
-              <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
-              <Input
-                className="ps-8"
+          {ACCOUNT_FIELDS.map(({ field, label }) => (
+            <div key={field} className="space-y-1">
+              <Label className="text-xs">{label}</Label>
+              <UnifiedAccountPicker
+                options={options}
+                value={form[field]}
+                onChange={(value) => setField(field, value)}
                 placeholder="Search account name…"
-                value={ecDrSearch}
-                onFocus={() => setEcDrOpen(true)}
-                onChange={(e) => {
-                  setEcDrSearch(e.target.value);
-                  setEcDrId(null);
-                  setEcDrOpen(true);
-                }}
+                ariaLabel={label}
               />
-              {ecDrOpen && (
-                <div className="absolute z-50 mt-1 w-full max-h-48 overflow-y-auto rounded-md border bg-popover shadow-md text-sm">
-                  {ledgerAccounts
-                    .filter((a) => a.name.toLowerCase().includes(ecDrSearch.toLowerCase()))
-                    .slice(0, 60)
-                    .map((a) => (
-                      <div
-                        key={a.id}
-                        className="px-3 py-2 cursor-pointer hover:bg-muted"
-                        onMouseDown={() => {
-                          setEcDrId(a.id);
-                          setEcDrSearch(a.name);
-                          setEcDrOpen(false);
-                        }}
-                      >
-                        {a.name}
-                      </div>
-                    ))}
-                  {ledgerAccounts.filter((a) => searchAny(ecDrSearch, a.name, a.code)).length === 0 && (
-                    <div className="px-3 py-2 text-muted-foreground italic">No accounts found</div>
-                  )}
-                </div>
-              )}
             </div>
-          </div>
-          {/* CR Account */}
-          <div className="space-y-1" ref={ecCrRef}>
-            <Label>Credit Account (Cr)</Label>
-            <div className="relative">
-              <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
-              <Input
-                className="ps-8"
-                placeholder="Search account name…"
-                value={ecCrSearch}
-                onFocus={() => setEcCrOpen(true)}
-                onChange={(e) => {
-                  setEcCrSearch(e.target.value);
-                  setEcCrId(null);
-                  setEcCrOpen(true);
-                }}
-              />
-              {ecCrOpen && (
-                <div className="absolute z-50 mt-1 w-full max-h-48 overflow-y-auto rounded-md border bg-popover shadow-md text-sm">
-                  {ledgerAccounts
-                    .filter((a) => a.name.toLowerCase().includes(ecCrSearch.toLowerCase()))
-                    .slice(0, 60)
-                    .map((a) => (
-                      <div
-                        key={a.id}
-                        className="px-3 py-2 cursor-pointer hover:bg-muted"
-                        onMouseDown={() => {
-                          setEcCrId(a.id);
-                          setEcCrSearch(a.name);
-                          setEcCrOpen(false);
-                        }}
-                      >
-                        {a.name}
-                      </div>
-                    ))}
-                  {ledgerAccounts.filter((a) => searchAny(ecCrSearch, a.name, a.code)).length === 0 && (
-                    <div className="px-3 py-2 text-muted-foreground italic">No accounts found</div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
+          ))}
           {/* Notes */}
           <div className="space-y-1">
             <Label>
@@ -180,8 +75,9 @@ export function FactoryInsuranceDialogSection({
             </Label>
             <Textarea
               placeholder="e.g. Extra insurance charge — July 2026"
-              value={ecNotes}
-              onChange={(e) => setEcNotes(e.target.value)}
+              aria-label="Notes"
+              value={form.notes}
+              onChange={(e) => setField("notes", e.target.value)}
               rows={2}
             />
           </div>
@@ -192,7 +88,13 @@ export function FactoryInsuranceDialogSection({
           </Button>
           <Button
             onClick={() => extraChargesMutation.mutate()}
-            disabled={extraChargesMutation.isPending || !ecDrId || !ecCrId || !ecAmount || ecDrId === ecCrId}
+            disabled={
+              extraChargesMutation.isPending ||
+              !form.debitAccountId ||
+              !form.creditAccountId ||
+              !form.amount ||
+              form.debitAccountId === form.creditAccountId
+            }
             data-testid="button-extra-charges-submit"
           >
             {extraChargesMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-1" />}
@@ -208,7 +110,8 @@ export function FactoryInsuranceSection({
   insExpenseBalance,
   insuranceExpenseAccount,
   stats,
-}: Pick<ReturnType<typeof useFactoryInsuranceState>, "insExpenseBalance" | "insuranceExpenseAccount" | "stats">) {
+}: Pick<ExtraCharges, "insExpenseBalance" | "insuranceExpenseAccount"> &
+  Pick<ReturnType<typeof useFactoryInsuranceState>, "stats">) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <Card className="relative overflow-hidden rounded-2xl border-blue-200 bg-blue-50 shadow-sm dark:border-blue-500/40 dark:bg-[hsl(var(--factory-hue)_67%_23%)]  ">
@@ -255,10 +158,11 @@ export function FactoryInsuranceSection({
       </Card>
       <Card
         className={`relative overflow-hidden rounded-2xl border-warning-soft-border bg-amber-50 shadow-sm dark:bg-card ${insuranceExpenseAccount ? "cursor-pointer transition-all hover:ring-2 hover:ring-amber-500/30" : ""}`}
-        onClick={() =>
-          insuranceExpenseAccount &&
-          window.open(`/factory/accounts?accountId=${insuranceExpenseAccount.id}&accountType=ledger`, "_blank")
-        }
+        {...(insuranceExpenseAccount
+          ? activationProps(() =>
+              window.open(`/factory/accounts?accountId=${insuranceExpenseAccount.id}&accountType=ledger`, "_blank")
+            )
+          : {})}
       >
         <CardContent className="p-5">
           <div className="flex items-center gap-3">
