@@ -1,6 +1,8 @@
 import { closedObject } from "hmd-system-connector/mcp/schema";
 import { SecurityFault, type Json } from "hmd-system-connector/security";
 import type { PoolClient } from "pg";
+import { sql } from "drizzle-orm";
+import { anyBaleReferenceMaxSql } from "../../lib/factoryBaleReferenceMax";
 import { administrator } from "./businessLedger";
 import { connectorTransaction } from "./connectorTransaction";
 import { applyRelabelTx } from "../../routes/factory/docs-users/baleRelabelRoutes";
@@ -46,12 +48,7 @@ export async function relabelPlan(db: PoolClient, userId: string, companyId: num
   const [seq] = (
     await db.query("select next_number from factory_bale_sequences where company_id=$1 for update", [companyId])
   ).rows;
-  const [max] = (
-    await db.query(
-      "select max(cast(nullif(regexp_replace(reference_number,'[^0-9]','','g'),'') as bigint)) as n from factory_bales where company_id=$1",
-      [companyId]
-    )
-  ).rows;
+  const [max] = (await tx.execute<{ n: string }>(sql`select ${anyBaleReferenceMaxSql(companyId, 0)} as n`)).rows;
   const start = Math.max(Number(seq?.next_number ?? 0), Number(max.n) + 1, 300000);
   if (!Number.isSafeInteger(start) || start + refCodes.length > 2147483647) reject();
   const labels = refCodes.map((oldRef, i) => ({ oldRef, newRef: "REF" + String(start + i).padStart(6, "0") }));

@@ -5,6 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
+import { anyBaleReferenceMaxSql } from "../../../lib/factoryBaleReferenceMax";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -207,9 +208,7 @@ export async function applyRelabelTx(
     .where(eq(factoryBaleSequences.companyId, companyId))
     .for("update");
 
-  const dbMaxResult = await tx.execute(
-    sql`SELECT COALESCE(MAX(CAST(REGEXP_REPLACE(reference_number, '[^0-9]', '', 'g') AS BIGINT)), 199999) as maxnum FROM factory_bales WHERE company_id = ${companyId}`
-  );
+  const dbMaxResult = await tx.execute(sql`SELECT ${anyBaleReferenceMaxSql(companyId, 199999)} AS maxnum`);
   const dbMaxRow = Array.isArray(dbMaxResult) ? dbMaxResult[0] : (dbMaxResult?.rows?.[0] ?? {});
   const dbMax = Number(dbMaxRow?.maxnum ?? 199999);
   const storedNext = seqRow?.nextNumber ?? 300000;
