@@ -134,7 +134,9 @@ export function transferChargeLifecycleRequest(
       transferId: transfer.id,
       action,
       expectedRevision: chargeRevision,
-      ...(data.clearDraftCharges && chargeLifecycleStatus === "draft" && charges.length === 0 ? { clearDraftCharges: true } : {}),
+      ...(data.clearDraftCharges && chargeLifecycleStatus === "draft" && charges.length === 0
+        ? { clearDraftCharges: true }
+        : {}),
       requestId: storedChargeRequestId(key),
       ...(data.reverseCharges ? {} : { charges: transferChargeRows(charges) }),
     },

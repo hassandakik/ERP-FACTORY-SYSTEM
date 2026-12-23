@@ -81,9 +81,17 @@ it("allows new charges on a returned order and defaults to Optional", async () =
   const dialog = within(await screen.findByRole("alertdialog", { name: "Reopen as Optional?" }));
   expect(page.sent("POST", path)).toHaveLength(0);
   await page.user.click(dialog.getByRole("button", { name: "Reopen as Optional" }));
-  await waitFor(() => expect(page.sent("POST", path)).toMatchObject([{ chargeLifecycle: {
-    action: "reopen", expectedRevision: 2, transferId: TRANSFER_ID,
-  } }]));
+  await waitFor(() =>
+    expect(page.sent("POST", path)).toMatchObject([
+      {
+        chargeLifecycle: {
+          action: "reopen",
+          expectedRevision: 2,
+          transferId: TRANSFER_ID,
+        },
+      },
+    ])
+  );
 });
 
 it("saves an existing charged draft through the revisioned lifecycle route only", async () => {
@@ -139,15 +147,19 @@ it("confirms a posted order's return to Optional and sends its charges once", as
   const dialog = within(await screen.findByRole("alertdialog", { name: "Make this transfer Optional?" }));
   expect(page.sent("POST", path)).toHaveLength(0);
   await page.user.click(dialog.getByRole("button", { name: "Make Optional" }));
-  await waitFor(() => expect(page.sent("POST", path)).toEqual([{
-    chargeLifecycle: {
-      transferId: TRANSFER_ID,
-      expectedRevision: 2,
-      action: "make-optional",
-      requestId: expect.any(String),
-      charges: [expect.objectContaining({ description: "Transport", creditAccountId: 102 })],
-    },
-  }]));
+  await waitFor(() =>
+    expect(page.sent("POST", path)).toEqual([
+      {
+        chargeLifecycle: {
+          transferId: TRANSFER_ID,
+          expectedRevision: 2,
+          action: "make-optional",
+          requestId: expect.any(String),
+          charges: [expect.objectContaining({ description: "Transport", creditAccountId: 102 })],
+        },
+      },
+    ])
+  );
 });
 
 it("accepts Transportation on a reversed order with zero charges", async () => {

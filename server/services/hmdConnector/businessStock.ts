@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { insertStockItemSchema, stockItems, stockGroups } from "@shared/schema";
 import { createStockItem, deleteStockItem } from "../../storage/inventory/stockItemStorage";
@@ -40,7 +41,7 @@ async function removeStockItem({ db, companyId, input, tx, actor }: Awaited<Retu
   await enforceCustomPartyDeletion(tx, {
     companyId,
     userId: actor.userId,
-    delegated: actor.role !== "Admin",
+    delegated: !hasRolePermission(actor.role, "company.admin"),
     kind: "stockItem",
     id: stockItemId,
   });

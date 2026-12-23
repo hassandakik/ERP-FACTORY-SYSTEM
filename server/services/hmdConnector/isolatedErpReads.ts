@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import business from "./business-reads.json";
 import { businessRows } from "./businessReadQueries";
 import { allowBusinessRead } from "./businessReadPolicy";
@@ -53,8 +54,8 @@ export async function allowErpFeatures(
   if (
     !features.length ||
     access.locationId !== null ||
-    access.role === "POS" ||
-    (access.role === "Create Only" && !verifiedCreate)
+    hasRolePermission(access.role, "pos.terminal") ||
+    (hasRolePermission(access.role, "restricted.create_only") && !verifiedCreate)
   )
     return false;
   const tx = connectorTransaction(client);

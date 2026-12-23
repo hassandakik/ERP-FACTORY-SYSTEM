@@ -1,9 +1,7 @@
-import { companies, exchangeRates } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { lockedPurchaseRate } from "../fx/exchangeRateService";
 import { exactCfaSaleAmounts } from "@shared/posCfaMoney";
 import { assertZmwImportPrices } from "../pos/posZmwRatePolicy";
 import { validateHistoricalRate } from "../accounting/currencyAmounts";
-import { recordedExchangeRateFilter, recordedExchangeRateOrder } from "../accounting/recordedExchangeRateQuery";
 import { toInventoryDecimal } from "../../lib/inventoryMath";
 import { SecurityFault } from "hmd-system-connector/security";
 import type { connectorTransaction } from "./connectorTransaction";
@@ -18,17 +16,12 @@ async function currencyRate(tx: Tx, companyId: number, saleDate: string, currenc
     if (rate !== undefined) refuse();
     return null;
   }
-  const [company] = await tx.select().from(companies).where(eq(companies.id, companyId)).for("share");
-  if (company?.baseCurrency !== "USD" || company.displayCurrency !== currency || !rate) refuse();
-  const [row] = await tx
-    .select()
-    .from(exchangeRates)
-    .where(recordedExchangeRateFilter({ companyId, fromCurrency: "USD", toCurrency: currency, asOf: saleDate }))
-    .orderBy(recordedExchangeRateOrder())
-    .limit(1)
-    .for("share");
-  if (!row || !validateHistoricalRate(row.rate, "POS import").eq(rate)) refuse();
-  return validateHistoricalRate(row.rate, "POS import");
+  if (!rate) refuse();
+  const stored = await lockedPurchaseRate(tx, companyId, saleDate, currency);
+  if (!stored) refuse();
+  const effective = validateHistoricalRate(stored, "POS import");
+  if (!effective.eq(rate)) refuse();
+  return effective;
 }
 export async function importCurrency(
   tx: Tx,

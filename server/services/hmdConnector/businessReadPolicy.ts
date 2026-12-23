@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { assignedFactoryPage, customRead } from "./businessPageAccess";
 import business from "./business-reads.json";
 import type { PoolClient } from "pg";
@@ -18,7 +19,8 @@ export const businessRules = business.map((b) => ({
   features: b.features,
 }));
 function customScope(a: Access, intent: Intent) {
-  return !a.customType || (a.role === "Normal User" && customRead(a.customType, intent.operationId) === true);
+  if (!a.customType) return true;
+  return hasRolePermission(a.role, "company.normal_user") && customRead(a.customType, intent.operationId) === true;
 }
 function enrolled(a: Access, intent: Intent) {
   return (
@@ -36,8 +38,8 @@ function enrolled(a: Access, intent: Intent) {
 function readRole(a: Access, b: (typeof business)[number]) {
   return (
     ["Admin", "Developer", "Manager", "Normal User", "ERP Tester"].includes(a.role) ||
-    (a.role === "View Only" && b.action === "view") ||
-    (a.role === "Owner" && b.action === "view" && ownerFactoryViews.has(b.pageId))
+    (hasRolePermission(a.role, "restricted.view_only") && b.action === "view") ||
+    (hasRolePermission(a.role, "company.owner") && b.action === "view" && ownerFactoryViews.has(b.pageId))
   );
 }
 export async function allowBusinessRead(client: PoolClient, a: Access, intent: Intent) {

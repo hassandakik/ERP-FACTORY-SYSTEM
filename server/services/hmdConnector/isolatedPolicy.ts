@@ -74,18 +74,21 @@ function businessArea(access: Access, rule: Rule) {
 }
 function delegatedScope(access: Access, rule: Rule, approval: boolean) {
   if (approval || !businessArea(access, rule) || access.locationId !== null) return false;
-  if (access.role === "Create Only") return verifiedMasterCreate(rule.resource, rule.requires);
-  return access.role === "Normal User" && !!access.customType && customOperationAllowed(access.customType, rule);
+  if (hasRolePermission(access.role, "restricted.create_only"))
+    return verifiedMasterCreate(rule.resource, rule.requires);
+  if (!access.customType || !hasRolePermission(access.role, "company.normal_user")) return false;
+  return customOperationAllowed(access.customType, rule);
 }
 function permitsBusinessCompany(access: Access, rule: Rule, approval: boolean) {
   if (access.viewOnly || !access.can(rule.permission, "view")) return false;
-  if (access.role === "Create Only" || access.customType) return delegatedScope(access, rule, approval);
+  if (hasRolePermission(access.role, "restricted.create_only") || access.customType)
+    return delegatedScope(access, rule, approval);
   if (destinationRule(rule))
     return (
       access.companyType === "erp" &&
       (approval
-        ? access.role === "Admin" && access.locationId === null
-        : access.role === "POS" && access.locationId !== null)
+        ? hasRolePermission(access.role, "company.admin") && access.locationId === null
+        : hasRolePermission(access.role, "pos.terminal") && access.locationId !== null)
     );
   return ordinaryBusinessScope(access, rule, approval);
 }
@@ -97,12 +100,12 @@ function ordinaryBusinessScope(access: Access, rule: Rule, approval: boolean) {
 function ordinaryActor(access: Access, rule: Rule, approval: boolean) {
   const ownerRemoval =
     !approval &&
-    access.role === "Owner" &&
+    hasRolePermission(access.role, "company.owner") &&
     rule.resource === "factory.bales" &&
     rule.permission === "factory.bales" &&
     rule.requires === "delete" &&
     ["business.factory.bales.delete.preview", "business.factory.bales.delete.post"].includes(rule.id);
-  if (access.role !== "Admin" && !ownerRemoval) return false;
+  if (!hasRolePermission(access.role, "company.admin") && !ownerRemoval) return false;
   return businessArea(access, rule);
 }
 function permitsCompany(access: Access, rule: Rule, approval: boolean) {
@@ -190,8 +193,8 @@ async function factoryFeatures(scope: Scope) {
       [intent.companyId, id]
     );
     if (denied.rowCount) return false;
-    if (rule.id.startsWith("business.") && (access.customType || access.role === "Create Only"))
-      return assignedFactoryPage(client, access, rule.resource);
+    const delegated = access.customType || hasRolePermission(access.role, "restricted.create_only");
+    if (rule.id.startsWith("business.") && delegated) return assignedFactoryPage(client, access, rule.resource);
   }
   return privilegedPermissions(scope);
 }

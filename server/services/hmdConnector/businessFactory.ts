@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { assertCustomRecordDeletion } from "../security/customBusinessActionGate";
 import { masterActor } from "./businessDelegation";
 import { and, eq, isNull } from "drizzle-orm";
@@ -81,7 +82,7 @@ export async function removeOrderPlan(
   const [order] = await tx.select().from(o).where(scope).for("update");
   if (!order || order.locationId || order.proformaIdUsed || order.totalQtyBales || Number(order.grandTotal) !== 0)
     conflict();
-  if (actor.role !== "Admin")
+  if (!hasRolePermission(actor.role, "company.admin"))
     await assertCustomRecordDeletion(tx, {
       companyId,
       userId,
