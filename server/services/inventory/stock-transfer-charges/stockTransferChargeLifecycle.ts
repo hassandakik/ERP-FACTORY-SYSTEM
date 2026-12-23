@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { isTransferBaleUnit } from "@shared/stockTransferBaleUnit";
-import { companies, stockItems, stockTransferItems, stockTransferVouchers, vouchers } from "@shared/schema";
+import { auditLog, companies, stockItems, stockTransferItems, stockTransferVouchers, vouchers } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
 import { HttpError } from "../../../lib/httpError";
 import { applyStockTransferInventoryTx } from "../../../storage/stock-ops/applyStockTransferInventoryTx";
@@ -32,6 +32,7 @@ import { assertFirstChargeOrder, assertFirstChargeStock, type ExpectedOrder } fr
 
 export interface LifecycleInput {
   expectedOrder?: ExpectedOrder;
+  clearDraftCharges?: true;
   keepDraft?: boolean;
   companyId: number;
   transferId: number;
@@ -145,6 +146,7 @@ async function finalizeChargedDraft(tx: DbTransaction, change: ChargeTransition)
     .update(stockTransferVouchers)
     .set({ inventoryApplied: true })
     .where(eq(stockTransferVouchers.id, transfer.id));
+  if (input.clearDraftCharges) return clearDraftCharges(tx, change);
   return postFirstCharges(tx, change);
 }
 
@@ -172,6 +174,23 @@ async function postFirstCharges(tx: DbTransaction, change: ChargeTransition) {
   return { status: next.status, revision, journalId: posted.chargeVoucherId };
 }
 
+async function clearDraftCharges(tx: DbTransaction, { input, previous }: ChargeTransition) {
+  await tx.update(stockTransferVouchers)
+    .set({ chargeLifecycle: null })
+    .where(eq(stockTransferVouchers.id, input.transferId));
+  await tx.insert(auditLog).values({
+    companyId: input.companyId,
+    userId: input.userId,
+    username: input.userId,
+    action: "clear-draft-charges",
+    tableName: "stock_transfer_charge_lifecycle",
+    recordId: input.transferId,
+    recordIdentifier: String(input.transferId),
+    changes: { chargeLifecycle: { old: previous, new: null } },
+  });
+  return { status: "cleared" as const, revision: previous.revision + 1 };
+}
+
 async function applyDraftTransition(tx: DbTransaction, change: ChargeTransition) {
   const {
     input,
@@ -183,6 +202,13 @@ async function applyDraftTransition(tx: DbTransaction, change: ChargeTransition)
   } = change;
   if (previous.status !== "draft" || voucher.optional !== true || transfer.inventoryApplied)
     throw stockChargeConflict("This order is not a charged draft.");
+  if (input.clearDraftCharges) {
+    if (transfer.inventoryApplied !== false || transfer.chargeVoucherId != null ||
+        transfer.chargePosting != null || previous.lastJournalId != null || charges.length) {
+      throw stockChargeConflict("Only unposted draft charges can be removed.");
+    }
+    return input.action === "finalize" ? finalizeChargedDraft(tx, change) : clearDraftCharges(tx, change);
+  }
   if (!charges.length) throw new HttpError(400, "A charged draft needs at least one valid charge.");
   await chargeJournalLines(tx, input.companyId, charges);
   if (input.action === "finalize") return finalizeChargedDraft(tx, change);
@@ -295,6 +321,10 @@ function nextCharges(input: LifecycleInput, previous: StockChargeLifecycleState)
 }
 
 export async function changeStockTransferChargeLifecycleTx(tx: DbTransaction, input: LifecycleInput) {
+  if (input.clearDraftCharges &&
+      ((input.action !== "save-draft" && input.action !== "finalize") || input.charges?.length !== 0)) {
+    throw stockChargeConflict("Confirm removal of all draft charges before continuing.");
+  }
   const order = await lockOrder(tx, input);
   const previous = stockChargeState(order.transfer.chargeLifecycle);
   if (!previous && input.action === "attach") return attachCharges(tx, input, order);
