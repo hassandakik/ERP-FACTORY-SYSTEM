@@ -281,3 +281,20 @@ export async function reverseChargedTransferInventoryTx(
   for (const row of reversal.snapshot) await reverseDestinationRowTx(tx, ctx, reversal, row, totals);
   for (const line of reversal.items) await restoreSourceLineTx(tx, ctx, reversal.number, line);
 }
+
+// Historical reports omit Optional lines. Retain the original movement to balance the existing return.
+export async function preserveReturnedTransferHistory(
+  tx: DbTransaction, companyId: number, transferId: number, destination: number,
+  sourceNumber: string, movementDate: string, revision: number, items: ChargedTransferItem[]
+) {
+  const evidence = { companyId, sourceNumber, movementDate,
+    sourceId: `${transferId}:${revision}`, sourceType: "stock-transfer-before-optional" };
+  await tx.insert(inventoryValueMovements).values(items.flatMap(line => {
+    const row = { ...evidence, stockItemId: line.stockItemId };
+    return [
+      { ...row, locationId: destination, quantityDelta: line.quantity, valueDelta: line.valueMoved },
+      { ...row, locationId: line.sourceLocationId, quantityDelta: toMoney(line.quantity).negated().toFixed(3),
+        valueDelta: toMoney(line.valueMoved).negated().toFixed(2) },
+    ];
+  }));
+}

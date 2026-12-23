@@ -216,6 +216,17 @@ export function useStockTransferOrderSubmission({
     }
     if (!destinationLocationId) return;
 
+    if (existingTransfer?.chargeLifecycleStatus === "reversed") {
+      const confirmed = await confirmAction({
+        title: isOptional ? "Reopen as Optional?" : "Post this transfer again?",
+        description: isOptional
+          ? "Keep this voucher number and save the charges without moving stock or posting accounts."
+          : "This moves the bales to the destination again and posts the entered charges. The previous reversal stays in history.",
+        confirmText: isOptional ? "Reopen as Optional" : "Post transfer again",
+        tone: "destructive",
+      });
+      if (!confirmed) return;
+    }
     const draft = existingTransfer?.chargeLifecycleStatus === "draft";
     if (draft && orderShape(orderItems) !== orderShape(existingTransfer.items ?? [])) {
       if (matchesSavedDraft(existingTransfer, charges) && isOptional &&

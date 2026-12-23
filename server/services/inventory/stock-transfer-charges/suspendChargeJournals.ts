@@ -11,7 +11,7 @@ export async function suspendChargeJournals(tx: DbTransaction, companyId: number
     WHERE v.company_id=${companyId} AND v.deleted_at IS NULL AND v.optional IS FALSE
       AND v.voucher_type='Journal' AND split_part(r.source_id, ':', 1)=${String(transferId)}
       AND ((r.source_type='stock-transfer-order-charges' AND v.id=${originalId})
-        OR r.source_type='stock-transfer-order-charge-correction')
+        OR (r.source_type='stock-transfer-order-charge-correction' AND v.id > ${originalId}))
     ORDER BY v.id FOR UPDATE OF v
   `);
   const ids = journals.rows.map(row => row.id);

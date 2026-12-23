@@ -43,7 +43,7 @@ export function stockTransferChargeGuards<W extends RevisionWorkflows>({
   const pendingCharges = hasDraft || ((charges.length > 0 || hasChargedHistory) && !matchesSavedDraft(existingTransfer, charges));
   const chargedSaveBlocked =
     hasDraft ||
-    (hasChargedHistory && (!existingTransfer?.chargeRevision || existingTransfer.chargeLifecycleStatus === "reversed"));
+    (hasChargedHistory && !existingTransfer?.chargeRevision);
   const guardDraft = (action: () => Promise<void>) => async () => {
     if (pendingCharges) {
       toast({

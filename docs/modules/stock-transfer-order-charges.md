@@ -55,6 +55,12 @@ the creditor account, assuming no other balance. The original $2.50 cash
 outflow stays posted. Recovering or applying that balance requires a separate
 settlement; the reversal does not move cash.
 
+Previously reversed orders open with **Optional** selected. Enter the new
+charges and confirm **Reopen as Optional** to save the same voucher without
+moving stock. Turning Optional off and confirming posts the transfer again.
+The previous reversal remains in history. This recovery is available only
+through the interactive ERP after verification of the linked journal.
+
 The workflow refuses stale revisions, closed periods, shortages, and corrections
 when destination stock has changed since the last reviewed posting. In
 particular, it does not recalculate historical sales after the fact. Uncharged transfers remain unchanged until an explicit charge submission. The ordinary

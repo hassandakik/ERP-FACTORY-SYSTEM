@@ -59,10 +59,6 @@ function SourceLocationOption({
   );
 }
 
-/** A completed reversal is terminal. */
-function chargeLifecycleLocksOptional(status: string | null | undefined) {
-  return status === "reversed";
-}
 
 function StockTransferExportMenu({ model, onSendWhatsApp }: { model: Model; onSendWhatsApp: () => void }) {
   const { orderItems, handleExportOrder } = model;
@@ -283,7 +279,7 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
             id="optional-mode"
             checked={isOptional}
             onCheckedChange={setIsOptional}
-            disabled={chargeLifecycleLocksOptional(model.existingTransfer?.chargeLifecycleStatus)}
+            disabled={model.existingTransfer?.chargeLifecycleStatus === "reversed" && !model.existingTransfer.chargeRevision}
             data-testid="switch-optional"
           />
           <Label htmlFor="optional-mode" className="text-sm cursor-pointer">

@@ -544,6 +544,27 @@ describe("charged transfer lifecycle", () => {
         expect(Number(books.rows[0]?.account)).toBe(0);
         const yesterday = await calculateHistoricalLocationInventory(ctx.location2Id, ctx.companyId, "2026-12-18", tx);
         expect(Number(yesterday.find((row) => row.stockItemId === stockItemId)?.totalValue)).toBe(20);
+        const reopen = { ...context, action: "reopen" as const, expectedRevision: 4,
+          requestId: "reopen", digest: "reopen", charges: data.charges };
+        await expect(tx.transaction(async nested => {
+          const direct = { ...reopen, action: "repost" as const };
+          expect(await changeStockTransferChargeLifecycleTx(nested, direct)).toMatchObject({ status: "posted" });
+          expect(await changeStockTransferChargeLifecycleTx(nested, direct)).toMatchObject({ replayed: true });
+          throw rolledBack;
+        })).rejects.toBe(rolledBack);
+        expect(await changeStockTransferChargeLifecycleTx(tx, reopen)).toMatchObject({ status: "draft", revision: 5 });
+        expect(await changeStockTransferChargeLifecycleTx(tx, reopen)).toMatchObject({ replayed: true });
+        expect(await values()).toEqual(opening);
+        const prior = await calculateHistoricalLocationInventory(ctx.location2Id, ctx.companyId, "2026-12-18", tx);
+        expect(Number(prior.find(row => row.stockItemId === stockItemId)?.totalValue)).toBe(20);
+        const again = { ...finalize, expectedRevision: 5, requestId: "again", digest: "again" };
+        expect(await changeStockTransferChargeLifecycleTx(tx, again)).toMatchObject({ status: "posted" });
+        expect(await values()).toEqual([{ quantity: "7.000", value: "210.00" }, { quantity: "5.000", value: "117.00" }]);
+        await changeStockTransferChargeLifecycleTx(tx, { ...context, action: "make-optional", expectedRevision: 6,
+          requestId: "optional-after-reopen", digest: "optional-after-reopen" });
+        expect(await values()).toEqual(opening);
+        const [oldCorrection] = await tx.select().from(s.vouchers).where(eq(s.vouchers.id, defined(journalIdOf(reversed), "return")));
+        expect(oldCorrection.deletedAt).toBeNull();
         throw rolledBack;
       })
     ).rejects.toBe(rolledBack);
