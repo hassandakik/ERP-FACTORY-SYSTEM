@@ -56,10 +56,11 @@ export interface ChargeOrderForm {
   destinationLocationId: number;
   voucherDate: string;
   optional: boolean;
+  clearDraftCharges?: boolean;
   reverseCharges?: boolean;
 }
 
-function orderShape(items: NonNullable<ExistingStockTransfer["items"]>) {
+export function orderShape(items: NonNullable<ExistingStockTransfer["items"]>) {
   return items
     .map((item) => `${item.sourceLocationId}:${item.stockItemId}:${Number(item.quantity)}`)
     .sort()
@@ -132,6 +133,7 @@ export function transferChargeLifecycleRequest(
       transferId: transfer.id,
       action,
       expectedRevision: chargeRevision,
+      ...(data.clearDraftCharges && chargeLifecycleStatus === "draft" && charges.length === 0 ? { clearDraftCharges: true } : {}),
       requestId: storedChargeRequestId(key),
       ...(data.reverseCharges ? {} : { charges: transferChargeRows(charges) }),
     },
