@@ -9,7 +9,8 @@ import { searchAny } from "@shared/searchNormalization";
  * math in pages/agents/agentStatementMath.ts, and Excel export in
  * pages/agents/agentStatementExcel.ts.
  */
-import { useState, useCallback, useMemo, Suspense, lazy } from "react";
+import { useState, useCallback, useMemo, Suspense } from "react";
+import { lazyRetry as lazy } from "@/lib/lazyRetry";
 
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -152,49 +153,49 @@ export default function Agents() {
   const handleAddAgent = (account: Account) => {
     addMutation.mutate(account);
   };
-  const resolveListPanel = () => <div
-    className={
-      isPhone ? "flex w-full min-w-0 flex-col gap-2" : "flex w-80 shrink-0 min-w-0 flex-col gap-2 max-md:w-full"
-    }
-    data-testid="agent-list-column"
-  >
-    <AgentListPanel
-      key={selectedCompany?.id ?? "loading"}
-      loadError={
-        (accountsError || agentsError) && (
-          <ErrorState
-            title="Unable to load some agent accounts"
-            description={agentAccounts.length > 0 ? "Showing the last loaded agents." : undefined}
-            actionLabel="Retry"
-            onAction={() => {
-              if (accountsError) void retryAccounts();
-              if (agentsError) void retryAgents();
-            }}
-            actionPending={isRetryingAgentList}
-          />
-        )
+  const resolveListPanel = () => (
+    <div
+      className={
+        isPhone ? "flex w-full min-w-0 flex-col gap-2" : "flex w-80 shrink-0 min-w-0 flex-col gap-2 max-md:w-full"
       }
-      agentAccounts={agentAccounts}
-      hasAnyAgents={agentIds.size > 0}
-      loading={agentsLoading || accountsLoading}
-      search={agentSearch}
-      onSearchChange={setAgentSearch}
-      selectedAccountId={selectedAccount?.id ?? null}
-      onSelect={setSelectedAccount}
-      onRemove={async (accountId) => {
-        await removeMutation.mutateAsync(accountId);
-      }}
-      formatAmount={formatAmount}
-      onOpenAddDialog={() => {
-        setAddSearch("");
-        setAddDialogOpen(true);
-      }}
-      phone={isPhone}
-    />
-  </div>;
-  const listPanel = (
-    resolveListPanel()
+      data-testid="agent-list-column"
+    >
+      <AgentListPanel
+        key={selectedCompany?.id ?? "loading"}
+        loadError={
+          (accountsError || agentsError) && (
+            <ErrorState
+              title="Unable to load some agent accounts"
+              description={agentAccounts.length > 0 ? "Showing the last loaded agents." : undefined}
+              actionLabel="Retry"
+              onAction={() => {
+                if (accountsError) void retryAccounts();
+                if (agentsError) void retryAgents();
+              }}
+              actionPending={isRetryingAgentList}
+            />
+          )
+        }
+        agentAccounts={agentAccounts}
+        hasAnyAgents={agentIds.size > 0}
+        loading={agentsLoading || accountsLoading}
+        search={agentSearch}
+        onSearchChange={setAgentSearch}
+        selectedAccountId={selectedAccount?.id ?? null}
+        onSelect={setSelectedAccount}
+        onRemove={async (accountId) => {
+          await removeMutation.mutateAsync(accountId);
+        }}
+        formatAmount={formatAmount}
+        onOpenAddDialog={() => {
+          setAddSearch("");
+          setAddDialogOpen(true);
+        }}
+        phone={isPhone}
+      />
+    </div>
   );
+  const listPanel = resolveListPanel();
   const statementPanel = selectedAccount ? (
     <Suspense fallback={<LoadingState title="Opening agent statement…" />}>
       <AgentStatementPanel
