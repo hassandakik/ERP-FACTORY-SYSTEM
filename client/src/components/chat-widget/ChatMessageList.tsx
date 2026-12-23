@@ -89,10 +89,7 @@ export function ChatMessageList({
     pendingStockTransferBatch.length > 0 &&
     !isPending && (
       <div className="space-y-2">
-        <p className="text-xs text-muted-foreground px-1">
-          {pendingStockTransferBatch.length} pending transfer draft{pendingStockTransferBatch.length > 1 ? "s" : ""} —
-          review each below.
-        </p>
+        <PendingTransfersNote count={pendingStockTransferBatch.length} />
         {pendingStockTransferBatch.map((draft, idx) => (
           <StockTransferConfirmCard
             key={`${draft.sourceLocationId}-${draft.destinationLocationId}`}
@@ -237,5 +234,13 @@ function renderPendingMessage(isPending: boolean) {
         </div>
       </div>
     )
+  );
+}
+
+function PendingTransfersNote({ count }: { count: number }) {
+  return (
+    <p className="text-xs text-muted-foreground px-1">
+      {count} pending transfer draft{count > 1 ? "s" : ""} — review each below.
+    </p>
   );
 }

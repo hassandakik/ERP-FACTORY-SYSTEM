@@ -72,14 +72,7 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{mode === "topup" ? "Add to Existing Batch" : "Create Mix Batch"}</DialogTitle>
-          <DialogDescription>
-            {mode === "topup"
-              ? "Select which batch to add stock to, then choose your sources below."
-              : "Combine supplier raw stock and/or existing batches into a new batch."}
-          </DialogDescription>
-        </DialogHeader>
+        <BatchDialogHeader mode={mode} />
 
         <div className="space-y-6">
           {/* Mode toggle */}
@@ -282,4 +275,17 @@ function submissionLabel(isPending: boolean, mode: DialogMode) {
     : mode === "topup"
       ? "Add to Batch"
       : "Create Batch";
+}
+
+function BatchDialogHeader({ mode }: { mode: "create" | "topup" }) {
+  return (
+    <DialogHeader>
+      <DialogTitle>{mode === "topup" ? "Add to Existing Batch" : "Create Mix Batch"}</DialogTitle>
+      <DialogDescription>
+        {mode === "topup"
+          ? "Select which batch to add stock to, then choose your sources below."
+          : "Combine supplier raw stock and/or existing batches into a new batch."}
+      </DialogDescription>
+    </DialogHeader>
+  );
 }

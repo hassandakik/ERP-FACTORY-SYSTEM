@@ -93,14 +93,7 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
         }}
       >
         <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Import Arabic product and category names</DialogTitle>
-            <DialogDescription>
-              Products are matched only by the normalized exact article code/barcode in the current Factory company.
-              English names, article codes, prices, weights, quantities, stock, costing and accounting records are never
-              changed.
-            </DialogDescription>
-          </DialogHeader>
+          <ImportDialogHeader />
 
           <div className="space-y-4">
             <div className="space-y-2">
@@ -255,4 +248,16 @@ function actionClass(className: string | undefined) {
 
 function hasFileActions(canImport: boolean, canExport: boolean) {
   return !canImport && !canExport;
+}
+
+function ImportDialogHeader() {
+  return (
+    <DialogHeader>
+      <DialogTitle>Import Arabic product and category names</DialogTitle>
+      <DialogDescription>
+        Products are matched only by the normalized exact article code/barcode in the current Factory company. English
+        names, article codes, prices, weights, quantities, stock, costing and accounting records are never changed.
+      </DialogDescription>
+    </DialogHeader>
+  );
 }

@@ -91,12 +91,7 @@ export function StockTransferConfirmCard({
       className="mt-2 rounded-md border border-blue-500/30 bg-blue-500/5 overflow-hidden"
       data-testid="stock-transfer-confirm-card"
     >
-      <div className="px-3 py-2 bg-blue-500/10 flex items-center gap-2">
-        <ArrowLeftRight className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
-        <span className="text-sm font-semibold text-blue-700 dark:text-blue-400">
-          {isAnalysis ? "AI Suggested Stock Transfer" : "Stock Transfer?"}
-        </span>
-      </div>
+      <AnalysisBanner isAnalysis={isAnalysis} />
       {isAnalysis && draft.analysisSummary && (
         <div className="px-3 py-2 bg-blue-500/5 border-b border-blue-500/10">
           <p className="text-[11px] text-muted-foreground leading-snug">{draft.analysisSummary}</p>
@@ -273,6 +268,17 @@ export function StockTransferConfirmCard({
         </Button>
         {renderArrowLeftRight()}
       </div>
+    </div>
+  );
+}
+
+function AnalysisBanner({ isAnalysis }: { isAnalysis: boolean }) {
+  return (
+    <div className="px-3 py-2 bg-blue-500/10 flex items-center gap-2">
+      <ArrowLeftRight className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
+      <span className="text-sm font-semibold text-blue-700 dark:text-blue-400">
+        {isAnalysis ? "AI Suggested Stock Transfer" : "Stock Transfer?"}
+      </span>
     </div>
   );
 }

@@ -139,15 +139,7 @@ export function NotificationsCenterPopoverSection({
           className="relative"
         >
           <Bell className="h-4 w-4" aria-hidden="true" />
-          {totalBadge > 0 && (
-            <span
-              aria-hidden="true"
-              className="absolute -top-0.5 -end-0.5 h-4 min-w-4 px-0.5 rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold flex items-center justify-center pointer-events-none"
-              data-testid="badge-notif-count"
-            >
-              {totalBadge > 99 ? "99+" : totalBadge}
-            </span>
-          )}
+          {totalBadge > 0 && <UnreadBadge totalBadge={totalBadge} />}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-96 p-0" aria-label="Notifications" data-testid="popover-notifications">
@@ -241,5 +233,17 @@ export function NotificationsCenterPopoverSection({
         )}
       </PopoverContent>
     </Popover>
+  );
+}
+
+function UnreadBadge({ totalBadge }: { totalBadge: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="absolute -top-0.5 -end-0.5 h-4 min-w-4 px-0.5 rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold flex items-center justify-center pointer-events-none"
+      data-testid="badge-notif-count"
+    >
+      {totalBadge > 99 ? "99+" : totalBadge}
+    </span>
   );
 }
