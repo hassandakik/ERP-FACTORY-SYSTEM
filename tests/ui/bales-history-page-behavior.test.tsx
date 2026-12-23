@@ -111,7 +111,7 @@ vi.mock("@/lib/factoryApi", () => ({ getApiRequest: () => harness.apiRequest }))
 vi.mock("@/lib/queryClient", () => ({
   queryClient: { invalidateQueries: harness.invalidateQueries },
 }));
-vi.mock("@/lib/zebraPrint", () => ({ isZebraMode: () => false, printRawZpl: vi.fn() }));
+vi.mock("@/lib/zebraPrint", () => ({ isZebraMode: () => false, isDualPrinterMode: () => false, printRawZpl: vi.fn() }));
 vi.mock("@/lib/zplBuilder", () => ({ buildZplBatch: () => "^XA^XZ" }));
 vi.mock("@/components/LabelPrintSettings", () => ({
   LabelPrintSettings: () => null,

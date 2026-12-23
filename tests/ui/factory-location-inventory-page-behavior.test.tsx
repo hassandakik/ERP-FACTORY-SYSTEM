@@ -131,7 +131,7 @@ vi.mock("@/lib/queryClient", () => ({
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));
 vi.mock("react-to-print", () => ({ useReactToPrint: () => vi.fn() }));
 vi.mock("@/hooks/use-escape-back", () => ({ useEscapeBack: vi.fn() }));
-vi.mock("@/lib/zebraPrint", () => ({ isZebraMode: () => false, printRawZpl: vi.fn() }));
+vi.mock("@/lib/zebraPrint", () => ({ isZebraMode: () => false, isDualPrinterMode: () => false, printRawZpl: vi.fn() }));
 vi.mock("@/lib/zplBuilder", () => ({ buildZplBatch: () => "^XA^XZ" }));
 vi.mock("@/components/LabelPrintSettings", () => ({ getPaperFormat: () => "A5" }));
 vi.mock("@/lib/labelHtml", () => ({
