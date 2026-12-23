@@ -65,13 +65,15 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
 
   const rejectedRows = preview?.rows.filter((row) => !["update", "unchanged"].includes(row.status));
 
-  const renderButton = () => <Button
-    disabled={!preview || preview.blocked || applyMutation.isPending || previewMutation.isPending}
-    onClick={() => applyMutation.mutate()}
-    data-testid="button-apply-arabic-import"
-  >
-    {applyMutation.isPending ? "Applying…" : "Apply Arabic translations"}
-  </Button>;
+  const renderButton = () => (
+    <Button
+      disabled={!preview || preview.blocked || applyMutation.isPending || previewMutation.isPending}
+      onClick={() => applyMutation.mutate()}
+      data-testid="button-apply-arabic-import"
+    >
+      {applyMutation.isPending ? "Applying…" : "Apply Arabic translations"}
+    </Button>
+  );
   return (
     <>
       <div className={`flex flex-wrap gap-2 ${actionClass(className)}`} data-testid="factory-arabic-actions">

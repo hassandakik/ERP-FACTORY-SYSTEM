@@ -53,20 +53,22 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
     weightInput,
   } = useCreateMixBatchDialogState(props);
 
-  const renderButton = () => <div className="flex justify-end gap-2">
-    <Button type="button" variant="outline" onClick={handleClose} data-testid="button-cancel">
-      Cancel
-    </Button>
-    {canSubmitMode && (
-      <Button
-        onClick={() => (mode === "topup" ? topUpMutation.mutate() : createMutation.mutate())}
-        disabled={isPending || !hasAnySources || (mode === "topup" && !targetBatchId)}
-        data-testid="button-submit"
-      >
-        {submissionLabel(isPending, mode)}
+  const renderButton = () => (
+    <div className="flex justify-end gap-2">
+      <Button type="button" variant="outline" onClick={handleClose} data-testid="button-cancel">
+        Cancel
       </Button>
-    )}
-  </div>;
+      {canSubmitMode && (
+        <Button
+          onClick={() => (mode === "topup" ? topUpMutation.mutate() : createMutation.mutate())}
+          disabled={isPending || !hasAnySources || (mode === "topup" && !targetBatchId)}
+          data-testid="button-submit"
+        >
+          {submissionLabel(isPending, mode)}
+        </Button>
+      )}
+    </div>
+  );
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -189,7 +191,8 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
               <div className="space-y-2">
                 <Label>Batch Date</Label>
                 <Input
-                  type="date" aria-label="Batch Date"
+                  type="date"
+                  aria-label="Batch Date"
                   value={batchDate}
                   onChange={(e) => setBatchDate(e.target.value)}
                   data-testid="input-batch-date"
@@ -203,7 +206,8 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
             <div className="space-y-2">
               <Label>Operation Date</Label>
               <Input
-                type="date" aria-label="Operation Date"
+                type="date"
+                aria-label="Operation Date"
                 value={batchDate}
                 onChange={(e) => setBatchDate(e.target.value)}
                 data-testid="input-topup-date"

@@ -76,53 +76,55 @@ export function NotificationsCenterPopoverSection({
   | "unreadData"
   | "unreadInView"
 >) {
-  const renderExternalLink = () => <div className="flex items-center gap-1">
-    {(unreadData?.count ?? unreadInView) > 0 && activeTab !== "intercompany" && (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="text-xs gap-1 h-7"
-        onClick={() => markAllReadMutation.mutate()}
-        disabled={markAllReadMutation.isPending}
-        data-testid="button-mark-all-read"
-        title="Mark all as read"
-      >
-        {markAllReadMutation.isPending ? (
-          <Loader2 className="h-3 w-3 animate-spin" />
-        ) : (
-          <CheckCheck className="h-3 w-3" />
-        )}
-        <span className="hidden sm:inline">Mark all read</span>
-      </Button>
-    )}
-    {activeTab === "intercompany" && (
-      <>
+  const renderExternalLink = () => (
+    <div className="flex items-center gap-1">
+      {(unreadData?.count ?? unreadInView) > 0 && activeTab !== "intercompany" && (
         <Button
           variant="ghost"
           size="sm"
-          className="text-xs h-7 px-2"
-          disabled={icLoading || icRequests.length === 0 || dismissAllICMutation.isPending}
-          onClick={() => setConfirmBulkDismiss(true)}
-          data-testid="button-ic-dismiss-all"
+          className="text-xs gap-1 h-7"
+          onClick={() => markAllReadMutation.mutate()}
+          disabled={markAllReadMutation.isPending}
+          data-testid="button-mark-all-read"
+          title="Mark all as read"
         >
-          {dismissAllICMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : "Dismiss all"}
+          {markAllReadMutation.isPending ? (
+            <Loader2 className="h-3 w-3 animate-spin" />
+          ) : (
+            <CheckCheck className="h-3 w-3" />
+          )}
+          <span className="hidden sm:inline">Mark all read</span>
         </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-xs gap-1 h-7 px-2"
-          onClick={() => {
-            setOpen(false);
-            navigate("/intercompany-requests");
-          }}
-          data-testid="button-ic-view-all"
-        >
-          View all
-          <ExternalLink className="h-3 w-3" />
-        </Button>
-      </>
-    )}
-  </div>;
+      )}
+      {activeTab === "intercompany" && (
+        <>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs h-7 px-2"
+            disabled={icLoading || icRequests.length === 0 || dismissAllICMutation.isPending}
+            onClick={() => setConfirmBulkDismiss(true)}
+            data-testid="button-ic-dismiss-all"
+          >
+            {dismissAllICMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : "Dismiss all"}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs gap-1 h-7 px-2"
+            onClick={() => {
+              setOpen(false);
+              navigate("/intercompany-requests");
+            }}
+            data-testid="button-ic-view-all"
+          >
+            View all
+            <ExternalLink className="h-3 w-3" />
+          </Button>
+        </>
+      )}
+    </div>
+  );
   return (
     <Popover open={open} onOpenChange={setOpen}>
       {/* The button itself is the trigger: Radix puts type/aria-haspopup/aria-expanded on the

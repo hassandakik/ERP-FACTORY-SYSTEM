@@ -71,19 +71,21 @@ export function StockTransferConfirmCard({
     };
     onConfirm(resolved);
   };
-  const renderArrowLeftRight = () => <Button
-    size="sm"
-    onClick={handleConfirmClick}
-    disabled={isSubmitting || hasNoSuggestions || isDraftIncomplete}
-    data-testid="button-confirm-stock-transfer"
-  >
-    {isSubmitting ? (
-      <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" />
-    ) : (
-      <ArrowLeftRight className="h-3.5 w-3.5 me-1" />
-    )}
-    {isAnalysis ? "Create Optional Transfer" : "Confirm Transfer"}
-  </Button>;
+  const renderArrowLeftRight = () => (
+    <Button
+      size="sm"
+      onClick={handleConfirmClick}
+      disabled={isSubmitting || hasNoSuggestions || isDraftIncomplete}
+      data-testid="button-confirm-stock-transfer"
+    >
+      {isSubmitting ? (
+        <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" />
+      ) : (
+        <ArrowLeftRight className="h-3.5 w-3.5 me-1" />
+      )}
+      {isAnalysis ? "Create Optional Transfer" : "Confirm Transfer"}
+    </Button>
+  );
   return (
     <div
       className="mt-2 rounded-md border border-blue-500/30 bg-blue-500/5 overflow-hidden"
@@ -149,63 +151,64 @@ export function StockTransferConfirmCard({
               const insufficient = item.currentStock !== undefined && qty > item.currentStock;
               const candidates = item.candidates ?? [];
               const hasChoice = candidates.length > 1;
-              const renderSelectTrigger = () => <div className="grid grid-cols-[1fr_50px_60px_auto] gap-1 items-center">
-                    {hasChoice ? (
-                      <Select
-                        value={String(item.selectedId)}
-                        onValueChange={(value) => {
-                          const id = Number(value);
-                          const c = candidates.find((c) => c.id === id);
-                          if (c)
-                            setEditItems((prev) =>
-                              prev.map((it, idx) =>
-                                idx === i ? { ...it, selectedId: c.id, selectedName: c.name } : it
-                              )
-                            );
-                        }}
-                      >
-                        <SelectTrigger
-                          className="h-7 w-full px-1.5 text-xs font-medium text-foreground"
-                          aria-label="Item"
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {candidates.map((c) => (
-                            <SelectItem key={c.id} value={String(c.id)}>
-                              {c.name}
-                              {c.code ? ` (${c.code})` : ""}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <span className="truncate text-foreground font-medium">
-                        {item.selectedName}
-                        {item.stockItemCode ? ` (${item.stockItemCode})` : ""}
-                      </span>
-                    )}
-                    <input
-                      type="number" aria-label="Qty"
-                      min="0"
-                      value={item.qtyStr}
-                      onChange={(e) =>
-                        setEditItems((prev) =>
-                          prev.map((it, idx) => (idx === i ? { ...it, qtyStr: e.target.value } : it))
-                        )
-                      }
-                      className={`text-end text-foreground bg-background border rounded-sm px-1 py-0.5 text-[11px] w-full ${insufficient ? "border-destructive" : ""}`}
-                      data-testid={`input-transfer-qty-${i}`}
-                    />
-                    <span
-                      className={`text-end text-[11px] ${insufficient ? "text-destructive font-semibold" : "text-muted-foreground"}`}
+              const renderSelectTrigger = () => (
+                <div className="grid grid-cols-[1fr_50px_60px_auto] gap-1 items-center">
+                  {hasChoice ? (
+                    <Select
+                      value={String(item.selectedId)}
+                      onValueChange={(value) => {
+                        const id = Number(value);
+                        const c = candidates.find((c) => c.id === id);
+                        if (c)
+                          setEditItems((prev) =>
+                            prev.map((it, idx) => (idx === i ? { ...it, selectedId: c.id, selectedName: c.name } : it))
+                          );
+                      }}
                     >
-                      {item.currentStock !== undefined
-                        ? formatNumber(item.currentStock, { maximumFractionDigits: 2 })
-                        : "—"}
+                      <SelectTrigger
+                        className="h-7 w-full px-1.5 text-xs font-medium text-foreground"
+                        aria-label="Item"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {candidates.map((c) => (
+                          <SelectItem key={c.id} value={String(c.id)}>
+                            {c.name}
+                            {c.code ? ` (${c.code})` : ""}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <span className="truncate text-foreground font-medium">
+                      {item.selectedName}
+                      {item.stockItemCode ? ` (${item.stockItemCode})` : ""}
                     </span>
-                    {renderRemoveItemButton(isAnalysis, removeItem, i)}
-                  </div>;
+                  )}
+                  <input
+                    type="number"
+                    aria-label="Qty"
+                    min="0"
+                    value={item.qtyStr}
+                    onChange={(e) =>
+                      setEditItems((prev) =>
+                        prev.map((it, idx) => (idx === i ? { ...it, qtyStr: e.target.value } : it))
+                      )
+                    }
+                    className={`text-end text-foreground bg-background border rounded-sm px-1 py-0.5 text-[11px] w-full ${insufficient ? "border-destructive" : ""}`}
+                    data-testid={`input-transfer-qty-${i}`}
+                  />
+                  <span
+                    className={`text-end text-[11px] ${insufficient ? "text-destructive font-semibold" : "text-muted-foreground"}`}
+                  >
+                    {item.currentStock !== undefined
+                      ? formatNumber(item.currentStock, { maximumFractionDigits: 2 })
+                      : "—"}
+                  </span>
+                  {renderRemoveItemButton(isAnalysis, removeItem, i)}
+                </div>
+              );
               return (
                 <div key={i} className={cn("rounded-sm border border-border/50 p-1.5", analysisRowClass(isAnalysis))}>
                   {renderSelectTrigger()}
