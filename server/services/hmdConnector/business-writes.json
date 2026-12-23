@@ -173,5 +173,207 @@
       "mod_properties"
     ],
     "permission": "properties.payments"
+  },
+  {
+    "resource": "erp.vouchers.create",
+    "action": "edit",
+    "routeId": "PATCH /api/vouchers/:id/journal#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "erp.vouchers.create",
+    "action": "delete",
+    "routeId": "DELETE /api/vouchers/:id#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "erp.vouchers.edit",
+    "action": "edit",
+    "routeId": "PATCH /api/vouchers/:id/journal#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "erp.vouchers.edit",
+    "action": "delete",
+    "routeId": "DELETE /api/vouchers/:id#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "erp.vouchers.optional",
+    "action": "delete",
+    "routeId": "DELETE /api/vouchers/:id#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "erp.daybook",
+    "action": "edit",
+    "routeId": "PATCH /api/vouchers/:id/journal#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "erp.daybook",
+    "action": "delete",
+    "routeId": "DELETE /api/vouchers/:id#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.vouchers"
+  },
+  {
+    "resource": "factory.vouchers.create",
+    "action": "edit",
+    "routeId": "PATCH /api/vouchers/:id/journal#1",
+    "features": [
+      "mod_accounting",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.vouchers.create",
+    "action": "delete",
+    "routeId": "DELETE /api/vouchers/:id#1",
+    "features": [
+      "mod_accounting",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.vouchers.edit",
+    "action": "edit",
+    "routeId": "PATCH /api/vouchers/:id/journal#1",
+    "features": [
+      "mod_accounting",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.vouchers.edit",
+    "action": "delete",
+    "routeId": "DELETE /api/vouchers/:id#1",
+    "features": [
+      "mod_accounting",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "properties.daybook",
+    "action": "edit",
+    "routeId": "PATCH /api/vouchers/:id/journal#1",
+    "features": [
+      "mod_accounting",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
+  },
+  {
+    "resource": "properties.daybook",
+    "action": "delete",
+    "routeId": "DELETE /api/vouchers/:id#1",
+    "features": [
+      "mod_accounting",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
+  },
+  {
+    "resource": "properties.vouchers.create",
+    "action": "edit",
+    "routeId": "PATCH /api/vouchers/:id/journal#1",
+    "features": [
+      "mod_accounting",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
+  },
+  {
+    "resource": "properties.vouchers.create",
+    "action": "delete",
+    "routeId": "DELETE /api/vouchers/:id#1",
+    "features": [
+      "mod_accounting",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
+  },
+  {
+    "resource": "properties.vouchers.edit",
+    "action": "edit",
+    "routeId": "PATCH /api/vouchers/:id/journal#1",
+    "features": [
+      "mod_accounting",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
+  },
+  {
+    "resource": "properties.vouchers.edit",
+    "action": "delete",
+    "routeId": "DELETE /api/vouchers/:id#1",
+    "features": [
+      "mod_accounting",
+      "mod_properties"
+    ],
+    "permission": "properties.payments"
+  },
+  {
+    "resource": "erp.accounting.create",
+    "action": "create",
+    "routeId": "POST /api/vouchers/with-entries#1",
+    "features": [
+      "mod_accounting"
+    ],
+    "permission": "erp.accounts"
+  },
+  {
+    "resource": "factory.vouchers.create",
+    "action": "create",
+    "routeId": "POST /api/vouchers/with-entries#1",
+    "features": [
+      "mod_accounting",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.accounting.create",
+    "action": "create",
+    "routeId": "POST /api/vouchers/with-entries#1",
+    "features": [
+      "mod_accounting",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
+  },
+  {
+    "resource": "factory.daybook",
+    "action": "create",
+    "routeId": "POST /api/vouchers/with-entries#1",
+    "features": [
+      "mod_accounting",
+      "mod_factory"
+    ],
+    "permission": "factory.accounting"
   }
 ]

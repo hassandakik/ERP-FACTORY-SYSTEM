@@ -14,7 +14,8 @@ afterAll(async () => {
 describe("ledger actions", () => {
   it.each(entries)(
     "scopes $resource $action, rejects altered and stale plans and rolls back",
-    async ({ resource, action, permission }) => {
+    async ({ resource, action, permission, routeId }) => {
+      const optional = routeId.includes("/api/vouchers/") && action !== "reverse";
       const url = new URL(process.env.DATABASE_URL ?? "postgresql://invalid");
       if (process.env.NODE_ENV !== "test" || !["127.0.0.1", "localhost"].includes(url.hostname))
         throw Error("Local test only");
@@ -77,11 +78,21 @@ describe("ledger actions", () => {
               [companyId]
             )
           ).rows[0].id;
+          if (action === "create")
+            return {
+              date: "2025-01-01",
+              reference: "test",
+              description: "Synthetic",
+              lines: [
+                { accountId, side: "debit", amount: "10" },
+                { accountId: Number(other), side: "credit", amount: "10" },
+              ],
+            };
           const voucherId = Number(
             (
               await db.query(
                 "insert into vouchers(company_id,voucher_type,voucher_date,effective_date,voucher_number,total_amount,source_module,currency,optional) values($1,'Journal','2025-01-01','2025-01-01','HMDTEST',10,$2,'USD',$3) returning id",
-                [companyId, companyType === "factory" ? "FACTORY" : "ERP", action === "finalize"]
+                [companyId, companyType === "factory" ? "FACTORY" : "ERP", optional]
               )
             ).rows[0].id
           );
@@ -89,12 +100,14 @@ describe("ledger actions", () => {
             "insert into voucher_entries(company_id,voucher_id,ledger_account_id,debit_amount,credit_amount) values ($1,$2,$3,10,0),($1,$2,$4,0,10)",
             [companyId, voucherId, accountId, other]
           );
-          return action === "finalize"
-            ? { voucherId }
-            : { voucherId, reason: "Synthetic correction", reversalDate: "2025-01-02" };
+          return optional && action === "edit"
+            ? { voucherId, description: "Approved note" }
+            : optional
+              ? { voucherId }
+              : { voucherId, reason: "Synthetic correction", reversalDate: "2025-01-02" };
         }
         const request: Record<string, Json> =
-          action === "reverse" || action === "finalize"
+          action === "reverse" || optional
             ? await journal()
             : action === "create"
               ? { name: "Created", code: "NEWLED", accountType: "Asset" }
@@ -125,7 +138,32 @@ describe("ledger actions", () => {
         expect(layer.checkApprovalIntent({ ...actor, employeeId: "foreign" }, post.intent)).toBe(false);
         await expect(invocation(".post", { previewId, request, summary: "altered" }).run()).rejects.toThrow();
         await db.query("savepoint before_write");
+        if (optional && action !== "create") {
+          await db.query(
+            "insert into intercompany_payment_requests(link_id,from_company_id,from_voucher_id,from_voucher_number,from_voucher_date,amount) values(1,$1,$2,'HMDTEST','2025-01-01',10)",
+            [companyId, request.voucherId]
+          );
+          await expect(post.run()).rejects.toThrow();
+          await db.query("rollback to before_write");
+        }
         await expect(post.run()).resolves.toHaveProperty("receiptId");
+        if (optional && action === "create") {
+          expect((await db.query("select total_amount from vouchers where company_id=$1", [companyId])).rows).toEqual([
+            { total_amount: "10.00" },
+          ]);
+          await db.query("rollback to before_write");
+          return;
+        }
+        if (optional && action !== "finalize") {
+          const status = async () =>
+            (await db.query("select deleted_at,description from vouchers where company_id=$1", [companyId])).rows[0];
+          if (action === "delete") expect((await status()).deleted_at).toBeTruthy();
+          else expect((await status()).description).toBe("Approved note");
+          await expect(post.run()).rejects.toThrow();
+          await db.query("rollback to before_write");
+          expect(await status()).toEqual({ deleted_at: null, description: null });
+          return;
+        }
         if (action === "finalize") {
           const status = async () =>
             (await db.query("select optional from vouchers where company_id=$1", [companyId])).rows[0].optional;

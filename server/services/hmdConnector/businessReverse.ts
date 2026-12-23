@@ -1,3 +1,4 @@
+import { requireStandaloneJournal } from "./businessJournalGuard";
 import { closedObject } from "hmd-system-connector/mcp/schema";
 import { SecurityFault, type Json } from "hmd-system-connector/security";
 import type { PoolClient } from "pg";
@@ -62,6 +63,7 @@ export async function reversalPlan(db: PoolClient, employeeId: string, companyId
     original.entries.length > 20
   )
     reject();
+  await requireStandaloneJournal(db, voucherId);
   await assertExactReversalAllowedTx(tx, companyId, voucherId);
   const request = {
     companyId,

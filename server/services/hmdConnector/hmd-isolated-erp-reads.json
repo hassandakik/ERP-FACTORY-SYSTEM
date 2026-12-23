@@ -2484,11 +2484,11 @@
     },
     {
       "path": "server/services/hmdConnector/businessWrites.ts",
-      "blobSha": "f980d38bd7349c27a7b7c5e1a5ebdbef1657bb80"
+      "blobSha": "8ba2f959da14242207af73439b955323356fe38d"
     },
     {
       "path": "tests/hmd-business-writes.database.test.ts",
-      "blobSha": "0f2baaea6927e751ac6a75312108913a986075ff"
+      "blobSha": "1150dde58ea31c9241c7edb44235ed5efb41b4c1"
     },
     {
       "path": "server/routes/ledger/ledgerAccountCreate.ts",
@@ -2504,11 +2504,11 @@
     },
     {
       "path": "server/services/hmdConnector/businessReverse.ts",
-      "blobSha": "30493ef884001407aec0230efc219e2ea75a5fac"
+      "blobSha": "fed0be07a46ab36ff5288fcfa8558b4bc0a41894"
     },
     {
       "path": "server/services/hmdConnector/businessFinalize.ts",
-      "blobSha": "9fd921f009145d440d46ad43e951bd20fa295d8b"
+      "blobSha": "6ce6de04bdb31343e7f2783112af1899bf82f82c"
     },
     {
       "path": "server/services/accounting/voucherReversal.ts",
@@ -2521,6 +2521,26 @@
     {
       "path": "server/routes/admin/repair/misc.ts",
       "blobSha": "71a1e3beab48ff083b9ce70c203db5a48e313524"
+    },
+    {
+      "path": "server/services/hmdConnector/businessCreateJournal.ts",
+      "blobSha": "c12d1ba901e2faa273314396485cd97a40e7c1a3"
+    },
+    {
+      "path": "server/services/hmdConnector/businessJournalGuard.ts",
+      "blobSha": "4c723a1347786e9dfcda498fda2545d124fb6a6f"
+    },
+    {
+      "path": "server/services/voucher-entries/deleteVoucherTx.ts",
+      "blobSha": "8d873ce11dccd0947aa4dfd83dfc74372fd88303"
+    },
+    {
+      "path": "server/services/accounting/genericVoucherPosting.ts",
+      "blobSha": "82e9f05c15dd17f7cc24633cbcc355b3b71c675b"
+    },
+    {
+      "path": "server/services/accounting/voucherCorrectionHelpers.ts",
+      "blobSha": "19cbd9fa3f3bde742c23bc79274de3548aebc980"
     }
   ]
 }

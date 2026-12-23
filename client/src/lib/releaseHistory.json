@@ -3,6 +3,7 @@
     "version": "3.39.0",
     "date": "2026-12-23",
     "changes": [
+      "Add isolated USD ledger journal creation and optional journal description edits and soft deletion with separate approval.",
       "Isolated administrators can preview optional USD journal finalization and exact Factory journal reversal for separate approval.",
       "Preview and separately approve ledger creation, renaming and retirement on supported isolated account pages.",
       "Added 32 permission-scoped read and export tools to the isolated connector.",

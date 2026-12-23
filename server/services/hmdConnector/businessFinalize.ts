@@ -1,3 +1,8 @@
+import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "../accounting/voucherCorrection";
+import { deleteVoucherTx } from "../voucher-entries/deleteVoucherTx";
+import { companyBusinessDate } from "../accounting/companyBusinessDate";
+import { assertPostingLedgerLeavesTx } from "../accounting/postableLedgerAccountPolicy";
+import { requireStandaloneJournal } from "./businessJournalGuard";
 import { and, eq, isNull } from "drizzle-orm";
 import { voucherEntries, vouchers } from "@shared/schema";
 import { closedObject } from "hmd-system-connector/mcp/schema";
@@ -14,6 +19,10 @@ import { writeAuditEvent } from "../audit";
 import { line } from "./businessReverse";
 
 export const finalizeSchema = closedObject({ voucherId: { type: "integer", minimum: 1, maximum: 2147483647 } });
+export const descriptionSchema = closedObject({
+  ...finalizeSchema.properties,
+  description: { type: "string", minLength: 1, maxLength: 250 },
+});
 function reject(): never {
   throw new SecurityFault("approval_conflict");
 }
@@ -22,11 +31,12 @@ export async function finalizePlan(
   employeeId: string,
   companyId: number,
   resource: string,
+  action: "edit" | "delete" | "finalize",
   input: Json
 ) {
   const tx = connectorTransaction(db),
     actor = await administrator(tx, companyId, employeeId);
-  const { voucherId } = input as { voucherId: number };
+  const { voucherId, description } = input as { voucherId: number; description?: string };
   const current = and(eq(vouchers.companyId, companyId), eq(vouchers.id, voucherId), isNull(vouchers.deletedAt));
   const [v] = await tx.select().from(vouchers).where(current).for("update");
   const module = resource.startsWith("factory.") ? "FACTORY" : "ERP";
@@ -43,6 +53,12 @@ export async function finalizePlan(
     voucherMutationBlockReason(v)
   )
     reject();
+  await requireStandaloneJournal(db, voucherId);
+  if (action === "edit" && (!description?.trim() || v.description === description)) reject();
+  const edit = await assertVoucherEditableTx(tx, voucherId, {
+    companyId,
+    ...(action === "delete" ? { purpose: "delete" as const } : {}),
+  });
   await openPeriodRevision(tx, companyId, v.voucherDate);
   if (v.effectiveDate && v.effectiveDate !== v.voucherDate) await openPeriodRevision(tx, companyId, v.effectiveDate);
   const read = () =>
@@ -65,7 +81,9 @@ export async function finalizePlan(
     [companyId, ids]
   );
   if (eligible.rowCount !== ids.length) reject();
+  await assertPostingLedgerLeavesTx(tx, companyId, ids);
   const summary = {
+    previousDescription: v.description,
     number: v.voucherNumber,
     date: v.voucherDate,
     effectiveDate: v.effectiveDate,
@@ -74,6 +92,38 @@ export async function finalizePlan(
     lines,
   };
   async function apply() {
+    if (action === "delete") {
+      await deleteVoucherTx(tx, {
+        companyId,
+        voucher: v,
+        occurredAt: new Date().toISOString(),
+        asOfDate: await companyBusinessDate(companyId, tx),
+        actor,
+        retirementActor: actor,
+      });
+      const [saved] = await tx
+        .select()
+        .from(vouchers)
+        .where(and(eq(vouchers.companyId, companyId), eq(vouchers.id, voucherId)));
+      if (!saved?.deletedAt || JSON.stringify(await read()) !== JSON.stringify(entries)) reject();
+      return "journal-delete-" + companyId + "-" + voucherId;
+    }
+    if (action === "edit") {
+      const [changed] = await tx
+        .update(vouchers)
+        .set({ description })
+        .where(and(current, eq(vouchers.optional, true)))
+        .returning();
+      if (!changed || changed.description !== description || JSON.stringify(await read()) !== JSON.stringify(entries))
+        reject();
+      await recordVoucherEditAuditTx(tx, {
+        voucherId,
+        before: edit.before,
+        actor: { ...actor, companyId },
+        reason: "Journal description update",
+      });
+      return "journal-edit-" + companyId + "-" + voucherId;
+    }
     const [saved] = await tx
       .update(vouchers)
       .set({ optional: false })
