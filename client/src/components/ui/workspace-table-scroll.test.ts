@@ -19,6 +19,14 @@ describe("markTableFrames", () => {
     expect(root.querySelector("#inline-cap")?.getAttribute(TABLE_FRAME_ATTRIBUTE)).toBe("true");
   });
 
+  it("marks anything capped at the shared workspace table height", () => {
+    const root = page(
+      `<div id="workspace-cap" class="max-h-(--workspace-table-max-height) overflow-auto"><ul></ul></div>`
+    );
+    markTableFrames(root);
+    expect(root.querySelector("#workspace-cap")?.getAttribute(TABLE_FRAME_ATTRIBUTE)).toBe("true");
+  });
+
   it("leaves uncapped wrappers, non-scrolling caps and indirect tables alone", () => {
     const root = page(`
       <div id="uncapped" class="overflow-auto"><table></table></div>

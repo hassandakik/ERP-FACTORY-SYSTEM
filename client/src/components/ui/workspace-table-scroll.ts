@@ -6,19 +6,26 @@ export function headerOffset(top: number, height: number, headerHeight: number) 
 
 /** A capped overflow wrapper written directly around a table. */
 const CAPPED_TABLE_FRAME = ':is(.overflow-auto, .overflow-y-auto):is([class*="max-h-"], [style*="max-height"])';
+/** Anything capped at the shared workspace table height. */
+const WORKSPACE_TABLE_CAP = '[class*="max-h-(--workspace-table-max-height)"]';
 export const TABLE_FRAME_ATTRIBUTE = "data-workspace-table-frame";
 
-/** Mark the capped wrappers whose direct child is a table, so the page-scroll
- * stylesheet can release their height. Critical mobile CSS stays free of
- * :has() (Firefox 110-120 is in the supported baseline), so this replaces
- * `wrapper:has(> table, > [data-table-scroll-region])`. */
+function markFrame(frame: Element | null | undefined) {
+  if (frame && !frame.hasAttribute(TABLE_FRAME_ATTRIBUTE)) frame.setAttribute(TABLE_FRAME_ATTRIBUTE, "true");
+}
+
+/** Mark the elements the page-scroll stylesheet releases: capped wrappers whose
+ * direct child is a table, and anything capped at the workspace table height.
+ * Critical mobile CSS stays free of :has() (Firefox 110-120 is in the supported
+ * baseline) and of class-string matches, so this replaces
+ * `wrapper:has(> table, > [data-table-scroll-region])` and
+ * `[class*="max-h-(--workspace-table-max-height)"]` there. */
 export function markTableFrames(page: ParentNode) {
   for (const child of page.querySelectorAll<HTMLElement>("table, [data-table-scroll-region]")) {
     const frame = child.parentElement;
-    if (frame?.matches(CAPPED_TABLE_FRAME) && !frame.hasAttribute(TABLE_FRAME_ATTRIBUTE)) {
-      frame.setAttribute(TABLE_FRAME_ATTRIBUTE, "true");
-    }
+    if (frame?.matches(CAPPED_TABLE_FRAME)) markFrame(frame);
   }
+  for (const capped of page.querySelectorAll(WORKSPACE_TABLE_CAP)) markFrame(capped);
 }
 
 export function bindWorkspaceHeaders(page: HTMLElement) {
