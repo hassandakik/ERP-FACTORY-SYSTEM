@@ -15,16 +15,21 @@ import { totpCodeForStep, totpStep } from "../server/security/totp";
 
 const PASSWORD = "rolledback-pass-123";
 const savedRoles = process.env.TWO_FACTOR_REQUIRED_ROLES;
+const savedEnabled = process.env.TWO_FACTOR_ENABLED;
 let ip = 0;
 
 // The world fixture signs its Admin in first; tests turn the requirement on afterwards.
 const requireFor = (roles: string) => {
+  process.env.TWO_FACTOR_ENABLED = "1";
   process.env.TWO_FACTOR_REQUIRED_ROLES = roles;
 };
 beforeEach(() => {
+  delete process.env.TWO_FACTOR_ENABLED;
   delete process.env.TWO_FACTOR_REQUIRED_ROLES;
 });
 afterEach(() => {
+  if (savedEnabled === undefined) delete process.env.TWO_FACTOR_ENABLED;
+  else process.env.TWO_FACTOR_ENABLED = savedEnabled;
   if (savedRoles === undefined) delete process.env.TWO_FACTOR_REQUIRED_ROLES;
   else process.env.TWO_FACTOR_REQUIRED_ROLES = savedRoles;
 });
@@ -206,6 +211,24 @@ describe("two-factor sign-in", () => {
       requireFor("none");
       const enrolled = await passwordStep(w.username);
       expect(enrolled.login.body).toEqual({ twoFactorRequired: true, enrollmentRequired: false });
+    }));
+
+  it("lets enrolled users sign in with a correct password when disabled, without deleting enrollment", () =>
+    withFactoryWorld(async (w) => {
+      requireFor("Admin");
+      await enrol(w);
+      const pending = await passwordStep(w.username);
+      delete process.env.TWO_FACTOR_ENABLED;
+      const expired = await pending.post("/api/auth/2fa/verify", { code: "123456" });
+      expect(expired.body.code).toBe("TWO_FACTOR_SIGN_IN_EXPIRED");
+      expect((await pending.me()).status).toBe(401);
+      const plain = await passwordStep(w.username);
+      expect(plain.login.body).toMatchObject({ id: w.userId, username: w.username });
+      expect((await plain.me()).status).toBe(200);
+      expect(await w.q(`SELECT 1 FROM user_two_factor WHERE user_id = $1`, [w.userId])).toHaveLength(1);
+      requireFor("Admin");
+      const restored = await passwordStep(w.username);
+      expect(restored.login.body).toEqual({ twoFactorRequired: true, enrollmentRequired: false });
     }));
 
   it("still refuses a wrong password before any second factor", () =>
