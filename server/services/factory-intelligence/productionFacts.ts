@@ -114,7 +114,9 @@ async function readProductionFacts(context: ReportContext): Promise<ProductionFa
      GROUP BY GROUPING SETS ((), (day), (hour), (item), (category), (grade), (mix_batch_id), (finalized_by),
                              (department), (machine_key), (destination))
   `);
-  const facts = Object.fromEntries(PRODUCTION_DIMENSIONS.map((name) => [name, []])) as unknown as ProductionFacts;
+  const facts = Object.fromEntries(
+    PRODUCTION_DIMENSIONS.map((name): [ProductionDimension, ProductionFact[]] => [name, []])
+  ) as ProductionFacts;
   for (const row of resultRows<FactRow>(result)) facts[row.dimension].push(toFact(row));
   for (const name of ["day", "hour"] as const)
     facts[name].sort((a, b) => a.key.localeCompare(b.key, "en", { numeric: true }));

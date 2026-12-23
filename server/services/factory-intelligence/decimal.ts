@@ -40,5 +40,5 @@ const GROUPED = [0, 1, 2, 3, 4].map(
 );
 /** A quantity inside a sentence: 12,000,000 instead of 12000000. */
 export function spoken(value: Amount | number | undefined, places = 0): string {
-  return value === null || value === undefined ? "—" : GROUPED[places]?.format(Number(value)) ?? String(value);
+  return value === null || value === undefined ? "—" : (GROUPED[places]?.format(Number(value)) ?? String(value));
 }

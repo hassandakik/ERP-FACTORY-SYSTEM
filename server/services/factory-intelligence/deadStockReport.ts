@@ -3,11 +3,16 @@ import { eq, sql } from "drizzle-orm";
 import { factoryIntelligenceStockReviews } from "@shared/schema";
 import { classifyStock, type StockClass, type StockVerdict } from "@shared/factoryIntelligence/deadStock";
 import { daysBetween } from "@shared/factoryIntelligence/calendar";
-import type { IntelligenceReport, ReportRow } from "@shared/factoryIntelligence/report";
+import type {
+  IntelligenceReport,
+  ReportColumn,
+  ReportKpi,
+  ReportRow,
+  ReportTable,
+} from "@shared/factoryIntelligence/report";
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
-import { productionBaleDateSql, productionBaleEligibleSql } from "../factory/productionBaleScope";
-import { NO_CODE } from "./baleSql";
+import { BALE_DAY, BALE_ELIGIBLE, NO_CODE } from "./baleSql";
 import { dec, known, sumKnown, ZERO } from "./decimal";
 import { cell, col, kpi, report } from "./reportBuilder";
 import { type ReportContext, warn } from "./reportContext";
@@ -48,12 +53,12 @@ export async function loadStockItems(context: ReportContext): Promise<StockItem[
                SUM(price) AS value, MIN(made_on) AS oldest FROM stock GROUP BY item
       ),
       made AS (
-        SELECT COALESCE(NULLIF(b.article_code, ''), ${NO_CODE}) AS item, MAX(${sql.raw(productionBaleDateSql("b"))}) AS last_made,
-               MIN(${sql.raw(productionBaleDateSql("b"))}) AS first_made,
-               COUNT(*) FILTER (WHERE ${sql.raw(productionBaleDateSql("b"))} > ${to}::date - ${demandDays}::int) AS produced
+        SELECT COALESCE(NULLIF(b.article_code, ''), ${NO_CODE}) AS item, MAX(${BALE_DAY}) AS last_made,
+               MIN(${BALE_DAY}) AS first_made,
+               COUNT(*) FILTER (WHERE ${BALE_DAY} > ${to}::date - ${demandDays}::int) AS produced
           FROM factory_bales b
-         WHERE b.company_id = ${companyId} AND ${sql.raw(productionBaleEligibleSql("b"))}
-           AND ${sql.raw(productionBaleDateSql("b"))} <= ${to}::date GROUP BY 1
+         WHERE b.company_id = ${companyId} AND ${BALE_ELIGIBLE}
+           AND ${BALE_DAY} <= ${to}::date GROUP BY 1
       ),
       sale AS (
         SELECT COALESCE(NULLIF(b.article_code, ''), ${NO_CODE}) AS item, MAX(e.day) AS last_sale,
@@ -109,9 +114,137 @@ const CLASSES: StockClass[] = [
 export const isDead = (item: StockItem) =>
   item.verdict.classification === "Potential Dead Stock" || item.verdict.classification === "Confirmed by Owner";
 
+const moneyCells = (context: ReportContext, rows: Row[]): ReportRow => ({
+  ...(context.costs ? { cost: cell(sumKnown(rows.map((row) => known(row.cost))), "money") } : {}),
+  ...(context.selling ? { value: cell(sumKnown(rows.map((row) => known(row.value))), "money") } : {}),
+});
+
+function deadStockKpis(context: ReportContext, items: StockItem[]): ReportKpi[] {
+  const dead = items.filter(isDead);
+  const count = (name: StockClass) => dec(items.filter((item) => item.verdict.classification === name).length);
+  return [
+    kpi(
+      "dead_items",
+      "Potential dead stock items",
+      dec(dead.length),
+      "count",
+      "estimated",
+      "Includes items an owner confirmed.",
+      { tone: dead.length > 0 ? "warn" : "good", table: "items" }
+    ),
+    kpi(
+      "dead_bales",
+      "Bales in those items",
+      dec(dead.reduce((sum, item) => sum + Number(item.row.bales), 0)),
+      "bales",
+      "recorded",
+      "Bales still in stock.",
+      {
+        table: "items",
+      }
+    ),
+    kpi(
+      "dead_kg",
+      "KG in those items",
+      sumKnown(dead.map((item) => known(item.row.kg))) ?? ZERO,
+      "kg",
+      "recorded",
+      "Recorded bale weights.",
+      { table: "items" }
+    ),
+    ...(context.costs
+      ? [
+          kpi(
+            "dead_cost",
+            "Cost tied up",
+            sumKnown(dead.map((item) => known(item.row.cost))),
+            "money",
+            "recorded",
+            "Recorded cost of those bales.",
+            { table: "items" }
+          ),
+        ]
+      : []),
+    kpi(
+      "at_risk",
+      "At-risk items",
+      count("At Risk"),
+      "count",
+      "estimated",
+      "Too much stock for the demand, or falling sales.",
+      { table: "class" }
+    ),
+    kpi(
+      "slow",
+      "Slow-moving items",
+      count("Slow Moving"),
+      "count",
+      "estimated",
+      "Demand exists, but stock covers a long period.",
+      { table: "class" }
+    ),
+    kpi(
+      "fast",
+      "Fast-moving items",
+      count("Fast Moving"),
+      "count",
+      "estimated",
+      "Stock covers a short period of demand.",
+      { table: "class" }
+    ),
+  ];
+}
+
+function itemsTable(context: ReportContext, items: StockItem[], moneyColumns: ReportColumn[]): ReportTable {
+  const { demandDays } = context.config.deadStock;
+  return {
+    id: "items",
+    title: "Items in stock",
+    note: `Demand is finalized orders and factory POS sales of the last ${demandDays} days. Transfers between locations and scans are not demand.`,
+    columns: [
+      col("key", "Article code"),
+      col("label", "Item"),
+      col("category", "Category"),
+      col("classification", "Classification"),
+      col("bales", "Bales", "bales"),
+      col("kg", "KG", "kg"),
+      ...moneyColumns,
+      col("last_made", "Last production", "date"),
+      col("last_sale", "Last sale", "date"),
+      col("last_order", "Last dispatch", "date", { optional: true }),
+      col("idle", "Days without demand", "days"),
+      col("monthly", "Average monthly demand (bales)", "kg"),
+      col("coverage", "Months of coverage", "kg"),
+      col("sell_through", "Sell-through %", "percent"),
+      col("reason", "Reason"),
+      col("action", "Suggested action"),
+      col("destinations", "Destinations sold to", "text", { optional: true }),
+    ],
+    rows: items.map(({ row, verdict, daysWithoutDemand, monthlyDemand }) => ({
+      key: row.item,
+      label: row.name,
+      category: row.category,
+      classification: verdict.classification,
+      bales: Number(row.bales),
+      kg: cell(known(row.kg), "kg"),
+      ...moneyCells(context, [row]),
+      last_made: row.last_made,
+      last_sale: row.last_sale,
+      last_order: row.last_order,
+      idle: daysWithoutDemand,
+      monthly: cell(monthlyDemand, "money"),
+      coverage: verdict.coverageMonths === null ? null : cell(verdict.coverageMonths, "money"),
+      sell_through: verdict.sellThroughPercent === null ? null : cell(verdict.sellThroughPercent, "percent"),
+      reason: verdict.reasons.join("; ") || "None of the warning rules apply",
+      action: verdict.action,
+      destinations: row.destinations,
+    })),
+    detail: { item: "key" },
+  };
+}
+
 export async function deadStockReport(context: ReportContext): Promise<IntelligenceReport> {
   const items = await loadStockItems(context);
-  const { demandDays } = context.config.deadStock;
   if (context.to < context.today)
     warn(
       context,
@@ -124,10 +257,6 @@ export async function deadStockReport(context: ReportContext): Promise<Intellige
     ...(context.selling ? { value: "Selling value" } : {}),
   };
   const moneyColumns = Object.entries(money).map(([id, label]) => col(id, label, "money"));
-  const moneyCells = (rows: Row[]): ReportRow => ({
-    ...(context.costs ? { cost: cell(sumKnown(rows.map((row) => known(row.cost))), "money") } : {}),
-    ...(context.selling ? { value: cell(sumKnown(rows.map((row) => known(row.value))), "money") } : {}),
-  });
   const totals = (list: StockItem[]) => ({
     items: list.length,
     bales: list.reduce((sum, item) => sum + Number(item.row.bales), 0),
@@ -135,80 +264,30 @@ export async function deadStockReport(context: ReportContext): Promise<Intellige
       list.reduce((sum, item) => sum.plus(dec(item.row.kg)), ZERO),
       "kg"
     ),
-    ...moneyCells(list.map((item) => item.row)),
+    ...moneyCells(
+      context,
+      list.map((item) => item.row)
+    ),
   });
-  const dead = items.filter(isDead);
-  const deadTotals = totals(dead);
   const classes = CLASSES.map((name) => ({
     key: name,
     label: name,
     ...totals(items.filter((item) => item.verdict.classification === name)),
   }));
-  const count = (name: StockClass) => dec(items.filter((item) => item.verdict.classification === name).length);
-  return report(context, "dead-stock", {
-    kpis: [
-      kpi(
-        "dead_items",
-        "Potential dead stock items",
-        dec(dead.length),
-        "count",
-        "estimated",
-        "Includes items an owner confirmed.",
-        { tone: dead.length > 0 ? "warn" : "good", table: "items" }
-      ),
-      kpi("dead_bales", "Bales in those items", dec(deadTotals.bales), "bales", "recorded", "Bales still in stock.", {
-        table: "items",
-      }),
-      kpi(
-        "dead_kg",
-        "KG in those items",
-        sumKnown(dead.map((item) => known(item.row.kg))) ?? ZERO,
-        "kg",
-        "recorded",
-        "Recorded bale weights.",
-        { table: "items" }
-      ),
-      ...(context.costs
-        ? [
-            kpi(
-              "dead_cost",
-              "Cost tied up",
-              sumKnown(dead.map((item) => known(item.row.cost))),
-              "money",
-              "recorded",
-              "Recorded cost of those bales.",
-              { table: "items" }
-            ),
-          ]
-        : []),
-      kpi(
-        "at_risk",
-        "At-risk items",
-        count("At Risk"),
-        "count",
-        "estimated",
-        "Too much stock for the demand, or falling sales.",
-        { table: "class" }
-      ),
-      kpi(
-        "slow",
-        "Slow-moving items",
-        count("Slow Moving"),
-        "count",
-        "estimated",
-        "Demand exists, but stock covers a long period.",
-        { table: "class" }
-      ),
-      kpi(
-        "fast",
-        "Fast-moving items",
-        count("Fast Moving"),
-        "count",
-        "estimated",
-        "Stock covers a short period of demand.",
-        { table: "class" }
-      ),
+  const classTable: ReportTable = {
+    id: "class",
+    title: "By classification",
+    columns: [
+      col("label", "Classification"),
+      col("items", "Items", "count"),
+      col("bales", "Bales", "bales"),
+      col("kg", "KG", "kg"),
+      ...moneyColumns,
     ],
+    rows: classes,
+  };
+  return report(context, "dead-stock", {
+    kpis: deadStockKpis(context, items),
     charts: [
       {
         id: "class",
@@ -220,63 +299,6 @@ export async function deadStockReport(context: ReportContext): Promise<Intellige
         rows: classes,
       },
     ],
-    tables: [
-      {
-        id: "items",
-        title: "Items in stock",
-        note: `Demand is finalized orders and factory POS sales of the last ${demandDays} days. Transfers between locations and scans are not demand.`,
-        columns: [
-          col("key", "Article code"),
-          col("label", "Item"),
-          col("category", "Category"),
-          col("classification", "Classification"),
-          col("bales", "Bales", "bales"),
-          col("kg", "KG", "kg"),
-          ...moneyColumns,
-          col("last_made", "Last production", "date"),
-          col("last_sale", "Last sale", "date"),
-          col("last_order", "Last dispatch", "date", { optional: true }),
-          col("idle", "Days without demand", "days"),
-          col("monthly", "Average monthly demand (bales)", "kg"),
-          col("coverage", "Months of coverage", "kg"),
-          col("sell_through", "Sell-through %", "percent"),
-          col("reason", "Reason"),
-          col("action", "Suggested action"),
-          col("destinations", "Destinations sold to", "text", { optional: true }),
-        ],
-        rows: items.map(({ row, verdict, daysWithoutDemand, monthlyDemand }) => ({
-          key: row.item,
-          label: row.name,
-          category: row.category,
-          classification: verdict.classification,
-          bales: Number(row.bales),
-          kg: cell(known(row.kg), "kg"),
-          ...moneyCells([row]),
-          last_made: row.last_made,
-          last_sale: row.last_sale,
-          last_order: row.last_order,
-          idle: daysWithoutDemand,
-          monthly: cell(monthlyDemand, "money"),
-          coverage: verdict.coverageMonths === null ? null : cell(verdict.coverageMonths, "money"),
-          sell_through: verdict.sellThroughPercent === null ? null : cell(verdict.sellThroughPercent, "percent"),
-          reason: verdict.reasons.join("; ") || "None of the warning rules apply",
-          action: verdict.action,
-          destinations: row.destinations,
-        })),
-        detail: { item: "key" },
-      },
-      {
-        id: "class",
-        title: "By classification",
-        columns: [
-          col("label", "Classification"),
-          col("items", "Items", "count"),
-          col("bales", "Bales", "bales"),
-          col("kg", "KG", "kg"),
-          ...moneyColumns,
-        ],
-        rows: classes,
-      },
-    ],
+    tables: [itemsTable(context, items, moneyColumns), classTable],
   });
 }

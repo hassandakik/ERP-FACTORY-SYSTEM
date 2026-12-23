@@ -8,6 +8,8 @@ import { loadProductionFacts, totalFact } from "./productionFacts";
 import { cell, col } from "./reportBuilder";
 import { type ReportContext, withPeriod } from "./reportContext";
 
+export const planKey = (line: { destinationId: number; item: string }) => `${line.destinationId}|${line.item}`;
+
 export async function recentOutput(context: ReportContext) {
   const history = withPeriod(
     context,

@@ -1,6 +1,7 @@
 /** Factory Intelligence settings: ten switches, their assumptions and who changed them. */
 import type { Express, RequestHandler } from "express";
 import { z } from "zod";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { configProblem, intelligenceConfigSchema } from "@shared/factoryIntelligence/config";
 import { INTELLIGENCE_API_BASE, INTELLIGENCE_FEATURE_KEYS } from "@shared/factoryIntelligence/features";
 import { requireRole } from "../../../auth";
@@ -74,7 +75,7 @@ export function registerIntelligenceSettingsRoutes(app: Express, requireAuth: Re
       const before = await loadIntelligenceState(companyId);
       // An Admin cannot let Admins into the owner dashboard; only an owner decides that.
       if (
-        access.role === "Admin" &&
+        !hasRolePermission(access.role, "company.owner_or_developer") &&
         body.config.ownerDashboard.allowAdmins &&
         !before.config.ownerDashboard.allowAdmins
       )

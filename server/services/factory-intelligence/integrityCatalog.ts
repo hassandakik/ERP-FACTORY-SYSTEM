@@ -1,7 +1,7 @@
 /** Reconciliation data checks: what each one looks for, why it happens and what to do. All of them only read. */
 import { sql, type SQL } from "drizzle-orm";
 import type { Severity } from "@shared/factoryIntelligence/report";
-import { productionBaleDateSql, productionBaleEligibleSql } from "../factory/productionBaleScope";
+import { BALE_DAY, BALE_ELIGIBLE } from "./baleSql";
 import type { ReportContext } from "./reportContext";
 import { exitCte } from "./stockSql";
 
@@ -20,8 +20,6 @@ export interface IntegrityCheck {
   rows: (scope: Scope) => SQL;
 }
 
-const DAY = productionBaleDateSql("b");
-
 const BATCH =
   "(SELECT COALESCE(mb.batch_code, mb.name, 'Batch ' || mb.id) FROM factory_mix_batches mb WHERE mb.id = b.mix_batch_id)";
 
@@ -32,13 +30,13 @@ const LIVE_ORDER =
 
 /** One row per bale that meets the condition. */
 function bales(where: SQL, detail: SQL = sql`NULL`, from: SQL = sql``): SQL {
-  return sql`SELECT b.reference_number AS reference, COALESCE(NULLIF(b.article_code, ''), b.product_name) AS item, ${sql.raw(DAY)}::text AS day,
+  return sql`SELECT b.reference_number AS reference, COALESCE(NULLIF(b.article_code, ''), b.product_name) AS item, ${BALE_DAY}::text AS day,
     ${sql.raw(BATCH)} AS batch, b.weight_kg AS kg, ${sql.raw(WHO)} AS who, ${detail} AS detail
     FROM factory_bales b ${from} WHERE ${where}`;
 }
 
 const produced = (scope: Scope) =>
-  sql`b.company_id = ${scope.companyId} AND ${sql.raw(productionBaleEligibleSql("b"))} AND ${sql.raw(DAY)} BETWEEN ${scope.from}::date AND ${scope.to}::date`;
+  sql`b.company_id = ${scope.companyId} AND ${BALE_ELIGIBLE} AND ${BALE_DAY} BETWEEN ${scope.from}::date AND ${scope.to}::date`;
 
 function priceMissing(scope: Scope): SQL {
   const column = sql.raw(scope.config.pricing.basis === "selling" ? "selling_price" : "production_price");
@@ -170,7 +168,7 @@ export const INTEGRITY_CHECKS: readonly IntegrityCheck[] = [
     action: "Reports use the import date for these bales; confirm it is right",
     link: STOCK,
     rows: ({ companyId }) =>
-      bales(sql`b.company_id = ${companyId} AND ${sql.raw(productionBaleEligibleSql("b"))}
+      bales(sql`b.company_id = ${companyId} AND ${BALE_ELIGIBLE}
         AND b.stock_entry_date IS NULL AND b.pressed_at IS NULL AND b.finalized_at IS NULL`),
   },
   {
@@ -264,7 +262,7 @@ export const INTEGRITY_CHECKS: readonly IntegrityCheck[] = [
       SELECT COALESCE(mb.batch_code, mb.name, 'Batch ' || mb.id) AS reference, NULL AS item, COALESCE(mb.batch_date, mb.created_at::date)::text AS day,
              COALESCE(mb.batch_code, mb.name) AS batch, SUM(b.weight_kg) - mb.total_weight_kg AS kg, mb.operator_user AS who,
              'Batch ' || mb.total_weight_kg || ' KG, bales ' || SUM(b.weight_kg) || ' KG' AS detail
-        FROM factory_mix_batches mb JOIN factory_bales b ON b.mix_batch_id = mb.id AND b.company_id = ${companyId} AND ${sql.raw(productionBaleEligibleSql("b"))}
+        FROM factory_mix_batches mb JOIN factory_bales b ON b.mix_batch_id = mb.id AND b.company_id = ${companyId} AND ${BALE_ELIGIBLE}
        WHERE mb.company_id = ${companyId} AND mb.deleted_at IS NULL
          AND COALESCE(mb.batch_date, mb.created_at::date) BETWEEN ${from}::date AND ${to}::date
        GROUP BY mb.id HAVING SUM(b.weight_kg) - mb.total_weight_kg > ${config.reconciliation.kgTolerance}::numeric`,

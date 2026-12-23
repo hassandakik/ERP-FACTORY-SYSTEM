@@ -1,11 +1,18 @@
 /** Material and expense amounts of a period: read from mix batches, waste entries and posted vouchers. */
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
-import { addDays, countWorkdays, daysBetween, monthEnd, monthStart } from "@shared/factoryIntelligence/calendar";
+import {
+  addDays,
+  countWorkdays,
+  daysBetween,
+  monthEnd,
+  monthOf,
+  monthStart,
+} from "@shared/factoryIntelligence/calendar";
 import type { ExpenseKind, ExpenseRule, IntelligenceConfig } from "@shared/factoryIntelligence/config";
 import { db } from "../../db";
-import { firstRow, resultRows } from "../../lib/queryResult";
-import { sqlArray } from "../../lib/sqlArray";
+import { firstRow } from "../../lib/queryResult";
+import { loadBalanceRows } from "../accounting/balances/ledgerBalanceEngine";
 import { getFactoryBalanceOnTableSnapshot } from "../factory/productionBalanceOnTable";
 import { type Amount, dec, known, ZERO } from "./decimal";
 import { once, type ReportContext } from "./reportContext";
@@ -63,8 +70,6 @@ export interface ExpenseLine {
   amount: Decimal;
 }
 
-type AccountMonth = { account_id: number; name: string; month: string; whole: string; inside: string };
-
 /** Working days of the month that carry its cost: through today for the month still running. */
 export function spreadShare(
   month: { start: string; end: string },
@@ -80,38 +85,41 @@ export function spreadShare(
   return dec(countWorkdays(from, to, schedule)).div(all);
 }
 
-/** Posted, non-optional voucher lines of the classified accounts, debits less credits, in base currency. */
+/** The period cut where the share of a month changes: the first month, the full months between, the last month. */
+function spreadRanges(from: string, to: string): { start: string; end: string; partial: boolean }[] {
+  const first = { start: monthStart(from), end: monthEnd(from), partial: true };
+  if (monthOf(from) === monthOf(to)) return [first];
+  const last = { start: monthStart(to), end: monthEnd(to), partial: true };
+  const middle = { start: addDays(first.end, 1), end: addDays(last.start, -1), partial: false };
+  return middle.start <= middle.end ? [first, middle, last] : [first, last];
+}
+
+/** Posted movement of the classified accounts, debits less credits, from the ERP's own balance engine. */
 export async function loadExpenseLines(context: ReportContext): Promise<ExpenseLine[]> {
   const { companyId, from, to, config, today } = context;
   const { rules, allocation } = config.expenses;
   if (rules.length === 0) return [];
-  const rows = resultRows<AccountMonth>(
-    await db.execute(sql`
-      SELECT la.id AS account_id, la.name, to_char(v.voucher_date, 'YYYY-MM') AS month,
-             SUM(COALESCE(ve.base_debit_amount, ve.debit_amount, 0) - COALESCE(ve.base_credit_amount, ve.credit_amount, 0)) AS whole,
-             COALESCE(SUM(COALESCE(ve.base_debit_amount, ve.debit_amount, 0) - COALESCE(ve.base_credit_amount, ve.credit_amount, 0))
-               FILTER (WHERE v.voucher_date BETWEEN ${from}::date AND ${to}::date), 0) AS inside
-        FROM ledger_accounts la
-        JOIN voucher_entries ve ON ve.ledger_account_id = la.id
-        JOIN vouchers v ON v.id = ve.voucher_id AND v.company_id = ${companyId}
-         AND v.deleted_at IS NULL AND COALESCE(v.optional, false) = false
-       WHERE la.company_id = ${companyId} AND la.id = ANY(${sqlArray(rules.map((rule) => rule.accountId))})
-         AND v.voucher_date BETWEEN ${monthStart(from)}::date AND ${monthEnd(to)}::date
-       GROUP BY la.id, la.name, 3`)
-  );
-  const byAccount = new Map<number, { name: string; amount: Decimal }>();
-  for (const row of rows) {
-    const start = `${row.month}-01`;
-    const amount =
-      allocation === "recorded_date"
-        ? dec(row.inside)
-        : dec(row.whole).times(spreadShare({ start, end: monthEnd(start) }, { from, to }, today, config.schedule));
-    const entry = byAccount.get(Number(row.account_id));
-    byAccount.set(Number(row.account_id), { name: row.name, amount: (entry?.amount ?? ZERO).plus(amount) });
+  const ranges = allocation === "recorded_date" ? [{ start: from, end: to, partial: false }] : spreadRanges(from, to);
+  const found = new Map<number, { name: string; amount: Decimal }>();
+  for (const range of ranges) {
+    const share = range.partial ? spreadShare(range, { from, to }, today, config.schedule) : dec(1);
+    const accounts = await loadBalanceRows(db, {
+      companyId,
+      kind: "ledger",
+      ids: rules.map((rule) => rule.accountId),
+      from: range.start,
+      asOf: range.end,
+      excludeFiscalClose: true,
+    });
+    for (const { id, name, periodDebit, periodCredit } of accounts) {
+      if (id === null) continue;
+      const amount = periodDebit.minus(periodCredit).times(share);
+      found.set(id, { name, amount: (found.get(id)?.amount ?? ZERO).plus(amount) });
+    }
   }
   return rules.flatMap((rule) => {
-    const found = byAccount.get(rule.accountId);
-    return found ? [{ accountId: rule.accountId, account: found.name, rule, amount: found.amount }] : [];
+    const account = found.get(rule.accountId);
+    return account ? [{ accountId: rule.accountId, account: account.name, rule, amount: account.amount }] : [];
   });
 }
 

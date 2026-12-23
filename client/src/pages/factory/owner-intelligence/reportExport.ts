@@ -151,6 +151,8 @@ export async function exportPdf(input: ExportInput) {
     footStyles: { fillColor: [232, 236, 242] as [number, number, number], textColor: 20 },
     margin: { left, right: left },
   };
+  // Where the last table ended on its page.
+  let end = 0;
   const add = (title: string, head: string[], body: string[][], foot?: string[], numeric: number[] = []) => {
     if (y > 180) {
       doc.addPage();
@@ -166,9 +168,12 @@ export async function exportPdf(input: ExportInput) {
       head: [head],
       body,
       foot: foot ? [foot] : undefined,
+      didDrawPage: ({ cursor }) => {
+        end = cursor?.y ?? end;
+      },
       columnStyles: Object.fromEntries(numeric.map((index) => [index, { halign: "right" as const }])),
     });
-    y = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y) + 6;
+    y = end + 6;
   };
   if (input.kpis.length > 0) add(input.labels.summary, kpiHeads(input), kpiRows(input));
   if (report.warnings.length > 0)
@@ -226,11 +231,11 @@ export function reportPrintHtml(input: ExportInput): string {
   return `<!DOCTYPE html><html dir="${direction}"><head><meta charset="utf-8" /><title>${escapeHtml(report.title)}</title><style>
 @page { size: A4 landscape; margin: 10mm; }
 body { font: 9pt 'Segoe UI', Tahoma, Arial, 'Noto Sans Arabic', sans-serif; color: #111; margin: 0; }
-h1 { font-size: 14pt; margin: 0; } h2 { font-size: 11pt; margin: 14px 0 4px; }
+.title { font-size: 14pt; font-weight: 700; margin: 0; } h2 { font-size: 11pt; margin: 14px 0 4px; }
 table { width: 100%; border-collapse: collapse; } th, td { border: 1px solid #bbb; padding: 2px 4px; text-align: start; }
 th, tfoot td { background: #eceff3; font-weight: 600; } .num { text-align: end; font-variant-numeric: tabular-nums; }
 thead { display: table-header-group; } tr { break-inside: avoid; }
-</style></head><body><h1>${escapeHtml(report.title)}</h1><p>${escapeHtml(`${input.companyName} · ${input.period}`)}</p>
+</style></head><body><p class="title">${escapeHtml(report.title)}</p><p>${escapeHtml(`${input.companyName} · ${input.period}`)}</p>
 ${report.warnings.map((warning) => `<p>${escapeHtml(warning.message)}</p>`).join("")}${summary}${parts.join("")}</body></html>`;
 }
 

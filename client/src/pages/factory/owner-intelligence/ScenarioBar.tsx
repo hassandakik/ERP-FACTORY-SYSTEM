@@ -1,11 +1,14 @@
 import { useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { Copy, Pencil, RotateCcw, Save, Trash2 } from "lucide-react";
 import type { SavedScenario, ScenarioFeature } from "@shared/factoryIntelligence/requests";
 import { confirmAction } from "@/components/ConfirmHost";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { requiredText } from "@/components/form-dialog/formSchemas";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryCatalog } from "@/i18n/catalog/factory";
 import { OptionPicker } from "./OptionPicker";
@@ -13,60 +16,80 @@ import { useScenarios } from "./useScenarios";
 
 type NameRequest = { mode: "new" | "rename" | "copy"; name: string };
 
+const nameSchema = z.object({ name: requiredText().max(120) });
+
 function NameDialog({
   request,
   onClose,
   onSubmit,
 }: {
-  request: NameRequest | null;
+  request: NameRequest;
   onClose: () => void;
   onSubmit: (name: string) => Promise<boolean>;
 }) {
   const { t } = useModuleTranslation(factoryCatalog);
-  const [name, setName] = useState(request?.name ?? "");
-  const [busy, setBusy] = useState(false);
-  const submit = async () => {
-    setBusy(true);
-    if (await onSubmit(name.trim())) onClose();
-    setBusy(false);
-  };
+  const form = useForm<z.infer<typeof nameSchema>>({
+    resolver: zodResolver(nameSchema),
+    defaultValues: { name: request.name },
+  });
   return (
-    <Dialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {request?.mode === "rename"
-              ? t("factory.ownerIntelligence.renameScenario")
-              : t("factory.ownerIntelligence.saveScenario")}
-          </DialogTitle>
-        </DialogHeader>
-        <DialogBody>
-          <Label className="space-y-1">
-            <span>{t("factory.ownerIntelligence.name")}</span>
-            <Input
-              value={name}
-              maxLength={120}
-              autoFocus
-              onChange={(event) => setName(event.target.value)}
-              data-testid="input-scenario-name"
-            />
-          </Label>
-        </DialogBody>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            {t("factory.ownerIntelligence.cancel")}
-          </Button>
-          <Button
-            type="button"
-            disabled={busy || name.trim() === ""}
-            onClick={() => void submit()}
-            data-testid="button-scenario-save-name"
-          >
-            {t("factory.ownerIntelligence.save")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      form={form}
+      title={
+        request.mode === "rename"
+          ? t("factory.ownerIntelligence.renameScenario")
+          : t("factory.ownerIntelligence.saveScenario")
+      }
+      submitLabel={t("factory.ownerIntelligence.save")}
+      cancelLabel={t("factory.ownerIntelligence.cancel")}
+      confirmDiscard={false}
+      otherErrors="caller"
+      onSubmit={async ({ name }) => {
+        if (await onSubmit(name)) onClose();
+      }}
+    >
+      <FormTextField
+        control={form.control}
+        name="name"
+        label={t("factory.ownerIntelligence.name")}
+        testId="input-scenario-name"
+      />
+    </FormDialog>
+  );
+}
+
+function OpenScenarioActions({
+  name,
+  onName,
+  onDelete,
+}: {
+  name: string;
+  onName: (request: NameRequest) => void;
+  onDelete: () => void;
+}) {
+  const { t } = useModuleTranslation(factoryCatalog);
+  return (
+    <>
+      <Button type="button" size="sm" variant="ghost" onClick={() => onName({ mode: "rename", name: name })}>
+        <Pencil className="h-4 w-4" aria-hidden="true" />
+        {t("factory.ownerIntelligence.rename")}
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        onClick={() => onName({ mode: "copy", name: t("factory.ownerIntelligence.nameCopy", { name: name }) })}
+      >
+        <Copy className="h-4 w-4" aria-hidden="true" />
+        {t("factory.ownerIntelligence.duplicate")}
+      </Button>
+      <Button type="button" size="sm" variant="ghost" onClick={onDelete} data-testid="button-delete-scenario">
+        <Trash2 className="h-4 w-4" aria-hidden="true" />
+        {t("factory.ownerIntelligence.delete")}
+      </Button>
+    </>
   );
 }
 
@@ -158,40 +181,7 @@ export function ScenarioBar<Payload>({ feature, current, onLoad, onReset, compar
         <Save className="h-4 w-4" aria-hidden="true" />
         {t("factory.ownerIntelligence.saveAsNew")}
       </Button>
-      {open && (
-        <>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() => setNaming({ mode: "rename", name: open.name })}
-          >
-            <Pencil className="h-4 w-4" aria-hidden="true" />
-            {t("factory.ownerIntelligence.rename")}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() =>
-              setNaming({ mode: "copy", name: t("factory.ownerIntelligence.nameCopy", { name: open.name }) })
-            }
-          >
-            <Copy className="h-4 w-4" aria-hidden="true" />
-            {t("factory.ownerIntelligence.duplicate")}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() => void remove()}
-            data-testid="button-delete-scenario"
-          >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-            {t("factory.ownerIntelligence.delete")}
-          </Button>
-        </>
-      )}
+      {open && <OpenScenarioActions name={open.name} onName={setNaming} onDelete={() => void remove()} />}
       <Button
         type="button"
         size="sm"

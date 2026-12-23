@@ -10,11 +10,11 @@ const LEFT_WITH_ORDER = sql.raw("('FINALIZED', 'DISPATCHED', 'SOLD', 'INVOICED',
  * repacking are internal. An order still open keeps its bales in stock, as the factory valuation does.
  */
 export function exitCte(companyId: number, timezone: string): SQL {
-  const local = (column: string) => sql`(${sql.raw(column)} AT TIME ZONE ${timezone})::date`;
-  const utc = (column: string) => sql`(${sql.raw(column)} AT TIME ZONE 'UTC' AT TIME ZONE ${timezone})::date`;
+  const local = (column: SQL) => sql`(${column} AT TIME ZONE ${timezone})::date`;
+  const utc = (column: SQL) => sql`(${column} AT TIME ZONE 'UTC' AT TIME ZONE ${timezone})::date`;
   return sql`
   exits AS MATERIALIZED (
-    SELECT cob.bale_id, COALESCE(${utc("co.finalized_at")}, ${local("cob.scanned_at")}, co.order_date) AS day, 'sale' AS kind,
+    SELECT cob.bale_id, COALESCE(${utc(sql`co.finalized_at`)}, ${local(sql`cob.scanned_at`)}, co.order_date) AS day, 'sale' AS kind,
            'Order ' || COALESCE(co.invoice_number, co.id::text) AS reference, co.destination,
            '/factory/sales/invoices/' || co.id AS link
       FROM customer_order_bales cob
@@ -29,13 +29,13 @@ export function exitCte(companyId: number, timezone: string): SQL {
       FROM factory_bales b JOIN factory_bale_waste_dispatches w ON w.id = b.waste_dispatch_id AND w.company_id = ${companyId}
      WHERE b.company_id = ${companyId}
     UNION ALL
-    SELECT bale_id, ${local("removed_at")}, 'removed', 'Removed: ' || COALESCE(reason, 'no reason'), NULL, NULL
+    SELECT bale_id, ${local(sql`removed_at`)}, 'removed', 'Removed: ' || COALESCE(reason, 'no reason'), NULL, NULL
       FROM factory_physical_bale_deletions WHERE company_id = ${companyId}
     UNION ALL
-    SELECT id, ${utc("deleted_at")}, 'removed', 'Bale deleted', NULL, NULL
+    SELECT id, ${utc(sql`deleted_at`)}, 'removed', 'Bale deleted', NULL, NULL
       FROM factory_bales WHERE company_id = ${companyId} AND deleted_at IS NOT NULL
     UNION ALL
-    SELECT id, ${utc("updated_at")}, 'repacked', 'Repacked', NULL, NULL
+    SELECT id, ${utc(sql`updated_at`)}, 'repacked', 'Repacked', NULL, NULL
       FROM factory_bales WHERE company_id = ${companyId} AND status = 'REPACKED' AND deleted_at IS NULL
   ),
   last_exit AS (

@@ -123,79 +123,18 @@ function SettingsForm({ state, queryKey }: { state: SettingsState; queryKey: rea
         title={t("factory.ownerIntelligence.features")}
         description={t("factory.ownerIntelligence.aFeatureThatIsOffHasNo")}
         actions={
-          <span className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => update({ action: "enable_all", switches: every(true) })}
-              data-testid="button-enable-all"
-            >
-              {t("factory.ownerIntelligence.enableAll")}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => update({ action: "disable_all", switches: every(false) })}
-              data-testid="button-disable-all"
-            >
-              {t("factory.ownerIntelligence.disableAll")}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => void restore()}
-              data-testid="button-reset-defaults"
-            >
-              {t("factory.ownerIntelligence.resetToDefaults")}
-            </Button>
-          </span>
+          <SwitchAll
+            onSet={(on) => update({ action: on ? "enable_all" : "disable_all", switches: every(on) })}
+            onReset={() => void restore()}
+          />
         }
       >
-        <ul className="divide-y">
-          {INTELLIGENCE_FEATURES.map((feature) => {
-            const on = draft.switches[feature.key];
-            return (
-              <li key={feature.key} className="flex flex-wrap items-center gap-3 py-3">
-                <div className="min-w-0 flex-1 basis-64">
-                  <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                    {state.switches[feature.key] ? (
-                      <Link href={feature.route} className="text-primary underline-offset-2 hover:underline">
-                        {feature.label}
-                      </Link>
-                    ) : (
-                      feature.label
-                    )}
-                    <Badge variant={on ? "success" : "muted"}>
-                      {on ? t("factory.ownerIntelligence.on") : t("factory.ownerIntelligence.off")}
-                    </Badge>
-                  </p>
-                  <p className="text-sm text-muted-foreground">{feature.description}</p>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setOpen(feature.key)}
-                  data-testid={`button-configure-${feature.key}`}
-                >
-                  <Settings2 className="h-4 w-4" aria-hidden="true" />
-                  {t("factory.ownerIntelligence.configure")}
-                </Button>
-                <Switch
-                  checked={on}
-                  aria-label={feature.label}
-                  onCheckedChange={(next) =>
-                    update({ action: "save", switches: { ...draft.switches, [feature.key]: next } })
-                  }
-                  data-testid={`switch-${feature.key}`}
-                />
-              </li>
-            );
-          })}
-        </ul>
+        <FeatureSwitches
+          saved={state.switches}
+          draft={draft.switches}
+          onSwitch={(key, on) => update({ action: "save", switches: { ...draft.switches, [key]: on } })}
+          onConfigure={setOpen}
+        />
         {problem && <p className="mb-3 text-sm text-destructive">{problem}</p>}
         <SectionSaveBar
           isDirty={section.isDirty}
@@ -218,5 +157,78 @@ function SettingsForm({ state, queryKey }: { state: SettingsState; queryKey: rea
         }
       />
     </>
+  );
+}
+
+function SwitchAll({ onSet, onReset }: { onSet: (on: boolean) => void; onReset: () => void }) {
+  const { t } = useModuleTranslation(factoryCatalog);
+  return (
+    <span className="flex flex-wrap gap-2">
+      <Button type="button" size="sm" variant="outline" onClick={() => onSet(true)} data-testid="button-enable-all">
+        {t("factory.ownerIntelligence.enableAll")}
+      </Button>
+      <Button type="button" size="sm" variant="outline" onClick={() => onSet(false)} data-testid="button-disable-all">
+        {t("factory.ownerIntelligence.disableAll")}
+      </Button>
+      <Button type="button" size="sm" variant="outline" onClick={onReset} data-testid="button-reset-defaults">
+        {t("factory.ownerIntelligence.resetToDefaults")}
+      </Button>
+    </span>
+  );
+}
+
+function FeatureSwitches({
+  saved,
+  draft,
+  onSwitch,
+  onConfigure,
+}: {
+  saved: IntelligenceSwitches;
+  draft: IntelligenceSwitches;
+  onSwitch: (key: IntelligenceFeatureKey, on: boolean) => void;
+  onConfigure: (key: IntelligenceFeatureKey) => void;
+}) {
+  const { t } = useModuleTranslation(factoryCatalog);
+  return (
+    <ul className="divide-y">
+      {INTELLIGENCE_FEATURES.map((feature) => {
+        const on = draft[feature.key];
+        return (
+          <li key={feature.key} className="flex flex-wrap items-center gap-3 py-3">
+            <div className="min-w-0 flex-1 basis-64">
+              <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                {saved[feature.key] ? (
+                  <Link href={feature.route} className="text-primary underline-offset-2 hover:underline">
+                    {feature.label}
+                  </Link>
+                ) : (
+                  feature.label
+                )}
+                <Badge variant={on ? "success" : "muted"}>
+                  {on ? t("factory.ownerIntelligence.on") : t("factory.ownerIntelligence.off")}
+                </Badge>
+              </p>
+              <p className="text-sm text-muted-foreground">{feature.description}</p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => onConfigure(feature.key)}
+              data-testid={`button-configure-${feature.key}`}
+            >
+              <Settings2 className="h-4 w-4" aria-hidden="true" />
+              {t("factory.ownerIntelligence.configure")}
+            </Button>
+            <Switch
+              checked={on}
+              aria-label={feature.label}
+              onCheckedChange={(next) => onSwitch(feature.key, next)}
+              data-testid={`switch-${feature.key}`}
+            />
+          </li>
+        );
+      })}
+    </ul>
   );
 }

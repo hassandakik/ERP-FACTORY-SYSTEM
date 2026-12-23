@@ -75,69 +75,65 @@ interface Inputs {
   observations: Observation[];
 }
 
+const NO_RECORD = "No separate record exists for this past date. Enter a count to verify it.";
+type Checked = Pick<SummaryLine, "actual" | "independent" | "basis">;
+
+/** A count wins over the stored record; `fallback` says what the stored record is. */
+function checkedBy(count: { day: string; value: Amount } | null, stored: Amount, fallback: string): Checked {
+  if (count?.value) return { actual: count.value, independent: true, basis: `Count of ${count.day}` };
+  return stored === null
+    ? { actual: null, independent: false, basis: NO_RECORD }
+    : { actual: stored, independent: true, basis: fallback };
+}
+
 function quantityLines(context: ReportContext, inputs: Inputs): SummaryLine[] {
   const { raw, material, finished, finishedKg, observations } = inputs;
-  const count = (subject: string) => observationOn(observations, subject, context.to);
-  const rawCount = count("raw_material");
-  const tableCount = count("table_balance");
-  const stockCount = count("finished_stock");
+  const countOf = (subject: string, field: "quantityKg" | "bales") => {
+    const found = observationOn(observations, subject, context.to);
+    return found ? { day: found.observedOn, value: known(found[field]) } : null;
+  };
+  const table = countOf("table_balance", "quantityKg");
   const openingTable = known(observationOn(observations, "table_balance", dayBefore(context.from))?.quantityKg ?? null);
   const expected = finishedExpected(finished);
-  const past = "No separate record exists for this past date. Enter a count to verify it.";
   return [
     {
       id: "raw",
       label: "Raw material KG",
       unit: "kg",
       expected: rawExpected(raw),
-      actual: known(rawCount?.quantityKg ?? null) ?? raw.storedKg,
-      independent: rawCount?.quantityKg != null || raw.storedKg !== null,
-      basis:
-        rawCount?.quantityKg != null
-          ? `Count of ${rawCount.observedOn}`
-          : raw.storedKg === null
-            ? past
-            : "Container received and used counters",
+      ...checkedBy(countOf("raw_material", "quantityKg"), raw.storedKg, "Container received and used counters"),
     },
     {
       id: "production",
       label: "Production KG and Balance on Table",
       unit: "kg",
       expected: tableExpected(material, finishedKg, openingTable ?? material.openingTableKg),
-      actual: known(tableCount?.quantityKg ?? null) ?? material.closingTableKg,
-      independent: tableCount?.quantityKg != null,
-      basis:
-        tableCount?.quantityKg != null
-          ? `Count of ${tableCount.observedOn}`
-          : "Independent verification unavailable: Balance on Table is itself calculated from the same mixes and bales. Weigh the table and enter the result.",
+      ...(table?.value
+        ? checkedBy(table, null, "")
+        : {
+            actual: material.closingTableKg,
+            independent: false,
+            basis:
+              "Independent verification unavailable: Balance on Table is itself calculated from the same mixes and bales. Weigh the table and enter the result.",
+          }),
     },
     {
       id: "bales",
       label: "Finished bales",
       unit: "bales",
       expected: expected.bales,
-      actual: known(stockCount?.bales ?? null) ?? (finished.stored ? dec(finished.stored.bales) : null),
-      independent: stockCount?.bales != null || finished.stored !== null,
-      basis:
-        stockCount?.bales != null
-          ? `Count of ${stockCount.observedOn}`
-          : finished.stored
-            ? "Stored status of each bale"
-            : past,
+      ...checkedBy(
+        countOf("finished_stock", "bales"),
+        finished.stored ? dec(finished.stored.bales) : null,
+        "Stored status of each bale"
+      ),
     },
     {
       id: "finished_kg",
       label: "Finished stock KG",
       unit: "kg",
       expected: expected.kg,
-      actual: known(stockCount?.quantityKg ?? null) ?? finished.stored?.kg ?? null,
-      independent: stockCount?.quantityKg != null || finished.stored !== null,
-      basis:
-        stockCount?.quantityKg != null
-          ? `Count of ${stockCount.observedOn}`
-          : finished.stored
-            ? "Stored status of each bale"
-            : past,
+      ...checkedBy(countOf("finished_stock", "quantityKg"), finished.stored?.kg ?? null, "Stored status of each bale"),
     },
   ];
 }

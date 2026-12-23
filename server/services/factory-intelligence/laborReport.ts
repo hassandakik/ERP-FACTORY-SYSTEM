@@ -1,6 +1,6 @@
 /** Labor Cost per KG: earned pay against KG, bales and hours. */
 import { monthOf, weekStart } from "@shared/factoryIntelligence/calendar";
-import type { IntelligenceReport, ReportRow, ReportTable } from "@shared/factoryIntelligence/report";
+import type { IntelligenceReport, ReportKpi, ReportRow, ReportTable } from "@shared/factoryIntelligence/report";
 import { type Amount, dec, percentOf, ratio, ZERO } from "./decimal";
 import { EMPTY_LABOR, type LaborFact, type LaborFacts, loadLaborFacts } from "./laborFacts";
 import {
@@ -121,6 +121,73 @@ function machineRows(labor: LaborFacts, facts: ProductionFacts): ReportRow[] {
   });
 }
 
+function laborKpis(
+  context: ReportContext,
+  labor: LaborFacts,
+  total: LaborFact,
+  made: ProductionFact,
+  rates: { perKg: Amount; previousPerKg: Amount }
+): ReportKpi[] {
+  const { perKg, previousPerKg } = rates;
+  const kind = labor.source === "payroll" ? "recorded" : "estimated";
+  const basis =
+    labor.source === "payroll"
+      ? "Payroll rows, spread evenly over the days they cover."
+      : "Accrued from attendance at each person's current pay rate; not posted payroll.";
+  const people = dec(total.people);
+  const money = (id: string, label: string, value: Amount, note: string, target = "person") =>
+    kpi(id, label, value, "money", kind, note, { table: target });
+  return [
+    kpi("cost_kg", "Labor cost per KG", perKg, "rate", kind, "Labor cost ÷ finished KG.", {
+      previous: previousPerKg,
+      table: "day",
+    }),
+    money("total", "Total labor cost", total.total, basis),
+    money("direct", "Direct labor", total.direct, "Departments that are not marked indirect.", "department"),
+    money("indirect", "Indirect labor", total.indirect, "Departments marked indirect in the settings.", "department"),
+    money(
+      "accrual",
+      "Salary accrual per day",
+      ratio(total.base.plus(total.transport), dec(labor.day.length)),
+      "Pay and transport ÷ days of the period.",
+      "day"
+    ),
+    money("overtime", "Overtime", total.overtime, "Approved attendance overtime × overtime rate."),
+    money("bonus", "Bonuses", total.bonus, "Worker bonuses and posted target bonuses, on their production date."),
+    kpi(
+      "hours",
+      "Labor hours",
+      total.hours,
+      "hours",
+      "estimated",
+      "Approved machine hours; otherwise attended days × scheduled hours.",
+      { table: "person" }
+    ),
+    kpi(
+      "cost_bale",
+      "Labor cost per bale",
+      ratio(total.total, dec(made.bales)),
+      "money",
+      kind,
+      "Labor cost ÷ finished bales."
+    ),
+    kpi("kg_person", "KG per employee", ratio(made.kg, people), "kg", "recorded", "Finished KG ÷ people who attended."),
+    kpi("kg_hour", "KG per labor hour", ratio(made.kg, total.hours), "kg", "estimated", "Finished KG ÷ labor hours."),
+    ...(context.selling
+      ? [
+          kpi(
+            "value_share",
+            "Labor as % of production value",
+            percentOf(total.total, made.value),
+            "percent",
+            "estimated",
+            "Labor cost ÷ production value."
+          ),
+        ]
+      : []),
+  ];
+}
+
 export async function laborReport(context: ReportContext): Promise<IntelligenceReport> {
   const before = previousContext(context);
   const [labor, facts] = await Promise.all([loadLaborFacts(context), loadProductionFacts(context)]);
@@ -142,77 +209,14 @@ export async function laborReport(context: ReportContext): Promise<IntelligenceR
       `Profit uses the assumed ${assumedPerKg ?? "(not set)"} USD per KG; this page shows the attendance accrual to compare it with.`,
       "info"
     );
-  const kind = labor.source === "payroll" ? "recorded" : "estimated";
-  const basis =
-    labor.source === "payroll"
-      ? "Payroll rows, spread evenly over the days they cover."
-      : "Accrued from attendance at each person's current pay rate; not posted payroll.";
   const days = trendRows(
     context,
     labor.day.map((day) => laborRow(day, byKey(facts.day).get(day.key) ?? EMPTY_FACT)),
     ["total", "kg"]
   ).map((row) => ({ ...row, cost_kg: cell(ratio(known(row.total), known(row.kg)), "rate") }));
-  const people = dec(total.people);
-  const money = (id: string, label: string, value: Amount, note: string, target = "person") =>
-    kpi(id, label, value, "money", kind, note, { table: target });
   return report(context, "labor-cost", {
     previous: context.allTime ? undefined : before,
-    kpis: [
-      kpi("cost_kg", "Labor cost per KG", perKg, "rate", kind, "Labor cost ÷ finished KG.", {
-        previous: previousPerKg,
-        table: "day",
-      }),
-      money("total", "Total labor cost", total.total, basis),
-      money("direct", "Direct labor", total.direct, "Departments that are not marked indirect.", "department"),
-      money("indirect", "Indirect labor", total.indirect, "Departments marked indirect in the settings.", "department"),
-      money(
-        "accrual",
-        "Salary accrual per day",
-        ratio(total.base.plus(total.transport), dec(labor.day.length)),
-        "Pay and transport ÷ days of the period.",
-        "day"
-      ),
-      money("overtime", "Overtime", total.overtime, "Approved attendance overtime × overtime rate."),
-      money("bonus", "Bonuses", total.bonus, "Worker bonuses and posted target bonuses, on their production date."),
-      kpi(
-        "hours",
-        "Labor hours",
-        total.hours,
-        "hours",
-        "estimated",
-        "Approved machine hours; otherwise attended days × scheduled hours.",
-        { table: "person" }
-      ),
-      kpi(
-        "cost_bale",
-        "Labor cost per bale",
-        ratio(total.total, dec(made.bales)),
-        "money",
-        kind,
-        "Labor cost ÷ finished bales."
-      ),
-      kpi(
-        "kg_person",
-        "KG per employee",
-        ratio(made.kg, people),
-        "kg",
-        "recorded",
-        "Finished KG ÷ people who attended."
-      ),
-      kpi("kg_hour", "KG per labor hour", ratio(made.kg, total.hours), "kg", "estimated", "Finished KG ÷ labor hours."),
-      ...(context.selling
-        ? [
-            kpi(
-              "value_share",
-              "Labor as % of production value",
-              percentOf(total.total, made.value),
-              "percent",
-              "estimated",
-              "Labor cost ÷ production value."
-            ),
-          ]
-        : []),
-    ],
+    kpis: laborKpis(context, labor, total, made, { perKg, previousPerKg }),
     charts: [
       {
         id: "trend",

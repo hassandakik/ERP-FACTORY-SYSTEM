@@ -8,10 +8,9 @@ import { scheduledMinutes } from "@shared/factoryIntelligence/calendar";
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { sqlArray } from "../../lib/sqlArray";
-import { UNASSIGNED } from "./baleSql";
+import { BALE_DAY, BALE_ELIGIBLE, UNASSIGNED } from "./baleSql";
 import { dec, ZERO } from "./decimal";
 import { type ReportContext, warn, once } from "./reportContext";
-import { productionBaleDateSql, productionBaleEligibleSql } from "../factory/productionBaleScope";
 
 export const LABOR_DIMENSIONS = ["total", "day", "month", "person", "department"] as const;
 export type LaborDimension = (typeof LABOR_DIMENSIONS)[number];
@@ -86,13 +85,13 @@ function accrualDays(context: ReportContext, through: string): SQL {
        ORDER BY worker_id, work_date, id DESC
     ),
     pieces AS (
-      SELECT b.finalized_by AS worker_id, ${sql.raw(productionBaleDateSql("b"))} AS day,
+      SELECT b.finalized_by AS worker_id, ${BALE_DAY} AS day,
              COUNT(*) AS bales, SUM(b.weight_kg) AS kg
         FROM factory_bales b
         JOIN factory_workers w ON w.id = b.finalized_by AND w.company_id = ${companyId}
          AND w.salary_type IN ('Per Bale', 'Per KG')
-       WHERE b.company_id = ${companyId} AND ${sql.raw(productionBaleEligibleSql("b"))}
-         AND ${sql.raw(productionBaleDateSql("b"))} BETWEEN ${from}::date AND ${through}::date
+       WHERE b.company_id = ${companyId} AND ${BALE_ELIGIBLE}
+         AND ${BALE_DAY} BETWEEN ${from}::date AND ${through}::date
        GROUP BY 1, 2
     ),
     worker_day AS (

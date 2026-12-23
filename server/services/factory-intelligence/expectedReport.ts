@@ -1,7 +1,7 @@
 /** Expected vs Actual Production. Variance is always actual less what was due by now. */
 import type Decimal from "decimal.js";
 import { addDays, monthOf, weekStart } from "@shared/factoryIntelligence/calendar";
-import type { IntelligenceReport } from "@shared/factoryIntelligence/report";
+import type { IntelligenceReport, ReportKpi } from "@shared/factoryIntelligence/report";
 import { type Amount, dec, minus, percentOf, sumKnown } from "./decimal";
 import { dayForecast } from "./breakEvenModel";
 import {
@@ -106,6 +106,49 @@ export async function loadTargetSummary(context: ReportContext, kg: Decimal): Pr
   return { target, achievement: percentOf(kg, target.kg.due), expected: target.kg.due };
 }
 
+function expectedKpis(context: ReportContext, target: FactoryTarget, total: ReturnType<typeof totalFact>): ReportKpi[] {
+  const achievement = percentOf(total.kg, target.kg.due);
+  const status = targetStatus(achievement, context.config.targets);
+  const today = context.from === context.today && context.to === context.today;
+  const bales = dec(total.bales);
+  return [
+    kpi("achievement", "Target achievement", achievement, "percent", "recorded", "Actual KG ÷ KG due by now.", {
+      tone:
+        status === "On target"
+          ? "good"
+          : status === "Near target"
+            ? "warn"
+            : status === "Below target"
+              ? "bad"
+              : undefined,
+      table: "day",
+    }),
+    kpi("actual", "Actual KG", total.kg, "kg", "recorded", "Finished bales of the period.", { table: "item" }),
+    kpi(
+      "due",
+      "Expected KG by now",
+      target.kg.due,
+      "kg",
+      "estimated",
+      `${SOURCE_NOTE[target.source]} Counted up to the current time.`,
+      { table: "hour" }
+    ),
+    kpi("variance", "Variance KG", minus(total.kg, target.kg.due), "kg", "estimated", "Actual less expected by now.", {
+      table: "day",
+    }),
+    kpi("full", "Full target KG", target.kg.full, "kg", "recorded", `${SOURCE_NOTE[target.source]} The whole period.`),
+    kpi("bales", "Actual bales", bales, "bales", "recorded", "Finished bales of the period."),
+    kpi(
+      "forecast",
+      "Forecast end of day KG",
+      today ? dayForecast(context, total.kg).endOfDayKg : null,
+      "kg",
+      "estimated",
+      "Today at the average pace so far."
+    ),
+  ];
+}
+
 export async function expectedReport(context: ReportContext): Promise<IntelligenceReport> {
   const historyDays = context.config.targets.historyDays;
   const [facts, history] = await Promise.all([
@@ -128,8 +171,6 @@ export async function expectedReport(context: ReportContext): Promise<Intelligen
   const machines = await machineLines(context, facts, stored);
   const workers = await workerLines(context, facts, stored);
   const batches = await batchTable(context, facts, history, stored);
-  const achievement = percentOf(total.kg, target.kg.due);
-  const today = context.from === context.today && context.to === context.today;
   const days = periodLines(facts, target, (day) => day);
   const mixNote = `Without its own target, a line gets its share of the factory target from the previous ${historyDays} days (estimated).`;
   const mix = (id: Mixable, title: string, first: string) =>
@@ -138,58 +179,8 @@ export async function expectedReport(context: ReportContext): Promise<Intelligen
       { id, title, first, detail: id, note: mixNote },
       mixLines(context, id, facts, history, target, stored)
     );
-  const status = targetStatus(achievement, context.config.targets);
-  const bales = dec(total.bales);
   return report(context, "expected-actual", {
-    kpis: [
-      kpi("achievement", "Target achievement", achievement, "percent", "recorded", "Actual KG ÷ KG due by now.", {
-        tone:
-          status === "On target"
-            ? "good"
-            : status === "Near target"
-              ? "warn"
-              : status === "Below target"
-                ? "bad"
-                : undefined,
-        table: "day",
-      }),
-      kpi("actual", "Actual KG", total.kg, "kg", "recorded", "Finished bales of the period.", { table: "item" }),
-      kpi(
-        "due",
-        "Expected KG by now",
-        target.kg.due,
-        "kg",
-        "estimated",
-        `${SOURCE_NOTE[target.source]} Counted up to the current time.`,
-        { table: "hour" }
-      ),
-      kpi(
-        "variance",
-        "Variance KG",
-        minus(total.kg, target.kg.due),
-        "kg",
-        "estimated",
-        "Actual less expected by now.",
-        { table: "day" }
-      ),
-      kpi(
-        "full",
-        "Full target KG",
-        target.kg.full,
-        "kg",
-        "recorded",
-        `${SOURCE_NOTE[target.source]} The whole period.`
-      ),
-      kpi("bales", "Actual bales", bales, "bales", "recorded", "Finished bales of the period."),
-      kpi(
-        "forecast",
-        "Forecast end of day KG",
-        today ? dayForecast(context, total.kg).endOfDayKg : null,
-        "kg",
-        "estimated",
-        "Today at the average pace so far."
-      ),
-    ],
+    kpis: expectedKpis(context, target, total),
     charts: [
       {
         id: "hour",

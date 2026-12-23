@@ -14333,6 +14333,102 @@
         }
       ],
       "reason": "The customer statement predicate is the canonical code-owned party-line rule; its only variable parts are the active company id and the zod-validated account id rendered by intLiteral, which rejects anything but a safe integer."
+    },
+    {
+      "id": "2e2166298dd4df29a90f",
+      "path": "server/services/factory-intelligence/baleSql.ts",
+      "kind": "sql.raw",
+      "context": "<module>",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "productionBaleEligibleSql(\"b\")",
+          "source": "productionBaleEligibleSql in server/services/factory/productionBaleScope.ts, called with the literal alias \"b\"",
+          "validation": "alias parameter typed as a literal union; evaluated once when the module loads"
+        }
+      ],
+      "reason": "The shared bale-eligibility predicate is code-owned SQL text; nothing from a request reaches it."
+    },
+    {
+      "id": "34b30bf789199ea777c8",
+      "path": "server/services/factory-intelligence/baleSql.ts",
+      "kind": "sql.raw",
+      "context": "<module>",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "productionBaleDateSql(\"b\")",
+          "source": "productionBaleDateSql in server/services/factory/productionBaleScope.ts, called with the literal alias \"b\"",
+          "validation": "alias parameter typed as a literal union; evaluated once when the module loads"
+        }
+      ],
+      "reason": "The shared production-date expression is code-owned SQL text; nothing from a request reaches it."
+    },
+    {
+      "id": "9d9ca44d3a405d3514a3",
+      "path": "tests/factory-intelligence-suite-db.test.ts",
+      "kind": "dynamic-identifier",
+      "context": "booksDigest",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "name",
+          "source": "information_schema.tables of the disposable test database",
+          "validation": "sql.identifier quoting of a catalog table name"
+        }
+      ],
+      "reason": "The test digests every table before and after reading reports to prove nothing was changed. Run only by vitest inside a rolled-back transaction."
+    },
+    {
+      "id": "baab9eaff01a6fec0112",
+      "path": "tests/factory-intelligence-suite-db.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "encodeURIComponent(JSON.stringify(plan))",
+          "source": "A literal plan object in the same test",
+          "validation": "Not SQL: it is URL-encoded into an HTTP query string and never reaches a database client"
+        }
+      ],
+      "reason": "An HTTP query string for the planning report request; the route validates it with a schema."
+    },
+    {
+      "id": "df2606ee90fdc813f093",
+      "path": "tests/helpers/factoryIntelligenceFixture.ts",
+      "kind": "indirect-query-text",
+      "context": "query",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "statement",
+          "source": "Parameter of the fixture query helper, typed SQL",
+          "validation": "Every caller passes a drizzle sql template written in the test source, with values bound as parameters"
+        }
+      ],
+      "reason": "Runs the fixture's own statements against the disposable test database inside a rolled-back transaction; no request or external data reaches it."
+    },
+    {
+      "id": "ff6edd5c218ebdb6285e",
+      "path": "server/services/factory-intelligence/detailRows.ts",
+      "kind": "dynamic-identifier",
+      "context": "pageOf",
+      "classification": "allowlisted-identifier",
+      "userControlled": "yes-validated",
+      "dynamicInputs": [
+        {
+          "expression": "sort",
+          "source": "request.sort, the sort query parameter of the detail endpoint",
+          "validation": "Used only when it equals the id of one of the code-owned columns of that detail list, otherwise the literal fallback is used; then quoted by sql.identifier"
+        }
+      ],
+      "reason": "Only a column id written in detailRows.ts can become the ORDER BY identifier; page and size are bound parameters."
     }
   ]
 }

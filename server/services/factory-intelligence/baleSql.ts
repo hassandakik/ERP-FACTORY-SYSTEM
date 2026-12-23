@@ -19,7 +19,9 @@ export interface BaleFilters {
   hour?: string;
 }
 
-const day = sql.raw(productionBaleDateSql("b"));
+/** The day a bale counts as produced, and whether it counts at all: the rules every production report uses. */
+export const BALE_DAY = sql.raw(productionBaleDateSql("b"));
+export const BALE_ELIGIBLE = sql.raw(productionBaleEligibleSql("b"));
 export const NO_CODE = "(no code)";
 export const UNASSIGNED = "(not recorded)";
 
@@ -64,7 +66,7 @@ function historicalPrice(context: PriceContext): SQL {
   const column = context.config.pricing.basis === "selling" ? "selling_price" : "production_price";
   return sql`(SELECT NULLIF(h.new_values ->> ${column}::text, '')::numeric FROM factory_row_history h
     WHERE h.company_id = ${context.companyId} AND h.table_name = 'factory_bale_products' AND h.record_id = b.product_id
-      AND h.new_values ? ${column}::text AND h.recorded_at < ${day} + 1
+      AND h.new_values ? ${column}::text AND h.recorded_at < ${BALE_DAY} + 1
     ORDER BY h.recorded_at DESC, h.id DESC LIMIT 1)`;
 }
 
@@ -87,7 +89,7 @@ export function baleCte(context: ReportContext, filters: BaleFilters = {}): SQL 
   return sql`
   price_list AS MATERIALIZED (${prices}),
   raw_bale AS MATERIALIZED (
-    SELECT b.id, ${day} AS day, b.reference_number, b.mix_batch_id, b.finalized_by, b.erp_location_id, b.status,
+    SELECT b.id, ${BALE_DAY} AS day, b.reference_number, b.mix_batch_id, b.finalized_by, b.erp_location_id, b.status,
            COALESCE(NULLIF(b.article_code, ''), ${NO_CODE}) AS item,
            COALESCE(NULLIF(p.name, ''), NULLIF(b.product_name, ''), NULLIF(b.article_code, ''), ${NO_CODE}) AS item_name,
            COALESCE(NULLIF(cat.name, ''), NULLIF(b.category, ''), ${UNASSIGNED}) AS category,
@@ -100,8 +102,8 @@ export function baleCte(context: ReportContext, filters: BaleFilters = {}): SQL 
       LEFT JOIN factory_bale_products p ON p.id = b.product_id AND p.company_id = ${companyId}
       LEFT JOIN factory_categories cat ON cat.id = p.category_id AND cat.company_id = ${companyId}
       LEFT JOIN price_list pl ON pl.article_code = b.article_code
-     WHERE b.company_id = ${companyId} AND ${sql.raw(productionBaleEligibleSql("b"))}
-       AND ${day} BETWEEN ${from}::date AND ${to}::date
+     WHERE b.company_id = ${companyId} AND ${BALE_ELIGIBLE}
+       AND ${BALE_DAY} BETWEEN ${from}::date AND ${to}::date
   ),
   press AS (
     SELECT DISTINCT ON (c.bale_id) c.bale_id, c.machine_id,
@@ -141,18 +143,18 @@ export function baleCte(context: ReportContext, filters: BaleFilters = {}): SQL 
 
 function baleConditions(filters: BaleFilters): SQL {
   const parts: SQL[] = [sql`TRUE`];
-  const equal = (column: string, value: string | undefined) => {
-    if (value !== undefined) parts.push(sql`${sql.raw(column)} = ${value}`);
+  const equal = (column: SQL, value: string | undefined) => {
+    if (value !== undefined) parts.push(sql`${column} = ${value}`);
   };
-  equal("d.day::text", filters.day);
-  equal("d.item", filters.item);
-  equal("d.category", filters.category);
-  equal("d.grade", filters.grade);
-  equal(`COALESCE(d.mix_batch_id::text, '${UNASSIGNED}')`, filters.batch);
-  equal(`COALESCE(d.finalized_by::text, '${UNASSIGNED}')`, filters.worker);
-  equal("d.department", filters.department);
-  equal("d.machine_key", filters.machine);
-  equal("d.destination", filters.destination);
-  equal("d.hour::text", filters.hour);
+  equal(sql`d.day::text`, filters.day);
+  equal(sql`d.item`, filters.item);
+  equal(sql`d.category`, filters.category);
+  equal(sql`d.grade`, filters.grade);
+  equal(sql`COALESCE(d.mix_batch_id::text, ${UNASSIGNED})`, filters.batch);
+  equal(sql`COALESCE(d.finalized_by::text, ${UNASSIGNED})`, filters.worker);
+  equal(sql`d.department`, filters.department);
+  equal(sql`d.machine_key`, filters.machine);
+  equal(sql`d.destination`, filters.destination);
+  equal(sql`d.hour::text`, filters.hour);
   return sql.join(parts, sql` AND `);
 }

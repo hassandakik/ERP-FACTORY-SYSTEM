@@ -1,6 +1,5 @@
 // Extracted from ./FactoryRoutes.tsx
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { INTELLIGENCE_FEATURES, INTELLIGENCE_SETTINGS_ROUTE } from "@shared/factoryIntelligence/features";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { Route, Redirect } from "wouter";
 import type { ShellUser } from "@/app/shellUser";
@@ -75,12 +74,45 @@ export interface FactoryPartiesAndAdminRoutesArgs {
   isAdminOwnerOrDev: boolean;
 }
 
+/** The ten optional analysis pages; the access guard keeps a switched-off one closed. */
+function ownerIntelligenceRoutes() {
+  return (
+    <>
+      <Route path="/factory/owner-control-dashboard">
+        {() => <FactoryIntelligenceFeature feature="owner-dashboard" />}
+      </Route>
+      <Route path="/factory/intelligence/live-profit">
+        {() => <FactoryIntelligenceFeature feature="live-profit" />}
+      </Route>
+      <Route path="/factory/intelligence/break-even">{() => <FactoryIntelligenceFeature feature="break-even" />}</Route>
+      <Route path="/factory/intelligence/expected-actual">
+        {() => <FactoryIntelligenceFeature feature="expected-actual" />}
+      </Route>
+      <Route path="/factory/intelligence/price-simulator">
+        {() => <FactoryIntelligenceFeature feature="price-simulator" />}
+      </Route>
+      <Route path="/factory/intelligence/labor-cost">{() => <FactoryIntelligenceFeature feature="labor-cost" />}</Route>
+      <Route path="/factory/intelligence/stock-aging">
+        {() => <FactoryIntelligenceFeature feature="stock-aging" />}
+      </Route>
+      <Route path="/factory/intelligence/dead-stock">{() => <FactoryIntelligenceFeature feature="dead-stock" />}</Route>
+      <Route path="/factory/intelligence/production-planning">
+        {() => <FactoryIntelligenceFeature feature="production-planning" />}
+      </Route>
+      <Route path="/factory/intelligence/balance-control">
+        {() => <FactoryIntelligenceFeature feature="balance-control" />}
+      </Route>
+      <Route path="/factory/intelligence-settings" component={FactoryIntelligenceSettings} />
+    </>
+  );
+}
+
 /**
  * The second half of the Factory route table, in its original order. It is
  * returned as a fragment because wouter's <Switch> flattens fragments, so these
  * routes are matched exactly as if they were written inline after the first half.
  */
-export function factoryPartiesAndAdminRoutes({
+function partiesAndAdminRoutes({
   user,
   myAccess,
   factoryDefaultPage,
@@ -160,12 +192,6 @@ export function factoryPartiesAndAdminRoutes({
       </Route>
       <Route path="/factory/intelligence/mhd-view" component={FactoryMhdViewManagerPage} />
       <Route path="/factory/intelligence/settings" component={FactoryIntelSettings} />
-      {INTELLIGENCE_FEATURES.map(({ key, route }) => (
-        <Route key={key} path={route}>
-          {() => <FactoryIntelligenceFeature feature={key} />}
-        </Route>
-      ))}
-      <Route path={INTELLIGENCE_SETTINGS_ROUTE} component={FactoryIntelligenceSettings} />
       {isDeveloper && <Route path="/factory/spreadsheet" component={SpreadsheetEditor} />}
       {isDeveloper && <Route path="/factory/chat" component={Chat} />}
       <Route path="/factory/conflicts" component={ConflictCenter} />
@@ -204,6 +230,16 @@ export function factoryPartiesAndAdminRoutes({
       <Route path="/factory/rental/payments" component={FactoryRentalPayments} />
       {isAdminOrDev && <Route path="/balance-repair" component={BalanceRepair} />}
       <Route>{myAccess !== undefined ? <Redirect replace to={factoryDefaultPage} /> : null}</Route>
+    </>
+  );
+}
+
+/** The analysis pages, then the rest: the last route of the second half matches everything. */
+export function factoryPartiesAndAdminRoutes(args: FactoryPartiesAndAdminRoutesArgs) {
+  return (
+    <>
+      {ownerIntelligenceRoutes()}
+      {partiesAndAdminRoutes(args)}
     </>
   );
 }

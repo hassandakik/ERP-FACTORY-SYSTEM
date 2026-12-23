@@ -5,7 +5,7 @@ import { factoryIntelligenceObservations } from "@shared/schema";
 import { addDays } from "@shared/factoryIntelligence/calendar";
 import { db } from "../../db";
 import { firstRow, resultRows } from "../../lib/queryResult";
-import { productionBaleDateSql } from "../factory/productionBaleScope";
+import { BALE_DAY } from "./baleSql";
 import { dec, ZERO } from "./decimal";
 import type { ReportContext } from "./reportContext";
 import { exitCte, stockCte } from "./stockSql";
@@ -105,14 +105,13 @@ export const NONE: Quantity = { bales: 0, kg: ZERO };
 
 export async function loadFinishedFlow(context: ReportContext): Promise<FinishedFlow> {
   const { companyId, from, to, today, timezone } = context;
-  const day = sql.raw(productionBaleDateSql("b"));
   const rows = resultRows<{ kind: string; bales: string; kg: string | null }>(
     await db.execute(sql`
       WITH ${exitCte(companyId, timezone)},
       life AS (
-        SELECT b.weight_kg AS kg, ${day} AS made,
+        SELECT b.weight_kg AS kg, ${BALE_DAY} AS made,
                -- A sale dated before its production still leaves stock only once the bale exists.
-               CASE WHEN e.day IS NOT NULL THEN GREATEST(e.day, ${day}) END AS gone, e.kind FROM factory_bales b LEFT JOIN last_exit e ON e.bale_id = b.id
+               CASE WHEN e.day IS NOT NULL THEN GREATEST(e.day, ${BALE_DAY}) END AS gone, e.kind FROM factory_bales b LEFT JOIN last_exit e ON e.bale_id = b.id
          WHERE b.company_id = ${companyId} AND b.status <> 'PENDING_PRESSING'
       )
       SELECT 'opening' AS kind, COUNT(*) AS bales, SUM(kg) AS kg FROM life WHERE made < ${from}::date AND (gone IS NULL OR gone >= ${from}::date)
