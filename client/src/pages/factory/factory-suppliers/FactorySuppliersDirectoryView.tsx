@@ -47,18 +47,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
               className="h-10 w-full rounded-xl border-border bg-white ps-10 text-foreground placeholder:text-muted-foreground dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)] dark:text-white"
             />
           </div>
-          {model.canCreateSupplier && (
-            <Button
-              className="h-10 shrink-0 rounded-xl bg-blue-600 px-4 font-semibold text-white shadow-md shadow-blue-600/15 hover:bg-blue-500 "
-              onClick={() => {
-                model.resetForm();
-                model.setCreateOpen(true);
-              }}
-            >
-              <Plus className="me-2 h-4 w-4" />
-              Add Supplier
-            </Button>
-          )}
+          {model.canCreateSupplier && <NewSupplierButton model={model} />}
         </div>
       </div>
 
@@ -113,21 +102,8 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
 
       <div className="flex flex-wrap items-center gap-3">
         <Select value={model.activeFilter} onValueChange={(value) => model.setActiveFilter(value as SupplierFilter)}>
-          <SelectTrigger
-            className="h-10 w-44 rounded-xl border-border bg-white dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)]"
-            aria-label="Filter"
-            data-testid="select-supplier-filter"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All</SelectItem>
-            <SelectItem value="brokers">Brokers</SelectItem>
-            <SelectItem value="standalone">Standalone</SelectItem>
-            <SelectItem value="with-balance">With Balance</SelectItem>
-            <SelectItem value="zero-balance">Zero Balance</SelectItem>
-            <SelectItem value="has-foreign">Has Foreign Currency</SelectItem>
-          </SelectContent>
+          <SupplierFilterTrigger />
+          <SupplierFilterOptions />
         </Select>
         <div className="flex items-center gap-2 rounded-xl border border-border bg-white px-3 py-2 dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)]">
           <Switch
@@ -284,5 +260,45 @@ function SupplierDirectoryBalance({
         </div>
       )}
     </div>
+  );
+}
+
+function SupplierFilterOptions() {
+  return (
+    <SelectContent>
+      <SelectItem value="all">All</SelectItem>
+      <SelectItem value="brokers">Brokers</SelectItem>
+      <SelectItem value="standalone">Standalone</SelectItem>
+      <SelectItem value="with-balance">With Balance</SelectItem>
+      <SelectItem value="zero-balance">Zero Balance</SelectItem>
+      <SelectItem value="has-foreign">Has Foreign Currency</SelectItem>
+    </SelectContent>
+  );
+}
+
+function SupplierFilterTrigger() {
+  return (
+    <SelectTrigger
+      className="h-10 w-44 rounded-xl border-border bg-white dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)]"
+      aria-label="Filter"
+      data-testid="select-supplier-filter"
+    >
+      <SelectValue />
+    </SelectTrigger>
+  );
+}
+
+function NewSupplierButton({ model }: { model: SuppliersModel }) {
+  return (
+    <Button
+      className="h-10 shrink-0 rounded-xl bg-blue-600 px-4 font-semibold text-white shadow-md shadow-blue-600/15 hover:bg-blue-500 "
+      onClick={() => {
+        model.resetForm();
+        model.setCreateOpen(true);
+      }}
+    >
+      <Plus className="me-2 h-4 w-4" />
+      Add Supplier
+    </Button>
   );
 }

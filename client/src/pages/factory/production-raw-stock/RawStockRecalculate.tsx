@@ -156,21 +156,33 @@ export default function RawStockRecalculate() {
       {!tabError && <RawStockPartialFixPanel rawStock={rawStock} />}
 
       {/* Batch detail dialog */}
-      <Dialog open={detailBatchId !== null} onOpenChange={(open) => !open && setDetailBatchId(null)}>
-        <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
-          <DialogHeader className="sr-only">
-            <DialogTitle>Mix Batch Detail</DialogTitle>
-            <DialogDescription>Sources, bales, and cost breakdown for this mix batch.</DialogDescription>
-          </DialogHeader>
-          {detailBatchId !== null && (
-            <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-              <BatchDetail batchId={detailBatchId} onBack={() => setDetailBatchId(null)} />
-            </Suspense>
-          )}
-        </DialogContent>
-      </Dialog>
+      <BatchDetailDialog detailBatchId={detailBatchId} setDetailBatchId={setDetailBatchId} />
 
       {AdminDialog}
     </div>
+  );
+}
+
+function BatchDetailDialog({
+  detailBatchId,
+  setDetailBatchId,
+}: {
+  detailBatchId: number | null;
+  setDetailBatchId: (id: number | null) => void;
+}) {
+  return (
+    <Dialog open={detailBatchId !== null} onOpenChange={(open) => !open && setDetailBatchId(null)}>
+      <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
+        <DialogHeader className="sr-only">
+          <DialogTitle>Mix Batch Detail</DialogTitle>
+          <DialogDescription>Sources, bales, and cost breakdown for this mix batch.</DialogDescription>
+        </DialogHeader>
+        {detailBatchId !== null && (
+          <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+            <BatchDetail batchId={detailBatchId} onBack={() => setDetailBatchId(null)} />
+          </Suspense>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

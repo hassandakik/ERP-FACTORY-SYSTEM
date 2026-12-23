@@ -49,18 +49,7 @@ export function FactoryReprintLabelsSectionContent({
       {/* Desktop table */}
       <div className="hidden sm:block rounded-md border overflow-x-auto">
         <table className="text-sm w-full">
-          <thead className="sticky top-0 z-30 bg-muted">
-            <tr className="h-10">
-              <th className="w-10 px-3">
-                <span className="sr-only">Select</span>
-              </th>
-              <th className="text-start px-3 font-medium">Reference No.</th>
-              <th className="text-start px-3 font-medium">Bale Name</th>
-              <th className="text-start px-3 font-medium">Article Code</th>
-              <th className="text-end px-3 font-medium">Weight (KG)</th>
-              <th className="text-end px-3 font-medium">Pcs</th>
-            </tr>
-          </thead>
+          <ReprintTableHead />
           <tbody>
             {filteredBales.map((row) => {
               const checked = selectedIds.has(row.bale.id);
@@ -146,5 +135,22 @@ export function FactoryReprintLabelsSectionContent({
         })}
       </div>
     </>
+  );
+}
+
+function ReprintTableHead() {
+  return (
+    <thead className="sticky top-0 z-30 bg-muted">
+      <tr className="h-10">
+        <th className="w-10 px-3">
+          <span className="sr-only">Select</span>
+        </th>
+        <th className="text-start px-3 font-medium">Reference No.</th>
+        <th className="text-start px-3 font-medium">Bale Name</th>
+        <th className="text-start px-3 font-medium">Article Code</th>
+        <th className="text-end px-3 font-medium">Weight (KG)</th>
+        <th className="text-end px-3 font-medium">Pcs</th>
+      </tr>
+    </thead>
   );
 }

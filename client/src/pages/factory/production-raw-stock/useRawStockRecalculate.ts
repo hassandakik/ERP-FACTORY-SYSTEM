@@ -139,13 +139,11 @@ export function useRawStockRecalculate() {
     toast,
     wrapAdminAction,
   });
-  const {
-    partialOffloadApplyMutation,
-    partialOffloadError,
-    partialOffloadLoading,
-    partialOffloadScan,
-    refetchPartialOffload,
-  } = useRawStockPartialOffloadScan({ activeTab, modeApiRequest, toast });
+  const { partialOffloadError, ...partialOffload } = useRawStockPartialOffloadScan({
+    activeTab,
+    modeApiRequest,
+    toast,
+  });
 
   return {
     tabError: tabError ?? (activeTab === "partialfix" ? partialOffloadError : null),
@@ -237,9 +235,6 @@ export function useRawStockRecalculate() {
     handleFixAllSources,
     sourceMismatchFixMutation,
     handleFixSourceMismatches,
-    partialOffloadScan,
-    partialOffloadLoading,
-    refetchPartialOffload,
-    partialOffloadApplyMutation,
+    ...partialOffload,
   };
 }

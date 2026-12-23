@@ -99,25 +99,7 @@ export default function ChatbotSettings() {
         backTarget="/settings"
       />
 
-      {chatStatus && !chatStatus.hasApiKey && (
-        <Card className="border-warning-soft-border bg-warning-soft">
-          <CardContent className="pt-4">
-            <div className="flex items-center gap-3">
-              <Bot className="h-5 w-5 text-warning-soft-foreground" />
-              <p className="text-sm">
-                <span className="font-medium">API Key Missing:</span> The {chatStatus?.providerName || "AI"} API key is
-                not configured. Please add the{" "}
-                {chatStatus?.selectedProvider === "chatgpt"
-                  ? "OPENAI_API_KEY"
-                  : chatStatus?.selectedProvider === "grok"
-                    ? "XAI_API_KEY"
-                    : "GEMINI_API_KEY"}{" "}
-                secret in the Secrets tab to enable the AI chatbot.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      {chatStatus && !chatStatus.hasApiKey && <MissingApiKeyCard chatStatus={chatStatus} />}
 
       {chatStatus?.isAdminOrOwner && (
         <Card>
@@ -229,5 +211,27 @@ export default function ChatbotSettings() {
         />
       </Tabs>
     </div>
+  );
+}
+
+function MissingApiKeyCard({ chatStatus }: { chatStatus: ReturnType<typeof useChatbotSettingsState>["chatStatus"] }) {
+  return (
+    <Card className="border-warning-soft-border bg-warning-soft">
+      <CardContent className="pt-4">
+        <div className="flex items-center gap-3">
+          <Bot className="h-5 w-5 text-warning-soft-foreground" />
+          <p className="text-sm">
+            <span className="font-medium">API Key Missing:</span> The {chatStatus?.providerName || "AI"} API key is not
+            configured. Please add the{" "}
+            {chatStatus?.selectedProvider === "chatgpt"
+              ? "OPENAI_API_KEY"
+              : chatStatus?.selectedProvider === "grok"
+                ? "XAI_API_KEY"
+                : "GEMINI_API_KEY"}{" "}
+            secret in the Secrets tab to enable the AI chatbot.
+          </p>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

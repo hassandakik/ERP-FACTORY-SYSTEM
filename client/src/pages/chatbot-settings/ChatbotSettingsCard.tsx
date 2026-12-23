@@ -60,16 +60,7 @@ export function ChatbotSettingsCard({
   );
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <GitBranch className="h-5 w-5" />
-          GitHub Integration
-        </CardTitle>
-        <CardDescription>
-          Store your repository URL and a GitHub token separately — the token is never returned to the browser and is
-          composed server-side when pushing.
-        </CardDescription>
-      </CardHeader>
+      <GithubCardHeader />
       <CardContent className="space-y-4">
         {githubLoading ? (
           <LoadingState />
@@ -129,5 +120,20 @@ export function ChatbotSettingsCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function GithubCardHeader() {
+  return (
+    <CardHeader className="pb-3">
+      <CardTitle className="flex items-center gap-2 text-lg">
+        <GitBranch className="h-5 w-5" />
+        GitHub Integration
+      </CardTitle>
+      <CardDescription>
+        Store your repository URL and a GitHub token separately — the token is never returned to the browser and is
+        composed server-side when pushing.
+      </CardDescription>
+    </CardHeader>
   );
 }

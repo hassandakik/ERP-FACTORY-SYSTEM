@@ -70,19 +70,7 @@ export function SupplierFxConversionDialog({
         {(() => {
           const isSelf = fxConversionForm.toSupplierId === fxConversionForm.fromSupplierId;
           const renderDialogDescription = () => (
-            <DialogDescription>
-              {fxConversionForm.selectedCurrency === "USD"
-                ? parseFloat(fxConversionForm.commissionBalance || "0") > 0
-                  ? isSelf
-                    ? "Direct settlement: records this USD commission as settled. Not a voucher payment."
-                    : "Direct transfer: moves this USD commission from the linked supplier to the broker at 1:1 rate. Not a voucher payment."
-                  : isSelf
-                    ? "Direct settlement: records this USD freight obligation as settled. Not a voucher payment."
-                    : "Direct transfer: moves this USD freight obligation from the linked supplier to the broker at 1:1 rate. Not a voucher payment."
-                : isSelf
-                  ? "Internal settlement: records the USD amount paid to settle this supplier's foreign currency balance. Not a voucher payment."
-                  : "Internal settlement: records the USD cost of settling this linked supplier's foreign currency balance into the broker's pool. Not a voucher payment."}
-            </DialogDescription>
+            <FxConversionDescription fxConversionForm={fxConversionForm} isSelf={isSelf} />
           );
           return (
             <DialogHeader>
@@ -158,12 +146,7 @@ export function SupplierFxConversionDialog({
           </div>
 
           {fxConversionForm.selectedCurrency === "USD" ? (
-            <div className="flex items-center gap-2 p-3 rounded-md bg-muted/50 text-sm text-muted-foreground">
-              <span>
-                Rate: <span className="font-medium text-foreground">1 USD = 1 USD</span> (direct transfer, no FX
-                conversion)
-              </span>
-            </div>
+            <FxConversionDirection />
           ) : (
             <div>
               <Label htmlFor="factory-supplier-fxconversion-2">
@@ -236,5 +219,39 @@ export function SupplierFxConversionDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function FxConversionDirection() {
+  return (
+    <div className="flex items-center gap-2 p-3 rounded-md bg-muted/50 text-sm text-muted-foreground">
+      <span>
+        Rate: <span className="font-medium text-foreground">1 USD = 1 USD</span> (direct transfer, no FX conversion)
+      </span>
+    </div>
+  );
+}
+
+function FxConversionDescription({
+  fxConversionForm,
+  isSelf,
+}: {
+  fxConversionForm: FxConversionForm;
+  isSelf: boolean;
+}) {
+  return (
+    <DialogDescription>
+      {fxConversionForm.selectedCurrency === "USD"
+        ? parseFloat(fxConversionForm.commissionBalance || "0") > 0
+          ? isSelf
+            ? "Direct settlement: records this USD commission as settled. Not a voucher payment."
+            : "Direct transfer: moves this USD commission from the linked supplier to the broker at 1:1 rate. Not a voucher payment."
+          : isSelf
+            ? "Direct settlement: records this USD freight obligation as settled. Not a voucher payment."
+            : "Direct transfer: moves this USD freight obligation from the linked supplier to the broker at 1:1 rate. Not a voucher payment."
+        : isSelf
+          ? "Internal settlement: records the USD amount paid to settle this supplier's foreign currency balance. Not a voucher payment."
+          : "Internal settlement: records the USD cost of settling this linked supplier's foreign currency balance into the broker's pool. Not a voucher payment."}
+    </DialogDescription>
   );
 }

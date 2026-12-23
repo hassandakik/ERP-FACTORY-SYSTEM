@@ -92,19 +92,24 @@ export function FactorySuppliersBrokerBranch({ model }: { model: SuppliersModel 
           }
         />
       )}
-      <AssignContainersDialog
-        key={model.assignTarget?.id ?? "closed"}
-        open={!!model.assignTarget}
-        onClose={() => model.setAssignTarget(null)}
-        linkedSupplier={model.assignTarget}
-        containers={model.directContainers}
-        onAssign={(containerIds) => {
-          if (model.assignTarget)
-            model.assignContainersMutation.mutate({ containerIds, targetSupplierId: model.assignTarget.id });
-        }}
-        isPending={model.assignContainersMutation.isPending}
-      />
+      <BrokerAssignContainers key={model.assignTarget?.id ?? "closed"} model={model} />
       <FactorySuppliersDialogBundle model={model} />
     </>
+  );
+}
+
+function BrokerAssignContainers({ model }: { model: SuppliersModel }) {
+  return (
+    <AssignContainersDialog
+      open={!!model.assignTarget}
+      onClose={() => model.setAssignTarget(null)}
+      linkedSupplier={model.assignTarget}
+      containers={model.directContainers}
+      onAssign={(containerIds) => {
+        if (model.assignTarget)
+          model.assignContainersMutation.mutate({ containerIds, targetSupplierId: model.assignTarget.id });
+      }}
+      isPending={model.assignContainersMutation.isPending}
+    />
   );
 }

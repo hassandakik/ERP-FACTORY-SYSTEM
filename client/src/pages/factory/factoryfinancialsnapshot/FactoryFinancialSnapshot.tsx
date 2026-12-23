@@ -191,15 +191,7 @@ export default function FactoryFinancialSnapshot() {
           <FactoryFinancialSnapshotAccounts m={m} />
 
           {/* ── Disclaimer ───────────────────────────────────────────────── */}
-          <div className="flex items-start gap-2 rounded-md border border-muted bg-muted/30 p-3 text-xs text-muted-foreground">
-            <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-            <span>
-              Values are sourced from the Net Position. Raw material value uses the Factory Raw Material Stock figure.
-              Mix batches on table uses the Balance on Table figure. Supplier balances is the sum of all suppliers in
-              USD including brokers. Customer credit is the sum of all customer balances. Cash &amp; Bank and Freight /
-              Embassy / Shipping accounts are manually configured using the + button.
-            </span>
-          </div>
+          <SnapshotSourceNote />
         </div>
       </div>
 
@@ -224,50 +216,70 @@ export default function FactoryFinancialSnapshot() {
               data-testid="input-picker-search"
             />
           </div>
-          <div className="overflow-y-auto flex-1 p-2">
-            {m.pickerAccounts.length === 0 && (
-              <p className="text-xs text-muted-foreground text-center py-6">
-                {m.pickerSearch ? "No accounts match your search" : "All accounts already selected"}
-              </p>
-            )}
-            {m.pickerAccounts.map((acct, i) => {
-              const accountId = pinKey(acct);
-              const side = acct.side;
-              const signedBal = side === "forUs" ? acct.value : -acct.value;
-              return (
-                <button
-                  key={`${accountId}-${i}`}
-                  className="w-full flex items-center justify-between gap-3 py-2 px-3 rounded-md hover-elevate text-start"
-                  onClick={() => {
-                    if (!m.pickerFor) return;
-                    m.addAccountMutation.mutate({
-                      type: m.pickerFor,
-                      body: { accountId, accountType: "ledger", accountName: acct.name },
-                    });
-                    m.setPickerFor(null);
-                  }}
-                  disabled={m.addAccountMutation.isPending}
-                  data-testid={`button-picker-account-${accountId}`}
-                >
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-foreground truncate">{acct.name}</p>
-                    {acct.code && (
-                      <p className="text-xs text-muted-foreground">
-                        {acct.code} · {acct.category}
-                      </p>
-                    )}
-                  </div>
-                  <span
-                    className={`text-sm font-mono shrink-0 ${signedBal >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
-                  >
-                    {usd(signedBal)}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <PickerAccountList m={m} />
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function SnapshotSourceNote() {
+  return (
+    <div className="flex items-start gap-2 rounded-md border border-muted bg-muted/30 p-3 text-xs text-muted-foreground">
+      <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+      <span>
+        Values are sourced from the Net Position. Raw material value uses the Factory Raw Material Stock figure. Mix
+        batches on table uses the Balance on Table figure. Supplier balances is the sum of all suppliers in USD
+        including brokers. Customer credit is the sum of all customer balances. Cash &amp; Bank and Freight / Embassy /
+        Shipping accounts are manually configured using the + button.
+      </span>
+    </div>
+  );
+}
+
+function PickerAccountList({ m }: { m: ReturnType<typeof useFactoryFinancialSnapshotPageModel> }) {
+  return (
+    <div className="overflow-y-auto flex-1 p-2">
+      {m.pickerAccounts.length === 0 && (
+        <p className="text-xs text-muted-foreground text-center py-6">
+          {m.pickerSearch ? "No accounts match your search" : "All accounts already selected"}
+        </p>
+      )}
+      {m.pickerAccounts.map((acct, i) => {
+        const accountId = pinKey(acct);
+        const side = acct.side;
+        const signedBal = side === "forUs" ? acct.value : -acct.value;
+        return (
+          <button
+            key={`${accountId}-${i}`}
+            className="w-full flex items-center justify-between gap-3 py-2 px-3 rounded-md hover-elevate text-start"
+            onClick={() => {
+              if (!m.pickerFor) return;
+              m.addAccountMutation.mutate({
+                type: m.pickerFor,
+                body: { accountId, accountType: "ledger", accountName: acct.name },
+              });
+              m.setPickerFor(null);
+            }}
+            disabled={m.addAccountMutation.isPending}
+            data-testid={`button-picker-account-${accountId}`}
+          >
+            <div className="flex-1 min-w-0">
+              <p className="text-sm text-foreground truncate">{acct.name}</p>
+              {acct.code && (
+                <p className="text-xs text-muted-foreground">
+                  {acct.code} · {acct.category}
+                </p>
+              )}
+            </div>
+            <span
+              className={`text-sm font-mono shrink-0 ${signedBal >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
+            >
+              {usd(signedBal)}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

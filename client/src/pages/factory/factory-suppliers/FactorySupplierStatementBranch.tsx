@@ -33,6 +33,16 @@ function typeBadge(type: string) {
   );
 }
 
+/** Delete the supplier on screen, then leave its statement. */
+function deleteStatementSupplier(model: SuppliersModel, id: number) {
+  model.permanentDeleteMutation.mutate(id, {
+    onSuccess: () => {
+      model.setStatementSupplierId(null);
+      model.setStatementReturnToParent(false);
+    },
+  });
+}
+
 export function FactorySupplierStatementBranch({ model }: { model: SuppliersModel }) {
   const rows = model.statementData?.statement || [];
   const payments = model.statementData?.payments || [];
@@ -177,15 +187,7 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
         }
         onDeleteSupplier={
           model.canChangeExistingRecords
-            ? (id) =>
-                model.wrapAdminAction(() => {
-                  model.permanentDeleteMutation.mutate(id, {
-                    onSuccess: () => {
-                      model.setStatementSupplierId(null);
-                      model.setStatementReturnToParent(false);
-                    },
-                  });
-                }, "Delete Supplier")
+            ? (id) => model.wrapAdminAction(() => deleteStatementSupplier(model, id), "Delete Supplier")
             : undefined
         }
         canRecordFxTransfer={model.canRecordFxTransfer}

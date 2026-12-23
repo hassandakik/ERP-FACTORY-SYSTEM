@@ -18,6 +18,12 @@ export interface ColorRow {
   lastModified: number | null;
 }
 
+async function fetchColors(): Promise<ColorRow[]> {
+  const response = await fetch("/api/factory/label-design-colors", { credentials: "include" });
+  if (!response.ok) throw new Error(await response.text());
+  return response.json();
+}
+
 export function useLabelBannersSettingsData() {
   const { toast } = useToast();
   const selectedCompany = useOptionalCompany()?.selectedCompany;
@@ -47,11 +53,7 @@ export function useLabelBannersSettingsData() {
   } = useQuery<ColorRow[]>({
     queryKey: companyQueryKey("/api/factory/label-design-colors", selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
-    queryFn: () =>
-      fetch("/api/factory/label-design-colors", { credentials: "include" }).then(async (r) => {
-        if (!r.ok) throw new Error(await r.text());
-        return r.json();
-      }),
+    queryFn: fetchColors,
   });
   const colors: ColorRow[] = Array.isArray(rawColors) ? rawColors : [];
 
@@ -86,10 +88,7 @@ export function useLabelBannersSettingsData() {
   const revertMutation = useMutation({
     mutationFn: async (slug: string) => {
       setRevertingSlot(slug);
-      const res = await fetch(`/api/factory/label-banners/${slug}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
+      const res = await fetch(`/api/factory/label-banners/${slug}`, { method: "DELETE", credentials: "include" });
       if (!res.ok) throw new Error((await res.json()).message ?? "Remove image failed");
       return res.json();
     },

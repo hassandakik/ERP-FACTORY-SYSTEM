@@ -76,13 +76,7 @@ export default function FactoryBrokerVisualStatement() {
         <p className="text-sm text-muted-foreground">Select a broker to view the statement.</p>
       )}
 
-      {brokerId && isLoading && (
-        <div className="space-y-3">
-          {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-10 w-full" />
-          ))}
-        </div>
-      )}
+      {brokerId && isLoading && <StatementSkeleton />}
 
       {brokerId && error && <ErrorState onAction={() => void refetch()} actionLabel="Try again" />}
 
@@ -115,6 +109,16 @@ export default function FactoryBrokerVisualStatement() {
           />
         </div>
       )}
+    </div>
+  );
+}
+
+function StatementSkeleton() {
+  return (
+    <div className="space-y-3">
+      {[1, 2, 3, 4].map((i) => (
+        <Skeleton key={i} className="h-10 w-full" />
+      ))}
     </div>
   );
 }

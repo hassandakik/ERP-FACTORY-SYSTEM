@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { searchAny } from "@shared/searchNormalization";
 import { CheckCircle, Loader2, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -95,37 +95,14 @@ export function WhatsAppGroupCard({ title, description, name, savedGroupId, save
               onChange={(event) => setSearch(event.target.value)}
               data-testid={`input-${name}-wa-search`}
             />
-            <div className="border rounded-md max-h-48 overflow-y-auto text-sm">
-              {chats.isLoading && (
-                <p className="text-muted-foreground text-center py-4">
-                  <Loader2 className="h-4 w-4 inline me-1 animate-spin" />
-                  Loading chats…
-                </p>
-              )}
-              {chats.error && (
-                <p role="alert" className="text-destructive text-center py-4">
-                  {chats.error.message}
-                </p>
-              )}
-              {chats.data && shown.length === 0 && (
-                <p className="text-muted-foreground text-center py-4">No chats found</p>
-              )}
-              {shown.map((chat) => (
-                <button
-                  key={chat.id}
-                  type="button"
-                  aria-pressed={picked === chat.id}
-                  onClick={() => setPicked(chat.id)}
-                  className={`w-full text-start px-3 py-2 hover-elevate transition-colors ${
-                    picked === chat.id ? "bg-primary/10 text-primary font-medium" : ""
-                  }`}
-                  data-testid={`option-${name}-wa-chat-${chat.id}`}
-                >
-                  <div className="font-medium">{chat.name || chat.id}</div>
-                  <div className="text-xs text-muted-foreground">{groupsOnly ? chat.id : chat.type}</div>
-                </button>
-              ))}
-            </div>
+            <ChatChoices
+              chats={chats}
+              shown={shown}
+              picked={picked}
+              setPicked={setPicked}
+              name={name}
+              groupsOnly={groupsOnly}
+            />
             {picked && (
               <p className="text-xs text-muted-foreground">
                 Selected: <span className="font-medium">{nameOf(picked)}</span>
@@ -153,5 +130,53 @@ export function WhatsAppGroupCard({ title, description, name, savedGroupId, save
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function ChatChoices({
+  chats,
+  shown,
+  picked,
+  setPicked,
+  name,
+  groupsOnly,
+}: {
+  chats: UseQueryResult<WaChat[]>;
+  shown: WaChat[];
+  picked: string | null;
+  setPicked: (id: string) => void;
+  name: string;
+  groupsOnly: boolean;
+}) {
+  return (
+    <div className="border rounded-md max-h-48 overflow-y-auto text-sm">
+      {chats.isLoading && (
+        <p className="text-muted-foreground text-center py-4">
+          <Loader2 className="h-4 w-4 inline me-1 animate-spin" />
+          Loading chats…
+        </p>
+      )}
+      {chats.error && (
+        <p role="alert" className="text-destructive text-center py-4">
+          {chats.error.message}
+        </p>
+      )}
+      {chats.data && shown.length === 0 && <p className="text-muted-foreground text-center py-4">No chats found</p>}
+      {shown.map((chat) => (
+        <button
+          key={chat.id}
+          type="button"
+          aria-pressed={picked === chat.id}
+          onClick={() => setPicked(chat.id)}
+          className={`w-full text-start px-3 py-2 hover-elevate transition-colors ${
+            picked === chat.id ? "bg-primary/10 text-primary font-medium" : ""
+          }`}
+          data-testid={`option-${name}-wa-chat-${chat.id}`}
+        >
+          <div className="font-medium">{chat.name || chat.id}</div>
+          <div className="text-xs text-muted-foreground">{groupsOnly ? chat.id : chat.type}</div>
+        </button>
+      ))}
+    </div>
   );
 }

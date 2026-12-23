@@ -54,6 +54,14 @@ export function CopyButton({ text }: { text: string }) {
   );
 }
 
+function fetchContacts(modeApiRequest: ReturnType<typeof getApiRequest>, signal: AbortSignal) {
+  return loadCompleteStructuredList<Contact>(
+    async (page, limit) =>
+      (await modeApiRequest("GET", `${API.factory.contacts.path}?page=${page}&limit=${limit}`)).json(),
+    { signal }
+  );
+}
+
 export function useFactoryContactsState() {
   const formId = useId();
   const recordChanges = useExistingRecordChangeAccess();
@@ -77,21 +85,12 @@ export function useFactoryContactsState() {
   const [deleteTarget, setDeleteTarget] = useState<Contact | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
 
-  const {
-    data: contactList,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery<CompleteStructuredList<Contact>>({
+  const contactsQuery = useQuery<CompleteStructuredList<Contact>>({
     queryKey: companyQueryKey(API.factory.contacts.path, selectedCompany?.id, "complete"),
     enabled: Boolean(selectedCompany?.id),
-    queryFn: ({ signal }) =>
-      loadCompleteStructuredList<Contact>(
-        async (page, limit) =>
-          (await modeApiRequest("GET", `${API.factory.contacts.path}?page=${page}&limit=${limit}`)).json(),
-        { signal }
-      ),
+    queryFn: ({ signal }) => fetchContacts(modeApiRequest, signal),
   });
+  const { data: contactList, isLoading, isError, refetch } = contactsQuery;
   const contacts = useMemo(() => contactList?.rows ?? [], [contactList]);
   const contactsComplete = contactList?.complete === true;
 

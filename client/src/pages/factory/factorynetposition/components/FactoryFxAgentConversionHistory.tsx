@@ -43,22 +43,7 @@ export function FactoryFxAgentConversionHistory({
           !reversalHistory.migrationRequired;
         return (
           <div key={item.id} className="space-y-2 rounded-md border p-3">
-            <div className="flex flex-wrap justify-between gap-2 text-sm">
-              <div>
-                <p className="font-medium">
-                  USD {fmt(item.usdAmount)} → EUR {fmt(item.eurAmount)}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {item.date.slice(0, 10)} · 1 EUR = USD {item.rate}
-                  {item.actor ? " · " + item.actor : ""}
-                </p>
-              </div>
-              {item.reversed ? (
-                <span className="text-xs text-muted-foreground">Reversed</span>
-              ) : item.hasLaterSettlement ? (
-                <span className="text-xs text-destructive">EUR used in a later payment — reversal blocked</span>
-              ) : null}
-            </div>
+            <ConversionSummary item={item} />
             {reversible && (
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button
@@ -99,5 +84,30 @@ export function FactoryFxAgentConversionHistory({
         );
       })}
     </section>
+  );
+}
+
+function ConversionSummary({
+  item,
+}: {
+  item: NonNullable<ReturnType<typeof useFactoryFxAgentWalletCardState>["reversalHistory"]>["conversions"][number];
+}) {
+  return (
+    <div className="flex flex-wrap justify-between gap-2 text-sm">
+      <div>
+        <p className="font-medium">
+          USD {fmt(item.usdAmount)} → EUR {fmt(item.eurAmount)}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {item.date.slice(0, 10)} · 1 EUR = USD {item.rate}
+          {item.actor ? " · " + item.actor : ""}
+        </p>
+      </div>
+      {item.reversed ? (
+        <span className="text-xs text-muted-foreground">Reversed</span>
+      ) : item.hasLaterSettlement ? (
+        <span className="text-xs text-destructive">EUR used in a later payment — reversal blocked</span>
+      ) : null}
+    </div>
   );
 }

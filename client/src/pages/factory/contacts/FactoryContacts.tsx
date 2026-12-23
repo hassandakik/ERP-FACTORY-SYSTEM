@@ -118,13 +118,7 @@ export default function FactoryContacts() {
             </div>
 
             <div className="space-y-2" role="group" aria-label="Phone Numbers">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Phone Numbers</span>
-                <Button size="sm" variant="ghost" onClick={addNumber} type="button">
-                  <Plus className="h-3.5 w-3.5 me-1" />
-                  Add
-                </Button>
-              </div>
+              <PhoneNumbersHeader addNumber={addNumber} />
               {form.numbers.map((n, i) => (
                 <div key={i} className="flex items-center gap-2">
                   <Input
@@ -219,5 +213,17 @@ function renderFactoryContactsDiv() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-blue-100/75 dark:bg-blue-700/15  "
     />
+  );
+}
+
+function PhoneNumbersHeader({ addNumber }: { addNumber: () => void }) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-sm font-medium">Phone Numbers</span>
+      <Button size="sm" variant="ghost" onClick={addNumber} type="button">
+        <Plus className="h-3.5 w-3.5 me-1" />
+        Add
+      </Button>
+    </div>
   );
 }

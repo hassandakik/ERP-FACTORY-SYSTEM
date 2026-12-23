@@ -113,16 +113,7 @@ export function FactoryReprintLabelsSection({
                 className="ps-7 h-8 text-sm"
                 data-testid="input-article-code-search"
               />
-              {articleCodeSearch && (
-                <button
-                  type="button"
-                  aria-label="Clear article code search"
-                  onClick={() => setArticleCodeSearch("")}
-                  className="absolute end-2 top-1/2 -translate-y-1/2 text-muted-foreground"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
+              {articleCodeSearch && <ClearSearchButton setArticleCodeSearch={setArticleCodeSearch} />}
             </div>
 
             {articleCodeFilters.size > 0 && (
@@ -231,5 +222,18 @@ export function FactoryReprintLabelsSection({
       {/* Bale list */}
       {renderFactoryReprintLabelsSectionContent()}
     </>
+  );
+}
+
+function ClearSearchButton({ setArticleCodeSearch }: { setArticleCodeSearch: (value: string) => void }) {
+  return (
+    <button
+      type="button"
+      aria-label="Clear article code search"
+      onClick={() => setArticleCodeSearch("")}
+      className="absolute end-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+    >
+      <X className="h-3.5 w-3.5" />
+    </button>
   );
 }

@@ -11,6 +11,19 @@ import type {
 } from "./rawstockrecalculate/types";
 import type { useRawStockRecalculateState } from "./useRawStockRecalculateState";
 
+type ModeApiRequest = ReturnType<typeof useRawStockRecalculateState>["modeApiRequest"];
+
+async function readRecalc(modeApiRequest: ModeApiRequest, report: string, failure: string) {
+  const res = await modeApiRequest("GET", `/api/factory/raw-stock/recalc/${report}`);
+  if (!res.ok) throw new Error(failure);
+  return res.json();
+}
+
+/** Why the open tab has nothing to show, when its figures could not be loaded. */
+function errorOfTab(errors: Record<string, Error | null>, tab: string): Error | null {
+  return errors[tab] ?? null;
+}
+
 export function useRawStockRecalculateQueries({
   rows,
   includeHistoricalContainers,
@@ -72,11 +85,7 @@ export function useRawStockRecalculateQueries({
     refetch: refetchSources,
   } = useQuery<SourceMismatchRow[]>({
     queryKey: ["/api/factory/raw-stock/recalc/source-cost-mismatches"],
-    queryFn: async () => {
-      const res = await modeApiRequest("GET", "/api/factory/raw-stock/recalc/source-cost-mismatches");
-      if (!res.ok) throw new Error("Failed to load source cost mismatches");
-      return res.json();
-    },
+    queryFn: () => readRecalc(modeApiRequest, "source-cost-mismatches", "Failed to load source cost mismatches"),
     enabled: activeTab === "sources",
   });
 
@@ -96,11 +105,7 @@ export function useRawStockRecalculateQueries({
     refetch: refetchAudit,
   } = useQuery<FullAuditResult>({
     queryKey: ["/api/factory/raw-stock/recalc/full-audit"],
-    queryFn: async () => {
-      const res = await modeApiRequest("GET", "/api/factory/raw-stock/recalc/full-audit");
-      if (!res.ok) throw new Error("Failed to run full audit");
-      return res.json();
-    },
+    queryFn: () => readRecalc(modeApiRequest, "full-audit", "Failed to run full audit"),
     enabled: activeTab === "audit",
   });
 
@@ -112,11 +117,7 @@ export function useRawStockRecalculateQueries({
     refetch: refetchUndoLog,
   } = useQuery<UndoLogRow[]>({
     queryKey: ["/api/factory/raw-stock/recalc/undo-log"],
-    queryFn: async () => {
-      const res = await modeApiRequest("GET", "/api/factory/raw-stock/recalc/undo-log");
-      if (!res.ok) throw new Error("Failed to load undo log");
-      return res.json();
-    },
+    queryFn: () => readRecalc(modeApiRequest, "undo-log", "Failed to load undo log"),
     enabled: activeTab === "history",
   });
 
@@ -156,15 +157,14 @@ export function useRawStockRecalculateQueries({
     enabled: activeTab === "replay",
     retry: false,
   });
-  /** Why the open tab has nothing to show, when its figures could not be loaded. */
-  const tabError =
-    (activeTab === "recalc" && batchesError) ||
-    (activeTab === "sources" && sourcesError) ||
-    (activeTab === "audit" && auditError) ||
-    (activeTab === "history" && (undoLogError ?? rateAuditError)) ||
-    null;
+  const tabErrors = {
+    recalc: batchesError,
+    sources: sourcesError,
+    audit: auditError,
+    history: undoLogError ?? rateAuditError,
+  };
   return {
-    tabError,
+    tabError: errorOfTab(tabErrors, activeTab),
     fxUnresolvedRows,
     unchangedCount,
     visibleChangedRows,

@@ -81,13 +81,7 @@ export function NonBalePriorityManager() {
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Non-Bale Priority Items</DialogTitle>
-            <DialogDescription>
-              Permanent saved exclusions from automatic Priority Loading. Bags and toys are still automatically recorded
-              in Daily Scan at Stock Entry; other selected products retain their Daily Scan exclusion.
-            </DialogDescription>
-          </DialogHeader>
+          <PriorityDialogHeader />
           <div className="grid gap-2 sm:grid-cols-3">
             <Input
               aria-label="Search name or code"
@@ -95,20 +89,8 @@ export function NonBalePriorityManager() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-            <NumericInput
-              min="0"
-              aria-label="Minimum KG"
-              placeholder="Minimum KG"
-              value={minKg}
-              onChange={(e) => setMinKg(e.target.value)}
-            />
-            <NumericInput
-              min="0"
-              aria-label="Maximum KG"
-              placeholder="Maximum KG"
-              value={maxKg}
-              onChange={(e) => setMaxKg(e.target.value)}
-            />
+            <MinWeightField minKg={minKg} setMinKg={setMinKg} />
+            <MaxWeightField maxKg={maxKg} setMaxKg={setMaxKg} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -188,5 +170,41 @@ export function NonBalePriorityManager() {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function PriorityDialogHeader() {
+  return (
+    <DialogHeader>
+      <DialogTitle>Non-Bale Priority Items</DialogTitle>
+      <DialogDescription>
+        Permanent saved exclusions from automatic Priority Loading. Bags and toys are still automatically recorded in
+        Daily Scan at Stock Entry; other selected products retain their Daily Scan exclusion.
+      </DialogDescription>
+    </DialogHeader>
+  );
+}
+
+function MinWeightField({ minKg, setMinKg }: { minKg: string; setMinKg: (value: string) => void }) {
+  return (
+    <NumericInput
+      min="0"
+      aria-label="Minimum KG"
+      placeholder="Minimum KG"
+      value={minKg}
+      onChange={(e) => setMinKg(e.target.value)}
+    />
+  );
+}
+
+function MaxWeightField({ maxKg, setMaxKg }: { maxKg: string; setMaxKg: (value: string) => void }) {
+  return (
+    <NumericInput
+      min="0"
+      aria-label="Maximum KG"
+      placeholder="Maximum KG"
+      value={maxKg}
+      onChange={(e) => setMaxKg(e.target.value)}
+    />
   );
 }

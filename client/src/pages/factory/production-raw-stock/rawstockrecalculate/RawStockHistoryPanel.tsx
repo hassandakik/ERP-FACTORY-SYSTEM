@@ -39,17 +39,7 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
           {/* ── Supplier Rate Recovery ──────────────────────────────────────── */}
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-semibold leading-tight flex items-center gap-2">
-                  <RotateCcw className="h-4 w-4 text-warning-soft-foreground" />
-                  Restore supplier rates from audit log
-                </h2>
-                <p className="text-xs text-muted-foreground leading-tight mt-0.5">
-                  When "Recompute Supplier Rates" overwrites moving-average rates with all-time stable averages, the
-                  original values are captured in the audit log. Restore them here — 100% accurate, no guessing. After
-                  restoring, refresh "Source Cost Mismatches" to fix all affected mix-batch costs.
-                </p>
-              </div>
+              <HistoryPanelIntro />
               <Button
                 variant="outline"
                 size="sm"
@@ -284,5 +274,21 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
         </div>
       )}
     </>
+  );
+}
+
+function HistoryPanelIntro() {
+  return (
+    <div>
+      <h2 className="text-sm font-semibold leading-tight flex items-center gap-2">
+        <RotateCcw className="h-4 w-4 text-warning-soft-foreground" />
+        Restore supplier rates from audit log
+      </h2>
+      <p className="text-xs text-muted-foreground leading-tight mt-0.5">
+        When "Recompute Supplier Rates" overwrites moving-average rates with all-time stable averages, the original
+        values are captured in the audit log. Restore them here — 100% accurate, no guessing. After restoring, refresh
+        "Source Cost Mismatches" to fix all affected mix-batch costs.
+      </p>
+    </div>
   );
 }

@@ -133,24 +133,7 @@ export function SupplierFormDialog({
               data-testid="input-supplier-name"
             />
           </div>
-          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="factory-supplier-formdialog-18">Contact Person</Label>
-              <Input
-                id="factory-supplier-formdialog-18"
-                value={formData.contactPerson}
-                onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="factory-supplier-formdialog-19">Phone</Label>
-              <Input
-                id="factory-supplier-formdialog-19"
-                value={formData.phone}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              />
-            </div>
-          </div>
+          <SupplierFormContactFields formData={formData} setFormData={setFormData} />
           <div className="space-y-2">
             <Label htmlFor="factory-supplier-formdialog-20">Email</Label>
             <Input
@@ -199,5 +182,34 @@ export function SupplierFormDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function SupplierFormContactFields({
+  formData,
+  setFormData,
+}: {
+  formData: SupplierFormDialogProps["formData"];
+  setFormData: SupplierFormDialogProps["setFormData"];
+}) {
+  return (
+    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
+      <div className="space-y-2">
+        <Label htmlFor="factory-supplier-formdialog-18">Contact Person</Label>
+        <Input
+          id="factory-supplier-formdialog-18"
+          value={formData.contactPerson}
+          onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="factory-supplier-formdialog-19">Phone</Label>
+        <Input
+          id="factory-supplier-formdialog-19"
+          value={formData.phone}
+          onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+        />
+      </div>
+    </div>
   );
 }

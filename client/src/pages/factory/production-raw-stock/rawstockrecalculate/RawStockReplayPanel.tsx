@@ -164,24 +164,7 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
         }}
       >
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />
-              Confirm: Recompute Supplier Rates
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              This will overwrite each supplier's locked rate with the{" "}
-              <strong>all-time receipt-weighted average</strong> across all raw-stock rows. This differs from the{" "}
-              <strong>moving-average formula</strong> used during real offloads, which weights by remaining kg at the
-              moment of each offload.
-              <br />
-              <br />
-              <span className="text-warning-soft-foreground font-medium">
-                If you accidentally clicked this, close the dialog and use "History &amp; Rates → Restore from Audit
-                Log" instead.
-              </span>
-            </DialogDescription>
-          </DialogHeader>
+          <ReplayDialogHeader />
 
           {m.recomputePreviewRows && (
             <div className="space-y-3 mt-2">
@@ -253,5 +236,27 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function ReplayDialogHeader() {
+  return (
+    <DialogHeader>
+      <DialogTitle className="flex items-center gap-2">
+        <AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />
+        Confirm: Recompute Supplier Rates
+      </DialogTitle>
+      <DialogDescription className="text-xs">
+        This will overwrite each supplier's locked rate with the <strong>all-time receipt-weighted average</strong>{" "}
+        across all raw-stock rows. This differs from the <strong>moving-average formula</strong> used during real
+        offloads, which weights by remaining kg at the moment of each offload.
+        <br />
+        <br />
+        <span className="text-warning-soft-foreground font-medium">
+          If you accidentally clicked this, close the dialog and use "History &amp; Rates → Restore from Audit Log"
+          instead.
+        </span>
+      </DialogDescription>
+    </DialogHeader>
   );
 }

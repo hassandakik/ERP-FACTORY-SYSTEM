@@ -18,77 +18,15 @@ function slugify(label: string): string {
 }
 
 export function useLabelBannersSettingsState() {
-  const labelBannersSettingsData = useLabelBannersSettingsData();
-  const {
-    fileInputRefs,
-    addFileInputRef,
-    uploadingSlot,
-    revertingSlot,
-    editingSlug,
-    setEditingSlug,
-    editLabel,
-    setEditLabel,
-    editColorHex,
-    setEditColorHex,
-    addOpen,
-    setAddOpen,
-    addLabel,
-    setAddLabel,
-    addColorHex,
-    setAddColorHex,
-    addFile,
-    setAddFile,
-    addingColor,
-    isLoading,
-    loadFailed,
-    refetch,
-    colors,
-    uploadMutation,
-    revertMutation,
-    editMutation,
-    deleteMutation,
-    handleAddSubmit,
-  } = labelBannersSettingsData;
+  const data = useLabelBannersSettingsData();
 
   const startEdit = (c: ColorRow) => {
-    setEditingSlug(c.slug);
-    setEditLabel(c.label);
-    setEditColorHex(c.colorHex);
+    data.setEditingSlug(c.slug);
+    data.setEditLabel(c.label);
+    data.setEditColorHex(c.colorHex);
   };
 
-  const slugPreview = slugify(addLabel);
-  return {
-    addColorHex,
-    addFile,
-    addFileInputRef,
-    addLabel,
-    addOpen,
-    addingColor,
-    colors,
-    deleteMutation,
-    editColorHex,
-    editLabel,
-    editMutation,
-    editingSlug,
-    fileInputRefs,
-    handleAddSubmit,
-    isLoading,
-    loadFailed,
-    refetch,
-    revertMutation,
-    revertingSlot,
-    setAddColorHex,
-    setAddFile,
-    setAddLabel,
-    setAddOpen,
-    setEditColorHex,
-    setEditLabel,
-    setEditingSlug,
-    slugPreview,
-    startEdit,
-    uploadMutation,
-    uploadingSlot,
-  };
+  return { ...data, startEdit, slugPreview: slugify(data.addLabel) };
 }
 
 export function LabelBannersSettingsCardAddColorForm({

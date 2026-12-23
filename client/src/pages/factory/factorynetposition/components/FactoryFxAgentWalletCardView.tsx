@@ -111,12 +111,7 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
     <Card data-testid="factory-fx-agent-wallets">
       <CardHeader className="pb-3">
         <div className="flex justify-between items-center gap-2">
-          <div>
-            <CardTitle className="text-base">FX Agent Accounts (USD / EUR)</CardTitle>
-            <CardDescription>
-              Native EUR held by an agent; Net Position values it at the dated Settings rate.
-            </CardDescription>
-          </div>
+          <WalletCardTitle />
           {renderWalletToggle(scopeAccountId, setOpen, open)}
         </div>
       </CardHeader>
@@ -271,5 +266,14 @@ function renderWalletToggle(
         {open ? "Hide" : "Manage"}
       </Button>
     )
+  );
+}
+
+function WalletCardTitle() {
+  return (
+    <div>
+      <CardTitle className="text-base">FX Agent Accounts (USD / EUR)</CardTitle>
+      <CardDescription>Native EUR held by an agent; Net Position values it at the dated Settings rate.</CardDescription>
+    </div>
   );
 }

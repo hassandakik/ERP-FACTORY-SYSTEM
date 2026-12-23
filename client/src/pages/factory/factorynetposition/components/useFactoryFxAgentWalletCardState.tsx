@@ -49,6 +49,14 @@ type ReversalHistory = {
   }>;
 };
 
+async function fetchWallets(asOf: string): Promise<WalletResponse> {
+  const response = await fetch("/api/factory/fx-agent-wallets?asOf=" + encodeURIComponent(asOf), {
+    credentials: "include",
+  });
+  if (!response.ok) throw new Error(await response.text());
+  return response.json();
+}
+
 async function fetchWalletConversions(active: Wallet | undefined): Promise<ReversalHistory> {
   const res = await fetch(
     "/api/factory/fx-agent-wallets/" + defined(active, "active FX wallet").wallet.id + "/conversions",
@@ -110,13 +118,7 @@ export function useFactoryFxAgentWalletCardState({
 
   const { data, isLoading, error } = useQuery<WalletResponse>({
     queryKey: ["/api/factory/fx-agent-wallets", asOf],
-    queryFn: async () => {
-      const response = await fetch("/api/factory/fx-agent-wallets?asOf=" + encodeURIComponent(asOf), {
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error(await response.text());
-      return response.json();
-    },
+    queryFn: () => fetchWallets(asOf),
     staleTime: 30_000,
   });
   const visibleWallets = (data?.wallets || []).filter(

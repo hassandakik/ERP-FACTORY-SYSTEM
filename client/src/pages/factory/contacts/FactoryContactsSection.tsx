@@ -136,17 +136,7 @@ export function FactoryContactsSection({
           showBackButton
         >
           {renderContacts(orderedContacts, show)}
-          {canCreateContact && (
-            <Button
-              size="sm"
-              onClick={openNew}
-              data-testid="button-add-contact"
-              className="gap-2 rounded-lg border border-indigo-500/40 bg-blue-600 font-semibold text-white shadow-md shadow-indigo-600/20 hover:bg-blue-700 dark:border-violet-400/40"
-            >
-              <Plus className="h-4 w-4" />
-              Add Contact
-            </Button>
-          )}
+          {canCreateContact && <NewContactButton openNew={openNew} />}
         </PageHeader>
       </div>
 
@@ -218,17 +208,7 @@ export function FactoryContactsSection({
                 onVisibilityChange={(key, value) => setPrefs({ columns: { ...visibility, [key]: value } })}
                 onDensityChange={(value) => setPrefs({ density: value })}
               />
-              <Button
-                type="button"
-                size="icon"
-                variant="outline"
-                aria-label="Refresh contacts"
-                title="Refresh contacts"
-                className="h-9 w-9 rounded-lg dark:border-indigo-400/30 dark:bg-muted"
-                onClick={() => void queryClient.invalidateQueries({ queryKey: ["/api/factory/contacts"] })}
-              >
-                <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              </Button>
+              <RefreshContactsButton queryClient={queryClient} />
             </>
           }
         />
@@ -287,5 +267,39 @@ function renderContactsLoading() {
         />
       ))}
     </div>
+  );
+}
+
+function NewContactButton({ openNew }: { openNew: () => void }) {
+  return (
+    <Button
+      size="sm"
+      onClick={openNew}
+      data-testid="button-add-contact"
+      className="gap-2 rounded-lg border border-indigo-500/40 bg-blue-600 font-semibold text-white shadow-md shadow-indigo-600/20 hover:bg-blue-700 dark:border-violet-400/40"
+    >
+      <Plus className="h-4 w-4" />
+      Add Contact
+    </Button>
+  );
+}
+
+function RefreshContactsButton({
+  queryClient,
+}: {
+  queryClient: ReturnType<typeof useFactoryContactsState>["queryClient"];
+}) {
+  return (
+    <Button
+      type="button"
+      size="icon"
+      variant="outline"
+      aria-label="Refresh contacts"
+      title="Refresh contacts"
+      className="h-9 w-9 rounded-lg dark:border-indigo-400/30 dark:bg-muted"
+      onClick={() => void queryClient.invalidateQueries({ queryKey: ["/api/factory/contacts"] })}
+    >
+      <RefreshCw className="h-4 w-4" aria-hidden="true" />
+    </Button>
   );
 }

@@ -9,30 +9,23 @@ import type { SetStateAction } from "react";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { BulkFxPreviewResult } from "@/lib/bulkFxOffline";
 
+interface BulkFxForm {
+  fromCurrencyCode: string;
+  totalAmount: string;
+  fxRateToUsd: string;
+  date: string;
+  notes: string;
+  order: "oldest" | "newest";
+}
+
 export function SupplierBulkFxDialogForm({
   bulkFxForm,
   setBulkFxForm,
   setBulkFxOpen,
   bulkFxPreviewMutation,
 }: {
-  bulkFxForm: {
-    fromCurrencyCode: string;
-    totalAmount: string;
-    fxRateToUsd: string;
-    date: string;
-    notes: string;
-    order: "oldest" | "newest";
-  };
-  setBulkFxForm: Dispatch<
-    SetStateAction<{
-      fromCurrencyCode: string;
-      totalAmount: string;
-      fxRateToUsd: string;
-      date: string;
-      notes: string;
-      order: "oldest" | "newest";
-    }>
-  >;
+  bulkFxForm: BulkFxForm;
+  setBulkFxForm: Dispatch<SetStateAction<BulkFxForm>>;
   setBulkFxOpen: (val: boolean) => void;
   bulkFxPreviewMutation: UseMutationResult<BulkFxPreviewResult, Error, void, unknown>;
 }) {
@@ -44,18 +37,7 @@ export function SupplierBulkFxDialogForm({
           <Input
             id="factory-supplier-bulkfxdialog-23"
             value={bulkFxForm.fromCurrencyCode}
-            onChange={(e) =>
-              setBulkFxForm(
-                (f: {
-                  fromCurrencyCode: string;
-                  totalAmount: string;
-                  fxRateToUsd: string;
-                  date: string;
-                  notes: string;
-                  order: "oldest" | "newest";
-                }) => ({ ...f, fromCurrencyCode: e.target.value.toUpperCase() })
-              )
-            }
+            onChange={(e) => setBulkFxForm((f) => ({ ...f, fromCurrencyCode: e.target.value.toUpperCase() }))}
             maxLength={10}
             placeholder="EUR"
           />
@@ -66,64 +48,20 @@ export function SupplierBulkFxDialogForm({
             id="factory-supplier-bulkfxdialog-24"
             step="0.01"
             value={bulkFxForm.totalAmount}
-            onChange={(e) =>
-              setBulkFxForm(
-                (f: {
-                  fromCurrencyCode: string;
-                  totalAmount: string;
-                  fxRateToUsd: string;
-                  date: string;
-                  notes: string;
-                  order: "oldest" | "newest";
-                }) => ({ ...f, totalAmount: e.target.value })
-              )
-            }
+            onChange={(e) => setBulkFxForm((f) => ({ ...f, totalAmount: e.target.value }))}
             placeholder="e.g. 50000"
           />
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1">
-          <Label htmlFor="factory-supplier-bulkfxdialog-25">
-            1 {bulkFxForm.fromCurrencyCode || "CCY"} = X USD (rate)
-          </Label>
-          <NumericInput
-            id="factory-supplier-bulkfxdialog-25"
-            step="0.0001"
-            value={bulkFxForm.fxRateToUsd}
-            onChange={(e) =>
-              setBulkFxForm(
-                (f: {
-                  fromCurrencyCode: string;
-                  totalAmount: string;
-                  fxRateToUsd: string;
-                  date: string;
-                  notes: string;
-                  order: "oldest" | "newest";
-                }) => ({ ...f, fxRateToUsd: e.target.value })
-              )
-            }
-            placeholder="e.g. 1.08"
-          />
-        </div>
+        <BulkFxRateField bulkFxForm={bulkFxForm} setBulkFxForm={setBulkFxForm} />
         <div className="space-y-1">
           <Label htmlFor="factory-supplier-bulkfxdialog-26">Entry Date</Label>
           <Input
             id="factory-supplier-bulkfxdialog-26"
             type="date"
             value={bulkFxForm.date}
-            onChange={(e) =>
-              setBulkFxForm(
-                (f: {
-                  fromCurrencyCode: string;
-                  totalAmount: string;
-                  fxRateToUsd: string;
-                  date: string;
-                  notes: string;
-                  order: "oldest" | "newest";
-                }) => ({ ...f, date: e.target.value })
-              )
-            }
+            onChange={(e) => setBulkFxForm((f) => ({ ...f, date: e.target.value }))}
           />
         </div>
       </div>
@@ -143,6 +81,27 @@ export function SupplierBulkFxDialogForm({
           {bulkFxPreviewMutation.isPending ? "Loading preview..." : "Preview Settlement"}
         </Button>
       </DialogFooter>
+    </div>
+  );
+}
+
+function BulkFxRateField({
+  bulkFxForm,
+  setBulkFxForm,
+}: {
+  bulkFxForm: BulkFxForm;
+  setBulkFxForm: Dispatch<SetStateAction<BulkFxForm>>;
+}) {
+  return (
+    <div className="space-y-1">
+      <Label htmlFor="factory-supplier-bulkfxdialog-25">1 {bulkFxForm.fromCurrencyCode || "CCY"} = X USD (rate)</Label>
+      <NumericInput
+        id="factory-supplier-bulkfxdialog-25"
+        step="0.0001"
+        value={bulkFxForm.fxRateToUsd}
+        onChange={(e) => setBulkFxForm((f) => ({ ...f, fxRateToUsd: e.target.value }))}
+        placeholder="e.g. 1.08"
+      />
     </div>
   );
 }

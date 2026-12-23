@@ -37,6 +37,24 @@ export interface StockEntryTabProps {
   onOpenHistory?: () => void;
 }
 
+async function fetchProductionPositions(entryDate: string): Promise<StockEntryProductionPosition[]> {
+  const response = await fetch(`/api/factory/production-positions?asOf=${encodeURIComponent(entryDate)}`, {
+    credentials: "include",
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(payload?.message || "Failed to load production positions");
+  return payload as StockEntryProductionPosition[];
+}
+
+/** Active workers of the chosen category; everyone active when it is "all" or no longer exists. */
+function workersInCategory(workers: WorkerOption[], categories: WorkerCategoryRow[], chosen: string) {
+  const active = workers.filter((w) => w.active !== false);
+  const category = categories.find((c) => String(c.id) === chosen);
+  if (!category) return active;
+  const ids = Array.isArray(category.workerIds) ? category.workerIds : [];
+  return active.filter((w) => ids.includes(w.id));
+}
+
 export function useStockEntryTabFormState() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [scanInput, setScanInput] = useState("");
@@ -77,14 +95,7 @@ export function useStockEntryTabFormState() {
     StockEntryProductionPosition[]
   >({
     queryKey: ["/api/factory/production-positions", entryDate],
-    queryFn: async () => {
-      const response = await fetch(`/api/factory/production-positions?asOf=${encodeURIComponent(entryDate)}`, {
-        credentials: "include",
-      });
-      const payload = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(payload?.message || "Failed to load production positions");
-      return payload as StockEntryProductionPosition[];
-    },
+    queryFn: () => fetchProductionPositions(entryDate),
     enabled: cart.length > 0,
     staleTime: 30000,
   });
@@ -105,15 +116,7 @@ export function useStockEntryTabFormState() {
     }
   }, [workerCategoryGroups, workerCategoryFilterManual]);
 
-  const filteredWorkers =
-    workerCategoryFilter === "all"
-      ? workers.filter((w) => w.active !== false)
-      : (() => {
-          const cat = workerCategoryGroups.find((c) => String(c.id) === workerCategoryFilter);
-          if (!cat) return workers.filter((w) => w.active !== false);
-          const ids = Array.isArray(cat.workerIds) ? cat.workerIds : [];
-          return workers.filter((w) => w.active !== false && ids.includes(w.id));
-        })();
+  const filteredWorkers = workersInCategory(workers, workerCategoryGroups, workerCategoryFilter);
 
   // Keep attribution valid when the entry date, membership configuration, cart,
   // or selected worker changes. While a new date is loading we preserve the

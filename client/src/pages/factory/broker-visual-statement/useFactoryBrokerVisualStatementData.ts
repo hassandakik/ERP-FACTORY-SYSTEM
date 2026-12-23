@@ -44,6 +44,30 @@ interface BrokerStatement {
   payments: BrokerPayment[];
 }
 
+function totalContainers(statement: BrokerStatement | undefined) {
+  if (!statement?.containers) return {} as Record<string, { goods: number; freight: number; commission: number }>;
+  const totals: Record<string, { goods: number; freight: number; commission: number }> = {};
+  const add = (cc: string, field: "goods" | "freight" | "commission", amt: number) => {
+    if (!totals[cc]) totals[cc] = { goods: 0, freight: 0, commission: 0 };
+    totals[cc][field] += amt;
+  };
+  for (const c of statement.containers) {
+    if (c.goodsAmount) add(c.goodsCurrency, "goods", c.goodsAmount);
+    if (c.freightAmount) add(c.freightCurrency, "freight", c.freightAmount);
+    if (c.commissionAmount) add(c.commissionCurrency, "commission", c.commissionAmount);
+  }
+  return totals;
+}
+
+function totalPayments(statement: BrokerStatement | undefined) {
+  if (!statement?.payments) return {} as Record<string, number>;
+  const totals: Record<string, number> = {};
+  for (const p of statement.payments) {
+    totals[p.fromCurrency] = (totals[p.fromCurrency] || 0) + p.fromAmount;
+  }
+  return totals;
+}
+
 export function useFactoryBrokerVisualStatementData() {
   const { formatDisplayDate } = useDateFormat();
 
@@ -96,29 +120,9 @@ export function useFactoryBrokerVisualStatementData() {
 
   // ── Derived totals ──────────────────────────────────────────────────────────
 
-  const containerTotals = useMemo(() => {
-    if (!statement?.containers) return {} as Record<string, { goods: number; freight: number; commission: number }>;
-    const totals: Record<string, { goods: number; freight: number; commission: number }> = {};
-    const add = (cc: string, field: "goods" | "freight" | "commission", amt: number) => {
-      if (!totals[cc]) totals[cc] = { goods: 0, freight: 0, commission: 0 };
-      totals[cc][field] += amt;
-    };
-    for (const c of statement.containers) {
-      if (c.goodsAmount) add(c.goodsCurrency, "goods", c.goodsAmount);
-      if (c.freightAmount) add(c.freightCurrency, "freight", c.freightAmount);
-      if (c.commissionAmount) add(c.commissionCurrency, "commission", c.commissionAmount);
-    }
-    return totals;
-  }, [statement]);
+  const containerTotals = useMemo(() => totalContainers(statement), [statement]);
 
-  const paymentTotals = useMemo(() => {
-    if (!statement?.payments) return {} as Record<string, number>;
-    const totals: Record<string, number> = {};
-    for (const p of statement.payments) {
-      totals[p.fromCurrency] = (totals[p.fromCurrency] || 0) + p.fromAmount;
-    }
-    return totals;
-  }, [statement]);
+  const paymentTotals = useMemo(() => totalPayments(statement), [statement]);
 
   // All currencies present across containers + payments
   const allCurrencies = useMemo(() => {

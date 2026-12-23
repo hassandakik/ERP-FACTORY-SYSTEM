@@ -72,15 +72,7 @@ export default function FactoryOpeningBalanceEdit() {
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
       <div className="flex items-center gap-3">
-        <Button
-          aria-label="Back"
-          variant="ghost"
-          size="icon"
-          onClick={() => navigate("/factory/raw-materials")}
-          data-testid="button-back"
-        >
-          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
-        </Button>
+        <BackToRawStockButton navigate={navigate} />
         <div>
           <PageHeader title="Factory Opening Balance" />
           <p className="text-sm text-muted-foreground">{record.containerNumber}</p>
@@ -170,13 +162,7 @@ export default function FactoryOpeningBalanceEdit() {
                 <SelectTrigger aria-label="Currency" data-testid="select-currency">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  {CURRENCIES.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {c}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
+                <CurrencyOptions />
               </Select>
             </div>
             <div className="space-y-2">
@@ -252,12 +238,7 @@ export default function FactoryOpeningBalanceEdit() {
               <span className="font-semibold">{record.containerNumber}</span>.
             </DialogDescription>
           </DialogHeader>
-          <div className="rounded-md bg-muted p-3 text-sm space-y-1">
-            <p className="font-medium">What happens:</p>
-            <p>The opening balance entry will be removed from raw stock.</p>
-            <p>Any bales linked through this entry will remain fully intact.</p>
-            <p>Raw stock linkage will be safely detached without data loss.</p>
-          </div>
+          <DeletionConsequences />
           <DialogFooter className="gap-2 flex-wrap">
             <Button variant="outline" onClick={() => setDeleteDialogOpen(false)} data-testid="button-delete-cancel">
               Cancel
@@ -274,5 +255,42 @@ export default function FactoryOpeningBalanceEdit() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function CurrencyOptions() {
+  return (
+    <SelectContent>
+      {CURRENCIES.map((c) => (
+        <SelectItem key={c} value={c}>
+          {c}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  );
+}
+
+function DeletionConsequences() {
+  return (
+    <div className="rounded-md bg-muted p-3 text-sm space-y-1">
+      <p className="font-medium">What happens:</p>
+      <p>The opening balance entry will be removed from raw stock.</p>
+      <p>Any bales linked through this entry will remain fully intact.</p>
+      <p>Raw stock linkage will be safely detached without data loss.</p>
+    </div>
+  );
+}
+
+function BackToRawStockButton({ navigate }: { navigate: (path: string) => void }) {
+  return (
+    <Button
+      aria-label="Back"
+      variant="ghost"
+      size="icon"
+      onClick={() => navigate("/factory/raw-materials")}
+      data-testid="button-back"
+    >
+      <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
+    </Button>
   );
 }

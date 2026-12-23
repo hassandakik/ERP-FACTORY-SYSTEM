@@ -33,6 +33,12 @@ interface FactorySupplier {
   parentId: number | null;
 }
 
+async function readOpeningBalance(method: "GET" | "DELETE", id: string, failure: string) {
+  const res = await factoryApiRequest(method, `/api/factory/raw-stock/opening-balance/${id}`);
+  if (!res.ok) throw new Error((await res.json()).message || failure);
+  return res.json();
+}
+
 export function useFactoryOpeningBalanceEditState() {
   const { selectedCompany } = useCompany();
   const { id } = useParams<{ id: string }>();
@@ -58,14 +64,7 @@ export function useFactoryOpeningBalanceEditState() {
     refetch,
   } = useQuery<OBRecord>({
     queryKey: companyQueryKey("/api/factory/raw-stock/opening-balance", selectedCompany?.id, id),
-    queryFn: async () => {
-      const res = await factoryApiRequest("GET", `/api/factory/raw-stock/opening-balance/${id}`);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to load record");
-      }
-      return res.json();
-    },
+    queryFn: () => readOpeningBalance("GET", id, "Failed to load record"),
     enabled: Boolean(selectedCompany?.id) && !!id,
   });
 
@@ -124,14 +123,7 @@ export function useFactoryOpeningBalanceEditState() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async () => {
-      const res = await factoryApiRequest("DELETE", `/api/factory/raw-stock/opening-balance/${id}`);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to delete");
-      }
-      return res.json();
-    },
+    mutationFn: () => readOpeningBalance("DELETE", id, "Failed to delete"),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/by-container"] });

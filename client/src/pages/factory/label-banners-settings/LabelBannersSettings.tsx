@@ -53,16 +53,7 @@ export default function LabelBannersSettings() {
 
           {/* Add New Color card */}
           {!addOpen ? (
-            <Card
-              className="border-dashed flex items-center justify-center cursor-pointer hover-elevate min-h-[220px]"
-              {...activationProps(() => setAddOpen(true))}
-              data-testid="card-add-color"
-            >
-              <div className="flex flex-col items-center gap-2 text-muted-foreground p-6">
-                <Plus className="h-8 w-8" />
-                <span className="text-sm font-medium">Add Color</span>
-              </div>
-            </Card>
+            <AddColorCard setAddOpen={setAddOpen} />
           ) : (
             <LabelBannersSettingsCardAddColorForm
               addColorHex={addColorHex}
@@ -83,5 +74,20 @@ export default function LabelBannersSettings() {
 
       <LabelBannersSettingsCard />
     </div>
+  );
+}
+
+function AddColorCard({ setAddOpen }: { setAddOpen: (open: boolean) => void }) {
+  return (
+    <Card
+      className="border-dashed flex items-center justify-center cursor-pointer hover-elevate min-h-[220px]"
+      {...activationProps(() => setAddOpen(true))}
+      data-testid="card-add-color"
+    >
+      <div className="flex flex-col items-center gap-2 text-muted-foreground p-6">
+        <Plus className="h-8 w-8" />
+        <span className="text-sm font-medium">Add Color</span>
+      </div>
+    </Card>
   );
 }
