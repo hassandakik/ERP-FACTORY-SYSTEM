@@ -15,7 +15,7 @@ function amount(value: string | null) {
   if (!n.isFinite() || n.isNegative() || n.decimalPlaces() > 6) throw Error("Invalid historical amount");
   return n;
 }
-function leg(row: Entry, currency: string, rate: Decimal): PostingLine {
+function ledgerTarget(row: Entry, currency: string, rate: Decimal) {
   const targetId = row.ledgerAccountId;
   if (
     !targetId ||
@@ -27,6 +27,10 @@ function leg(row: Entry, currency: string, rate: Decimal): PostingLine {
     !amount(row.historicalExchangeRate).eq(rate)
   )
     throw Error("Unsupported historical ledger leg");
+  return targetId;
+}
+function leg(row: Entry, currency: string, rate: Decimal): PostingLine {
+  const targetId = ledgerTarget(row, currency, rate);
   const dr = amount(row.transactionDebitAmount),
     cr = amount(row.transactionCreditAmount);
   if (dr.gt(0) === cr.gt(0) || dr.dp() > 2 || cr.dp() > 2) throw Error("Invalid historical side");
