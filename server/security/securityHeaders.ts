@@ -41,7 +41,7 @@ export function buildSecurityHeaderOptions(nodeEnv = process.env.NODE_ENV): Helm
         styleSrc: ["'self'", "'unsafe-inline'"],
         fontSrc: ["'self'", "data:"],
         imgSrc: ["'self'", "data:", "blob:", "https:"],
-        connectSrc: isProduction ? ["'self'", "https:", "wss:"] : ["'self'", "http:", "https:", "ws:", "wss:"],
+        connectSrc: isProduction ? ["'self'", "https:", "wss:", "http://127.0.0.1:17843"] : ["'self'", "http:", "https:", "ws:", "wss:"],
         workerSrc: ["'self'", "blob:"],
         mediaSrc: ["'self'", "blob:", "data:"],
         manifestSrc: ["'self'"],

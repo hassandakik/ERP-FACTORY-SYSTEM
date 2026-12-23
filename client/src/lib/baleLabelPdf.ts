@@ -3,8 +3,8 @@ import { LABEL_PRINT_MM, type PixelPrintFormat } from "./zebraPrint";
 
 /** Render the very same print document in the current browser, rather than in
  * QZ's older HTML engine. Keep the frame offscreen, but with real layout. */
-export async function buildBaleLabelPdf(html: string, format: PixelPrintFormat, assertCurrent: () => void): Promise<string> {
-  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas-pro"), import("jspdf")]);
+async function renderBaleLabelCanvases(html: string, format: PixelPrintFormat, assertCurrent: () => void, onCanvas: (canvas: HTMLCanvasElement, index: number) => void): Promise<void> {
+  const { default: html2canvas } = await import("html2canvas-pro");
   assertCurrent();
   const { width, height } = LABEL_PRINT_MM[format];
   const frame = document.createElement("iframe");
@@ -26,7 +26,6 @@ export async function buildBaleLabelPdf(html: string, format: PixelPrintFormat, 
     assertCurrent();
     const pages = Array.from(doc.querySelectorAll<HTMLElement>(".print-page"));
     if (!pages.length) throw new Error("No labels to print.");
-    const pdf = new jsPDF({ orientation: width > height ? "landscape" : "portrait", unit: "mm", format: [width, height], compress: true });
     for (const [index, page] of pages.entries()) {
       assertCurrent();
       const rect = page.getBoundingClientRect();
@@ -65,14 +64,33 @@ export async function buildBaleLabelPdf(html: string, format: PixelPrintFormat, 
         ctx.drawImage(barcode, x, y, w, h);
       }
       assertCurrent();
-      if (index) pdf.addPage([width, height], width > height ? "landscape" : "portrait");
-      pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, width, height, undefined, "FAST");
+      onCanvas(canvas, index);
       canvas.width = 0; canvas.height = 0;
     }
     assertCurrent();
-    const uri = pdf.output("datauristring");
-    const comma = uri.indexOf(",");
-    if (comma < 0) throw new Error("Invalid printer PDF.");
-    return uri.slice(comma + 1);
+
   } finally { frame.remove(); }
+}
+ 
+export async function buildBaleLabelPdf(html: string, format: PixelPrintFormat, assertCurrent: () => void): Promise<string> {
+  const { jsPDF } = await import("jspdf");
+  const { width, height } = LABEL_PRINT_MM[format];
+  const orientation = width > height ? "landscape" : "portrait";
+  const pdf = new jsPDF({ orientation, unit: "mm", format: [width, height], compress: true });
+  await renderBaleLabelCanvases(html, format, assertCurrent, (canvas, index) => {
+    if (index) pdf.addPage([width, height], orientation);
+    pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, width, height, undefined, "FAST");
+  });
+  const uri = pdf.output("datauristring");
+  const comma = uri.indexOf(",");
+  if (comma < 0) throw new Error("Invalid printer PDF.");
+  return uri.slice(comma + 1);
+}
+
+export async function buildBaleLabelRasterPages(html: string, format: PixelPrintFormat, assertCurrent: () => void): Promise<string[]> {
+  const pages: string[] = [];
+  await renderBaleLabelCanvases(html, format, assertCurrent, canvas => {
+    pages.push(canvas.toDataURL("image/png").slice("data:image/png;base64,".length));
+  });
+  return pages;
 }

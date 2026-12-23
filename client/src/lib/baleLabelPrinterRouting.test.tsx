@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { executeDirectLabelJobs, routeBaleLabelJobs, type LabelPrintJob } from "./baleLabelPrinterRouting";
 import { isAllowedQzMessage, LABEL_PRINT_MM, setPrintMode, setAssignedPrinter, getAssignedPrinter } from "./zebraPrint";
+import { SafeAgentRejection } from "./hmdPrintAgentClient";
 import { setLabelBannerCompanyScope } from "./labelBannerCompanyState";
 
 const jobs: LabelPrintJob[] = [{ format: "A4", render: () => "paper" }, { format: "sticker", render: () => "sticker" }];
@@ -45,6 +46,22 @@ describe("dual workstation printer routing", () => {
     expect(result.pending).toEqual([jobs[1]]);
     expect(result.uncertain).toBe(true);
   });
+  it("falls back automatically for a confirmed agent rejection and excludes submitted paper", async () => {
+    const { deps } = harness();
+    deps.submit.mockImplementationOnce(async (_job, _printer, _pdf, start) => start())
+      .mockImplementationOnce(async (_job, _printer, _pdf, start) => { start(); throw new SafeAgentRejection("offline"); });
+    const result = await executeDirectLabelJobs(jobs, deps);
+    expect(result.sent).toEqual([jobs[0]]);
+    expect(result.pending).toEqual([jobs[1]]);
+    expect(result.uncertain).toBe(false);
+  });
+  it("does not open tabs synchronously in agent mode", () => {
+    setPrintMode("HMD_AGENT");
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    routeBaleLabelJobs(jobs, { toast: vi.fn(() => ({ id: "test", dismiss: vi.fn(), update: vi.fn() })) });
+    expect(open).not.toHaveBeenCalled();
+    setLabelBannerCompanyScope(2, 2, false); open.mockRestore();
+  });
   it("stops on a changed company and never submits old-company data", async () => {
     const { deps } = harness();
     deps.assertCurrent.mockImplementationOnce(() => { throw new Error("company changed"); });
@@ -79,3 +96,4 @@ describe("dual workstation printer routing", () => {
     expect(isAllowedQzMessage(request("file.write", {}), job)).toBe(false);
   });
 });
+

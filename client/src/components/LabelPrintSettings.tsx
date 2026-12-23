@@ -17,6 +17,7 @@ import {
 } from "@/lib/zebraPrint";
 import { buildZplTestLabel } from "@/lib/zplBuilder";
 import { voidAsync } from "@/lib/voidAsync";
+import { HmdPrintAgentSettings } from "./HmdPrintAgentSettings";
 import { WorkstationPrinterSettings } from "./WorkstationPrinterSettings";
 
 export type PaperFormat = "A4" | "A5";
@@ -134,6 +135,7 @@ export function LabelPrintSettings() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="BROWSER">Browser Print (Default)</SelectItem>
+                <SelectItem value="HMD_AGENT">Automatic dual printer (HMD Print Agent)</SelectItem>
                 <SelectItem value="QZ_DUAL">Automatic dual printer (QZ Tray)</SelectItem>
                 <SelectItem value="ZEBRA_RAW">Zebra RAW (ZPL via QZ Tray)</SelectItem>
               </SelectContent>
@@ -141,12 +143,13 @@ export function LabelPrintSettings() {
             <p className="text-xs text-muted-foreground">
               {mode === "BROWSER"
                 ? "Labels print through browser print dialog (works with any printer)."
-                : mode === "QZ_DUAL"
+                : mode === "QZ_DUAL" || mode === "HMD_AGENT"
                   ? "Send paper and sticker to the assigned printers with no browser tabs. Browser printing is the fallback."
                   : "Unbranded, non-priority labels may print directly through QZ Tray. Branded or priority labels open in the browser because Zebra RAW cannot reproduce color."}
             </p>
           </div>
 
+          {mode === "HMD_AGENT" && <HmdPrintAgentSettings paperFormat={paperFormat} />}
           {mode === "QZ_DUAL" && <WorkstationPrinterSettings paperFormat={paperFormat} />}
 
           {mode === "ZEBRA_RAW" && (
@@ -205,3 +208,4 @@ export function LabelPrintSettings() {
     </Dialog>
   );
 }
+

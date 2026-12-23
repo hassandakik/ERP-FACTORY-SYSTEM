@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.42.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Add optional HMD Print Agent workstation pairing, separate assigned paper and sticker printers, silent local print submission and safe browser fallback while preserving QZ Tray."
+    ]
+  },
+  {
     "version": "3.41.0",
     "date": "2026-12-24",
     "changes": [
@@ -1678,3 +1685,4 @@
     ]
   }
 ]
+

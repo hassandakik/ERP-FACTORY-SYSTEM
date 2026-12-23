@@ -1,0 +1,51 @@
+const crypto=require('node:crypto');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const {spawn}=require('node:child_process');
+const {VERSION}=require('./service.cjs');
+const ROOT='https://hmdinternationalgroup.com/downloads/hmd-print-agent/';
+const semver=/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const newer=(a,b)=>{if(!semver.test(a)||!semver.test(b))return false;const aa=a.split('.').map(Number),bb=b.split('.').map(Number);for(let i=0;i<3;i++)if(aa[i]!==bb[i])return aa[i]>bb[i];return false;};
+const canonical=m=>[m.version,m.url,m.sha256].join('\n')+'\n';
+function verifyManifest(m,key,version=VERSION){
+  if(!m||typeof m.version!=='string'||!newer(m.version,version)||m.url!==ROOT+'HMD-Print-Agent-'+m.version+'.exe'||typeof m.sha256!=='string'||!/^[a-f0-9]{64}$/.test(m.sha256)||typeof m.signature!=='string')throw Error('Invalid update manifest.');
+  if(!crypto.verify(null,Buffer.from(canonical(m)),key,Buffer.from(m.signature,'base64')))throw Error('Invalid update signature.');
+  return m;
+}
+async function boundedDownload(url,max,fetcher=fetch){
+  const r=await fetcher(url,{redirect:'error',signal:AbortSignal.timeout(120000)});
+  if(!r.ok||Number(r.headers.get('content-length'))>max||!r.body)throw Error('Update download rejected.');
+  let size=0;const chunks=[];
+  for await(const c of r.body){size+=c.length;if(size>max)throw Error('Update exceeds size limit.');chunks.push(Buffer.from(c));}
+  return Buffer.concat(chunks);
+}
+function createUpdater({publicKey,dir,isIdle,beginUpdate=()=>isIdle(),cancelUpdate=()=>{},quit,isPackaged,platform=process.platform,fetcher=fetch,launch=spawn}){
+  let checking=false,staged=null;
+  async function check(){
+    if(!publicKey||!isPackaged||platform!=='win32'||checking)return false;
+    checking=true;
+    try{
+      const m=verifyManifest(JSON.parse((await boundedDownload(ROOT+'manifest.json',16000,fetcher)).toString()),publicKey);
+      const bytes=await boundedDownload(m.url,200*1024*1024,fetcher);
+      if(crypto.createHash('sha256').update(bytes).digest('hex')!==m.sha256)throw Error('Update content hash mismatch.');
+      await fs.mkdir(dir,{recursive:true});
+      const file=path.join(dir,'HMD-Print-Agent-'+m.version+'.exe');
+      await fs.writeFile(file,bytes,{mode:0o600});staged={file,m};
+      return true;
+    }finally{checking=false;}
+  }
+  async function apply(){
+    if(!staged||!isIdle())return false;
+    const {file,m}=staged;verifyManifest(m,publicKey);
+    const bytes=await fs.readFile(file);
+    if(crypto.createHash('sha256').update(bytes).digest('hex')!==m.sha256)throw Error('Staged update was modified.');
+    if(!beginUpdate())return false;
+    try {
+    const child=launch(file,['/S'],{detached:true,stdio:'ignore',windowsHide:true});
+    await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});
+    child.unref();staged=null;quit();return true;
+    } catch(e) { cancelUpdate(); throw e; }
+  }
+  return {check,apply};
+}
+module.exports={createUpdater,verifyManifest,canonical,ROOT,newer};

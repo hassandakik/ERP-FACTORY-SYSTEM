@@ -5,7 +5,7 @@ const PRINT_MODE_KEY = "LABEL_PRINT_MODE";
 const PRINTER_NAME_KEY = "LABEL_PRINTER_NAME";
 const PAPER_PRINTER_KEY = "LABEL_PAPER_PRINTER_NAME";
 const STICKER_PRINTER_KEY = "LABEL_STICKER_PRINTER_NAME";
-export type PrintMode = "BROWSER" | "ZEBRA_RAW" | "QZ_DUAL";
+export type PrintMode = "BROWSER" | "ZEBRA_RAW" | "QZ_DUAL" | "HMD_AGENT";
 export type PrinterRole = "paper" | "sticker";
 
 type PrintData = { type: "raw"; format: "plain"; data: string }
@@ -26,7 +26,7 @@ interface QzTray {
 type WindowWithQz = Window & typeof globalThis & { qz?: QzTray };
 export function getPrintMode(): PrintMode {
   const mode = localStorage.getItem(PRINT_MODE_KEY);
-  return mode === "QZ_DUAL" || mode === "ZEBRA_RAW" ? mode : "BROWSER";
+  return mode === "QZ_DUAL" || mode === "ZEBRA_RAW" || mode === "HMD_AGENT" ? mode : "BROWSER";
 }
 export function setPrintMode(mode: PrintMode) { localStorage.setItem(PRINT_MODE_KEY, mode); }
 export function getPrinterName(): string { return localStorage.getItem(PRINTER_NAME_KEY) || ""; }
@@ -39,6 +39,8 @@ export function setAssignedPrinter(role: PrinterRole, name: string): void {
 }
 export function isZebraMode(): boolean { return getPrintMode() === "ZEBRA_RAW"; }
 export function isDualPrinterMode(): boolean { return getPrintMode() === "QZ_DUAL"; }
+export function isHmdAgentMode(): boolean { return getPrintMode() === "HMD_AGENT"; }
+export function isAutomaticPrinterMode(): boolean { return isDualPrinterMode() || isHmdAgentMode(); }
 
 let loadingQz: Promise<QzTray> | undefined;
 function loadQzTray(): Promise<QzTray> {
@@ -171,7 +173,7 @@ export function printLabelPdf(printer: string, format: PixelPrintFormat, pdf: st
     const size = LABEL_PRINT_MM[format];
     const config = qz.configs.create(printer, {
       units: "mm", size, margins: 0, orientation: "portrait", copies: 1,
-      scaleContent: false, interpolation: "nearest-neighbor", colorType: format === "sticker" ? "default" : "color",
+      scaleContent: false, interpolation: "nearest-neighbor", colorType: "color",
       jobName: "Factory " + format + " label",
     });
     allowedPdf = { printer, data: pdf };
@@ -181,3 +183,4 @@ export function printLabelPdf(printer: string, format: PixelPrintFormat, pdf: st
     } finally { allowedPdf = null; authorizedHashes.clear(); }
   });
 }
+

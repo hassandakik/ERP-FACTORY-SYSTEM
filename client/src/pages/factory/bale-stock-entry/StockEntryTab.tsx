@@ -1,4 +1,4 @@
-import { isDualPrinterMode } from "@/lib/zebraPrint";
+import { isAutomaticPrinterMode } from "@/lib/zebraPrint";
 import { NO_LABEL_BRANDING } from "@/lib/labelPrintBranding";
 import { OfflineReviewDraftControls } from "@/components/OfflineReviewDraftControls";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
@@ -161,7 +161,7 @@ export function StockEntryTab(props: StockEntryTabProps) {
             stockEntryMutation.mutate();
             return;
           }
-          preOpenedWindowsRef.current = isDualPrinterMode() ? null : {
+          preOpenedWindowsRef.current = isAutomaticPrinterMode() ? null : {
             a4: window.open("", "_blank"),
             sticker: window.open("", "_blank"),
           };

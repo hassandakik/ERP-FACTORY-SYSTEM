@@ -3,7 +3,9 @@ import { toast as defaultToast } from "@/hooks/use-toast";
 import { labelBannerCompanyScope } from "./labelBannerCompanyState";
 import { ensureLabelDesignSlotsForPrint } from "./labelHtmlHelpers";
 import { writeBaleLabelPair, writeBaleLabelWindow } from "./baleLabelPrintWindow";
-import { getAssignedPrinter, isDualPrinterMode, printLabelPdf, validateDualPrinters, type PixelPrintFormat } from "./zebraPrint";
+import { getAssignedPrinter, isAutomaticPrinterMode, isHmdAgentMode, printLabelPdf, validateDualPrinters, type PixelPrintFormat } from "./zebraPrint";
+
+import { getAgentPair, validateAgentPrinters, submitAgentJob, SafeAgentRejection } from "./hmdPrintAgentClient";
 
 export type LabelPrintJob = { format: PixelPrintFormat; render: () => string };
 type PrintWindows = { a4: Window | null; sticker: Window | null };
@@ -38,7 +40,8 @@ export async function executeDirectLabelJobs(jobs: LabelPrintJob[], deps: Direct
     }
     for (const item of prepared) {
       deps.assertCurrent();
-      await deps.submit(item.job, item.printer, item.pdf, () => { deps.assertCurrent(); uncertain = true; });
+      try { await deps.submit(item.job, item.printer, item.pdf, () => { deps.assertCurrent(); uncertain = true; }); }
+      catch (error) { if (error instanceof SafeAgentRejection) uncertain = false; throw error; }
       sent.push(item.job);
       uncertain = false;
     }
@@ -111,23 +114,25 @@ export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions 
     }
   };
   if (!jobs.length) { closePreOpened(options.preOpened); return; }
-  if (!isDualPrinterMode()) { fallback(jobs, options.preOpened); return; }
+  if (!isAutomaticPrinterMode()) { fallback(jobs, options.preOpened); return; }
   closePreOpened(options.preOpened);
   // Snapshot the workstation mapping at click time, rather than silently
   // changing destinations if settings are edited while the job is queued.
-  const paperPrinter = getAssignedPrinter("paper"), stickerPrinter = getAssignedPrinter("sticker");
+  const agent = isHmdAgentMode();
+  const pair = agent ? getAgentPair() : null;
+  const paperPrinter = agent ? pair?.paper ?? "" : getAssignedPrinter("paper"), stickerPrinter = agent ? pair?.sticker ?? "" : getAssignedPrinter("sticker");
   const run = async () => {
     const result = await executeDirectLabelJobs(jobs, {
       assertCurrent,
       printer: job => job.format === "sticker" ? stickerPrinter : paperPrinter,
-      validate: validateDualPrinters,
+      validate: agent ? names => validateAgentPrinters(pair, names) : validateDualPrinters,
       build: async job => {
         await ensureLabelDesignSlotsForPrint();
         assertCurrent();
-        const { buildBaleLabelPdf } = await import("./baleLabelPdf");
-        return buildBaleLabelPdf(job.render(), job.format, assertCurrent);
+        const { buildBaleLabelPdf, buildBaleLabelRasterPages } = await import("./baleLabelPdf");
+        return agent ? JSON.stringify(await buildBaleLabelRasterPages(job.render(), job.format, assertCurrent)) : buildBaleLabelPdf(job.render(), job.format, assertCurrent);
       },
-      submit: (job, printer, pdf, beforeSend) => printLabelPdf(printer, job.format, pdf, beforeSend),
+      submit: (job, printer, pdf, beforeSend) => agent ? submitAgentJob(pair, printer, job.format, JSON.parse(pdf), beforeSend) : printLabelPdf(printer, job.format, pdf, beforeSend),
     });
     try { assertCurrent(); } catch { return; }
     if (result.pending.length === 0) {
@@ -135,7 +140,7 @@ export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions 
       return;
     }
     notify({
-      title: "QZ Tray unavailable — browser fallback",
+      title: (agent ? "HMD Print Agent" : "QZ Tray") + " unavailable — browser fallback",
       description: (result.error ?? "") + (result.uncertain ? " Check the printer queue before printing again." : result.sent.length ? " Already submitted labels are excluded." : ""),
       variant: "destructive",
     });
@@ -146,3 +151,4 @@ export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions 
     notify({ title: "Label printing failed", description: error instanceof Error ? error.message : "Retry printing.", variant: "destructive" });
   });
 }
+

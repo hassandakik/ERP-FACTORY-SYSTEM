@@ -18,7 +18,9 @@
     "build:all": "electron-builder --config electron-builder.config.js --win --x64",
     "build:unsigned": "cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --config electron-builder.config.js --win appx --x64",
     "stage:offline": "node scripts/stage-local-server.mjs",
-    "build:mac": "electron-builder --config electron-builder.config.js --mac"
+    "build:mac": "electron-builder --config electron-builder.config.js --mac",
+    "build:print-agent": "electron-builder --config print-agent/electron-builder.config.cjs --win --x64",
+    "test:print-agent": "node --test print-agent/*.test.cjs"
   },
   "dependencies": {},
   "devDependencies": {
