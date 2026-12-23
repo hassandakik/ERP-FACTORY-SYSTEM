@@ -1,3 +1,4 @@
+import { parseId } from "../../lib/parseId";
 import type { Express, Request, Response } from "express";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { z } from "zod";
@@ -19,11 +20,6 @@ import {
   upsertRecurringJournalFromVoucher,
   upsertRecurringJournalFromVoucherNumber,
 } from "../../services/accounting/recurring-journal/recurringJournalService";
-
-function positiveId(raw: unknown): number | null {
-  const id = Number(raw);
-  return Number.isInteger(id) && id > 0 ? id : null;
-}
 
 function sendRecurringError(res: Response, error: unknown): void {
   if (error instanceof RecurringJournalError) {
@@ -115,7 +111,7 @@ export function registerRecurringJournalRoutes(app: Express): void {
     requireNonPOS,
     async (req, res) => {
       const companyId = currentCompanyId(req);
-      const voucherId = positiveId(req.params.voucherId);
+      const voucherId = parseId(req.params.voucherId);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       if (!voucherId) return res.status(400).json({ message: "Invalid voucher id" });
 
@@ -183,7 +179,7 @@ export function registerRecurringJournalRoutes(app: Express): void {
     requireNonPOS,
     async (req, res) => {
       const companyId = currentCompanyId(req);
-      const recurringId = positiveId(req.params.id);
+      const recurringId = parseId(req.params.id);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       if (!recurringId) return res.status(400).json({ message: "Invalid recurring journal id" });
 

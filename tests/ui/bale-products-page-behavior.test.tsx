@@ -160,7 +160,7 @@ vi.mock("@/components/AdminAuthDialog", () => ({
   AdminAuthDialog: ({ open }: { open?: boolean }) =>
     open ? <div data-testid="admin-auth-dialog">Admin auth</div> : null,
 }));
-vi.mock("@/components/ConfirmationDialog", () => ({ DeleteConfirmDialog: () => null }));
+vi.mock("@/components/ConfirmDialog", () => ({ ConfirmDialog: () => null }));
 
 const SelectContext = createContext<((value: string) => void) | null | undefined>(null);
 vi.mock("@/components/ui/select", () => ({

@@ -1,4 +1,4 @@
-import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -211,7 +211,7 @@ export function StockItemDetailsDialogView(props: { dialog: StockItemDetailsDial
           </Tabs>
         </DialogContent>
       </Dialog>
-      <DeleteConfirmDialog
+      <ConfirmDialog
         open={!!pendingDelete}
         onOpenChange={(nextOpen) => {
           if (!nextOpen) setPendingDelete(null);
@@ -220,6 +220,10 @@ export function StockItemDetailsDialogView(props: { dialog: StockItemDetailsDial
           pendingDelete?.();
           setPendingDelete(null);
         }}
+        title="ARE YOU SURE YOU WANT TO DELETE THIS?"
+        description="This action cannot be undone."
+        confirmText="Delete"
+        tone="destructive"
       />
     </>
   );

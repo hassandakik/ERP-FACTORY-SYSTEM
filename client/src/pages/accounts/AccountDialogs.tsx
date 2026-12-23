@@ -10,7 +10,7 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { AccountDialogsProps } from "./accountTypes";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EditAccountDialog } from "./EditAccountDialog";
@@ -89,7 +89,7 @@ export function AccountDialogs({
                 );
   return (
     <>
-      <DeleteConfirmDialog
+      <ConfirmDialog
         open={!!pendingDelete}
         onOpenChange={(open) => !open && setPendingDelete(null)}
         onConfirm={() => {
@@ -100,6 +100,8 @@ export function AccountDialogs({
         }}
         title="Delete Account"
         description="Are you sure you want to delete this account? This action cannot be undone."
+        confirmText="Delete"
+        tone="destructive"
       />
 
       <Dialog open={waRuleDialogOpen} onOpenChange={setWaRuleDialogOpen}>

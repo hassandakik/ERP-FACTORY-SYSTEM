@@ -13,7 +13,7 @@
 export function parseId(value: unknown): number | null {
   if (typeof value !== "string" && typeof value !== "number") return null;
   const n = Number(value);
-  if (!Number.isInteger(n) || n <= 0) return null;
+  if (!Number.isSafeInteger(n) || n <= 0) return null;
   return n;
 }
 

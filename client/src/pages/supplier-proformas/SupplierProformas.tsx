@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Plus, Download } from "lucide-react";
-import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { PageHeader } from "@/components/PageHeader";
 import { calculateLineTotal, parseFiniteNumber } from "./useSupplierProformasData";
 import { useSupplierProformasState } from "./useSupplierProformasState";
@@ -150,7 +150,7 @@ export default function SupplierProformas() {
         />
       </div>
 
-      <DeleteConfirmDialog
+      <ConfirmDialog
         open={!!pendingDelete}
         onOpenChange={(o) => {
           if (!o) setPendingDelete(null);
@@ -159,6 +159,10 @@ export default function SupplierProformas() {
           pendingDelete?.();
           setPendingDelete(null);
         }}
+        title="ARE YOU SURE YOU WANT TO DELETE THIS?"
+        description="This action cannot be undone."
+        confirmText="Delete"
+        tone="destructive"
       />
 
       <SupplierProformasDialogSection

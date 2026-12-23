@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.41.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Maintenance: list pages, record ids and confirmation dialogs now each use one shared version instead of separate copies. Screens look and work the same."
+    ]
+  },
+  {
     "version": "3.41.1",
     "date": "2026-12-23",
     "changes": [

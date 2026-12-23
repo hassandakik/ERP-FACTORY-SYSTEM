@@ -1,3 +1,4 @@
+import { parseListPagination, wantsListPagination } from "../../lib/listPagination";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, NextFunction, Request, Response } from "express";
 import { and, eq, isNull } from "drizzle-orm";
@@ -13,8 +14,8 @@ import {
   dateContext,
   exposePaginationHeaders,
   parseContinuousWindow,
-  parsePagination,
-  wantsPagination,
+  PAGE_SIZES,
+  wantsContinuous,
 } from "./_helpers";
 import { runVoucherEntryStatement } from "./voucherEntryStatement";
 import { runCustomerBalanceStatement } from "./customerBalanceStatement";
@@ -25,7 +26,7 @@ export function registerAccountTransactionPaginationRoutes(app: Express): void {
   const guard =
     (handler: (req: Request, res: Response) => Promise<Response | void>) =>
     async (req: Request, res: Response, next: NextFunction) => {
-      if (req.query.history === "complete" || !wantsPagination(req)) return next();
+      if (req.query.history === "complete" || !(wantsContinuous(req) || wantsListPagination(req.query))) return next();
       try {
         await handler(req, res);
       } catch (error: unknown) {
@@ -72,7 +73,7 @@ export function registerAccountTransactionPaginationRoutes(app: Express): void {
         return res.json(await readPropertiesFreightStatement({ accountId, companyId, userId, role: "Developer" }));
       }
 
-      const pagination = parsePagination(req);
+      const pagination = parseListPagination(req.query, PAGE_SIZES);
       const continuous = parseContinuousWindow(req);
       const dates = dateContext(req);
       // A ledger account a customer owns is that customer's ledger statement
@@ -128,7 +129,7 @@ export function registerAccountTransactionPaginationRoutes(app: Express): void {
           kind: "bank",
           accountId,
           companyId: account.companyId,
-          pagination: parsePagination(req),
+          pagination: parseListPagination(req.query, PAGE_SIZES),
           dates: dateContext(req),
           continuous: parseContinuousWindow(req),
         })
@@ -159,7 +160,7 @@ export function registerAccountTransactionPaginationRoutes(app: Express): void {
           kind: "fixed-asset",
           accountId,
           companyId: account.companyId,
-          pagination: parsePagination(req),
+          pagination: parseListPagination(req.query, PAGE_SIZES),
           dates: dateContext(req),
           continuous: parseContinuousWindow(req),
         })
@@ -201,7 +202,7 @@ export function registerAccountTransactionPaginationRoutes(app: Express): void {
           kind: "supplier",
           accountId,
           companyId,
-          pagination: parsePagination(req),
+          pagination: parseListPagination(req.query, PAGE_SIZES),
           dates: dateContext(req),
           continuous: parseContinuousWindow(req),
         })
@@ -232,7 +233,7 @@ export function registerAccountTransactionPaginationRoutes(app: Express): void {
           kind: "employee",
           accountId,
           companyId: account.companyId,
-          pagination: parsePagination(req),
+          pagination: parseListPagination(req.query, PAGE_SIZES),
           dates: dateContext(req),
           continuous: parseContinuousWindow(req),
         })
@@ -262,7 +263,7 @@ export function registerAccountTransactionPaginationRoutes(app: Express): void {
         await runCustomerBalanceStatement({
           customerId: accountId,
           companyId: account.companyId,
-          pagination: parsePagination(req),
+          pagination: parseListPagination(req.query, PAGE_SIZES),
           dates: dateContext(req),
           continuous: parseContinuousWindow(req),
         })

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { PageHeader } from "@/components/PageHeader";
 import { Plus, Package, ChevronDown, Layers3, Archive, Tags, Palette } from "lucide-react";
 import {
@@ -239,7 +239,7 @@ export function BaleProductsContent({
       <BaleProductsDialog1 model={model} />
 
       <BaleProductsDialog2 model={model} />
-      <DeleteConfirmDialog
+      <ConfirmDialog
         open={!!pendingDelete}
         onOpenChange={(open) => {
           if (!open) setPendingDelete(null);
@@ -248,6 +248,10 @@ export function BaleProductsContent({
           pendingDelete?.();
           setPendingDelete(null);
         }}
+        title="ARE YOU SURE YOU WANT TO DELETE THIS?"
+        description="This action cannot be undone."
+        confirmText="Delete"
+        tone="destructive"
       />
     </div>
   );

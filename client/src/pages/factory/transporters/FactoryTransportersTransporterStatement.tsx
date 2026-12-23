@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useReactToPrint } from "react-to-print";
-import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { API, ChargeDialog, PaymentDialog, fmtUsd, type TransporterDetail } from "./FactoryTransportersPaymentDialog";
 import { TransporterStatementSummary } from "./TransporterStatementSummary";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
@@ -203,7 +203,7 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
 
       <ChargeDialog transporterId={transporterId} open={chargeOpen} onClose={() => setChargeOpen(false)} />
       <PaymentDialog transporterId={transporterId} open={paymentOpen} onClose={() => setPaymentOpen(false)} />
-      <DeleteConfirmDialog
+      <ConfirmDialog
         open={!!pendingDelete}
         onOpenChange={(open) => {
           if (!open) setPendingDelete(null);
@@ -212,6 +212,10 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
           pendingDelete?.();
           setPendingDelete(null);
         }}
+        title="ARE YOU SURE YOU WANT TO DELETE THIS?"
+        description="This action cannot be undone."
+        confirmText="Delete"
+        tone="destructive"
       />
       {AdminDialog}
     </div>

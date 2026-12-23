@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { pool } from "../../db";
-import { parsePositiveInt } from "../../lib/listPagination";
-import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "../../routes/voucher/daybookPaginationRoutesHelpers";
+import { parseListPagination } from "../../lib/listPagination";
+import { PAGE_SIZES } from "../../routes/voucher/daybookPaginationRoutesHelpers";
 import {
   daybookChunkScope,
   decodeDaybookCursor,
@@ -46,7 +46,7 @@ export async function runDaybookChunkQuery(
 ) {
   const { req, res, companyId, values, baseCtes } = input;
   const order = input.direction === "ASC" ? "ASC" : "DESC";
-  const limit = Math.min(MAX_PAGE_SIZE, parsePositiveInt(req.query.limit ?? req.query.pageSize, DEFAULT_PAGE_SIZE));
+  const limit = parseListPagination(req.query, PAGE_SIZES).limit;
   const scope = daybookChunkScope({ ...scopeInput, companyId, direction: order });
   const cursor = decodeDaybookCursor(scope, req);
   const cursorCondition = daybookCursorCondition(cursor, order, values);

@@ -1,4 +1,4 @@
-import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 import { FactoryProformasHeader } from "../factoryproformas/FactoryProformasHeader";
 import { RenameProformaDialog } from "./dialogs/RenameProformaDialog";
@@ -165,7 +165,7 @@ export default function FactoryProformas() {
         setIsExcelImportOpen={model.setIsExcelImportOpen}
       />
 
-      <DeleteConfirmDialog
+      <ConfirmDialog
         open={!!pendingDelete}
         onOpenChange={(open) => {
           if (!open) setPendingDelete(null);
@@ -174,6 +174,10 @@ export default function FactoryProformas() {
           pendingDelete?.();
           setPendingDelete(null);
         }}
+        title="ARE YOU SURE YOU WANT TO DELETE THIS?"
+        description="This action cannot be undone."
+        confirmText="Delete"
+        tone="destructive"
       />
     </div>
   );

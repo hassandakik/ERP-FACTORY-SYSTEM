@@ -4,10 +4,12 @@ export type ListPagination = {
   requested: boolean;
   page: number;
   pageSize: number;
+  /** Same number as `pageSize`, for callers that answer with `limit`. */
+  limit: number;
   offset: number;
 };
 
-type PaginationOptions = {
+export type PaginationOptions = {
   defaultPageSize?: number;
   maxPageSize?: number;
   force?: boolean;
@@ -19,17 +21,22 @@ export function parsePositiveInt(value: unknown, fallback: number): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
-export function parseListPagination(query: Record<string, unknown>, options: PaginationOptions = {}): ListPagination {
-  const defaultPageSize = Math.max(1, options.defaultPageSize ?? 100);
-  const maxPageSize = Math.max(defaultPageSize, options.maxPageSize ?? 250);
-  const requested =
-    options.force === true ||
+/** True when the request asks for one page rather than the whole list. */
+export function wantsListPagination(query: Record<string, unknown>): boolean {
+  return (
     query.pagination === "1" ||
     query.page !== undefined ||
     query.limit !== undefined ||
     query.pageSize !== undefined ||
-    query.offset !== undefined;
-  const pageSize = Math.min(parsePositiveInt(query.pageSize ?? query.limit, defaultPageSize), maxPageSize);
+    query.offset !== undefined
+  );
+}
+
+export function parseListPagination(query: Record<string, unknown>, options: PaginationOptions = {}): ListPagination {
+  const defaultPageSize = Math.max(1, options.defaultPageSize ?? 100);
+  const maxPageSize = Math.max(defaultPageSize, options.maxPageSize ?? 250);
+  const requested = options.force === true || wantsListPagination(query);
+  const pageSize = Math.min(parsePositiveInt(query.limit ?? query.pageSize, defaultPageSize), maxPageSize);
   const explicitOffset =
     query.offset === undefined ? null : Math.max(0, Number.parseInt(String(query.offset), 10) || 0);
   const page = explicitOffset === null ? parsePositiveInt(query.page, 1) : Math.floor(explicitOffset / pageSize) + 1;
@@ -37,6 +44,7 @@ export function parseListPagination(query: Record<string, unknown>, options: Pag
     requested,
     page,
     pageSize,
+    limit: pageSize,
     offset: explicitOffset ?? (page - 1) * pageSize,
   };
 }
