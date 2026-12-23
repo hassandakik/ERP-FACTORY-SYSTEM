@@ -237,6 +237,13 @@ export async function recordTransferValueMovedTx(
       shares.push({ id: row.id, value_moved: share.toFixed(2) });
     }
   }
+  await writeLineValuesTx(tx, shares);
+}
+
+async function writeLineValuesTx(
+  tx: DbTransaction,
+  shares: ReadonlyArray<{ id: number; value_moved: string }>
+): Promise<void> {
   if (shares.length === 0) return;
   await tx.execute(sql`
     UPDATE stock_transfer_items AS i

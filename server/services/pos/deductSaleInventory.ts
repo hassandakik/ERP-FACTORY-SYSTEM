@@ -54,14 +54,7 @@ export async function lockAndDeductInventoryForSaleItems(
   const journal = sourceId
     ? await openStockMovementBatchTx(tx, { companyId, stockItemIds, locationIds: [locationId] })
     : null;
-  const itemNames = new Map(
-    (
-      await tx
-        .select({ id: stockItems.id, name: stockItems.name })
-        .from(stockItems)
-        .where(inArray(stockItems.id, stockItemIds))
-    ).map((row) => [row.id, row.name])
-  );
+  const itemNames = await stockItemNames(tx, stockItemIds);
   const source = shortageSource(sourceId);
 
   const results = lines.map(({ validatedItem, idempotencyKey }): LockedInventoryResult => {
@@ -114,6 +107,14 @@ export async function lockAndDeductInventoryForSaleItems(
   await batch.flush();
   await journal?.flush();
   return results;
+}
+
+async function stockItemNames(tx: DbTransaction, stockItemIds: number[]): Promise<Map<number, string>> {
+  const rows = await tx
+    .select({ id: stockItems.id, name: stockItems.name })
+    .from(stockItems)
+    .where(inArray(stockItems.id, stockItemIds));
+  return new Map(rows.map((row) => [row.id, row.name]));
 }
 
 /** A shortage layer names the sale voucher only when the source is one. */

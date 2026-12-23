@@ -33,7 +33,6 @@ export async function receiveLinkedStockTx(
   }
 ) {
   const occurredAt = input.postingDate + "T12:00:00.000Z";
-  const stockEvidence: ReturnType<typeof linkedReceiptStockEvidence>[] = [];
   const settlements: {
     stockItemId: number;
     quantity: string;
@@ -63,7 +62,38 @@ export async function receiveLinkedStockTx(
     return { row, received, valueDelta, variance, movementKey: request.source.idempotencyKey };
   });
   await inventoryRows.flush();
-  const movements = await journal.flush();
+  const stockEvidence = await recordReceiptItemsTx(tx, input, {
+    companyId,
+    receiptId,
+    lines,
+    movements: await journal.flush(),
+  });
+
+  return { stockEvidence, settlements };
+}
+
+interface ReceivedLine extends ReturnType<typeof settleReceipt> {
+  row: ReceiptPlan["rows"][number];
+  movementKey: string;
+}
+
+/** Writes the immutable receipt items, each naming its canonical movement, and returns their stock evidence. */
+async function recordReceiptItemsTx(
+  tx: DbTransaction,
+  input: ReceiveIntercompanyTradeInput,
+  {
+    companyId,
+    receiptId,
+    lines,
+    movements,
+  }: {
+    companyId: number;
+    receiptId: number;
+    lines: readonly ReceivedLine[];
+    movements: ReadonlyMap<string, StockMovementResult>;
+  }
+) {
+  const stockEvidence: ReturnType<typeof linkedReceiptStockEvidence>[] = [];
   const receiptItems: Array<typeof intercompanyDestinationReceiptItems.$inferInsert> = [];
   for (const { row, received, valueDelta, variance, movementKey } of lines) {
     const movementId = receiptMovementId(movements.get(movementKey), row);
@@ -95,8 +125,7 @@ export async function receiveLinkedStockTx(
     });
   }
   for (const chunk of statementChunks(receiptItems)) await tx.insert(intercompanyDestinationReceiptItems).values(chunk);
-
-  return { stockEvidence, settlements };
+  return stockEvidence;
 }
 
 function settleReceipt(
