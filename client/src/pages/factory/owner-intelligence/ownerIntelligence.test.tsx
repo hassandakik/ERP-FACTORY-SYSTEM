@@ -76,14 +76,16 @@ const settings = (on: Record<string, boolean> = {}) => ({
 const simulator: SimulatorReport = {
   feature: "price-simulator",
   title: "Price Simulator",
-  period: { from: "2026-03-01", to: "2026-03-31", today: "2026-04-02" },
+  period: { from: "2026-03-01", to: "2026-03-31" },
   timezone: "Asia/Beirut",
   currency: "USD",
   generatedAt: "2026-04-02T09:00:00Z",
+  costsHidden: false,
   warnings: [],
   kpis: [],
   charts: [],
   tables: [],
+  destinations: ["Beira"],
   baseline: {
     rows: [
       {
