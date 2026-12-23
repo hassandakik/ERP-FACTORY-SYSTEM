@@ -1,11 +1,19 @@
 [
   {
-    "version": "3.39.3",
+    "version": "3.40.1",
     "date": "2026-12-23",
     "changes": [
       "Forms, reports and export file names now use your company's date. Just after midnight, some showed the day before.",
       "Maintenance: an automatic check now stops new copies of shared code (money, dates, company selection, error messages) from being added.",
       "Maintenance: updated the internal guide to where each module lives."
+    ]
+  },
+  {
+    "version": "3.40.0",
+    "date": "2026-12-23",
+    "changes": [
+      "Use the new full-height brand panel with company-configurable logo artwork and category colors on factory sticker, A4 and A5 bale labels.",
+      "Remove generated HMD and H&M wordmarks; preserve article codes, references, priority colors and letters, and print only after barcode and artwork images load."
     ]
   },
   {
